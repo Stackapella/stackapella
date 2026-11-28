@@ -74,6 +74,7 @@
         "singingTest": false,
         "singingTestBoards": false,
         "practiceSet": false,
+        "nextPart": false,
         "songPieces": false,
         "choirGallery": {
             "on": false,

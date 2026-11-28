@@ -242,6 +242,7 @@
     const HOME = [
         '/js/views/projects.js',
         '/js/harmony-line.js',
+        '/js/next-part.js',
         '/js/hosts.js',
         '/js/home.js',
         '/js/stores/catalogue.js',

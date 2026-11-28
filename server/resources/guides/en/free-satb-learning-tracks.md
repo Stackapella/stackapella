@@ -41,8 +41,8 @@ with no account needed to listen. Each song has a page for each part (the alto p
 the others, and sing along as each note lights up. Choirs use the
 [Christmas carols](/songs/christmas-carols) and [hymns](/songs/hymns) most this time of year.
 
-With a free account, the app also makes a practice track for you: export any song with one part
-louder, or left out, and take it anywhere.
+In the app, you can also export a practice track: any song with one part louder, or left out, to
+take anywhere.
 
 ## For your choir's own music
 

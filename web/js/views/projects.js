@@ -6,6 +6,7 @@
 import { markUsable } from '../first-screen.js';
 import { aiOn } from '../ai-choice.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
+import { nextPart } from '../next-part.js';
 import { closeMic, engine, unlock } from '../audio.js';
 import { CreditLine } from '../components/credit.js';
 import { api } from '../api.js';
@@ -44,7 +45,7 @@ import { BETA_STATUS } from '../beta-status.js';
 import { Notice, StatusChip } from '../components/form.js';
 import { Modal } from '../components/ui.js';
 import { ThemeSwitch } from '../components/appearance.js';
-import { session as tabStorage } from '../storage.js';
+import { local, session as tabStorage } from '../storage.js';
 import { deleteTemplate, discardDraft, loadMine, mine, saveTemplate } from '../stores/templates.js';
 import { count, tried } from '../usage.js';
 import { lastLooked, lookedNow, newsPick } from '../song-news.js';
@@ -100,6 +101,8 @@ const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) 
 const TemplateDialog = defineAsyncComponent(dialogLoader);
 // Ready by rehearsal's line (components/rehearsal-plans.js): loaded only for someone with a plan, so a first visit carries none of it.
 const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsal-plans.js').then((m) => m.RehearsalPlans));
+
+const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
     components: { AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
@@ -289,6 +292,8 @@ export const ProjectsView = {
                                         <span class="t-hint px-1" :class="c.mine ? '' : 'truncate'" :data-parts-you="c.mine ? '' : null">{{ c.meta }}</span>
                                     </button>
                                     <button v-if="c.h1" type="button" class="link tap-44 px-1 text-start text-sm" data-h1-offer="home" @click="openHarmonyLine(c.projectId)">{{ t('course.h1.home') }}</button>
+                                    <!-- The next part of your song (js/next-part.js; behind next_part): one card, the newest with parts still to sing. -->
+                                    <button v-else-if="c.np" type="button" class="link tap-44 px-1 text-start text-sm" :data-next-part="c.np.key" @click="openNextPart(c.np)">{{ c.np.fits ? t('nextPart.homeFits', { part: c.np.name }) : t('nextPart.home', { part: c.np.name }) }}</button>
                                     <button type="button" class="card-tools tap-44 absolute end-3 top-3 grid size-9 place-items-center rounded-full glass-bubble disabled:opacity-50" :class="songOn(c.key) ? 'is-on bg-accent text-accent-ink' : 'bg-panel text-cream'" :disabled="!c.play" :title="c.play ? null : c.why" :aria-label="!c.play ? c.why : songOn(c.key) ? t('home.songs.stopNamed', { title: c.title }) : t('home.yours.playNamed', { title: c.title })" :aria-pressed="songOn(c.key) ? 'true' : 'false'" data-song-play @click="c.play && c.play()"><Icon :name="songOn(c.key) ? 'stop' : 'play'" :size="16" /></button>
                                     <CardMenu class="card-tools absolute end-0 top-[7.1rem]" :label="t('home.yours.moreNamed', { title: c.title })" :items="c.menu" />
                                 </li>
@@ -371,6 +376,25 @@ export const ProjectsView = {
         h1Shown() {
             return this.yourCards.some((c) => c.h1);
         },
+        /**
+         * The next part of your song (js/next-part.js; behind next_part): the newest song from a template with some of its parts
+         * sung by you and some not, and the part to sing next, by your range at the song's key. Never a lesson's or the beta's,
+         * a friend's or a choir song, nor Michael, Row while the first week's harmony line is offered on it.
+         */
+        nextUp() {
+            if (!account.config?.nextPart) return null;
+            for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
+                if (!p.template?.id || p.course || p.beta || p.idea || p.shared || p.choir || p.readOnly || !p.yourParts?.length) continue;
+                if (tuneKept(p) && !lineSung(p)) continue;
+                const parts = this.templates.find((s) => s.id === p.template.id)?.parts ?? mine.list.find((r) => r.id === p.template.id)?.template?.parts;
+                if (!parts?.length) continue;
+                const pick = nextPart({ parts, sung: p.yourParts, range: learning.progress.range ?? null, transpose: p.transpose ?? 0 });
+                if (!pick) continue;
+                const part = parts.find((x) => x.key === pick.key);
+                return { projectId: p.id, key: pick.key, fits: pick.fits, name: templatePartName(part) };
+            }
+            return null;
+        },
         /** The choir panel in the course card's side column: a wide screen, once the course has loaded, when there's a panel. */
         choirInLead() {
             return this.wide && learning.loaded && !learning.failed && choirPanelShown();
@@ -452,7 +476,8 @@ export const ProjectsView = {
                     const meta = yours ? t('home.yours.partsYou', { mine: p.recordedCount, count: p.partCount }) : [t('studio.partCount', { count: p.partCount }), t('projects.edited', { when: timeAgo(p.updatedAt) })].join(' · ');
                     // Your first harmony line (first week, change 5): Michael, Row's tune kept, its alto's first line not yet sung.
                     const h1 = tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
-                    return { key: 'p-' + p.id, kind: 'project', h1, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
+                    const np = !h1 && this.nextUp?.projectId === p.id ? this.nextUp : null;
+                    return { key: 'p-' + p.id, kind: 'project', h1, np, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
                 }
                 if (item.kind === 'written') {
                     const r = item.r;
@@ -635,6 +660,15 @@ export const ProjectsView = {
                 if (shown) offerShown('home');
             },
         },
+        // The next part of your song's line, counted once a day it shows (anonymous).
+        'nextUp.projectId': {
+            immediate: true,
+            handler(id) {
+                if (!id || local.get(NEXT_SHOWN) === new Date().toDateString()) return;
+                local.set(NEXT_SHOWN, new Date().toDateString());
+                count('np_shown');
+            },
+        },
         /** The library's filters: kept for this tab, and each one used counted (anonymous, the kind only). */
         libraryFilters(now, before) {
             tabStorage.set(FILTERS_KEY, JSON.stringify(now));
@@ -677,6 +711,11 @@ export const ProjectsView = {
         openHarmonyLine(projectId) {
             count('h1_open');
             navigate(lineAddress(projectId));
+        },
+        /** The next part of your song: Sing on that part, part by part from its first phrase, over the parts you've sung. */
+        openNextPart(np) {
+            count('np_open');
+            navigate(`/p/${encodeURIComponent(np.projectId)}/sing?part=${encodeURIComponent(np.key)}&phrase=0&next=1`);
         },
         /**
          * A link to a song (a shared harmony's "Learn this harmony", a song page's Start, What's next) opens it here, once.

@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Lang;
  * holds only what changes: an array is laid over the words (a list by its index, a page by its keys), a string replaces.
  *
  * Choir seats (the choir_seats switch, Hillel 2026-11-18) lay lang/<locale>/seats.php over that in the same way: a
- * choir's members no longer join free, each needs a seat.
+ * choir's members no longer join free, each needs a seat. Last, lang/<locale>/tracks.php while taking a part away is
+ * Plus (the tracks_plus switch, 2026-11-28): hearing every part stays free, a practice track to take with you is Plus.
  */
 final class Teams
 {
@@ -31,12 +32,23 @@ final class Teams
         return app(Flags::class)->on('choir_seats');
     }
 
-    /** The words at `$key`, with teaming up's change laid over them while its switch is on, then choir seats'. */
+    /**
+     * Taking a part away is Plus (the tracks_plus switch): off wherever the switch isn't defined yet, so the site's
+     * words can land before the app's gate.
+     */
+    public static function tracks(): bool
+    {
+        $flags = app(Flags::class);
+
+        return $flags->exists('tracks_plus') && $flags->on('tracks_plus');
+    }
+
+    /** The words at `$key`, with teaming up's change laid over them while its switch is on, then choir seats', then tracks'. */
     public static function words(string $key): mixed
     {
         $words = Lang::get($key);
 
-        foreach ([self::change($key), self::seatsChange($key)] as $change) {
+        foreach ([self::change($key), self::seatsChange($key), self::tracksChange($key)] as $change) {
             if ($change !== null) {
                 $words = is_array($words) && is_array($change) ? array_replace_recursive($words, $change) : $change;
             }
@@ -64,6 +76,17 @@ final class Teams
             return null;
         }
         $changes = Lang::get('seats');
+
+        return is_array($changes) ? ($changes[$key] ?? null) : null;
+    }
+
+    /** Taking a part away as Plus (lang/<locale>/tracks.php), laid over the others, while tracks_plus is on. */
+    private static function tracksChange(string $key): mixed
+    {
+        if (! self::tracks()) {
+            return null;
+        }
+        $changes = Lang::get('tracks');
 
         return is_array($changes) ? ($changes[$key] ?? null) : null;
     }

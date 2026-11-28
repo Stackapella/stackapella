@@ -35,6 +35,7 @@ import { count, tried } from '../usage.js';
 import { badgeHold } from '../game/badge-news.js';
 import { local } from '../storage.js';
 import { H1 } from '../harmony-line.js';
+import { partsCountKind } from '../next-part.js';
 import { countInText } from '../components/count-in.js';
 import { session } from '../stores/session.js';
 import { sectionName, slotName } from '../templates.js';
@@ -115,7 +116,7 @@ export const SingView = {
     components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ h1: false, h1Heard: false, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    data: () => ({ h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -165,7 +166,13 @@ export const SingView = {
                      line, nothing else), before Coach's own steps. One quiet line, gone once heard or recorded. -->
                 <div v-if="h1 && !recording && !recorded && !h1Heard" class="mx-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line p-3 md:mx-6" data-h1-intro>
                     <p class="min-w-0 flex-1 text-sm text-cream">{{ h1TuneKept ? t('course.h1.intro') : t('course.h1.introGuide') }}</p>
-                    <button type="button" class="btn-secondary btn-sm" :disabled="playing" data-h1-hear @click="hearItFirst">{{ t('course.h1.hear') }}</button>
+                    <button type="button" class="btn-secondary btn-sm" :disabled="playing" data-h1-hear @click="hearItFirst()">{{ t('course.h1.hear') }}</button>
+                </div>
+                <!-- The next part of your song (js/next-part.js, ?next=1; behind next_part): the same line for any song, the part
+                     Home named over the parts you've sung, and Hear it first plays those and its guide, the first phrase. -->
+                <div v-else-if="nextIntro && !recording && !recorded && !h1Heard" class="mx-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line p-3 md:mx-6" data-next-intro>
+                    <p class="min-w-0 flex-1 text-sm text-cream">{{ t('nextPart.intro', { part: nextIntro.name, count: nextIntro.sung }) }}</p>
+                    <button type="button" class="btn-secondary btn-sm" :disabled="playing" data-next-hear @click="hearItFirst(nextIntro.keep, 0)">{{ t('course.h1.hear') }}</button>
                 </div>
 
                 <div class="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -824,6 +831,12 @@ export const SingView = {
                 local.set(H1_DONE, '1');
                 count('h1_done');
             }
+            // The next part of your song, sung and kept (np_done, once a visit); and any song reaching n parts sung (parts_n).
+            if (now?.part?.templatePartKey && this.nextIntro?.part === now.part.templatePartKey && !this.nextIntro.done) {
+                this.nextIntro = { ...this.nextIntro, done: true };
+                count('np_done');
+            }
+            if (now) this.countPartsSung();
             this.choirCheck = null; // a new take: its own level, if it's sent
             sessionStore.setInReview(!!now);
             if (!now) sessionStore.clearReview();
@@ -930,12 +943,15 @@ export const SingView = {
         const readyFor = query.get('ready');
         // Your first harmony line (js/harmony-line.js): Sing opened on its alto line, with its intro.
         this.h1 = query.get('h1') === '1';
+        // The next part of your song (js/next-part.js): Sing opened on the part Home named, with its intro.
+        const nextFor = query.get('next') === '1' && account.config?.nextPart ? wantedPart : null;
         if (back || wantedPart || wantedPhrase !== null || readyFor) {
             query.delete('voice');
             query.delete('part');
             query.delete('phrase');
             query.delete('ready');
             query.delete('h1');
+            query.delete('next');
             history.replaceState(history.state, '', location.pathname + (query.size ? `?${query}` : ''));
         }
         // The studio may have it open already (Sing from the studio): no need to load it again.
@@ -946,6 +962,11 @@ export const SingView = {
         if (wanted && Number.isInteger(phrase) && session.phraseList[phrase]) {
             this.choose({ way: 'parts', slotId: wanted.id });
             sessionStore.selectPhrase(phrase);
+        }
+        if (wanted && nextFor) {
+            // Over your own kept parts: the ones with your takes play, the new part's guide with them.
+            const sung = session.parts.filter((p) => p.templatePartKey && p.id !== wanted.id && hasTake(p) && sessionStore.mine(p)).map((p) => p.templatePartKey);
+            if (sung.length) this.nextIntro = { part: nextFor, name: this.nameOf(wanted), sung: sung.length, keep: [...sung, nextFor] };
         }
         if (wanted && /^\d{4}-\d{2}-\d{2}$/.test(readyFor ?? '')) {
             this.choose({ way: 'whole', slotId: wanted.id });
@@ -1614,15 +1635,28 @@ export const SingView = {
             this.recorded = null;
         },
         /** Hear it first: the line's phrase with only the tune and the alto sounding (their take, else the guide). */
-        async hearItFirst() {
-            const keep = new Set([H1.tuneKey, H1.partKey]);
+        /** Hear it first: only the parts in `keep` (change 5's tune and alto by default) over the phrase at `phraseIndex`. */
+        async hearItFirst(keepKeys = [H1.tuneKey, H1.partKey], phraseIndex = H1.phrase) {
+            const keep = new Set(keepKeys);
             for (const part of session.parts) {
                 const off = session.hearing.off.includes(part.id);
                 if (off !== !keep.has(part.templatePartKey)) sessionStore.toggleHearing(part.id);
             }
-            const phrase = session.phraseList[H1.phrase];
+            const phrase = session.phraseList[phraseIndex];
             if (phrase) await sessionStore.playFrom(phrase.startSeconds, { to: phrase.endSeconds });
             this.h1Heard = true;
+        },
+        /** A song reaching 2 to 8 of its parts sung by you, counted once a song at each number (parts_n:<n>). */
+        countPartsSung() {
+            const id = this.project?.id;
+            if (!id || !this.project.template?.id) return;
+            const sung = new Set(session.parts.filter((p) => p.templatePartKey && hasTake(p) && sessionStore.mine(p)).map((p) => p.templatePartKey)).size;
+            const key = `stackapella.partsSung.${id}`;
+            const counted = Number(local.get(key) || 0);
+            const kind = partsCountKind(sung);
+            if (!kind || sung <= counted) return;
+            local.set(key, String(sung));
+            count(kind);
         },
         /** The ready check's phrase to go over: Coach on it, part by part (the review closes). */
         readyPhrase(index) {

@@ -4318,6 +4318,11 @@
             }
         }
     },
+    "nextPart": {
+        "home": "Next: the {part}",
+        "homeFits": "Next: the {part}, in your range",
+        "intro": "{count, plural, one {Your {part}, over the part you've sung.} other {Your {part}, over the # parts you've sung.}}"
+    },
     "groups": {
         "seats": {
             "title": "Seats",

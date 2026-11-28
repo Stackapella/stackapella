@@ -85,6 +85,10 @@ export const TodayLine = {
                 if (now === 'daily' && !game()) this.loadDailySong();
             },
         },
+        /** A new day's pick (or the server's, after one kept on the device) while the line is up: its own song's name. */
+        dailyId() {
+            if (this.kase === 'daily' && !game()) this.loadDailySong();
+        },
         shown: {
             immediate: true,
             handler(now) {
@@ -99,6 +103,8 @@ export const TodayLine = {
         },
     },
     computed: {
+        /** Today's challenge's song, as picked now. */
+        dailyId: () => dailyPick.today?.templateId ?? null,
         /** The case for today. In a new singer's first week the first-week card speaks, so only the challenge, and only once it may be offered. */
         kase() {
             const daily = (game() ? effect('daily') : true) && !!dailyPick.today;
@@ -115,7 +121,7 @@ export const TodayLine = {
         /** Experiment ret1's arm b shows it (drawn only when there is something to say). */
         shown() {
             if (!this.kase) return false;
-            if (this.kase === 'daily' && !game() && !this.dailySong) return false; // serious names the song: drawn once it's known
+            if (this.kase === 'daily' && !game() && this.dailySong?.id !== this.dailyId) return false; // serious names the song: drawn once today's is known
             if (inFirstWeek()) return true; // the challenge, the only first-week case (ret1 starts past it)
             if (this.kase === 'daily') return true; // Today's song, seen by everyone: both of ret1's arms (retention plan, idea 6)
             if (this.kase === 'done' && !this.song && !this.course) return false;

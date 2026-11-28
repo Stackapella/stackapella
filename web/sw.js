@@ -340,6 +340,7 @@ const SHELL = [
     '/js/chord-again.js',
     '/js/day-one-note.js',
     '/js/harmony-line.js',
+    '/js/next-part.js',
     '/js/components/week-then-now.js',
     '/js/components/hear-first.js',
     '/js/components/session-wrap.js',

@@ -1812,7 +1812,8 @@ account's `aiFeatures` and a guest's device key; off, AI shows for everyone as b
 to hide it for good) the server treats an account as AI on unless `aiFeatures` is false, and never for someone under
 18. `songPieces` (since 2026-11-26, the `song_pieces` switch, docs/song-snippets-plan.md): off, the app reads each
 course without its `songPiece` steps. `practiceSet` (since 2026-11-26, the `practice_set` switch): Practise the set, for everyone once it's on, staff
-before. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
+before. `nextPart` (since 2026-11-26, the `next_part` switch): the next part of your song, for everyone once
+it's on, staff before. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
 `singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards in game mode. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email

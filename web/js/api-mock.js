@@ -233,6 +233,14 @@ async function stateful(operation, params, body, cases, query = {}) {
         return respond(known?.status ?? 422, known?.example ? await example(known.example) : { message: code, code });
     };
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    // Today's challenge is today's (the example's date is fixed, 2026-10-30): the app counts a challenge sung only on the day
+    // it was started (daily-pick.js dailyFor), so a past date would never count (daily_challenge, 2026-11-28).
+    if (operation === 'boards.daily.show' && !scenarios().some((s) => s.startsWith('boards.daily.show'))) {
+        const { data } = await example('boards.daily.show.200.json');
+        const today = new Date().toISOString().slice(0, 10);
+        const tomorrow = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10);
+        return respond(200, { data: { ...data, date: today, endsAt: `${tomorrow}T00:00:00Z`, days: [...(data.days ?? []).slice(0, -1), today] } });
+    }
     // A library song's page: the song itself (its own template file), so what it plays matches the catalogue's
     // version and real voices; any other id, the example (Silent Night).
     if (operation === 'templates.show' && /^[a-z0-9-]+$/.test(params?.id ?? '')) {
@@ -324,6 +332,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         // The choir gallery's switch (choir_gallery), on for a flow (stackapella.mockChoirGallery, this tab).
         // Practise the set's switch (practice_set; staff have it on), on for a flow (stackapella.mockPracticeSet, this tab).
         const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet;
+        // The next part of your song (next_part), on for a flow (stackapella.mockNextPart, this tab).
+        const nextPart = tabStorage.get('stackapella.mockNextPart') === '1' || !!data.nextPart;
         // Choir seats' switch (choir_seats), on for a flow (stackapella.mockChoirSeats, this tab); the seats themselves below.
         const choirSeats = tabStorage.get('stackapella.mockChoirSeats') === '1' || !!data.choirSeats;
         const choirGallery = { ...data.choirGallery, on: tabStorage.get('stackapella.mockChoirGallery') === '1' || !!data.choirGallery?.on };
@@ -331,7 +341,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const songPieces = tabStorage.get('stackapella.mockSongPieces') === '1' || !!data.songPieces;
         // The new Contact us and its ways in (feedback2), on for a flow (stackapella.mockFeedback2, this tab).
         const feedback2 = tabStorage.get('stackapella.mockFeedback2') === '1' || !!data.feedback2;
-        return respond(200, { data: { ...data, choirGallery, songPieces, feedback2, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
+        return respond(200, { data: { ...data, choirGallery, songPieces, feedback2, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

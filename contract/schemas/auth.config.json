@@ -49,7 +49,8 @@
                 "singingTestBoards",
                 "choirGallery",
                 "practiceSet",
-                "songPieces"
+                "songPieces",
+                "nextPart"
             ],
             "properties": {
                 "methods": {
@@ -368,6 +369,10 @@
                 "practiceSet": {
                     "type": "boolean",
                     "description": "Practise the set (the practice_set switch): everyone once it's on, staff before."
+                },
+                "nextPart": {
+                    "type": "boolean",
+                    "description": "The next part of your song (the next_part switch): everyone once it's on, staff before."
                 },
                 "choirGallery": {
                     "type": "object",

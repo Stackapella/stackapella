@@ -71,6 +71,7 @@ final class PlusFeatures
         $on = static fn (string $flag): bool => $flags->exists($flag) && $flags->on($flag);
 
         $keys = array_values(array_filter(array_keys((array) Lang::get('plus.items', [], 'en')), static fn (string $key): bool => match ($key) {
+            'tracks' => Teams::tracks(),
             'choir' => $ai && $on('own_choir'),
             'together' => Teams::on(),
             default => true,

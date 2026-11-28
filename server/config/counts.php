@@ -73,6 +73,9 @@ return [
         'app_day', 'app_week', 'app_month',
         // The practice playlist (docs/practice-playlist-plan.md): a set started, Repeat my part used.
         'set_play', 'set_repeat',
+        // The next part of your song: offered, opened, sung; and a song reaching n parts sung (parts_n:2 to 8).
+        'np_shown', 'np_open', 'np_done',
+        'parts_n:2', 'parts_n:3', 'parts_n:4', 'parts_n:5', 'parts_n:6', 'parts_n:7', 'parts_n:8',
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
         // The same by where it opened (sent beside the plain two, which stay the funnel): each Plus moment's sheet, and the

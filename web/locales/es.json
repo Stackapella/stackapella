@@ -4318,6 +4318,11 @@
             }
         }
     },
+    "nextPart": {
+        "home": "Siguiente: {part}",
+        "homeFits": "Siguiente: {part}, en tu extensión",
+        "intro": "{count, plural, one {Tu {part}, sobre la voz que ya has cantado.} other {Tu {part}, sobre las # voces que ya has cantado.}}"
+    },
     "groups": {
         "seats": {
             "title": "Plazas",

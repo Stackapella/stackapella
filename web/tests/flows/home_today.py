@@ -105,7 +105,9 @@ def journey(f):
     f.js("new Promise((r) => setTimeout(r, 200))")
     f.wait(f"{LINE}?.dataset.today === 'daily'", what="today's challenge")
     if f.js("document.documentElement.dataset.skin") != "game":
-        assert "Amazing Grace" in f.js(f"{LINE}.innerText"), "serious mode names the song"
+        # The song Home was given for today (its own daily load may come after the one set above, so read it back).
+        song = f.js("(async () => { const p = await import('/js/daily-pick.js'); return (await import('/js/templates.js')).loadTemplate(p.dailyPick.today.templateId).then((s) => s.title); })()")
+        assert song and song in f.js(f"{LINE}.innerText"), f"serious mode names the song: {song!r} in {f.js(f'{LINE}.innerText')!r}"
     f.shot("home-today-daily")
     # Today's song is seen by everyone (docs/retention-plan.md, idea 6, 2026-11-11): ret1's arm a shows it too, while the
     # other cases stay arm b's alone (the gap, above).

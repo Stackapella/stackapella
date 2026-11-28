@@ -1529,6 +1529,7 @@
             "choir_gallery": "Choir gallery",
             "tracks_plus": "Learning tracks are Plus",
             "practice_set": "Practise the set",
+            "next_part": "The next part of your song",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback"
         },
@@ -1584,6 +1585,7 @@
             "choir_gallery": "Singers can add a ready choir song to the AI choir gallery, heard by staff first (Admin, Choir gallery). Off: no row on the choir page, and the gallery's pages answer not found.",
             "tracks_plus": "A library song's practice track as MP3 (your part louder, or without it) needs Plus, a seat, the song or the December pass; the first song is free with an account. Part pages show Take your part with you and, after a play-through, a line to take it. Off: the MP3 is free with an account, and part pages are as before.",
             "practice_set": "A choir group's songs as one set to practise, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
+            "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before."
         },
@@ -7751,6 +7753,11 @@
                 "light": "Cool grey"
             }
         }
+    },
+    "nextPart": {
+        "home": "Next: the {part}",
+        "homeFits": "Next: the {part}, in your range",
+        "intro": "{count, plural, one {Your {part}, over the part you've sung.} other {Your {part}, over the # parts you've sung.}}"
     },
     "groups": {
         "seats": {

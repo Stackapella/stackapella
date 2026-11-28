@@ -152,6 +152,8 @@ final class AuthController extends Controller
             // Song pieces in lessons (docs/song-snippets-plan.md, phase 1).
             'songPieces' => $flags->on('song_pieces'),
             'practiceSet' => $flags->on('practice_set') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
+            // The next part of your song: everyone once the switch is on, staff before.
+            'nextPart' => $flags->on('next_part') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             'schools' => $flags->on('schools'),
             // Teaming up is Plus (the plus_teams switch, docs/pricing-plan.md): the app asks for Plus before Start a group and
             // Invite singers, and shows paused songs and choirs, only while it's on.
