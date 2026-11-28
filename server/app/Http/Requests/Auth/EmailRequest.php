@@ -28,6 +28,9 @@ final class EmailRequest extends FormRequest
             'turnstileToken' => ['nullable', 'string', 'max:4000'],
             // The free course's lessons this device finished with a star, for auth.verification.resend only (forgot ignores it):
             // the verification mail names the next one (frontend's Spanish walk, 2026-11-12).
+            // A path in the app to open once verified, for auth.verification.resend only (the lesson the sign-up came from): IntendedUrl::app checks it when the
+            // link is made, so anything else becomes /.
+            'intended' => ['sometimes', 'nullable', 'string', 'max:8000'],
             'doneLessons' => ['sometimes', 'array', 'max:200'],
             'doneLessons.*' => ['string', 'max:80', 'regex:/^[A-Za-z0-9-]+$/'],
         ];

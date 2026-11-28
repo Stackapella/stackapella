@@ -1604,7 +1604,7 @@
     "Your own AI choir, sung in a voice like yours": "Tu propio coro con IA, cantado con una voz como la tuya",
     "A song sung by AI says so wherever you share it.": "Una canción cantada por IA lo dice dondequiera que la compartas.",
     "Your first one is free.": "La primera es gratis.",
-    "A seat covers singing with the group, not songs sung by AI.": "Una plaza cubre cantar con el grupo, no las canciones cantadas por IA.",
+    "A choir plan covers singing with the group, not songs sung by AI.": "Un plan de coro cubre cantar con el grupo, no las canciones cantadas por IA.",
     "a friend": "una persona amiga",
     "AI": "IA",
     "Sing": "Canta",
@@ -1686,5 +1686,8 @@
     "When you write to us with **Contact us**, we get your message and only what **Sent with it** lists (you can change it before you send), never any audio. Signed in, it carries your account. Without an account, your email is optional: leave it only if you'd like a reply.": "Cuando nos escribes con **Contacto**, recibimos tu mensaje y solo lo que aparece en **Va con el mensaje** (puedes cambiarlo antes de enviar), nunca ningún audio. Si tienes sesión iniciada, va con tu cuenta. Sin cuenta, tu correo es opcional: déjalo solo si quieres respuesta.",
     "**Contact us** is at the bottom of Settings. We read every message.": "**Contacto** está al final de Ajustes. Leemos todos los mensajes.",
     "Still stuck? Tap **Contact us** at the bottom of **Settings**.": "¿Sigues sin poder? Toca **Contacto** al final de **Ajustes**.",
-    "In your first week, 2 seconds of the note you hold in lesson 1 are kept on your device, so on day 7 you can hear it beside that day's. They're never sent to us, and they're deleted on day 14, or sooner when you tap **Got it** on **Your first week**, or **Delete everything here** in Settings.": "En tu primera semana, tu dispositivo guarda 2 segundos de la nota que sostienes en la lección 1, para que el día 7 la oigas junto a la de ese día. Nunca nos llegan, y se borran el día 14, o antes si tocas **Entendido** en **Tu primera semana** o **Eliminar todo aquí** en Ajustes."
+    "In your first week, 2 seconds of the note you hold in lesson 1 are kept on your device, so on day 7 you can hear it beside that day's. They're never sent to us, and they're deleted on day 14, or sooner when you tap **Got it** on **Your first week**, or **Delete everything here** in Settings.": "En tu primera semana, tu dispositivo guarda 2 segundos de la nota que sostienes en la lección 1, para que el día 7 la oigas junto a la de ese día. Nunca nos llegan, y se borran el día 14, o antes si tocas **Entendido** en **Tu primera semana** o **Eliminar todo aquí** en Ajustes.",
+    "Choir 25, up to 25 singers: :choir25_price a year. Choir 60, up to 60: :choir60_price a year. Larger choirs: ask us.": "Coro 25, hasta 25 cantantes: :choir25_price al año. Coro 60, hasta 60: :choir60_price al año. Coros más grandes: pregúntanos.",
+    "Free for the whole choir until 14 days after its first rehearsal, with no card. Pay by card, invoice or purchase order.": "Gratis para todo el coro hasta 14 días después de su primer ensayo, sin tarjeta. Paga con tarjeta, factura u orden de compra.",
+    "Running a choir? Choir plans from :choir25_price a year.": "¿Diriges un coro? Planes para coros desde :choir25_price al año."
 }

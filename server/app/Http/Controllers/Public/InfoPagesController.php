@@ -14,13 +14,13 @@ use App\Support\Pages\LandingStage;
 use App\Support\Pages\MudeoArrival;
 use App\Support\Pages\Prices;
 use App\Support\Pages\SongParts;
+use App\Support\Site\ChoirPlans;
 use App\Support\Site\ComingSoon;
 use App\Support\Site\HelpGuide;
 use App\Support\Site\OpenSource;
 use App\Support\Site\PlusFeatures;
 use App\Support\Site\SitePages;
 use App\Support\Site\Teams;
-use App\Support\Stats\ReportDay;
 use App\Support\Templates\Catalogue;
 use App\Support\Trust\Country;
 use App\Support\Usage\PrivateSongs;
@@ -60,12 +60,6 @@ final class InfoPagesController extends Controller
     private static function pricingFaq(string $currency): array
     {
         $faq = [(array) Teams::words('pages.pricing.faq_free'), ...(array) Teams::words('pages.pricing.faq')];
-        // While taking a practice track away is paid (tracks_plus): its prices in the visitor's currency, and the
-        // December pass while it's on sale.
-        if (Teams::tracks()) {
-            $offer = self::tracksOffer($currency);
-            $faq[0][1] = strtr((string) ($faq[0][1] ?? ''), $offer['prices']).($offer['pass'] ? ' '.strtr(Teams::text('pages.pricing.faq_pass'), $offer['prices']) : '');
-        }
         if (SongParts::switchedOn('own_choir')) {
             $share = (string) __('pages.pricing.faq.1.0');
             $choir = SongParts::switchedOn('choir_seats') ? (string) __('pages.pricing.faq.2.0') : null;
@@ -79,34 +73,16 @@ final class InfoPagesController extends Controller
                 }
             }
         }
+        // The flat choir plans' prices in the visitor's currency, where an answer names them (seats.php).
+        if (Teams::seats()) {
+            $faq = array_map(static fn (mixed $qa): mixed => is_array($qa) && is_string($qa[1] ?? null) ? [$qa[0] ?? '', strtr($qa[1], ChoirPlans::prices($currency))] : $qa, $faq);
+        }
         // Whether AI is needed at all, once AI is a choice (docs/ai-optional-plan.md).
         if (SongParts::switchedOn('ai_optional')) {
             $faq[] = (array) Lang::get('pages.pricing.faq_ai');
         }
 
         return $faq;
-    }
-
-    /**
-     * The practice track offer's prices in a currency (Prices::tracks, from config billing.tracks, ai-backend's
-     * tracks_plus landing), and whether the December pass is still on sale (its passUntil, in the report's zone).
-     * Before that method lands the switch can't be on, so the fallbacks only stand in for it.
-     *
-     * @return array{prices: array{':song_price': string, ':pass_price': string}, pass: bool}
-     */
-    private static function tracksOffer(string $currency): array
-    {
-        $tracks = is_callable([Prices::class, 'tracks']) ? call_user_func([Prices::class, 'tracks'], $currency) : null;
-        $tracks = is_array($tracks) ? $tracks : [];
-        $until = is_string($tracks['passUntil'] ?? null) ? $tracks['passUntil'] : '2026-12-31';
-
-        return [
-            'prices' => [
-                ':song_price' => is_string($tracks['song'] ?? null) ? $tracks['song'] : Prices::format(299, $currency),
-                ':pass_price' => is_string($tracks['pass'] ?? null) ? $tracks['pass'] : Prices::format(499, $currency),
-            ],
-            'pass' => ReportDay::today() <= $until,
-        ];
     }
 
     /** The comparison's rows people decide on, shown before every detail (pages.pricing.rows keys). */
@@ -207,7 +183,6 @@ final class InfoPagesController extends Controller
         }
         // Practice tracks to take with you, while tracks_plus is on (tracks.php adds the row): first in Share and export.
         if (Teams::tracks()) {
-            $rows['tracks'] = array_map(static fn (mixed $cell): mixed => is_string($cell) ? strtr($cell, self::tracksOffer($currency)['prices']) : $cell, (array) ($rows['tracks'] ?? []));
             $groups['share'] = ['tracks', ...$groups['share']];
         }
         // A song in your own voice downloads with Plus, while own_choir is on (Hillel, 2026-11-21).
@@ -240,7 +215,7 @@ final class InfoPagesController extends Controller
             // Five questions at most (Saul: "4-5 FAQ"), Is it really free? first.
             'faq' => array_slice(array_map(static fn (array $qa): array => [(string) $qa[0], ...self::shortFirst(str_replace(':days', (string) config('billing.trial_days'), (string) $qa[1]))], [
                 ...self::pricingFaq($currency),
-                ...($private ? [(array) Lang::get('pages.pricing.faq_private')] : []),
+                ...($private ? [(array) Teams::words('pages.pricing.faq_private')] : []),
                 ...(OpenSource::on() ? [(array) Lang::get('pages.pricing.faq_selfhost')] : []),
             ]), 0, 5),
         ], 200, $this->headers(varies: true));

@@ -30,9 +30,9 @@ final class TracksPlusSwitchTest extends TestCase
     {
         config(['counts.enabled' => true]);
 
-        $this->postJson('/api/counts', ['events' => [['kind' => 'plus_sheet_shown'], ['kind' => 'plus_sheet_shown:export_tracks'], ['kind' => 'plus_sheet_tap:export_tracks'], ['kind' => 'plus_sheet_tap:made_up']], 'signedIn' => true])->assertNoContent();
+        $this->postJson('/api/counts', ['events' => [['kind' => 'plus_sheet_shown'], ['kind' => 'plus_sheet_shown:track'], ['kind' => 'plus_sheet_tap:track'], ['kind' => 'plus_sheet_tap:made_up']], 'signedIn' => true])->assertNoContent();
 
-        $this->assertEqualsCanonicalizing(['plus_sheet_shown', 'plus_sheet_shown:export_tracks', 'plus_sheet_tap:export_tracks'], DB::table('usage_counts')->pluck('kind')->all());
+        $this->assertEqualsCanonicalizing(['plus_sheet_shown', 'plus_sheet_shown:track', 'plus_sheet_tap:track'], DB::table('usage_counts')->pluck('kind')->all());
     }
 
     public function test_the_one_offs_prices_come_from_the_config_in_each_currency(): void
@@ -40,7 +40,7 @@ final class TracksPlusSwitchTest extends TestCase
         $this->assertSame(['currency' => 'usd', 'song' => '$2.99', 'pass' => '$4.99', 'passUntil' => '2026-12-31', 'taxIncluded' => false], Prices::tracks('usd'));
         $this->assertNotNull(Prices::tracks('gbp'));
         $this->assertNull(Prices::tracks('jpy'));
-        foreach (['pp_take_shown', 'pp_take_tap', 'pp_plus_shown', 'pp_plus_tap', 'plus_sheet_tap:course_end'] as $kind) {
+        foreach (['pp_take_shown', 'pp_take_tap', 'pp_plus_shown', 'pp_plus_tap', 'plus_sheet_tap:course_end', 'plus_sheet_shown:plan_end'] as $kind) {
             $this->assertContains($kind, (array) config('counts.kinds'));
         }
     }

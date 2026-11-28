@@ -89,7 +89,7 @@
         @endforeach
 
         {{-- Everyone else with a page (or a place) of their own: who, then what's there for them, each row a link. --}}
-        @php($also = (array) \Illuminate\Support\Facades\Lang::get('site.for.index.also'))
+        @php($also = (array) \App\Support\Site\Teams::words('site.for.index.also'))
         <section class="s-wrap s-sec" aria-labelledby="also-h">
             <h2 id="also-h" class="s-hub-h2">{{ $also['heading'] }}</h2>
             <ul class="s-hub-also">

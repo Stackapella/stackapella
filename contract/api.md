@@ -1866,6 +1866,10 @@ that. **`signupKey`** (optional, 20 to 128 characters): an app's own secret for 
   device finished with a star while signed out. The verification email names the first lesson of the free course
   that is in neither these nor the account's saved progress (so a guest who finished lesson 1 at the account wall
   is sent to lesson 2); an id that isn't a lesson is ignored;
+- `intended` (optional, since 2026-11-26): a path in the app to open once the address is verified (the lesson the
+  sign-up came from), checked as `auth.link.send`'s is (another site, or anything that isn't one of our paths, becomes
+  `/`) and kept with the verification link, so the email's link stays `/verify?token=...` and where it goes can't
+  change after it's sent; `auth.verify` answers it;
 - limited (`sign-up`, per IP).
 
 | Status | Code | Schema | Example |
@@ -1948,9 +1952,13 @@ sets; for `auth.verify`, the sign-up's), it answers `409 confirm_sign_in` with t
 without using the link up: the app asks "Sign in as kim@example.com?", and sends the token again with
 `"confirm": true` on a yes.
 
+Answers the account (`data`) and, since 2026-11-26, **`intended`**: the path the sign-up (or the resend that sent
+this link) gave, `/` when none was. It's answered on the fresh-start path too: it's only a path in our app. The app
+prefers the tab's own `next` when it has one (the link opened in the tab that signed up).
+
 | Status | Code | Schema | Example |
 |---|---|---|---|
-| 200 |  | `account.show.json` | `auth.verify.200.json` |
+| 200 |  | `auth.verify.json` | `auth.verify.200.json` |
 | 410 | `link_expired` | `error.json` | `auth.verify.link_expired.json` |
 | 409 | `confirm_sign_in` | `error.json` | `auth.verify.confirm_sign_in.json` |
 
@@ -1958,7 +1966,8 @@ without using the link up: the app asks "Sign in as kim@example.com?", and sends
 
 Send the verification email again ("Resend" waits 60 seconds in the app). **Request:**
 `{ "email": "..." }`, plus `turnstileToken` in shield mode, and `doneLessons` (optional) as `auth.register`'s, for
-the email's next lesson.
+the email's next lesson, and `intended` (optional, since 2026-11-26) as `auth.register`'s, kept with
+the new link.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

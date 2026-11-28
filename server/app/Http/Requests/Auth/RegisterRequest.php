@@ -68,6 +68,9 @@ final class RegisterRequest extends FormRequest
             'early' => ['nullable', 'string', 'max:100'],
             // The free course's lessons this device finished with a star, signed out (the account's own progress only
             // reaches it once verified): the verification mail names the next one (frontend's Spanish walk, 2026-11-12).
+            // A path in the app to open once verified (the lesson the sign-up came from): IntendedUrl::app checks it when the
+            // link is made, so anything else becomes /.
+            'intended' => ['sometimes', 'nullable', 'string', 'max:8000'],
             'doneLessons' => ['sometimes', 'array', 'max:200'],
             'doneLessons.*' => ['string', 'max:80', 'regex:/^[A-Za-z0-9-]+$/'],
         ];

@@ -44,6 +44,10 @@ final class PlusFeatures
     public static function list(): string
     {
         $short = (array) Lang::get('plus.short');
+        // With choir_seats on, a choir group is its own plan: Plus's part is singing with friends.
+        if (Teams::seats()) {
+            $short['together'] = (string) Lang::get('plus.together_seats_short');
+        }
         $names = array_map(static fn (string $key): string => strtr((string) ($short[$key] ?? $key), self::numbers()), self::keys());
         $last = array_pop($names);
 

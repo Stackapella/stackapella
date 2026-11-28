@@ -7,7 +7,6 @@ namespace Tests\Feature\Site;
 use App\Support\Flags;
 use App\Support\Site\PlusFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Tests\Support\BetaFixtures;
 use Tests\TestCase;
 
@@ -47,30 +46,32 @@ final class TracksPlusTest extends TestCase
         $this->assertSame('tracks', PlusFeatures::keys()[0]);
         $this->assertSame(['Take your part with you.', 'Your part louder, or the song without it, for every song in the library, as MP3 or WAV.'], PlusFeatures::items()[0]);
 
-        // /pricing: the row and the free answer with the one-song price, and the December pass while it's on sale.
-        $this->travelTo(Carbon::parse('2026-12-10 12:00', 'UTC'));
+        // /pricing: the row and the free answer say first song free with an account, then Plus; nothing by the song
+        // and no pass (Hillel, 2026-11-28).
         $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString('Plus lets you take every part with you', $pricing);
         $this->assertStringContainsString('Practice tracks to take with you', $pricing);
-        $this->assertStringContainsString('Your first song, then $2.99 a song', $pricing);
-        $this->assertStringContainsString('after that it comes with Plus, or $2.99 for one song.', $pricing);
-        $this->assertStringContainsString('Or $4.99 for every song through December.', $pricing);
+        $this->assertStringContainsString('Your first song, with an account', $pricing);
+        $this->assertStringContainsString('free for your first song with an account; after that it comes with Plus.', $pricing);
         $this->assertStringNotContainsString('Plus is only for what you make.', $pricing);
-        $this->travelTo(Carbon::parse('2027-01-02 12:00', 'UTC'));
-        $this->get('/pricing')->assertOk()->assertSee('for one song.')->assertDontSee('through December');
-        $this->travelBack();
+        foreach (['$2.99', 'by the song', 'through December'] as $gone) {
+            $this->assertStringNotContainsString($gone, $pricing);
+        }
 
         // Hearing a part stays free: its page says so, and promises no free track to take.
         $this->get('/songs/amazing-grace/alto')->assertSee('<title>Amazing Grace Alto Part: Hear It Free | Stackapella</title>', false);
-        $this->get('/features/share')->assertOk()->assertSee('your first song free, then Plus or by the song')->assertDontSee('your part louder: free');
+        $this->get('/features/share')->assertOk()->assertSee('your first song free with an account, then Plus')->assertDontSee('your part louder: free');
         $this->get('/for/choir-singers')->assertOk()->assertSee('your first song is free with an account')->assertDontSee('Both are free.');
         $this->get('/help/plus-and-billing')->assertOk()->assertSee('practice tracks of every song to take with you');
-        $this->get('/help/studio')->assertOk()->assertSee('free for your first song, then comes with Plus or by the song');
+        $this->get('/')->assertOk()->assertSee('lets you take every part with you and is for what you make')->assertDontSee('is only for what you make');
+        $this->get('/help/plus-and-billing')->assertSee('Plus lets you take every song&#039;s practice tracks with you', false);
+        $this->get('/help/studio')->assertOk()->assertSee('free for your first song with an account, then comes with Plus')->assertDontSee('by the song');
 
         $es = (string) $this->get('/es/pricing')->assertOk()->getContent();
         $this->assertStringContainsString('Llévate tu voz.', $es);
         $this->assertStringContainsString('Pistas de estudio para llevarte', $es);
-        $this->assertStringContainsString('Tu primera canción, luego', $es);
+        $this->assertStringContainsString('Tu primera canción, con una cuenta', $es);
+        $this->assertStringNotContainsString('por canción', $es);
         $this->get('/es/songs/amazing-grace/alto')->assertSee('escúchala gratis', false);
     }
 }

@@ -400,6 +400,10 @@
                                         <li><x-site.icon name="check" size="16" /><span><b>{{ $gain }}</b> {{ strtr($fact, $replace) }}</span></li>
                                     @endforeach
                                 </ul>
+                                {{-- While choir_seats is on, a choir group is its own yearly plan, not Plus. --}}
+                                @if (\App\Support\Site\Teams::seats())
+                                    <p class="lnf-note"><a href="/for/choir-directors?ref=for-choirs-landing">{{ strtr(__('pages.pricing.plans_choirs_pointer'), \App\Support\Site\ChoirPlans::prices($price['currency'] ?? 'usd')) }}</a></p>
+                                @endif
                             </div>
                         </div>
                         <div class="lnf-faq">

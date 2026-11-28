@@ -40,8 +40,8 @@ página de contralto de [Silent Night](/songs/silent-night/alto), por ejemplo) d
 tu voz sola o con las demás y cantar mientras se ilumina cada nota. Los coros usan sobre todo los
 [villancicos](/songs/christmas-carols) y los [himnos](/songs/hymns) en esta época del año.
 
-En la app también puedes exportar una pista de práctica: cualquier canción con una voz más fuerte,
-o sin ella, para llevártela adonde quieras.
+En la app también puedes llevarte una pista de estudio: cualquier canción con una voz más fuerte,
+o sin ella. Las de tu primera canción son gratis con una cuenta, y las de todas vienen con Plus.
 
 ## Para la música propia de tu coro
 

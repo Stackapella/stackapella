@@ -1037,10 +1037,12 @@ return [
         'plus_note' => 'Opens the app. Cancel online any time.',
         'choir_callout' => 'Leading a choir? Your singers join free, and your first song\'s learning tracks are on us.',
         'choir_link' => 'See how choir groups work',
-        // While choir seats are on, under the callout: a seat's price from config/billing.php, and that a group starts free
-        // (ai-marketing, 2026-11-26; the callout above says "from 10 seats", so the price line doesn't).
-        'seat_price' => ':price a singer a year.',
-        'seat_free' => 'Starting a group is free.',
+        // While choir_seats is on (now the flat choir plans, Hillel 2026-11-28), under the callout: the two plans' prices
+        // in the visitor's currency (App\Support\Site\ChoirPlans), the trial and how a choir can pay.
+        'plans_price' => 'Choir 25, up to 25 singers: :choir25_price a year. Choir 60, up to 60: :choir60_price a year. Larger choirs: ask us.',
+        // Under the Plus cards while choir_seats is on: choir groups are their own plans, not Plus.
+        'plans_choirs_pointer' => 'Running a choir? Choir plans from :choir25_price a year.',
+        'plans_free' => 'Free for the whole choir until 14 days after its first rehearsal, with no card. Pay by card, invoice or purchase order.',
         'compare_short' => 'The difference, in short',
         'compare_all' => 'See every detail',
         'courses_browse' => 'Browse all courses',
@@ -1064,7 +1066,7 @@ return [
         'private_row' => ['Sharing a private arrangement with other singers', 'No', 'Yes, with Plus for each singer'],
         // Hear yourself as a choir's download, while own_choir is on (Hillel, 2026-11-21: "if they want to download it they need to subscribe to plus").
         // Joined to the choir question while own_choir and choir_seats are both on (decisions, 2026-11-21).
-        'faq_seat_choir' => 'A seat covers singing with the group, not songs sung by AI.',
+        'faq_seat_choir' => 'A choir plan covers singing with the group, not songs sung by AI.',
         // Joined to "Can I share what I make?" while own_choir is on.
         'faq_share_choir' => 'A song sung by AI says so wherever you share it.',
         // Last among the questions while ai_optional is on (docs/ai-optional-plan.md).

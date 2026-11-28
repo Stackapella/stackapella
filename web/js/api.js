@@ -1040,7 +1040,7 @@ export const api = {
         },
         verification: {
             // doneLessons: the free lessons this device finished signed out, so the mail names the next one.
-            resend: ({ email, turnstileToken = null, doneLessons = null }) => call('auth.verification.resend', { body: { email, turnstileToken, ...(doneLessons ? { doneLessons } : {}) } }),
+            resend: ({ email, turnstileToken = null, doneLessons = null, intended = null }) => call('auth.verification.resend', { body: { email, turnstileToken, ...(doneLessons ? { doneLessons } : {}), ...(intended ? { intended } : {}) } }),
         },
         signin: ({ email, password, remember = true, turnstileToken = null }) => call('auth.signin', { body: { email, password, remember, turnstileToken } }),
         signout: Object.assign(() => call('auth.signout'), {

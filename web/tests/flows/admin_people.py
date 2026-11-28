@@ -34,10 +34,11 @@ def journey(f):
         lined = f.js("""(() => { const head = [...document.querySelector('[data-people] > div').children].map((c) => Math.round(c.getBoundingClientRect().left));
             return [...document.querySelectorAll('[data-people] li a')].every((row) => [...row.children].map((c) => Math.round(c.getBoundingClientRect().left)).join() === head.join()); })()""")
         assert lined, "every row lines up with the header"
-        # Activity in one glance (Hillel: "easy to glance/parse"): the biggest few, AI choir first, on one line.
-        cell = f.js("document.querySelector('[data-person-activity]').textContent.trim()")
-        assert cell.startswith("3 AI choirs") and cell.count(" · ") <= 2, cell
-        assert f.js("[...document.querySelectorAll('[data-person-activity]')].every((c) => c.getClientRects().length === 1 && c.getBoundingClientRect().height < 24)"), "an activity cell wraps"
+        # Activity at a glance (Hillel: "easy to glance/parse", then "i cant read the activity column"): every count above
+        # zero in one fixed order, AI choir first, the number and its word; it wraps, never cut off.
+        kinds = f.js("[...document.querySelectorAll('[data-person-activity]')[0].querySelectorAll('[data-activity]')].map((a) => a.dataset.activity)")
+        assert kinds[0] == "choirs" and kinds == [k for k in ("choirs", "lessonsDone", "coursesStarted", "songs", "takes", "shares", "streak") if k in kinds], kinds
+        assert f.js("document.querySelector('[data-person-activity] [data-activity=takes]').textContent.replace(/\\s+/g, ' ').trim()") == "12 takes"
     nav = json.dumps(t(f, "admin.nav.people"))
     assert f.js(f"[...document.querySelectorAll('nav a')].some((a) => a.textContent.trim() === {nav} && a.getAttribute('aria-current') === 'page')"), "People in the nav, current"
     f.shot("list")

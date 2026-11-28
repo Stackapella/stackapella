@@ -2520,6 +2520,13 @@ return [
         'start' => 'Learn this part in the app',
         // The player panel's foot (the app's Sing slows a phrase, loops it and records: locales/en.json sing.ladder, studio.loop).
         'foot' => 'Slow it down, loop a phrase and record yourself in the app.',
+        // The Plus line under the player once the part has played through (tracks_plus on; ai-marketing, 2026-11-28).
+        'plus_line' => 'That\'s the :part of :song, start to finish. Take it with you: your part louder, or the song without it.',
+        'plus_not' => 'Not now',
+        // Take your part with you (tracks_plus on; Hillel, 2026-11-28, via ai-voice; ai-marketing's words): the button
+        // under the player and its offer, which reads right whether or not their free song is used.
+        'take' => 'Take your part with you',
+        'take_offer' => 'Your first song is free with an account. After that, it\'s included in Plus.',
         'how' => 'How to learn the :part part',
         'steps' => [
             'Hear your part on its own until the tune of it is in your ear.',

@@ -3125,7 +3125,6 @@
             "today": "Today",
             "yesterday": "Yesterday",
             "never": "Never",
-            "streak": "{weeks}-week streak",
             "lastThing": "{thing} · {when}",
             "last": {
                 "practice": "Practised",
@@ -3152,7 +3151,8 @@
                 "songs": "{count, plural, one {# song} other {# songs}}",
                 "takes": "{count, plural, one {# take} other {# takes}}",
                 "shares": "{count, plural, one {# share} other {# shares}}",
-                "none": "Nothing yet"
+                "none": "Nothing yet",
+            "choirsWord": "{count, plural, one {AI choir} other {AI choirs}}"
             },
             "area": {
                 "learning": "Learning",

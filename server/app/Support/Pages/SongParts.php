@@ -314,6 +314,15 @@ final class SongParts
         return $flags->exists($name) && $flags->on($name);
     }
 
+    /**
+     * Whether a part page may offer its Plus line (docs/plus-sales-plan.md, 3: part_page): while tracks_plus is on, the
+     * practice track to take away is Plus. Never on a self-hosted install, where every account has Plus.
+     */
+    public static function plusLine(): bool
+    {
+        return config('selfhost.enabled') !== true && self::switchedOn('tracks_plus');
+    }
+
     /** Whether the song and part pages ask a singer to be a part's voice: the lend_voice flag, off where it isn't defined. */
     public static function lendVoice(): bool
     {

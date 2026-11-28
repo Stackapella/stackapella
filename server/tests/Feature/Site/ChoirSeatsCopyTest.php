@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Site;
 
 use App\Support\Flags;
+use App\Support\Site\ChoirPlans;
+use App\Support\Site\PlusFeatures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Choir seats on the site (docs/choir-seats-plan.md; lang/en/seats.php): while the choir_seats switch is off every page
- * says what it says today, and on, no page promises that a choir's members join free: each singer needs a seat.
+ * Choir plans on the site (docs/plus-sales-plan.md section 1; lang/en/seats.php): while the choir_seats switch is off
+ * every page says what it says today, and on, no page promises that a choir's members join free: one yearly plan,
+ * paid by the director, covers the whole choir after a free trial.
  */
 final class ChoirSeatsCopyTest extends TestCase
 {
@@ -28,12 +31,12 @@ final class ChoirSeatsCopyTest extends TestCase
     public static function pages(): array
     {
         return [
-            'pricing\'s choir question' => ['/pricing', 'Each singer in a choir group needs a seat. The director buys them for the choir, from 10 seats'],
-            'pricing\'s table' => ['/pricing', 'A seat from your director'],
-            'help on groups' => ['/help/groups', 'Every singer needs a seat: the director buys them for the choir'],
-            'the choirs feature' => ['/features/choirs', 'Every singer in a choir group has a seat, which the director buys for the choir'],
-            'for choir directors' => ['/for/choir-directors', 'Each singer needs a seat, which you buy for the choir from 10 seats'],
-            'a compare page' => ['/compare/howli', 'is your seat in any choir group'],
+            'pricing\'s choir question' => ['/pricing', 'Then one yearly plan covers everyone: Choir 25 is $149.00 and Choir 60 is $249.00'],
+            'pricing\'s table' => ['/pricing', 'Through your choir&#039;s plan'],
+            'help on groups' => ['/help/groups', 'then the director picks one yearly plan for everyone'],
+            'the choirs feature' => ['/features/choirs', 'Then one yearly plan covers everyone, up to 25 or up to 60 singers'],
+            'for choir directors' => ['/for/choir-directors', 'One yearly plan covers the whole choir: Choir 25 for up to 25 singers'],
+            'a compare page' => ['/compare/howli', 'A choir group runs on one yearly plan for the whole choir.'],
             'the landing\'s free plan' => ['/', 'Join any song you'],
         ];
     }
@@ -55,13 +58,34 @@ final class ChoirSeatsCopyTest extends TestCase
         $this->assertStringNotContainsString('every singer joins free', $html);
     }
 
+    public function test_with_the_switch_on_choir_groups_are_their_own_plans_and_plus_is_singing_with_friends(): void
+    {
+        $pointer = 'Running a choir? Choir plans from $149.00 a year.';
+        $this->get('/pricing')->assertOk()->assertDontSee($pointer)->assertDontSee('One plan for the whole organization');
+        $this->get('/for/organizations')->assertOk()->assertSee('A free year for every member');
+
+        app(Flags::class)->set('plus_teams', 'on', null, 'test');
+        app(Flags::class)->set('choir_seats', 'on', null, 'test');
+        $this->get('/pricing')->assertOk()->assertSee($pointer)->assertSee('one trial per director')->assertDontSee('next rehearsal');
+        $this->get('/')->assertOk()->assertSee($pointer);
+        $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertDontSee('A free year for every member');
+        $this->get('/for')->assertOk()->assertSee('one plan for every choir and class, by invoice')->assertDontSee('a free year of Plus for every member');
+        $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it first');
+        $this->get('/features/choirs')->assertOk()->assertSee('Free to try, then one plan')->assertDontSee('Free for everyone');
+        $this->get('/help/plus-and-billing')->assertOk()->assertSee('A choir group runs on its own choir plan.')->assertDontSee('and start choir groups');
+        $this->get('/help/groups')->assertOk()->assertSee('for a larger choir, ask us');
+        $this->assertStringContainsString('singing with friends', PlusFeatures::list());
+        $this->get('/es/pricing')->assertOk()->assertSee('¿Diriges un coro? Planes para coros desde', false);
+    }
+
     public function test_the_spanish_pages_say_it_in_spanish(): void
     {
         app(Flags::class)->set('lang_es', 'on', null, 'test');
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $html = (string) $this->get('/es/pricing')->assertOk()->getContent();
-        $this->assertStringContainsString('Cada cantante de un grupo de coro necesita una plaza.', $html);
-        $this->assertStringNotContainsString('Each singer in a choir group needs a seat', $html);
+        $this->assertStringContainsString('Después, un plan anual cubre a todo el mundo', $html);
+        $this->assertStringContainsString('Coro 25, hasta 25 cantantes', $html);
+        $this->assertStringNotContainsString('one yearly plan covers everyone', $html);
     }
 
     public function test_every_change_names_words_that_exist(): void
@@ -71,22 +95,22 @@ final class ChoirSeatsCopyTest extends TestCase
         }
     }
 
-    public function test_pricing_quotes_a_seat_from_the_billing_config_only_while_seats_are_on(): void
+    public function test_pricing_quotes_the_choir_plans_only_while_the_switch_is_on(): void
     {
-        // Off: the callout as it is, no price for a seat.
+        // Off: the callout as it is, no plan prices.
         $off = (string) $this->get('/pricing')->assertOk()->getContent();
         $this->assertStringNotContainsString('s-seat-price', $off);
-        $this->assertStringNotContainsString(e(__('pages.pricing.seat_free')), $off);
+        $this->assertStringNotContainsString(e(__('pages.pricing.plans_free')), $off);
 
-        // On: a seat's yearly price from config/billing.php in the visitor's currency, that a group starts free, what a
-        // seat covers, and the way to how groups work.
+        // On: both plans' yearly prices in the visitor's currency, the trial and how to pay, what a plan covers, and the
+        // way to how groups work.
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
-        config(['billing.choir.amounts.usd.seat' => 1700, 'billing.choir.amounts.gbp.seat' => 1400]);
         $on = (string) $this->get('/pricing')->assertOk()->getContent();
-        $this->assertStringContainsString(e(__('pages.pricing.seat_price', ['price' => '$17.00'])), $on);
-        $this->assertStringContainsString(e(__('pages.pricing.seat_free')), $on);
+        $this->assertStringContainsString(e(strtr(__('pages.pricing.plans_price'), ChoirPlans::prices('usd'))), $on);
+        $this->assertStringContainsString('Choir 25, up to 25 singers: $149.00 a year.', html_entity_decode($on, ENT_QUOTES | ENT_HTML5));
+        $this->assertStringContainsString(e(__('pages.pricing.plans_free')), $on);
         $this->assertStringContainsString(e(__('pages.pricing.faq_seat_choir')), $on);
         $this->assertStringContainsString('href="/for/choir-directors?ref=for-choirs-pricing"', $on);
-        $this->assertStringContainsString('£14.00', (string) $this->get('/pricing?currency=gbp')->getContent());
+        $this->assertStringContainsString('£', (string) $this->get('/pricing?currency=gbp')->getContent());
     }
 }

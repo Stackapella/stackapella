@@ -55,8 +55,10 @@ const TRUST = [0, 1, 2, 3];
 const REFUSALS = { staff_account: tk('admin.people.refused.staff'), email_taken: tk('admin.people.refused.emailTaken'), no_payment: tk('admin.people.refused.noPayment'), email_unverified: tk('admin.people.refused.emailUnverified'), import_blocked: tk('admin.people.refused.importBlocked') };
 
 const day = (time) => (time ? formatDate(time, { dateStyle: 'medium' }) : '');
-// The list's columns: Person, Plan, Joined (and from where), Last active, Activity, Status (a fixed last column, so a chip never moves the others).
-const COLUMNS = 'md:grid-cols-[minmax(0,1.5fr)_5rem_8rem_6rem_minmax(0,1.3fr)_9.5rem]';
+// The list's columns: Person, Plan, Joined (and from where), Last active, Activity, Status (a fixed last column, so a chip
+// never moves the others). A table from 1024 px, Activity given the room (Hillel, 2026-11-28: "i cant read the activity
+// column"; the UX review); narrower, each person is a card.
+const COLUMNS = 'lg:grid-cols-[minmax(10rem,1fr)_4rem_8rem_7.5rem_minmax(14rem,1.6fr)_9rem]';
 const SUMMARY_COUNTRIES = 8;
 
 /** A country (its two letters, as Cloudflare names it) as its flag and its name in the admin's language, or "Not known". */
@@ -96,37 +98,43 @@ const YES_WORDS = { lendsVoice: tk('admin.people.stat.lendsVoice'), savedVoice: 
 const AREAS = { learning: tk('admin.people.area.learning'), singing: tk('admin.people.area.singing'), choir: tk('admin.people.area.choir'), groups: tk('admin.people.area.groups') };
 // What someone did last, as the stats name it.
 const LAST_THINGS = { practice: tk('admin.people.last.practice'), take: tk('admin.people.last.take'), song: tk('admin.people.last.song'), share: tk('admin.people.last.share'), choir: tk('admin.people.last.choir'), sign_in: tk('admin.people.last.sign_in') };
-// A row's features, the leading one first (Hillel, 2026-11-23: "easy to glance/parse"): AI choir, then learning, then singing.
+// A row's features in one fixed order, so each sits in the same place on every row (Hillel, 2026-11-23: "easy to
+// glance/parse"; 2026-11-28: "i cant read the activity column"): AI choir, then learning, then singing. Each is the
+// number, bold, and its word, as the person page's strip says them.
 const ACTIVITY = [
-    ['choirs', tk('admin.people.act.choirs')],
-    ['lessonsDone', tk('admin.people.act.lessons')],
-    ['coursesStarted', tk('admin.people.act.courses')],
-    ['songs', tk('admin.people.act.songs')],
-    ['takes', tk('admin.people.act.takes')],
-    ['shares', tk('admin.people.act.shares')],
+    ['choirs', tk('admin.people.act.choirs'), tk('admin.people.act.choirsWord')], // said as AI, plainly
+    ['lessonsDone', tk('admin.people.act.lessons'), tk('admin.people.strip.lessons')],
+    ['coursesStarted', tk('admin.people.act.courses'), tk('admin.people.strip.courses')],
+    ['songs', tk('admin.people.act.songs'), tk('admin.people.strip.songs')],
+    ['takes', tk('admin.people.act.takes'), tk('admin.people.strip.takes')],
+    ['shares', tk('admin.people.act.shares'), tk('admin.people.strip.shares')],
 ];
 
-/**
- * A row's activity in one glance: the three biggest of what they've used (none at zero), said in that leading order,
- * "3 AI choirs · 12 lessons · 2 songs". Pure, for its test. Empty with no stats; "Nothing yet" with all at zero.
- */
-export function activityOf(person) {
+/** A row's activity as items, every one above zero in the fixed order: `[{ key, n, word }]`. Pure, for its test. */
+export function activityItems(person) {
     const s = person.stats;
-    if (!s) return '';
-    const used = ACTIVITY.map(([key, words], order) => ({ key, words, order, n: s[key] ?? 0 })).filter((a) => a.n > 0);
-    if (!used.length) return t('admin.people.act.none');
-    const top = [...used].sort((a, b) => b.n - a.n || a.order - b.order).slice(0, 3);
-    return top.sort((a, b) => a.order - b.order).map((a) => t(a.words, { count: a.n })).join(' · ');
+    if (!s) return [];
+    return ACTIVITY.filter(([key]) => (s[key] ?? 0) > 0).map(([key, , word]) => ({ key, n: s[key], word }));
 }
 
-/** Under it, the weekly goal's streak, or the last thing they did. */
+/**
+ * The same, said as a sentence (the row's accessible text and its test): "3 AI choirs · 57 lessons · 214 takes".
+ * Empty with no stats; "Nothing yet" with all at zero.
+ */
+export function activityOf(person) {
+    if (!person.stats) return '';
+    const said = ACTIVITY.filter(([key]) => (person.stats[key] ?? 0) > 0).map(([key, words]) => t(words, { count: person.stats[key] }));
+    return said.length ? said.join(' · ') : t('admin.people.act.none');
+}
+
+/** Under Last active, what they last did there: "Practised · Nov 27" (the date says when they were last seen). */
 function lastThing(person) {
-    const s = person.stats;
-    if (!s) return '';
-    if (s.streakWeeks > 1) return t('admin.people.streak', { weeks: s.streakWeeks });
-    const last = s.lastActivity;
+    const last = person.stats?.lastActivity;
     return last && LAST_THINGS[last.kind] ? t('admin.people.lastThing', { thing: t(LAST_THINGS[last.kind]), when: shortDay(last.at) }) : '';
 }
+
+/** The weekly goal's streak, two weeks or more, closing the activity strip. */
+const streakOf = (person) => (person.stats?.streakWeeks > 1 ? person.stats.streakWeeks : 0);
 
 /** A person's status as chips: suspended, staff, a store tester, an address not yet verified. */
 function chipsOf(person) {
@@ -159,7 +167,7 @@ function ageOf(person) {
 const PeopleList = {
     components: { EmptyState, Icon, LoadFailed, StatusChip },
     data: () => ({ people: null, cursor: null, failed: false, loadingMore: false, q: '', suspended: '', plan: '', adult: '', role: '', uses: '', sort: 'newest', country: '', countries: null }),
-    setup: () => ({ SUSPENDED, PLANS, AGES, ROLES, SORTS, COLUMNS, chipsOf, listPlan, shortDay, activityOf, lastThing, countryOf, formatNumber, when }),
+    setup: () => ({ SUSPENDED, PLANS, AGES, ROLES, SORTS, COLUMNS, chipsOf, listPlan, shortDay, activityItems, streakOf, lastThing, countryOf, formatNumber, when }),
     template: `
         <section class="space-y-6" aria-labelledby="people-h">
             <div>
@@ -193,22 +201,30 @@ const PeopleList = {
             <EmptyState v-else-if="!people.length" icon="list" :title="t('admin.people.none')" />
             <!-- One grid for the header and every row, so the columns line up whatever a row holds; a phone stacks each row as a card, each value with its label. -->
             <div v-else class="overflow-hidden rounded-2xl border border-line" data-people>
-                <div class="hidden gap-x-4 border-b border-line bg-panel px-4 py-2 t-section md:grid" :class="COLUMNS" aria-hidden="true">
+                <div class="hidden gap-x-4 border-b border-line bg-panel px-4 py-2 t-section lg:grid" :class="COLUMNS" aria-hidden="true">
                     <span>{{ t('admin.people.col.person') }}</span><span>{{ t('admin.people.plan') }}</span><span>{{ t('admin.people.joinedLabel') }}</span><span>{{ t('admin.people.lastActiveLabel') }}</span><span>{{ t('admin.people.col.activity') }}</span><span>{{ t('admin.people.col.status') }}</span>
                 </div>
                 <ul class="divide-y divide-line">
                     <li v-for="person in people" :key="person.id">
-                        <a :href="'/admin/people/' + person.id" class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-sm hover:bg-raised md:items-center md:gap-y-0" :class="COLUMNS" @click.prevent="open(person)">
-                            <span class="col-span-2 min-w-0 md:col-span-1">
-                                <span v-if="person.name" class="block truncate text-base font-semibold text-cream" translate="no">{{ person.name }}</span>
+                        <a :href="'/admin/people/' + person.id" class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-sm hover:bg-raised lg:items-center lg:gap-y-0" :class="COLUMNS" @click.prevent="open(person)">
+                            <span class="col-span-2 min-w-0 lg:col-span-1">
+                                <span v-if="person.name" class="block truncate text-base font-semibold text-cream" :title="person.name" translate="no">{{ person.name }}</span>
                                 <span v-else class="block text-base text-muted">{{ t('admin.people.noName') }}</span>
-                                <span class="block truncate text-muted" translate="no">{{ person.email }}</span>
+                                <span class="block truncate text-muted" :title="person.email" translate="no">{{ person.email }}</span>
                             </span>
-                            <span><span class="block text-xs text-muted md:sr-only">{{ t('admin.people.plan') }}</span><span class="text-cream">{{ listPlan(person) }}</span></span>
-                            <span class="min-w-0"><span class="block text-xs text-muted md:sr-only">{{ t('admin.people.joinedLabel') }}</span><span class="block whitespace-nowrap text-cream">{{ shortDay(person.createdAt) }}</span><span v-if="'country' in person" class="block truncate text-muted" :title="countryOf(person.country)">{{ countryOf(person.country) }}</span></span>
-                            <span><span class="block text-xs text-muted md:sr-only">{{ t('admin.people.lastActiveLabel') }}</span><span class="whitespace-nowrap text-cream">{{ (person.lastActiveAt ?? person.lastSignInAt) ? shortDay(person.lastActiveAt ?? person.lastSignInAt) : t('admin.people.never') }}</span></span>
-                            <span class="min-w-0"><span class="block text-xs text-muted md:sr-only">{{ t('admin.people.col.activity') }}</span><span class="block truncate whitespace-nowrap text-cream" :title="activityOf(person)" data-person-activity>{{ activityOf(person) }}</span><span v-if="lastThing(person)" class="block truncate text-muted">{{ lastThing(person) }}</span></span>
-                            <span class="col-span-2 flex flex-wrap gap-1.5 md:col-span-1"><span class="sr-only">{{ t('admin.people.col.status') }}</span><StatusChip v-for="c in chipsOf(person)" :key="c.label" :tone="c.tone" :label="c.label" /></span>
+                            <span><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.plan') }}</span><span class="text-cream">{{ listPlan(person) }}</span></span>
+                            <span class="min-w-0"><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.joinedLabel') }}</span><span class="block whitespace-nowrap text-cream">{{ shortDay(person.createdAt) }}</span><span v-if="'country' in person" class="block truncate text-muted" :title="countryOf(person.country)">{{ countryOf(person.country) }}</span></span>
+                            <!-- Last active, and what they did then, so the date says what it means. -->
+                            <span class="min-w-0"><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.lastActiveLabel') }}</span><span class="block whitespace-nowrap text-cream">{{ (person.lastActiveAt ?? person.lastSignInAt) ? shortDay(person.lastActiveAt ?? person.lastSignInAt) : t('admin.people.never') }}</span><span v-if="lastThing(person)" class="block truncate text-muted" :title="lastThing(person)" data-person-last>{{ lastThing(person) }}</span></span>
+                            <!-- Activity: every count above zero in one fixed order, the number bold and its word quiet, wrapping, never cut off. -->
+                            <span class="col-span-2 min-w-0 lg:col-span-1"><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.col.activity') }}</span>
+                                <span class="flex flex-wrap gap-x-3 gap-y-0.5" data-person-activity>
+                                    <span v-for="a in activityItems(person)" :key="a.key" class="whitespace-nowrap" :data-activity="a.key"><b class="font-semibold tabular-nums text-cream">{{ formatNumber(a.n) }}</b> <span class="text-muted">{{ t(a.word, { count: a.n }) }}</span></span>
+                                    <span v-if="streakOf(person)" class="whitespace-nowrap" data-activity="streak"><b class="font-semibold tabular-nums text-cream">{{ t('admin.people.strip.weeks', { weeks: formatNumber(streakOf(person)) }) }}</b> <span class="text-muted">{{ t('admin.people.strip.streak') }}</span></span>
+                                    <span v-if="person.stats && !activityItems(person).length && !streakOf(person)" class="text-muted">{{ t('admin.people.act.none') }}</span>
+                                </span>
+                            </span>
+                            <span class="col-span-2 flex flex-wrap gap-1.5 lg:col-span-1"><span class="sr-only">{{ t('admin.people.col.status') }}</span><StatusChip v-for="c in chipsOf(person)" :key="c.label" :tone="c.tone" :label="c.label" /></span>
                         </a>
                     </li>
                 </ul>

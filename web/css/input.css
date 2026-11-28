@@ -2994,6 +2994,13 @@ a.s-spart-chip:hover { background: var(--color-raised); }
 .s-spart-chip[aria-current] span, .s-spart-chip[aria-current] .s-spart-tag { color: color-mix(in srgb, var(--color-ink) 78%, var(--color-cream)); }
 .s-spart-panel { margin-top: 32px; padding: 14px; border-radius: 26px; background: var(--color-raised); }
 .s-spart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 8px 4px; }
+/* Take your part with you (tracks_plus): the button under the player, its offer beside it. */
+.s-spart-take { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 8px 0; }
+.s-spart-take-go { gap: 8px; min-height: 48px; }
+.s-spart-take-offer { flex: 1 1 260px; margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--color-muted); }
+/* The play-through line (tracks_plus): in the offer's place under the button, with Not now inline at 44 px. */
+.s-spart-take-offer[hidden] { display: none; }
+.s-spart-plus-not { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; vertical-align: middle; padding: 0 8px; color: var(--color-subtle); font: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .s-spart-foot p { font-size: 15px; color: var(--color-muted); }
 .s-spart-player { margin: 0; }
 .s-spart-how h2, .s-spart-about h2 { font-size: clamp(22px, 5.6vw, 28px); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }

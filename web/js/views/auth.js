@@ -5,6 +5,7 @@
 // beta invite carried through a sign-up.
 
 import { ContactLink } from '../components/contact-link.js';
+import { afterVerify, intendedField, safeNext } from '../auth-next.js';
 import { count } from '../usage.js';
 import { registerAi } from '../ai-choice.js';
 import { CreditLine } from '../components/credit.js';
@@ -45,10 +46,8 @@ const REFUSED = {
 };
 const RESEND_SECONDS = 60;
 
-/** A path inside the app, or the projects page (never somewhere else). */
-export function safeNext(next) {
-    return typeof next === 'string' && /^\/(?!\/)[\w\-/?=&%.]*$/.test(next) ? next : '/';
-}
+// A path inside the app, else Home (never somewhere else): js/auth-next.js, kept exported here for its callers.
+export { safeNext };
 
 /** A password field with Show and Hide inside it, at its end (one control instead of a checkbox). */
 const PasswordInput = {
@@ -420,6 +419,8 @@ export const AuthView = {
                     nickname: this.form.nickname,
                     turnstileToken: this.turnstile,
                     doneLessons: await doneLessons(),
+                    // Where to go once verified, kept by the server with the link: the email may open in a new tab.
+                    ...intendedField(this.next),
                     ...(this.invite ? { invite: this.invite } : {}),
                     ...(this.early ? { early: this.early } : {}),
                     ...registerAi(), // AI optional: this device's choice (the card, or an /ai-singing arrival), else left out
@@ -456,7 +457,7 @@ export const AuthView = {
             this.busy = true;
             try {
                 if (kind === 'reset') await api.auth.password.forgot({ email, turnstileToken: this.turnstile });
-                else await api.auth.verification.resend({ email, turnstileToken: this.turnstile, doneLessons: await doneLessons() });
+                else await api.auth.verification.resend({ email, turnstileToken: this.turnstile, doneLessons: await doneLessons(), ...intendedField(this.next) });
                 this.sent(email, kind);
                 toast(t('auth.sent.again'));
             } catch (error) {
@@ -499,7 +500,8 @@ export const AuthView = {
             }
             this.busy = true;
             try {
-                const { data } = await request(extra);
+                const answer = await request(extra);
+                const { data } = answer;
                 this.confirming = null;
                 if (done === 'reverted') {
                     this.revertedEmail = data.email;
@@ -507,10 +509,13 @@ export const AuthView = {
                 } else {
                     signedIn(data);
                 }
+                // On to the page the sign-up was for (the course wall's lesson): this tab's own next, else the path the
+                // server kept with the link, as the email's link opens in a new tab (auth.verify's `intended`).
+                if (done === 'verified') this.next = afterVerify(this.next, answer.intended);
                 // Verified in another browser than the one that signed up: the account starts fresh, so
                 // its name and age are asked again (contract/api.md, auth.verify).
                 if (done === 'verified' && !data.name) {
-                    this.intended = '/';
+                    this.intended = this.next;
                     this.profile = true;
                     return;
                 }

@@ -16,7 +16,7 @@
 // `?api=real` turns it off.
 
 import { OPERATIONS } from './api.js';
-import { session as tabStorage } from './storage.js';
+import { local, session as tabStorage } from './storage.js';
 
 export { mockWanted } from './api-mode.js';
 
@@ -197,6 +197,15 @@ async function mockSeats(operation, params, body) {
         return respond(200, await seatsGroup(next));
     }
     return null;
+}
+
+// The sign-up's `intended`, kept for the device as the server keeps it with the verification link's token.
+const MOCK_INTENDED = 'stackapella.mockVerifyIntended';
+
+/** The server's IntendedUrl::app, for the mock: a path in the app, else Home (never another site or a server address). */
+function mockIntended(value) {
+    if (typeof value !== 'string' || value === '' || value.length > 2000 || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\x00-\x1f\x7f]/.test(value)) return '/';
+    return /^\/(api|auth|dev)(\/|$|\?)/.test(value) ? '/' : value;
 }
 
 function respond(status, json) {
@@ -381,12 +390,22 @@ async function stateful(operation, params, body, cases, query = {}) {
         return respond(204, null);
     }
     if (operation === 'auth.register' && body?.invite) tabStorage.set('stackapella.mockInvite', body.invite);
+    // auth.register's and auth.verification.resend's `intended`, as the server keeps it with the link's token (so another
+    // tab, where the email's link opens, gets it back from auth.verify); checked as the server's IntendedUrl::app does.
+    if (operation === 'auth.register' || operation === 'auth.verification.resend') {
+        local.set(MOCK_INTENDED, mockIntended(body?.intended));
+        globalThis.mockIntendedSent = body?.intended ?? null; // what the app sent, for the flows
+    }
     if (['auth.signin', 'auth.verify', 'auth.password.reset'].includes(operation)) {
         // A sign-up that carried an invite is a singer once verified (the server accepts it then).
         const invited = operation === 'auth.verify' && tabStorage.get('stackapella.mockInvite');
         tabStorage.set('stackapella.mockInvite', '');
         if (invited) tabStorage.set('stackapella.mockFresh', '1');
-        return respond(200, await accountAs(invited || as === 'singer' ? 'singer' : 'member'));
+        const signedInAs = await accountAs(invited || as === 'singer' ? 'singer' : 'member');
+        if (operation !== 'auth.verify') return respond(200, signedInAs);
+        const intended = local.get(MOCK_INTENDED) ?? '/';
+        local.remove(MOCK_INTENDED);
+        return respond(200, { ...signedInAs, intended });
     }
     // An invite the signed-in singer took (at the sign-up's verification) shows as accepted.
     if (operation === 'beta.invite.show' && as === 'singer') {

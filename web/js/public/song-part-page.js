@@ -9,7 +9,16 @@ const data = document.querySelector('[data-part-player-data]');
 
 try {
     const boot = JSON.parse(data?.textContent ?? 'null');
-    if (el && boot) mountPartPlayer(el, boot);
+    const lane = el && boot ? mountPartPlayer(el, boot) : null;
+    // Take your part with you and its play-through line (tracks_plus: rendered only while it's on, and only then loaded).
+    const take = document.querySelector('[data-pp-take]');
+    if (take) {
+        import('./part-plus.js').then(({ watchPartPlus, watchTake }) => {
+            watchTake(take);
+            const plus = take.querySelector('[data-pp-plus]');
+            if (lane && plus) watchPartPlus(lane, plus);
+        }, (error) => console.warn('Take your part with you did not load', error)); // i18n-ignore
+    }
 } catch (error) {
     console.error('The part player could not start', error);
     el?.remove();

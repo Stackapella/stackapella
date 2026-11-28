@@ -97,6 +97,18 @@
                 @if ($s['free'])
                     <div class="s-spart-player" data-part-player></div>
                     <script type="application/json" data-part-player-data>@json(\App\Support\Pages\SongPartPage::player($songPart))</script>
+                    {{-- Take your part with you (docs/plus-sales-plan.md, 3, part_page; Hillel, 2026-11-28): only while tracks_plus is
+                         on, never self-hosted. The button is the one action, to the app's practice track export for this part (its
+                         track sheet sells it), beside its offer. Once the part has played through, on a device that came on an
+                         earlier day and within the app's one-ask rules (js/public/part-plus.js), the play-through line takes the
+                         offer's place, with Not now inline: never a second row saying it again. --}}
+                    @if (\App\Support\Pages\SongParts::plusLine())
+                        <div class="s-spart-take" data-pp-take>
+                            <a href="{{ $songPart['startUrl'] }}&amp;take=louder" class="btn-secondary s-spart-take-go" data-pp-take-go><x-site.icon name="headphones" size="18" /> {{ __('site.song_part.take') }}</a>
+                            <p class="s-spart-take-offer" data-pp-take-offer>{{ __('site.song_part.take_offer') }}</p>
+                            <p class="s-spart-take-offer s-spart-plus" role="status" data-pp-plus hidden>{{ __('site.song_part.plus_line', ['part' => mb_strtolower($p['name']), 'song' => $s['title']]) }} <button type="button" class="s-spart-plus-not" data-pp-plus-not>{{ __('site.song_part.plus_not') }}</button></p>
+                        </div>
+                    @endif
                 @endif
                 {{-- One primary: the player's Play when it's here, else Learn this part. --}}
                 <div class="s-spart-foot">

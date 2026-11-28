@@ -8,6 +8,7 @@ use App\Models\EmailToken;
 use App\Models\User;
 use App\Support\Accounts\EmailTokens;
 use App\Support\Accounts\Sessions;
+use App\Support\Accounts\VerifiedEmail;
 
 /**
  * The verification link: the address is confirmed (trust level 1), and the caller signs them in.
@@ -40,14 +41,17 @@ final class VerifyEmail
      * outside the browser or app that signed up proves the inbox but not the sign-up: someone else may
      * have signed up with this address, so its password and what it said go, and the owner starts
      * fresh (as a sign-in link does). Links from before the binding (no hash) verify as they did.
+     * Answers the path the sign-up asked to open next on every path, the fresh start's too: it's only
+     * a path in our app, checked when it was kept.
      */
-    public function handle(string $token, ?string $browserHash = null): User
+    public function handle(string $token, ?string $browserHash = null): VerifiedEmail
     {
         $row = $this->tokens->redeem($token, EmailToken::VERIFY);
         $user = $row->user;
+        $verified = new VerifiedEmail($user, $row->intended ?? '/');
 
         if ($user->email !== $row->email || $user->email_verified_at !== null) {
-            return $user;
+            return $verified;
         }
 
         $bound = $row->browser_hash === null || ($browserHash !== null && hash_equals($row->browser_hash, $browserHash));
@@ -55,7 +59,7 @@ final class VerifyEmail
         if ($bound) {
             $user->forceFill(['email_verified_at' => now()])->save();
 
-            return $user;
+            return $verified;
         }
 
         EmailToken::query()->where('user_id', $user->id)->where('purpose', EmailToken::VERIFY)->delete();
@@ -71,6 +75,6 @@ final class VerifyEmail
         ])->save();
         $this->sessions->endAll($user);
 
-        return $user;
+        return $verified;
     }
 }

@@ -85,7 +85,7 @@ final class ChoirDirectorsPageTest extends TestCase
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $page = (string) $this->get('/for/choir-directors')->assertOk()->getContent();
         $this->assertStringNotContainsString('join free', $page);
-        $this->assertStringContainsString('Each singer needs a seat, which you buy for the choir from 10 seats', $page);
+        $this->assertStringContainsString('One yearly plan covers the whole choir: Choir 25 for up to 25 singers', $page);
     }
 
     public function test_the_other_audiences_have_no_questions_section(): void

@@ -92,7 +92,7 @@ final class AppAuthController extends Controller
 
     public function verify(AppVerifyRequest $request, VerifyEmail $verify, AcceptInvite $acceptInvite): JsonResponse
     {
-        $user = $verify->handle((string) $request->validated('token'), SignUpBrowser::hash($request));
+        $user = $verify->handle((string) $request->validated('token'), SignUpBrowser::hash($request))->user;
         // The beta invite the sign-up carried, now that the address is proven.
         $acceptInvite->pending($user);
 

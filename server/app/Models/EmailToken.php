@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string $purpose
  * @property string $email
  * @property string $token_hash
+ * @property string|null $browser_hash
+ * @property string|null $intended
  * @property Carbon $expires_at
  * @property Carbon|null $used_at
  * @property Carbon $created_at

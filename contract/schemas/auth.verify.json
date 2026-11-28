@@ -1,0 +1,18 @@
+{
+    "$id": "auth.verify.json",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data",
+        "intended"
+    ],
+    "properties": {
+        "data": {
+            "$ref": "account.json"
+        },
+        "intended": {
+            "type": "string",
+            "description": "The path in the app to open next: the intended the sign-up (or the resend) gave, checked when it was kept; / when none was."
+        }
+    }
+}

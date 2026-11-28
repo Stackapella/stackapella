@@ -39,7 +39,7 @@ final class PlusFeaturesTest extends TestCase
         $this->assertSame(['choir', 'storage', 'stems', 'private', 'together'], PlusFeatures::keys());
         $last = PlusFeatures::items()[4];
         $this->assertSame('Sing with friends.', $last[0]);
-        $this->assertStringContainsString('your seat in any choir group', $last[1]);
+        $this->assertSame('Invite friends to sing on your songs, and they join free.', $last[1]);
         $this->assertStringNotContainsString(e('Start choir groups.'), (string) $this->get('/pricing')->assertOk()->getContent());
     }
 

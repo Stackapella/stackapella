@@ -195,7 +195,7 @@ final class AuthController extends Controller
         if ($request->validated('nickname') === null && ! $tooQuick) {
             $invite = $request->validated('invite');
             $early = $request->validated('early');
-            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null);
+            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null, self::intended($request->validated('intended')));
         }
 
         $answer = $this->checkEmail();
@@ -213,24 +213,31 @@ final class AuthController extends Controller
         return array_values(array_filter(is_array($sent) ? $sent : [], 'is_string'));
     }
 
-    public function verify(TokenRequest $request, VerifyEmail $verify, AcceptInvite $acceptInvite): AccountResource
+    /** The path in the app to open once verified, as sent (EmailTokens checks it when the link is made). */
+    private static function intended(mixed $sent): ?string
+    {
+        return is_string($sent) && $sent !== '' ? $sent : null;
+    }
+
+    public function verify(TokenRequest $request, VerifyEmail $verify, AcceptInvite $acceptInvite): JsonResponse
     {
         // "Sign in as x@y?" first, when another account is signed in here or it's opened elsewhere.
         if (! $request->boolean('confirm') && ($email = $verify->confirmFor((string) $request->validated('token'), $request->user(), SignUpBrowser::hash($request))) !== null) {
             throw new Refusal(409, 'confirm_sign_in', ['email' => $email]);
         }
 
-        $user = $verify->handle((string) $request->validated('token'), SignUpBrowser::hash($request));
-        $this->signInSession->start($request, $user, 'verify');
+        $verified = $verify->handle((string) $request->validated('token'), SignUpBrowser::hash($request));
+        $this->signInSession->start($request, $verified->user, 'verify');
         // The beta invite the sign-up carried, now that the address is proven.
-        $acceptInvite->pending($user);
+        $acceptInvite->pending($verified->user);
 
-        return new AccountResource($user);
+        // And where to go next: the lesson the sign-up came from (a new tab has lost the app's own `next`).
+        return (new AccountResource($verified->user))->additional(['intended' => $verified->intended])->response();
     }
 
     public function resend(EmailRequest $request, ResendVerification $resend): JsonResponse
     {
-        $resend->handle((string) $request->validated('email'), $request->ip(), SignUpBrowser::hash($request), self::doneLessons($request->validated('doneLessons')));
+        $resend->handle((string) $request->validated('email'), $request->ip(), SignUpBrowser::hash($request), self::doneLessons($request->validated('doneLessons')), self::intended($request->validated('intended')));
 
         return $this->checkEmail();
     }
