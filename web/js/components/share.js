@@ -60,7 +60,7 @@ export const ShareSheet = {
                 <a href="/signin?mode=signup&for=share" class="btn-primary" data-share-signup @click.prevent="signIn">{{ t('share.makeAccount') }}</a>
             </div>
 
-            <form v-else-if="stage === 'choose'" class="space-y-5" data-share @submit.prevent="share">
+            <form v-else-if="stage === 'choose'" class="space-y-5" data-share @submit.prevent="share()">
                 <!-- What they'll see: the title (edit it in place), the parts, the length -->
                 <div class="flex items-center gap-4 rounded-tile bg-(--fill) p-4">
                     <span class="flex size-14 shrink-0 flex-col justify-center gap-1 rounded-xl bg-raised px-2.5" aria-hidden="true"><span v-for="(p, i) in shownParts" :key="i" class="block h-1 rounded-full" :style="{ background: p.color, width: (90 - i * 15) + '%' }"></span></span>
@@ -193,12 +193,18 @@ export const ShareSheet = {
         this.earlier = await sharedFrom(session.project.id).catch(() => []);
     },
     methods: {
+        /**
+         * A new link, or `replaces` (an earlier link's id, from Update that link) sent again with the mix as it is now.
+         * Only an id replaces: the form's submit event never does (2026-11-27: it did, and a first link failed on a
+         * null earlier one).
+         */
         async share(replaces = null) {
+            const earlier = typeof replaces === 'string' && this.before?.id === replaces ? this.before : null;
             this.stage = 'working';
             this.error = null;
             try {
                 prefs.polish = this.polish;
-                this.harmony = await shareProject({ title: replaces ? this.before.title : this.name, visibility: 'unlisted', partId: this.what === 'part' ? this.partId : null, room: this.polish ? prefs.room ?? 'small' : null, replaces }, (step) => (this.step = step));
+                this.harmony = await shareProject({ title: earlier ? earlier.title : this.name, visibility: 'unlisted', partId: this.what === 'part' ? this.partId : null, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null }, (step) => (this.step = step));
                 this.stage = 'done';
             } catch (error) {
                 const code = error?.code;
@@ -264,7 +270,7 @@ export const ShareSheet = {
         },
         /** Update that link: the same link and page, now with the mix as it sounds here (never the old one as it was). */
         useBefore() {
-            this.share(this.before.id);
+            if (this.before) this.share(this.before.id);
         },
         /** Stop sharing: asked once, then the link stops working for everyone. */
         async stop() {

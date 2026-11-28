@@ -42,6 +42,20 @@ def journey(f):
     body = f.js("globalThis.mockShareBody")
     assert body.get("replaces") == earlier, f"not that link: {body.get('replaces')} vs {earlier}"
     assert body.get("tracks") is not None and body.get("sha256"), "no new mix sent"
+
+    # Create link is a new link, never the earlier one (2026-11-27: the form's submit event was taken for an earlier
+    # link's id, so a first link failed, and with an earlier link it went out under that link's title).
+    f.go(f"/p/{song}?api=mock&scenario=&as=member", "document.querySelectorAll('canvas').length > 3")
+    guides_ready(f)
+    open_share(f)
+    f.wait("document.querySelector('form[data-share]')", what="the share form")
+    f.run("globalThis.mockShareBody = null; const name = document.querySelector('#share-title'); name.value = 'A new link'; name.dispatchEvent(new Event('input'));")
+    f.click_t("share.createLink")
+    f.wait("globalThis.mockShareBody", timeout=60, what="the new link's mix sent")
+    body = f.js("globalThis.mockShareBody")
+    assert not body.get("replaces"), f"a new link replaced one: {body.get('replaces')}"
+    assert body.get("title") == "A new link", body.get("title")
+    assert not f.js("document.querySelector('[role=dialog]').innerText.includes(" + json.dumps(t(f, "share.refused.generic")) + ")"), "the share failed"
     clear_projects(f)
 
 
