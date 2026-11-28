@@ -37,6 +37,7 @@
                 "withheldSongs",
                 "plusTeams",
                 "plusPrivate",
+                "tracksPlus",
                 "choirSeats",
                 "ownChoirTogether",
                 "aiMark",
@@ -302,6 +303,10 @@
                 "plusPrivate": {
                     "type": "boolean",
                     "description": "Shared private arrangements need everyone's own Plus (the plus_private switch, docs/pricing-plan.md, top): while true, opening one without Plus shows the Plus sheet (templates.show's plus_required, a project's readOnly plus_needed, templates.mine's plusNeeded, invites.show's plusNeeded). False: as before."
+                },
+                "tracksPlus": {
+                    "type": "boolean",
+                    "description": "Learning tracks to take away are Plus (the tracks_plus switch, Hillel 2026-11-28): while true, saving a library song's practice track (your part louder, or without it) as an MP3 needs Plus, a choir seat included, and shows the Plus sheet as the own-song MP3 does; playing it stays free. False: the MP3 is free with an account, as before."
                 },
                 "choirSeats": {
                     "type": "boolean",

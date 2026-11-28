@@ -19,6 +19,16 @@ export function nextUpLine(id) {
     return t('course.nextUp', { number: entry.index + 1, title: localized(entry.lesson.title), minutes: lessonMinutes(entry.lesson) });
 }
 
+/**
+ * Why the next lesson matters for harmony, in one clause (docs/first-week-plan.md change 1: the lesson's `harmonyWhy`,
+ * units 1 to 3 of the free course), or '' where a lesson has none.
+ */
+export function nextUpWhy(id) {
+    const entry = id ? findLesson(id) : null;
+    if (!entry || entry.boss || entry.cooldown) return '';
+    return localized(entry.lesson.harmonyWhy) || '';
+}
+
 /** The lesson's own address, tagged with where the way back came from (a source, never who). */
 export const lessonLink = (id, ref) => `${location.origin}/learn/${id}?ref=${ref}`;
 
@@ -58,6 +68,34 @@ export function addTomorrow(id, when) {
     count('back_cal_tap');
     const url = URL.createObjectURL(new Blob([calendarEntry(id, when)], { type: 'text/calendar' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'stackapella-tomorrow.ics' });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // a page timer for a file, never audio
+}
+
+/**
+ * The first week's promise (docs/first-week-plan.md change 4): one calendar entry on day 7 of the singer's start (the
+ * morning, on their own clock), "Hear day one beside today", holding the app's link. Pure.
+ */
+export function daySevenEntry(startedAt, now = new Date()) {
+    const first = new Date(startedAt);
+    const start = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6, MORNING, 0);
+    const end = new Date(start.getTime() + ENTRY_MINUTES * 60000);
+    const link = `${location.origin}/?ref=back-calendar`;
+    return [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stackapella//Week//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+        `UID:${crypto.randomUUID()}@stackapella.com`, `DTSTAMP:${utc(now)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+        `SUMMARY:${escape(t('wrap.week.thenNow.calendarTitle'))}`, `DESCRIPTION:${escape(`${t('wrap.week.thenNow.calendarText')}\n${link}`)}`, `URL:${link}`,
+        'END:VEVENT', 'END:VCALENDAR', '',
+    ].join('\r\n');
+}
+
+/** "Add day 7 to my calendar": the entry, saved as a file the device's calendar opens. */
+export function addDaySeven(startedAt) {
+    count('week_cal_add');
+    const url = URL.createObjectURL(new Blob([daySevenEntry(startedAt)], { type: 'text/calendar' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'stackapella-day-7.ics' });
     document.body.append(a);
     a.click();
     a.remove();

@@ -1,7 +1,7 @@
 // Growth's fair comparisons in words (js/admin/growth-compare.js; docs/growth-compare-spec.md 3 and 4.6): the change as
 // "+3", "+24%" or "3 times as many", an estimated number as "about n", each comparison's name with its cut, the usual
 // range, too few said with both counts, and the "How we're tracking" sentence from the four verdicts.
-import { changeText, comparisonName, expectedText, FROM_DAYS, rangeText, tooFewText, trackingSentence } from '/js/admin/growth-compare.js';
+import { changeText, comparisonName, expectedText, FROM_DAYS, rangeText, tooFewText, trackingSentence, weekBack } from '/js/admin/growth-compare.js';
 import { assert, test } from './harness.js';
 
 const today = { key: 'today', from: '2026-11-09', to: '2026-11-09', cut: '10:23' };
@@ -98,4 +98,16 @@ test('growth columns: a period\'s projected total is its full slots plus the cur
     const month = projectedTotal('month', { shown: true, value: 761, low: 645, high: 878, slot: { index: 8, value: 69, low: 41, high: 98 }, periodTotal: 761 });
     assert(JSON.stringify(month) === '{"value":761,"low":645,"high":878}', JSON.stringify(month));
     assert(projectedTotal('7d', { shown: false, hidden: 'tooFew' }) === null, 'hidden: nothing to say');
+});
+
+// Hillel, 2026-11-28: Today is set against the same weekday last week, "a better comparison" than yesterday. The page names
+// whichever day the server compared, read from the comparison's date, so an older server's yesterday still reads right.
+test('growth compare: Today against last week\'s same weekday is named so; yesterday still reads as yesterday', () => {
+    const at = { cut: '10:23', weekday: 'Monday' };
+    assert(weekBack(today, { from: '2026-11-02' }) && !weekBack(today, { from: '2026-11-08' }), 'seven days back, not one');
+    assert(!weekBack({ key: '7d', from: '2026-11-03' }, { from: '2026-10-27' }), 'only Today');
+    assert(comparisonName(today, 'previous', { ...at, from: '2026-11-02' }) === 'Last Monday by 10:23', comparisonName(today, 'previous', { ...at, from: '2026-11-02' }));
+    assert(comparisonName(today, 'previous', { ...at, from: '2026-11-08' }) === 'Yesterday by 10:23', comparisonName(today, 'previous', { ...at, from: '2026-11-08' }));
+    const few = tooFewText(today, 1, { expected: 2, estimated: false }, { cut: '10:23', weekday: 'Monday', from: '2026-11-02' });
+    assert(few === '1 so far, 2 by 10:23 last Monday', few);
 });

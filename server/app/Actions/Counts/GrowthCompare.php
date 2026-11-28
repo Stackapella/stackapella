@@ -102,6 +102,13 @@ final class GrowthCompare
         }
 
         $windows = FairCompare::windows($period, $this->now, $this->zone, $this->shares['site']);
+        // The tiles keep the day before (their yesterday) as well as last week.
+        $tileWindows = $windows;
+        // Today is compared with the same weekday a week back, cut at the same time, rather than yesterday (Hillel,
+        // 2026-11-28: "it's a better comparison"): the chart's earlier line is that day too. The usual is as it was.
+        if ($period === 'today') {
+            $windows['previous'] = $windows['usual'][0];
+        }
         $week = FairCompare::windows('7d', $this->now, $this->zone, $this->shares['site']);
         $shifted = FairCompare::windows($period, $this->now->subDays(7), $this->zone, $this->shares['site']);
         $this->load([...$this->spans($windows), ...$this->spans($week), $shifted['current']['from']], $windows, $week, $shifted);
@@ -135,7 +142,7 @@ final class GrowthCompare
             'date' => $this->now->toDateString(),
             'from' => $windows['period']['from'],
             'to' => $windows['period']['to'],
-            'tiles' => $this->tiles($windows, $shifted),
+            'tiles' => $this->tiles($tileWindows, $shifted),
             'steps' => $this->steps($windows['period']['from']),
             'now' => $this->now->toIso8601String(),
             'period' => [...$windows['period'], 'dayShare' => round($this->shares['site'], 3), 'early' => $period === 'today' && $this->shares['site'] < 0.15],
@@ -550,12 +557,14 @@ final class GrowthCompare
         if ($kind === 'hours') {
             $hour = $this->now->hour;
             $current = $this->hourCounts($kinds, $today, $family, true);
-            $before = $this->hourCounts($kinds, $this->now->subDay()->toDateString(), $family, false);
+            // The day it's compared with: the same weekday a week back (comparisons[0]).
+            $beforeDay = (string) $windows['previous']['partial'];
+            $before = $this->hourCounts($kinds, $beforeDay, $family, false);
             $out = [
                 'now' => array_map(static fn (int $h): ?float => $h <= $hour ? $current['counts'][$h] : null, range(0, 23)),
                 'previous' => $before['counts'],
                 'previousEstimated' => array_fill(0, 24, $before['estimated']),
-                'previousTotal' => $this->total($kinds, $this->now->subDay()->toDateString()),
+                'previousTotal' => $this->total($kinds, $beforeDay),
             ];
 
             if (! $full) {

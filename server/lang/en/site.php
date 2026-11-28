@@ -1591,7 +1591,15 @@ return [
         'label' => 'AI choir made from one singer\'s voice',
         'play' => 'Play :song',
         'stop' => 'Stop',
-        'empty' => 'The first choirs are on their way.',
+        // Empty (ai-marketing, 2026-11-28): the first singers invited in, with the app's own label for the step.
+        'empty_title' => 'Be one of the first choirs here.',
+        'empty_lead' => 'This gallery is made of choirs singers chose to share. Yours can be one of the first. Here\'s how a choir gets in.',
+        'empty_steps' => [
+            'Sing 30 seconds of a song from the library, in your own voice.',
+            'Hear yourself as a whole choir: AI sings every part from your voice.',
+            'Tap **Add to the gallery**. A person at Stackapella listens first, and then anyone can hear it, never with your name.',
+        ],
+        'empty_note' => 'For singers 18 and over. You can take it out any time.',
         'make' => 'Make your own choir',
         'make_line' => 'Sing 30 seconds and hear yourself as a whole choir.',
         'listed' => 'In Stackapella\'s AI choir gallery',
@@ -2482,14 +2490,16 @@ return [
         // Each part as a song names it (its key's usual name), so a language can name it its own way (PartNames).
         'names' => ['soprano' => 'Soprano', 'alto' => 'Alto', 'tenor' => 'Tenor', 'bass' => 'Bass', 'baritone' => 'Baritone', 'lead' => 'Lead'],
         // A part page's search title (the coordinator, 2026-11-13: as people search it, "Amazing Grace Alto Part", up to 60
-        // characters): the part, then how you learn it, which drops away when the whole wouldn't fit (site/song-part).
+        // characters): the part, then what the page is to a choir singer, which drops away when the whole wouldn't fit
+        // (site/song-part). "Free Learning Track" since 2026-11-28: choir singers search "<carol> alto part" for a learning
+        // track, and the page ranked high for it but was rarely clicked as "Learn It by Ear" (docs/marketing/search-log.md).
         'title' => ':song :Part Part',
         'title_melody' => ':song :Part Part (Melody)',
-        'title_learn' => ':title: Learn It by Ear',
-        'description' => 'Learn the :part part of :song by ear: hear it alone or with the other parts, and sing along as each note lights up. Range :low to :high. Free.',
+        'title_learn' => ':title: Free Learning Track',
+        'description' => 'Hear the :part part of :song alone or with the other parts, free with no account, and sing along as each note lights up. Range :low to :high.',
         'title_round' => ':song Round, :Part Part',
-        'description_round' => 'Learn the :part entry of :song, a round: hear it alone or with the other entries, and sing along as each note lights up. Range :low to :high. Free.',
-        'description_satb' => 'Learn the :part part of :song (SATB) by ear: hear it alone or with the other three, and sing along as each note lights up. Range :low to :high. Free.',
+        'description_round' => 'Hear the :part entry of :song, a round, alone or with the other entries, free with no account, and sing along as each note lights up. Range :low to :high.',
+        'description_satb' => 'Hear the :part part of :song (SATB) alone or with the other three, free with no account, and sing along as each note lights up. Range :low to :high.',
         'crumb' => 'Where you are',
         'songs' => 'Songs',
         'headline' => ':song: :part part',

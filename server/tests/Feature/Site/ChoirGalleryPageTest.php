@@ -34,16 +34,21 @@ final class ChoirGalleryPageTest extends TestCase
         $this->assertNotContains('/ai-harmony-singing/gallery', app(SitemapPaths::class)->all());
     }
 
-    public function test_empty_it_says_the_first_choirs_are_on_their_way_and_how_to_make_your_own(): void
+    public function test_empty_it_invites_the_first_choirs_in_with_how_a_choir_gets_in_and_how_to_make_your_own(): void
     {
         $this->on();
 
         $html = (string) $this->get('/ai-harmony-singing/gallery')->assertOk()->getContent();
-        $this->assertStringContainsString(e(__('site.choir_gallery.empty')), $html);
+        $this->assertStringContainsString(e(__('site.choir_gallery.empty_title')), $html);
+        $this->assertSame(3, substr_count($html, '<span class="s-disc" aria-hidden="true">'), 'three steps');
+        // The app's own label, bold, in the last step; the note on who it's for; the way to make one in the card too.
+        $this->assertStringContainsString('Tap <strong>Add to the gallery</strong>. A person', $html);
+        $this->assertStringContainsString(e(__('site.choir_gallery.empty_note')), $html);
+        $this->assertStringContainsString('class="btn-primary s-cg-empty-go" data-gallery-empty-make>'.e(__('site.choir_gallery.make')), $html);
         $this->assertStringContainsString('href="/ai-harmony-singing" class="btn-primary btn-lg s-cg-go">'.e(__('site.choir_gallery.make')), $html);
         $this->assertStringNotContainsString('data-report', $html);
         $this->assertMatchesRegularExpression('#<link rel="canonical" href="[^"]*/ai-harmony-singing/gallery">#', $html);
-        $this->get('/es/armonias-con-ia/galeria')->assertOk()->assertSee('<html lang="es"', false);
+        $this->get('/es/armonias-con-ia/galeria')->assertOk()->assertSee('<html lang="es"', false)->assertSee('<strong>Añadir a la galería</strong>', false)->assertSee('Sé de los primeros coros aquí.');
     }
 
     public function test_empty_it_is_noindex_and_out_of_the_sitemap_and_with_a_choir_it_is_indexed_and_listed_again(): void

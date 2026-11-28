@@ -17,7 +17,7 @@ import { askNot, askShown, askYes } from '../funnel.js';
 import { midiName } from '../dsp.js';
 import { Icon } from './icon.js';
 import { game } from '../skin.js';
-import { addTomorrow, nextUpLine, sendMyselfTheLink } from '../next-up.js';
+import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { countUnitSong, unitSongProject } from '../unit-song.js';
 import { toast } from './ui.js';
 import { wallDown, wallUp } from '../asks.js';
@@ -40,6 +40,7 @@ export const CourseWall = {
             <component :is="'h' + (level ?? (compact ? 3 : 2))" :id="uid" class="font-semibold text-cream" :class="compact ? 'text-base' : 'text-xl'">{{ t('courses.wall.title') }}</component>
             <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens. -->
             <p v-if="nextUp" class="text-sm text-cream" translate="no" data-wall-next>{{ nextUp }}</p>
+            <p v-if="nextWhy" class="text-sm text-muted" translate="no" data-wall-next-why>{{ nextWhy }}</p>
             <ul class="space-y-2" data-wall-keeps>
                 <li v-for="keep in keeps" :key="keep" class="flex items-start gap-2.5 text-sm text-cream"><Icon name="check" :size="16" class="mt-0.5 shrink-0 text-good" />{{ keep }}</li>
             </ul>
@@ -81,6 +82,7 @@ export const CourseWall = {
     computed: {
         next: (vm) => '/learn/' + vm.lessonId,
         nextUp: (vm) => nextUpLine(vm.lessonId),
+        nextWhy: (vm) => nextUpWhy(vm.lessonId),
         signUp: (vm) => `/signin?mode=signup&for=course&next=${encodeURIComponent(vm.next)}`,
         signIn: (vm) => `/signin?next=${encodeURIComponent(vm.next)}`,
         /** Unit 1's song, offered on the free course's full wall (not a Plus course's, not the map's compact card). */

@@ -42,7 +42,7 @@ final class SongPartViewTest extends TestCase
     {
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<title>Amazing Grace Alto Part: Learn It by Ear | Stackapella</title>', $html);
+        $this->assertStringContainsString('<title>Amazing Grace Alto Part: Free Learning Track | Stackapella</title>', $html);
         $this->assertStringContainsString('<h1 id="page-h">Amazing Grace: alto part</h1>', $html);
         $this->assertStringContainsString('B3 to B4', $html);
         $this->assertStringContainsString('<div class="s-spart-player" data-part-player></div>', $html);
@@ -57,6 +57,18 @@ final class SongPartViewTest extends TestCase
         $this->assertStringContainsString('"@type":"MusicComposition"', $html);
         $this->assertStringContainsString('"@type":"BreadcrumbList"', $html);
         $this->assertStringContainsString('<link rel="canonical" href="', $html);
+    }
+
+    public function test_a_choir_songs_part_and_song_pages_point_directors_to_their_page_but_a_rounds_dont(): void
+    {
+        $link = 'href="/for/choir-directors?ref=for-choirs-songs"';
+        foreach (['/songs/amazing-grace/alto', '/songs/amazing-grace'] as $path) {
+            $this->get($path)->assertOk()->assertSee($link, false);
+        }
+        // The Spanish page's link is localised by the renderer.
+        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('choir-directors?ref=for-choirs-songs', false);
+        $this->get('/es/songs/amazing-grace/alto')->assertSee('Pistas de estudio para tus', false);
+        $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee($link, false);
     }
 
     public function test_the_melody_part_says_so(): void

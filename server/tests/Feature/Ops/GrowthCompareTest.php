@@ -31,33 +31,38 @@ final class GrowthCompareTest extends TestCase
             $day('2026-11-09', 'sv_courses', 4), $day('2026-11-08', 'sv_courses', 3),
             $day('2026-11-09', 'ask_acct_course_shown', 40), $day('2026-11-09', 'ask_acct_course_yes', 6),
         ]);
-        // Hourly counting began the evening before (a visit at 23:00 on the 7th), so all of the 8th is covered.
-        DB::table('usage_count_hours')->insert(['hour' => '2026-11-07 23:00:00', 'kind' => 'site_visit', 'audience' => 'guest', 'source' => '', 'count' => 1]);
-        // Yesterday's arrivals by the hour (London is on UTC in November): 4, 6, 6 and 4.
+        // Hourly counting began the evening before last Monday (a visit at 23:00 on the 1st), so all of the 2nd is covered.
+        DB::table('usage_count_hours')->insert(['hour' => '2026-11-01 23:00:00', 'kind' => 'site_visit', 'audience' => 'guest', 'source' => '', 'count' => 1]);
+        // Last Monday's arrivals by the hour (London is on UTC in November): 4, 6, 6 and 4.
         foreach (['08' => 4, '09' => 6, '10' => 6, '15' => 4] as $hour => $n) {
-            DB::table('usage_count_hours')->insert(['hour' => "2026-11-08 {$hour}:00:00", 'kind' => 'f_arrive', 'audience' => 'guest', 'source' => '', 'count' => $n]);
+            DB::table('usage_count_hours')->insert(['hour' => "2026-11-02 {$hour}:00:00", 'kind' => 'f_arrive', 'audience' => 'guest', 'source' => '', 'count' => $n]);
         }
     }
 
-    public function test_today_against_yesterday_by_this_time_and_a_usual_monday(): void
+    public function test_today_against_last_monday_by_this_time_and_a_usual_monday(): void
     {
         $this->actingAsAdmin();
         $today = $this->getJson('/api/admin/growth?period=today');
         $this->assertMatchesContract($today, 'admin.growth.show', 200);
 
         $today->assertJsonPath('data.period.key', 'today')->assertJsonPath('data.period.cut', '10:23')->assertJsonPath('data.timezone', 'Europe/London')
-            ->assertJsonPath('data.comparisons.0', ['key' => 'previous', 'from' => '2026-11-08', 'to' => '2026-11-08', 'cut' => '10:23', 'scaledDays' => null])
-            ->assertJsonPath('data.hourlySince', '2026-11-07T23:00:00Z')->assertJsonPath('data.countingSince', '2026-10-12');
+            // Today is compared with the same weekday a week back (Hillel, 2026-11-28), never yesterday.
+            ->assertJsonPath('data.comparisons.0', ['key' => 'previous', 'from' => '2026-11-02', 'to' => '2026-11-02', 'cut' => '10:23', 'scaledDays' => null])
+            ->assertJsonPath('data.hourlySince', '2026-11-01T23:00:00Z')->assertJsonPath('data.countingSince', '2026-10-12');
         $this->assertSame(['visits', 'arrivals', 'lesson1', 'lessons', 'signUps', 'asks', 'day2', 'plus'], array_column((array) $today->json('data.metrics'), 'key'));
 
         $arrivals = collect((array) $today->json('data.metrics'))->firstWhere('key', 'arrivals');
         $this->assertSame(30, $arrivals['now']);
-        // Yesterday by 10:23, exact from its hours: 4 + 6 + 6 x 23/60 of its 20.
+        // Last Monday by 10:23, exact from its hours: 4 + 6 + 6 x 23/60 of its 20.
         $this->assertSame(['expected' => 12.3, 'base' => 12, 'k' => 1, 'estimated' => false, 'verdict' => 'up', 'z' => 3.57, 'change' => ['kind' => 'count', 'value' => 18]], $arrivals['previous']);
-        // A usual Monday by 10:23: four day totals of 20 at a flat day's share (623 of 1440 minutes, no shape yet).
+        // The tiles keep both: yesterday by now (its 20 at a flat day's share, no hours) and last Monday by now.
+        $tile = collect((array) $today->json('data.tiles'))->firstWhere('key', 'arrivals');
+        $this->assertSame([9, 12], [$tile['yesterday'], $tile['lastWeek']]);
+        // A usual Monday by 10:23: last Monday's 12.3 from its hours and three day totals of 20 at a flat day's share
+        // (8.7 each: 623 of 1440 minutes, no shape yet), averaged.
         $usual = $arrivals['usual'];
-        $this->assertSame([8.7, 80, true, 4, 'up'], [$usual['expected'], $usual['base'], $usual['estimated'], $usual['available'], $usual['verdict']]);
-        $this->assertSame(['kind' => 'count', 'value' => 21], $usual['change']);
+        $this->assertSame([9.6, 80, true, 4, 'up'], [$usual['expected'], $usual['base'], $usual['estimated'], $usual['available'], $usual['verdict']]);
+        $this->assertSame(['kind' => 'count', 'value' => 20], $usual['change']);
         $this->assertLessThan($usual['high'], $usual['low']);
 
         // Too few is never a percentage; nothing either time says so.
@@ -92,8 +97,8 @@ final class GrowthCompareTest extends TestCase
         $week->assertJsonPath('data.period.from', '2026-11-03')->assertJsonPath('data.comparisons.0.from', '2026-10-27')->assertJsonPath('data.comparisons.0.to', '2026-11-02');
         $arrivals = collect((array) $week->json('data.metrics'))->firstWhere('key', 'arrivals');
         $this->assertSame(50, $arrivals['now']);
-        // The 7 before: Oct 27 to Nov 1 whole (none) and Nov 2 to 10:23, estimated.
-        $this->assertSame([8.7, true, 1], [$arrivals['previous']['expected'], $arrivals['previous']['estimated'], $arrivals['previous']['k']]);
+        // The 7 before: Oct 27 to Nov 1 whole (none) and Nov 2 to 10:23, exact from its hours.
+        $this->assertSame([12.3, false, 1], [$arrivals['previous']['expected'], $arrivals['previous']['estimated'], $arrivals['previous']['k']]);
         // A usual week: only 3 of the 4 windows begin after counting began (Oct 12).
         $this->assertSame(3, $arrivals['usual']['available']);
 
@@ -119,7 +124,7 @@ final class GrowthCompareTest extends TestCase
     {
         $this->actingAsAdmin();
 
-        // Today by the hour: yesterday's arrivals exact from its hours, a usual Monday's band from four days, and
+        // Today by the hour: last Monday's arrivals exact from its hours, a usual Monday's band from four days, and
         // today's total projected from its 30 so far over a usual day's share by 10:23 (a flat day: 623 of 1440).
         $today = $this->getJson('/api/admin/growth?period=today');
         $this->assertMatchesContract($today, 'admin.growth.show', 200);

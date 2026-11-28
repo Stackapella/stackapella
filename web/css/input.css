@@ -10231,8 +10231,16 @@ main.cp-pt2 ~ [data-lesson-pages] { display: none; }
 .s-cg-tile b { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .s-cg-tile span { font-size: 14px; color: var(--color-muted); }
 .s-cg-tile a:hover b, .s-cg-tile a:focus-visible b { text-decoration: underline; text-underline-offset: 4px; }
-.s-cg-empty { display: grid; justify-items: start; gap: 6px; padding: 32px 28px; border: 1px dashed var(--color-line); border-radius: 22px; }
-.s-cg-empty p { margin: 0; color: var(--color-muted); } .s-cg-empty .s-cg-empty-h { font-size: 22px; font-weight: 700; color: var(--color-cream); }
+.s-cg-empty { display: grid; justify-items: start; gap: 14px; max-width: 720px; padding: 32px 28px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); }
+.s-cg-empty p { margin: 0; color: var(--color-muted); } .s-cg-empty .s-cg-empty-h { font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--color-cream); }
+.s-cg-empty-lead { font-size: 16.5px; line-height: 1.5; }
+.s-cg-empty-steps { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+.s-cg-empty-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.s-cg-empty-steps .s-disc { --c: var(--color-raised); --ct: var(--color-cream); width: 36px; height: 36px; font-size: 16px; }
+.s-cg-empty-steps p { color: var(--color-cream); font-size: 16px; line-height: 1.45; } .s-cg-empty-steps strong { font-weight: 750; }
+.s-cg-empty .s-cg-empty-note { font-size: 14.5px; }
+.s-cg-empty-go { margin-top: 4px; }
+@media (max-width: 640px) { .s-cg-empty { padding: 24px 18px; } .s-cg-empty-go { width: 100%; justify-content: center; } }
 :root[data-skin="game"] body.s-arcade :is(.s-cg-item, .s-cg-tile a, .s-cg-empty, .s-cg-disc, .s-cg-ai, .s-cg-parts li, .s-cg-bar) { border-radius: 0; }
 /* Before the start, a scrim over the whole stage so the start reads as a cover, not a stray pill. */
 .s-demo:not([data-state="live"]) .s-demo-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: rgb(12 9 16 / .38); pointer-events: none; }
@@ -15391,7 +15399,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game']:not([data-game-off~='hud']) [data-take-time] { font-family: var(--ge-hud); font-size: 0.8rem; letter-spacing: 0.04em; color: var(--ge-yellow); text-shadow: var(--ge-shadow); font-size-adjust: var(--arc-ex, none); }
 @media (min-width: 768px) { :root[data-skin='game']:not([data-game-off~='hud']) [data-take-time] { font-size: 1.15rem; } }
 :root[data-skin='game']:not([data-game-off~='hud']) [data-take-time] > span { font-family: var(--font-sans); text-shadow: none; font-size-adjust: var(--arc-ex, none); }
-:root[data-skin='game']:not([data-game-off~='hud']):not([data-game-off~='meter']) [data-take-progress] { height: 0.5rem; border-radius: 2px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(2.5% - 2px), transparent calc(2.5% - 2px) 2.5%); mask: repeating-linear-gradient(90deg, #000 0 calc(2.5% - 2px), transparent calc(2.5% - 2px) 2.5%); }
+:root[data-skin='game']:not([data-game-off~='hud']):not([data-game-off~='meter']) [data-take-progress],
+:root[data-skin='game']:not([data-game-off~='meter']) [data-chord-again-bar] { height: 0.5rem; border-radius: 2px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(2.5% - 2px), transparent calc(2.5% - 2px) 2.5%); mask: repeating-linear-gradient(90deg, #000 0 calc(2.5% - 2px), transparent calc(2.5% - 2px) 2.5%); }
 :root[data-skin='game']:not([data-game-off~='hud']) [data-combo] { font: 400 10px/1.6 var(--ge-hud); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ge-yellow); }
 
 /* The pop-up slot: beside the combo or under the recording stage's header, never on the lane. A burst

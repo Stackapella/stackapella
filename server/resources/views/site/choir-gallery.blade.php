@@ -3,8 +3,8 @@
      as "A singer" (never a name) with its song (to its share page, the item's own page), its Play, progress and time, its
      parts, the AI label and Report. No counts: a showcase, not a contest. One plays at a time (js/public/choir-gallery.js;
      without a script each is its own player). Report posts reports.create with the item (js/public/harmony.js, signed out
-     too); "This is my voice" holds it at once. Empty, it says the first choirs are on their way; Make your own choir is the
-     hero's, and the grid's last tile. Words: site.choir_gallery. --}}
+     too); "This is my voice" holds it at once. Empty, it invites the first singers in: how a choir gets in, and Make your own
+     choir; that's the hero's too, and the grid's last tile. Words: site.choir_gallery. --}}
 @extends('public.layout')
 
 @section('head')
@@ -28,9 +28,18 @@
 
         <section class="s-wrap s-sec s-cg-sec" aria-labelledby="page-h">
             @if ($items === [])
-                <div class="s-cg-empty">
-                    <p class="s-cg-empty-h">{{ __('site.choir_gallery.empty') }}</p>
-                    <p>{{ __('site.choir_gallery.make_line') }}</p>
+                {{-- Empty (ai-voice, 2026-11-28: invite people well): be one of the first, how a choir gets in, in three steps
+                     with the app's own label, who it's for, and the way to make one. --}}
+                <div class="s-cg-empty" data-gallery-empty>
+                    <h2 class="s-cg-empty-h" id="empty-h">{{ __('site.choir_gallery.empty_title') }}</h2>
+                    <p class="s-cg-empty-lead">{{ __('site.choir_gallery.empty_lead') }}</p>
+                    <ol class="s-cg-empty-steps" aria-labelledby="empty-h">
+                        @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.choir_gallery.empty_steps') as $step)
+                            <li><span class="s-disc" aria-hidden="true">{{ $loop->iteration }}</span><p>@php($bits = explode('**', $step))@if (count($bits) === 3){{ $bits[0] }}<strong>{{ $bits[1] }}</strong>{{ $bits[2] }}@else{{ $step }}@endif</p></li>
+                        @endforeach
+                    </ol>
+                    <p class="s-cg-empty-note">{{ __('site.choir_gallery.empty_note') }}</p>
+                    <a href="{{ $make }}" class="btn-primary s-cg-empty-go" data-gallery-empty-make>{{ __('site.choir_gallery.make') }} <x-site.icon name="arrow" size="18" /></a>
                 </div>
             @else
                 {{-- Three across, one on a phone. Each card: Play (named for its song) with the song and "A singer", its

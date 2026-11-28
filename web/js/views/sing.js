@@ -34,6 +34,7 @@ import { askNot, askShown, askYes } from '../funnel.js';
 import { count, tried } from '../usage.js';
 import { badgeHold } from '../game/badge-news.js';
 import { local } from '../storage.js';
+import { H1 } from '../harmony-line.js';
 import { countInText } from '../components/count-in.js';
 import { session } from '../stores/session.js';
 import { sectionName, slotName } from '../templates.js';
@@ -107,12 +108,14 @@ const FIT_SPAN = 7; // a range narrower than a fifth (one note found, say) doesn
 /** What's said when a song opens on the part that suits your range: in your octave, or an octave off. */
 const FIT_WORDS = { real: tk('sing.realKey'), fits: tk('sing.fitsYourRange'), lower: tk('sing.fitsYourRangeLower'), higher: tk('sing.fitsYourRangeHigher'), closest: tk('sing.closestPart') };
 
+const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted once a device
+
 export const SingView = {
     mixins: [RecordSetup],
     components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    data: () => ({ h1: false, h1Heard: false, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -158,6 +161,12 @@ export const SingView = {
                 </div>
                 <ModeBar v-if="!clipTake && !recording && !bandShown && !recorded && !resung && (way === 'whole' || coach.step === 'record')" :class="coaching && !playing ? 'hidden md:flex' : ''" :mode="practice.mode" @mode="setMode" />
                 <VoiceNote v-if="!recording" @use-range="useRange" />
+                <!-- Your first harmony line (first week, change 5; ?h1=1): what it is, and Hear it first (the tune and the alto's
+                     line, nothing else), before Coach's own steps. One quiet line, gone once heard or recorded. -->
+                <div v-if="h1 && !recording && !recorded && !h1Heard" class="mx-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line p-3 md:mx-6" data-h1-intro>
+                    <p class="min-w-0 flex-1 text-sm text-cream">{{ h1TuneKept ? t('course.h1.intro') : t('course.h1.introGuide') }}</p>
+                    <button type="button" class="btn-secondary btn-sm" :disabled="playing" data-h1-hear @click="hearItFirst">{{ t('course.h1.hear') }}</button>
+                </div>
 
                 <div class="flex min-h-0 flex-1 flex-col md:flex-row">
                     <Coach v-if="way === 'parts' && !recording" :starting="starting" class="min-h-0 flex-1 md:w-96 md:flex-none md:shrink-0 md:border-e md:border-line" :class="overlay ? 'hidden md:flex' : ''" :part-name="partName" :color="paint(focusPart.color)" :step="coach.step"
@@ -347,6 +356,10 @@ export const SingView = {
          * whole part's take, "Ready for Thursday." or "Nearly: go over phrases 5 and 8", each one tap into Coach. Only for
          * the plan's song and part, a whole take that was heard. Never a score, never "not ready".
          */
+        /** Your first harmony line: the singer's own tune kept in this song (else the guide's tune sings it). */
+        h1TuneKept() {
+            return this.parts.some((p) => p.templatePartKey === H1.tuneKey && hasTake(p));
+        },
         readyReport() {
             const rec = this.recorded;
             if (!rec?.report?.score || rec.report.score.status !== 'scored' || this.way !== 'whole') return null;
@@ -806,6 +819,11 @@ export const SingView = {
         },
         /** Just recorded's mixer mutes for its review only: leaving it, every part plays again. */
         recorded(now) {
+            // Your first harmony line sung and kept (first week, change 5): Michael, Row's alto, once a device.
+            if (now?.part?.templatePartKey === H1.partKey && this.project?.template?.id === H1.templateId && local.get(H1_DONE) !== '1') {
+                local.set(H1_DONE, '1');
+                count('h1_done');
+            }
             this.choirCheck = null; // a new take: its own level, if it's sent
             sessionStore.setInReview(!!now);
             if (!now) sessionStore.clearReview();
@@ -910,11 +928,14 @@ export const SingView = {
         const wantedPhrase = query.get('phrase');
         // Its last day, the ready check (?ready=YYYY-MM-DD): the whole part with the others, as the whole song's way.
         const readyFor = query.get('ready');
+        // Your first harmony line (js/harmony-line.js): Sing opened on its alto line, with its intro.
+        this.h1 = query.get('h1') === '1';
         if (back || wantedPart || wantedPhrase !== null || readyFor) {
             query.delete('voice');
             query.delete('part');
             query.delete('phrase');
             query.delete('ready');
+            query.delete('h1');
             history.replaceState(history.state, '', location.pathname + (query.size ? `?${query}` : ''));
         }
         // The studio may have it open already (Sing from the studio): no need to load it again.
@@ -1591,6 +1612,17 @@ export const SingView = {
             // This song's part only: a known range stays as it is.
             if (slot) this.keepPicked(slot);
             this.recorded = null;
+        },
+        /** Hear it first: the line's phrase with only the tune and the alto sounding (their take, else the guide). */
+        async hearItFirst() {
+            const keep = new Set([H1.tuneKey, H1.partKey]);
+            for (const part of session.parts) {
+                const off = session.hearing.off.includes(part.id);
+                if (off !== !keep.has(part.templatePartKey)) sessionStore.toggleHearing(part.id);
+            }
+            const phrase = session.phraseList[H1.phrase];
+            if (phrase) await sessionStore.playFrom(phrase.startSeconds, { to: phrase.endSeconds });
+            this.h1Heard = true;
         },
         /** The ready check's phrase to go over: Coach on it, part by part (the review closes). */
         readyPhrase(index) {

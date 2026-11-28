@@ -142,7 +142,7 @@ export const MetricCard = {
         },
         few() {
             const p = this.metric.previous;
-            return p?.verdict === 'tooFew' ? tooFewText(this.period, this.metric.now, p, { cut: this.period.cut }) : '';
+            return p?.verdict === 'tooFew' ? tooFewText(this.period, this.metric.now, p, { cut: this.period.cut, weekday: this.context?.weekday ?? '', from: this.context?.previous?.from ?? null }) : '';
         },
         /** Sign-ups and lesson 1 beside their share of arrivals; the asks as "n of m said yes". */
         share() {

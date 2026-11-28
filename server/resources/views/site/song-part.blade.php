@@ -118,6 +118,11 @@
                     <li><span class="s-spart-step-k">{{ __('site.song_part.step', ['n' => sprintf('%02d', $loop->iteration), 'name' => __('site.song_part.player.'.['hear', 'withOthers', 'sing'][$loop->index])]) }}</span><p>{{ $step }}</p></li>
                 @endforeach
             </ol>
+            {{-- Directors find their singers' parts here (the carol season's part searches, 2026-11-28): one plain line to
+                 their page, on every part page but a round's. Its tag is the song pages' own (config counts.sources). --}}
+            @unless ($songPart['round'])
+                <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
+            @endunless
         </section>
 
         {{-- About the song, two columns from 900 px: its name and credits at left, its story and the ways on at right. --}}

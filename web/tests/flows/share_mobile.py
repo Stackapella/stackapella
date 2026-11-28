@@ -1,7 +1,8 @@
 """Sharing in plain sight (Hillel's dad, 2026-11-23: on a phone he recorded a song but couldn't find how to share it). A
 first-time singer's take review offers Share in its footer (one tap to the share sheet), and the studio shows Share on a
-phone without opening the More menu.
+phone without opening the More menu. Signed in, Share there makes a first link that comes back ready to copy.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -45,6 +46,30 @@ def journey(f):
     if f.size == "phone":
         f.wait("document.querySelector('[data-studio-share]')?.getClientRects().length", what="Share on a phone's studio header")
         f.shot("studio-share")
+    # Signed in, a first link made from there (share_update proves the mix sent; this, that the link comes back to copy).
+    f.go(f"/p/{song}?api=mock&scenario=&as=member", "document.querySelectorAll('canvas').length > 3")
+    f.wait("(async () => !!(await import('/js/stores/account.js')).account.me)()", what="signed in")
+    # The mock has no account to save to: the project as the account would have it (a version), so sharing goes on.
+    f.run(f"const db = await import('/js/db.js'); const p = await db.get('projects', {json.dumps(song)}); await db.put('projects', {{ ...p, version: Math.max(1, p.version || 0), notSaved: false }});")
+    f.go(f"/p/{song}", "document.querySelectorAll('canvas').length > 3")
+    if f.size == "phone":
+        f.wait("document.querySelector('[data-studio-share]')?.getClientRects().length", what="Share on the header")
+        f.run("document.querySelector('[data-studio-share]').click()")
+    else:
+        label = json.dumps(t(f, "share.title"))
+        f.wait(f"[...document.querySelectorAll('#app header button')].some((b) => b.getClientRects().length && b.textContent.trim().endsWith({label}))", what="Share")
+        f.run(f"[...document.querySelectorAll('#app header button')].find((b) => b.getClientRects().length && b.textContent.trim().endsWith({label})).click()")
+    f.wait("document.querySelector('form[data-share]')", what="the share form")
+    f.run("globalThis.mockShareBody = null; const name = document.querySelector('#share-title'); name.value = 'My first link'; name.dispatchEvent(new Event('input'));")
+    f.click_t("share.createLink")
+    f.wait("document.querySelector('[data-share-done]') || document.querySelector('[role=dialog] [role=alert], [role=dialog] .notice')", timeout=60, what="the link, or why not")
+    assert f.js("!!document.querySelector('[data-share-done]')"), f.js("document.querySelector('[role=dialog]').innerText")
+    body = f.js("globalThis.mockShareBody")
+    assert not body.get("replaces") and body.get("title") == "My first link", body
+    url = f.js(f"document.querySelector('[data-share-done] input[aria-label={json.dumps(t(f, 'share.link'))}]')?.value ?? ''")
+    assert url.startswith("http"), f"no link to copy: {url!r}"
+    f.no_sideways("the link made")
+    f.shot("first-link")
     clear_projects(f)
 
 

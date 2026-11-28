@@ -22,7 +22,7 @@ import { coverShape } from '../song-shape.js';
 import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
 import { stamped } from '../game/modules.js';
-import { daysSinceArrival } from '../funnel.js';
+import { daysSinceArrival, funnelRecord } from '../funnel.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
@@ -297,6 +297,8 @@ export const HomeLead = {
             const thatDay = earlier.filter((l) => new Date(l.at).setHours(0, 0, 0, 0) === last);
             const stars = thatDay.reduce((sum, l) => sum + l.stars, 0);
             const yesterday = startOfToday - last <= 86400000 * 1.5;
+            // Day 2, after lesson 1's chord (first week, change 1): yesterday's note named in its chord, and today's step.
+            if (days === 1 && yesterday && funnelRecord().firsts?.f_chord) return t('home.lead.welcomeChord', { note: midiName(Math.round(home)) });
             // Serious mode counts lessons, never stars (docs/skins-plan.md).
             const words = game() ? (yesterday ? WELCOME.yesterday : WELCOME.last) : yesterday ? WELCOME.yesterdaySerious : WELCOME.lastSerious;
             return t(words, { note: midiName(Math.round(home)), stars, lessons: thatDay.length });

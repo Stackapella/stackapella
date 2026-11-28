@@ -57,7 +57,7 @@ final class SatbGuideTest extends TestCase
         config(['content.stories' => storage_path('framework/testing/no-stories')]);
         $this->get('/songs/amazing-grace')->assertOk()
             ->assertSee('<meta name="description" content="'.e(__('pages.song.description_satb', ['title' => 'Amazing Grace'])).'"', false);
-        $this->get('/songs/amazing-grace/alto')->assertOk()->assertSee('of Amazing Grace (SATB) by ear', false);
+        $this->get('/songs/amazing-grace/alto')->assertOk()->assertSee('of Amazing Grace (SATB) alone or with the other three', false);
     }
 
     public function test_a_guide_plays_its_song_whenever_it_is_open_and_never_when_hidden(): void

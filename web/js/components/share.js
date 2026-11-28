@@ -2,7 +2,9 @@
 // link. A preview card shows what listeners get (the title, edited in place); all the parts or one;
 // Polished; what the link does in one line; this song's earlier link to use again; Create link. Then
 // the link itself with a big Copy, and Message, Email and More, X and Bluesky; Stop sharing asks once;
-// and Share as a video. Keeping a copy for yourself belongs to Export.
+// and Share as a video. Keeping a copy for yourself belongs to Export. An AI choir song's link (Hear yourself as a choir)
+// also offers Add to the gallery there, its consent in place (components/choir-gallery-row.js, inline): the link just
+// made is the item, as the choir page's own row would make it.
 
 import { ApiError, api } from '../api.js';
 import { formatWait, t, timeAgo, tk } from '../i18n.js';
@@ -13,11 +15,16 @@ import { prefs } from '../stores/prefs.js';
 import { session } from '../stores/session.js';
 import { makeVideo, sharedFrom, shareProject } from '../stores/sharing.js';
 import { blueskyIntent, videoSection, xIntent } from '../share.js';
+import { defineAsyncComponent } from 'vue';
 import { Switch } from './controls.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 import { Notice } from './form.js';
 import { confirmAction } from './confirm.js';
+import { aiOn } from '../ai-choice.js';
+import { galleryConfig } from '../choir-gallery.js';
+import { loadOwnChoir, ownChoir } from '../own-choir-state.js';
+import { songTitle } from '../song-titles.js';
 
 const STEPS = { saving: tk('share.step.saving'), mixing: tk('share.step.mixing'), sending: tk('share.step.sending'), processing: tk('share.step.processing') };
 const REFUSED = {
@@ -45,13 +52,13 @@ function limitWords(error) {
 }
 
 export const ShareSheet = {
-    components: { Modal, Icon, Notice, Switch },
+    components: { Modal, Icon, Notice, Switch, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true } }, // parts: [{ id, name, color }] with a take
     emits: ['close'],
     data() {
         return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true };
     },
-    setup: () => ({ account, STEPS, navigate, timeAgo }),
+    setup: () => ({ account, STEPS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
         <Modal :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working'" @close="$emit('close')">
             <!-- A guest: the way on is a real button, and sign-up keeps the reason (onboarding review 2, 9). -->
@@ -127,6 +134,8 @@ export const ShareSheet = {
                         <p id="share-guides" class="flex gap-2 rounded-2xl bg-raised p-3 text-sm text-cream"><Icon name="info" :size="18" class="mt-0.5 shrink-0 text-accent" /><span>{{ t('share.guides') }} <a href="/legal/terms" target="_blank" rel="noopener" class="link">{{ t('share.guidesTerms') }}</a></span></p>
                     </div>
                 </template>
+                <!-- An AI choir song's whole link: Add to the gallery, one switch, its consent in place. -->
+                <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
                 <section class="space-y-3 border-t border-line pt-4" aria-labelledby="video-heading">
                     <h3 id="video-heading" class="font-semibold text-cream">{{ t('share.video.title') }}</h3>
                     <p class="text-sm text-muted">{{ t('share.video.hint') }}</p>
@@ -156,6 +165,15 @@ export const ShareSheet = {
         </Modal>`,
     computed: {
         canShare: () => typeof navigator.share === 'function',
+        /** The choir song this whole, unlisted link is of (ownChoir's), when it is one: the gallery takes that link. */
+        galleryRequest() {
+            const id = session.project?.choir?.requestId;
+            if (!id || this.what === 'part' || this.harmony?.visibility !== 'unlisted') return null;
+            return ownChoir.data?.requests?.find((r) => r.id === id) ?? null;
+        },
+        songTitle() {
+            return session.project?.template ? songTitle(session.project.template) : this.title;
+        },
         shownParts() {
             return this.what === 'part' ? this.parts.filter((p) => p.id === this.partId) : this.parts;
         },
@@ -190,6 +208,8 @@ export const ShareSheet = {
     },
     async created() {
         if (!account.me) return;
+        // A choir song's: its gallery row needs the song as ownChoir has it (loaded already when Share came from its page).
+        if (session.project?.choir?.requestId && !ownChoir.data) loadOwnChoir().catch((error) => console.warn('The choir songs did not load', error));
         this.earlier = await sharedFrom(session.project.id).catch(() => []);
     },
     methods: {
@@ -220,6 +240,10 @@ export const ShareSheet = {
                 this.error = code === 'rate_limited' ? limitWords(error) : code === 'validation_failed' && !nameRefused ? t('share.refused.generic') : REFUSED[code] ? t(REFUSED[code]) : t('share.refused.generic');
                 this.stage = 'error';
             }
+        },
+        /** The gallery's item: the link just made. */
+        galleryShare() {
+            return Promise.resolve(this.harmony.id);
         },
         async copy(url) {
             try {

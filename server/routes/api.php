@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\Admin\DropoffsController as AdminDropoffs;
 use App\Http\Controllers\Api\Admin\EarlyAccessController as AdminEarlyAccess;
 use App\Http\Controllers\Api\Admin\EventScheduleController as AdminEventSchedule;
 use App\Http\Controllers\Api\Admin\ExperimentsController as AdminExperiments;
+use App\Http\Controllers\Api\Admin\FirstWeekGrowthController as AdminFirstWeekGrowth;
 use App\Http\Controllers\Api\Admin\FlagsController;
 use App\Http\Controllers\Api\Admin\FunnelController as AdminFunnel;
 use App\Http\Controllers\Api\Admin\GalleryController as AdminGallery;
@@ -706,6 +707,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::get('/pulse', [AdminLive::class, 'pulse'])->name('pulse.show');
         Route::get('/growth', [AdminGrowth::class, 'overview'])->name('growth.show');
         Route::get('/growth/choirs', AdminChoirGrowth::class)->name('growth.choirs');
+        Route::get('/growth/first-week', AdminFirstWeekGrowth::class)->name('growth.firstWeek');
         Route::get('/growth/export', AdminGrowthExport::class)->name('growth.export');
         Route::get('/growth/ai', AdminAiChoiceGrowth::class)->name('growth.ai');
         Route::get('/sources', [AdminGrowth::class, 'sources'])->name('sources.show');

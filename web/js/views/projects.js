@@ -5,6 +5,7 @@
 
 import { markUsable } from '../first-screen.js';
 import { aiOn } from '../ai-choice.js';
+import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { closeMic, engine, unlock } from '../audio.js';
 import { CreditLine } from '../components/credit.js';
 import { api } from '../api.js';
@@ -103,7 +104,7 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 export const ProjectsView = {
     components: { AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
+    data: () => ({ h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -287,6 +288,7 @@ export const ProjectsView = {
                                         <span class="truncate pe-9 ps-1 font-semibold leading-tight" data-ui="cartridge-title" :class="c.named ? 'text-cream' : 'italic text-muted'" :translate="c.named ? 'no' : null">{{ c.title }}</span>
                                         <span class="t-hint px-1" :class="c.mine ? '' : 'truncate'" :data-parts-you="c.mine ? '' : null">{{ c.meta }}</span>
                                     </button>
+                                    <button v-if="c.h1" type="button" class="link tap-44 px-1 text-start text-sm" data-h1-offer="home" @click="openHarmonyLine(c.projectId)">{{ t('course.h1.home') }}</button>
                                     <button type="button" class="card-tools tap-44 absolute end-3 top-3 grid size-9 place-items-center rounded-full glass-bubble disabled:opacity-50" :class="songOn(c.key) ? 'is-on bg-accent text-accent-ink' : 'bg-panel text-cream'" :disabled="!c.play" :title="c.play ? null : c.why" :aria-label="!c.play ? c.why : songOn(c.key) ? t('home.songs.stopNamed', { title: c.title }) : t('home.yours.playNamed', { title: c.title })" :aria-pressed="songOn(c.key) ? 'true' : 'false'" data-song-play @click="c.play && c.play()"><Icon :name="songOn(c.key) ? 'stop' : 'play'" :size="16" /></button>
                                     <CardMenu class="card-tools absolute end-0 top-[7.1rem]" :label="t('home.yours.moreNamed', { title: c.title })" :items="c.menu" />
                                 </li>
@@ -366,6 +368,9 @@ export const ProjectsView = {
     computed: {
         /** The guest's Settings icon on phones too (auth.config's feedback2). */
         feedback2: () => !!account.config?.feedback2,
+        h1Shown() {
+            return this.yourCards.some((c) => c.h1);
+        },
         /** The choir panel in the course card's side column: a wide screen, once the course has loaded, when there's a panel. */
         choirInLead() {
             return this.wide && learning.loaded && !learning.failed && choirPanelShown();
@@ -445,7 +450,9 @@ export const ProjectsView = {
                     // mode its cover's rows for your parts are lit, the others hollow.
                     const yours = p.course?.unitSong && p.recordedCount > 0 && p.template;
                     const meta = yours ? t('home.yours.partsYou', { mine: p.recordedCount, count: p.partCount }) : [t('studio.partCount', { count: p.partCount }), t('projects.edited', { when: timeAgo(p.updatedAt) })].join(' · ');
-                    return { key: 'p-' + p.id, kind: 'project', title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
+                    // Your first harmony line (first week, change 5): Michael, Row's tune kept, its alto's first line not yet sung.
+                    const h1 = tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
+                    return { key: 'p-' + p.id, kind: 'project', h1, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
                 }
                 if (item.kind === 'written') {
                     const r = item.r;
@@ -621,6 +628,13 @@ export const ProjectsView = {
         this.stopDrafts?.();
     },
     watch: {
+        // The harmony line's offer on Home, counted once a day where it shows (harmony-line.js keeps the day's one place).
+        h1Shown: {
+            immediate: true,
+            handler(shown) {
+                if (shown) offerShown('home');
+            },
+        },
         /** The library's filters: kept for this tab, and each one used counted (anonymous, the kind only). */
         libraryFilters(now, before) {
             tabStorage.set(FILTERS_KEY, JSON.stringify(now));
@@ -659,6 +673,11 @@ export const ProjectsView = {
         },
     },
     methods: {
+        /** Your first harmony line: Sing on the alto's first line of this Michael, Row, part by part. */
+        openHarmonyLine(projectId) {
+            count('h1_open');
+            navigate(lineAddress(projectId));
+        },
         /**
          * A link to a song (a shared harmony's "Learn this harmony", a song page's Start, What's next) opens it here, once.
          * A song part page's link names the part too (&part=alto): Start then gives you that part.

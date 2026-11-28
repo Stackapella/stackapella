@@ -246,6 +246,10 @@
                     </ul>
                 @endif
                 @include('site._collection-link', ['home' => $home])
+                {{-- The part pages' line to the directors' page (site/song-part), on every song but a round. --}}
+                @unless (\App\Support\Pages\SongParts::round($song['genre']))
+                    <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
+                @endunless
                 <p class="s-more"><a href="/songs" class="btn-secondary">{{ __('pages.songs.headline') }}</a></p>
             </section>
         @endif

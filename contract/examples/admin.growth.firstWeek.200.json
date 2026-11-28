@@ -1,0 +1,101 @@
+{
+    "data": {
+        "period": "14d",
+        "from": "2026-11-11",
+        "to": "2026-11-24",
+        "timezone": "UTC",
+        "floor": 30,
+        "back": [
+            {
+                "kind": "back_d1",
+                "n": 41,
+                "newDevices": 180,
+                "rate": 0.228,
+                "before": {
+                    "n": 35,
+                    "newDevices": 172,
+                    "rate": 0.203
+                }
+            },
+            {
+                "kind": "back_w1",
+                "n": 58,
+                "newDevices": 180,
+                "rate": 0.322,
+                "before": {
+                    "n": 50,
+                    "newDevices": 172,
+                    "rate": 0.291
+                }
+            },
+            {
+                "kind": "back_d7",
+                "n": 12,
+                "newDevices": 160,
+                "rate": null,
+                "before": {
+                    "n": 9,
+                    "newDevices": 151,
+                    "rate": null
+                }
+            }
+        ],
+        "counts": [
+            {
+                "kind": "chord_again_shown",
+                "n": 40,
+                "before": 0
+            },
+            {
+                "kind": "chord_again_done",
+                "n": 37,
+                "before": 0
+            },
+            {
+                "kind": "chord_again_up",
+                "n": 34,
+                "before": 0
+            },
+            {
+                "kind": "skill_up_shown",
+                "n": 31,
+                "before": 0
+            },
+            {
+                "kind": "week_then_now_shown",
+                "n": 28,
+                "before": 0
+            },
+            {
+                "kind": "week_then_now_played",
+                "n": 25,
+                "before": 0
+            },
+            {
+                "kind": "week_cal_add",
+                "n": null,
+                "before": null
+            },
+            {
+                "kind": "h1_shown:chord",
+                "n": null,
+                "before": null
+            },
+            {
+                "kind": "h1_shown:home",
+                "n": null,
+                "before": null
+            },
+            {
+                "kind": "h1_open",
+                "n": null,
+                "before": null
+            },
+            {
+                "kind": "h1_done",
+                "n": null,
+                "before": null
+            }
+        ]
+    }
+}

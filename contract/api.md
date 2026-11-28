@@ -609,6 +609,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.outreach.replies.create` | `POST /api/admin/outreach/{id}/replies` | An admin | L |
 | `admin.growth.show` | `GET /api/admin/growth` | An admin, or a growth viewer | L |
 | `admin.growth.choirs` | `GET /api/admin/growth/choirs` | An admin, or a growth viewer | L |
+| `admin.growth.firstWeek` | `GET /api/admin/growth/first-week` | An admin, or a growth viewer | L |
 | `admin.growth.export` | `GET /api/admin/growth/export` | An admin, or a growth viewer | L |
 | `admin.growth.ai` | `GET /api/admin/growth/ai` | An admin, or a growth viewer | L |
 | `admin.sources.show` | `GET /api/admin/sources` | An admin, or a growth viewer | L |
@@ -660,7 +661,7 @@ sends the person to `/admin/sign-in?intended=<the admin page they were on>`.
 - **`role`** is `admin`, `editor` or `viewer`. An editor works the queues; money, bans, deletes, settings and
   switches are the admin's (`docs/operations-plan.md`, "A moderator role").
 - **A growth viewer** (`viewer`; Hillel, 2026-11-23: an advisor who reads the numbers) sees only anonymous totals:
-  `admin.me`, `admin.growth.show`, `admin.growth.choirs`, `admin.growth.ai`, `admin.growth.export`, `admin.reach.show`,
+  `admin.me`, `admin.growth.show`, `admin.growth.choirs`, `admin.growth.ai`, `admin.growth.firstWeek`, `admin.growth.export`, `admin.reach.show`,
   `admin.funnel.show`, `admin.dropoffs.show` and `admin.sources.show` (not `admin.counts.show`, whose countries aren't folded). Every other
   admin operation answers a viewer `403 not_admin`, the server's own allow-list, so
   never a person's account, email, group, request, refund, setting or any action. A viewer signs in as an admin does
@@ -2891,6 +2892,16 @@ person needs their own Plus, the creator too, and nobody's covers anyone else's.
 - naming a song by its link in a project (`projects.save`) needs it too.
 Nothing is deleted: the song stays listed with every take, and it opens again the moment Plus is back (or,
 for its creator, once it's theirs alone). Finished mixes and videos (`/h/` links) stay free to hear.
+
+**Learning tracks to take away are Plus** (since 2026-11-28, Hillel: "we still haven't had any sales"; the `tracks_plus`
+switch, `auth.config`'s `tracksPlus`): while it's on, saving a library song's practice track (your part louder, or
+without it) as an MP3 needs Plus (a choir seat counts), and the app shows the Plus sheet as it does for an own song's
+MP3. Playing the track stays free everywhere. The MP3 is made on the device, so the gate is the app's; the server sends
+the switch, and the account's plan as `account.show` always has. A seat is Plus here too: `account.show`'s `plan` is `plus` for a seat holder.
+Every Plus moment's counts now say where it opened: `plus_sheet_shown:<from>` and `plus_sheet_tap:<from>`, sent beside
+the plain two (the funnel), from `choir_download`, `choir_friends`, `choir_settings`, `group_start`, `invite_friend`,
+`private_shared`, and the export dialog's lock, `export_mp3`, `export_stems` and `export_tracks` (a practice track's MP3). Off,
+the MP3 is free with an account, as before.
 
 **A choir's own song needs a seat** (Hillel, 2026-11-18; behind the `choir_seats` switch; "Choir groups",
 "Choir seats" below): `templates.show` of a group's own song through the group (`grant` `group`, or
@@ -7105,7 +7116,9 @@ Admin > Growth's Overview (docs/admin-growth-plan.md; the fair comparisons are
 docs/growth-compare-plan.md). **Request:** `?period=today` (the default), `7d`, `28d` (4 weeks),
 `month` (this month so far) or `12w`; the old `?days=1`, `7`, `30` or `84` still works (30 is the 4
 weeks now). Every window starts at a midnight and ends at the same clock time in the report zone
-(`period.cut`), so each period is compared with the one before cut at the same time (`comparisons[0]`,
+(`period.cut`), so each period is compared with the one before cut at the same time (`comparisons[0]`; Today's is
+the same weekday a week back, since 2026-11-28, Hillel: "a better comparison", and the chart's `previous`,
+`previousEstimated` and `previousTotal` are that day's hours too, while the tiles keep `yesterday` and `lastWeek`;
 and at the month edge last month whole scaled to `scaledDays`), and Today and 7 days also with a usual
 one, the mean of the 4 before (`comparisons[1]`). `metrics` are `visits` (every `sv_*`), `arrivals`,
 `lesson1` (with its share of arrivals), `lessons` (`lesson_done`), `signUps` (with its share of
@@ -7142,7 +7155,9 @@ count). **Request:** `?page=` `growth` (the overview's chart: one row a slot, th
 `?days=` and `?experiment=` as `admin.funnel.show`), `dropoffs` (the latest week's steps: entered, passed, pass-through,
 the week before, too few, a drop, lost), `sources` (a row a source, the page's columns; `?days=` as `admin.sources.show`)
 `choirs` (a row a day, as `admin.growth.choirs`; `?period=`) or `ai` (since 2026-11-24: a row a band, guests and
-`all`, as `admin.growth.ai`, with each state's engagement in columns, too few left empty; `?period=28d` or `90d`).
+`all`, as `admin.growth.ai`, with each state's engagement in columns, too few left empty; `?period=28d` or `90d`) or
+`first-week` (since 2026-11-24: each return with its new devices and rate, then the week's own counts, each beside the
+period before, as `admin.growth.firstWeek`; `?period=14d` or `28d`).
 **Answer:** `filename`
 (`stackapella-growth-<page>-<from>_<to>.csv`), `csv` (UTF-8 text, a header row first, ISO dates, `\n` line ends; a text
 cell that would start a spreadsheet formula, `=`, `+`, `-`, `@`, has a `'` put before it, as tags come from links anyone
@@ -7169,6 +7184,21 @@ rate null while either side is; no person, never per country. Team devices left 
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 | | `admin.growth.ai.json` | `admin.growth.ai.200.json` |
+
+#### `admin.growth.firstWeek`
+
+Admin > Growth's "First week" card (docs/first-week-plan.md, "How we'd read it"): anonymous daily counts over
+`?period=14d` (the default) or `28d` to today in the report timezone, beside the period before. `back`: coming back the
+next day (`back_d1`), on any of days 1 to 6 (`back_w1`) and on day 7 (`back_d7`), each against the new devices
+(`newDevices`: arrivals, `f_arrive` and `f_arrive_start`) of the days it can follow (the day before for `back_d1` and
+`back_w1`, seven days before for `back_d7`), with `rate`; `counts`: the first week's own counts (`chord_again_shown`,
+`chord_again_done`, `chord_again_up`, `skill_up_shown`, `week_then_now_shown`, `week_then_now_played`, `week_cal_add`,
+`h1_shown:chord`, `h1_shown:home`, `h1_open`, `h1_done`). A count under `floor` is null, "too few", and a rate null
+while either side is. A device isn't a person; nothing links one day to another. Team devices left out as now.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.growth.firstWeek.json` | `admin.growth.firstWeek.200.json` |
 
 #### `admin.growth.choirs`
 

@@ -19,6 +19,8 @@ final class GrowthViewers
         'admin.me',
         'admin.growth.show',
         'admin.growth.choirs',
+        // The First week card (docs/first-week-plan.md): returns against new devices and the week's own counts.
+        'admin.growth.firstWeek',
         // The same pages' numbers as CSV (Hillel, 2026-11-23), audit-logged.
         'admin.growth.export',
         // The AI choice card (docs/ai-optional-plan.md): counts by choice and age band, small ones suppressed.

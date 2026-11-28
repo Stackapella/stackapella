@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 
-ALLOWED = ["admin.me", "admin.growth.show", "admin.growth.choirs", "admin.growth.export", "admin.growth.ai", "admin.funnel.show", "admin.dropoffs.show", "admin.sources.show", "admin.reach.show"]
+ALLOWED = ["admin.me", "admin.growth.show", "admin.growth.choirs", "admin.growth.export", "admin.growth.ai", "admin.growth.firstWeek", "admin.funnel.show", "admin.dropoffs.show", "admin.sources.show", "admin.reach.show"]
 CALLS = "(globalThis.mockCalls ?? []).filter((op) => op.startsWith('admin.'))"
 
 

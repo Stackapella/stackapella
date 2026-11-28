@@ -860,6 +860,11 @@ async function stateful(operation, params, body, cases, query = {}) {
     // a CDN the mock can't reach: the local 3-second fixture.
     if (operation.startsWith('admin.choirGallery.') && !scenarios().some((x) => x.startsWith(operation + ':'))) {
         state.choirGallery ??= (await example('admin.choirGallery.list.200.json')).data.map((item) => ({ ...item, mixUrl: `${location.origin}/tests/fixtures/guide-48000.m4a` }));
+        // A song this tab's singer added (ownChoir.gallery.add, the kept choir) waits here too, first, as on the server.
+        for (const r of JSON.parse(tabStorage.get('stackapella.mockChoir') || 'null')?.requests ?? []) {
+            if (r.gallery?.status !== 'pending' || state.choirGallery.some((i) => i.id === r.gallery.id)) continue;
+            state.choirGallery.unshift({ ...state.choirGallery[0], id: r.gallery.id, title: r.title ?? state.choirGallery[0]?.title, templateId: r.templateId, addedAt: r.gallery.addedAt, status: 'pending', reports: [], changed: false, decision: null });
+        }
         if (operation === 'admin.choirGallery.list') return respond(200, { data: state.choirGallery.filter((i) => i.status === (query.status || 'pending')) });
         const item = state.choirGallery.find((i) => i.id === params.id);
         if (!item) return respond(404, { message: 'not_found', code: 'not_found' });

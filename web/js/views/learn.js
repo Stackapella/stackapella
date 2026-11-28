@@ -29,11 +29,12 @@ import { loadTemplate, partsFor, templatePartName, validateTemplate } from '../t
 import { trackInWorker } from '../pitchtrack.js';
 import { PART_COLORS } from '../theme.js';
 import { midiName } from '../dsp.js';
-import { session as tabStorage } from '../storage.js';
+import { local, session as tabStorage } from '../storage.js';
+import { chordAgainDue } from '../chord-again.js';
 import { InAppCard } from '../components/mic-help.js';
 import { CoursePart } from '../components/course-part.js';
 import { LearnVisual } from '../components/learn-visual.js';
-import { BossBar, BossEnd, BossIntro, CourseWall, LiveChord, Exercise, KeepSong, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
+import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, LiveChord, Exercise, KeepSong, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
 // The note finder stays with the lesson (measured 2026-11-13: loaded on use, the mic step after Continue opened 1.8 s
 // later on Slow 4G, where most new singers leave; with the lesson, at once).
 import { VoiceCapture } from '../components/voice-capture.js';
@@ -61,7 +62,7 @@ import { whistleBase } from '../whistle.js';
 import { capMinutes, capReached } from '../daily-cap.js';
 import { slowed } from '../home-today.js';
 import { BOSS_PASS, bossBeaten, bossOpen, bossPercent, bossResult, challengeOf } from '../boss.js';
-import { addTomorrow, nextUpLine, sendMyselfTheLink } from '../next-up.js';
+import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { HearFirst } from '../components/hear-first.js';
 import { keptWithheldList, mayFallBack, notHereLine } from '../withheld.js';
 
@@ -98,18 +99,20 @@ function celebrateAt(stars, el) {
     import('../celebrate.js').then((m) => m.celebrate(stars, el), (error) => console.info('No celebration', error?.message ?? error));
 }
 
+const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
+
 export const LearnView = {
-    components: { SkillLine, LoadingBlock, HearFirst, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
+    components: { ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
     },
-    setup: () => ({ account, learning, nextUpLine, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
+    setup: () => ({ account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
     template: `
         <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink">
             <!-- Game mode's title card, the first time a lesson opens (docs/game-elements-plan.md) -->
@@ -183,6 +186,8 @@ export const LearnView = {
                     </div>
                     <!-- What waits, named (docs/retention-plan.md, idea 2), as the course wall says it: lesson 1's end is where a first session often ends. -->
                     <p v-if="next && nextUpLine(next.id)" class="text-sm text-muted" translate="no" data-end-next-line>{{ nextUpLine(next.id) }}</p>
+                    <!-- Why it matters for harmony, one clause (first week, change 1), under the next lesson's line. -->
+                    <p v-if="next && nextUpWhy(next.id)" class="text-sm text-muted" translate="no" data-end-next-why>{{ nextUpWhy(next.id) }}</p>
                     <!-- One primary way on (onboarding review 2, 7): Next lesson; sharing and singing again are quieter. -->
                     <div class="flex flex-wrap justify-center gap-3">
                         <button type="button" class="btn-primary order-first basis-full sm:order-last sm:basis-auto" @click="continueOn">{{ next ? t('course.next') : t('course.backToCourse') }}</button>
@@ -215,6 +220,9 @@ export const LearnView = {
                         <p class="text-sm text-cream" translate="no">{{ effect('boss') ? t('boss.unlocked.game', { title: localized(entry.unit.boss.title) }) : t('boss.unlocked.review', { title: localized(entry.unit.boss.title) }) }}</p>
                         <button type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + entry.unit.boss.id)">{{ effect('boss') ? t('boss.takeItOn') : t('boss.review.start') }}</button>
                     </div>
+                    <!-- Your chord again (docs/first-week-plan.md, change 2): days 2 to 7, the day's first lesson end, once a day,
+                         under the way on (never instead of Next lesson). -->
+                    <ChordAgain v-if="chordAgainShown" class="mx-auto mt-6" :note="learning.progress.home" @skip="skipChordAgain" />
                     <!-- One measured skill and one next exercise (the consultant's UX review, item 6), in both skins. -->
                     <SkillLine class="mx-auto mt-6 w-full max-w-prose" />
                     <!-- Voice care (docs/voice-care-plan.md): one quiet line after a long day's singing, the cool-down a tap away. -->
@@ -372,6 +380,13 @@ export const LearnView = {
             </div>
         </div>`,
     computed: {
+        /** Your chord again: offered on days 2 to 7 (js/chord-again.js chordAgainDue), not on lesson 1's own end, not after Not today. */
+        chordAgainShown() {
+            void this.chordAgainAt;
+            if (this.chordAgainHere) return true; // once on this lesson end it stays (its result keeps today's entry, which ends "due")
+            if (!this.done || this.entry?.lesson?.findsHome || this.done.unscored) return false;
+            return chordAgainDue(learning.progress) && local.get(CHORD_AGAIN_SKIP) !== new Date().toDateString();
+        },
         /** The friend's note, on the free course's first lesson only (row 4); else null. */
         friendNote() {
             if (this.entry?.course || this.entry?.unitIndex !== 0 || this.entry?.lesson?.id !== this.entry?.unit?.lessons?.[0]?.id) return null;
@@ -673,6 +688,10 @@ export const LearnView = {
         },
     },
     watch: {
+        // Your chord again, kept on this lesson end once it shows (see chordAgainShown); a new lesson end starts again.
+        chordAgainShown(shown) {
+            if (shown) this.chordAgainHere = true;
+        },
         // Loaded: the first screen can be used, and a first visit may fetch the rest of the app now (js/first-screen.js).
         loadingBlock: {
             handler(loading) {
@@ -689,6 +708,7 @@ export const LearnView = {
         },
         /** A friend's landing that reached its own note: counted once (note_friend_found). */
         done(now, before) {
+            if (!now) this.chordAgainHere = false; // a new lesson end starts your chord again's place afresh
             if (now && !before && this.noteDone && this.friendNote) count('note_friend_found');
         },
         // mic2's arm b: a refusal is a choice (the mic help opens on "No problem", Listen through it), and Skip shows once
@@ -856,6 +876,11 @@ export const LearnView = {
         if (this.gentleSet) micHelp.gentle = null;
     },
     methods: {
+        skipChordAgain() {
+            local.set(CHORD_AGAIN_SKIP, new Date().toDateString());
+            this.chordAgainHere = false;
+            this.chordAgainAt++;
+        },
         /** Try again after the course's data didn't load (LoadingBlock's Retry). */
         retryLoad() {
             loadLearning();
@@ -1099,7 +1124,9 @@ export const LearnView = {
             else this.ran = true;
         },
         async foundHome(midi, clip = null) {
-            this.noteClip = clip ? markRaw(clip) : null; // in memory only, for the chord moment
+            this.noteClip = clip ? markRaw(clip) : null; // in memory, for the chord moment
+            // Day one's note, kept on this device for day 7's "day one beside today" (js/day-one-note.js; never sent).
+            if (clip) import('../day-one-note.js').then((m) => m.keepDayOne(clip, midi)).catch((error) => console.warn('Day one\'s note was not kept', error));
             await setHome(midi);
             this.ran = true;
             this.skippedHome = false;

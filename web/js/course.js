@@ -6,6 +6,7 @@
 import { tk } from './i18n.js';
 import { mergeRehearsals } from './rehearsal-merge.js';
 import { mergeRangeHistory } from './progress-measures.js';
+import { mergeChordAgain } from './chord-again.js';
 import { mergeCourses } from './courses.js';
 import { mergeWarmups } from './warmup.js';
 
@@ -283,6 +284,8 @@ export function mergeProgress(mine, theirs) {
         ...(mine.rehearsals || theirs.rehearsals ? { rehearsals: mergeRehearsals(mine.rehearsals, theirs.rehearsals) } : {}),
         // The range over time (js/progress-measures.js): every date from both, the later `at` on the same date.
         ...(mine.rangeHistory || theirs.rangeHistory ? { rangeHistory: mergeRangeHistory(mine.rangeHistory, theirs.rangeHistory) } : {}),
+        // Your chord again (js/chord-again.js): every date from both, the better result on the same date.
+        ...(mine.chordAgain || theirs.chordAgain ? { chordAgain: mergeChordAgain(mine.chordAgain, theirs.chordAgain) } : {}),
         keys: { ...theirs.keys, ...mine.keys },
         testedOut: [...new Set([...(mine.testedOut ?? []), ...(theirs.testedOut ?? [])])],
         xp: { total: Math.max(mine.xp?.total ?? 0, theirs.xp?.total ?? 0, sum), days },

@@ -1862,6 +1862,8 @@ return [
                         [
                             'Your singing stays on your device until you save it to your account or share it. Without an account, everything stays on your device.',
                             'The pitch feedback (your notes lighting up, and the report on your take) is worked out on your device.',
+                            // The first week's day one beside today (docs/first-week-plan.md, change 4): ships with it.
+                            'In your first week, 2 seconds of the note you hold in lesson 1 are kept on your device, so on day 7 you can hear it beside that day\'s. They\'re never sent to us, and they\'re deleted on day 14, or sooner when you tap **Got it** on **Your first week**, or **Delete everything here** in Settings.',
                             'No third-party analytics, no advertising, no tracking.',
                             ['text' => '**AI features**, under **Choir and groups** in Settings, is your choice. With them off, nothing you hear is made with AI, and your voice isn\'t lent to anyone.', 'flag' => 'ai_optional'],
                         ],

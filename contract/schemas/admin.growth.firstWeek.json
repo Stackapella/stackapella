@@ -1,0 +1,143 @@
+{
+    "$id": "admin.growth.firstWeek.json",
+    "title": "Admin > Growth's First week card: coming back against new devices, and the first week's own counts",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "period",
+                "from",
+                "to",
+                "timezone",
+                "floor",
+                "back",
+                "counts"
+            ],
+            "properties": {
+                "period": {
+                    "enum": [
+                        "14d",
+                        "28d"
+                    ]
+                },
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "back": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "kind",
+                            "n",
+                            "newDevices",
+                            "rate",
+                            "before"
+                        ],
+                        "properties": {
+                            "kind": {
+                                "enum": [
+                                    "back_d1",
+                                    "back_w1",
+                                    "back_d7"
+                                ]
+                            },
+                            "n": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "newDevices": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "rate": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "before": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "n",
+                                    "newDevices",
+                                    "rate"
+                                ],
+                                "properties": {
+                                    "n": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "newDevices": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "rate": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "counts": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "kind",
+                            "n",
+                            "before"
+                        ],
+                        "properties": {
+                            "kind": {
+                                "type": "string"
+                            },
+                            "n": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "before": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

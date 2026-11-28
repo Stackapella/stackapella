@@ -1,6 +1,6 @@
 ---
-title: What is a descant? The high line over the tune
-description: A descant is a higher melody sung over a song's tune, often on one of a carol's last verses: what it is, where the word comes from, and how to sing one well.
+title: What is a descant in music? Meaning and how to sing one
+description: A descant is a higher melody sung over a song's tune, often on a carol's last verse: what the word means, where you'll hear one, and how to sing one well.
 song: o-come-all-ye-faithful
 version: 1
 reviewed: false
@@ -73,3 +73,6 @@ the tune and climbs above it on the last note of "Bethlehem", as a descant would
 own, then sing it with the others and keep your line where the two part ways. Every one of the
 [hymns](/songs/hymns) has the tune in the soprano and three parts to hold against it, for the same
 practice.
+
+Directing a choir? To give each singer their part in one place, and see who has started and who has recorded it,
+see the [page for choir directors](/for/choir-directors).

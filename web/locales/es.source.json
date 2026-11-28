@@ -2541,6 +2541,14 @@
             "play": "Sing it",
             "record": "On to recording",
             "home": "Find your note"
+        },
+        "h1": {
+            "home": "Next: a harmony line with your tune",
+            "chord": "You can hold a note inside a chord. Next: hold one against a tune, your first harmony line.",
+            "open": "Sing your first harmony line",
+            "intro": "That's harmony: your tune, and a line that mostly holds one note while the tune moves around it",
+            "hear": "Hear it first",
+            "introGuide": "That's harmony: the tune, and a line that mostly holds one note while the tune moves around it"
         }
     },
     "install": {
@@ -2675,7 +2683,8 @@
             "welcomeLast": "Welcome back. Last time: {note}, {stars, plural, one {1 star} other {# stars}}.",
             "welcomeYesterdaySerious": "Welcome back. Yesterday: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
             "welcomeLastSerious": "Welcome back. Last time: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
-            "allDoneTitleSerious": "Sing any of them again"
+            "allDoneTitleSerious": "Sing any of them again",
+            "welcomeChord": "Welcome back. Yesterday your {note} sat inside a chord. Today, find it in the chord again."
         },
         "accountLink": "{name}: your account and settings",
         "accountLinkPlus": "{name}, on Plus: your account and settings",
@@ -5875,7 +5884,21 @@
         "quiet": "We didn't hear a note held. Tap to try again.",
         "blocked": "The mic isn't open here, so the chord can't join you live.",
         "liveLine": "That's harmony: your note is one of the chord's voices.",
-        "again": "Hear it again"
+        "again": "Hear it again",
+        "week": {
+            "title": "Your chord again",
+            "body": "Hear your chord from lesson 1. Sing your note inside it.",
+            "start": "Hear the chord",
+            "notToday": "Not today",
+            "hold": "Find your note inside the chord, and hold it.",
+            "result": "In tune inside the chord for {seconds} of 5 seconds.",
+            "resultVs": "In tune inside the chord for {seconds} of 5 seconds. Day one: {first}.",
+            "settles": "About the same as day one. A steady note settles in over a few days.",
+            "noMic": "The mic didn't open, so the chord can wait for another day.",
+            "promiseHear": "On day 7, hear day one's note beside that day's.",
+            "promiseSee": "On day 7, see your first week.",
+            "calendar": "Add day 7 to my calendar"
+        }
     },
     "wrap": {
         "title": "Session one: your note {note}, {lessons} lessons, {stars} stars.",
@@ -5899,7 +5922,18 @@
             "keepStars": "{count, plural, one {1 star} other {# stars}}",
             "keepLevel": "level {level}",
             "keepLessons": "{count, plural, one {1 lesson} other {# lessons}}",
-            "keepSongs": "your songs"
+            "keepSongs": "your songs",
+            "thenNow": {
+                "start": "Hear day one beside today",
+                "dayOne": "Day one: your note in its chord.",
+                "sing": "Now hold your note inside the chord.",
+                "both": "Day one, then today.",
+                "done": "Day one, then today: that's your first week.",
+                "again": "Hear both again",
+                "noMic": "The mic didn't open, so today's note can wait.",
+                "calendarTitle": "Hear day one beside today",
+                "calendarText": "Your first week in Stackapella: hear your note from day one beside today's."
+            }
         },
         "installApp": "Install the app: it opens like an app, with no browser bar.",
         "nudgeTitle": "Pick this up tomorrow?",
@@ -6853,7 +6887,9 @@
         "title": "What your takes show",
         "onPitch": "On pitch {percent}% across your last {count, plural, one {take} other {# takes}}.",
         "next": "Next: {what}, in today's workout.",
-        "go": "Start it"
+        "go": "Start it",
+        "chordUp": "Your note in a chord: in tune {seconds} of 5 seconds, up from {first} on day one.",
+        "chordNow": "Your note in a chord: in tune {seconds} of 5 seconds."
     },
     "rehearse": {
         "screen": "Rehearsal plan",

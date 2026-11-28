@@ -43,13 +43,15 @@ def journey(f):
     open_growth(f, OLD_SERVER)
     f.wait("document.querySelector('[data-growth-tiles] li')", what="the cards of before")
 
-    # The cards, one layout: the number, its share of arrivals, then labelled rows against yesterday and
-    # last week (a percentage from 20 up, a number under it), up and down said with an arrow and a sign.
+    # The cards, one layout: the number, its share of arrivals, then labelled rows against the same weekday last week
+    # (first: Hillel, 2026-11-28, "a better comparison") and yesterday (a percentage from 20 up, a number under it), up
+    # and down said with an arrow and a sign.
     rows = lambda key: f.js(f"[...document.querySelectorAll('[data-tile={key}] [data-change]')].map((r) => r.dataset.dir + ' ' + r.querySelector('dd').textContent.trim())")
-    assert rows("arrivals") == ["up ↑+11%", "up ↑+40%"], rows("arrivals")
-    assert rows("signedUp") == ["up ↑+2", "up ↑+3"], rows("signedUp")
-    assert rows("plusStarted")[1] == "same " + t(f, "admin.growth.same"), rows("plusStarted")
-    assert f.js("document.querySelector('[data-tile=arrivals] dt').textContent.trim()") == t(f, "admin.growth.vsYesterday")
+    assert rows("arrivals") == ["up ↑+40%", "up ↑+11%"], rows("arrivals")
+    assert rows("signedUp") == ["up ↑+3", "up ↑+2"], rows("signedUp")
+    assert rows("plusStarted")[0] == "same " + t(f, "admin.growth.same"), rows("plusStarted")
+    names = f.js("[...document.querySelectorAll('[data-tile=arrivals] dt')].map((d) => d.textContent.trim())")
+    assert names[0].startswith("vs last ") and names[1] == t(f, "admin.growth.vsYesterday"), names
     assert "59.5%" in f.js("document.querySelector('[data-tile=lesson1] [data-share]').textContent"), "lesson 1 as a share of arrivals"
     assert "2.4%" in f.js("document.querySelector('[data-tile=plusStarted] [data-share]').textContent"), "Plus as a share of arrivals"
     assert not f.js("document.querySelector('[data-tile=arrivals] [data-share]')"), "arrivals are the base"
@@ -98,7 +100,7 @@ def journey(f):
     f.run("const { api } = await import('/js/api.js'); window.realGrowth = api.admin.growth.show; api.admin.growth.show = async () => { throw new Error('offline'); };")
     f.click(t(f, "admin.usage.refresh"), "[data-growth-updated] button")
     f.wait("document.querySelector('[data-growth-updated]').textContent.includes(" + json.dumps(t(f, "admin.usage.notUpdated", {"when": "~"}).split("~")[0]) + ")", what="couldn't update")
-    assert rows("arrivals")[0] == "up ↑+11%", "the numbers stay"
+    assert rows("arrivals")[0] == "up ↑+40%", "the numbers stay"
     f.run("const { api } = await import('/js/api.js'); api.admin.growth.show = window.realGrowth;")
 
     # 4 weeks (30 days before the fair comparisons): the steps and the cards over the period, the sources still a week.
@@ -167,7 +169,7 @@ def journey(f):
 # The example answers for Today; asked for another period, it answers for that one (its period and the window before), as
 # the server does.
 FAIR = """const { api } = await import('/js/api.js'); const fx = await (await fetch('/tests/fixtures/growth-compare.json')).json();
-const PERIODS = { today: ['2026-11-09', '2026-11-08', '2026-11-08'], '7d': ['2026-11-03', '2026-10-27', '2026-11-02'], '28d': ['2026-10-13', '2026-09-15', '2026-10-12'], month: ['2026-11-01', '2026-10-01', '2026-10-09'], '12w': ['2026-08-18', '2026-05-26', '2026-08-17'] };
+const PERIODS = { today: ['2026-11-09', '2026-11-02', '2026-11-02'], '7d': ['2026-11-03', '2026-10-27', '2026-11-02'], '28d': ['2026-10-13', '2026-09-15', '2026-10-12'], month: ['2026-11-01', '2026-10-01', '2026-10-09'], '12w': ['2026-08-18', '2026-05-26', '2026-08-17'] };
 api.admin.growth.show = async (q) => { (window.growthQueries ??= []).push(q); let data = JSON.parse(JSON.stringify(fx.data));
   const p = PERIODS[q.period] ? q.period : 'today'; const [from, before, beforeTo] = PERIODS[p];
   data.period = { ...data.period, key: p, from, early: p === 'today' && data.period.early };
@@ -178,7 +180,7 @@ api.admin.growth.show = async (q) => { (window.growthQueries ??= []).push(q); le
 
 # Each period's words on a card: what the number covers, and the window before (spec 7, F1).
 PERIOD_WORDS = {
-    "today": ("so far today", "Yesterday by 10:23"),
+    "today": ("so far today", "Last Monday by 10:23"),
     "7d": ("in the last 7 days", "The 7 days before, to 10:23"),
     "28d": ("in the last 4 weeks", "The 4 weeks before, to 10:23"),
     "month": ("since Nov 1", "Oct 1 to 9, to 10:23"),
@@ -221,11 +223,11 @@ def fair_cards(f):
     assert "bg-up" in f.js(f"{arrivals}.querySelector('[data-range-dot]').className"), "outside the band, in the up colour"
     assert f.js(f"{arrivals}.querySelector('[data-usually]').textContent.trim()") == "usually 2 to 16 by 10:23"
     rows = f.js(f"[...{arrivals}.querySelectorAll('[data-row]')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim())")
-    assert rows == ["Yesterday by 10:23 12 +18", "A usual Monday by 10:23 estimated about 9 +21"], rows
+    assert rows == ["Last Monday by 10:23 12 +18", "A usual Monday by 10:23 estimated about 9 +21"], rows
     # Visits: too few, both counts in words, no sign or percentage.
     visits = card(f, "visits")
     assert f.js(f"{visits}.querySelector('[data-verdict]').dataset.verdict") == "tooFew"
-    assert f.js(f"{visits}.querySelector('[data-few]').textContent.trim()") == "4 so far, about 1 by 10:23 yesterday"
+    assert f.js(f"{visits}.querySelector('[data-few]').textContent.trim()") == "4 so far, about 1 by 10:23 last Monday"
     assert not f.js(f"{visits}.querySelector('[data-change]')"), "too few: no change shown"
     # Asks: n of m said yes; a comparison with no history yet says from when.
     asks = card(f, "asks")
@@ -294,8 +296,12 @@ def today_chart(f):
     """Today's chart (spec 4.4 and 11): hour by hour as running totals, against yesterday and a usual day; a shown
     projection dotted and labelled "Projected" at the mark and in the legend; a hidden one gives its reason and draws
     nothing dashed; a table with the same numbers, no projected number in Today's column. The mock's own example."""
-    open_growth(f, "localStorage.removeItem('stackapella.admin.growth.period');\n" + TODAY_CHART)
+    # The server compares Today with the same weekday last week (Hillel, 2026-11-28): the dashed line is last Monday's.
+    open_growth(f, "localStorage.removeItem('stackapella.admin.growth.period');\n" + TODAY_CHART + "\nconst shown = api.admin.growth.show; api.admin.growth.show = async () => { const a = await shown(); a.data.comparisons[0] = { ...a.data.comparisons[0], from: '2026-11-02', to: '2026-11-02' }; return a; };")
     f.wait("document.querySelectorAll('[data-growth-charts] [data-chart]').length === 2", what="the two charts")
+    legend = f.js("document.querySelector('[data-chart=arrivals] [data-chart-legend]').innerText")
+    assert "Last Monday" in legend and "Yesterday" not in legend, legend
+    assert f.js("document.querySelector('[data-chart=arrivals] [data-chart-header]').textContent.trim()").startswith("Last Monday had ")
     # The charts at the top (Hillel): the period, then the charts, then How we're tracking and the cards.
     order = f.js("['[data-growth-periods]', '[data-growth-charts]', '[data-growth-tracking]', '[data-growth-metrics]'].map((s) => document.querySelector(s)).every((el, i, all) => !i || all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)")
     assert order, "the period, the charts, How we're tracking, the cards"
@@ -309,7 +315,7 @@ def today_chart(f):
     assert f.js(f"!!{arrivals}.querySelector('[data-legend-projected]')") and "Projected (an estimate)" in f.js(f"{arrivals}.querySelector('[data-chart-legend]').innerText")
     assert f.js(f"{arrivals}.querySelector('[data-line-projected]').getAttribute('stroke-dasharray')"), "dotted, never solid"
     name = f.js(f"{arrivals}.querySelector('svg[role=img]').getAttribute('aria-label')")
-    assert name.startswith("Arrivals in the app today, hour by hour: 30 by 10:23;") and name.endswith("Projected about 69 by midnight."), name
+    assert name.startswith("Arrivals in the app today, hour by hour: 30 by 10:23; last Monday had") and name.endswith("Projected about 69 by midnight."), name
     # The now dot is the end of today's line and sits on the now rule; the fan and the dotted line start from it.
     for chart in (arrivals, visits):
         ends = f.js(f"""(() => {{ const c = {chart}; const d = c.querySelector('[data-line-today]').getAttribute('d').trim().split(/[ML]/).filter(Boolean).at(-1).trim().split(/\\s+/).map(Number);
@@ -330,6 +336,7 @@ def today_chart(f):
     f.run(f"""const svg = {arrivals}.querySelector('svg[role=img]'); const b = svg.getBoundingClientRect(); const w = b.width;
         svg.dispatchEvent(new PointerEvent('pointermove', {{ clientX: b.left + 40 + (9 / 24) * (w - 54), clientY: b.top + 100, bubbles: true }}));""")
     f.wait(f"{arrivals}.querySelector('[data-chart-tip]')?.textContent.startsWith('By 09:00')", what="the tooltip at 09:00")
+    assert "last Monday " in f.js(f"{arrivals}.querySelector('[data-chart-tip]').textContent"), f.js(f"{arrivals}.querySelector('[data-chart-tip]').textContent")
     # The table: every hour, today's own count and its running total; projected only in its own column, from now on.
     f.run(f"{arrivals}.querySelector('[data-chart-table-toggle]').click()")
     f.wait(f"{arrivals}.querySelectorAll('[data-chart-table] tbody tr').length === 24", what="24 hours in the table")
@@ -654,6 +661,15 @@ api.admin.growth.choirs = async (q) => { window.choirQueries.push(q.period); con
     f.shot("ai-choice")
     f.run("document.querySelector('[data-ai-period=\"90d\"]').click()")
     f.wait("document.querySelector('[data-ai-period=\"90d\"]').getAttribute('aria-checked') === 'true' && document.querySelector('[data-ai-bands]')", what="90 days")
+
+    # The first week (docs/first-week-plan.md): back day 1, week 1 and day 7 against their new devices, the week's steps.
+    f.wait("document.querySelector('[data-growth-week] [data-week-back-row=back_d1] [data-n]')", what="the First week card")
+    backs = f.js("(await (await fetch('/contract/examples/admin.growth.firstWeek.200.json')).json()).data.back.length")
+    assert f.js("document.querySelectorAll('[data-week-back-row]').length") == backs, "a come-back row missing"
+    assert f.js("document.querySelectorAll('[data-week-count]').length") > 0, "no week's steps"
+    f.run("document.querySelector('[data-growth-week]').scrollIntoView({ block: 'start' })")
+    f.no_sideways("First week")
+    f.shot("first-week")
 
 
 if __name__ == "__main__":

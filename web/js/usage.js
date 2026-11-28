@@ -58,6 +58,9 @@ for (const kind of [
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take', 'boot_reset',
     'challenge_accepted', 'leaderboard_viewed',
 ]) KINDS.add(kind);
+// The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,
+// day one beside day seven and its calendar entry, the first harmony line offered, opened and sung.
+for (const kind of ['chord_again_shown', 'chord_again_done', 'chord_again_up', 'skill_up_shown', 'week_then_now_shown', 'week_then_now_played', 'week_cal_add', 'h1_shown:chord', 'h1_shown:home', 'h1_open', 'h1_done']) KINDS.add(kind);
 // Hear yourself as a choir (track B; js/own-choir.js): its parts heard, Learn your part, and a real take replacing one.
 for (const kind of ['own_choir_heard', 'own_choir_sing', 'own_choir_replaced', 'own_choir_download', 'own_choir_shared']) KINDS.add(kind);
 for (const kind of ['gallery_add', 'gallery_cancel']) KINDS.add(kind);

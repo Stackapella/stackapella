@@ -1,5 +1,6 @@
 // Growth's "So far, against before" charts (docs/growth-compare-spec.md 4.4 and 11; admin.growth.show `chart`): Today hour
-// by hour as running totals, today in ink to now, yesterday a grey dashed line, a usual day as a grey band with its mean,
+// by hour as running totals, today in ink to now, the day it's set against (the same weekday last week since 2026-11-28,
+// Hillel; yesterday from an older server) a grey dashed line, a usual day as a grey band with its mean,
 // and the projection to midnight a dotted ink line in a fan, labelled "Projected" at the mark and in the legend. The server
 // decides every number and whether a projection shows (`projection.hidden` gives the reason line); the page only draws.
 // Blue and orange stay out of charts, so a chart never reads as a verdict. Each chart has a table view, the same numbers.
@@ -77,6 +78,8 @@ export const HourChart = {
         label: { type: String, required: true },
         cut: { type: String, default: '' },
         weekday: { type: String, default: '' },
+        // The dashed line is the same weekday last week (`weekday`), else yesterday: as the server's comparison says.
+        weekBack: Boolean,
         tableKey: { type: String, default: '' },
     },
     data: () => ({ width: 560, hover: null, pinned: null, table: false }),
@@ -90,7 +93,7 @@ export const HourChart = {
             <!-- The legend: names only, each with its mark's sample. -->
             <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-chart-legend>
                 <li class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-cream)" stroke-width="2" /></svg>{{ t('admin.growth.chart.today') }}</li>
-                <li class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="4 3" /></svg>{{ t('admin.growth.chart.yesterday') }}<span v-if="anyEstimated"> {{ t('admin.growth.chart.estimatedByHour') }}</span></li>
+                <li class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="4 3" /></svg>{{ beforeName }}<span v-if="anyEstimated"> {{ t('admin.growth.chart.estimatedByHour') }}</span></li>
                 <li v-if="s.usual" class="inline-flex items-center gap-1.5"><svg width="18" height="8" aria-hidden="true"><rect x="0" y="0" width="18" height="8" rx="2" fill="var(--color-line)" opacity="0.5" /></svg>{{ t('admin.growth.chart.usual', { weekday }) }}</li>
                 <li v-if="s.projection" class="inline-flex items-center gap-1.5" data-legend-projected><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-cream)" stroke-width="2" stroke-dasharray="1.5 3" stroke-linecap="round" /></svg>{{ t('admin.growth.chart.projectedLegend') }}</li>
             </ul>
@@ -141,7 +144,7 @@ export const HourChart = {
                     <thead class="text-xs text-muted"><tr class="border-b border-line">
                         <th scope="col" class="py-1 pe-2 text-start font-semibold">{{ t('admin.growth.chart.col.hour') }}</th>
                         <th scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.today') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.yesterday') }}</th>
+                        <th scope="col" class="px-2 py-1 text-end font-semibold">{{ beforeName }}</th>
                         <th v-if="s.usual" scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.usual') }}</th>
                         <th v-if="s.projection" scope="col" class="ps-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.projected') }}</th>
                     </tr></thead>
@@ -180,7 +183,11 @@ export const HourChart = {
             return p ? t('admin.growth.chart.projected', { n: formatNumber(roundProjected(p.value)), low: formatNumber(roundProjected(p.low)), high: formatNumber(roundProjected(p.high)) }) : '';
         },
         header() {
-            return t('admin.growth.chart.beforeHad', { n: formatNumber(this.s.beforeTotal) });
+            return this.weekBack ? t('admin.growth.chart.beforeHadWeek', { n: formatNumber(this.s.beforeTotal), weekday: this.weekday }) : t('admin.growth.chart.beforeHad', { n: formatNumber(this.s.beforeTotal) });
+        },
+        /** The dashed line's name: "Last Saturday", or "Yesterday". */
+        beforeName() {
+            return this.weekBack ? t('admin.growth.chart.lastWeekday', { weekday: this.weekday }) : t('admin.growth.chart.yesterday');
         },
         /** The weaker estimate, said: a projection drawn with another line's daily pattern (and its wider range). */
         borrowedLine() {
@@ -195,7 +202,8 @@ export const HourChart = {
         /** One sentence for the plot as a whole (its role img's name). */
         summary() {
             const before = this.beforeAt(this.nowX);
-            const base = t('admin.growth.chart.summary', { what: this.label, n: formatNumber(Math.round(this.s.soFar)), cut: this.cut, before: formatNumber(Math.round(before ?? 0)), total: formatNumber(this.s.beforeTotal) });
+            const values = { weekday: this.weekday, what: this.label, n: formatNumber(Math.round(this.s.soFar)), cut: this.cut, before: formatNumber(Math.round(before ?? 0)), total: formatNumber(this.s.beforeTotal) };
+            const base = this.weekBack ? t('admin.growth.chart.summaryWeek', values) : t('admin.growth.chart.summary', values);
             return this.s.projection ? [base, t('admin.growth.chart.summaryProjected', { n: formatNumber(roundProjected(this.s.projection.value)) }), this.borrowedLine].filter(Boolean).join(' ') : base;
         },
         rows() {
@@ -224,7 +232,7 @@ export const HourChart = {
             const before = this.beforeAt(x);
             const parts = [t('admin.growth.chart.tipBy', { at })];
             if (today !== null) parts.push(t('admin.growth.chart.tipToday', { n: formatNumber(Math.round(today)) }));
-            if (before !== null) parts.push(t('admin.growth.chart.tipYesterday', { n: formatNumber(Math.round(before)) }));
+            if (before !== null) parts.push(this.weekBack ? t('admin.growth.chart.tipLastWeekday', { n: formatNumber(Math.round(before)), weekday: this.weekday }) : t('admin.growth.chart.tipYesterday', { n: formatNumber(Math.round(before)) }));
             if (this.s.usual) parts.push(t('admin.growth.chart.tipUsual', { low: formatNumber(Math.round(this.valueAt(this.s.usual.low, x))), high: formatNumber(Math.round(this.valueAt(this.s.usual.high, x))) }));
             if (this.s.projection && x > this.nowX) parts.push(t('admin.growth.chart.tipProjected', { n: formatNumber(roundProjected(this.valueAt(this.s.projection.mean, x))) }));
             return parts.join(', ');

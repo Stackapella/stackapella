@@ -8,6 +8,8 @@
 // every ask waits 14 days, and after three Not nows they stop.
 
 import { SkillLine } from './skill-line.js';
+import { defineAsyncComponent } from 'vue';
+import { dayOneNote, forgetDayOne } from '../day-one-note.js';
 import { navigate } from '../router.js';
 import { formatList, t } from '../i18n.js';
 import { midiName } from '../dsp.js';
@@ -218,9 +220,10 @@ const WEEK_SEEN = 'stackapella.firstWeekSeen'; // the first week's card, put awa
  * card away (in place of Got it). Within the ask ledger's caps; never in week one.
  */
 export const FirstWeek = {
-    components: { SkillLine },
+    // Day one beside today (docs/first-week-plan.md change 4): loaded only when day one's note is kept.
+    components: { SkillLine, WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)) },
     props: { songs: { type: Boolean, default: false } }, // a song recorded on this device
-    data: () => ({ seen: local.get(WEEK_SEEN) === '1' }),
+    data: () => ({ seen: local.get(WEEK_SEEN) === '1', dayOne: null }),
     setup: () => ({ learning, sk }),
     template: `
         <section v-if="shown" class="rounded-3xl border border-edge bg-panel p-5" aria-labelledby="first-week-title" data-first-week>
@@ -233,6 +236,8 @@ export const FirstWeek = {
             </div>
             <!-- What the week measured, and the one exercise for it (the consultant's UX review, item 6). -->
             <SkillLine class="mt-4" />
+            <!-- Day one beside today, while day one's 2 seconds are kept on this device (never sent). -->
+            <WeekThenNow v-if="dayOne" class="mt-4" :kept="dayOne" />
             <div v-if="keep" class="mt-4 space-y-3 border-t border-line pt-4" data-first-week-keep>
                 <p class="text-cream">{{ keepLine }}</p>
                 <div class="flex flex-wrap items-center gap-3">
@@ -303,10 +308,14 @@ export const FirstWeek = {
             immediate: true,
         },
     },
+    created() {
+        dayOneNote().then((kept) => (this.dayOne = kept), (error) => console.warn('Day one\'s note was not read', error));
+    },
     methods: {
         done() {
             local.set(WEEK_SEEN, '1');
             this.seen = true;
+            forgetDayOne(); // put away: day one's note goes with it
         },
         makeAccount() {
             askYes('acct_week');

@@ -1,10 +1,10 @@
 ---
-title: ¿Qué es un contracanto agudo? La línea aguda sobre la melodía
-description: Un contracanto agudo es una melodía sobre la de una canción, a menudo en una de las últimas estrofas de un villancico: qué es, de dónde viene y cómo cantarlo.
+title: ¿Qué es un contracanto agudo en música? Significado y cómo cantarlo
+description: Un contracanto agudo es una melodía sobre la de una canción, a menudo en la última estrofa de un villancico: qué significa, dónde se oye y cómo cantarlo bien.
 song: o-come-all-ye-faithful
 version: 1
 reviewed: false
-translatedFrom: 3f42ca36c5f4
+translatedFrom: b853dacd6b21
 ---
 
 # ¿Qué es un contracanto agudo? La línea aguda sobre la melodía
@@ -57,3 +57,5 @@ La melodía tirará de ti, sobre todo donde las dos líneas se cruzan o se encue
 ## Practica con Stackapella
 
 Los arreglos de Stackapella no incluyen contracantos. Pero sostener tu propia línea mientras la melodía tira de ti es la misma habilidad que necesita cualquier voz de armonía. O Come, All Ye Faithful ("Adeste fideles"), cuyo contracanto más conocido se eleva sobre la estrofa "Sing, choirs of angels", tiene [una voz de contralto](/songs/o-come-all-ye-faithful/alto) que va casi siempre una tercera o una sexta por debajo de la melodía y sube por encima de ella en la última nota de "Bethlehem", como haría un contracanto. Apréndela sola, luego cántala con las demás y mantén tu línea donde las dos se separan. Todos los [himnos](/songs/hymns) llevan la melodía en la soprano y tres voces que sostener contra ella, para practicar lo mismo.
+
+¿Diriges un coro? Para dar a cada cantante su voz en un solo sitio, y ver quién la ha empezado y quién la ha grabado, mira la [página para directores de coro](/for/choir-directors).

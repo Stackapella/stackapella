@@ -31,13 +31,13 @@ use Illuminate\Support\Facades\DB;
 final class GrowthExport
 {
     /** Bump when a field's shape or meaning changes, and say so in docs/growth-data.md. */
-    public const SCHEMA_VERSION = 23;
+    public const SCHEMA_VERSION = 24;
 
     /** The range-scoped sections' windows, in days (null: since the first count). */
     public const RANGES = ['7' => 7, '30' => 30, '90' => 90, 'all' => null];
 
     /** Every top-level key, in order (GrowthDataDictionaryTest checks each is documented). */
-    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'experiments'];
+    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'firstWeek', 'experiments'];
 
     /** The sections `meta.range` applies to; the rest say their own windows. */
     public const RANGED = ['funnel', 'courses', 'sources', 'siteSections', 'partPlays'];
@@ -116,6 +116,8 @@ final class GrowthExport
             'breadth' => app(Breadth::class)->build(),
             // AI choirs over 30 days beside the 30 before (App\Actions\Growth\ChoirGrowth): totals only.
             'choirs' => app(ChoirGrowth::class)->build('30d'),
+            // The first week's returns against new devices and its own counts, 28 days beside the 28 before (FirstWeekGrowth).
+            'firstWeek' => app(FirstWeekGrowth::class)->build('28d'),
             'experiments' => $this->experiments($rangeFrom),
         ];
     }

@@ -45,7 +45,16 @@ export function expectedText(row) {
 }
 
 /**
- * A comparison's name, with its cut time (spec 7, F1): "Yesterday by 10:23", "A usual Monday by 10:23", "The 7 days
+ * Whether Today is set against the same weekday a week before (Hillel, 2026-11-28: "compare to same day last week instead
+ * of yesterday, it's a better comparison"), read from the comparison's own date, so the page says what the server sent.
+ */
+export function weekBack(period, previous) {
+    if (period?.key !== 'today' || !previous?.from || !period.from) return false;
+    return (Date.parse(period.from) - Date.parse(previous.from)) / 86400000 >= 6.5;
+}
+
+/**
+ * A comparison's name, with its cut time (spec 7, F1): "Last Saturday by 10:23" (or "Yesterday by 10:23", "A usual Monday by 10:23", "The 7 days
  * before, to 10:23", "A usual week (the 4 before)", "The 4 weeks before, to 10:23", "Oct 1 to 9, to 10:23", "The 12
  * weeks before". `weekday` is today's in the report zone ("Monday").
  */
@@ -56,7 +65,7 @@ export function comparisonName(period, key, { cut, weekday = '', from = null, to
         if (period.key === 'today') return few ? t('admin.growth.compare.usualDayFew', { weekday, cut, count: available }) : t('admin.growth.compare.usualDay', { weekday, cut });
         return t('admin.growth.compare.usualWeek', { count: few ? available : 4 });
     }
-    if (period.key === 'today') return t('admin.growth.compare.yesterday', { cut });
+    if (period.key === 'today') return weekBack(period, { from }) ? t('admin.growth.compare.lastWeekday', { weekday, cut }) : t('admin.growth.compare.yesterday', { cut });
     if (period.key === '7d') return t('admin.growth.compare.weekBefore', { cut });
     if (period.key === '28d') return t('admin.growth.compare.fourWeeksBefore', { cut });
     if (period.key === '12w') return t('admin.growth.compare.twelveWeeksBefore');
@@ -80,9 +89,10 @@ export function rangeText(row, { cut = null } = {}) {
     return cut ? t('admin.growth.compare.usuallyBy', { low: whole(row.low), high: whole(row.high), cut }) : t('admin.growth.compare.usuallyNow', { low: whole(row.low), high: whole(row.high) });
 }
 
-/** Too few to tell, said with both counts (spec 4.6, rule 1): "3 so far, 2 by 10:23 yesterday". */
-export function tooFewText(period, now, row, { cut }) {
+/** Too few to tell, said with both counts (spec 4.6, rule 1): "3 so far, 2 by 10:23 last Saturday". */
+export function tooFewText(period, now, row, { cut, weekday = '', from = null }) {
     const then = expectedText(row) || '0';
+    if (weekBack(period, { from })) return t('admin.growth.compare.few.todayWeek', { now: whole(now), then, cut, weekday });
     return FEW[period.key] ? t(FEW[period.key], { now: whole(now), then, cut }) : '';
 }
 

@@ -18,7 +18,7 @@ use App\Support\Stats\ReportDay;
  */
 final class GrowthCsv
 {
-    public const PAGES = ['growth', 'funnel', 'dropoffs', 'sources', 'choirs', 'ai'];
+    public const PAGES = ['growth', 'funnel', 'dropoffs', 'sources', 'choirs', 'ai', 'first-week'];
 
     /**
      * @param  array{period?: string|null, days?: int|null, experiment?: string|null}  $params
@@ -32,6 +32,7 @@ final class GrowthCsv
             'dropoffs' => $this->dropoffs(),
             'sources' => $this->sources((int) ($params['days'] ?? 7)),
             'ai' => $this->ai((string) ($params['period'] ?? '28d')),
+            'first-week' => $this->firstWeek((string) ($params['period'] ?? '14d')),
             default => $this->choirs((string) ($params['period'] ?? '30d')),
         };
 
@@ -184,6 +185,28 @@ final class GrowthCsv
         $rows[] = $row('all', (array) $shown['total']);
 
         return ['from' => (string) $shown['from'], 'to' => (string) $shown['to'], 'header' => $header, 'rows' => $rows];
+    }
+
+    /**
+     * The First week card: each return with its new devices and rate, then the week's own counts, each beside the period
+     * before; too few left empty.
+     *
+     * @return array{from: string, to: string, header: list<string>, rows: list<list<mixed>>}
+     */
+    private function firstWeek(string $period): array
+    {
+        $shown = app(FirstWeekGrowth::class)->build($period === '28d' ? '28d' : '14d');
+        $rows = [];
+
+        foreach ((array) $shown['back'] as $back) {
+            $rows[] = [$back['kind'], $back['n'], $back['newDevices'], $back['rate'], $back['before']['n'], $back['before']['newDevices'], $back['before']['rate']];
+        }
+
+        foreach ((array) $shown['counts'] as $count) {
+            $rows[] = [$count['kind'], $count['n'], null, null, $count['before'], null, null];
+        }
+
+        return ['from' => (string) $shown['from'], 'to' => (string) $shown['to'], 'header' => ['kind', 'n', 'new_devices', 'rate', 'before', 'before_new_devices', 'before_rate'], 'rows' => $rows];
     }
 
     /**

@@ -100,6 +100,9 @@ return [
     // listed and every take is kept, read-only until Plus. Off until the coordinator checks it live; independent of
     // plus_teams.
     'plus_private' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // Learning tracks to take away are Plus (Hillel, 2026-11-28: "we still haven't had any sales"): a library song's
+    // practice-track MP3 needs Plus (a seat counts) while it's on; playing stays free. The app's gate (auth.config tracksPlus).
+    'tracks_plus' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Choir seats (Hillel, 2026-11-18; docs/choir-seats-plan.md): every member of a choir group needs a seat, bought by its
     // leader at $15 a singer a year from 10 seats; a seat is Plus, so a member's own Plus counts, and learning alone stays
     // free. On, an unseated member sees the group but can't practise or record in it (403 plus_required, reason

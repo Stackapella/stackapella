@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Actions\Growth\FirstWeekGrowth;
 use App\Support\Accounts\AiChoice;
 use App\Support\Billing\CheckoutCounts;
 use App\Support\Feedback\FeedbackCounts;
@@ -74,6 +75,12 @@ return [
         'set_play', 'set_repeat',
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
+        // The same by where it opened (sent beside the plain two, which stay the funnel): each Plus moment's sheet, and the
+        // export dialog's lock (an MP3, the stems, and a library song's practice track behind tracks_plus).
+        'plus_sheet_shown:choir_download', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:export_mp3', 'plus_sheet_shown:export_stems', 'plus_sheet_shown:export_tracks', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:course_end', 'plus_sheet_shown:seats_tool',
+        'plus_sheet_tap:choir_download', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:export_mp3', 'plus_sheet_tap:export_stems', 'plus_sheet_tap:export_tracks', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:course_end', 'plus_sheet_tap:seats_tool',
+        // The part page's Plus line and its Take your part with you button (behind tracks_plus), and the high point's Not now.
+        'pp_plus_shown', 'pp_plus_tap', 'pp_take_shown', 'pp_take_tap', 'ask_plus_high_not',
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Plus extras.
@@ -107,6 +114,9 @@ return [
         // The improvement loop (docs/retention-plan.md, section 8): a device back on exactly day 1, 7, 14 or 30
         // after it first arrived, and once on any of days 1 to 6 (back_w1).
         'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1',
+        // The first week (docs/first-week-plan.md): your chord again, the skill line's change, day one beside today and its
+        // calendar entry, and the first harmony line offered, opened and sung.
+        ...FirstWeekGrowth::KINDS,
         // The thread back: a lesson's "come back" link and calendar reminder tapped, and the nudge's Not now.
         'back_link_tap', 'back_cal_tap', 'ask_nudge_not',
         // Be the voice (docs/open-guide-voices-plan.md; the engagement review): the call to action shown, a part sung

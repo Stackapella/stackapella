@@ -601,6 +601,12 @@ export async function setRehearsals(list) {
     await save({ ...learning.progress, rehearsals: list });
 }
 
+/** Today's chord-again result (js/chord-again.js), kept with the progress (numbers only), so it follows the account. */
+export async function keepChordAgain(entry) {
+    const { withResult } = await import('../chord-again.js');
+    await save({ ...learning.progress, chordAgain: withResult(learning.progress?.chordAgain ?? [], entry) });
+}
+
 /** The kept warm-ups (js/stores/warmups.js), kept with the progress so they follow the account. */
 export async function setWarmups(list) {
     await save({ ...learning.progress, warmups: list });

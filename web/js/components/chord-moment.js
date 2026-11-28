@@ -6,7 +6,9 @@
 
 import { engine, openMic } from '../audio.js';
 import { first } from '../funnel.js';
-import { midiName } from '../dsp.js';
+import { hzToMidi, midiName } from '../dsp.js';
+import { measure, resultOf } from '../chord-again.js';
+import { keepChordAgain } from '../stores/learning.js';
 import { hear, listener, LISTEN_CLARITY } from '../listen.js';
 import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
@@ -222,8 +224,25 @@ export const LiveChord = {
             gain.gain.setValueAtTime(1, at + LIVE_SECONDS - LIVE_OUT);
             gain.gain.linearRampToValueAtTime(0, at + LIVE_SECONDS);
             source.connect(gain).connect(engine.playBus);
+            // Day one's figure for the first week's "your chord again" (js/chord-again.js): the seconds their note stays in
+            // tune inside the chord while it rings, read on the audio clock and kept as numbers only.
+            let kept;
+            let last = ctx.currentTime;
+            const listen = () => {
+                if (this.left || this.phase !== 'sounding') return;
+                const now = ctx.currentTime;
+                const dt = Math.max(0, Math.min(0.1, now - last));
+                last = now;
+                const frame = ctx.state === 'running' ? engine.inputFrame() : null;
+                const read = frame ? trackFrame(frame, engine.sampleRate, { minClarity: LISTEN_CLARITY }) : null;
+                if (now >= at && now < at + LIVE_SECONDS) kept = measure(kept, read?.hz > 0 ? hzToMidi(read.hz) : null, dt, note);
+                this.frame = requestAnimationFrame(listen);
+            };
+            this.frame = requestAnimationFrame(listen);
             source.onended = () => {
                 if (this.left) return;
+                cancelAnimationFrame(this.frame);
+                if (kept) keepChordAgain(resultOf(kept)).catch((error) => console.warn('Day one\'s chord was not kept', error));
                 this.phase = 'heard';
                 first('f_chord'); // the funnel: the chord moment reached
                 count('chord_live_heard');

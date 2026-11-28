@@ -2541,6 +2541,14 @@
             "play": "Cantarlo",
             "record": "A grabar",
             "home": "Encontrar tu nota"
+        },
+        "h1": {
+            "home": "Ahora: una segunda voz para tu melodía",
+            "chord": "Ya sabes sostener una nota dentro de un acorde. Ahora: sostén una nota junto a una melodía, tu primera segunda voz.",
+            "open": "Canta tu primera línea de armonía",
+            "intro": "Eso es armonía: tu melodía y otra voz que sostiene casi siempre la misma nota mientras la melodía se mueve a su alrededor",
+            "hear": "Escúchala primero",
+            "introGuide": "Eso es armonía: la melodía y otra voz que sostiene casi siempre la misma nota mientras la melodía se mueve a su alrededor"
         }
     },
     "install": {
@@ -2675,7 +2683,8 @@
             "welcomeLast": "Hola de nuevo. La última vez: {note}, {stars, plural, one {1 estrella} other {# estrellas}}.",
             "welcomeYesterdaySerious": "Hola de nuevo. Ayer: {note}, {lessons, plural, one {1 lección} other {# lecciones}}.",
             "welcomeLastSerious": "Hola de nuevo. La última vez: {note}, {lessons, plural, one {1 lección} other {# lecciones}}.",
-            "allDoneTitleSerious": "Canta otra vez la que quieras"
+            "allDoneTitleSerious": "Canta otra vez la que quieras",
+            "welcomeChord": "Hola de nuevo. Ayer tu {note} sonó dentro de un acorde. Hoy, vuelve a encontrar esa nota en el acorde."
         },
         "accountLink": "{name}: tu cuenta y ajustes",
         "accountLinkPlus": "{name}, con Plus: tu cuenta y ajustes",
@@ -5875,7 +5884,21 @@
         "quiet": "No oímos una nota mantenida. Toca para intentarlo de nuevo.",
         "blocked": "El micrófono no está abierto aquí, así que el acorde no puede unirse a ti en vivo.",
         "liveLine": "Eso es armonía: tu nota es una de las voces del acorde.",
-        "again": "Escúchalo otra vez"
+        "again": "Escúchalo otra vez",
+        "week": {
+            "title": "Tu acorde otra vez",
+            "body": "Escucha tu acorde de la lección 1. Canta tu nota dentro de él.",
+            "start": "Escuchar el acorde",
+            "notToday": "Hoy no",
+            "hold": "Encuentra tu nota dentro del acorde y mantenla.",
+            "result": "Tu nota, afinada dentro del acorde: {seconds} de 5 segundos.",
+            "resultVs": "Tu nota, afinada dentro del acorde: {seconds} de 5 segundos. El primer día: {first}.",
+            "settles": "Más o menos como el primer día. Una nota estable se asienta en pocos días.",
+            "noMic": "El micrófono no se abrió, así que el acorde puede esperar a otro día.",
+            "promiseHear": "El día 7, escucha tu nota del primer día junto a la de ese día.",
+            "promiseSee": "El día 7, mira tu primera semana.",
+            "calendar": "Añadir el día 7 a mi calendario"
+        }
     },
     "wrap": {
         "title": "Primera sesión: tu nota {note}, {lessons} lecciones, {stars} estrellas.",
@@ -5899,7 +5922,18 @@
             "keepStars": "{count, plural, one {1 estrella} other {# estrellas}}",
             "keepLevel": "nivel {level}",
             "keepLessons": "{count, plural, one {1 lección} other {# lecciones}}",
-            "keepSongs": "tus canciones"
+            "keepSongs": "tus canciones",
+            "thenNow": {
+                "start": "Escuchar el primer día junto a hoy",
+                "dayOne": "El primer día: tu nota en su acorde.",
+                "sing": "Ahora mantén tu nota dentro del acorde.",
+                "both": "El primer día y luego hoy.",
+                "done": "El primer día y luego hoy: esa es tu primera semana.",
+                "again": "Escuchar los dos otra vez",
+                "noMic": "El micrófono no se abrió, así que la nota de hoy puede esperar.",
+                "calendarTitle": "Escuchar el primer día junto a hoy",
+                "calendarText": "Tu primera semana en Stackapella: escucha tu nota del primer día junto a la de hoy."
+            }
         },
         "installApp": "Instala la app: se abre como una app, sin la barra del navegador.",
         "nudgeTitle": "¿Lo retomas mañana?",
@@ -6853,7 +6887,9 @@
         "title": "Lo que muestran tus tomas",
         "onPitch": "Afinado un {percent}% en tus últimas {count, plural, one {toma} other {# tomas}}.",
         "next": "Siguiente: {what}, en el entrenamiento de hoy.",
-        "go": "Empezarlo"
+        "go": "Empezarlo",
+        "chordUp": "Tu nota en un acorde: afinada {seconds} de 5 segundos, más que el primer día ({first}).",
+        "chordNow": "Tu nota en un acorde: afinada {seconds} de 5 segundos."
     },
     "rehearse": {
         "screen": "Plan para el ensayo",

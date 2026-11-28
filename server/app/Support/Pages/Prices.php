@@ -56,6 +56,29 @@ final class Prices
     }
 
     /**
+     * The learning tracks one-offs in a currency (config/billing.php's tracks amounts, which must match Stripe's): one
+     * song's tracks, and the December pass with its last day; null where the currency has none.
+     *
+     * @return array{currency: string, song: string, pass: string, passUntil: string, taxIncluded: bool}|null
+     */
+    public static function tracks(string $currency): ?array
+    {
+        $amounts = config('billing.tracks.amounts.'.$currency);
+
+        if (! is_array($amounts) || ! is_int($amounts['song'] ?? null) || ! is_int($amounts['pass'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'currency' => $currency,
+            'song' => self::format($amounts['song'], $currency),
+            'pass' => self::format($amounts['pass'], $currency),
+            'passUntil' => (string) config('billing.tracks.pass_until'),
+            'taxIncluded' => (bool) ($amounts['tax_inclusive'] ?? false),
+        ];
+    }
+
+    /**
      * @return array{currency: string, month: string, year: string, yearAsMonth: string, taxIncluded: bool}
      */
     public static function of(string $currency): array

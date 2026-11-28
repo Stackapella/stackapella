@@ -1527,6 +1527,7 @@
             "singing_test": "Singing test",
             "singing_test_boards": "Singing test boards",
             "choir_gallery": "Choir gallery",
+            "tracks_plus": "Learning tracks are Plus",
             "practice_set": "Practise the set",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback"
@@ -1581,6 +1582,7 @@
             "singing_test": "The singing test on Your voice and its results kept by the server. Staff first (per account), then everyone.",
             "singing_test_boards": "The singing test's Most improved and Best boards in game mode, opt-in, adults. Off until enough singers have counted tests.",
             "choir_gallery": "Singers can add a ready choir song to the AI choir gallery, heard by staff first (Admin, Choir gallery). Off: no row on the choir page, and the gallery's pages answer not found.",
+            "tracks_plus": "A library song's practice track as MP3 (your part louder, or without it) needs Plus, a seat, the song or the December pass; the first song is free with an account. Part pages show Take your part with you and, after a play-through, a line to take it. Off: the MP3 is free with an account, and part pages are as before.",
             "practice_set": "A choir group's songs as one set to practise, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before."
@@ -3547,6 +3549,7 @@
             },
             "howLink": "How this is worked out",
             "howText": "We compare like with like: today until {cut} with yesterday until {cut}, and a week until this hour with the week before until the same hour. Before we counted by the hour, we estimate how much of a day had come by then from a usual day's shape. \"About the same\" means the gap is one that chance alone often makes at these numbers. Under 5 we only show the counts.",
+            "howTextWeek": "We compare like with like: today until {cut} with last {weekday} until {cut}, the same day of the week, and a week until this hour with the week before until the same hour. Before we counted by the hour, we estimate how much of a day had come by then from a usual day's shape. \"About the same\" means the gap is one that chance alone often makes at these numbers. Under 5 we only show the counts.",
             "metric": {
                 "visits": "Visits",
                 "arrivals": "Arrivals in the app",
@@ -3571,6 +3574,7 @@
             },
             "compare": {
                 "yesterday": "Yesterday by {cut}",
+                "lastWeekday": "Last {weekday} by {cut}",
                 "usualDay": "A usual {weekday} by {cut}",
                 "usualDayFew": "A usual {weekday} by {cut} (the {count} before)",
                 "weekBefore": "The 7 days before, to {cut}",
@@ -3594,6 +3598,7 @@
                 "usuallyNow": "Usually {low} to {high} by now",
                 "few": {
                     "today": "{now} so far, {then} by {cut} yesterday",
+                    "todayWeek": "{now} so far, {then} by {cut} last {weekday}",
                     "7d": "{now} in the last 7 days, {then} in the 7 before",
                     "28d": "{now} in the last 4 weeks, {then} in the 4 before",
                     "month": "{now} this month, {then} by this point last month",
@@ -3616,6 +3621,8 @@
                 "atNow": "{n} at {cut}",
                 "projected": "Projected {n} ({low} to {high})",
                 "beforeHad": "Yesterday had {n}",
+                "beforeHadWeek": "Last {weekday} had {n}",
+                "lastWeekday": "Last {weekday}",
                 "hidden": {
                     "early": "Projection from about {from}, once a quarter of a usual day is in.",
                     "tooFew": "Too few so far to project.",
@@ -3627,7 +3634,6 @@
                 "col": {
                     "hour": "Hour",
                     "today": "Today",
-                    "yesterday": "Yesterday",
                     "usual": "Usual",
                     "projected": "Projected",
                     "day": "Day",
@@ -3639,6 +3645,7 @@
                 "range": "{low} to {high}",
                 "projectedCell": "about {n} ({low} to {high})",
                 "summary": "{what} today, hour by hour: {n} by {cut}; yesterday had {before} by then and {total} in all.",
+                "summaryWeek": "{what} today, hour by hour: {n} by {cut}; last {weekday} had {before} by then and {total} in all.",
                 "summaryProjected": "Projected about {n} by midnight.",
                 "borrowed": {
                     "arrivals": "Estimated from the app's daily pattern: this has under two weeks of its own counts yet, so the range is wider."
@@ -3646,6 +3653,7 @@
                 "tipBy": "By {at}",
                 "tipToday": "today {n}",
                 "tipYesterday": "yesterday {n}",
+                "tipLastWeekday": "last {weekday} {n}",
                 "tipUsual": "usual {low} to {high}",
                 "tipProjected": "projected about {n}",
                 "hiddenFrom": "Projection from about {from}.",
@@ -3851,6 +3859,41 @@
                 },
                 "hides": "Hid AI features",
                 "hidesHint": "From Home's choir panel and a song's sheet, since undecided became on (2026-11-26)"
+            },
+            "week": {
+                "title": "First week",
+                "sub": "Coming back in the first week, and the week's own steps, {from} to {to} ({zone}). Under {floor} shows as too few.",
+                "subLoading": "Coming back in the first week, and the week's own steps.",
+                "failed": "The first week's numbers didn't load.",
+                "few": "too few",
+                "of": "{n} of {devices} new devices",
+                "before": "{rate} the period before",
+                "beforeNone": "Nothing to compare the period before",
+                "beforeN": "({n} before)",
+                "counts": "The week's steps",
+                "period": {
+                    "label": "Period",
+                    "14d": "14 days",
+                    "28d": "28 days"
+                },
+                "back": {
+                    "d1": "Back the next day",
+                    "w1": "Back in week one",
+                    "d7": "Back on day 7"
+                },
+                "count": {
+                    "chordShown": "Your chord again offered",
+                    "chordDone": "Your chord again sung",
+                    "chordUp": "Better than day one",
+                    "skillUp": "Skill line said the change",
+                    "thenNowShown": "Day one beside today offered",
+                    "thenNowPlayed": "Day one beside today played",
+                    "calAdd": "Day 7 added to a calendar",
+                    "h1Chord": "Harmony line offered after the chord",
+                    "h1Home": "Harmony line offered on Home",
+                    "h1Open": "Harmony line opened",
+                    "h1Done": "Harmony line sung and kept"
+                }
             }
         },
         "choirGroups": {
@@ -5932,6 +5975,14 @@
             "play": "Sing it",
             "record": "On to recording",
             "home": "Find your note"
+        },
+        "h1": {
+            "home": "Next: a harmony line with your tune",
+            "chord": "You can hold a note inside a chord. Next: hold one against a tune, your first harmony line.",
+            "open": "Sing your first harmony line",
+            "intro": "That's harmony: your tune, and a line that mostly holds one note while the tune moves around it",
+            "hear": "Hear it first",
+            "introGuide": "That's harmony: the tune, and a line that mostly holds one note while the tune moves around it"
         }
     },
     "install": {
@@ -6066,7 +6117,8 @@
             "welcomeYesterday": "Welcome back. Yesterday: {note}, {stars, plural, one {1 star} other {# stars}}.",
             "welcomeLast": "Welcome back. Last time: {note}, {stars, plural, one {1 star} other {# stars}}.",
             "welcomeYesterdaySerious": "Welcome back. Yesterday: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
-            "welcomeLastSerious": "Welcome back. Last time: {note}, {lessons, plural, one {1 lesson} other {# lessons}}."
+            "welcomeLastSerious": "Welcome back. Last time: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
+            "welcomeChord": "Welcome back. Yesterday your {note} sat inside a chord. Today, find it in the chord again."
         },
         "accountLink": "{name}: your account and settings",
         "accountLinkPlus": "{name}, on Plus: your account and settings",
@@ -9266,7 +9318,21 @@
         "quiet": "We didn't hear a note held. Tap to try again.",
         "blocked": "The mic isn't open here, so the chord can't join you live.",
         "liveLine": "That's harmony: your note is one of the chord's voices.",
-        "again": "Hear it again"
+        "again": "Hear it again",
+        "week": {
+            "title": "Your chord again",
+            "body": "Hear your chord from lesson 1. Sing your note inside it.",
+            "start": "Hear the chord",
+            "notToday": "Not today",
+            "hold": "Find your note inside the chord, and hold it.",
+            "result": "In tune inside the chord for {seconds} of 5 seconds.",
+            "resultVs": "In tune inside the chord for {seconds} of 5 seconds. Day one: {first}.",
+            "settles": "About the same as day one. A steady note settles in over a few days.",
+            "noMic": "The mic didn't open, so the chord can wait for another day.",
+            "promiseHear": "On day 7, hear day one's note beside that day's.",
+            "promiseSee": "On day 7, see your first week.",
+            "calendar": "Add day 7 to my calendar"
+        }
     },
     "wrap": {
         "title": "Session one: your note {note}, {lessons} lessons, {stars} stars.",
@@ -9294,7 +9360,18 @@
             "keepStars": "{count, plural, one {1 star} other {# stars}}",
             "keepLevel": "level {level}",
             "keepLessons": "{count, plural, one {1 lesson} other {# lessons}}",
-            "keepSongs": "your songs"
+            "keepSongs": "your songs",
+            "thenNow": {
+                "start": "Hear day one beside today",
+                "dayOne": "Day one: your note in its chord.",
+                "sing": "Now hold your note inside the chord.",
+                "both": "Day one, then today.",
+                "done": "Day one, then today: that's your first week.",
+                "again": "Hear both again",
+                "noMic": "The mic didn't open, so today's note can wait.",
+                "calendarTitle": "Hear day one beside today",
+                "calendarText": "Your first week in Stackapella: hear your note from day one beside today's."
+            }
         },
         "installApp": "Install the app: it opens like an app, with no browser bar."
     },
@@ -10221,7 +10298,9 @@
         "title": "What your takes show",
         "onPitch": "On pitch {percent}% across your last {count, plural, one {take} other {# takes}}.",
         "next": "Next: {what}, in today's workout.",
-        "go": "Start it"
+        "go": "Start it",
+        "chordUp": "Your note in a chord: in tune {seconds} of 5 seconds, up from {first} on day one.",
+        "chordNow": "Your note in a chord: in tune {seconds} of 5 seconds."
     },
     "rehearse": {
         "screen": "Rehearsal plan",

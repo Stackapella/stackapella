@@ -20,12 +20,13 @@ import { ReachChart } from './reach.js';
 import { updatedAgo } from './usage.js';
 import { ARM_COLORS, arrivalsByArm, lostBetween } from './funnel.js';
 import { SiteSectionsCard } from './site-sections.js';
-import { FROM_DAYS, PERIODS } from './growth-compare.js';
+import { FROM_DAYS, PERIODS, weekBack } from './growth-compare.js';
 import { METRICS as METRIC_NAMES, MetricCard, TrackingPanel } from './growth-cards.js';
 import { HOUR_MARGINS, HourChart } from './growth-chart.js';
 import { COLUMN_MARGINS, ColumnChart, CountStrip } from './growth-columns.js';
 import { GrowthChoirs } from './growth-choirs.js';
 import { GrowthAi } from './growth-ai.js';
+import { GrowthFirstWeek } from './growth-first-week.js';
 
 // Each period's days, for what still reads a day count (the reach chart, and the cards from an older server); 4 weeks and
 // This month read as 30 there, 12 weeks as 84 (the people chart a week at a time).
@@ -77,7 +78,7 @@ export function sortSources(rows, by, rate = false) {
 
 export const OverviewSection = {
     mixins: [remembers('growth', { period: PERIODS, sortBy: Object.keys(COLUMNS) })],
-    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthAi },
+    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthAi, GrowthFirstWeek },
     props: { me: { type: Object, required: true } },
     data: () => ({ period: 'today', showHow: false, growth: null, sources: null, funnel: null, failed: false, sortBy: 'day2', updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ zoneName, PERIODS, PERIOD_NAMES, METRIC_NAMES, FEW, TILES, STEPS, COLUMNS, SHORT, ARM_COLORS, formatNumber, pct, day, navigate, HOUR_MARGINS, COLUMN_MARGINS }),
@@ -129,10 +130,10 @@ export const OverviewSection = {
                     <section v-if="['hours', 'days', 'weeks'].includes(growth.chart?.kind)" class="card space-y-4 p-5 md:p-6" aria-labelledby="growth-chart-h" data-growth-charts :data-chart-period="shownPeriod">
                         <h2 id="growth-chart-h" class="text-lg font-bold text-cream">{{ t('admin.growth.chart.title') }}</h2>
                         <div v-if="growth.chart.kind === 'hours'" class="grid gap-6 lg:grid-cols-2">
-                            <HourChart :chart="growth.chart" metric="visits" :label="t(METRIC_NAMES.visits)" :cut="growth.period?.cut ?? ''" :weekday="compareContext.weekday">
+                            <HourChart :chart="growth.chart" metric="visits" :label="t(METRIC_NAMES.visits)" :cut="growth.period?.cut ?? ''" :weekday="compareContext.weekday" :week-back="compareContext.weekBack">
                                 <template #under><CountStrip metric="appStarts" :chart="growth.chart" :period="shownPeriod" :margins="HOUR_MARGINS" /></template>
                             </HourChart>
-                            <HourChart :chart="growth.chart" metric="arrivals" :label="t(METRIC_NAMES.arrivals)" :cut="growth.period?.cut ?? ''" :weekday="compareContext.weekday">
+                            <HourChart :chart="growth.chart" metric="arrivals" :label="t(METRIC_NAMES.arrivals)" :cut="growth.period?.cut ?? ''" :weekday="compareContext.weekday" :week-back="compareContext.weekBack">
                                 <template #under><CountStrip metric="signUps" :chart="growth.chart" :period="shownPeriod" :margins="HOUR_MARGINS" /></template>
                             </HourChart>
                         </div>
@@ -158,7 +159,7 @@ export const OverviewSection = {
                     </ul>
                     <div>
                         <button type="button" class="link inline-flex min-h-6 items-center text-sm" :aria-expanded="showHow ? 'true' : 'false'" aria-controls="growth-how" data-growth-how-link @click="showHow = !showHow">{{ t('admin.growth.howLink') }}</button>
-                        <p v-show="showHow" id="growth-how" class="card mt-2 max-w-prose p-4 text-sm text-muted" data-growth-how>{{ t('admin.growth.howText', { cut: growth.period?.cut ?? '' }) }}</p>
+                        <p v-show="showHow" id="growth-how" class="card mt-2 max-w-prose p-4 text-sm text-muted" data-growth-how>{{ compareContext.weekBack ? t('admin.growth.howTextWeek', { cut: growth.period?.cut ?? '', weekday: compareContext.weekday }) : t('admin.growth.howText', { cut: growth.period?.cut ?? '' }) }}</p>
                     </div>
                 </template>
                 <ul v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-growth-tiles>
@@ -184,6 +185,8 @@ export const OverviewSection = {
                 <GrowthChoirs :period="shownPeriod" />
                 <!-- AI choice (docs/ai-optional-plan.md): the card after a first part, AI used and coming back, by age band. -->
                 <GrowthAi />
+                <!-- The first week (docs/first-week-plan.md): coming back and the week's own steps. -->
+                <GrowthFirstWeek />
 
                 <!-- People using the app (Hillel: signed in against guests), week by week against the 12 weeks before. -->
                 <ReachChart :days="days" />
@@ -317,6 +320,8 @@ export const OverviewSection = {
                 cut: g?.period?.cut ?? '',
                 weekday: to ? formatDate(`${to}T12:00:00Z`, { weekday: 'long', timeZone: 'UTC' }) : '',
                 previous: g?.comparisons?.find((c) => c.key === 'previous') ?? {},
+                // Today against the same weekday last week (Hillel, 2026-11-28), when that's the day the server compared.
+                weekBack: weekBack(g?.period, g?.comparisons?.find((c) => c.key === 'previous')),
                 available: usual?.available ?? 4,
             };
         },
@@ -430,7 +435,8 @@ export const OverviewSection = {
         count: (tile) => tile.current ?? tile.today,
         lowSample: (tile) => tile.lowSample ?? (tile.current ?? tile.today) < FEW,
         /**
-         * A card's rows. Today: against yesterday and the same weekday last week. Seven days: against
+         * A card's rows. Today: against the same weekday last week first (Hillel, 2026-11-28: the better comparison), then
+         * yesterday. Seven days: against
          * the seven before (a week back is the same days). Thirty: against the thirty before, and the
          * thirty ending a week ago.
          */
@@ -438,7 +444,7 @@ export const OverviewSection = {
             const now = this.count(tile);
             const before = tile.previous ?? tile.yesterday;
             const weekAgo = tile.weekAgo ?? tile.lastWeek;
-            if (this.days === 1) return [{ label: t('admin.growth.vsYesterday'), ...change(now, before) }, { label: t('admin.growth.vsLastWeekday', { weekday: this.lastWeekday }), ...change(now, weekAgo) }];
+            if (this.days === 1) return [{ label: t('admin.growth.vsLastWeekday', { weekday: this.lastWeekday }), ...change(now, tile.lastWeek ?? weekAgo) }, { label: t('admin.growth.vsYesterday'), ...change(now, tile.yesterday ?? before) }];
             const rows = [{ label: this.days === 84 ? t('admin.growth.vsWeeksBefore') : t('admin.growth.vsDaysBefore', { count: this.days }), ...change(now, before) }];
             if (this.days !== 7) rows.push({ label: t('admin.growth.vsWeekEarlier'), ...change(now, weekAgo) });
             return rows;
