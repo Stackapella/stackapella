@@ -114,6 +114,14 @@ export function choirOf(request, { lead = false } = {}) {
     return { requestId: request.id, templateId: request.templateId, version: request.version, parts, ...(take ? { lead: true } : {}) };
 }
 
+/**
+ * A song already made in their voice and ready, for the song's current version (the song sheet's My voice, 2026-11-29):
+ * its request, or null. Another version's choir would sing other notes, so it waits for the choir page to make it again.
+ */
+export function madeChoirFor(template) {
+    return (ownChoir.data?.requests ?? []).find((r) => r.templateId === template?.id && r.status === 'ready' && r.version === template.version && r.parts?.length) ?? null;
+}
+
 /** The voice kept for their next songs (Hillel: "store a model to make it easier"), or null. */
 export function savedVoice() {
     return ownChoir.data?.voice ?? null;

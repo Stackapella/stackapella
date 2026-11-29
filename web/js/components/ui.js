@@ -15,11 +15,12 @@ export const Modal = {
     // header tinted and a dot before the title, 'bad', 'busy' or 'good', with `subtitle` under it.
     // closer: the close button (a confirmation has its own safe answer instead).
     // sheet: a bottom sheet you act from (the song's sheet; Hillel's design, 2026-11-20): a grab handle on a phone, the
-    // title larger, `lead` (its one line) under it, and the close a full 44 px circle.
+    // title larger, `lead` (its one line) under it, and the close a full 44 px circle. `meta`: one quiet line of facts
+    // under the title instead (the song sheet's "For beginners · Key of C · Slow · 1:02", Hillel's design, 2026-11-29).
     // panel: a settings panel in the 2026-11-23 language (Hillel's Session settings design): the header a row over a
     // hairline that stays put while the body scrolls, its title 18 px, the close the 44 px round button; the body is the
     // caller's, edge to edge (its sections carry their own padding). With `wider`, 880 px from a wide screen.
-    props: { panel: Boolean, sheet: Boolean, lead: { type: String, default: '' }, title: String, titleIsContent: Boolean, wide: Boolean, wider: Boolean, dismissable: { type: Boolean, default: true }, closer: { type: Boolean, default: true }, tone: { type: String, default: null }, subtitle: { type: String, default: '' }, dot: { type: String, default: '' } },
+    props: { panel: Boolean, sheet: Boolean, lead: { type: String, default: '' }, meta: { type: Array, default: () => [] }, title: String, titleIsContent: Boolean, wide: Boolean, wider: Boolean, dismissable: { type: Boolean, default: true }, closer: { type: Boolean, default: true }, tone: { type: String, default: null }, subtitle: { type: String, default: '' }, dot: { type: String, default: '' } },
     emits: ['close'],
     data: () => ({ headingId: `dialog-${++dialogs}` }),
     setup: () => ({ TONES: { bad: 'bg-record/15', busy: 'bg-warn/15', good: 'bg-good/15' } }),
@@ -36,6 +37,7 @@ export const Modal = {
                             <span v-if="dot" class="mt-2 size-3 shrink-0 rounded-full" :style="{ background: dot }" aria-hidden="true"></span>
                             <div class="min-w-0">
                                 <h2 :id="headingId" class="text-cream" :class="panel ? 'text-lg font-semibold' : sheet ? 'text-2xl font-bold leading-tight tracking-tight' : 'text-xl font-bold'" :translate="titleIsContent ? 'no' : null">{{ title }}</h2>
+                                <p v-if="meta.length" class="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[15px] text-muted" data-song-facts><template v-for="(fact, i) in meta" :key="fact"><span v-if="i" class="text-faint" aria-hidden="true">·</span><span>{{ fact }}</span></template></p>
                                 <p v-if="lead" class="t-lead mt-1.5" translate="no" data-sheet-lead>{{ lead }}</p>
                                 <p v-if="subtitle" class="mt-1 text-sm text-cream/85" aria-live="polite">{{ subtitle }}</p>
                             </div>

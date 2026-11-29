@@ -10,6 +10,12 @@ const data = document.querySelector('[data-part-player-data]');
 try {
     const boot = JSON.parse(data?.textContent ?? 'null');
     const lane = el && boot ? mountPartPlayer(el, boot) : null;
+    // Is this part for me? answered: the page's Learn this part in the app counts as the fit's (ref=part-fit), so the line
+    // never needs a second link to the same place.
+    el?.addEventListener('part-fit', (event) => {
+        if (!event.detail?.app) return;
+        for (const link of document.querySelectorAll('[data-part-start]')) link.href = event.detail.app;
+    });
     // Take your part with you and its play-through line (tracks_plus: rendered only while it's on, and only then loaded).
     const take = document.querySelector('[data-pp-take]');
     if (take) {

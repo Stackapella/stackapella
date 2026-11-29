@@ -69,6 +69,9 @@ return [
         // A song part page's player played, once a page load at its first play (js/public/song-part-page.js):
         // no song, no part, no path, so guest playing ("Yes, play for guests") can be read against sv_part.
         'part_play',
+        // Is this part for me? inside a part page's Sing it (docs/next-features-2026-11-29.md, feature 2): its line shown, then it
+        // sits well, or not with a better part linked, or not with none.
+        'pf_shown', 'pf_fits', 'pf_other', 'pf_off',
         // Sheet music: a song made from an imported score (exports are exp_sheet, MusicXML or MIDI).
         'sheet_import',
         // People using the app (docs/admin-analytics-plan.md): each device once a UTC day, ISO week
@@ -127,6 +130,8 @@ return [
         ...FirstWeekGrowth::KINDS,
         // The thread back: a lesson's "come back" link and calendar reminder tapped, and the nudge's Not now.
         'back_link_tap', 'back_cal_tap', 'ask_nudge_not', 'cal_tomorrow_shown', 'cal_tomorrow_tap',
+        // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
+        'sheet_my_voice',
         // Be the voice (docs/open-guide-voices-plan.md; the engagement review): the call to action shown, a part sung
         // from it, Later, the share sheet opened from it, a take resumed.
         'bv_sung', 'bv_shown', 'bv_later', 'bv_resume', 'bv_sheet_tap',
@@ -307,6 +312,8 @@ return [
     'sources' => ['choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar',
+        // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
+        'part-fit',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],

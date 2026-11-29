@@ -231,7 +231,6 @@
         '/js/band-style.js',
         '/js/be-the-voice.js',
         '/js/own-choir-state.js',
-        '/js/components/ai-hide.js',
         '/js/song-versions.js',
         '/js/game/combo.js',
         '/js/vibrato.js',

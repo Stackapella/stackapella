@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace App\Support\Pages;
 
+use App\Support\Http\Hosts;
 use Illuminate\Support\Facades\Lang;
 
 /**
  * What a song part page hands the frontend's part player (js/public/part-player.js, mounted by
  * js/public/song-part-page.js): the song and the part, where "Open in the app" leads (left out here: the page has its
- * own button) and the player's words from lang.
+ * own button), the player's words from lang, and what "Is this part for me?" needs inside Sing it (docs/next-features-
+ * 2026-11-29.md, feature 2): the part's range and the song's other parts with theirs, in MIDI, each with its page, and
+ * the app's link tagged part-fit. Nothing more is fetched for it.
  */
 final class SongPartPage
 {
+    /** The source an arrival from the fit line counts as (config counts.sources). */
+    public const SOURCE = 'part-fit';
+
     /**
      * @param  array<string, mixed>  $page  SongParts::page()
      * @return array<string, mixed>
@@ -24,6 +30,12 @@ final class SongPartPage
             'part' => ((array) $page['part'])['key'],
             'startUrl' => '',
             'words' => (array) Lang::get('site.song_part.player'),
+            'fit' => [
+                'low' => (int) ((array) $page['part'])['low'],
+                'high' => (int) ((array) $page['part'])['high'],
+                'parts' => array_values(array_map(static fn (array $p): array => ['key' => $p['key'], 'name' => $p['name'], 'low' => $p['low'], 'high' => $p['high'], 'url' => $p['url']], array_filter((array) $page['parts'], static fn (array $p): bool => ! $p['current'] && $p['high'] > $p['low']))),
+                'app' => Hosts::app('/?'.http_build_query(['song' => ((array) $page['song'])['slug'], 'part' => ((array) $page['part'])['key'], 'ref' => self::SOURCE])),
+            ],
         ];
     }
 }

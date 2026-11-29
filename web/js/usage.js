@@ -89,6 +89,7 @@ for (const kind of [
     'phrase_sung',
     'ask_nudge_not', // the wrap's Nudge me tomorrow, put off (docs/retention-plan.md, idea 2)
     'cal_tomorrow_shown', 'cal_tomorrow_tap', // the wrap's Add tomorrow to my calendar (Hillel, 2026-11-29: it replaced the nudge)
+    'sheet_my_voice', // the song sheet's My voice chosen (the sheet's UX review, 2026-11-29)
     // Coming back (docs/retention-plan.md, section 8): days 1, 7, 14 and 30 since this device arrived, and once in days 1 to 6.
     'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1',
     // A choir group's path, each a device's first (js/funnel.js first): the start sheet shown, a group made, its link first

@@ -3,7 +3,8 @@ Amazing Grace's soprano): it loads when shown; Your part plays the part alone an
 other parts; Sing it follows a stand-in mic (?sing=in sings the part's notes, ?sing=off a tritone away), lighting the
 notes sung in tune and missing the rest, and says how many it lit beside the time; a blocked mic (?sing=denied) never
 stops the music: the others play on, the lane says why, and once allowed it listens mid-song; a new way to play carries
-on from the same place; the toggle at the lane's corner shows the part as sheet music (part-sheet.js), lit as it sounds
+on from the same place; Is this part for me? says, after about ten seconds sung, whether the part sits well (?sing=in) or
+high with a lower part linked (?sing=down); the toggle at the lane's corner shows the part as sheet music (part-sheet.js), lit as it sounds
 and remembered; nothing spills sideways on a phone; Open in the app keeps the song and the part. Both skins
 (FLOW_SKINS=game,serious)."""
 import sys
@@ -124,6 +125,30 @@ def journey(f):
         assert f.js("!document.querySelector('[data-ui=part-score]').classList.contains('hidden')"), "the score beside the time"
         assert f.js("document.querySelector('[data-ui=part-mic]').hidden"), "no mic trouble shown"
         f.shot(f"sing-{sung}")
+        f.run(f"{PLAY}.click()")
+        f.wait(f"!{P}.playing()", what="paused")
+
+    # Is this part for me? (docs/next-features-2026-11-29.md, feature 2): after about ten seconds of singing, one line in
+    # the status line. In tune, it sits well; an octave down, it sits high, and a lower part is linked; the app's way in
+    # already there then counts as the fit's (part-fit). No saved range here, so it's judged from the notes sung.
+    for sung, verdict in (("in", "well"), ("down", "high")):
+        f.go(f"/tests/part-player-demo.html?sing={sung}", P)
+        f.run("localStorage.removeItem('stackapella.tools.range')")
+        f.wait(f"{P}.duration() > 10", what="loaded")
+        mode(f, "sing")
+        play_for(f, 0.5, "singing along")
+        f.wait("document.querySelector('[data-part-fit]')", timeout=45, what="the fit line after about ten seconds")
+        assert f.js("document.querySelector('[data-part-fit]').dataset.partFit") == verdict, f"sung {sung}: {f.js('document.querySelector(\'[data-ui=part-status]\').textContent')}"
+        # One way into the app, never two: the line has none of its own, and the player's Open in the app now counts as the fit's.
+        assert not f.js("!!document.querySelector('[data-ui=part-status] a[href*=\"app.stackapella\"]')"), "an app link in the fit line"
+        assert "ref=part-fit" in f.js("document.querySelector('[data-ui=part-open]').href"), "Open in the app, tagged part-fit"
+        other = f.js("document.querySelector('[data-part-fit-other]')?.dataset.partFitOther ?? null")
+        if verdict == "high":
+            assert other in ("tenor", "bass"), f"an octave down, a lower part is linked: {other}"
+        else:
+            assert other is None, f"it sits well, yet {other} is linked"
+        f.no_sideways("the fit line")
+        f.shot(f"fit-{sung}")
         f.run(f"{PLAY}.click()")
         f.wait(f"!{P}.playing()", what="paused")
 

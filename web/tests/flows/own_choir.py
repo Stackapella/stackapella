@@ -43,15 +43,15 @@ def journey(f):
     assert not f.js("document.querySelector('[data-song-choir]')"), "no choir row while it's off"
     f.press("Escape")
 
-    # On: the sheet's row, then the terms once.
+    # On, with no saved voice yet: the sheet says nothing about it (Hillel, 2026-11-29: only when we have their voice model);
+    # the choir page is the way in, then the terms once.
     tab(f, True)
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]') || document.querySelector('[data-browse-all]')")
     f.wait("(await import('/js/stores/account.js')).account.config?.ownChoir === true", what="own_choir on")
     sheet(f)
-    f.wait("document.querySelector('[data-song-choir-go]')", what="the choir row")
-    f.shot("sheet-row")
-    f.run("document.querySelector('[data-song-choir-go]').click()")
-    f.wait("location.pathname === '/t/amazing-grace/choir' && document.querySelector('[data-choir-agree]')", what="the terms")
+    assert not f.js("document.querySelector('[data-song-choir], [data-song-voice-choice]')"), "a choir way in on the sheet with no saved voice"
+    f.press("Escape")
+    f.go("/t/amazing-grace/choir", "document.querySelector('[data-choir-agree]')")
     f.shot("terms")
     f.run("document.querySelector('[data-choir-agree]').click()")
     f.wait("document.querySelector('[data-choir-start]')", what="Start singing")

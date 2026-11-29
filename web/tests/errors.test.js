@@ -13,7 +13,7 @@ test('errors: token addresses are reported as their pattern, never with the toke
 test('errors: the envelope has the DSN, an event with the error and its frames, and no personal data', () => {
     const error = new TypeError('Cannot read x');
     error.stack = 'TypeError: Cannot read x\n    at play (https://app.example.com/js/views/sing.js?v=2:120:7)\n    at https://app.example.com/js/main.js:9:1';
-    const event = eventFor(error, { path: '/invite/secret?x=1', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', accountId: 'acc1', build: 'abc' }); // an account id given is never sent
+    const event = eventFor(error, { path: '/invite/secret?x=1', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36', accountId: 'user-qz7', build: 'abc' }); // an account id given is never sent (its letters never appear in a hex id)
     const [header, item, body] = envelopeFor(event, 'https://key@o1.ingest.sentry.io/2').trim().split('\n');
     assert(JSON.parse(header).dsn === 'https://key@o1.ingest.sentry.io/2', 'the DSN the tunnel checks');
     assert(JSON.parse(item).type === 'event' && JSON.parse(item).length === new TextEncoder().encode(body).length, 'the item header');
@@ -23,7 +23,10 @@ test('errors: the envelope has the DSN, an event with the error and its frames, 
     assert(ex.stacktrace.frames.length === 2 && ex.stacktrace.frames.at(-1).function === 'play' && ex.stacktrace.frames.at(-1).filename === 'https://app.example.com/js/views/sing.js', JSON.stringify(ex.stacktrace.frames));
     assert(sent.platform === 'javascript' && sent.release.endsWith('+abc'), sent.release);
     assert(sent.request.url.endsWith('/invite/:token') && !body.includes('secret'), sent.request.url);
-    assert(!('user' in sent) && !body.includes('acc1'), 'no user at all: no id, name, email or IP');
+    // No user at all, and the account id nowhere: no field equals it, and it isn't inside any text (the event's own ids
+    // are hex, which can never spell it, so the check can't trip by chance).
+    const fields = (value) => (value !== null && typeof value === 'object' ? Object.values(value).flatMap(fields) : [value]);
+    assert(!('user' in sent) && !fields(sent).includes('user-qz7') && !body.includes('user-qz7'), 'no user at all: no id, name, email or IP');
     assert(sent.contexts.browser.name === 'Chrome' && sent.contexts.os.name === 'macOS', JSON.stringify(sent.contexts));
     assert(!eventFor(error, {}).user, 'signed out: no user either');
 });

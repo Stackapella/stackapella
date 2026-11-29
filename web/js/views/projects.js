@@ -19,7 +19,7 @@ import { navigate } from '../router.js';
 import { betaWaiting, homeBands, sangThisWeek } from '../home.js';
 import { aiPartsOf, creditsFor, loadCatalogue, recordingFor } from '../stores/catalogue.js';
 import { AiVoiceLabel } from '../ai-voices.js';
-import { loadOwnChoir, ownChoirOn } from '../own-choir-state.js';
+import { choirOf, loadOwnChoir, madeChoirFor, ownChoirOn } from '../own-choir-state.js';
 import { ChoirPanel, choirPanelShown } from '../components/choir-panel.js';
 import { JoinedChoirs } from '../components/joined-choirs.js';
 import { guideKey, keepAhead } from '../recorded-guides.js';
@@ -109,7 +109,7 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 export const ProjectsView = {
     components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ choirFirst: false, h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
+    data: () => ({ choirFirst: false, h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -318,7 +318,7 @@ export const ProjectsView = {
             </div>
 
             <TemplateDialog v-if="openTemplate && showInfo" :template="openTemplate" :credits="creditsFor(openTemplate.id)" :singers="singers" @singers="(n) => { singers = n; if (previewing && !locked) previewLevels(); }"
-                :previewing="previewing" :preparing="preparingPreview" :load="songLoad" :fresh="!sungYet()" :not-here="songNotHere" :starting="starting" @retry="pickTemplate(openTemplate)" @version="switchVersion" @copy="navigate('/create?copy=' + openTemplate.id)" @close="closeTemplate" @preview="preview" @start="start()" @voice="beTheVoice" @choir="navigate('/t/' + encodeURIComponent(openTemplate.id) + '/choir')" @take="takeAway" :locked="locked" :taste="taste" @signup="navigate(signUpForSong)" />
+                :mine="myVoice" @mine="chooseMine" @make="navigate('/t/' + encodeURIComponent(openTemplate.id) + '/choir')" :previewing="previewing" :preparing="preparingPreview" :load="songLoad" :fresh="!sungYet()" :not-here="songNotHere" :starting="starting" @retry="pickTemplate(openTemplate)" @version="switchVersion" @copy="navigate('/create?copy=' + openTemplate.id)" @close="closeTemplate" @preview="preview" @start="start()" @voice="beTheVoice" @take="takeAway" :locked="locked" :taste="taste" @signup="navigate(signUpForSong)" />
             <Modal v-if="renaming" :title="t('home.yours.renameTitle')" @close="renaming = null">
                 <form class="space-y-4" @submit.prevent="saveName">
                     <label class="block space-y-1"><span class="text-sm font-semibold text-cream">{{ t('home.yours.nameLabel') }}</span>
@@ -908,6 +908,7 @@ export const ProjectsView = {
             // "open" songs whole, the rest cut by it, "phrase"); one it won't give them asks for the account as before.
             this.taste = !canStart(template, this.signedIn);
             this.locked = false;
+            this.myVoice = false; // each sheet opens on the song's own voices
             // Shown at once from what the library already knows (its title, words and parts), the notes coming in behind it:
             // Start waits, busy, and says so after a few seconds, with Retry if they don't come (Hillel, 2026-11-12: "make sure
             // there is instant feedback if we need to load").
@@ -973,6 +974,12 @@ export const ProjectsView = {
                 this.playingSong = null;
                 if (this.sessionStore?.session.playing) await this.sessionStore.stopPlayback();
             }
+            // My voice, made (the song sheet's choice, 2026-11-29): the song in their own AI voice, as the choir page plays it.
+            const made = this.myVoice && !this.locked ? madeChoirFor(this.openTemplate) : null;
+            if (made) {
+                await this.previewChoir(made);
+                return;
+            }
             // A Plus song without Plus: its short clip, a finished mix (never its parts).
             if (this.locked) {
                 this.clip = new Audio(this.openTemplate.previewUrl);
@@ -1029,9 +1036,47 @@ export const ProjectsView = {
             };
             watch();
         },
+        /** Hear it in their voice: the made choir's parts, decoded once and kept, played through the choir's own player. */
+        async previewChoir(request) {
+            const template = this.openTemplate;
+            this.preparingPreview = true;
+            try {
+                const { loadChoir, playChoir } = await import('../own-choir-player.js');
+                const voices = await loadChoir(request);
+                if (this.openTemplate !== template || !this.myVoice) return; // closed, or Practice voice chosen meanwhile
+                await playChoir(voices);
+                this.choirPreview = true;
+                this.previewing = true;
+            } catch (error) {
+                console.warn('Their choir did not play', error);
+                toast(say('templates.loadFailed'), { tone: 'error' });
+                return;
+            } finally {
+                this.preparingPreview = false;
+            }
+            const { choirPosition } = await import('../own-choir-player.js');
+            const watch = () => {
+                if (!this.previewing || !this.choirPreview) return;
+                if (choirPosition()?.done) {
+                    this.stopPreview();
+                    return;
+                }
+                this.previewFrame = requestAnimationFrame(watch);
+            };
+            watch();
+        },
+        /** The sheet's Practice voice | My voice: what plays stops, so the next Hear it plays the one chosen. */
+        chooseMine(on) {
+            this.stopPreview();
+            this.myVoice = on;
+            if (on) count('sheet_my_voice');
+        },
         stopPreview() {
             cancelAnimationFrame(this.previewFrame);
-            if (this.clip) {
+            if (this.choirPreview) {
+                this.choirPreview = false;
+                import('../own-choir-player.js').then(({ stopChoir }) => stopChoir()).catch((error) => console.warn('The choir did not stop', error));
+            } else if (this.clip) {
                 this.clip.pause();
                 this.clip = null;
             } else if (this.previewing) engine.stop();
@@ -1172,7 +1217,9 @@ export const ProjectsView = {
             this.stopPreview();
             try {
                 const linked = this.linkedPart?.song === this.openTemplate.id ? this.linkedPart.part : null; // the song part page's part
-                const project = await startFromTemplate(this.openTemplate, { singers: this.singers, renderGuides: false, taste: this.taste, ...(range ? { transpose: range.transpose, focusKey: range.partId, keyChosen: true } : linked ? { focusKey: linked } : {}) });
+                // My voice, made: Sing it sings over their own AI choir, as the choir page's Sing along does (choirOf).
+                const made = this.myVoice && !this.taste ? madeChoirFor(this.openTemplate) : null;
+                const project = await startFromTemplate(this.openTemplate, { singers: this.singers, renderGuides: false, taste: this.taste, ...(made ? { choir: choirOf(made), keyChosen: true } : {}), ...(range ? { transpose: range.transpose, focusKey: range.partId, keyChosen: true } : linked ? { focusKey: linked } : {}) });
                 navigate(`/p/${project.id}/sing`); // a new template project starts by asking how to sing
             } catch (error) {
                 console.error('Starting a template failed', error);

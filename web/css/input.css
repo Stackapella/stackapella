@@ -1636,6 +1636,46 @@ select:disabled {
     color: var(--color-cream);
 }
 
+/* The song sheet (Hillel's design and the UX review he picked, 2026-11-29; js/components/dialogs.js TemplateDialog): two
+   columns from 1024 px, where the sheet is wide (the words at left, the choices at right), the stretch note as its own callout, What you'll hear
+   as one block, More ways as rows each with its line, the credits one small line, and Hear it and Sing it in a foot
+   pinned to the sheet's bottom, one row. */
+.song-sheet-cols { display: grid; gap: 20px; }
+@media (min-width: 1024px) { .song-sheet-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; } }
+.song-stretch { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--fill-2); font-size: 15px; line-height: 1.45; color: var(--color-muted); }
+.song-stretch-k { flex: none; font-weight: 600; color: var(--color-warn); }
+.song-sheet-group > * + * { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+.song-sheet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.song-sheet-note { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--color-muted); }
+.song-sheet-voices > li { margin-top: 8px; font-size: 14.5px; line-height: 1.5; color: var(--color-cream); }
+.song-more { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+.song-more > ul { margin-top: 6px; }
+.song-more-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 10px 10px; margin-inline: -10px; border-radius: 12px; text-align: start; color: var(--color-cream); }
+.song-more-row:hover { background: var(--fill); }
+.song-more-row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.song-more-icon { flex: none; margin-top: 2px; color: var(--color-muted); }
+.song-more-name { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.song-more-line { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--color-muted); }
+.song-credits { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: var(--color-subtle); }
+.song-foot { position: sticky; z-index: 2; bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); margin: 20px -1.5rem calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); padding: 14px 1.5rem max(1.25rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: var(--color-panel); }
+.song-foot-go { display: flex; gap: 10px; }
+.song-foot-hear { flex: 1 1 0; min-width: max-content; }
+.song-foot-hear > .btn-xl { white-space: nowrap; padding-inline: 18px; }
+.song-foot-sing { flex: 2 1 0; min-width: 0; }
+/* A tooltip (the song sheet's Hear it, Sing it and voice choice; Hillel: "Add tooltip to help explain what the options
+   mean"): on hover where there's a mouse, and on keyboard focus anywhere; a phone reads the rows' own lines instead. */
+.tip-host { position: relative; display: inline-flex; }
+.tip { display: none; position: absolute; z-index: 5; bottom: calc(100% + 8px); inset-inline-start: 0; width: max-content; max-width: min(280px, 78vw); padding: 8px 12px; border-radius: 12px; background: var(--color-cream); color: var(--color-ink); font-size: 13.5px; font-weight: 500; line-height: 1.4; text-align: start; white-space: normal; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); pointer-events: none; }
+.tip-end { inset-inline-start: auto; inset-inline-end: 0; }
+@media (hover: hover) and (pointer: fine) {
+    .tip-host:not([data-song-voice-choice]):hover > .tip,
+    [data-song-voice-choice]:has([data-voice-mode='practice']:hover) > [data-tip-for='practice'],
+    [data-song-voice-choice]:has([data-voice-mode='mine']:hover) > [data-tip-for='mine'] { display: block; }
+}
+.tip-host:not([data-song-voice-choice]):has(> :focus-visible) > .tip,
+[data-song-voice-choice]:has([data-voice-mode='practice']:focus-visible) > [data-tip-for='practice'],
+[data-song-voice-choice]:has([data-voice-mode='mine']:focus-visible) > [data-tip-for='mine'] { display: block; }
+
 /* Columns split by a 1 px hairline, not borders: the gap shows the hairline colour, each child keeps the panel. */
 @utility hairline-grid {
     display: grid;
@@ -16905,6 +16945,15 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] .step-progress > li[data-done]::before { background: var(--arc-green); }
 :root[data-skin='game'][data-gs] .step-progress > li[aria-current='step']::before { background: var(--arc-yellow); }
 :root[data-skin='game'][data-gs] .footer-bar { background-color: var(--arc-panel); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: var(--arc-edge-w) solid var(--arc-line); }
+/* The song sheet's pieces in the arcade (the review: the same pieces restyled, no row added): the stretch note and the
+   More ways rows square in the well, the foot the solid bar, the tooltips square with the hard shadow. */
+:root[data-skin='game'][data-gs] .song-stretch { border-radius: 0; background: var(--arc-well); box-shadow: inset 0 0 0 var(--arc-edge-w) var(--arc-line); }
+:root[data-skin='game'][data-gs] .song-more-row { border-radius: 0; }
+:root[data-skin='game'][data-gs] .song-more-row:hover { background: var(--arc-well); }
+:root[data-skin='game'][data-gs] .song-more-name { font-family: var(--arc-pixel); font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; font-size-adjust: 0.5; --arc-ex: 0.5; }
+:root[data-skin='game'][data-gs] .song-foot { background: var(--arc-panel); border-top: var(--arc-edge-w) solid var(--arc-line); }
+:root[data-skin='game'][data-gs] .song-foot-hear > .btn-xl { padding-inline: 12px; font-size: 0.8125rem; } /* the pixel type runs wide: the secondary stays the narrower ("Escucharla" at 360 px) */
+:root[data-skin='game'][data-gs] .tip { border-radius: 0; box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] .hairline-grid { gap: var(--arc-edge-w); background-color: var(--arc-line); }
 :root[data-skin='game'][data-gs] .hairline-grid > * { background-color: var(--arc-panel); }
 :root[data-skin='game'][data-gs] .chip-tag { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); }

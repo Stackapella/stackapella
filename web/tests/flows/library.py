@@ -58,11 +58,13 @@ def journey(f):
         f.press("Escape")
         f.wait("!document.querySelector('[role=dialog]')", what="the sheet closed")
     f.run("(await import('/js/stores/learning.js')).learning.progress.lessons = { ...(await import('/js/stores/learning.js')).learning.progress.lessons, '1-comfortable': { stars: 1 } }")  # sung a first song: the whole sheet
-    # A tap: the sheet. One primary (Hillel, 2026-11-02): Start full width first, then Play and Edit side by side at equal widths.
+    # A tap: the sheet. One primary: Hear it and Sing it in one row at the foot, Sing it the wider (the sheet's review,
+    # 2026-11-29); Edit a copy tucked under More ways.
     f.run(f"{CARDS}[0].querySelector('button').click()")
     f.wait(f"{PLAY} && document.querySelector('[role=dialog] [data-song-start]')", what="the song's sheet")
-    boxes = f.js(f"[{PLAY}, document.querySelector('[data-song-edit]'), document.querySelector('[data-song-start]')].map((b) => {{ const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.top)]; }})")
-    assert boxes[0] == boxes[1] and boxes[2][0] > boxes[0][0] and boxes[2][1] < boxes[0][1], f"Start isn't full width above Play and Edit: {boxes}"
+    boxes = f.js(f"[{PLAY}, document.querySelector('[data-song-start]')].map((b) => {{ const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.top)]; }})")
+    assert boxes[1][0] > boxes[0][0] and abs(boxes[1][1] - boxes[0][1]) <= 1, f"Hear it and Sing it aren't one row, Sing it wider: {boxes}"
+    assert f.js("!!document.querySelector('[data-song-more] [data-song-edit]')"), "Edit a copy isn't under More ways"
     assert not f.js(f"[...document.querySelectorAll('[role=dialog] button')].some((b) => b.textContent.trim() === {t(f, 'template.copy')!r})"), "Make a copy is back"
     assert not f.js("document.querySelector('[role=dialog] [data-more-options]')"), "More options is back"
     f.shot("sheet")

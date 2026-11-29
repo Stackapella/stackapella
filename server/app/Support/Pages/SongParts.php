@@ -263,7 +263,7 @@ final class SongParts
             'satb' => self::satb(array_column($parts, 'key')) && ! self::round(array_values(array_filter((array) ($data['genre'] ?? []), 'is_string'))),
             'round' => self::round(array_values(array_filter((array) ($data['genre'] ?? []), 'is_string'))),
             'parts' => array_map(static fn (array $p): array => [
-                'key' => $p['key'], 'name' => $p['name'], 'melody' => $p['melody'], 'lowName' => $p['lowName'], 'highName' => $p['highName'],
+                'key' => $p['key'], 'name' => $p['name'], 'melody' => $p['melody'], 'low' => $p['low'], 'high' => $p['high'], 'lowName' => $p['lowName'], 'highName' => $p['highName'],
                 'url' => $base.'/'.$p['key'].$query, 'current' => $p['key'] === $key,
             ], $parts),
             // `source`: recorded, ai (an AI voice standing in, labelled as AI: docs/ai-voices-build-plan.md) or null (the synth).

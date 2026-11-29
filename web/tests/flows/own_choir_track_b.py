@@ -38,10 +38,11 @@ def journey(f):
     f.wait("(async () => { const c = (await import('/js/stores/account.js')).account.config; return c?.ownChoir === true && c?.ownChoirSongs === true && c?.aiVoices === false; })()", what="Track B on, Track A off")
     assert f.js("(async () => (await import('/js/stores/catalogue.js')).catalogue.list.some((e) => e.parts?.some((p) => p.guide?.source === 'ai')))()"), "the catalogue carries AI guides (the app must hide them)"
 
-    # Library songs: no AI tag on a card, and the sheet has the choir row but no AI voices row.
+    # Library songs: no AI tag on a card, and the sheet offers My voice (a saved voice; the sheet's review, 2026-11-29) but
+    # no AI voices line.
     track_a_gone(f, "Home")
     sheet(f, "Silent Night")
-    f.wait("document.querySelector('[data-song-choir]')", what="the choir row")
+    f.wait("document.querySelector('[data-song-voice-choice] [data-voice-mode=mine]')", what="My voice in What you'll hear")
     assert not f.js("document.querySelector('[role=dialog] [data-ai-voice]')"), "an AI voice on the library sheet"
     f.shot("sheet")
     f.press("Escape")

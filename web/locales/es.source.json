@@ -871,6 +871,34 @@
         "next": "Next"
     },
     "templates": {
+        "stretch": {
+            "label": "Stretch song",
+            "marker": "A stretch song:"
+        },
+        "voice": {
+            "mine": "My voice",
+            "practice": "The app's own voice, a steady synth, easy to match.",
+            "mineTip": "Every part in an AI voice made from your saved voice.",
+            "made": "Every part in an AI voice made from yours.",
+            "notMade": "AI, made from your saved voice. The first time for a song takes a few minutes.",
+            "make": "Make it in my voice",
+            "practiceAll": "Practice voice, a steady synth, easy to match",
+            "practiceShort": "practice voice"
+        },
+        "tips": {
+            "hear": "Plays the whole song, every part, so you know how it goes. Nothing is recorded.",
+            "hearMine": "Plays the whole song in your AI voice. Nothing is recorded.",
+            "sing": "Sing your part while the other parts play.",
+            "singMine": "Sing your part while your AI choir sings the others.",
+            "singTaste": "Sing its first line while the other parts play, free and with no account."
+        },
+        "more": {
+            "title": "More ways",
+            "take": "Download a practice track",
+            "takeLine": "Your part louder over the others, as an MP3 to play anywhere.",
+            "edit": "Edit a copy",
+            "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is."
+        },
         "taste": {
             "note": "No account needed for the first line. The whole song is free with an account.",
             "start": "Sing the first line"
@@ -880,7 +908,7 @@
         "notHere": "This song isn't available where you are yet.",
         "notHereUntil": "This song isn't available where you are yet. It opens here in {year}.",
         "singers": {
-            "question": "How many singers?"
+            "question": "How many parts?"
         },
         "editLabel": "Edit a copy of {title}",
         "play": "Hear it",
@@ -892,7 +920,6 @@
         },
         "range": "{low} to {high}",
         "keyChip": "Key of {key}",
-        "creditsRow": "Credits",
         "credits": "Words: {words}. Tune: {tune}. Arrangement: {arrangement}.",
         "draftNote": "Draft: not yet checked by a musician.",
         "tempo": {
@@ -901,7 +928,6 @@
             "lively": "Lively"
         },
         "start": "Sing it",
-        "sungBy": "Real voices: {names}",
         "previewClip": "Hear a preview",
         "needsAccount": "Make a free account to start this song. Its clip plays here.",
         "versions": {
@@ -915,8 +941,7 @@
             "real": "Real voice",
             "ai": "AI voice",
             "hummed": "Practice voice"
-        },
-        "take": "Take it with you"
+        }
     },
     "projects": {
         "title": "Your songs",
@@ -6136,10 +6161,6 @@
         "settingsHint": "A quiet line after 20 and 40 minutes of singing in a day, with a 2-minute cool-down. Counted only on this device, never sent."
     },
     "ownChoir": {
-        "entry": {
-            "button": "Hear yourself as a choir",
-            "line": "Sing for 30 seconds, then hear every part of {song} in a voice like yours."
-        },
         "title": "Hear yourself as a choir",
         "intro": {
             "one": "Sing {song} twice, in whatever octave feels comfortable.",
@@ -6760,8 +6781,8 @@
             "line": "Your takes of parts that still have no real voice. Share one and it could be the voice everyone learns from."
         },
         "be": {
+            "sheetAll": "No one has recorded the {parts} yet. Record one and yours could be the voice everyone learns from.",
             "tag": "No voice yet",
-            "sheet": "The {parts} have no real voice yet. Sing one and it could be yours.",
             "go": "Be the voice",
             "good": "That {part} sounded good.",
             "invite": "No one has given it a real voice yet. Share this take and it could be the voice everyone learns from.",

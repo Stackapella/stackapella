@@ -59,17 +59,18 @@ def journey(f):
     f.wait("[...document.querySelectorAll('#home-songs [data-song-card]')].find((c) => c.textContent.includes('Silent Night'))?.querySelector('[data-card-ai]')", what="the AI tag on Silent Night's card")
     assert not f.js("[...document.querySelectorAll('#home-songs [data-song-card]')].find((c) => c.textContent.includes('Amazing Grace'))?.querySelector('[data-card-ai]')"), "no AI tag on a song without AI parts"
 
-    # Home's song sheet: one line names the four AI parts, Be the voice beside it; no "no voice yet" line as well.
+    # Home's song sheet: What you'll hear names the four AI parts once, in AI's own label; one Be the voice line under it
+    # covers them (the sheet's review, 2026-11-29: AI named once, one Be the voice).
     song_sheet(f)
     f.wait("document.querySelector('[data-song-ai-voices] [data-ai-voice=line]')", what="the AI parts line")
     line = f.js("document.querySelector('[data-song-ai-voices]').textContent")
     for part in ("soprano", "alto", "tenor", "bass"):
         assert t(f, f"parts.{part}").lower() in line.lower(), f"the sheet names the {part}: {line}"
     assert "AI voices" in line, line
-    assert f.js("!!document.querySelector('[data-song-ai-voices] [data-ai-voice-go]')"), "Be the voice beside it"
-    assert not f.js("document.querySelector('[data-song-no-voice]')"), "the AI parts aren't said twice as having no voice"
-    # What you'll hear, before playback (the UX review, item 4): every part an AI voice, so one chip says so.
-    assert f.js("[...document.querySelectorAll('[data-song-guides] [data-guide]')].map((c) => c.dataset.guide)") == ["ai"], "not one AI chip"
+    assert f.js("document.querySelectorAll('[role=dialog] [data-be-the-voice-go], [role=dialog] [data-ai-voice-go]').length") == 1, "one Be the voice"
+    assert f.js("!!document.querySelector('[data-song-no-voice] [data-be-the-voice-go]')"), "Be the voice under What you'll hear"
+    # What you'll hear, before playback (the UX review, item 4): every part an AI voice, so one line says so.
+    assert f.js("[...document.querySelectorAll('[data-song-guides] [data-guide]')].map((c) => c.dataset.guide)") == ["ai"], "not one AI line"
     f.no_sideways("the song's sheet")
     f.shot("sheet-on")
     f.press("Escape")

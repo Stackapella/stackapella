@@ -871,6 +871,34 @@
         "next": "Siguiente"
     },
     "templates": {
+        "stretch": {
+            "label": "Al límite de la voz",
+            "marker": "Una canción al límite de la voz:"
+        },
+        "voice": {
+            "mine": "Mi voz",
+            "practice": "La voz propia de la app, un sintetizador estable, fácil de seguir.",
+            "mineTip": "Cada parte con una voz de IA hecha a partir de tu voz guardada.",
+            "made": "Cada parte con una voz de IA hecha a partir de la tuya.",
+            "notMade": "IA, hecha a partir de tu voz guardada. La primera vez para una canción tarda unos minutos.",
+            "make": "Hacerla con mi voz",
+            "practiceAll": "Voz de práctica, un sintetizador estable, fácil de seguir",
+            "practiceShort": "voz de práctica"
+        },
+        "tips": {
+            "hear": "Reproduce toda la canción, todas las partes, para que sepas cómo va. No se graba nada.",
+            "hearMine": "Reproduce toda la canción con tu voz de IA. No se graba nada.",
+            "sing": "Canta tu parte mientras suenan las demás.",
+            "singMine": "Canta tu parte mientras tu coro de IA canta las demás.",
+            "singTaste": "Canta su primera frase mientras suenan las demás partes, gratis y sin cuenta."
+        },
+        "more": {
+            "title": "Más opciones",
+            "take": "Descargar una pista de práctica",
+            "takeLine": "Tu parte más fuerte sobre las demás, en MP3 para escucharla donde quieras.",
+            "edit": "Editar una copia",
+            "editLine": "Abre tu propia copia en el creador para cambiar sus notas y partes. La canción de la biblioteca no cambia."
+        },
         "taste": {
             "note": "Para la primera frase no hace falta cuenta. La canción entera es gratis con una cuenta.",
             "start": "Canta la primera frase"
@@ -880,7 +908,7 @@
         "notHere": "Esta canción todavía no está disponible donde estás.",
         "notHereUntil": "Esta canción todavía no está disponible donde estás. Llega aquí en {year}.",
         "singers": {
-            "question": "¿Cuántos cantantes?"
+            "question": "¿Cuántas partes?"
         },
         "editLabel": "Editar una copia de {title}",
         "play": "Escucharla",
@@ -892,7 +920,6 @@
         },
         "range": "{low} a {high}",
         "keyChip": "Tonalidad de {key}",
-        "creditsRow": "Créditos",
         "credits": "Letra: {words}. Melodía: {tune}. Arreglo: {arrangement}.",
         "draftNote": "Borrador: aún sin revisar por un músico.",
         "tempo": {
@@ -901,7 +928,6 @@
             "lively": "Vivo"
         },
         "start": "Cantarla",
-        "sungBy": "Voces reales: {names}",
         "previewClip": "Escuchar un fragmento",
         "needsAccount": "Crea una cuenta gratis para empezar esta canción. Su fragmento suena aquí.",
         "versions": {
@@ -915,8 +941,7 @@
             "real": "Voz real",
             "ai": "Voz de IA",
             "hummed": "Voz de práctica"
-        },
-        "take": "Llévatela contigo"
+        }
     },
     "projects": {
         "title": "Tus canciones",
@@ -6136,10 +6161,6 @@
         "settingsHint": "Un aviso discreto tras 20 y 40 minutos de canto en un día, con un enfriamiento de 2 minutos. Se cuenta solo en este dispositivo y nunca se envía."
     },
     "ownChoir": {
-        "entry": {
-            "button": "Óyete como un coro",
-            "line": "Canta 30 segundos y oye cada parte de {song} con una voz como la tuya."
-        },
         "title": "Óyete como un coro",
         "intro": {
             "one": "Canta {song} dos veces, en la octava que te resulte cómoda.",
@@ -6760,8 +6781,8 @@
             "line": "Tus tomas de voces que aún no tienen voz real. Comparte una y podría ser la voz con la que todos aprendan."
         },
         "be": {
+            "sheetAll": "Aún nadie ha grabado {parts}. Graba una y la tuya podría ser la voz con la que todos aprenden.",
             "tag": "Aún sin voz",
-            "sheet": "Aún no hay voz real para {parts}. Canta una y podría ser la tuya.",
             "go": "Pon tú la voz",
             "good": "Tu voz de {part} sonó bien.",
             "invite": "Nadie le ha puesto aún una voz real. Comparte esta toma y podría ser la voz con la que todos aprendan.",

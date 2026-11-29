@@ -52,6 +52,17 @@ final class SongPartViewTest extends TestCase
         $this->assertIsArray($player);
         $this->assertSame(['amazing-grace', 'alto'], [$player['slug'], $player['part']]);
         $this->assertSame(':hit of :total notes lit', $player['words']['score']);
+        // Is this part for me? (docs/next-features-2026-11-29.md, feature 2): the part's range and the others', each with its
+        // page, and the app's way in tagged part-fit; nothing else is fetched for it.
+        $this->assertSame([59, 71], [$player['fit']['low'], $player['fit']['high']]);
+        $this->assertSame(['soprano', 'tenor', 'bass'], array_column($player['fit']['parts'], 'key'));
+        $this->assertStringEndsWith('/songs/amazing-grace/tenor', $player['fit']['parts'][1]['url']);
+        $this->assertStringContainsString('ref=part-fit', $player['fit']['app']);
+        $this->assertContains('part-fit', (array) config('counts.sources'));
+        $this->assertSame('This part sits high for you.', $player['words']['fitHigh']);
+        // The page's own way into the app, which the fit retags (song-part-page.js), never a second link.
+        $this->assertStringContainsString('data-part-start>', $html);
+        $this->assertArrayNotHasKey('fitApp', $player['words']);
         foreach (['soprano', 'tenor', 'bass'] as $other) {
             $this->assertStringContainsString('/songs/amazing-grace/'.$other.'"', $html, $other);
         }

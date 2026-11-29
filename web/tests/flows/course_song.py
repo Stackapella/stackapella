@@ -42,7 +42,7 @@ def journey(f):
     f.run(f"{STORE}.learning.progress.startedAt = {WEEK_AGO};")  # past the first week
     open_sheet(f)
     f.wait("document.querySelector('[data-song-course]')", what="Learn it step by step")
-    assert f.js("document.querySelector('[data-song-course]').classList.contains('btn-ghost')"), "quiet: Start stays the one primary"
+    assert not f.js("document.querySelector('[data-song-course]').matches('.btn-primary, [class*=btn-primary]')") and f.js("!!document.querySelector('[data-song-more] [data-song-course]')"), "quiet, under More ways: Sing it stays the one primary"
     assert f.js("document.querySelectorAll('[role=dialog] .btn-primary').length") == 1, "one primary action on the sheet"
     f.no_sideways("the song's sheet")
     picture(f, "song-sheet", "document.querySelector('[data-song-course]').scrollIntoView({ block: 'center' })")

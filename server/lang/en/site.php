@@ -2682,6 +2682,12 @@ return [
             'view' => 'How to show the part',
             'viewLane' => 'Moving notes',
             'viewSheet' => 'Sheet music',
+            // "Is this part for me?" inside Sing it (docs/next-features-2026-11-29.md, feature 2): after about ten seconds of
+            // singing, one line under the player, a better part linked; the page's own app link then carries part-fit.
+            'fitWell' => 'This part sits well in your voice.',
+            'fitHigh' => 'This part sits high for you.',
+            'fitLow' => 'This part sits low for you.',
+            'fitOther' => 'The :part may suit you better.',
         ],
     ],
     'tools' => [

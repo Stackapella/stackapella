@@ -379,6 +379,9 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         const hz = frame.hz > 0 ? frame.hz : 0;
         state.live = follow(state.live, { seconds, hz, shownHz: hz, loudness: frame.loudness ?? -30 }, note ? { beat: note.beat, pitch: note.pitch } : null);
         if (hz) song.track.push({ seconds, midi: hzToMidi(hz), level: Math.max(0.15, Math.min(1, ((frame.loudness ?? -30) + 50) / 40)) });
+        // Each voiced reading, for the part page's "Is this part for me?" (part-player.js): the pitch heard, the part's note
+        // then (null in a rest) and when.
+        if (hz) emit('sung', { seconds, midi: hzToMidi(hz), target: note ? note.pitch : null });
         song.results = song.notes.map((n) => ({ beat: n.beat, hit: state.live.lit.has(n.beat), inTune: state.live.hits.get(n.beat) ?? [] }));
     }
 
