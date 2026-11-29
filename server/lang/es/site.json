@@ -10267,7 +10267,6 @@
     "That's the :part of :song, start to finish. Take it with you: your part louder, or the song without it.": "Esa es la voz de :part de :song, de principio a fin. Llévatela: tu voz más fuerte, o la canción sin ella.",
     "Not now": "Ahora no",
     "Take your part with you": "Llévate tu voz",
-    "Your first song is free with an account. After that, it's included in Plus.": "Tu primera canción es gratis con una cuenta. Después, va incluida en Plus.",
     "Ask for the songs you want to sing in harmony, vote for other people's requests, and follow each one until it's ready to learn.": "Pide las canciones que quieres cantar a voces, vota las peticiones de otras personas y sigue cada una hasta que esté lista para aprender.",
     "Request a song, or vote for one someone already asked for. We arrange from the top of the list.": "Pide una canción, o vota por una que alguien ya pidió. Hacemos los arreglos empezando por arriba de la lista.",
     "Anyone can read the list; asking and voting take a free account. Request a song with who wrote it, if you know, and a line about why you want it. Asking counts as your vote, and if someone already asked, you vote for theirs instead, so the count means something. Only the song shows on the list, never your name.": "Cualquiera puede ver la lista; para pedir y votar necesitas una cuenta gratis. Pide una canción con quién la escribió, si lo sabes, y una frase sobre por qué la quieres. Pedirla cuenta como tu voto, y si alguien ya la pidió, votas por la suya, para que el recuento signifique algo. En la lista solo aparece la canción, nunca tu nombre.",
@@ -10370,5 +10369,7 @@
     "Scan your part's code with your phone camera.": "Escanea el código de tu voz con la cámara del teléfono.",
     "Run this as a choir group: :link": "Llévalo como un grupo de coro: :link",
     "Print": "Imprimir",
-    "Back": "Volver"
+    "Back": "Volver",
+    "Your first song is free with an account.": "Tu primera canción es gratis con una cuenta.",
+    "With a free account": "Con una cuenta gratis"
 }

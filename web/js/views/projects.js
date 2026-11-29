@@ -149,7 +149,8 @@ export const ProjectsView = {
             <div class="mt-2 space-y-5">
                 <!-- Hear yourself as a choir (components/choir-panel.js; Hillel: "a main panel on the app page ... in the top
                      right"): in the course card's side column on a wide screen, else its own card right after the course
-                     (never above the main learning entry). One place only, so a choir is never said twice. -->
+                     (never above the main learning entry); until the course has started, after Your songs (AI never leads,
+                     the UX check, 2026-11-29). One place only, so a choir is never said twice. -->
                 <!-- What you came for first (the whole-app UX review's ★1, Hillel, 2026-11-29): a choir part to learn, a rehearsal
                      plan, or the song a song link brought a member to and they kept. Its existing row moves here (a Teleport,
                      the same markup), and the course goes to its compact form. Nobody else's Home changes: a brand-new guest's
@@ -163,7 +164,7 @@ export const ProjectsView = {
                 <!-- A rehearsal within a week (own or a group's): the most time-bound thing on Home, straight under the hero
                      (the coordinator, 2026-11-24: below the install card it sat under the fold on a phone). -->
                 <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
-                <ChoirPanel v-if="!choirInLead" />
+                <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
                 <InstallCard v-if="!account.me" :songs="songsOnlyHere" :here="songsHere" />
                 <RemindAsk />
@@ -179,15 +180,17 @@ export const ProjectsView = {
                     <RehearsalPlans v-if="hasRehearsalPlan() && !rehearsalSoon() && cameFor !== 'rehearsal'" />
                     <!-- A choir member's parts to learn, first (docs/agents/handoff-frontend2.md, the groups review): only for someone given a part in a group, so nobody else's Home changes. -->
                     <Teleport defer to="#home-came-for" :disabled="cameFor !== 'choir'">
-                    <HomeBand v-if="choirParts.length" id="band-choir" tone="green" :title="t('groups.learnTitle')" :color="paint(BAND_COLORS.beta)">
+                    <!-- A part whose rehearsal plan already has its row on Home is left out, so a song shows once (the UX check,
+                         2026-11-29); the band goes when that was its only row. -->
+                    <HomeBand v-if="choirRows.length" id="band-choir" tone="green" :title="t('groups.learnTitle')" :color="paint(BAND_COLORS.beta)">
                         <template #aside><a href="/groups" class="btn-go" @click.prevent="navigate('/groups')">{{ t('home.seeAll') }}</a></template>
-                        <ul class="card divide-y divide-line px-4" data-ui="rows">
-                            <li v-for="c in choirParts" :key="c.groupId + c.templateId" class="flex flex-wrap items-center gap-3 py-3" data-choir-part>
+                        <ul class="card divide-y divide-line px-4" data-ui="rows" :data-came-for-lead="cameFor === 'choir' ? '' : null">
+                            <li v-for="c in choirRows" :key="c.groupId + c.templateId" class="flex flex-wrap items-center gap-3 py-3" :data-choir-part="c.templateId + ':' + c.partKey">
                                 <a :href="'/groups/' + c.groupId" class="min-w-0 flex-1" @click.prevent="navigate('/groups/' + c.groupId)">
                                     <span class="block truncate font-semibold text-cream" translate="no">{{ c.title }}</span>
                                     <span class="block truncate text-sm text-muted">{{ templatePartName({ key: c.partKey, name: c.partKey }) }} · <span :class="c.status === 'started' ? 'text-warn' : ''">{{ t(c.status === 'started' ? 'groups.status.started' : 'groups.status.none') }}</span> · <span translate="no">{{ c.groupName }}</span><span v-if="choirSoon(c)" data-rehearsal-soon> · {{ choirSoon(c) }}</span></span>
                                 </a>
-                                <button type="button" :class="cameFor === 'choir' && c === choirParts[0] ? 'btn-primary' : 'btn-secondary btn-sm'" :disabled="startingChoir === c.templateId" @click="learnChoirPart(c)">{{ c.status === 'started' ? t('groups.keepLearning') : t('groups.learnPart') }}</button>
+                                <button type="button" :class="cameFor === 'choir' && c === choirRows[0] ? 'btn-primary' : 'btn-secondary btn-sm'" :disabled="startingChoir === c.templateId" @click="learnChoirPart(c)">{{ c.status === 'started' ? t('groups.keepLearning') : t('groups.learnPart') }}</button>
                             </li>
                         </ul>
                     </HomeBand>
@@ -287,17 +290,9 @@ export const ProjectsView = {
                             <!-- The free plan's limit is storage (Hillel, 2026-11-07): its meter here once it's 80% full, with the way to Plus. -->
                             <StorageMeter v-if="storageNear" :usage="storageUsage" link class="mb-4" data-storage-meter />
                             <ul class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed ? '' : 'lg:grid-cols-4'">
-                                <!-- Hillel: the first song is a blank one with a plus (New song), then yours (after the first week, the two latest, and See all). -->
-                                <li class="w-40 shrink-0 snap-start md:w-auto">
-                                    <!-- Hillel's design: "+ New song" in a dashed card, how to start under it. -->
-                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
-                                        <span class="flex h-28 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line font-semibold text-cream"><span class="bubble bubble-sm grid size-8 place-items-center" style="--bubble: var(--primary); --bubble-ink: var(--primary-ink)" aria-hidden="true" data-ui="plus-disc"><Icon name="plus" :size="18" /></span>{{ t('projects.new') }}</span>
-                                        <span class="t-hint px-1">{{ t('home.yours.newHint') }}</span>
-                                    </button>
-                                </li>
                                 <li v-for="c in shownYours" :key="c.key" class="group relative w-40 shrink-0 snap-start md:w-auto" :data-kind="c.kind">
                                     <!-- Hillel: every song of yours looks the same, like a library song (the picture, its title and details underneath); only its tag differs. A tap opens it. -->
-                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" :aria-label="t('projects.open', { title: c.title })" @click="c.open()">
+                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" :data-came-for-lead="c.key === cameForCard ? '' : null" :aria-label="t('projects.open', { title: c.title })" @click="c.open()">
                                         <span class="relative block">
                                             <SongCover :class="c.kind === 'draft' ? 'border-dashed' : ''" :song="c.song" :parts="c.parts" :mine="c.mine" :seed="seedOf(c.key)" />
                                             <span v-if="c.tag" data-ui="tag" :data-tone="c.warn ? 'yellow' : 'cyan'" class="absolute start-3 top-3 rounded-full bg-raised px-2 py-0.5 text-[10px] font-bold" :class="c.warn ? 'text-warn' : 'text-accent-strong'" translate="no">{{ c.tag }}</span>
@@ -311,6 +306,15 @@ export const ProjectsView = {
                                     <button type="button" class="card-tools tap-44 absolute end-3 top-3 grid size-9 place-items-center rounded-full glass-bubble disabled:opacity-50" :class="songOn(c.key) ? 'is-on bg-accent text-accent-ink' : 'bg-panel text-cream'" :disabled="!c.play" :title="c.play ? null : c.why" :aria-label="!c.play ? c.why : songOn(c.key) ? t('home.songs.stopNamed', { title: c.title }) : t('home.yours.playNamed', { title: c.title })" :aria-pressed="songOn(c.key) ? 'true' : 'false'" data-song-play @click="c.play && c.play()"><Icon :name="songOn(c.key) ? 'stop' : 'play'" :size="16" /></button>
                                     <CardMenu class="card-tools absolute end-0 top-[7.1rem]" :label="t('home.yours.moreNamed', { title: c.title })" :items="c.menu" />
                                 </li>
+                                <!-- Yours first, then a blank one with a plus (New song) as the last card (the UX check, 2026-11-29: the song you came
+                                     for sat second); after the first week, the two latest, and See all. -->
+                                <li class="w-40 shrink-0 snap-start md:w-auto">
+                                    <!-- Hillel's design: "+ New song" in a dashed card, how to start under it. -->
+                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
+                                        <span class="flex h-28 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line font-semibold text-cream"><span class="bubble bubble-sm grid size-8 place-items-center" style="--bubble: var(--primary); --bubble-ink: var(--primary-ink)" aria-hidden="true" data-ui="plus-disc"><Icon name="plus" :size="18" /></span>{{ t('projects.new') }}</span>
+                                        <span class="t-hint px-1">{{ t('home.yours.newHint') }}</span>
+                                    </button>
+                                </li>
                             </ul>
                             <p v-if="!yourSongs.length" class="mt-3 text-sm text-muted">{{ t('home.yours.empty') }}</p>
                             <div v-if="trimmed && yourCards.length > 2" class="mt-3 flex justify-center">
@@ -319,10 +323,15 @@ export const ProjectsView = {
                         </HomeBand>
                         </Teleport>
                         <InstallCard v-if="band === 'projects' && account.me" :songs="songsOnlyHere" :here="songsHere" />
+                        <!-- AI never leads (the UX check, 2026-11-29): until the course has started, the choir card waits here, after Your songs. -->
+                        <ChoirPanel v-if="band === 'projects' && choirLate" />
                     </template>
 
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->
                     <HomeCourses v-if="!firstWeek" />
+                    <!-- A director's way in (the whole-app UX review, item 11): one quiet line for an adult account with no choir
+                         group yet, never a card; Start a group opens on its sheet. -->
+                    <p v-if="choirWayShown" class="text-sm text-muted" data-home-choir-way>{{ t('home.choirWay.ask') }} <a href="/groups?start=1" class="link-quiet tap-44" @click.prevent="startChoirGroup">{{ t('home.choirWay.go') }}</a></p>
                 </div>
 
                 <aside class="space-y-4">
@@ -414,7 +423,11 @@ export const ProjectsView = {
         /** The choir panel in the course card's side column: a wide screen, once the course has loaded, when there's a panel. */
         choirInLead() {
             // Not while the course is one slim line (what they came for leads, ★1): the panel takes its own card then.
-            return this.wide && learning.loaded && !learning.failed && !this.cameFor && choirPanelShown();
+            return this.wide && learning.loaded && !learning.failed && !this.cameFor && !this.choirLate && choirPanelShown();
+        },
+        /** Until the course has started, the choir panel sits after Your songs, never near the top (AI never leads). */
+        choirLate() {
+            return !learning.loaded || !this.courseStarted;
         },
         /** Make your own's ways in, each with its own icon; Hum a tune only for staff or once the server switches it on. */
         makeWays() {
@@ -475,6 +488,10 @@ export const ProjectsView = {
          * on), `choir` (a part given in a choir group, with no plan yet), `song` (a member who came by a song link and kept that song), or
          * null. A guest is never `song`, so a brand-new guest's Home stays as it is (mic2).
          */
+        /** Lead a choir? Start a choir group: an adult account, its groups known and none, nor a part given in one. */
+        choirWayShown() {
+            return account.me?.isAdult === true && Array.isArray(this.groups) && !this.groups.length && !this.choirParts.length;
+        },
         cameFor() {
             // A rehearsal plan first: its row says the part, the song and the days left ("Tenor, Amazing Grace · 4 days to
             // rehearsal"), the review's own example; a choir member's group parts make one when the group has a date.
@@ -483,6 +500,19 @@ export const ProjectsView = {
             const arrived = account.me ? arrivalPart() : null;
             if (arrived && projects.list.some((p) => (p.template?.id ?? p.templateId) === arrived.song && !p.course && !p.choir && !p.beta)) return 'song';
             return null;
+        },
+        /** A choir member's parts to learn, less those a rehearsal plan's row on Home already shows (its first two, soonest first). */
+        choirRows() {
+            const d = new Date();
+            const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const shown = (learning.progress?.rehearsals ?? []).filter((p) => !p.removedAt && p.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
+            return this.choirParts.filter((c) => !shown.some((p) => p.songId === c.templateId && p.partKey === c.partKey));
+        },
+        /** The kept song's card when a song link is what they came for: the game skin frames it as Home's lead. */
+        cameForCard() {
+            if (this.cameFor !== 'song') return null;
+            const song = arrivalPart()?.song;
+            return this.yourCards.find((c) => c.kind === 'project' && c.song?.id === song)?.key ?? null;
         },
         order() {
             return homeBands({ betaSinger: !!account.me?.betaSinger, betaWaiting: betaWaiting(this.betaParts), recentProject: sangThisWeek(projects.list), features: { workout: this.courseStarted } });
@@ -1091,6 +1121,11 @@ export const ProjectsView = {
                 this.previewFrame = requestAnimationFrame(watch);
             };
             watch();
+        },
+        /** Home's director line: counted, then Start a group on its sheet. */
+        startChoirGroup() {
+            count('home_choir_way');
+            navigate('/groups?start=1');
         },
         /** The sheet's Practice voice | My voice: what plays stops, so the next Hear it plays the one chosen. */
         chooseMine(on) {

@@ -33,6 +33,8 @@ def leads(f, row):
     f.wait(f"{LEAD}.querySelector('[data-lead-slim]')", what="the course as one slim line")
     assert not f.js(f"!!{LEAD}.querySelector('.btn-primary, [data-lead-lanes]')"), "a primary or the path in the slim course card"
     assert f.js(f"!!{row}.querySelector('.btn-primary')"), "the lead row's button isn't the primary"
+    # The game skin's pink frame is the lead row's, not the slim course card's (the UX check, 2026-11-29).
+    assert f.js(f"{row}.matches('[data-came-for-lead]') || !!{row}.querySelector('[data-came-for-lead]')"), "the lead row isn't marked as Home's lead"
 
 
 def home(f, who="member"):
@@ -63,6 +65,10 @@ def journey(f):
     assert before(f, "document.querySelector('[data-rehearsal-plans]')", LEAD), "the plan isn't above the course"
     assert f.js("document.querySelectorAll('[data-rehearsal-plans]').length") == 1, "the plan's row twice"
     leads(f, "document.querySelector('[data-rehearsal-plans]')")
+    # Its line says the day's part is today's: "4 days to rehearsal · Today: phrase 1" (the UX check, 2026-11-29).
+    today = t(f, "rehearse.homeTodayWhole").split(" ")[0]  # "Today:", "Hoy:": each of the day's three lines starts with it
+    line = f.js("document.querySelector('[data-rehearsal-plan]').innerText")
+    assert f" · {today} " in line, line
     install = "document.querySelector('[data-install-card], [data-install]')"
     if f.js(f"!!{install}"):
         assert before(f, "document.querySelector('#band-projects, section[aria-labelledby=band-projects]')", install), "Install above a member's own songs"
@@ -77,6 +83,10 @@ def journey(f):
     first = f"({SLOT}?.querySelector('[data-choir-part]') ? {SLOT} : document.querySelector('[data-rehearsal-plans]'))"
     assert before(f, first, LEAD), "the choir's row isn't above the course"
     leads(f, first)
+    # Each song once (the UX check, 2026-11-29): a part whose plan has its row isn't in the choir band too.
+    f.wait("document.querySelector('[data-rehearsal-plans] [data-rehearsal-plan]') || !document.querySelector('[data-rehearsal-plans]')", what="the plans drawn")
+    twice = f.js("(() => { const plans = new Set([...document.querySelectorAll('[data-rehearsal-plan]')].map((r) => r.dataset.rehearsalPlan)); return [...document.querySelectorAll('[data-choir-part]')].map((r) => r.dataset.choirPart).filter((k) => plans.has(k)); })()")
+    assert not twice, f"a song on Home twice: {twice}"
     f.shot("choir-first")
     f.run("sessionStorage.removeItem('stackapella.mockChoirMember')")
     # The group's parts made their own plans (Ready by rehearsal from the group's date): cleared, so only the kept song is left.
@@ -88,6 +98,11 @@ def journey(f):
     home(f)
     f.wait(f"{SLOT}?.querySelector('#band-projects, [aria-labelledby=band-projects]')", what="Your songs above the course")
     f.wait(f"{LEAD}.querySelector('[data-lead-slim]')", what="the course as one slim line")
+    assert f.js("!!document.querySelector('[data-ui=cartridge][data-came-for-lead]')"), "the kept song's card isn't marked as Home's lead"
+    # Their songs first, New song the last card (the UX check, 2026-11-29).
+    cards = "[...document.querySelector('section[aria-labelledby=band-projects] ul').children]"
+    assert f.js(f"{cards}.at(-1).contains(document.querySelector('[data-new-song]'))"), "New song isn't the last card"
+    assert f.js(f"{cards}[0].dataset.kind !== undefined"), "the first card isn't one of their songs"
     f.shot("song-first")
 
     # One name per kind of choir (the review's ★2): Settings' Choir groups and AI voices, two sections, the same rows.

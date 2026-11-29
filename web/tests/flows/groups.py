@@ -71,7 +71,15 @@ def journey(f):
 
     # Home: the parts to learn come first, for a member only; Learn opens the song on Sing, and a second
     # Learn goes back to the same copy instead of making another.
-    f.go("/?api=mock&as=member", "document.querySelector('[data-choir-part]')")
+    # The group has a rehearsal date, so the part has a plan whose row leads Home: the song once (the UX check,
+    # 2026-11-29), never also in the choir band. Without the plan, the band's row is the way in.
+    f.go("/?api=mock&as=member", "document.querySelector('[data-choir-part]') || document.querySelector('[data-rehearsal-plan]')")
+    if f.js("!!document.querySelector('[data-rehearsal-plan]')"):
+        f.js("new Promise((r) => setTimeout(r, 400))")
+        twice = f.js("(() => { const plans = new Set([...document.querySelectorAll('[data-rehearsal-plan]')].map((r) => r.dataset.rehearsalPlan)); return [...document.querySelectorAll('[data-choir-part]')].map((r) => r.dataset.choirPart).filter((k) => plans.has(k)); })()")
+        assert not twice, f"a song on Home twice: {twice}"
+        f.run("const s = await import('/js/stores/rehearsals.js'); for (const p of s.plans.value) await s.removePlan(p.songId, p.partKey);")
+        f.go("/?api=mock&as=member", "document.querySelector('[data-choir-part]')")
     f.wait_text(t(f, "groups.learnTitle"))
     f.wait("!document.querySelector('section[aria-labelledby=band-groups]')", what="one choir band, not two")
     f.shot("home-member")
@@ -296,12 +304,13 @@ def journey(f):
     assert not f.js("!!document.querySelector('[data-rehearsal-row]')"), "only the director sets it"
     f.shot("rehearsal-member")
     f.run("(await import('/js/router.js')).navigate('/')")
-    f.wait("document.querySelector('[data-choir-part] [data-rehearsal-soon]')", what="Home's row says it")
     # Ready by rehearsal from the group's date, no question asked (docs/rehearsal-ready-plan.md, "Groups"): the part's plan,
     # marked with the group, and its line on Home.
     f.wait(f"""(async () => {{ const {{ learning }} = await import('/js/stores/learning.js');
         return (learning.progress.rehearsals ?? []).some((p) => p.songId === 'amazing-grace' && p.partKey === 'tenor' && p.groupId && p.date === ({ISO})(2) && !p.removedAt); }})()""", what="the group part's plan")
     f.wait("document.querySelector('[data-rehearsal-plans] [data-rehearsal-plan]')", what="the plan's line on Home")
+    # The song once (the UX check, 2026-11-29): the plan's row says the days to rehearsal; the choir band leaves that part out.
+    f.wait("!document.querySelector('[data-choir-part]')", what="the part's choir row gone, its plan's row shown")
     # Within a week: straight under the hero, above the install card and the rest (the coordinator, 2026-11-24).
     assert f.js("(() => { const plans = document.querySelector('[data-rehearsal-plans]'); const install = document.querySelector('[data-install-card], [data-install]'); return !install || !!(plans.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "the plan's line under the install card"
     f.shot("rehearsal-home")

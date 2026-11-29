@@ -79,6 +79,23 @@ def journey(f):
     f.run("document.querySelector('[data-track-play]').click()")
     f.wait(f"!{SHEET}", what="the sheet closed")
 
+    # Every part's learning tracks of another song: the track sheet as the pack's (its words, its surface), counted.
+    f.go(f"{f.js('location.pathname')}?take=without&part=tenor", "document.querySelector('[data-export]')")
+    f.run(f"{EXPORT}.querySelector('input[value=pack]').click()")
+    f.wait("document.querySelector('[data-export-plus]')", what="another song's pack, locked")
+    assert t(f, "tracks.locked") in f.js("document.querySelector('[data-export-plus]').textContent")
+    f.run(f"{EXPORT}.requestSubmit()")
+    f.wait("document.querySelector('[data-track-sheet][data-moment=pack]')", what="the track sheet, for the pack")
+    assert t(f, "tracks.sheet.packText") in f.js(f"{SHEET}.textContent")
+    sent = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()")
+    assert "pack_plus_shown" in sent and "plus_sheet_shown:pack" in sent, sent
+    f.shot("pack-sheet")
+    f.run("document.querySelector('[data-track-plus]').click()")
+    f.wait("location.pathname === '/plus' && location.search.includes('from=pack')", what="the Plus page, from the pack")
+    f.wait_text(t(f, "plus.moment.pack"))
+    f.go(f"/?api=mock&scenario=&as=member&song=michael-row&take=without&part=tenor", "location.pathname.startsWith('/p/')")
+    on_track(f)
+
     # The whole song's mix with the 3 free downloads used on other songs: the Plus sheet in place, never a jump to /plus.
     f.run("sessionStorage.setItem('stackapella.mockMixes', JSON.stringify({ used: 3, limit: 3, projects: ['a', 'b', 'c'] }))")
     f.go(f"{f.js('location.pathname')}?take=without&part=tenor", "document.querySelector('[data-export]')")

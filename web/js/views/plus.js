@@ -31,6 +31,8 @@ const MOMENTS = {
     storage_limit: tk('plus.moment.storageLimit'),
     mix_download: tk('plus.moment.mixDownload'), // a song's mix past the free 3 (docs/plus-sales-plan.md 7.4)
     stems: tk('plus.moment.stems'),
+    // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): another song's pack, past the free one.
+    pack: tk('plus.moment.pack'),
     private_template: tk('plus.moment.privateTemplate'),
     // Teaming up is Plus (docs/pricing-plan.md, top): starting a choir group, inviting a friend (frontend's words).
     group_start: tk('plus.moment.groupStart'),

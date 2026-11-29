@@ -1,6 +1,6 @@
 """Home's "Hear yourself as a choir" panel (Hillel, 2026-11-22: "a main panel on the app page ... in the top right"): on a
 wide screen in the course card's side column (top right); on a phone its own card right after the course card, never
-above it. Fresh, it offers Try it; AI's first showing (only) carries a quiet Not for me (Hillel, 2026-11-26), which hides it for good, and Settings brings it back; chose off or under 18, nothing (to the free song's choir page); with a song ready and not yet heard, its row and
+above it; until the course has started, after Your songs on both (AI never leads: the UX check, 2026-11-29). Fresh, it offers Try it; AI's first showing (only) carries a quiet Not for me (Hillel, 2026-11-26), which hides it for good, and Settings brings it back; chose off or under 18, nothing (to the free song's choir page); with a song ready and not yet heard, its row and
 Listen in the same panel, and no second ready card anywhere; off, nothing.
 """
 import sys
@@ -13,9 +13,16 @@ from help_shots import t  # noqa: E402
 PANEL = "document.querySelector('[data-choir-panel]')"
 
 
+STARTED = "(async () => { const s = (await import('/js/stores/learning.js')).learning.progress; return Object.keys(s.lessons ?? {}).length > 0 || !!s.startedAt; })()"
+
+
 def place(f):
-    """Where the panel is: inside the course card's side column (desktop), or after the course card (phone)."""
-    if f.size == "desktop":
+    """Where the panel is: before the course has started, after Your songs (never in or straight under the course card);
+    once it has, inside the course card's side column (desktop), or after the course card (phone)."""
+    if not f.js(STARTED):
+        f.wait(f"{PANEL} && !document.querySelector('[data-lead]').contains({PANEL})", what="the panel out of the course card")
+        assert f.js(f"!!(document.querySelector('#band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING)"), "not after Your songs before the course has started"
+    elif f.size == "desktop":
         assert f.js(f"!!document.querySelector('[data-lead]').contains({PANEL})"), "not in the course card on a wide screen"
         box = f.js(f"(() => {{ const p = {PANEL}.getBoundingClientRect(), l = document.querySelector('[data-lead]').getBoundingClientRect(); return {{ right: l.right - p.right, left: p.left - l.left, width: l.width }}; }})()")
         assert box["left"] > box["width"] / 2, f"not on the right: {box}"
@@ -47,6 +54,12 @@ def journey(f):
     assert f.js(f"{PANEL}.dataset.choirPanelState") == "try", "undecided"
     assert not f.js(f"!!{PANEL}.querySelector('[data-ai-hide]')"), "Not for me again after the first showing"
     assert t(f, "ownChoir.home.body") in f.js(f"{PANEL}.innerText")
+    place(f)
+    f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")
+    f.shot("new-singer")
+    # The course started: the panel back at the top, beside or under the course card.
+    f.js("(async () => { const { learning } = await import('/js/stores/learning.js'); learning.progress.lessons = { l0: { stars: 2 } }; return true; })()")
+    f.wait(f"{PANEL} && (document.querySelector('[data-lead]').contains({PANEL}) || !(document.querySelector('#band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING))", what="the panel at the top once the course started")
     place(f)
     f.no_sideways("Home with the choir panel")
     f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")

@@ -16,12 +16,14 @@ export const TrackSheet = {
     props: {
         templateId: { type: String, required: true },
         next: { type: String, default: '' }, // where Plus comes back to
+        // Where it opened: a learning track, or every part's at once (the pack, next-features item 1), counted by it.
+        from: { type: String, default: 'track', validator: (v) => ['track', 'pack'].includes(v) },
     },
     emits: ['close'],
     template: `
         <Modal :title="t('tracks.sheet.title')" @close="$emit('close')">
-            <div class="space-y-5" data-plus-moment data-moment="track" data-track-sheet>
-                <p class="text-cream/85">{{ t('tracks.sheet.text') }}</p>
+            <div class="space-y-5" data-plus-moment :data-moment="from" data-track-sheet>
+                <p class="text-cream/85">{{ from === 'pack' ? t('tracks.sheet.packText') : t('tracks.sheet.text') }}</p>
                 <!-- Get Plus with its price beside it (a priceless button reads as the expensive unknown: the coordinator). -->
                 <button type="button" class="btn-primary w-full justify-center" data-plus-go data-track-plus @click="plus">{{ plusLine }}</button>
                 <p class="text-center"><button type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-track-play @click="$emit('close')">{{ t('tracks.sheet.play') }}</button></p>
@@ -37,15 +39,15 @@ export const TrackSheet = {
     },
     created() {
         count('plus_sheet_shown');
-        count('plus_sheet_shown:track');
+        count(this.from === 'pack' ? 'plus_sheet_shown:pack' : 'plus_sheet_shown:track');
         loadPrices().catch((error) => console.info('The prices were not read', error?.message ?? error));
     },
     methods: {
         plus() {
             count('plus_sheet_tap');
-            count('plus_sheet_tap:track');
-            if (this.next) keepNext(this.next, 'track');
-            navigate('/plus?from=track');
+            count(this.from === 'pack' ? 'plus_sheet_tap:pack' : 'plus_sheet_tap:track');
+            if (this.next) keepNext(this.next, this.from);
+            navigate(this.from === 'pack' ? '/plus?from=pack' : '/plus?from=track');
         },
     },
 };

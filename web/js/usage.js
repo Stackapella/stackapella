@@ -57,7 +57,9 @@ for (const kind of [
     'choir_banner_closed', 'choir_banner_tap_queued', 'choir_banner_tap_tomorrow', 'choir_banner_tap_making', 'choir_banner_tap_slow', 'choir_banner_tap_ready', 'choir_banner_tap_failed',
     'st_start', 'st_done', 'st_practice', 'st_event:match', 'st_event:back', 'st_event:hold',
     'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'rr_cal_add', 'rr_day_done', 'rr_page_pick',
-    'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take', 'boot_reset',
+    'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
+    // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
+    'pack_made', 'pack_plus_shown', 'boot_reset',
     'challenge_accepted', 'leaderboard_viewed',
 ]) KINDS.add(kind);
 // The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,
@@ -92,6 +94,7 @@ for (const kind of [
     'ask_nudge_not', // the wrap's Nudge me tomorrow, put off (docs/retention-plan.md, idea 2)
     'cal_tomorrow_shown', 'cal_tomorrow_tap', // the wrap's Add tomorrow to my calendar (Hillel, 2026-11-29: it replaced the nudge)
     'sheet_my_voice', // the song sheet's My voice chosen (the sheet's UX review, 2026-11-29)
+    'home_choir_way', // Home's Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11)
     // Coming back (docs/retention-plan.md, section 8): days 1, 7, 14 and 30 since this device arrived, and once in days 1 to 6.
     'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1',
     // A choir group's path, each a device's first (js/funnel.js first): the start sheet shown, a group made, its link first
@@ -160,7 +163,7 @@ const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind)
 // where from (support.create's moments, or `direct`), and the choir ask shown and answered. (fb_sent is the server's.)
 // The Plus sheet by where it opened (docs/plus-sales-plan.md, "The counts"), beside its totals: the surfaces the server
 // allows (config/counts.php, as quoted strings).
-export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared'];
+export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack'];
 const PLUS_SHEET = new RegExp(`^plus_sheet_(?:shown|tap):(?:${PLUS_SURFACES.join('|')})$`);
 const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off))$/;
 

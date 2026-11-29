@@ -2,7 +2,8 @@
 your part louder or without it, is an MP3 with a free account. A part page's link (?take=louder&part=) and the song
 sheet's Take it with you open the studio's export on that track; a guest meets the account ask in the song's words; a
 free member makes the MP3 with no Plus in the way. The whole song is a mix, one of the 3 free downloads (mix_download's
-flow); every part and choir songs keep their gates.
+flow); every part and choir songs keep their gates. Learning tracks for every part (next-features item 1): each part
+louder and without it, made one by one with its progress, in one ZIP, counted pack_made.
 """
 import json
 import sys
@@ -11,9 +12,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import clear_projects  # noqa: E402
+from first_week_a11y import check  # noqa: E402
 
 CATCH = """window.downloads = [];
 HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push(this.download); };"""
+# The files made, kept to look inside (the pack's ZIP).
+BLOBS = "window.blobs = []; const made = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.blobs.push(b); return made(b); };"
+SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()"
 EXPORT = "document.querySelector('[data-export]')"
 
 
@@ -66,6 +71,32 @@ def journey(f):
     f.wait("document.querySelector('[data-export-free-mix]')", what="the whole song as MP3, a free download")
     assert not f.js("document.querySelector('[data-export-plus]')"), "the whole song's MP3 still Plus"
     f.shot("song-mp3-free")
+
+    # Learning tracks for every part: one choice, each part louder and without it, made one by one, in one ZIP.
+    f.run(f"{EXPORT}.querySelector('input[value=pack]').click()")
+    f.wait(f"{EXPORT}.querySelector('input[value=pack]').checked", what="every part's learning tracks")
+    pack = f.js(f"{EXPORT}.querySelector('input[value=pack]').closest('label').textContent")
+    assert t(f, "export.pack") in pack and t(f, "export.packHint") in pack, pack
+    assert not f.js("document.querySelector('[data-export-account], [data-export-plus]')"), "an ask on a member's free song's pack"
+    f.shot("pack")
+    failures = []
+    f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        check(f, "export-pack", failures)  # its Escape closes the sheet
+    finally:
+        f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
+    assert not failures, "\n".join(failures)
+    f.go(f"{f.js('location.pathname')}?take=without&part=soprano", "document.querySelector('[data-export]')")
+    f.run(f"{EXPORT}.querySelector('input[value=pack]').click()")
+    f.run(CATCH + BLOBS)
+    f.run(f"{EXPORT}.requestSubmit()")
+    f.wait(f"{EXPORT}?.querySelector('[type=submit]')?.textContent.includes(' 1 ') || window.downloads.length", timeout=60, what="the pack's progress")
+    f.wait("window.downloads.length === 1", timeout=240, what="the pack's ZIP")
+    name = f.js("window.downloads[0]")
+    assert name.endswith(".zip"), name
+    files = f.js("(async () => { const b = new Uint8Array(await window.blobs.at(-1).arrayBuffer()); let n = 0; for (let i = 0; i + 3 < b.length; i++) if (b[i] === 0x50 && b[i + 1] === 0x4b && b[i + 2] === 3 && b[i + 3] === 4) n++; return n; })()")
+    assert files >= 8, f"four parts, each louder and without it: {files} files"
+    assert "pack_made" in f.js(SENT), "pack_made not counted"
 
 
 if __name__ == "__main__":

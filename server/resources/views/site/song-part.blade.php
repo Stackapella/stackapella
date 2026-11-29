@@ -126,6 +126,11 @@
                         <a href="{{ $songPart['startUrl'] }}" @class(['btn-secondary' => $s['free'], 'btn-primary' => ! $s['free']]) style="flex:1 1 auto" data-part-start>{{ __('site.song_part.start') }} <x-site.icon name="arrow" size="18" /></a>
                         @include('site._share', ['surface' => 'page-part', 'url' => $songPart['canonical'], 'title' => $s['title'], 'text' => __('site.share.text_part', ['part' => mb_strtolower($p['name']), 'song' => $s['title']])])
                     </div>
+                    {{-- What it costs, said before the tap (the whole-app UX review, item 15): outside the four songs a guest sings
+                         whole (config templates.free), the app asks for a free account after the first line. --}}
+                    @unless (in_array($s['slug'], (array) config('templates.free'), true))
+                        <p class="s-spart-cost" data-part-cost>{{ __('site.song_part.start_cost') }}</p>
+                    @endunless
                 </div>
             </div>
         </section>

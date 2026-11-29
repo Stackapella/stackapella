@@ -26,6 +26,7 @@ import { navigate } from '../router.js';
 import { inFirstWeek } from './voice-care.js';
 import { prefs } from '../stores/prefs.js';
 import { exportNeedsPlus, isPlus, mixAccess, trackAccess, tracksSold } from '../stores/plan.js';
+import { count } from '../usage.js';
 import { songTitle } from '../song-titles.js';
 import { aiPartsOf, catalogue, recordingFor } from '../stores/catalogue.js';
 import { SLOW_MS } from './screen-loading.js';
@@ -497,7 +498,9 @@ export const ExportDialog = {
     // library: a library song (not your own), whose practice track is MP3 with a free account. start: the choice it opens on
     // (`{ what: 'track', kind: 'louder' | 'without', partId }`: the song sheet's and the site's Take it with you).
     // templateId: the library song's id, for its learning tracks (behind tracks_plus: its own, a free one, or the track sheet's).
-    props: { library: Boolean, templateId: { type: String, default: null }, projectId: { type: String, default: null }, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean },
+    props: { library: Boolean, templateId: { type: String, default: null }, projectId: { type: String, default: null }, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean,
+        // The pack being made: { done, total }, or null (next-features item 1).
+        progress: { type: Object, default: null } },
     emits: ['export', 'close', 'upgrade', 'unmute', 'account', 'track'],
     data() {
         const start = this.start;
@@ -572,6 +575,8 @@ export const ExportDialog = {
                 <p v-if="locked" class="text-sm text-cream" role="status" data-export-plus>{{ choirLocked ? t('plus.moment.choirDownload') : what === 'stems' ? t('plus.moment.stems') : freeTrack ? t('tracks.locked') : t('plus.moment.mixDownload') }}</p>
                 <!-- Behind tracks_plus, the first song's practice tracks are free with an account: this download takes them. -->
                 <p v-if="claiming" class="text-sm text-cream" role="status" data-export-free-song>{{ t('tracks.freeFirst') }}</p>
+                <!-- Take it with you's rule, said before the tap (UX review ★4): this song's learning tracks are already yours. -->
+                <p v-else-if="trackOwned" class="text-sm text-muted" data-export-tracks-owned>{{ t('tracks.owned') }}</p>
                 <!-- A song's mix: 3 songs free (docs/plus-sales-plan.md 7.4), this download takes the next one; the same song again stays free. -->
                 <p v-if="mixClaiming" class="text-sm text-cream" role="status" data-export-free-mix>{{ t('export.mixFree', { n: (mixes?.used ?? 0) + 1, limit: mixes?.limit ?? 3 }) }}</p>
                 <Notice v-if="claimError" tone="bad">{{ claimError }}</Notice>
@@ -579,7 +584,7 @@ export const ExportDialog = {
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
                     <span class="me-auto text-xs tabular-nums text-muted" translate="no">{{ summary }}</span>
                     <button type="button" :class="secondary" @click="$emit('close')">{{ t('common.cancel') }}</button>
-                    <button type="submit" :class="primary" :disabled="busy || claimingNow">{{ busy || claimingNow ? t('export.mixing') : needsAccount ? t('wrap.makeAccount') : locked && freeTrack ? t('tracks.take') : locked ? t('plus.subscribe') : printing ? t('export.printButton') : t('export.exportAs', { format: formatName }) }}</button>
+                    <button type="submit" :class="primary" :disabled="busy || claimingNow">{{ progress ? t('export.packMaking', { done: progress.done, total: progress.total }) : busy || claimingNow ? t('export.mixing') : needsAccount ? t('wrap.makeAccount') : locked && freeTrack ? t('tracks.take') : locked ? t('plus.subscribe') : printing ? t('export.printButton') : t('export.exportAs', { format: formatName }) }}</button>
                 </div>
             </form>
         </Modal>`,
@@ -588,6 +593,15 @@ export const ExportDialog = {
         this.footToView();
     },
     watch: {
+        // The pack's Plus line seen (another song's learning tracks, without Plus): counted once a dialog.
+        packLocked: {
+            immediate: true,
+            handler(on) {
+                if (!on || this.packCounted) return;
+                this.packCounted = true;
+                count('pack_plus_shown');
+            },
+        },
         // The credits line arrives after the sheet opens and pushes the foot down: in view again (Take it with you).
         credits() {
             this.footToView();
@@ -599,6 +613,8 @@ export const ExportDialog = {
             return [
                 { value: 'song', name: t('export.song'), hint: t('export.songHint', { count: this.parts.length }) },
                 ...(this.parts.length > 1 ? [{ value: 'track', name: t('export.track'), hint: t('export.trackHint') }] : []),
+                // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a library song's.
+                ...(this.library && !this.choirLocked && this.packParts > 1 ? [{ value: 'pack', name: t('export.pack'), hint: t('export.packHint', { count: this.packParts * 2 }) }] : []),
                 ...(this.parts.length > 1 ? [{ value: 'stems', name: t('export.stems'), hint: t('export.stemsChoice'), plus: true }] : []),
                 ...(this.scoreParts.length ? [{ value: 'sheet', name: t('export.sheet'), hint: t('export.sheetHint') }] : []),
             ];
@@ -609,7 +625,7 @@ export const ExportDialog = {
         /** The file it makes: a ZIP of WAVs for each part, sheet music's .musicxml or .mid, else the format picked. */
         extension() {
             if (this.what === 'sheet') return this.sheetFormat === 'midi' ? 'mid' : 'musicxml';
-            return this.what === 'stems' ? 'zip' : this.format;
+            return this.what === 'stems' || this.what === 'pack' ? 'zip' : this.format;
         },
         formatName() {
             if (this.printing) return t('export.print');
@@ -621,7 +637,18 @@ export const ExportDialog = {
         },
         /** A library song's practice track, your part louder or without it: MP3 with a free account (brief C). */
         freeTrack() {
-            return this.library && !this.choirLocked && this.what === 'track' && ['louder', 'without'].includes(this.kind);
+            return this.library && !this.choirLocked && ((this.what === 'track' && ['louder', 'without'].includes(this.kind)) || this.what === 'pack');
+        },
+        /** The song's own parts, each one louder and one left out in the pack. */
+        packParts() {
+            return this.parts.filter((p) => p.song).length;
+        },
+        packLocked() {
+            return this.what === 'pack' && this.locked;
+        },
+        /** Learning tracks this account already has for this song (Plus, a seated choir or its free song): said before the tap. */
+        trackOwned() {
+            return this.freeTrack && tracksSold() && !!account.me && !this.plus && trackAccess(this.templateId) === 'owned';
         },
         /** This song's tracks become the free song with this download (tracks_plus on, none taken yet): said first. */
         claiming() {
@@ -664,7 +691,8 @@ export const ExportDialog = {
             if (this.what === 'sheet') return t('export.sheetSummary', { format: this.formatName, count: this.sheetPart ? 1 : this.scoreParts.length });
             const seconds = this.seconds || 0;
             const stems = this.parts.reduce((sum, p) => sum + (p.sampleRate ?? 0) * 2, 0);
-            const bytes = this.what === 'stems' ? seconds * stems : this.format === 'mp3' ? seconds * 16000 : seconds * this.sampleRate * 4;
+            const one = this.format === 'mp3' ? seconds * 16000 : seconds * this.sampleRate * 4;
+            const bytes = this.what === 'stems' ? seconds * stems : this.what === 'pack' ? one * this.packParts * 2 : one;
             return t('export.summary', { format: this.extension.toUpperCase(), size: formatBytes(bytes), time: formatTime(seconds) });
         },
     },
@@ -686,7 +714,7 @@ export const ExportDialog = {
             } catch (error) {
                 if (error?.code === 'free_song_used') {
                     if (account.config && error.body?.tracks) account.config.tracks = error.body.tracks;
-                    this.$emit('track', { templateId: this.templateId });
+                    this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack' });
                 } else this.claimError = error?.code === 'offline' ? t('tracks.offline') : t('common.didntWork');
                 return;
             } finally {
@@ -725,7 +753,7 @@ export const ExportDialog = {
                 return;
             }
             if (this.locked && this.freeTrack) {
-                this.$emit('track', { templateId: this.templateId });
+                this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack' });
                 return;
             }
             if (this.locked) {
@@ -749,7 +777,7 @@ export const ExportDialog = {
                 return;
             }
             const track = this.what === 'track' && this.partId ? { partId: this.partId, kind: this.kind, click: this.clicks } : null;
-            this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track, mix: this.mixCounted });
+            this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track, pack: this.what === 'pack', mix: this.mixCounted });
         },
     },
 };

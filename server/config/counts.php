@@ -88,14 +88,16 @@ return [
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
         // The same by where it opened (sent beside the plain two, which stay the funnel): docs/plus-sales-plan.md's surfaces.
-        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download',
-        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download',
+        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
+        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
         // An own song's mix made as a file, by its format (mixes.claim first, unless Plus).
         'mix_download:wav', 'mix_download:mp3',
         // The part page's Plus line and its Take your part with you button (behind tracks_plus), and the high point's Not now.
         'pp_plus_shown', 'pp_plus_tap', 'pp_take_shown', 'pp_take_tap', 'ask_plus_high_not',
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
+        // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
+        'pack_made', 'pack_plus_shown',
         // Plus extras.
         'sharpen_up', 'then_now', 'keep_song', 'fact_source',
         // Hum a tune.
@@ -134,6 +136,8 @@ return [
         'back_link_tap', 'back_cal_tap', 'ask_nudge_not', 'cal_tomorrow_shown', 'cal_tomorrow_tap',
         // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
         'sheet_my_voice',
+        // Home's quiet director line, Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11).
+        'home_choir_way',
         // Be the voice (docs/open-guide-voices-plan.md; the engagement review): the call to action shown, a part sung
         // from it, Later, the share sheet opened from it, a take resumed.
         'bv_sung', 'bv_shown', 'bv_later', 'bv_resume', 'bv_sheet_tap',

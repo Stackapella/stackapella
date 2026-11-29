@@ -97,6 +97,8 @@ export const StudioView = {
         dialog: null, // settings | headphones | timing | timing-record | mic | export | part | range
         dialogPart: null,
         exporting: false,
+        packProgress: null, // the learning tracks pack being made: { done, total }
+        trackFrom: 'track', // the track sheet's surface: one learning track, or every part's (the pack)
         exportStart: null, // the export's opening choice, from Take it with you
         box: { left: 0, width: 0 }, // where the timeline sits in the scrolling area, for the playhead
         hearing: false, // the beta take playing in the mix, as learners will hear it
@@ -377,10 +379,10 @@ export const StudioView = {
                 @close="closeReport" @again="recordAgain" @loop="loopFromReport" @hear="hearAsLearners" @send="sendTake" />
             <TellUs v-if="dialog === 'tell'" :context="tellContext" @close="dialog = null" />
             <MicDialog v-if="dialog === 'mic'" @close="dialog = null" @timing="openAudioDialog('timing')" />
-            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :template-id="librarySong ? project.template.id : null" :project-id="project.id" @track="trackFor = $event.templateId; dialog = null" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" @close="dialog = null" @export="exportMix" @upgrade="plusFor = $event; dialog = null" />
+            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :template-id="librarySong ? project.template.id : null" :project-id="project.id" @track="trackFor = $event.templateId; trackFrom = $event.pack ? 'pack' : 'track'; dialog = null" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" :progress="packProgress" @close="dialog = null" @export="exportMix" @upgrade="plusFor = $event; dialog = null" />
             <!-- A tap on something locked always shows its sheet (docs/plus-sales-plan.md, section 6), never only a jump to /plus:
                  a learning track's own sheet (tracks_plus), else the Plus sheet for that export. -->
-            <TrackSheet v-if="trackFor" :template-id="trackFor" :next="here" @close="trackFor = null" />
+            <TrackSheet v-if="trackFor" :template-id="trackFor" :from="trackFrom" :next="here" @close="trackFor = null" />
             <!-- A mix past the free 3 (docs/plus-sales-plan.md 7.4): Get Plus, or share a link instead (always free). -->
             <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mix_download)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mix_download)" :from="plusFor" :next="here" price :other="plusFor === 'mix_download' ? t('export.shareInstead') : ''" @other="plusFor = null; dialog = 'share'" @close="plusFor = null" />
             <PartDialog v-if="dialog === 'part' && dialogPart" :breaths="sessionStore.canSoftenBreaths(dialogPart)" :theirs="sessionStore.mine(dialogPart) ? null : (dialogPart.createdBy?.name ?? project.shared?.owner?.name ?? '')" :part="dialogPart" :shown-name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :voice="guideVoices[dialogPart.id] ?? null" :recording="recording" @voice="chooseVoice(dialogPart, $event)" :slot="!!dialogPart.templatePartKey" :recorded="hasTake(dialogPart)" @close="dialog = null" @update="update(dialogPart, $event)" @rerecord="rerecord(dialogPart)" @delete="removePart(dialogPart)" @clear="clearTakeOf(dialogPart)" @practise="dialog = null; singPart(dialogPart)" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; singPart(dialogPart)" @trim="openTrim(dialogPart)" :harmonise="!project.template && !project.beta && !project.shared" @harmonise="harmonise(dialogPart)" />
@@ -493,7 +495,7 @@ export const StudioView = {
         },
         /** The parts a practice track can be made for. */
         exportParts() {
-            return this.parts.map((p) => ({ id: p.id, name: this.nameOf(p), muted: !!p.muted, sampleRate: hasTake(p) ? p.sampleRate : null }));
+            return this.parts.map((p) => ({ id: p.id, name: this.nameOf(p), muted: !!p.muted, sampleRate: hasTake(p) ? p.sampleRate : null, song: !!p.templatePartKey }));
         },
         /** The song's written parts this project sings, for Export's sheet music; none for a song of your own. */
         scoreParts() {
@@ -1511,7 +1513,53 @@ export const StudioView = {
             const back = `/p/${this.id}?take=${kind}&part=${encodeURIComponent(key)}`;
             navigate(`/signin?mode=signup&for=take&next=${encodeURIComponent(back)}`);
         },
-        async exportMix({ name, format = 'wav', chords = false, room = null, track = null, sheet = null, mix = false }) {
+        /**
+         * Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): each of the song's parts louder and
+         * without it, made one by one on the device (the dialog says how far), zipped. Closing the dialog stops it. Gated in
+         * the dialog as a learning track (the free song, else Plus); counted pack_made.
+         */
+        async exportPack({ name, format, chords, room }) {
+            const parts = this.parts.filter((p) => p.templatePartKey);
+            const jobs = parts.flatMap((part) => [['louder', part], ['without', part]]);
+            const comment = this.creditsLine;
+            const files = [];
+            this.packProgress = { done: 0, total: jobs.length };
+            for (const [kind, part] of jobs) {
+                if (this.dialog !== 'export') return null; // Cancel, or the dialog closed: nothing made
+                const rendered = await sessionStore.renderMix({ chords, room, track: { partId: part.id, kind, click: false } });
+                const file = format === 'mp3' ? await encodeMp3(rendered.channels, rendered.sampleRate, { comment }) : encodeWav(rendered.channels, rendered.sampleRate, { comment });
+                const which = kind === 'louder' ? t('export.packLouder', { part: this.nameOf(part) }) : t('export.packWithout', { part: this.nameOf(part) });
+                files.push({ name: `${name} - ${which}.${format}`, bytes: new Uint8Array(await file.arrayBuffer()) });
+                this.packProgress = { done: files.length, total: jobs.length };
+            }
+            if (comment) files.push({ name: `${name} - ${t('export.creditsFile')}.txt`, bytes: new TextEncoder().encode(`${comment}\n`) });
+            const named = fileNames(files.map((f) => f.name));
+            return zip(files.map((f, i) => ({ ...f, name: named[i] })));
+        },
+        async exportMix({ name, format = 'wav', chords = false, room = null, track = null, sheet = null, mix = false, pack = false }) {
+            if (pack) {
+                this.exporting = true;
+                try {
+                    const file = await this.exportPack({ name, format, chords, room });
+                    if (!file) return;
+                    const url = URL.createObjectURL(file);
+                    const link = Object.assign(document.createElement('a'), { href: url, download: `${name}.zip` });
+                    document.body.append(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    count('export_done');
+                    count('pack_made');
+                    this.dialog = null;
+                } catch (error) {
+                    console.error('The learning tracks were not made', error);
+                    toast(t('studio.exportFailed'), { tone: 'error' });
+                } finally {
+                    this.exporting = false;
+                    this.packProgress = null;
+                }
+                return;
+            }
             this.exporting = true;
             try {
                 const comment = this.creditsLine;

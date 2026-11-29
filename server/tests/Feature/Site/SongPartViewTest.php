@@ -98,6 +98,16 @@ final class SongPartViewTest extends TestCase
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-set', false);
     }
 
+    public function test_learn_this_part_says_a_free_account_outside_the_four_songs_a_guest_sings_whole(): void
+    {
+        // The whole-app UX review, item 15: what it costs, said before the tap. Amazing Grace is one of the four (templates.free).
+        $this->assertContains('amazing-grace', (array) config('templates.free'));
+        $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-cost', false);
+        $this->assertNotContains('silent-night', (array) config('templates.free'));
+        $this->get('/songs/silent-night/alto')->assertOk()->assertSee('<p class="s-spart-cost" data-part-cost>'.e(__('site.song_part.start_cost')).'</p>', false);
+        $this->get('/es/songs/silent-night/alto')->assertOk()->assertSee('Con una cuenta gratis', false);
+    }
+
     public function test_the_melody_part_says_so(): void
     {
         $html = (string) $this->get('/songs/amazing-grace/soprano')->assertOk()->getContent();

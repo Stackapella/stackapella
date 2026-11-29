@@ -2673,7 +2673,9 @@ return [
         // Take your part with you (tracks_plus on; Hillel, 2026-11-28, via ai-voice; ai-marketing's words): the button
         // under the player and its offer, which reads right whether or not their free song is used.
         'take' => 'Take your part with you',
-        'take_offer' => 'Your first song is free with an account. After that, it\'s included in Plus.',
+        'take_offer' => 'Your first song is free with an account.',
+        // Under Learn this part in the app, for a song outside the four a guest sings whole (the UX review, item 15).
+        'start_cost' => 'With a free account',
         'how' => 'How to learn the :part part',
         'steps' => [
             'Hear your part on its own until the tune of it is in your ear.',

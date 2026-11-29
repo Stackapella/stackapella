@@ -14,7 +14,7 @@ export const RehearsalPlans = {
     props: { lead: Boolean },
     data: () => ({ titles: {}, busy: null }),
     template: `
-        <ul v-if="rows.length" class="card divide-y divide-line px-4" data-rehearsal-plans>
+        <ul v-if="rows.length" class="card divide-y divide-line px-4" :data-came-for-lead="lead ? '' : null" data-rehearsal-plans>
             <li v-for="(r, i) in rows" :key="r.key" class="flex flex-wrap items-center gap-3 py-3" :data-rehearsal-plan="r.key">
                 <a :href="r.href" class="min-w-0 flex-1" @click.prevent="navigate(r.href)">
                     <span class="block truncate font-semibold text-cream" translate="no">{{ titles[r.key] || '' }}</span>
@@ -30,7 +30,8 @@ export const RehearsalPlans = {
                 const left = daysLeft(plan);
                 const day = dayNow(plan);
                 const when = left <= 0 ? t('rehearse.whenToday') : t('rehearse.homeDays', { days: formatNumber(left) });
-                const what = !day ? '' : day.whole ? t('rehearse.whole') : day.phrases[0] === day.phrases[1] ? t('rehearse.phrase', { n: formatNumber(day.phrases[0] + 1) }) : t('rehearse.phrases', { from: formatNumber(day.phrases[0] + 1), to: formatNumber(day.phrases[1] + 1) });
+                // The day's part says it's today's (the UX check, 2026-11-29: "Phrase 1" alone meant nothing yet).
+                const what = !day ? '' : day.whole ? t('rehearse.homeTodayWhole') : day.phrases[0] === day.phrases[1] ? t('rehearse.homeToday', { n: formatNumber(day.phrases[0] + 1) }) : t('rehearse.homeTodayRange', { from: formatNumber(day.phrases[0] + 1), to: formatNumber(day.phrases[1] + 1) });
                 return { key: `${plan.songId}:${plan.partKey}`, plan, day, href: `/rehearse/${encodeURIComponent(plan.songId)}/${encodeURIComponent(plan.partKey)}`, line: what ? t('rehearse.homeLine', { when, what }) : when };
             });
         },

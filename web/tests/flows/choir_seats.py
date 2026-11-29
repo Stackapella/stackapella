@@ -130,7 +130,7 @@ def journey(f):
     # In Spanish.
     seats(f, {"status": "none", "extra": 11})
     f.go(GROUP + "&lang=es", "document.querySelector('[data-seats-price]')")
-    f.wait("document.querySelector('#group-seats')?.textContent.trim() === 'Plazas'", what="the card in Spanish")
+    f.wait("document.querySelector('#group-seats')?.textContent.trim() === 'Plan de coro'", what="the card in Spanish")
     assert "al año" in text(f, "[data-seats-total]"), text(f, "[data-seats-total]")
     f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")
     shot(f, "spanish")

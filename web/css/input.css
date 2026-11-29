@@ -3235,6 +3235,8 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 /* The Christmas carols page (site.carols): how many are open, then each carol with where it comes from and its parts. */
 .s-carols-link { margin-top: 12px; font-size: 15.5px; }
 .s-carols-link svg { display: inline-block; vertical-align: -3px; }
+/* What Learn this part in the app costs, said under it (the UX review, item 15): quiet, the foot's own muted line. */
+.s-spart-cost { margin-top: 8px; font-size: 14px; color: var(--color-muted); }
 /* Director path fix 4: the part page's quiet way to the set picker, under the directors' line. */
 .s-spart-set-way { margin-top: 6px; font-size: 14.5px; color: var(--color-muted); }
 .s-spart-set-way .s-lk { color: var(--color-muted); }
@@ -16071,6 +16073,13 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    the four lanes as pixel blocks in a framed track with a playhead sweeping across, your lane framed. */
 /* A stage panel (Home's card, data-lead, and any data-ui="stage": the lesson end): the framed pink panel. */
 :root[data-skin='game'][data-gs] :is([data-lead], [data-ui='stage']) { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); background-image: none !important; background-color: var(--arc-panel); box-shadow: var(--arc-shadow-lg); }
+/* What they came for leads Home (★1): the pink frame is the lead row's, and the course, one slim line under it, wears a
+   plain card's edge (the UX check, 2026-11-29). Restyle only. */
+:root[data-skin='game']:not([data-game-off~='title']) #app [data-lead]:has([data-lead-slim]) { border-color: var(--color-line); box-shadow: none; }
+:root[data-skin='game']:not([data-game-off~='title']) #app .card[data-came-for-lead] { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 0 0 3px var(--color-ink), 0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent); }
+:root[data-skin='game'][data-gs] #app [data-lead]:has([data-lead-slim]) { border: var(--arc-edge-w) solid var(--arc-purple); box-shadow: var(--arc-shadow); }
+:root[data-skin='game'][data-gs] #app .card[data-came-for-lead] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
+:root[data-skin='game'][data-gs] #app [data-ui='cartridge'][data-came-for-lead] { box-shadow: inset 0 0 0 var(--arc-frame) var(--color-accent), var(--arc-shadow-lg); }
 :root[data-skin='game'][data-gs] [data-lead] h1 { max-width: 42rem; font-size: var(--arc-title); line-height: 1.12; text-shadow: 0.06em 0.06em 0 var(--arc-shade); }
 /* The slim course line under what they came for (★1): the HUD's size, not the title's, so the unit and lesson fit. */
 :root[data-skin='game'][data-gs] [data-lead-slim] h1 { font-family: var(--a-hud, var(--arc-pixel)); font-size: 0.8125rem; line-height: 1.5; text-shadow: none; font-size-adjust: var(--arc-ex, none); }

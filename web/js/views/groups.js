@@ -296,7 +296,8 @@ export const GroupView = {
                                     <p v-if="director && !anyAssigned(song)" class="text-sm text-warn">{{ t('groups.nobodyYet') }}</p>
                                     <!-- Assigning a choir song by song is one dropdown per singer: the parts they have in the group's last song, in one tap. -->
                                     <button v-if="director && copyPlan(song).length && (editing === song.templateId || !anyAssigned(song))" type="button" class="btn-secondary btn-sm mt-2" :disabled="busy" data-same-parts @click="copyParts(song)">{{ t('groups.sameParts', { title: copySource(song).title }) }}</button>
-                                    <p v-else-if="director" class="text-sm text-subtle">{{ summary(song) }}</p>
+                                    <!-- Two lines (the whole-app UX review, item 11): who's covered, then how far they've got. -->
+                                    <template v-else-if="director"><p class="text-sm text-subtle" data-song-cover>{{ summary(song).cover }}</p><p class="text-sm text-subtle" data-song-progress>{{ summary(song).progress }}</p></template>
                                     <p v-else-if="myPart(song)" class="text-sm text-cream" data-my-part>{{ t('groups.yourPart', { part: partName(song, myPart(song).partKey) }) }} · <span class="font-semibold" :class="STATUS[myPart(song).status]?.tone ?? STATUS.none.tone">{{ t(STATUS[myPart(song).status]?.label ?? STATUS.none.label) }}</span><span v-if="soon(myPart(song))" data-rehearsal-soon> · {{ soon(myPart(song)) }}</span></p>
                                 </div>
                                 <div class="grid gap-2 sm:flex sm:shrink-0" :class="director ? 'grid-cols-2' : ''">
@@ -697,20 +698,23 @@ export const GroupView = {
         anyAssigned(song) {
             return this.singers.some((m) => this.assignmentOf(m, song));
         },
-        /** "2 of 4 parts covered · 1 recorded · no Soprano or Bass". */
+        /**
+         * A song's two lines for its director (the whole-app UX review, item 11): `cover`, "2 of 4 parts covered · no Soprano
+         * or Bass", and `progress`, "1 recorded · 1 learning", with since the last rehearsal after it.
+         */
         summary(song) {
             const parts = this.partsOf(song);
             const open = parts.filter((p) => !this.coverOf(song, p.key).length);
-            const recorded = this.singers.filter((m) => this.assignmentOf(m, song)?.status === 'recorded').length;
-            const bits = [];
-            if (parts.length) bits.push(t('groups.covered', { count: parts.length - open.length, total: parts.length }));
-            bits.push(t('groups.recordedCount', { count: recorded }));
-            if (open.length && open.length < parts.length) bits.push(t('groups.noOne', { parts: formatOr(open.map((p) => templatePartName(p))) }));
+            const statuses = this.singers.map((m) => this.assignmentOf(m, song)?.status);
+            const cover = [];
+            if (parts.length) cover.push(t('groups.covered', { count: parts.length - open.length, total: parts.length }));
+            if (open.length && open.length < parts.length) cover.push(t('groups.noOne', { parts: formatOr(open.map((p) => templatePartName(p))) }));
+            const progress = [t('groups.recordedCount', { count: statuses.filter((s) => s === 'recorded').length }), t('groups.learningCount', { count: statuses.filter((s) => s === 'started').length })];
             // Since the last rehearsal (the server's count, the director's only): how many of the singers given a part have begun it.
             const previous = rehearsalDates(this.group?.rehearsal).previous;
             const assigned = this.singers.filter((m) => this.assignmentOf(m, song)).length;
-            if (song.sinceRehearsal && previous && assigned) bits.push(t('groups.rehearsal.since', { started: song.sinceRehearsal.started, count: assigned, date: this.shortDate(previous) }));
-            return bits.join(' · ');
+            if (song.sinceRehearsal && previous && assigned) progress.push(t('groups.rehearsal.since', { started: song.sinceRehearsal.started, count: assigned, date: this.shortDate(previous) }));
+            return { cover: cover.join(' · '), progress: progress.join(' · ') };
         },
         /** Under a singer's name: their parts and when they last worked on one, or when they joined. */
         aboutMember(m) {
