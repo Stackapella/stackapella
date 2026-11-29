@@ -265,7 +265,7 @@ export const LearnView = {
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none" data-step-line>{{ t('mic2.title') }}</h1>
                         <HearFirst :color="color" @heard="countOnce('l1_hear')" />
                         <p class="text-cream" data-mic2-tip>{{ t('mic2.tip') }}</p>
-                        <button v-if="!cantSing" type="button" class="link-quiet min-h-11 self-start text-sm" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
+                        <button v-if="!cantSing" type="button" class="link inline-flex min-h-11 items-center self-start" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
                     </template>
                     <h1 v-else ref="heading" tabindex="-1" class="leading-snug text-cream outline-none" data-step-line :class="current.headline ? 't-title' : 'text-2xl font-semibold'" translate="no">{{ localized(current.headline ?? current.text) }}</h1>
                     <ol v-if="current.steps?.length && !hearFirst" class="card divide-y divide-line overflow-hidden" data-step-points>
@@ -337,16 +337,17 @@ export const LearnView = {
                     <p v-if="registered && result?.foldSaid" class="text-sm text-muted" role="status" data-whistle-fold>{{ t('course.whistle.folded') }}</p>
                     <!-- mic2's arm b: Can't sing right now? Listen through it (the chord with the practice voice in your place), or
                          a way back later (the wall's own: the share sheet, else one calendar entry for tomorrow). -->
-                    <div v-if="mic2b && cantSing && !done" class="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-4" data-cant-sing>
-                        <p class="font-semibold text-cream">{{ t('mic2.later.title') }}</p>
+                    <!-- No box round it (the 2026-11-23 language: never a box inside a box, and Listen through it is its own card). -->
+                    <div v-if="mic2b && cantSing && !done" class="flex flex-col gap-3 border-t border-line pt-4" data-cant-sing>
+                        <p class="t-section">{{ t('mic2.later.title') }}</p>
                         <HearFirst v-if="listening" filled :color="color" @heard="countOnce('l1_listen_heard')" />
                         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                            <button v-if="!listening" type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-cant-sing-listen @click="listenThrough">{{ t('mic2.later.listen') }}</button>
-                            <button v-if="canShareLink" type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-cant-sing-link @click="laterLink">{{ t('courses.wall.sendLink') }}</button>
-                            <button v-else-if="!calendarTime" type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-cant-sing-calendar @click="calendarTime = true">{{ t('courses.wall.calendar') }}</button>
+                            <button v-if="!listening" type="button" class="btn-secondary min-h-11 max-sm:w-full max-sm:justify-center" data-cant-sing-listen @click="listenThrough">{{ t('mic2.later.listen') }}</button>
+                            <button v-if="canShareLink" type="button" class="btn-secondary min-h-11 max-sm:w-full max-sm:justify-center" data-cant-sing-link @click="laterLink">{{ t('courses.wall.sendLink') }}</button>
+                            <button v-else-if="!calendarTime" type="button" class="btn-secondary min-h-11 max-sm:w-full max-sm:justify-center" data-cant-sing-calendar @click="calendarTime = true">{{ t('courses.wall.calendar') }}</button>
                             <template v-else>
-                                <button type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-cant-sing-calendar-at="morning" @click="laterCalendar('morning')">{{ t('courses.wall.morning') }}</button>
-                                <button type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-cant-sing-calendar-at="evening" @click="laterCalendar('evening')">{{ t('courses.wall.evening') }}</button>
+                                <button type="button" class="btn-secondary min-h-11 max-sm:w-full max-sm:justify-center" data-cant-sing-calendar-at="morning" @click="laterCalendar('morning')">{{ t('courses.wall.morning') }}</button>
+                                <button type="button" class="btn-secondary min-h-11 max-sm:w-full max-sm:justify-center" data-cant-sing-calendar-at="evening" @click="laterCalendar('evening')">{{ t('courses.wall.evening') }}</button>
                             </template>
                         </div>
                     </div>
@@ -366,7 +367,7 @@ export const LearnView = {
                         <!-- A sung step (Hillel, as the warm-up): what's left to do beside the way on, which lights up once it's done. -->
                         <div v-else class="ms-auto flex items-center gap-3 max-sm:flex-1 max-sm:justify-end">
                             <span v-if="sungStep && !canGoOn" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
-                            <button type="button" class="btn-primary max-sm:grow" :disabled="!canGoOn" data-go-on @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
+                            <button type="button" class="btn-primary max-sm:grow" :class="askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : ''" :disabled="!canGoOn" data-go-on @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
                         </div>
                         <!-- Before the mic: what comes back once you sing (the consultant's UX review, item 5c): finding your note,
                              the note itself, big, and where it sits; any other step, the notes lighting up and how close you were. -->

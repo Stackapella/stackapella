@@ -1,5 +1,5 @@
 """Experiment mic2's arm b (docs/improvement-log.md row 11; the first-week UX review, 2026-11-12), previewed with ?x=:
-lesson 1 opens on Hear it first (one tap plays four voices, then the chord with a gap, "That gap is for your voice"), one
+lesson 1 opens on Hear it first (one tap plays lesson 1's three-voice chord, then the two guides round a gap, "That gap is for your voice"), one
 "oo" tip, Turn on my mic with the privacy line at body size, and a quiet "Can't sing right now?" offering Listen through
 it or a way back later. A refusal is a choice ("No problem", Listen through it, the steps behind Show me how), and Skip
 shows on finding your note only once the mic has failed. Arm a is today's lesson 1; an app's own browser never sees b.
@@ -53,6 +53,18 @@ def journey(f):
     assert size >= 15, f"the privacy line at body size: {size}px"
     assert f.js("!!document.querySelector('[data-mic-why] svg')"), "its lock"
     assert f.js("!document.querySelector('[data-skip], [data-home-skip]')"), "no Skip beside the ask"
+    # The chord lesson 1 now gives (chord-moment.js chordAround, round C4): three lanes, high to low, the gap's the singer's.
+    lanes = f.js("[...document.querySelectorAll('[data-hear-lane]')].map((l) => l.dataset.hearLane)")
+    assert lanes == ["voice", "gap", "voice"], lanes
+    same = f.js("(async () => { const h = await import('/js/components/hear-first.js'); const c = await import('/js/components/chord-moment.js'); return JSON.stringify(h.VOICES) === JSON.stringify(c.chordAround(h.MIDDLE).map((p) => p.pitch)) && c.chordAround(h.MIDDLE)[h.GAP].yours; })()")
+    assert same, "Hear it first's chord isn't lesson 1's"
+    # The 2026-11-23 language: one title (the step's), no title inside the card; the mic ask the 56 px primary; Can't sing
+    # right now? a text link; every target 44 px.
+    assert f.js("!document.querySelector('[data-hear-first] h1, [data-hear-first] h2, [data-hear-first] h3')"), "a title inside the card"
+    assert f.js("document.querySelector('[data-go-on]').getBoundingClientRect().height") >= 56, "Turn on my mic isn't 56 px"
+    assert f.js("document.querySelector('[data-cant-sing-open]').classList.contains('link')"), "Can't sing right now? isn't a text link"
+    small = f.js("[...document.querySelectorAll('main button')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim().slice(0, 30))")
+    assert not small, f"under 44 px: {small}"
     f.shot("hear-first")
     f.no_sideways("Hear it first")
 
@@ -67,6 +79,9 @@ def journey(f):
     f.run("document.querySelector('[data-cant-sing-open]').click()")
     f.wait("document.querySelector('[data-cant-sing] [data-cant-sing-listen]')", what="the two ways")
     assert f.js("!!document.querySelector('[data-cant-sing-link], [data-cant-sing-calendar]')"), "a way back later"
+    assert f.js("!getComputedStyle(document.querySelector('[data-cant-sing]')).borderStyle.includes('solid') || getComputedStyle(document.querySelector('[data-cant-sing]')).borderLeftWidth === '0px'"), "a box round Can't sing right now"
+    small = f.js("[...document.querySelectorAll('[data-cant-sing] button')].filter((b) => b.getBoundingClientRect().height < 44).length")
+    assert small == 0, "a way on under 44 px"
     f.shot("cant-sing")
 
     # A refusal, as a choice: No problem, Listen through it, the steps behind Show me how; then Skip shows.

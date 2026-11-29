@@ -2,7 +2,8 @@
 // each of getUserMedia's failures its own plain cause.
 import { adviceFor, CAUSES, deviceOf, diagnose, micFailKind, PLATFORMS } from '/js/mic-help.js';
 import { KINDS } from '/js/usage.js';
-import { GAP, hearFirstClip, VOICES } from '/js/components/hear-first.js';
+import { GAP, hearFirstClip, MIDDLE, VOICES } from '/js/components/hear-first.js';
+import { chordAround } from '/js/components/chord-moment.js';
 import { chromeIntent } from '/js/components/mic-help.js';
 import { assert, test } from './harness.js';
 
@@ -68,11 +69,12 @@ test('mic help: every cause of a mic that did not open is a count the app sends 
     for (const kind of ['mic_primer', 'mic_primer_not', 'mic_prompt', 'mic_granted', 'l1_inapp', 'l1_hear', 'l1_later_shown', 'l1_listen', 'l1_listen_heard', 'l1_later_link', 'l1_later_cal', 'inapp_handoff']) assert(KINDS.has(kind), kind);
 });
 
-test('hear it first (mic2): four voices, a rest, then the same chord with a gap in the middle; filled, the gap is sung', () => {
+test('hear it first (mic2): lesson 1\'s three voices, a rest, then the two guides with a gap in the middle; filled, the gap is sung', () => {
     const rate = 8000;
     const gapped = hearFirstClip(rate);
     const filled = hearFirstClip(rate, { filled: true });
-    assert(VOICES.length === 4 && GAP > 0 && GAP < 3, 'four voices, the gap inside');
+    assert(VOICES.length === 3 && GAP === 1, 'three voices, the gap in the middle');
+    assert(JSON.stringify(VOICES) === JSON.stringify(chordAround(MIDDLE).map((p) => p.pitch)) && chordAround(MIDDLE)[GAP].yours, 'lesson 1\'s own chord, the gap the singer\'s');
     assert(gapped.samples.length === filled.samples.length && Math.abs(gapped.second - 2.7) < 0.01, `two chords and a rest: ${gapped.second}`);
     const energy = (clip, from, to) => clip.samples.slice(Math.round(from * rate), Math.round(to * rate)).reduce((sum, v) => sum + v * v, 0);
     assert(energy(gapped, 2.25, 2.65) < 1e-6, 'silent between the chords');

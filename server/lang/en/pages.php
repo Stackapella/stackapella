@@ -166,7 +166,7 @@ return [
         'headline' => 'Songs to sing',
         'headline_em' => 'in harmony',
         'eyebrow_count' => 'The songbook · :count arrangements',
-        'lead' => 'Choose a song, choose your part, and hear it alone or with the others. Every song is free with an account.',
+        'lead' => 'Choose a song, choose your part, and hear it alone or with the others. Every song is free to hear and practise with an account.',
         'search' => 'Search :count songs, try “Shenandoah”',
         'search_short' => 'Search :count songs',
         'search_label' => 'Search the songs by title',
@@ -464,7 +464,7 @@ return [
             'songs' => ['name' => 'Songs', 'fact' => ':count songs to learn, part by part'],
             'courses' => ['name' => 'Courses', 'fact' => ':count courses, every one free'],
             'tools' => ['name' => 'Tools', 'fact' => ':count free tools, no account'],
-            'pricing' => ['name' => 'Pricing', 'fact' => 'Free to learn, Plus for what you make', 'readout' => 'Free'],
+            'pricing' => ['name' => 'Pricing', 'fact' => 'Free to learn, Plus to take it with you', 'readout' => 'Free'],
         ],
         // Every play control while it loads (js/public/play-state.js; Hillel: "make sure there is instant feedback if we
         // need to load for good UX"): said at once, a quiet hint after a few seconds, and a failure.
@@ -824,7 +824,7 @@ return [
             'who_tags' => ['beginners' => 'solo', 'choir-singers' => 'coop', 'choir-directors' => 'coop', 'a-cappella' => 'coop', 'songwriters' => 'solo', 'instrumentalists' => 'solo', 'friends-and-family' => 'coop'],
         ],
         // The facts under the hero's player: short, true, each with a gem.
-        'facts' => ['No account to start', 'Nothing to install', 'Every course, free', 'Every song, free with an account'],
+        'facts' => ['No account to start', 'Nothing to install', 'Every course, free', 'Every song, free to practise with an account'],
         'steps' => [
             'learn' => ['label' => 'Soprano · learn', 'title' => 'Start with the tune you know.', 'body' => 'Short lessons take you from finding your first note to holding a part on your own. Your notes light up as you hit them.', 'lesson' => 'Lesson 1 · Find your note', 'nice' => 'Nice!', 'points' => ['Every lesson is free', 'Stars and a weekly goal you choose', 'No music reading needed']],
             'voice' => ['label' => 'Alto · a real voice', 'title' => 'Learn your harmony from a real singer.', 'body' => 'A guide voice sings your part first. Listen, sing along, then sing it on your own.', 'listen' => 'Listen', 'along' => 'Sing along', 'alone' => 'On your own', 'singer' => 'Singer', 'you' => 'You'],
@@ -873,8 +873,8 @@ return [
         ],
         // Free to learn, Plus to work (Hillel, 2026-11-07: "it's free to learn to sing and become a better singer but we
         // charge to use the app in a more professional capacity"; docs/pricing-plan.md, top section). Code keeps `plus`.
-        'plans_title' => 'Free to learn.',
-        'plans_title_more' => 'Plus for what you make.',
+        'plans_title' => 'Free to learn and practise.',
+        'plans_title_more' => 'Plus to take it with you, and for what you make.',
         'plans_free' => 'Free',
         'plans_free_note' => 'Free forever. No card.',
         'plans_free_includes' => 'What you get',
@@ -885,7 +885,7 @@ return [
         'plans_free_choir' => 'Your first song sung by AI in a voice like yours, to play and share',
         'plans_plus' => 'Plus',
         'plans_month' => 'a month',
-        'plans_plus_for' => 'For what you make.',
+        'plans_plus_for' => 'To take it with you, and for what you make.',
         // Plus isn't the choir offer: learning tracks are their own thing (docs/choir-tracks-plan.md).
         // Beside the plans (Hillel, 2026-11-12: For choirs is led to from the pages a director reads).
         'plans_choirs' => 'For choir directors:',
@@ -978,9 +978,9 @@ return [
         'title' => 'Pricing',
         // The hero's eyebrow (the five-pages direction: the page, then what it holds).
         'eyebrow' => 'Pricing · Free and Plus',
-        'meta_title' => 'Stackapella pricing: free to learn, Plus for what you make',
+        'meta_title' => 'Stackapella pricing: free to learn, Plus to take it with you',
         'description' => 'Every course and song is free to learn. :plus_sentence',
-        'headline' => 'Free to learn. Plus for what you make.',
+        'headline' => 'Free to learn and practise. Plus to take it with you, and for what you make.',
         'free' => 'Free',
         'free_story' => 'Learn to sing harmony: every course, every song with a free account, unlimited workouts, your history, recording, singing with friends and choir groups.',
         'plus' => 'Plus',
@@ -1509,7 +1509,7 @@ return [
                         'Learning is free: every course, and every song in the library with a free account.',
                         'Today\'s workout as often as you like.',
                         '**Your history** on Your voice: how much of each take was on pitch over time, which way you tend to lean, and recent highlights. Without an account, it shows a sample.',
-                        'Plus adds more storage, MP3 and stems, and unlimited private arrangements. Plus and billing has the price.',
+                        'Plus adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements. Plus and billing has the price.',
                     ]],
                 ],
             ],

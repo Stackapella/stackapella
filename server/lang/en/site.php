@@ -7689,7 +7689,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -7804,7 +7804,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -7920,7 +7920,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8032,7 +8032,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8141,7 +8141,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8253,7 +8253,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8364,7 +8364,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8522,7 +8522,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [

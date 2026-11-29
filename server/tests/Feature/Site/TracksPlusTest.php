@@ -50,6 +50,9 @@ final class TracksPlusTest extends TestCase
         // and no pass (Hillel, 2026-11-28).
         $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString('Plus lets you take every part with you', $pricing);
+        $this->assertStringContainsString('Free to learn and practise.', $pricing);
+        $this->assertStringContainsString('Plus to take it with you, and for what you make.', $pricing);
+        $this->assertStringNotContainsString('Plus for what you make', $pricing);
         $this->assertStringContainsString('Practice tracks to take with you', $pricing);
         $this->assertStringContainsString('Your first song, with an account', $pricing);
         $this->assertStringContainsString('free for your first song with an account; after that it comes with Plus.', $pricing);

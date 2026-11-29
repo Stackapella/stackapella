@@ -150,6 +150,6 @@ return [
         // The home's plans band (the blueprint): its own heading; /pricing keeps Free to learn, Plus for what you make.
         'title' => 'Learning is always free.',
         'title_more' => 'Plus for more ways to create.',
-        'body' => 'Take any course for free. Plus adds more ways to create and collaborate.',
+        'body' => 'Take any course and practise any song for free. Plus lets you take your parts with you, and adds more ways to create and collaborate.',
     ],
 ];
