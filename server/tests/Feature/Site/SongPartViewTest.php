@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use App\Support\Flags;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongParts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,21 @@ final class SongPartViewTest extends TestCase
         $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('choir-directors?ref=for-choirs-songs', false);
         $this->get('/es/songs/amazing-grace/alto')->assertSee('Pistas de estudio para tus', false);
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee($link, false);
+    }
+
+    public function test_with_set_links_on_a_part_page_offers_a_director_one_link_to_every_part_under_the_directors_line(): void
+    {
+        // Director path fix 4: a quiet line under "for choir directors", tagged part-page-set; never while set_links is off.
+        $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-set', false);
+
+        config(['flags.set_links' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
+        app(Flags::class)->set('set_links', 'on', null, 'Set links and handouts');
+        $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#choir-directors\?ref=for-choirs-songs".*?</p>\s*<p class="s-spart-set-way"><a href="/set\?ref=part-page-set" class="s-lk" data-part-set>'.preg_quote(e(__('site.song_part.set_way')), '#').'</a></p>#s', $html);
+        $this->assertContains('part-page-set', (array) config('counts.sources'));
+        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('Crea un enlace a todas las voces que ensayas', false);
+        // A round's page has no directors' line, so no set line either.
+        $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-set', false);
     }
 
     public function test_the_melody_part_says_so(): void

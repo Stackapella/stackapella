@@ -4,6 +4,7 @@
 // starts it). On a wide screen, the week and level, and the install card, sit at the side.
 
 import { markUsable } from '../first-screen.js';
+import { keepArrivalPart } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { nextPart } from '../next-part.js';
@@ -725,6 +726,8 @@ export const ProjectsView = {
             if (query.get('song') !== song.id) return; // opened already
             const part = query.get('part');
             if (part && song.parts?.some((p) => p.key === part)) this.linkedPart = { song: song.id, part };
+            // From a part page: kept, so a pass of "I already sing" can offer that part's song course (js/already-sing.js).
+            if (part && query.get('ref') === 'part-page') keepArrivalPart(song.id, part);
             // The site's "Try it with <song>" (/your-choir: ?choir=1): straight to that song's Hear yourself as a choir when it's
             // on for this account; otherwise the song's sheet, as any song link.
             if (query.get('choir') === '1' && account.me) {

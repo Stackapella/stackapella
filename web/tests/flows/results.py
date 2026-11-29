@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from first_week_a11y import check, look  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 AUDIO = "(await import('/js/audio.js'))"
@@ -135,6 +136,16 @@ def journey(f):
             # One keep-it ask: tomorrow in the calendar signed in, else install or an account.
             f.wait("['prompt', 'account', 'calendar'].includes(document.querySelector('[data-wrap-keep]')?.dataset.ask)", what="one keep-it ask: " + str(f.js("document.querySelector('[data-wrap-keep]')?.dataset.ask ?? 'none'")))
             f.shot("session-wrap")
+            # The first wrap's accessibility (ai-voice's first-minute pass, 2026-11-29): first_week_a11y's check under
+            # reduced motion, in every theme, then this run's theme again.
+            wrap_failures = []
+            f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+            try:
+                check(f, "first-wrap", wrap_failures)
+            finally:
+                f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
+            look(f, name)
+            assert not wrap_failures, "\n".join(wrap_failures)
             f.run("document.querySelector('[data-wrap-not-now]').click()")
             f.wait("!document.querySelector('[data-wrap-keep]')", what="Not now")
             assert f.js("JSON.parse(localStorage.getItem('stackapella.asks')).nots") == 1, "Not now not kept"

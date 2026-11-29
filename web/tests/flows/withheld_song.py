@@ -1,7 +1,8 @@
 """A song withheld where the singer is (js/withheld.js, docs/geo-rights-plan.md): with Are You Sleeping in auth.config's
 withheldSongs (the mock's stackapella.mockWithheld), unit 5's round sings Hey, Ho, Nobody Home instead, its own words on
 the step, and with nothing withheld the same step is Are You Sleeping as written. Against the mock; the lesson is opened
-the way its public page sends a member (js/page-lesson.js), so unit 5 needn't be earned first.
+the way its public page sends a member (js/page-lesson.js), so unit 5 needn't be earned first. And the song's sheet for a
+song withheld here (templates.show's not_available_here) says so and offers nothing that needs its notes.
 """
 import json
 import sys
@@ -46,6 +47,22 @@ def journey(f):
     open_round(f, [])
     f.wait(f"{LINE}.includes({json.dumps(own[:40])})", what="Are You Sleeping's words, nothing withheld")
     f.shot("as-written")
+    sheet_withheld(f)
+
+
+def sheet_withheld(f):
+    """The song's sheet for a song withheld here (the UX review, 2026-11-29, item 7): only the calm line, never Sing it, Hear
+    it, Edit, Take it with you or Learn it step by step, each of which failed with "The song didn't load"."""
+    f.expected_errors.append("451")
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    f.run("sessionStorage.setItem('stackapella.mockWithheld', JSON.stringify(['silent-night'])); sessionStorage.setItem('stackapella.scenario', 'templates.show:not_available_here')")
+    f.go("/?song=silent-night", "document.querySelector('[role=dialog] [data-song-not-here]')")
+    left = f.js("[...document.querySelectorAll('[role=dialog] [data-song-start], [role=dialog] [data-song-play], [role=dialog] [data-song-edit], [role=dialog] [data-song-take], [role=dialog] [data-song-course], [role=dialog] [data-song-singers], [role=dialog] [data-song-choir], [role=dialog] [data-be-the-voice-go]')].map((el) => Object.keys(el.dataset)[0])")
+    assert not left, f"a withheld song's sheet still offers {left}"
+    assert f.js("document.querySelector('[role=dialog] [data-song-not-here]').textContent.trim().length > 0"), "no not-here line"
+    assert not f.js("!!document.querySelector('[role=dialog] [data-song-load-failed]')"), "a load failure on a withheld song"
+    f.shot("sheet-withheld")
+    f.run("sessionStorage.removeItem('stackapella.scenario'); sessionStorage.removeItem('stackapella.mockWithheld')")
 
 
 if __name__ == "__main__":

@@ -56,7 +56,7 @@ export const HearFirst = {
              second title; the lanes below a hairline. -->
         <section class="card w-full max-w-xl p-5" :aria-label="filled ? t('mic2.filledTitle') : t('mic2.playTitle')" data-hear-first :data-playing="playing ? 'true' : 'false'" :data-heard="heard ? 'true' : 'false'">
             <div class="flex items-center gap-4">
-                <button type="button" class="grid size-16 shrink-0 place-items-center rounded-full bubble bubble-primary" :class="!heard && !playing ? 'listen-breathe' : ''" data-disc="play" :aria-label="playing ? t('mic2.playing') : t('mic2.play')" :aria-busy="starting ? 'true' : 'false'" :disabled="playing" data-hear-first-play @click="play"><Icon :name="playing ? 'volume' : 'play'" :size="26" /></button>
+                <button type="button" class="grid size-16 shrink-0 place-items-center rounded-full bubble bubble-primary" :class="!heard && !playing ? 'listen-breathe' : ''" data-disc="play" :aria-label="playing ? t('mic2.playing') : t('mic2.play')" :aria-busy="starting ? 'true' : 'false'" :aria-disabled="playing ? 'true' : null" data-hear-first-play @click="play"><Icon :name="playing ? 'volume' : 'play'" :size="26" /></button>
                 <div class="min-w-0">
                     <p class="t-section" data-hear-first-label>{{ filled ? t('mic2.filledTitle') : t('mic2.playTitle') }}</p>
                     <p class="t-lead">{{ filled ? t('mic2.filledLead') : t('mic2.playLead') }}</p>
@@ -72,7 +72,8 @@ export const HearFirst = {
                     <span class="w-9 shrink-0 text-end text-xs tabular-nums text-muted" translate="no">{{ midiName(lane.pitch) }}</span>
                 </li>
             </ol>
-            <p v-if="heard" class="mt-4 font-semibold text-cream" role="status" data-hear-first-line>{{ filled ? t('mic2.filledLine') : t('mic2.gapLine') }}</p>
+            <!-- Kept on the page and filled once heard: a region made with its words isn't always read. -->
+            <p class="font-semibold text-cream" :class="heard ? 'mt-4' : ''" role="status" data-hear-first-line>{{ heard ? (filled ? t('mic2.filledLine') : t('mic2.gapLine')) : '' }}</p>
         </section>`,
     computed: {
         lanes: () => VOICES.map((pitch, index) => ({ pitch, index })).reverse(), // high to low, as a score reads

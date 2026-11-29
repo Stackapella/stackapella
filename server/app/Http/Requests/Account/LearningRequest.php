@@ -29,6 +29,11 @@ final class LearningRequest extends FormRequest
             'epoch' => ['sometimes', 'integer', 'min:0'],
             'progress' => ['present', 'array', new JsonSize(256)],
             // A part's plan for a rehearsal date (docs/rehearsal-ready-plan.md): its shape only; the app merges it.
+            // I already sing (docs/feature-ideas.md item 3): where the check placed them, kept as sent; its shape only.
+            'progress.placed' => ['sometimes', 'nullable', 'array:at,unit,from'],
+            'progress.placed.at' => ['required_with:progress.placed', 'integer', 'min:0'],
+            'progress.placed.unit' => ['required_with:progress.placed', 'integer', 'min:1', 'max:50'],
+            'progress.placed.from' => ['required_with:progress.placed', 'string', 'max:20'],
             'progress.rehearsals' => ['sometimes', 'array', 'list', 'max:20'],
             'progress.rehearsals.*' => ['array:songId,partKey,date,madeAt,removedAt,groupId,readyAt,nearlyAt,days'],
             'progress.rehearsals.*.songId' => ['required', 'string', 'max:120'],

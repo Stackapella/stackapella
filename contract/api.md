@@ -2793,6 +2793,9 @@ notes (0 to 127, `low` not above `high`), `how` either `measured` (sung) or `cho
 picked or a range cleared, `at` in milliseconds, at most 120 (the app keeps the newest), one entry a date. Merged by the
 app keeping every date from both sides (the same date on both keeps the later `at`). Settings' Clear my range keeps it.
 The server refuses it malformed (`422`).
+`progress.placed` (since 2026-11-29, docs/feature-ideas.md item 3, "I already sing") is where the check placed them:
+`{ at, unit, from }` or null, `at` in milliseconds, `unit` 1 to 50, `from` a short tag (`ias`). Kept as sent, refused
+malformed (`422`).
 Starting the course over keeps all three.
 
 | Status | Code | Schema | Example |

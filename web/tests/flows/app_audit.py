@@ -108,8 +108,10 @@ SMALL_TARGETS = f"""(() => {{
   const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   const inline = (el) => el.tagName === 'A' && getComputedStyle(el).display === 'inline' && /\\S/.test((el.parentElement?.textContent ?? '').replace(el.textContent, ''));
   const roomy = (r) => r.width + 0.5 >= 24 && r.height + 0.5 >= 24;
+  // A small control whose tap area is an invisible box round it (tap-44's ::after) is as big as that box.
+  const padded = (el) => {{ const a = getComputedStyle(el, '::after'); return a.position === 'absolute' && a.content !== 'none' && parseFloat(a.width) + 0.5 >= 24 && parseFloat(a.height) + 0.5 >= 24; }};
   return [...document.querySelectorAll({json.dumps(FOCUSABLE)})].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only') && el.type !== 'range' && !inline(el))
-    .map((el) => [el, el.getBoundingClientRect()]).filter(([el, r]) => r.width > 0 && !roomy(r) && !((el.closest('label')?.getBoundingClientRect().height ?? 0) >= 24))
+    .map((el) => [el, el.getBoundingClientRect()]).filter(([el, r]) => r.width > 0 && !roomy(r) && !padded(el) && !((el.closest('label')?.getBoundingClientRect().height ?? 0) >= 24))
     .slice(0, 3).map(([el, r]) => `a target under 24px: ${{el.tagName.toLowerCase()}} "${{(el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 30)}}" ${{Math.round(r.width)}}x${{Math.round(r.height)}}`);
 }})()"""
 

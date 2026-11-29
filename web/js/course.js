@@ -35,7 +35,7 @@ export function emptyProgress() {
  * outside the course.
  */
 export function restartedCourse(progress) {
-    return { ...progress, lessons: {}, testedOut: [], bosses: {} };
+    return { ...progress, lessons: {}, testedOut: [], bosses: {}, placed: null }; // "I already sing"'s start goes too
 }
 
 // ---- Stars ----------------------------------------------------------------------------------------
@@ -89,11 +89,13 @@ export function unitOpen(units, index, progress) {
 /**
  * The lesson to do next: the first open lesson without stars, in order, else the last open one.
  * Every unit is on the free plan (Hillel, 2026-11-06: "lets make all courses included with the free
- * plan"). Everyone starts at lesson 1 (docs/decisions.md, "one way into the course").
+ * plan"). Everyone starts at lesson 1 (docs/decisions.md, "one way into the course"), except a singer "I already sing"
+ * placed (progress.placed, js/already-sing.js): the units before its unit are passed over, skipped, still open.
  */
 export function nextLesson(units, progress) {
     let last = null;
     for (let i = 0; i < units.length && unitOpen(units, i, progress); i++) {
+        if (progress.placed && i < progress.placed.unit - 1) continue;
         for (const lesson of units[i].lessons) {
             last = { unit: units[i], lesson };
             if (!progress.lessons[lesson.id]?.stars) return last;

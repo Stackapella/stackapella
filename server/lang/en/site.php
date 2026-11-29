@@ -2555,6 +2555,8 @@ return [
         'song_page' => 'All about :song',
         'tie' => 'You\'ve heard your part. Now sing it with the others.',
         'try_link' => 'Learn this part, free',
+        // Director path fix 4: a quiet way to the set picker under the directors' line (set_links on; part-page-set).
+        'set_way' => 'Make a link to every part you\'re rehearsing',
         'player' => [
             'hear' => 'Your part',
             'hearShort' => 'Part',

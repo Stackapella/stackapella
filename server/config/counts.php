@@ -76,6 +76,9 @@ return [
         'app_day', 'app_week', 'app_month',
         // The practice playlist (docs/practice-playlist-plan.md): a set started, Repeat my part used.
         'set_play', 'set_repeat',
+        // I already sing (docs/feature-ideas.md item 3): the quiet link beside lesson 1's start shown and tapped, the check
+        // passed or not, and a pass from a part page (offered that part's song course).
+        'ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part',
         // The next part of your song: offered, opened, sung; and a song reaching n parts sung (parts_n:2 to 8).
         'np_shown', 'np_open', 'np_done',
         'parts_n:2', 'parts_n:3', 'parts_n:4', 'parts_n:5', 'parts_n:6', 'parts_n:7', 'parts_n:8',
@@ -299,7 +302,7 @@ return [
     // New embedding sites a day kept by name before the rest are counted as embed-other.
     'new_embed_hosts_a_day' => 5,
 
-    'sources' => ['choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
+    'sources' => ['choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).

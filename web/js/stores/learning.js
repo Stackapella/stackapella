@@ -3,6 +3,7 @@
 // is data (web/course/course.json); js/course.js holds its rules.
 
 import { addSpent } from '../daily-cap.js';
+import { placedProgress, START_UNIT } from '../already-sing.js';
 import { reactive, watch } from 'vue';
 import * as db from '../db.js';
 import { api } from '../api.js';
@@ -540,6 +541,12 @@ export async function addCourseTime(courseId, seconds, now = Date.now()) {
 export async function startCourse() {
     if (!learning.progress.startedAt) await save({ ...learning.progress, startedAt: Date.now() });
     return learning.course.units[0].lessons[0].id;
+}
+
+/** "I already sing" passed (js/already-sing.js): the course starts at its unit, the units before it open and skipped. */
+export async function placeCourse(unit = START_UNIT) {
+    if (!learning.course) return;
+    await save(placedProgress({ ...learning.progress, startedAt: learning.progress.startedAt ?? Date.now() }, learning.course.units, { unit }));
 }
 
 /** The learner's comfortable note (unit 1); the range so far takes it in (never a guess around it). */

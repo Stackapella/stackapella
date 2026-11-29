@@ -1,5 +1,30 @@
 [
     {
+        "date": "2026-11-29",
+        "title": "New guides for singers and choirs",
+        "body": "Nine new guides: choir audition tips, free SATB learning tracks, how to hear harmony in a song, what a cappella is, how to sing harmony with yourself, recording vocal harmonies at home, and Hanukkah songs for choir. For December, easy Christmas carols for a small choir links every part of 13 carols, and the Messiah sing-along guide every part of And the Glory of the Lord, For Unto Us a Child Is Born and the Hallelujah chorus."
+    },
+    {
+        "date": "2026-11-28",
+        "title": "Your first week",
+        "body": "From day 2, the end of the day's first lesson can play your chord again, built on the note you found, and say how many of its 5 seconds you held in tune, beside day one. On day 7 you can hear day one's note beside today's, kept only on your device. From day 4, once you can hold your note in a chord, you're offered your first harmony line: the alto's first line of Michael, Row the Boat Ashore, sung over the tune."
+    },
+    {
+        "date": "2026-11-28",
+        "title": "The next part of your song",
+        "body": "When you've sung some parts of a song but not all, its card on Home names the next one, in your range where one fits. It opens Sing on that part from its first phrase, over the parts you've sung, and Hear it first plays your takes with the new part's guide."
+    },
+    {
+        "date": "2026-11-28",
+        "title": "A line of a real song",
+        "body": "Some lessons in the first three units of Learn to sing harmony now end with a short piece of a real song. It never counts toward your stars, and Skip takes you straight to the lesson's end."
+    },
+    {
+        "date": "2026-11-26",
+        "title": "Ask for a song",
+        "body": "Can't find a song in the app's library? Request it from the end of the songs list, with a free account: asking counts as your vote, and only the song shows on the list, never your name. Vote for what others asked for, follow each request from Requested to Ready to learn, and you're told in the app when one you asked for or voted for is ready."
+    },
+    {
         "date": "2026-11-26",
         "title": "A new home, and who it's for",
         "body": "The home page now starts with three ways in: Learners, Singers and Choir directors. Who it's for, linked from the foot of every page, says what each one gets and what it costs, with a line each for choir singers, worship teams, teachers, songwriters and more."
@@ -10,6 +35,16 @@
         "body": "On Your voice, a short test of how well you match notes: match a note, sing four notes back, then hold one on “oo”. It says where you are, from Finding your notes to Precise, and what helps next. It's an early version, and its scoring will get more accurate as we check it against real singers."
     },
     {
+        "date": "2026-11-24",
+        "title": "Ready by rehearsal",
+        "body": "Rehearsing a song soon? Tap Rehearsing this soon? when you choose your part in Sing, give the date, and you get a plan: the part's phrases spread over the days left, ending with the whole part and a ready check that says you're ready or which phrases to go over. Add to my calendar puts each practice day in your calendar, and in a choir group your plan follows the group's next rehearsal by itself."
+    },
+    {
+        "date": "2026-11-24",
+        "title": "See your singing change",
+        "body": "On Your voice, the on-pitch chart now covers every take you've scored, with the average of your last five drawn through them, and says a change in words only once there are enough takes to be sure. Your range is drawn over time once it's known on two days, and a lesson's end says what your last five takes show and which workout exercise helps next."
+    },
+    {
         "date": "2026-11-20",
         "title": "A clearer song sheet",
         "body": "Open a song in the app and its sheet shows the level, key, tempo and length at a glance. Sing it fills the width, with Hear it and Edit beside it, the credits fold away until you want them, and the sheet closes with its own button or a drag on its handle."
@@ -18,6 +53,26 @@
         "date": "2026-11-20",
         "title": "Lighter and easier to read",
         "body": "The home page and the song players use far less of your device's power while they play. Song collections load lighter pictures on phones, and the Barbershop and tags, Counterpoint, Vibrato, Range and registers, Scat singing and Diction for singers pages read clearly in every colour theme."
+    },
+    {
+        "date": "2026-11-19",
+        "title": "Carols as the UK sings them",
+        "body": "Five carols now have a US/UK switch on their page, for the tune or harmony British choirs sing: It Came Upon the Midnight Clear, O Come, All Ye Faithful, O Little Town of Bethlehem, Good Christian Men, Rejoice and Angels from the Realms of Glory. In the UK, they open on the UK version. New carols too: While Shepherds Watched Their Flocks, Christians, Awake!, See Amid the Winter's Snow, Ding Dong Merrily on High, Unto Us Is Born a Son, In dulci jubilo and Once in Royal David's City."
+    },
+    {
+        "date": "2026-11-18",
+        "title": "Handel, Fauré, Bruckner and Shema Yisrael",
+        "body": "Six more choral pieces to learn part by part: Handel's Hallelujah chorus, And the Glory of the Lord and For Unto Us a Child Is Born, in his own keys as choirs sing them, Fauré's Cantique de Jean Racine, Bruckner's Locus iste and O Holy Night. Shema Yisrael joins the Jewish songs, to its familiar congregational tune."
+    },
+    {
+        "date": "2026-11-18",
+        "title": "Sheet music for every song",
+        "body": "Every open song's page now shows its engraved sheet music, lit as it plays, and rounds are written as a round is printed. Download it as a PDF, each part on its own, MusicXML or MIDI, free with an account, and a part's own page opens on its sheet music (game mode shows the moving notes). Song cards now lead with each song's title over a photograph or painting of its own."
+    },
+    {
+        "date": "2026-11-17",
+        "title": "Free to learn, Plus to sing together",
+        "body": "Every course and every library song stays free to learn with a free account, and so do recording, your history and share links. Inviting friends to sing on your songs, and starting a choir group, now take Plus, and everyone you invite joins free. A private arrangement shared with others needs Plus for everyone in it, you too; on your own, one private arrangement stays free."
     },
     {
         "date": "2026-11-13",

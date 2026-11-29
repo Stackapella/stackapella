@@ -323,6 +323,14 @@ final class SongParts
         return config('selfhost.enabled') !== true && self::switchedOn('tracks_plus');
     }
 
+    /** Whether a part page offers a director the set link (director path fix 4): the set_links flag, off where it isn't defined. */
+    public static function setLinks(): bool
+    {
+        $flags = app(Flags::class);
+
+        return $flags->exists('set_links') && $flags->on('set_links');
+    }
+
     /** Whether the song and part pages ask a singer to be a part's voice: the lend_voice flag, off where it isn't defined. */
     public static function lendVoice(): bool
     {

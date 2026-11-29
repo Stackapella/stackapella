@@ -6926,5 +6926,25 @@
         "readyNote": "Every phrase is there. Enjoy the rehearsal.",
         "readyKeep": "You're ready. Sing it through once the day before to keep it fresh.",
         "singThrough": "Sing it through"
+    },
+    "ias": {
+        "link": "I already sing",
+        "title": "I already sing",
+        "lead": "About a minute: find your note, match three notes, then sing a short tune back.",
+        "quiet": "Somewhere quiet helps. Nothing is scored or kept.",
+        "begin": "Start",
+        "note": "Sing a comfortable note and hold it.",
+        "item": "{n} of {total}",
+        "listen": "Listen to the note.",
+        "listenBack": "Listen to the tune.",
+        "sing": "Your turn: sing it.",
+        "again": "We didn't quite hear that. Once more.",
+        "heard": "Got it.",
+        "pass": "You can already match notes. Starting you at unit 3.",
+        "startUnit": "Start unit {number}",
+        "part": "Learn the part you came for",
+        "fail": "Let's start at the start",
+        "lessonOne": "Start lesson 1",
+        "skipped": "Skipped: you can already match notes"
     }
 }

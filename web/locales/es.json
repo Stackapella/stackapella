@@ -6926,5 +6926,25 @@
         "readyNote": "Todas las frases están. Disfruta del ensayo.",
         "readyKeep": "Ya la tienes. Cántala entera una vez el día antes para tenerla fresca.",
         "singThrough": "Cantarla entera"
+    },
+    "ias": {
+        "link": "Ya sé cantar",
+        "title": "Ya sé cantar",
+        "lead": "Un minuto: encuentra tu nota, iguala tres notas y luego canta una melodía corta.",
+        "quiet": "Ayuda estar en un sitio tranquilo. No se puntúa ni se guarda nada.",
+        "begin": "Empezar",
+        "note": "Canta una nota cómoda y mantenla.",
+        "item": "{n} de {total}",
+        "listen": "Escucha la nota.",
+        "listenBack": "Escucha la melodía.",
+        "sing": "Te toca: cántala.",
+        "again": "No te oímos bien. Otra vez.",
+        "heard": "Listo.",
+        "pass": "Ya sabes igualar notas. Empiezas en la unidad 3.",
+        "startUnit": "Empezar la unidad {number}",
+        "part": "Aprender la voz por la que viniste",
+        "fail": "Empecemos por el principio",
+        "lessonOne": "Empezar la lección 1",
+        "skipped": "Saltada: ya sabes igualar notas"
     }
 }

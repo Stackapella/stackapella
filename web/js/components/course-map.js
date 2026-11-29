@@ -10,6 +10,7 @@
 import { localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
 import { maxStars, nextLesson, starsIn, starsToOpen, unitOpen } from '../course.js';
+import { skippedUnit } from '../already-sing.js';
 import { lessonMinutes } from '../results.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning } from '../stores/learning.js';
@@ -41,6 +42,8 @@ export const CourseMap = {
                         <span class="min-w-0">
                             <span class="block tabular-nums text-xs font-bold uppercase tracking-[0.14em]" :style="{ color: paintInk(colorOf(unit)) }">{{ t('course.unit', { number: u + 1 }) }}</span>
                             <span class="block text-xl font-bold tracking-tight" :class="open(u) ? 'text-cream' : 'text-muted'" translate="no">{{ localized(unit.title) }}</span>
+                            <!-- "I already sing" placed them past this unit (js/already-sing.js): open, its lessons still there to sing for stars. -->
+                            <span v-if="skipped(u)" class="mt-1 block text-sm text-muted" data-unit-skipped>{{ t('ias.skipped') }}</span>
                         </span>
                         <span class="flex shrink-0 items-center gap-2">
                             <span v-if="bossOf(unit)?.beaten" class="chip inline-flex items-center gap-1" data-unit-mastered><Icon name="shield" :size="14" /> {{ t('boss.map.mastered') }}</span>
@@ -151,6 +154,10 @@ export const CourseMap = {
         },
         stars(lesson) {
             return this.progress.lessons[lesson.id]?.stars ?? 0;
+        },
+        /** The free course's unit skipped by "I already sing", with none of its lessons sung since. */
+        skipped(u) {
+            return !this.course && skippedUnit(this.progress, u) && !this.starsIn(this.units[u]);
         },
         /** A lesson that can't be started now: its unit closed (every lesson is free: Hillel, 2026-11-06). */
         locked(u) {

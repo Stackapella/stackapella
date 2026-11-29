@@ -93,4 +93,18 @@ final class ProgressKeysTest extends TestCase
             $this->save(['lessons' => [], ...$progress])->assertStatus(422, $why);
         }
     }
+
+    public function test_where_i_already_sing_placed_them_is_kept_as_sent_and_refused_malformed(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $placed = ['at' => 1_795_500_000_000, 'unit' => 3, 'from' => 'ias'];
+
+        $this->save(['lessons' => [], 'placed' => $placed])->assertOk()->assertJsonPath('data.progress.placed', $placed);
+        $this->save(['lessons' => [], 'placed' => null])->assertOk();
+        $this->save(['lessons' => [], 'placed' => ['at' => 1, 'unit' => 0, 'from' => 'ias']])->assertStatus(422);
+        $this->save(['lessons' => [], 'placed' => ['at' => 1, 'unit' => 3, 'from' => 'ias', 'extra' => true]])->assertStatus(422);
+        foreach (['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part'] as $kind) {
+            $this->assertContains($kind, (array) config('counts.kinds'));
+        }
+    }
 }

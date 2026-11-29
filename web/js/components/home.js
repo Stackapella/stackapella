@@ -4,6 +4,9 @@
 // glow, never as a stripe down an edge (Hillel's rule).
 
 import { formatList, localized, t, tk } from '../i18n.js';
+import { local } from '../storage.js';
+import { offered } from '../already-sing.js';
+import { deviceOf } from '../mic-help.js';
 import { navigate } from '../router.js';
 import { dayOf, levelFor, nextLesson, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
 import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, setGoal, startCourse } from '../stores/learning.js';
@@ -165,7 +168,7 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
 export const HomeLead = {
     components: { CourseWall, Icon, LessonPath, GoalRing, LevelBar, TodayLine },
     props: { compact: { type: Boolean, default: false } },
-    setup: () => ({ learning, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk }),
+    setup: () => ({ learning, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
     data: () => ({ starting: false, wide: window.matchMedia('(min-width: 1024px)').matches }),
     template: `
         <section class="relative overflow-hidden rounded-stage border border-edge bg-panel p-5 md:p-8" :style="{ backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
@@ -192,6 +195,8 @@ export const HomeLead = {
                 </ul>
                 <p class="t-lead mt-4">{{ t('home.lead.body') }}</p>
                 <button type="button" class="btn-primary btn-lg mt-5 w-full sm:w-auto" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }} <Icon name="arrow" :size="18" /></button>
+                <!-- "I already sing" (js/already-sing.js): a quiet way past unit 1 for singers who can match a note, beside Start, never instead of it. -->
+                <p v-if="iasOffered" class="mt-2"><a href="/learn/already" class="link-quiet tap-44 text-sm" data-ias-link @click.prevent="navigate('/learn/already')">{{ t('ias.link') }}</a></p>
                 <p class="t-hint mt-3">{{ t('home.lead.free') }}</p>
               </div>
               <!-- A wide screen's side column (Hear yourself as a choir, from Home). -->
@@ -263,6 +268,16 @@ export const HomeLead = {
         loadLearning();
     },
     watch: {
+        // "I already sing": counted once a device, the first time it shows.
+        iasOffered: {
+            immediate: true,
+            handler(shown) {
+                if (shown && !local.get('stackapella.iasShown')) {
+                    local.set('stackapella.iasShown', '1');
+                    count('ias_shown');
+                }
+            },
+        },
         // The first week's "Welcome back" card, counted once a visit when it shows (the progress loads after the home).
         welcome: {
             immediate: true,
@@ -282,6 +297,8 @@ export const HomeLead = {
         this.media.removeEventListener('change', this.onMedia);
     },
     computed: {
+        /** "I already sing": offered before the course is started, once a device, never in an app's own browser. */
+        iasOffered: () => !!learning.course && !learning.progress.startedAt && offered(learning.progress, { inApp: deviceOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints ?? 0 }).inApp }),
         /**
          * "Welcome back. Yesterday: A3, 8 stars." on a later day of the device's first week: the note,
          * and the stars earned on the last day sung before today.

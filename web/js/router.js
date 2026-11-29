@@ -29,6 +29,7 @@ const routes = [
     { name: 'classes', pattern: /^\/settings\/classes\/?$/, keys: [] }, // a teacher's class codes (views/school.js)
     { name: 'classJoin', pattern: /^\/class(?:\/([\w-]+))?\/?$/, keys: ['code'] }, // a student joins with a class code
     { name: 'course', pattern: /^\/learn\/?$/, keys: [] },
+    { name: 'alreadySing', pattern: /^\/learn\/already\/?$/, keys: [] }, // "I already sing" (views/already-sing.js), before a lesson's own
     { name: 'learn', pattern: /^\/learn\/([\w-]+)\/?$/, keys: ['id'] },
     { name: 'readLines', pattern: /^\/learn\/c\/sight-singing\/lines\/?$/, keys: [] },
     { name: 'plusCourse', pattern: /^\/learn\/c\/([\w-]+)\/?$/, keys: ['id'] },

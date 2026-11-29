@@ -113,6 +113,7 @@
         '/js/experiments.js',
         '/js/ask-ledger.js',
         '/js/daily-cap.js',
+        '/js/already-sing.js',
         '/js/course.js',
         '/js/badges.js',
         '/js/game/modules.js',

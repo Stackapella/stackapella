@@ -474,6 +474,11 @@
     animation: capture-pulse 2s ease-out infinite;
 }
 
+/* The component leaves the rings out under reduced motion when it draws; this holds if the setting changes after. */
+@media (prefers-reduced-motion: reduce) {
+    .capture-pulse { animation: none; visibility: hidden; }
+}
+
 @keyframes capture-pulse {
     0% {
         transform: scale(0.85);
@@ -3190,6 +3195,9 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 /* The Christmas carols page (site.carols): how many are open, then each carol with where it comes from and its parts. */
 .s-carols-link { margin-top: 12px; font-size: 15.5px; }
 .s-carols-link svg { display: inline-block; vertical-align: -3px; }
+/* Director path fix 4: the part page's quiet way to the set picker, under the directors' line. */
+.s-spart-set-way { margin-top: 6px; font-size: 14.5px; color: var(--color-muted); }
+.s-spart-set-way .s-lk { color: var(--color-muted); }
 /* The carols page in Hillel's redesign (2026-11-10): a hero with a countdown card, the songbook of carol cards with an
    "I sing" filter, the band for choir directors. .s-xmas is the season (1 November to 26 December): the hero, the band
    and the footer turn the season's green and red, with a string of lights and a stave of notes, all CSS marks; out of

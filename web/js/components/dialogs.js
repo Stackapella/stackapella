@@ -921,7 +921,7 @@ export const TemplateDialog = {
                     </div>
                     <p v-if="credits.length" class="py-3.5 text-[15px] text-cream" data-song-real-voices>{{ t('templates.sungBy', { names: formatList(credits) }) }}</p>
                     <!-- AI voices (js/ai-voices.js): one quiet row, a small dot, Be the voice inline once the call is open. -->
-                    <p v-if="aiParts.length" class="py-3.5 text-sm text-muted" data-song-ai-voices><AiVoiceLabel :parts="aiParts" :cta="voiceOpen" dot @voice="$emit('voice')" /></p>
+                    <p v-if="aiParts.length" class="py-3.5 text-sm text-muted" data-song-ai-voices><AiVoiceLabel :parts="aiParts" :cta="voiceOpen && !withheld" dot @voice="$emit('voice')" /></p>
                     <!-- Hear yourself as a choir (js/own-choir.js, behind own_choir): one row, its words and the way in. -->
                     <div v-if="choirShown" class="py-3.5" data-song-choir>
                         <div class="flex flex-wrap items-center justify-between gap-x-5">
@@ -942,7 +942,7 @@ export const TemplateDialog = {
                          Start full width first, then Play and Edit (Edit makes a copy), quieter, side by side. -->
                     <!-- Instant feedback (Hillel, 2026-11-12): Start is busy at once while the notes come or the song opens; a line after
                          a few seconds, and Retry if they don't come. -->
-                    <button type="button" :class="[primary, 'btn-xl w-full justify-center']" :disabled="!!load || starting" :aria-busy="load === 'loading' || starting ? 'true' : null" data-song-start @click="$emit('start')"><span v-if="load === 'loading' || starting" class="spinner" aria-hidden="true"></span>{{ taste ? t('templates.taste.start') : t('templates.start') }}</button>
+                    <button v-if="!withheld" type="button" :class="[primary, 'btn-xl w-full justify-center']" :disabled="!!load || starting" :aria-busy="load === 'loading' || starting ? 'true' : null" data-song-start @click="$emit('start')"><span v-if="load === 'loading' || starting" class="spinner" aria-hidden="true"></span>{{ taste ? t('templates.taste.start') : t('templates.start') }}</button>
                     <!-- A guest on a library song sings its first line now, and is asked after it (Hillel, 2026-11-15). -->
                     <p v-if="taste" class="t-hint text-center" data-song-taste>{{ t('templates.taste.note') }}</p>
                     <p v-if="load === 'loading' && slow" class="t-hint text-center" role="status" data-song-slow>{{ t('common.stillLoading') }}</p>
@@ -950,13 +950,13 @@ export const TemplateDialog = {
                     <p v-else-if="load === 'withheld'" class="t-hint text-center" role="status" data-song-not-here>{{ notHere }}</p>
                     <p v-else-if="load === 'failed' || load === 'offline'" class="alert-inline flex-wrap justify-center" role="alert" data-song-load-failed>{{ load === 'offline' ? t('common.offline') : t('templates.loadFailed') }} <button type="button" class="link tap-44" @click="$emit('retry')">{{ t('common.tryAgain') }}</button> <ContactLink v-if="load === 'failed'" code="song_load_failed" :template-id="template.id ?? null" /></p>
                     <!-- Hear it and Edit: two equal secondaries under the one primary (Hillel's design). -->
-                    <div class="grid gap-2.5" :class="!fresh && !taste ? 'grid-cols-2' : 'grid-cols-1'">
+                    <div v-if="!withheld" class="grid gap-2.5" :class="!fresh && !taste ? 'grid-cols-2' : 'grid-cols-1'">
                         <button type="button" :class="[secondary, 'w-full justify-center']" :aria-pressed="previewing ? 'true' : 'false'" data-song-play @click="$emit('preview')"><span class="inline-flex items-center gap-2"><Icon :name="previewing ? 'stop' : 'play'" :size="16" />{{ preparing ? t('templates.preparing') : previewing ? t('studio.stop') : t('templates.play') }}</span></button>
                         <button v-if="!fresh && !taste" type="button" :class="[secondary, 'w-full justify-center']" :aria-label="t('templates.editLabel', { title: songTitle(template) })" data-song-edit @click="$emit('copy')">{{ t('template.edit') }}</button>
                     </div>
-                    <button v-if="hasCourse" type="button" class="btn-ghost btn-sm" data-song-course @click="learnIt"><Icon name="arrow" :size="16" /> {{ t('songCourse.open') }}</button>
+                    <button v-if="hasCourse && !withheld" type="button" class="btn-ghost btn-sm" data-song-course @click="learnIt"><Icon name="arrow" :size="16" /> {{ t('songCourse.open') }}</button>
                     <!-- Take it with you (brief C): your part louder, as an MP3 to practise anywhere; a library song only. -->
-                    <button v-if="library && !taste" type="button" class="btn-ghost btn-sm" data-song-take @click="$emit('take')"><Icon name="download" :size="16" /> {{ t('templates.take') }}</button>
+                    <button v-if="library && !taste && !withheld" type="button" class="btn-ghost btn-sm" data-song-take @click="$emit('take')"><Icon name="download" :size="16" /> {{ t('templates.take') }}</button>
                 </div>
                 <!-- The credits, last and folded: one row, a draft said only as its badge until it opens. -->
                 <div v-if="template.credits">
@@ -994,7 +994,7 @@ export const TemplateDialog = {
         },
         /** The song's parts with no real voice yet, by name (Be the voice), once the singer is past the first week. */
         voiceless() {
-            if (!this.voiceOpen) return [];
+            if (!this.voiceOpen || this.withheld) return [];
             const ai = aiPartsOf(this.template.id);
             const keys = voicelessParts(this.template.id).filter((key) => !ai.includes(key)); // an AI part has its own line
             return this.template.parts.filter((p) => keys.includes(p.key)).map((p) => templatePartName(p));
@@ -1008,9 +1008,17 @@ export const TemplateDialog = {
             if (!this.template.summary) facts.push(formatTime(this.seconds));
             return facts;
         },
-        /** How many sing it: not on a first visit, nor for a song a guest can't start yet. */
+        /**
+         * Not available where the singer is (geo rights; the UX review, 2026-11-29, item 7): its notes never come, so only the
+         * calm line is left. Sing it, Hear it, Edit, Take it with you, Learn it step by step, how many sing it, the AI choir
+         * and Be the voice all need them, and each failed with "The song didn't load".
+         */
+        withheld() {
+            return this.load === 'withheld';
+        },
+        /** How many sing it: not on a first visit, nor for a song a guest can't start yet, nor one withheld here. */
         singersShown() {
-            return !this.locked && !this.fresh && singerOptions(this.template).length > 1;
+            return !this.locked && !this.fresh && !this.withheld && singerOptions(this.template).length > 1;
         },
         /**
          * Each part's guide, said before playback (the UX review, item 4): `ai` (an AI voice), `real` (a person's recording)
@@ -1033,7 +1041,7 @@ export const TemplateDialog = {
         },
         /** Hear yourself as a choir: on for this account, a library song they can start (not a guest's taste or a locked one). */
         choirShown() {
-            return ownChoirOn() && !!account.me && !this.locked && !this.taste && !!catalogue.list.find((entry) => entry.id === this.template.id);
+            return ownChoirOn() && !!account.me && !this.locked && !this.taste && !this.withheld && !!catalogue.list.find((entry) => entry.id === this.template.id);
         },
         /** The song's parts an AI voice sings, by name (none while the ai_voices switch is off). */
         aiParts() {
