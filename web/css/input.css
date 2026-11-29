@@ -2994,16 +2994,61 @@ a.s-spart-chip:hover { background: var(--color-raised); }
 .s-spart-chip[aria-current] span, .s-spart-chip[aria-current] .s-spart-tag { color: color-mix(in srgb, var(--color-ink) 78%, var(--color-cream)); }
 .s-spart-panel { margin-top: 32px; padding: 14px; border-radius: 26px; background: var(--color-raised); }
 .s-spart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 8px 4px; }
+/* Hillel's form redesign (2026-11-28): the card's foot is one row, its words at left (the offer and the play-through line
+   under them, while tracks_plus is on) and its buttons at right; the parts are the card's tabs; the steps sit in the card,
+   the way playing now a card of its own; Be the voice and the directors' line share one row under the card. */
+.s-spart-foot-text { display: grid; gap: 4px; flex: 1 1 280px; min-width: 0; }
+.s-spart-foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
+.s-spart-foot-go > a:not(.s-spart-take-go) { flex: 1 1 auto; }
+.s-spart-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.s-spart-tabs > li { min-width: 0; }
+.s-spart-tabs .s-spart-chip { min-height: 56px; border-radius: 16px; }
+@media (max-width: 599px) {
+    /* Four across on a phone: the name and the range, smaller; the melody's tag waits for a wider screen. */
+    /* The part's colour as a bar along the tab's foot rather than a dot, so a name keeps the whole width. */
+    .s-spart-tabs .s-spart-chip { min-height: 52px; padding: 8px 6px 10px; border-radius: 12px; box-shadow: inset 0 -3px 0 var(--c, var(--color-muted)); overflow: hidden; }
+    .s-spart-tabs .s-spart-chip b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-spart-tabs .s-spart-chip span { font-size: 11px; white-space: nowrap; }
+    .s-spart-tabs .s-spart-chip .s-spart-tag { display: none; }
+    .s-spart-tabs .s-spart-chip b::before { display: none; }
+}
+.s-spart-tabs .s-spart-chip b { display: flex; align-items: center; gap: 8px; }
+.s-spart-tabs .s-spart-chip b::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 99px; background: var(--c, var(--color-muted)); }
+.s-spart-panel .s-spart-steps { gap: 8px; margin-top: 12px; }
+.s-spart-panel .s-spart-steps li { padding: 14px 16px; border-top: 0; border-radius: 16px; }
+.s-spart-panel .s-spart-steps li[data-current] { background: var(--color-panel); }
+.s-spart-panel .s-spart-steps li:not([data-current]) .s-spart-step-k { color: var(--color-muted); } /* the part colour reads only on the white card (AA) */
+.s-spart-panel .s-spart-steps p { margin-top: 6px; font-size: 14.5px; line-height: 1.5; color: var(--color-muted); }
+.s-spart-panel .s-spart-steps li[data-current] p { color: var(--color-cream); }
+/* The UX review (2026-11-29): no empty band under the score. The sheet music fills the lane's box, the view toggle sits over
+   its bottom-right corner (as the game skin's does) and the last line scrolls clear of it; the player's status line takes
+   no room until it has something to say. Its targets are 44 px. */
+.s-spart-panel [data-ui="part-sheet"] { bottom: 0; padding-bottom: 64px; }
+.s-spart-panel [data-ui="part-status"]:empty { display: none; }
+.s-spart-panel [data-ui="part-modes"] [data-segment] { min-height: 44px; }
+.s-spart-foot-go :is(a, button) { min-height: 44px; }
+/* The current step's label in the page's own part colour, mixed toward the text colour so it passes AA on its card. */
+.s-spart-panel .s-spart-steps li[data-current] .s-spart-step-k { color: color-mix(in srgb, var(--ci, var(--color-part-ink-2)) 62%, var(--color-cream)); }
+/* Take your part with you: a link in its own offer line under the foot's words. */
+.s-spart-take-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-muted); }
+.s-spart-take-line .s-spart-take-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-block: -12px; vertical-align: middle; font-weight: 700; color: var(--color-cream); }
+.s-spart-take-line .s-spart-take-offer::before { content: "\00b7"; margin-inline: 2px 6px; }
+.s-spart-under { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 40px; margin-top: 18px; }
+.s-spart-under .s-spart-be { flex: 1 1 420px; max-width: 72ch; margin-top: 0; }
+.s-spart-under .s-spart-be > .s-lk:first-child { font-weight: 750; color: var(--color-cream); }
+.s-spart-under .s-directors-link { margin: 0; }
+@media (min-width: 900px) {
+    .s-spart-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+}
 /* Take your part with you (tracks_plus): the button under the player, its offer beside it. */
-.s-spart-take { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 8px 0; }
 .s-spart-take-go { gap: 8px; min-height: 48px; }
-.s-spart-take-offer { flex: 1 1 260px; margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--color-muted); }
+.s-spart-take-offer { margin: 0; font-size: 14px; line-height: 1.45; color: var(--color-muted); }
 /* The play-through line (tracks_plus): in the offer's place under the button, with Not now inline at 44 px. */
 .s-spart-take-offer[hidden] { display: none; }
 .s-spart-plus-not { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; vertical-align: middle; padding: 0 8px; color: var(--color-subtle); font: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .s-spart-foot p { font-size: 15px; color: var(--color-muted); }
 .s-spart-player { margin: 0; }
-.s-spart-how h2, .s-spart-about h2 { font-size: clamp(22px, 5.6vw, 28px); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.s-spart-about h2 { font-size: clamp(22px, 5.6vw, 28px); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
 .s-spart-steps { display: grid; gap: 22px; margin-top: 20px; }
 .s-spart-steps li { padding-top: 14px; border-top: 2px solid var(--color-cream); }
 .s-spart-step-k { font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; color: var(--color-part-ink-2); }
@@ -3019,7 +3064,6 @@ a.s-spart-chip:hover { background: var(--color-raised); }
 @media (min-width: 900px) {
     .s-spart-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: end; }
     .s-spart-panel { padding: 16px; }
-    .s-spart-how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; }
     .s-spart-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
     .s-spart-about { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; }
     .s-spart-about-ruled { padding-top: 72px; }
@@ -3784,6 +3828,11 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
     .s-tdir-grp .s-who-ic { width: 36px; height: 36px; }
     .s-tdir-grp b { display: block; font-size: 16px; }
     .s-tdir-grp b + span { display: block; margin-top: 1px; font-size: 14px; line-height: 1.35; color: var(--color-muted); }
+    /* plain (the part pages): three columns of groups ruled apart, no card, no icons. */
+    .s-tdir-plain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; padding: 0; border: 0; border-radius: 0; background: none; columns: auto; }
+    .s-tdir-plain .s-tdir-grp { padding: 18px 0 20px; border-bottom: 1px solid var(--color-edge); }
+    .s-tdir-plain .s-tdir-grp a { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 6px 10px; }
+    .s-tdir-plain .s-who-ic { display: none; }
 }
 /* The synth tools' own pieces, inside the tools' one layout (js/public/tool-layout.js, which owns the frame): picks are
    flat tints, chosen or sounding in the accent with a ring in the text colour (js/public/tools/pitch-pipe.js,
@@ -16344,6 +16393,11 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts dd { font-size: 13px; }
 }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-steps li { padding: 18px; border: var(--arc-frame) solid var(--arc-line); background: var(--arc-panel); }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel .s-spart-steps li { padding: 14px; border-radius: 0; background: var(--arc-well); }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel .s-spart-steps li[data-current] { border-color: var(--color-cream); background: var(--arc-panel); box-shadow: 3px 3px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-tabs .s-spart-chip b::before { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-tabs .s-spart-chip[aria-current] b::before { display: none; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel [data-ui="part-view"], :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel [data-ui="part-view"] button { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-about-ruled { border-top: var(--arc-edge-w) dashed var(--arc-line); }
 /* /songs as the songbook in the 90s design's STAGE SELECT (docs/design-rules.md; marketing's .s-sh-*, each collection's
    palette from .s-tone-<key>, which stays as it is): each collection panel a square stage framed in its tone's accent on
@@ -16535,6 +16589,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     :root[data-skin='game'][data-gs] body.s-arcade :is(.s-about h2, .s-tdir h2) { font-size: 26px; }
     :root[data-skin='game'][data-gs] body.s-arcade .s-about h2.s-about-result { font-size: 20px; }
     :root[data-skin='game'][data-gs] body.s-arcade .s-tdir-all { border: var(--arc-edge-w) solid var(--color-edge); }
+    :root[data-skin='game'][data-gs] body.s-arcade .s-tdir-plain { border: 0; }
+    :root[data-skin='game'][data-gs] body.s-arcade .s-tdir-plain .s-tdir-grp { border-bottom: var(--arc-edge-w) dashed var(--arc-line); }
     :root[data-skin='game'][data-gs] body.s-arcade .s-tfeat { border: var(--arc-edge-w) solid var(--color-edge); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { :root[data-skin='game'][data-gs] body.s-arcade :is(.s-tfeat, .s-tdir-grp a, .s-tool-cards .s-card):hover { box-shadow: 2px 2px 0 var(--arc-shadow-c); } }

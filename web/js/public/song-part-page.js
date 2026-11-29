@@ -24,6 +24,15 @@ try {
     el?.remove();
 }
 
+// The card's three steps follow the player's way to play (Hillel's form redesign, 2026-11-28): the one playing now is the
+// step shown as current. The player sets its choice on the button first; this reads it as the click bubbles.
+const steps = document.querySelector('[data-spart-steps]');
+el?.addEventListener('click', (event) => {
+    if (!steps || !(event.target instanceof Element) || !event.target.closest('[data-ui="part-modes"] [data-segment]')) return;
+    const key = el.querySelector('[data-ui="part-modes"] [aria-pressed="true"]')?.dataset.segment;
+    if (key) for (const step of steps.children) step.toggleAttribute('data-current', step.dataset.step === key);
+});
+
 // One count when the part is first played on this page load (part_play), beside the page's own (sv_part): the kind
 // only, no song, part or path, as site.js sends its count, and only where the footer says counts are on. A press
 // of Play is the button's own click while it shows Play, caught here before the player handles it.
