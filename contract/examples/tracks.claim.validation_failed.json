@@ -1,0 +1,9 @@
+{
+    "message": "Unprocessable Content.",
+    "code": "validation_failed",
+    "errors": {
+        "templateId": [
+            "That song's practice tracks can't be taken away."
+        ]
+    }
+}

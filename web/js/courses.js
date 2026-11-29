@@ -63,6 +63,15 @@ export function openView(progress, course) {
     return songCourse(course) ? { ...view, testedOut: course.units.map((u) => u.id) } : view;
 }
 
+/**
+ * A song course's last lesson just sung with stars, nothing after it (`upNext` none): its end is where Plus's course_end
+ * may show (docs/plus-sales-plan.md, section 6). `entry`: { course, unit, lesson }; `done`: the lesson's result.
+ */
+export function songCourseEnd(entry, done, upNext = null) {
+    if (!entry || !done || !(done.stars >= 1) || upNext || !songCourse(entry.course)) return false;
+    return entry.course.units?.at(-1)?.id === entry.unit?.id && entry.unit.lessons?.at(-1)?.id === entry.lesson?.id;
+}
+
 /** A song course's catalogue entry is seen when it's live, or by staff while it's reviewed. */
 export function songCourseVisible(entry, me) {
     return entry?.status === 'live' || (entry?.status === 'staff' && !!me?.staff);

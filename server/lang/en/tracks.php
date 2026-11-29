@@ -11,6 +11,10 @@ declare(strict_types=1);
 return [
     // /pricing (InfoPagesController::pricing puts the row first in Share and export).
     'pages.pricing.lede' => 'Every course and every song is free to learn and to hear. Plus lets you take every part with you, and is for singers who record a lot or keep their arrangements private.',
+    // While starting a choir group is Plus too (plus_teams on, choir_seats off), the lede keeps saying so.
+    'with_teams' => [
+        'pages.pricing.lede' => 'Every course and every song is free to learn and to hear. Plus lets you take every part with you, and is for singers who record a lot, keep their arrangements private, or start a choir group.',
+    ],
     'pages.pricing.faq_free' => [1 => 'Yes. Every course and every song is free to learn and to hear, with no card and no time limit. Taking a practice track with you is free for your first song with an account; after that it comes with Plus.'],
     'pages.pricing.rows' => ['tracks' => ['Practice tracks to take with you', 'Your first song, with an account', 'Every song']],
     // The home page's free question: Plus isn't only for what you make any more.
@@ -19,7 +23,7 @@ return [
     'site.song_part.title_learn' => ':title: Hear It Free',
     // The features page's Files to keep, the choir singers' page and the choir panel.
     'site.features.pages.share' => ['sections' => [2 => ['points' => [3 => 'Practice tracks of library songs to take with you: your first song free with an account, then Plus']]]],
-    'site.for.pages.choir-singers' => ['sections' => [1 => ['body' => 'Hear every part free on its song\'s page. To take a practice track with you, everything but your part or your part louder, your first song is free with an account; after that it comes with Plus.']]],
+    'site.for.pages.choir-singers' => ['sections' => [2 => ['body' => 'Hear every part free on its song\'s page. To take a practice track with you, everything but your part or your part louder, your first song is free with an account; after that it comes with Plus.']]],
     'site.teams.items' => [0 => [1 => 'Each part has a guide voice, in a key that fits and slower while it\'s new. Singers take their first song\'s practice tracks with them free, and every song with Plus.']],
     // Help: what Plus adds, and the practice track in Export.
     'pages.help.pages.plus-and-billing.sections' => [1 => [1 => [0 => 'Plus lets you take every song\'s practice tracks with you, and is for working with what you make. Learning stays free.', 2 => 'MP3 export, practice tracks of every song to take with you, and each part on its own (stems).']]],

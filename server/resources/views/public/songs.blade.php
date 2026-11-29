@@ -182,6 +182,10 @@
                 @endforeach
             </div>
             <p class="s-sh-none" data-none hidden>{{ __('pages.songs.none') }}</p>
+            {{-- Every part for your voice (App\Support\Pages\VoiceCollections): each voice's page, while it's one. --}}
+            @if (($voices ?? []) !== [])
+                <p class="s-sh-pd">{{ __('site.voice_collections.line') }} @foreach ($voices as $voice)<a href="{{ $voice['path'] }}" class="s-lk">{{ $voice['name'] }}</a>@if (! $loop->last), @endif @endforeach</p>
+            @endif
             {{-- Where every song here comes from: the public domain roll (App\Support\Pages\PublicDomain), its makers and their dates. --}}
             <p class="s-sh-pd">{{ __('site.public_domain.hub_line') }} <a href="{{ \App\Support\Pages\PublicDomain::PATH }}" class="s-lk"><x-site.arrow-end :text="__('site.public_domain.hub_link')" size="16" /></a></p>
         </section>

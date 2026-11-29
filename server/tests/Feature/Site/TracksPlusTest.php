@@ -77,4 +77,26 @@ final class TracksPlusTest extends TestCase
         $this->assertStringNotContainsString('por canción', $es);
         $this->get('/es/songs/amazing-grace/alto')->assertSee('escúchala gratis', false);
     }
+
+    public function test_while_starting_a_choir_group_is_plus_too_the_pricing_lede_keeps_saying_so(): void
+    {
+        $switch = ['kind' => 'feature', 'values' => ['off', 'on']];
+        config(['flags.tracks_plus' => $switch, 'flags.plus_teams' => $switch, 'flags.choir_seats' => $switch]);
+        $flags = app(Flags::class);
+        $flags->set('tracks_plus', 'on', null, 'test');
+        $flags->set('plus_teams', 'on', null, 'test');
+        $flags->set('choir_seats', 'off', null, 'test');
+        $this->app->forgetScopedInstances();
+
+        $lede = 'Plus lets you take every part with you, and is for singers who record a lot, keep their arrangements private, or start a choir group.';
+        $this->assertStringContainsString($lede, html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5));
+        $this->assertStringContainsString('o crea un grupo de coro.', html_entity_decode((string) $this->get('/es/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5));
+
+        // With choir plans on, a choir group is the choir's plan, not Plus.
+        $flags->set('choir_seats', 'on', null, 'test');
+        $this->app->forgetScopedInstances();
+        $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
+        $this->assertStringNotContainsString($lede, $pricing);
+        $this->assertStringContainsString('Plus lets you take every part with you, and is for singers who record a lot or keep their arrangements private.', $pricing);
+    }
 }

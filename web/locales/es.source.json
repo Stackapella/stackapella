@@ -3315,7 +3315,8 @@
             "title": "Free",
             "storage": "1 GB",
             "stems": "Each take as recorded, from Download my data",
-            "templates": "1"
+            "templates": "1",
+            "tracks": "First song"
         },
         "plus": {
             "choirSongs": "About 15 a month",
@@ -3323,7 +3324,8 @@
             "startChoir": "Start groups, free for members",
             "title": "Plus",
             "report": "Yes, with your history",
-            "storage": "50 GB"
+            "storage": "50 GB",
+            "tracks": "Every song"
         },
         "yes": "Yes",
         "everyCourse": "Every course, every lesson",
@@ -3350,7 +3352,8 @@
             "choir": "Choir groups",
             "preview": "Hear any song before you start",
             "stemsNote": "One file per part, in a ZIP",
-            "wavNote": "{polished} or as recorded"
+            "wavNote": "{polished} or as recorded",
+            "tracks": "Take your part with you"
         },
         "notLoaded": "Couldn't load the prices just now. Try again in a moment.",
         "verifyFirst": "Confirm your email first: the link is in your inbox.",
@@ -3384,14 +3387,32 @@
             "choirFactPlain": "Every part of a song sung by AI in a voice like yours, each one yours to download.",
             "together": "Start choir groups.",
             "togetherFact": "Invite friends to your songs, and give each singer in a group a part. Everyone you invite joins free.",
-            "togetherSeats": "Invite friends to sing on your songs, and they join free. Plus is also your seat in any choir group.",
+            "togetherSeats": "Invite friends to sing on your songs, and they join free.",
             "storage": "Room for every take.",
             "storageFact": "{storage} for your recordings.",
             "storageFactPlain": "More room for your recordings.",
             "stems": "Every part as its own file.",
             "stemsFact": "Each voice as its own audio file, and the mix as MP3.",
             "private": "Unlimited private arrangements.",
-            "privateFact": "Shared by link or with your choir."
+            "privateFact": "Shared by link or with your choir.",
+            "togetherFriends": "Sing with friends."
+        },
+        "sheet": {
+            "mp3": "MP3 export",
+            "stems": "Each part on its own",
+            "choirDownload": "Download your choir"
+        },
+        "high": {
+            "choirFirst": {
+                "title": "Your own AI choir",
+                "text": "That was your first choir in a voice like yours. Plus makes about 15 more a month, and lets you download them."
+            },
+            "courseEnd": {
+                "title": "Take your part with you",
+                "text": "You've learned {song}. Plus adds your own AI choir songs, each part on its own, and more room for your songs.",
+                "tracks": "You've learned {song}. Take its practice tracks with you, and every song's, with Plus.",
+                "titlePlus": "What Plus adds"
+            }
         }
     },
     "reminders": {
@@ -6946,5 +6967,18 @@
         "fail": "Let's start at the start",
         "lessonOne": "Start lesson 1",
         "skipped": "Skipped: you can already match notes"
+    },
+    "tracks": {
+        "locked": "You've had your free song's practice tracks. For this one, get Plus for every song.",
+        "freeFirst": "Your first song's practice tracks are free with an account. Downloading these makes this song your free one.",
+        "take": "Take your part with you",
+        "offline": "Taking your free song needs a connection. Try again once you're online.",
+        "sheet": {
+            "title": "Take your part with you",
+            "text": "Your part louder, or without it, as an MP3.",
+            "plus": "Get Plus: every song",
+            "play": "Play it here instead",
+            "plusPrice": "Get Plus: every song, {price} a year"
+        }
     }
 }

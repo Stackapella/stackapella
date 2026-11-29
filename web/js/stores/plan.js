@@ -102,11 +102,33 @@ export function lockReason(project) {
 // ---- The app-only gates (docs/features.md, "In the app only") -------------------------------------
 // Courses, songs and workouts are free (2026-11-06 and 11-07); Plus is singing with others, and the solo extras.
 
+/** Learning tracks are sold (auth.config's tracksPlus, the tracks_plus switch; docs/plus-sales-plan.md, section 2). */
+export const tracksSold = () => !!account.config?.tracksPlus;
+
 /**
- * MP3 and stems are Plus; a library song's practice track (your part louder, or without it) is MP3 with a free account
- * (Hillel's approved build plan, 2026-11-23, brief C: learning tracks to take away). Its account ask is the dialog's own.
+ * Whether this account may take a library song's learning tracks (`templateId`), as a file, while tracks_plus is on:
+ *   - 'account': a guest, who makes a free account first;
+ *   - 'owned': Plus (a choir plan's seat counts: account.show's plan), the song bought or their free one, a song of a
+ *     choir they sing in (auth.config `tracks`.songs), or the December pass running;
+ *   - 'claim': the free song not taken yet: this one becomes it, by tracks.claim, before the file is made;
+ *   - 'locked': the free song is another, so this one is the track sheet's: Plus (Hillel, 2026-11-28: no one-offs).
+ * Playing is free everywhere; only the file is gated. Off, practice tracks are as before (free with an account).
  */
-export function exportNeedsPlus(format, { practiceTrack = false } = {}) {
+export function trackAccess(templateId, tracks = account.config?.tracks ?? null) {
+    if (!account.me) return 'account';
+    if (isPlus()) return 'owned';
+    if (!tracks) return 'owned'; // the server sends none while tracks_plus is off
+    if (tracks.freeSong === templateId || (tracks.songs ?? []).includes(templateId)) return 'owned';
+    return tracks.freeSong ? 'locked' : 'claim';
+}
+
+/**
+ * MP3 and stems are Plus. A library song's practice track (your part louder, or without it) is MP3 with a free account
+ * (brief C, 2026-11-23); with tracks_plus on, as MP3 or WAV, it's the first song free with an account, then Plus
+ * (trackAccess; the dialog asks for the account itself, and the track sheet takes the rest).
+ */
+export function exportNeedsPlus(format, { practiceTrack = false, templateId = null } = {}) {
+    if (practiceTrack && tracksSold() && (format === 'mp3' || format === 'wav')) return trackAccess(templateId) === 'locked';
     if (practiceTrack && format === 'mp3') return false;
     return (format === 'mp3' || format === 'stems') && !isPlus();
 }

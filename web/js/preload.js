@@ -147,6 +147,7 @@
     // preload_list.py: learn begin
     const LEARN = [
         '/js/views/learn.js',
+        '/js/components/plus-high.js',
         '/js/components/voice-care.js',
         '/js/components/skill-line.js',
         '/js/skin.js',
@@ -169,6 +170,7 @@
         '/js/home-today.js',
         '/js/next-up.js',
         '/js/components/hear-first.js',
+        '/js/components/plus-moment.js',
         '/js/voice-day.js',
         '/js/workout.js',
         '/js/creator-audio.js',
@@ -225,6 +227,7 @@
         '/js/practice.js',
         '/js/ai-voices.js',
         '/js/components/report-voice.js',
+        '/js/components/form.js',
         '/js/band-style.js',
         '/js/be-the-voice.js',
         '/js/own-choir-state.js',
@@ -243,6 +246,7 @@
         // preload_list.py: home begin
     const HOME = [
         '/js/views/projects.js',
+        '/js/components/plus-high.js',
         '/js/harmony-line.js',
         '/js/next-part.js',
         '/js/hosts.js',
@@ -271,6 +275,7 @@
         '/js/components/library-filters.js',
         '/js/library-filter.js',
         '/js/be-the-voice.js',
+        '/js/components/plus-moment.js',
         '/js/components/ai-hide.js',
         '/js/own-choir-player.js',
         '/js/soften-breaths.js',

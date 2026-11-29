@@ -123,6 +123,10 @@
                         @endforeach
                     </ul>
                     <p class="s-vt-note" translate="no">{{ str_replace(':range', $page['range'], $index['parts_bars']) }}</p>
+                    {{-- Every part of its choir part's, song by song (App\Support\Pages\VoiceCollections), while each is a page. --}}
+                    @if (($voicePages ?? []) !== [])
+                        <p class="s-vt-note">{{ __('site.voice_collections.line') }} @foreach ($voicePages as $voice)<a href="{{ $voice['path'] }}" class="s-lk">{{ $voice['name'] }}</a>@if (! $loop->last), @endif @endforeach</p>
+                    @endif
                 </div>
             </section>
         @endif

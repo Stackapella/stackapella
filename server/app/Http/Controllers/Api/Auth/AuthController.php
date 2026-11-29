@@ -45,6 +45,7 @@ use App\Support\Rights\RightsHere;
 use App\Support\SingingTest\SingingTests;
 use App\Support\Site\PlusFeatures;
 use App\Support\Templates\SheetImport;
+use App\Support\Tracks\TrackAccess;
 use App\Support\Trust\Blocklist;
 use App\Support\Trust\Country;
 use App\Support\Trust\SecurityLog;
@@ -165,6 +166,8 @@ final class AuthController extends Controller
             'plusPrivate' => $flags->on('plus_private'),
             // A library song's practice-track MP3 is Plus while it's on (the app's gate; playing stays free).
             'tracksPlus' => $flags->on('tracks_plus'),
+            // What they may take away (the first song free, their choirs' songs); null for a guest or while it's off.
+            'tracks' => TrackAccess::forApp($user instanceof User ? $user : null),
             // Choir seats (the choir_seats switch, docs/choir-seats-plan.md): the app shows the director's seat panel, the
             // seats moment before Start a group and an unseated member's "Ask your director", only while it's on.
             'choirSeats' => $flags->on('choir_seats'),

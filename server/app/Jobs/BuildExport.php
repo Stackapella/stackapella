@@ -119,6 +119,8 @@ final class BuildExport implements ShouldQueue
             'tried' => $user->tried,
             'ideaEmails' => (bool) ($user->getAttributes()['idea_emails'] ?? true),
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
+            // The first song whose practice tracks they took free (tracks.claim).
+            'freeTrackSong' => $user->getAttributes()['free_track_song'] ?? null,
             'storePlusUntil' => $user->store_plus_until?->utc()->toIso8601ZuluString(),
             'schoolPlusUntil' => $user->school_plus_until?->utc()->toIso8601ZuluString(),
             'emailVerifiedAt' => $user->email_verified_at?->utc()->toIso8601ZuluString(),

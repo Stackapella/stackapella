@@ -22,6 +22,7 @@ use App\Support\Pages\Reference;
 use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
 use App\Support\Pages\SongStories;
+use App\Support\Pages\VoiceCollections;
 use App\Support\Pages\Warmups;
 use App\Support\Pages\YourChoirStage;
 use App\Support\Templates\Catalogue;
@@ -85,6 +86,10 @@ final class SitemapPaths
         // The song collections that are pages (SongCollections: enough open songs).
         foreach (app(SongCollections::class)->open() as $collection) {
             $paths[] = $collection['path'];
+        }
+        // The collections by voice that are pages (VoiceCollections: enough parts).
+        foreach (app(VoiceCollections::class)->open() as $voice) {
+            $paths[] = $voice['path'];
         }
 
         // Ideas on the shelf and the choirs people have sung in, while each is open.

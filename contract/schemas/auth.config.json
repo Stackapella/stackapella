@@ -38,6 +38,7 @@
                 "plusTeams",
                 "plusPrivate",
                 "tracksPlus",
+                "tracks",
                 "choirSeats",
                 "ownChoirTogether",
                 "aiMark",
@@ -310,6 +311,34 @@
                     "type": "boolean",
                     "description": "Learning tracks to take away are Plus (the tracks_plus switch, Hillel 2026-11-28): while true, saving a library song's practice track (your part louder, or without it) as an MP3 needs Plus, a choir seat included, and shows the Plus sheet as the own-song MP3 does; playing it stays free. False: the MP3 is free with an account, as before."
                 },
+                "tracks": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "freeSong",
+                        "songs"
+                    ],
+                    "description": "What the account may take away as practice tracks while tracks_plus is on (docs/plus-sales-plan.md section 2): the first song free with an account, the songs of their choir groups, every song with Plus (account.show's plan). Null for a guest, and while the switch is off.",
+                    "properties": {
+                        "freeSong": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "The first song taken with an account (tracks.claim fixes it), every part; null until then."
+                        },
+                        "songs": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Songs whose tracks are theirs besides the free one: the songs of each choir group they sing in whose plan is in its trial or paid."
+                        }
+                    }
+                },
                 "choirSeats": {
                     "type": "boolean",
                     "description": "Choir seats (the choir_seats switch, docs/choir-seats-plan.md): while true, every member of a choir group needs a seat (the director's seat panel, the seats moment before Start a group, an unseated member's \"Ask your director\"; groups.show's seat and seats). False: as before."
@@ -382,10 +411,19 @@
                 "choirGallery": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["on", "consentVersion"],
+                    "required": [
+                        "on",
+                        "consentVersion"
+                    ],
                     "properties": {
-                        "on": {"type": "boolean", "description": "The choir_gallery switch."},
-                        "consentVersion": {"type": "integer", "description": "The gallery sheet's version: ownChoir.gallery.add sends it back."}
+                        "on": {
+                            "type": "boolean",
+                            "description": "The choir_gallery switch."
+                        },
+                        "consentVersion": {
+                            "type": "integer",
+                            "description": "The gallery sheet's version: ownChoir.gallery.add sends it back."
+                        }
                     }
                 },
                 "singingTest": {

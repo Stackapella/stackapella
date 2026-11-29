@@ -123,6 +123,7 @@ use App\Http\Controllers\Api\Templates\FinishersController;
 use App\Http\Controllers\Api\Templates\OwnTemplatesController;
 use App\Http\Controllers\Api\Templates\TemplateCheckController;
 use App\Http\Controllers\Api\TemplatesController;
+use App\Http\Controllers\Api\Tracks\TracksController;
 use App\Http\Controllers\Api\Voices\VoicesController;
 use App\Http\Middleware\GrantBetaPass;
 use App\Http\Middleware\PreventRequestForgery;
@@ -461,6 +462,8 @@ Route::middleware('auth')->group(function (): void {
 
 // Ideas (docs/your-tune-plan.md, step 3): the shelf for anyone; writing and singing signed in.
 Route::get('/ideas', [IdeasApi::class, 'index'])->middleware(['throttle:public-pages', 'revalidate'])->name('ideas.list');
+// Learning tracks (docs/plus-sales-plan.md section 2): the first song's, free with an account.
+Route::post('/tracks/claim', [TracksController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('tracks.claim');
 Route::middleware('auth')->group(function (): void {
     Route::get('/ideas/mine', [IdeasApi::class, 'mine'])->name('ideas.mine');
     Route::post('/ideas', [IdeasApi::class, 'store'])->middleware('throttle:ideas-create')->name('ideas.create');

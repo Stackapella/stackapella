@@ -25,6 +25,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * Server-owned fields (google_id, is_admin, is_editor, suspended_at) are not fillable: they are set
  * with forceFill() by the Action that owns them.
  *
+ * @property string|null $free_track_song the first library song whose practice tracks they took free (tracks.claim)
  * @property int $id
  * @property string $name
  * @property string|null $handle

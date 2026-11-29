@@ -80,15 +80,22 @@ final class Teams
         return is_array($changes) ? ($changes[$key] ?? null) : null;
     }
 
-    /** Taking a part away as Plus (lang/<locale>/tracks.php), laid over the others, while tracks_plus is on. */
+    /**
+     * Taking a part away as Plus (lang/<locale>/tracks.php), laid over the others, while tracks_plus is on; its
+     * with_teams words win while starting a choir group is Plus too (plus_teams on, choir_seats off).
+     */
     private static function tracksChange(string $key): mixed
     {
         if (! self::tracks()) {
             return null;
         }
         $changes = Lang::get('tracks');
+        if (! is_array($changes)) {
+            return null;
+        }
+        $withTeams = self::on() && ! self::seats() && is_array($changes['with_teams'] ?? null) ? $changes['with_teams'] : [];
 
-        return is_array($changes) ? ($changes[$key] ?? null) : null;
+        return $withTeams[$key] ?? $changes[$key] ?? null;
     }
 
     private static function change(string $key): mixed

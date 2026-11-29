@@ -252,6 +252,7 @@ return [
     'take_bytes' => 'The file\'s size doesn\'t match a 16-bit mono WAV of that many frames.',
     'choir_part' => 'That part isn\'t in this job.',
     'choir_meta' => 'The meta is at most 64 KB.',
+    'track_song' => 'That song\'s practice tracks can\'t be taken away.',
     'choir_clip' => 'A clip is 5 to 35 seconds, a 16-bit mono WAV of the frames sent.',
     'ai_review_choose' => 'Choose the parts, or a song.',
     'ai_review_note' => 'Say why, so the next render can do better.',

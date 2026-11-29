@@ -16,8 +16,10 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -137,6 +139,20 @@ final class RenderShareVideo implements ShouldQueue
             Storage::disk('private')->put($key, (string) file_get_contents($out));
 
             $video->forceFill(['status' => ShareVideo::READY, 'progress' => 1, 'file_key' => $key, 'bytes' => (int) filesize($out), 'expires_at' => now()->addDays((int) config('sharing.videos.keep_days'))])->save();
+        } catch (ProcessTimedOutException $e) {
+            // ffmpeg past its time (Sentry PHP-LARAVEL-6, 2026-11-22, before the renders got about 9 times faster): once,
+            // it's queued again and tried after a pause (a busy worker, most likely); a second time it fails calmly, as
+            // any render that can't be made (`render_error`: the app offers the link instead).
+            if (Cache::add('share-video-retried:'.$video->id, true, now()->addDay())) {
+                Log::warning('A share video render timed out; trying it once more', ['video' => $video->id]);
+                ShareVideo::query()->whereKey($video->id)->where('status', ShareVideo::RENDERING)->update(['status' => ShareVideo::QUEUED, 'progress' => 0, 'started_at' => null, 'updated_at' => now()]);
+                $this->release(15);
+
+                return;
+            }
+
+            report($e);
+            $this->markFailed($video);
         } catch (Throwable $e) {
             report($e);
             $this->markFailed($video);

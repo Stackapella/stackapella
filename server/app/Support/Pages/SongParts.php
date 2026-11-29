@@ -147,7 +147,7 @@ final class SongParts
      * order, at most `$limit`. Each with its part's ends (MIDI) for the page's bar of it inside the range.
      *
      * @param  list<string>  $prefer
-     * @return list<array{title: string, name: string, url: string, low: int, high: int, lowName: string, highName: string}>
+     * @return list<array{title: string, name: string, url: string, low: int, high: int, lowName: string, highName: string, key: string, level: string|null}>
      */
     public function within(int $low, int $high, array $prefer = [], int $limit = 6): array
     {
@@ -163,7 +163,7 @@ final class SongParts
             $level = array_search(((array) $template->currentVersion?->data)['difficulty'] ?? null, self::LEVELS, true);
             $found[] = [
                 'order' => [! in_array($fits[0]['key'], $prefer, true), $level === false ? count(self::LEVELS) : $level, $i],
-                'row' => ['title' => SongWords::title((string) $template->title, (string) $template->slug), 'name' => $fits[0]['name'], 'url' => '/songs/'.$template->slug.'/'.$fits[0]['key'], 'low' => $fits[0]['low'], 'high' => $fits[0]['high'], 'lowName' => $fits[0]['lowName'], 'highName' => $fits[0]['highName']],
+                'row' => ['title' => SongWords::title((string) $template->title, (string) $template->slug), 'name' => $fits[0]['name'], 'url' => '/songs/'.$template->slug.'/'.$fits[0]['key'], 'low' => $fits[0]['low'], 'high' => $fits[0]['high'], 'lowName' => $fits[0]['lowName'], 'highName' => $fits[0]['highName'], 'key' => $fits[0]['key'], 'level' => $level === false ? null : self::LEVELS[$level]],
             ];
         }
         usort($found, static fn (array $a, array $b): int => $a['order'] <=> $b['order']);

@@ -17,7 +17,7 @@ import { goBack, navigate, route } from '../router.js';
 import { account, selfHosted } from '../stores/account.js';
 import { teams } from '../teams.js';
 import { ownChoirOn } from '../own-choir.js';
-import { checkout, guessCurrency, isPlus, loadBilling, loadPrices, plan, portal } from '../stores/plan.js';
+import { checkout, guessCurrency, isPlus, loadBilling, loadPrices, plan, portal, tracksSold } from '../stores/plan.js';
 import { Notice } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
 import { keptNext, NEXT_KEY } from '../components/plus-moment.js';
@@ -51,6 +51,13 @@ const CARRY_ON = tk('plus.next.carryOn');
 // singer. `free: null` is a dash (Free hasn't it); a row the same on both shows only under Everything.
 const GROUPS = [
     { name: tk('plus.group.you'), rows: [
+        // What's wanted leads (docs/plus-sales-plan.md, section 6): learning tracks to take with you (tracks_plus: the first
+        // song free with an account, every song with Plus), then your own AI choir, then the rest.
+        { what: tk('plus.row.tracks'), free: tk('plus.free.tracks'), plus: tk('plus.plus.tracks'), tracks: true },
+        // Hear yourself as a choir (own_choir; Hillel's "Free to learn. Plus for what you make."): the first song free,
+        // about 15 a month with Plus (60 minutes of singing), and downloading them.
+        { what: tk('plus.row.choirSongs'), free: tk('plus.free.choirSongs'), plus: tk('plus.plus.choirSongs'), choir: true },
+        { what: tk('plus.row.choirDownload'), free: null, plus: tk('plus.yes'), choir: true },
         { what: tk('plus.row.storage'), free: tk('plus.free.storage'), plus: tk('plus.plus.storage') },
         { what: tk('plus.row.mp3'), free: null, plus: tk('plus.yes') },
         { what: tk('plus.row.stems'), free: tk('plus.free.stems'), plus: tk('plus.yes'), note: tk('plus.row.stemsNote') },
@@ -58,11 +65,7 @@ const GROUPS = [
         // Teaming up (Hillel, 2026-11-12): starting one is Plus; joining one you're invited to is free on either plan. Only
         // while the plus_teams switch is on (`teams`); until then both are free, in the group below (`solo`).
         { what: tk('plus.row.friends'), free: tk('plus.free.joinInvited'), plus: tk('plus.plus.startInvite'), teams: true },
-        { what: tk('plus.row.choir'), free: tk('plus.free.joinInvited'), plus: tk('plus.plus.startChoir'), teams: true },
-        // Hear yourself as a choir (own_choir; Hillel's "Free to learn. Plus for what you make."): the first song free,
-        // about 15 a month with Plus (60 minutes of singing), and downloading them.
-        { what: tk('plus.row.choirSongs'), free: tk('plus.free.choirSongs'), plus: tk('plus.plus.choirSongs'), choir: true },
-        { what: tk('plus.row.choirDownload'), free: null, plus: tk('plus.yes'), choir: true },
+        { what: tk('plus.row.choir'), free: tk('plus.free.joinInvited'), plus: tk('plus.plus.startChoir'), teams: true, groups: true },
     ] },
     // Free for every singer (Hillel, 2026-11-06 and 11-07): the same on both, so only under Everything.
     { name: tk('plus.group.free'), rows: [
@@ -209,7 +212,9 @@ export const PlusView = {
             const gb = limits ? formatNumber(Math.round(limits.storageBytes / 1073741824), { style: 'unit', unit: 'gigabyte' }) : null;
             return [
                 this.choirOn ? { key: 'choir', icon: 'sparkle', title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') } : null,
-                this.teamsOn ? { key: 'together', icon: 'mic', title: t('plus.page.together'), text: account.config?.choirSeats ? t('plus.page.togetherSeats') : t('plus.page.togetherFact') } : null,
+                // With choir plans (choir_seats), a choir runs on its director's plan and Plus seats no one: Plus is singing with
+                // friends on your songs (ai-marketing's pricing audit, 2026-11-28).
+                this.teamsOn ? { key: 'together', icon: 'mic', title: account.config?.choirSeats ? t('plus.page.togetherFriends') : t('plus.page.together'), text: account.config?.choirSeats ? t('plus.page.togetherSeats') : t('plus.page.togetherFact') } : null,
                 { key: 'storage', icon: 'list', title: t('plus.page.storage'), text: gb ? t('plus.page.storageFact', { storage: gb }) : t('plus.page.storageFactPlain') },
                 { key: 'stems', icon: 'note', title: t('plus.page.stems'), text: t('plus.page.stemsFact') },
                 !this.choirOn && teams.private ? { key: 'private', icon: 'lock', title: t('plus.page.private'), text: t('plus.page.privateFact') } : null,
@@ -229,7 +234,10 @@ export const PlusView = {
         },
         /** The table: only the rows where Free and Plus differ, unless Everything. */
         shownGroups() {
-            const shown = (r) => (r.choir ? this.choirOn : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
+            // With choir plans (choir_seats) the Choir groups row goes: a choir is its director's plan, not Plus, and
+            // Friends singing on a song already says what Plus adds (ai-marketing's pricing audit, 2026-11-28).
+            const plans = !!account.config?.choirSeats;
+            const shown = (r) => (r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
             return GROUPS.map((g) => ({ ...g, rows: g.rows.filter(shown).filter((r) => this.everything || r.free !== r.plus) }));
         },
         /** Hear yourself as a choir is on: its rows, and the headline and story that name it. */

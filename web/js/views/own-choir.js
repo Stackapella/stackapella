@@ -3,6 +3,7 @@
 // singing (into Sing, on a project made for it); on its way; ready (Listen, how much of it is really them, Learn your
 // part, Delete); or what went wrong and Sing again. Stop making songs in my voice at the foot. Behind own_choir.
 
+import { PlusHighCard, choirAskShown, choirFirstDue, choirHeard } from '../components/plus-high.js';
 import { keepNext, plusPriceLine, PlusMoment } from '../components/plus-moment.js';
 import { aiOn, aiUse } from '../ai-choice.js';
 import { AiOffNotice } from '../components/ai-off.js';
@@ -84,9 +85,9 @@ const NEXT_FIX = { headphones: tk('ownChoir.failed.next.headphones'), tune: tk('
 const FAILURES = { clip_unusable: tk('ownChoir.failed.clip_unusable'), bad_clip: tk('ownChoir.failed.bad_clip'), gates_failed: tk('ownChoir.failed.gates_failed'), render_failed: tk('ownChoir.failed.render_failed'), expired: tk('ownChoir.failed.expired'), reference_gone: tk('ownChoir.failed.reference_gone') };
 
 export const OwnChoirView = {
-    components: { AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox },
+    components: { PlusHighCard, AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox },
     props: { id: { type: String, required: true } },
-    data: () => ({ at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false }),
+    data: () => ({ at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false }),
     setup: () => ({ rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
@@ -531,6 +532,8 @@ export const OwnChoirView = {
                         </template>
                         <p v-else id="choir-ask-h" ref="askThanks" tabindex="-1" class="text-cream outline-none" role="status" data-choir-ask-thanks>{{ t('ownChoir.ask.thanks') }}</p>
                     </section>
+                    <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first choir song played to its end. -->
+                    <PlusHighCard v-if="choirFirst && !askShown" surface="choir_first" :next="here" @close="choirFirst = false" />
                     <!-- The choir gallery (docs/choir-gallery-plan.md, behind choir_gallery): one quiet row, heard by staff first. -->
                     <ChoirGalleryRow :request="request" :song="song" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (request.gallery = item)" />
                     <!-- Downloading is Plus's (Hillel, 2026-11-21); listening and sharing stay free. The server says who may. -->
@@ -758,6 +761,8 @@ export const OwnChoirView = {
         },
     },
     created() {
+        // Plus's choir_first, decided once the account is known: a visit's offer, not one that comes and goes.
+        Promise.all([loadAccount(), loadAuthConfig()]).then(() => (this.choirFirst = choirFirstDue()), (error) => console.info('No account read for the Plus offer', error?.message ?? error));
         this.load();
     },
     mounted() {
@@ -1243,7 +1248,10 @@ export const OwnChoirView = {
             if (!this.playing) return;
             this.at = at?.seconds ?? 0;
             if (!at || at.done) {
-                if (at?.done) aiUse('choir_heard'); // played to its end (AI optional's measure, once a day)
+                if (at?.done) {
+                    aiUse('choir_heard'); // played to its end (AI optional's measure, once a day)
+                    choirHeard(); // Plus's choir_first, on the next visit (components/plus-high.js)
+                }
                 this.stopTrack();
                 return;
             }
@@ -1252,7 +1260,7 @@ export const OwnChoirView = {
         /** The choir ask, once heard: due on one of the first two AI choir songs (js/feedback.js), each once, then kept. */
         maybeAsk() {
             const id = this.request?.id;
-            if (this.askState || !this.feedback2 || !aiOn() || !id || this.plusFor || this.plusSettings || wallShowing()) return;
+            if (this.askState || !this.feedback2 || !aiOn() || !id || this.plusFor || this.plusSettings || this.choirFirst || wallShowing()) return;
             let asked = [];
             try {
                 asked = JSON.parse(local.get(CHOIR_ASK_KEY) ?? '[]');
@@ -1262,6 +1270,7 @@ export const OwnChoirView = {
             if (!choirAskDue(asked, id)) return;
             local.set(CHOIR_ASK_KEY, JSON.stringify([...(Array.isArray(asked) ? asked : []), id]));
             this.askState = 'asking';
+            choirAskShown();
             count('fb_ask:shown');
         },
         askRight() {

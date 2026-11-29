@@ -63,6 +63,10 @@ return [
                         ],
                     ],
                     [
+                        'heading' => 'Ready by rehearsal',
+                        'body' => 'Rehearsing a song soon? Give the date when you choose your part, and you get a plan for the days left: the part\'s phrases a few at a time, then the whole part and a ready check that says you\'re ready or which phrases to go over. Add each practice day to your calendar. In a choir group, your plan follows the group\'s next rehearsal by itself.',
+                    ],
+                    [
                         'pic' => 'shot:learn-a-part--notes',
                         'heading' => 'No music reading needed',
                         'body' => 'You learn each part by ear, with the notes drawn as shapes you can follow. Real singers sing a growing number of the parts, and a practice voice follows any key and speed.',
@@ -207,7 +211,9 @@ return [
                     ['Is it really free?', 'Yes, like every course: every unit, from your first note to all four parts of Amazing Grace and on to unit 8, Expression.'],
                     ['Do I need an account?', 'Not for lesson 1: it works without one. A free account, with no card, opens the rest of the course and saves your progress.'],
                     ['Can I learn harmony if I\'ve never sung?', 'Yes, that\'s what it\'s for. The first units find your voice and steady your notes before any harmony.'],
+                    ['I can already sing in tune. Do I have to start at lesson 1?', 'No. Before your first lesson, Home in the app offers I already sing: about a minute to find your note, match three notes and sing a short tune back, with nothing scored or kept. If you match them, you start at unit 3, Moving notes, and units 1 and 2 stay open to sing whenever you like.'],
                     ['Do I need to read music?', 'No. You learn every part by ear, with the notes drawn as shapes on a lane.'],
+                    ['How do I see my progress?', 'On Your voice, a chart shows how many of your notes were on pitch in every take you\'ve scored, with the average of your last five, and your range is drawn over time. A lesson\'s end says what your last five takes show and which workout exercise helps next, and a short singing test says how well you match notes.'],
                 ],
                 'related' => ['vibrato', 'ear-training', 'barbershop'],
             ],
@@ -762,6 +768,18 @@ return [
             ['Ask for one song, free', 'From the group\'s page, ask for learning tracks of a piece you\'re rehearsing. We build it part by part and share it into your group.'],
             ['Give out parts, see who\'s ready', 'Give each singer a part, then see who has started and who has recorded it.'],
         ],
+        // One link for a concert's parts (docs/director-path-v2.md, fix 4), shown while set_links is on: the site's set
+        // picker, tagged for-choirs-set.
+        'set' => [
+            'title' => 'Make one link for your concert',
+            'body' => 'Pick the songs you\'re rehearsing and the parts your singers need, and get one link to send them. Free, with no account, for you or your singers.',
+            'make' => 'Make the link',
+            'steps' => [
+                'Pick the songs you\'re rehearsing, and the whole song or each part your singers need.',
+                'Send the one link by email or in your group chat, or print the handout, with a QR code for each part.',
+                'Each singer opens their part, plays it alone or with the others, and learns it at home.',
+            ],
+        ],
         'nogroup' => [
             'title' => 'No group yet? Send each section its part.',
             'body' => 'Most songs in the library, the Christmas carols included, have a page for each part that anyone can play without an account.',
@@ -888,6 +906,10 @@ return [
                     [
                         'heading' => 'Your part, alone or in the mix',
                         'body' => 'Listen to your part, sing along with it, then sing it on your own while the other parts carry on around you. Stuck on a phrase? Loop it, or slow it down.',
+                    ],
+                    [
+                        'heading' => 'Ready by rehearsal',
+                        'body' => 'Rehearsing a song soon? Give the date when you choose your part, and you get a plan for the days left: the part\'s phrases a few at a time, then the whole part and a ready check that says you\'re ready or which phrases to go over. Add each practice day to your calendar. In a choir group, your plan follows the group\'s next rehearsal by itself.',
                     ],
                     [
                         'pic' => 'share',
@@ -2099,6 +2121,79 @@ return [
         'list' => 'Songs in the public domain on Stackapella',
         'dataset' => 'Songwriters and the public domain',
         'dataset_description' => 'The makers of public domain songs (composers, poets, translators and editors) with their years of death, the 1 January each one\'s work joins the public domain under the seventy-year term, and where each song on Stackapella is still under copyright for a longer term.',
+    ],
+
+    // Collections by voice (App\\Support\\Pages\\VoiceCollections; docs/next-features-2026-11-29.md, feature 3). Google's
+    // suggestions, 2026-11-29: "alto choir songs", "tenor choir songs", "bass choir songs", "soprano choir songs" (alto the
+    // strongest; "bass parts" alone is guitar's, so its title leads with bass choir songs). Most searches are one part of one
+    // named song, so each lead names the best-known ones.
+    'voice_collections' => [
+        'line' => 'Every part for your voice:',
+        'pick' => 'See every part',
+        'count' => '{1} :count song|[2,*] :count songs',
+        'list_lead' => 'Easiest first. Open one to hear it on its own and learn it by ear.',
+        'bars' => 'Bars show each part from :low to :high, the lowest and highest notes on this page.',
+        'from' => 'Learn your part,',
+        'from_em' => 'then sing it with the others',
+        'see' => 'See also:',
+        'find_link' => 'Find your voice type',
+        'try_link' => 'Learn a song, free',
+        'soprano-parts' => [
+            'title' => 'Soprano Parts for Choir Songs: Learn by Ear, Free',
+            'description' => 'The soprano part of every song in our library, from Silent Night to the Hallelujah chorus, easiest first. Hear each one alone or with the other parts, free, and sing along.',
+            'crumb' => 'Soprano parts',
+            'headline' => 'Every soprano part,',
+            'headline_em' => 'song by song',
+            'lead' => 'The soprano part of all :count songs here, from Silent Night and Amazing Grace to the Hallelujah chorus and Mozart\'s Ave Verum Corpus. Hear each one alone, then with the other parts, free.',
+            'list' => 'The soprano part of every song',
+            'intro' => [
+                'The sopranos sing the top part in a choir, and most often the tune. In a hymn or a carol that means you know much of it already; in Handel or Fauré the line climbs higher and moves on its own.',
+                'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
+            ],
+            'type_link' => 'What is a soprano?',
+        ],
+        'alto-parts' => [
+            'title' => 'Alto Parts for Choir Songs: Learn by Ear, Free',
+            'description' => 'The alto part of every song in our library, from Silent Night to the Hallelujah chorus, easiest first. Hear each one alone or with the other parts, free, and sing along.',
+            'crumb' => 'Alto parts',
+            'headline' => 'Every alto part,',
+            'headline_em' => 'song by song',
+            'lead' => 'The alto part of all :count songs here, from Silent Night and Amazing Grace to the Hallelujah chorus and Fauré\'s Cantique de Jean Racine. Hear each one alone, then with the other parts, free.',
+            'list' => 'The alto part of every song',
+            'intro' => [
+                'The altos sing the lower of the two women\'s parts in a choir, the harmony just under the tune. It\'s the part that\'s hardest to pick out of a recording, so hearing it on its own is the quickest way to learn it.',
+                'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
+            ],
+            'type_link' => 'What is an alto?',
+        ],
+        'tenor-parts' => [
+            'title' => 'Tenor Parts for Choir Songs: Learn by Ear, Free',
+            'description' => 'The tenor part of every song in our library, from Silent Night to the Hallelujah chorus, easiest first. Hear each one alone or with the other parts, free, and sing along.',
+            'crumb' => 'Tenor parts',
+            'headline' => 'Every tenor part,',
+            'headline_em' => 'song by song',
+            'lead' => 'The tenor part of all :count songs here, from Silent Night and Amazing Grace to the Hallelujah chorus and Fauré\'s Cantique de Jean Racine. Hear each one alone, then with the other parts, free.',
+            'list' => 'The tenor part of every song',
+            'intro' => [
+                'The tenors sing the higher of the two men\'s parts in a choir, a harmony line in the middle of the sound. It rarely has the tune, so it\'s easy to lose among the others; hearing it on its own first fixes that.',
+                'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
+            ],
+            'type_link' => 'What is a tenor?',
+        ],
+        'bass-parts' => [
+            'title' => 'Bass Choir Songs: Every Bass Part to Learn by Ear',
+            'description' => 'The bass part of every song in our library, from Silent Night to the Hallelujah chorus, easiest first. Hear each one alone or with the other parts, free, and sing along.',
+            'crumb' => 'Bass parts',
+            'headline' => 'Every bass part,',
+            'headline_em' => 'song by song',
+            'lead' => 'The bass part of all :count songs here, from Silent Night and Amazing Grace to the Hallelujah chorus and Fauré\'s Cantique de Jean Racine. Hear each one alone, then with the other parts, free.',
+            'list' => 'The bass part of every song',
+            'intro' => [
+                'The basses sing the bottom part in a choir, the line the harmony stands on. It moves in bigger steps than the others and often comes in on its own, so knowing it by ear lets the whole choir lean on you.',
+                'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
+            ],
+            'type_link' => 'What is a bass voice?',
+        ],
     ],
 
     'collections' => [

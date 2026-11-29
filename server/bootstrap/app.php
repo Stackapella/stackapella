@@ -41,6 +41,7 @@ use App\Http\Controllers\Public\TodayController;
 use App\Http\Controllers\Public\ToolEmbedController;
 use App\Http\Controllers\Public\ToolManifestController;
 use App\Http\Controllers\Public\ToolPagesController;
+use App\Http\Controllers\Public\VoiceCollectionPageController;
 use App\Http\Controllers\Public\WarmupPagesController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WebAppController;
@@ -82,6 +83,7 @@ use App\Support\Languages\SiteLanguages;
 use App\Support\Pages\LandingStage;
 use App\Support\Pages\MudeoArrival;
 use App\Support\Pages\SongCollections;
+use App\Support\Pages\VoiceCollections;
 use App\Support\Pages\YourChoirStage;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authorize;
@@ -139,6 +141,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/songs/public-domain', PublicDomainPageController::class)->middleware(['nexus', 'throttle:public-pages'])->name('songs.public-domain');
             // The Christmas carols page (App\Support\Pages\Carols), before a song's own address.
             Route::get('/songs/christmas-carols', CarolsPageController::class)->middleware(['nexus', 'throttle:public-pages'])->name('songs.carols');
+            // The collections by voice (App\Support\Pages\VoiceCollections: alto parts), before a song's own address too.
+            Route::get('/songs/{voice}', VoiceCollectionPageController::class)->whereIn('voice', VoiceCollections::slugs())->middleware(['nexus', 'throttle:public-pages'])->name('songs.voice');
             // The song collections (App\Support\Pages\SongCollections: hymns), before a song's own address too.
             Route::get('/songs/{collection}', SongCollectionPageController::class)->whereIn('collection', SongCollections::slugs())->middleware(['nexus', 'throttle:public-pages'])->name('songs.collection');
             Route::get('/songs/{slug}', [SongPagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,80}')->middleware(['nexus', 'throttle:public-pages'])->name('songs.page');

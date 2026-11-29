@@ -33,7 +33,7 @@ final class VoiceTypePage
      * Everything the page needs besides Reference::page: its place (n of total), its neighbours, the ladder of every
      * type on one scale with the scale's ticks, its song parts each with its bar inside the range, and its contents.
      *
-     * @param  list<array{title: string, name: string, url: string, low: int, high: int, lowName: string, highName: string}>  $songs
+     * @param  list<array{title: string, name: string, url: string, low: int, high: int, lowName: string, highName: string, key: string, level: string|null}>  $songs
      * @return array{n: int, total: int, colour: int, lower: string, neighbours: list<array{name: string, url: string}>, ladder: list<array{name: string, range: string, url: string, left: float, width: float, current: bool, colour: int}>, ticks: list<array{name: string, left: float}>, songs: list<array{title: string, name: string, url: string, range: string, left: float, width: float}>, partsHeading: string, contents: list<array{0: string, 1: string}>}
      */
     public static function of(string $slug, array $songs, bool $faq): array

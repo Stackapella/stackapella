@@ -1,4 +1,6 @@
 import { toRaw, toRefs } from 'vue';
+import { TrackSheet } from '../components/track-sheet.js';
+import { PlusMoment } from '../components/plus-moment.js';
 import { aiMark } from '../ai-mark.js';
 import { downloadParts, ownChoir } from '../own-choir.js';
 import { loadChoirFull } from '../own-choir-player.js';
@@ -73,12 +75,18 @@ const NONE = 'none'; // pickId when the picked track was tapped again: nothing p
 
 const PAN_SIDE = { left: tk('studio.row.panLeft'), right: tk('studio.row.panRight') };
 
+// The Plus sheet for a locked export, by its surface (docs/plus-sales-plan.md, section 6: a tap on it always shows it).
+const PLUS_TITLES = { mp3: tk('plus.sheet.mp3'), stems: tk('plus.sheet.stems'), choir_download: tk('plus.sheet.choirDownload') };
+const PLUS_TEXTS = { mp3: tk('plus.moment.mp3'), stems: tk('plus.moment.stems'), choir_download: tk('plus.moment.choirDownload') };
+
 export const StudioView = {
     mixins: [RecordSetup],
-    components: { CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
+    components: { TrackSheet, PlusMoment, CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
     props: { id: { type: String, required: true } },
-    setup: () => ({ ...toRefs(session), sessionStore, audio, aiCtaOpen, defaultPartName, joinSyllables, formatTime, shownTitle, PART_COLORS, roundButton, hasTake, GUIDE_PEAKS_RATE, FRAMES_PER_PEAK, togglePlay, templatePart, prefs, betaBar, count }),
+    setup: () => ({ PLUS_TITLES, PLUS_TEXTS, ...toRefs(session), sessionStore, audio, aiCtaOpen, defaultPartName, joinSyllables, formatTime, shownTitle, PART_COLORS, roundButton, hasTake, GUIDE_PEAKS_RATE, FRAMES_PER_PEAK, togglePlay, templatePart, prefs, betaBar, count }),
     data: () => ({
+        trackFor: null, // a library song's id whose learning tracks the track sheet offers (tracks_plus)
+        plusFor: null, // the Plus sheet's surface for a locked export: mp3, stems or choir_download
         pageScroll: PAGE_SCROLL.matches, // phones and short screens: the page scrolls as one (docs/studio-words-plan.md, the banner room section)
         dockHeight: 0, // the docked transport's height, the page's bottom padding
         recordsFromStart: true, // the studio always records from 0:00, Hillel's ask (record-setup.js)
@@ -369,7 +377,11 @@ export const StudioView = {
                 @close="closeReport" @again="recordAgain" @loop="loopFromReport" @hear="hearAsLearners" @send="sendTake" />
             <TellUs v-if="dialog === 'tell'" :context="tellContext" @close="dialog = null" />
             <MicDialog v-if="dialog === 'mic'" @close="dialog = null" @timing="openAudioDialog('timing')" />
-            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" @close="dialog = null" @export="exportMix" @upgrade="navigate('/plus?from=' + $event)" />
+            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :template-id="librarySong ? project.template.id : null" @track="trackFor = $event.templateId; dialog = null" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" @close="dialog = null" @export="exportMix" @upgrade="plusFor = $event; dialog = null" />
+            <!-- A tap on something locked always shows its sheet (docs/plus-sales-plan.md, section 6), never only a jump to /plus:
+                 a learning track's own sheet (tracks_plus), else the Plus sheet for that export. -->
+            <TrackSheet v-if="trackFor" :template-id="trackFor" :next="here" @close="trackFor = null" />
+            <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mp3)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mp3)" :from="plusFor" :next="here" price @close="plusFor = null" />
             <PartDialog v-if="dialog === 'part' && dialogPart" :breaths="sessionStore.canSoftenBreaths(dialogPart)" :theirs="sessionStore.mine(dialogPart) ? null : (dialogPart.createdBy?.name ?? project.shared?.owner?.name ?? '')" :part="dialogPart" :shown-name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :voice="guideVoices[dialogPart.id] ?? null" :recording="recording" @voice="chooseVoice(dialogPart, $event)" :slot="!!dialogPart.templatePartKey" :recorded="hasTake(dialogPart)" @close="dialog = null" @update="update(dialogPart, $event)" @rerecord="rerecord(dialogPart)" @delete="removePart(dialogPart)" @clear="clearTakeOf(dialogPart)" @practise="dialog = null; singPart(dialogPart)" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; singPart(dialogPart)" @trim="openTrim(dialogPart)" :harmonise="!project.template && !project.beta && !project.shared" @harmonise="harmonise(dialogPart)" />
             <TrimSheet v-if="dialog === 'trim' && dialogPart" :part="dialogPart" :name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :beat-seconds="60 / (project.bpm || 90)" :playing="playing" :can-line-up="parts.filter(hasTake).length > 1"
                 @trim="trim(dialogPart, $event)" @play-start="hearEdge(dialogPart, 'start')" @play-end="hearEdge(dialogPart, 'end')" @play-trimmed="hearTrimmed(dialogPart)" @stop="stopPlayback" @line-up="lineUp" @close="closeTrim(dialogPart)" />
@@ -601,6 +613,10 @@ export const StudioView = {
             return t('studio.countInLabel', { count: this.project.countInBars });
         },
         /** A library song (not one of their own): its practice track takes away as MP3 with a free account (brief C). */
+        /** This studio's own address: where Plus and a track purchase come back to. */
+        here() {
+            return `/p/${this.id}`;
+        },
         librarySong() {
             const id = this.project?.template?.id;
             return !!id && !this.project.beta && !this.choirRequest && !mine.list.some((m) => m.id === id) && !mine.drafts.some((m) => m.id === id);

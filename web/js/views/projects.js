@@ -3,6 +3,7 @@
 // each card with Play and a More menu), then the song library (Preview and Info on each, a tap
 // starts it). On a wide screen, the week and level, and the install card, sit at the side.
 
+import { PlusHighCard, choirFirstDue } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
 import { keepArrivalPart } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
@@ -106,9 +107,9 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
+    data: () => ({ choirFirst: false, h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -160,6 +161,8 @@ export const ProjectsView = {
                 <InstallCard :songs="songsOnlyHere" :here="songsHere" />
                 <RemindAsk />
                 <FirstWeek :songs="songsOnlyHere" />
+                <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first AI choir song played through. -->
+                <PlusHighCard v-if="choirFirst" surface="choir_first" next="/" @close="choirFirst = false" />
                 <JoinedChoirs v-if="aiOn()" /><!-- AI features off: the joined choirs hidden (docs/ai-optional-plan.md) -->
             </div>
             <div class="mt-10 space-y-10">
@@ -587,6 +590,8 @@ export const ProjectsView = {
         },
     },
     created() {
+        // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up).
+        Promise.all([loadAccount(), loadAuthConfig()]).then(() => (this.choirFirst = choirFirstDue()), (error) => console.info('No account read for the Plus offer', error?.message ?? error));
         // Today's challenge (docs/daily-challenge-plan.md): game mode's module with its board and stamps, serious mode the
         // shared pick only (it never loads game mode's modules); in the first week only once it may be offered.
         // Asked once the progress is known: on a cold start Home is made before it loads, and dailyOpen() read too early

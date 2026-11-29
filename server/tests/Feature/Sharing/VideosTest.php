@@ -11,7 +11,11 @@ use App\Models\ShareVideo;
 use App\Services\Audio\Ffmpeg;
 use App\Support\AiVoices\AiMark;
 use App\Support\Flags;
+use Illuminate\Contracts\Process\ProcessResult as ProcessResultContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Process\ProcessResult;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
@@ -153,6 +157,39 @@ final class VideosTest extends TestCase
         $this->travel(61)->minutes();
         app()->call([$job(), 'handle']);
         $this->assertSame(['failed', 'timed_out'], [$video->fresh()?->status, $video->fresh()?->failure]);
+    }
+
+    public function test_a_render_past_its_time_is_tried_once_more_then_fails_calmly(): void
+    {
+        Storage::fake('private');
+        $video = ShareVideo::factory()->create();
+        Storage::disk('private')->put((string) $video->harmony->audio_key, Wav::stereo(1.0));
+        // ffmpeg past its time, twice: the render's encode times out (the renderer is final, so its process is faked).
+        $encodes = 0;
+        Process::fake(function (PendingProcess $process) use (&$encodes): ProcessResultContract {
+            if (is_array($process->command) && in_array('-filter_complex', $process->command, true)) {
+                $encodes++;
+
+                throw new ProcessTimedOutException(
+                    new \Symfony\Component\Process\Exception\ProcessTimedOutException(new \Symfony\Component\Process\Process(['ffmpeg']), \Symfony\Component\Process\Exception\ProcessTimedOutException::TYPE_GENERAL),
+                    new ProcessResult(new \Symfony\Component\Process\Process(['ffmpeg'])),
+                );
+            }
+
+            return Process::result();
+        });
+        $job = fn (): RenderShareVideo => (new RenderShareVideo($video->id))->withFakeQueueInteractions();
+
+        // The first time: queued again, tried after a pause.
+        $first = $job();
+        app()->call([$first, 'handle']);
+        $first->assertReleased(15);
+        $this->assertSame([ShareVideo::QUEUED, null], [$video->fresh()?->status, $video->fresh()?->failure]);
+
+        // The second: it fails, as a render that can't be made.
+        app()->call([$job(), 'handle']);
+        $this->assertSame([ShareVideo::FAILED, 'render_error'], [$video->fresh()?->status, $video->fresh()?->failure]);
+        $this->assertSame(2, $encodes);
     }
 
     public function test_asking_again_after_a_video_expires_makes_a_new_one_and_a_hidden_harmonys_never_renders(): void

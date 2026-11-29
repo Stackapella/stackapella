@@ -97,6 +97,29 @@
         "songId": {
             "type": "string",
             "description": "free_song_is_your_clip: the song their clip makes as the free song."
+        },
+        "tracks": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "freeSong",
+                "songs"
+            ],
+            "description": "tracks.claim's 409 free_song_used: what the account may take away now (auth.config's tracks), so the app shows the sheet's choices at once.",
+            "properties": {
+                "freeSong": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "songs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
         }
     }
 }

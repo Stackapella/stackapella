@@ -49,6 +49,25 @@
             </ol>
         </section>
 
+        {{-- One link for the concert (docs/director-path-v2.md, fix 4): the set picker and its handout, while set_links is
+             on. Checked by key first, so the page stands before the switch exists. --}}
+        @if (array_key_exists('set_links', (array) config('flags')) && app(\App\Support\Flags::class)->on('set_links'))
+            <section class="s-wrap s-sec" aria-labelledby="set-h">
+                <div class="s-dir-nogroup s-aud-band">
+                    <div>
+                        <h2 id="set-h" class="s-title">{{ __('site.for_directors.set.title') }}</h2>
+                        <p class="s-lede">{{ __('site.for_directors.set.body') }}</p>
+                        <a href="/set?ref=for-choirs-set" class="s-arrow" data-set-link>{{ __('site.for_directors.set.make') }} <x-site.icon name="arrow" size="16" /></a>
+                    </div>
+                    <ol class="s-dir-howto">
+                        @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.for_directors.set.steps') as $step)
+                            <li class="s-v{{ $loop->iteration }}"><span class="s-disc gem" aria-hidden="true">{{ $loop->iteration }}</span><span>{{ $step }}</span></li>
+                        @endforeach
+                    </ol>
+                </div>
+            </section>
+        @endif
+
         {{-- No group yet: the part pages, sent to each section. --}}
         <section class="s-wrap s-sec" aria-labelledby="nogroup-h">
             <div class="s-dir-nogroup s-aud-band">

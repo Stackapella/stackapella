@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 USAGE = (ROOT / "js" / "usage.js").read_text()
 SERVER = ROOT.parent / "server" / "config" / "counts.php"
 CALL = re.compile(r"\b(?:count|countChoir|countVoice)\('([a-z0-9_:.\-]+)'\)")
-FAMILIES = ("library_filter:", "sh:", "aic:", "ai_hide:", "ai_use:", "fb_open:", "fb_ask:")
+FAMILIES = ("library_filter:", "sh:", "aic:", "ai_hide:", "ai_use:", "fb_open:", "fb_ask:", "plus_sheet_shown:", "plus_sheet_tap:")
 
 listed = set(re.findall(r"'([a-z0-9_:.\-]+)'", USAGE))
 detailed = set(re.findall(r"'([a-z]+_[a-z])'", re.search(r"const DETAILED = new Set\(\[([^\]]*)\]\)", USAGE).group(1)))

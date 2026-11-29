@@ -234,7 +234,24 @@ function matchPath(pattern, path) {
 }
 
 /** The few operations that change something keep it, so the admin's lists stay true. */
+/** This tab's practice tracks owned (tracks_plus): { freeSong, songs }, nothing taken until a flow sets it. */
+function mockTracks() {
+    try {
+        return JSON.parse(tabStorage.get('stackapella.mockTracks') ?? 'null') ?? { freeSong: null, songs: [] };
+    } catch {
+        return { freeSong: null, songs: [] };
+    }
+}
+
 async function stateful(operation, params, body, cases, query = {}) {
+    // The free song, taken once (tracks.claim): the same song again is fine, another is free_song_used with what's owned.
+    if (operation === 'tracks.claim' && !scenarios().some((c) => c.startsWith('tracks.claim'))) {
+        const tracks = mockTracks();
+        if (tracks.freeSong && tracks.freeSong !== body?.templateId) return respond(409, { message: 'Conflict.', code: 'free_song_used', tracks }); // i18n-ignore: the server's own message
+        const now = { ...tracks, freeSong: body?.templateId ?? null };
+        tabStorage.set('stackapella.mockTracks', JSON.stringify(now));
+        return respond(200, { data: now });
+    }
     // The server refusing a group's song for want of a seat (stackapella.mockSeatRefused, its template id), for a flow.
     if (operation === 'templates.show' && params?.id && tabStorage.get('stackapella.mockSeatRefused') === params.id) return respond(403, { message: 'Forbidden.', code: 'plus_required', reason: 'seat_needed' }); // i18n-ignore: the server's words
     const caseFor = async (code) => {
@@ -350,7 +367,11 @@ async function stateful(operation, params, body, cases, query = {}) {
         const songPieces = tabStorage.get('stackapella.mockSongPieces') === '1' || !!data.songPieces;
         // The new Contact us and its ways in (feedback2), on for a flow (stackapella.mockFeedback2, this tab).
         const feedback2 = tabStorage.get('stackapella.mockFeedback2') === '1' || !!data.feedback2;
-        return respond(200, { data: { ...data, choirGallery, songPieces, feedback2, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
+        // Learning tracks sold (tracks_plus), on for a flow (stackapella.mockTracksPlus), with what this account owns
+        // (mockTracks(): stackapella.mockTracks, or nothing taken yet); null for a guest or while it's off.
+        const tracksPlus = tabStorage.get('stackapella.mockTracksPlus') === '1' || !!data.tracksPlus;
+        const tracks = tracksPlus && (tabStorage.get('stackapella.mockAs') || 'member') !== 'signedOut' ? mockTracks() : null;
+        return respond(200, { data: { ...data, choirGallery, songPieces, feedback2, tracksPlus, tracks, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

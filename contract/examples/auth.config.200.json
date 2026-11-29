@@ -57,6 +57,7 @@
         "plusTeams": false,
         "plusPrivate": false,
         "tracksPlus": false,
+        "tracks": null,
         "choirSeats": false,
         "aiMark": {
             "text": "AI-generated voice (Stackapella, SoulX-Singer)",

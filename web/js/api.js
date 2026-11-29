@@ -348,6 +348,7 @@ export const OPERATIONS = {
     'billing.show': ['GET', '/api/billing'],
     'billing.checkout': ['POST', '/api/billing/checkout'],
     'billing.portal': ['POST', '/api/billing/portal'],
+    'tracks.claim': ['POST', '/api/tracks/claim'],
     'projects.editable.update': ['PUT', '/api/projects/editable'],
     'scores.create': ['POST', '/api/scores'],
     'scores.list': ['GET', '/api/scores'],
@@ -1223,6 +1224,10 @@ export const api = {
         // startNowConsent: the EU, EEA and UK consent to start at once, ticked (billing.prices says where it's needed).
         checkout: ({ interval, currency, moment = 'settings', startNowConsent = false }) => call('billing.checkout', { body: { interval, currency, moment, startNowConsent } }),
         portal: () => call('billing.portal'),
+    },
+    // A library song's practice tracks (behind tracks_plus): the first song taken free with an account, then Plus.
+    tracks: {
+        claim: (templateId) => call('tracks.claim', { body: { templateId } }),
     },
     scores: {
         create: (score) => call('scores.create', { body: score }),

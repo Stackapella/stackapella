@@ -79,6 +79,7 @@ export const PlusMoment = {
     created() {
         if (selfHosted()) return;
         count('plus_sheet_shown'); // the Plus funnel (anonymous, daily); the server counts the checkouts themselves
+        count(`plus_sheet_shown:${this.from}`); // and where it opened (an unknown surface is dropped)
         // The price line's prices, and the account's own currency where it pays already.
         const unread = (error) => console.info('The prices were not read', error?.message ?? error);
         if (this.price) loadPrices().catch(unread);
@@ -87,6 +88,7 @@ export const PlusMoment = {
     methods: {
         go() {
             count('plus_sheet_tap');
+            count(`plus_sheet_tap:${this.from}`);
             if (this.next) keepNext(this.next, this.from);
             navigate('/plus?from=' + encodeURIComponent(this.from));
         },

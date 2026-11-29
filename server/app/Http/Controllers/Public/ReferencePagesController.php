@@ -10,6 +10,7 @@ use App\Support\Pages\Landing;
 use App\Support\Pages\PageGone;
 use App\Support\Pages\Reference;
 use App\Support\Pages\SongParts;
+use App\Support\Pages\VoiceCollections;
 use App\Support\Pages\VoiceTypePage;
 use App\Support\Site\SitePages;
 use App\Support\Site\StructuredData;
@@ -84,6 +85,8 @@ final class ReferencePagesController extends Controller
             'slug' => $slug,
             'choir' => $kind === 'voice-types' ? Reference::VOICE_TYPES[$slug][1] : null,
             'vt' => $kind === 'voice-types' ? VoiceTypePage::of($slug, $songs, ! empty($page['faq'])) : null,
+            // Under its parts: every part of its choir part's, on the collections by voice (VoiceCollections), while each is a page.
+            'voicePages' => $songs !== [] ? app(VoiceCollections::class)->open(Reference::VOICE_PARTS[$slug]) : [],
             'others' => array_values(array_filter(Reference::rows($kind), static fn (array $row): bool => $row['url'] !== $page['url'])),
             'directory' => SitePages::directory(null, Reference::related($kind)),
             'links' => Landing::links(Landing::ref($request->query('ref'))),

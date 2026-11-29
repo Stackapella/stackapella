@@ -318,6 +318,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `billing.prices` | `GET /api/billing/prices` | Anyone | M5 |
 | `billing.show` | `GET /api/billing` | Anyone signed in | M5 |
 | `billing.checkout` | `POST /api/billing/checkout` | Anyone signed in, verified | M5 |
+| `tracks.claim` | `POST /api/tracks/claim` | Anyone signed in | Learning tracks |
 | `billing.portal` | `POST /api/billing/portal` | A subscriber | M5 |
 | `billing.store.sync` | `POST /api/billing/store` | Anyone signed in (an app) | Apps |
 | `projects.editable.update` | `PUT /api/projects/editable` | Anyone signed in | M5 |
@@ -2663,7 +2664,6 @@ current answers as it is. A take whose part was deleted can't come back (`409 pa
 | 409 | `binned` | `error.json` | `takes.restore.binned.json` |
 | 403 | `not_your_part` | `error.json` | `takes.restore.not_your_part.json` |
 
-
 #### A part's kept takes
 
 Hillel: "add an undo option to go back to the last take if it was better. Maybe keep all takes so
@@ -2912,9 +2912,16 @@ without it) as an MP3 needs Plus (a choir seat counts), and the app shows the Pl
 MP3. Playing the track stays free everywhere. The MP3 is made on the device, so the gate is the app's; the server sends
 the switch, and the account's plan as `account.show` always has. A seat is Plus here too: `account.show`'s `plan` is `plus` for a seat holder.
 Every Plus moment's counts now say where it opened: `plus_sheet_shown:<from>` and `plus_sheet_tap:<from>`, sent beside
-the plain two (the funnel), from `choir_download`, `choir_friends`, `choir_settings`, `group_start`, `invite_friend`,
-`private_shared`, and the export dialog's lock, `export_mp3`, `export_stems` and `export_tracks` (a practice track's MP3). Off,
-the MP3 is free with an account, as before.
+the plain two (the funnel), from `track`, `choir_download`, `stems`, `mp3`, `choir_first`, `part_page`, `course_end`,
+`plan_trial`, `plan_end`, `seats_tool`, `choir_friends`, `choir_settings`, `group_start`, `invite_friend` and
+`private_shared`. Off, the MP3 is free with an account, as before.
+
+**One song free, then Plus** (since 2026-11-28; docs/plus-sales-plan.md section 2; behind `tracks_plus`; Hillel,
+the same day: "remove this pricing option: Or $2.99 a song, or a $4.99 December pass"): a library song's practice
+track, MP3 or WAV, is the account's when it's their first song (`tracks.freeSong`, fixed by `tracks.claim`), a song of
+a choir group they sing in whose plan is in its trial or paid (`tracks.songs`), or with Plus. auth.config's `tracks`
+says which (`{ freeSong, songs }`, null for a guest and while the switch is off). The app claims before it makes the
+file; offline, or the claim refused, it makes none. Counts: `tracks_claimed` (a free song taken).
 
 **A choir's own song needs a seat** (Hillel, 2026-11-18; behind the `choir_seats` switch; "Choir groups",
 "Choir seats" below): `templates.show` of a group's own song through the group (`grant` `group`, or
@@ -2930,6 +2937,20 @@ library songs never need one.
 | 429 | `rate_limited` | `error.json` | `templates.show.rate_limited.json` |
 | 451 | `not_available_here` | `error.json` | `templates.show.not_available_here.json` |
 | 403 | `plus_required` | `error.json` | `templates.show.plus_required.json` |
+
+#### `tracks.claim`
+
+Takes the first song's practice tracks with an account. **Request:** `{ "templateId": "<library song>" }`. It's the
+same answer for the same song again. Another song after the first is `409 free_song_used`, with the account's
+`tracks`, so the sheet shows the paid choices at once. `409 not_offered` while `tracks_plus` is off.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `tracks.json` | `tracks.claim.200.json` |
+| 401 | `unauthenticated` | `error.json` | `tracks.claim.unauthenticated.json` |
+| 409 | `free_song_used` | `error.json` | `tracks.claim.free_song_used.json` |
+| 409 | `not_offered` | `error.json` | `tracks.claim.not_offered.json` |
+| 422 | `validation_failed` | `error.json` | `tracks.claim.validation_failed.json` |
 
 #### `billing.prices`
 
@@ -5471,7 +5492,6 @@ so the People screen reads it only when the refund panel opens. **Request:** non
 | 200 |  | `admin.people.payment.json` | `admin.people.payment.200.json` |
 | 404 | `not_found` | `error.json` | `admin.people.payment.not_found.json` |
 
-
 #### `admin.people.songs.create`
 
 Give a partner's song to this account (docs/partner-songs.md): the template JSON the arranger prepared
@@ -5508,7 +5528,6 @@ what's left of it: `422` says how much). `409 no_payment` when there's no paid P
 | 200 |  | `admin.people.refund.json` | `admin.people.refund.200.json` |
 | 409 | `no_payment` | `error.json` | `admin.people.refund.no_payment.json` |
 | 422 | `validation_failed` | `error.json` | `admin.people.refund.validation_failed.json` |
-
 
 ### The gallery (N1)
 
@@ -5778,7 +5797,6 @@ it isn't confirmed 18 or over.
 | 200 |  | `admin.harmonies.feature.json` | `admin.harmonies.feature.200.json` |
 | 404 | `not_found` | `error.json` | `admin.harmonies.feature.not_found.json` |
 
-
 ### Leagues (N2)
 
 Leagues and friends' leaderboards (`docs/vocal-coaching-plan.md`, section 8), behind the `leagues`
@@ -5913,7 +5931,6 @@ The song and part to sing, and, between two adults, a connection both ways. **Re
 |---|---|---|---|
 | 200 | | `boards.challenges.accept.json` | `boards.challenges.accept.200.json` |
 | 404 | `not_found` | `error.json` | `boards.challenges.accept.not_found.json` |
-
 
 #### `boards.daily.show`
 
@@ -8578,7 +8595,6 @@ take. Sent with any other `failed`, or malformed: `422`.
 | 409 | `job_not_claimed` | `error.json` | `worker.choir.jobs.finish.job_not_claimed.json` |
 | 409 | `parts_missing` | `error.json` | `worker.choir.jobs.finish.parts_missing.json` |
 | 422 | `validation_failed` | `error.json` | `worker.choir.jobs.finish.validation_failed.json` |
-
 
 #### `worker.choir.jobs.extend`
 

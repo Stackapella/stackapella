@@ -90,6 +90,9 @@ def journey(f):
     assert f.js("document.querySelector('[data-export] button[type=submit]').textContent.trim()") == t(f, "plus.subscribe"), "Export's button isn't Get Plus"
     f.shot("studio-export")
     f.run("document.querySelector('[data-export] button[type=submit]').click()")
+    # A tap on something locked always shows its Plus sheet first (docs/plus-sales-plan.md, section 6), in place.
+    f.wait("document.querySelector('[data-plus-moment][data-moment=choir_download]')", what="the Plus sheet from Export")
+    f.run("document.querySelector('[data-plus-moment] [data-plus-go]').click()")
     f.wait("location.pathname === '/plus' && location.search.includes('from=choir_download')", what="the Plus page from Export")
 
     # Plus: Download makes the file, with no sheet.

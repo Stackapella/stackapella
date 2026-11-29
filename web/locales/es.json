@@ -3315,7 +3315,8 @@
             "title": "Gratis",
             "storage": "1 GB",
             "stems": "Cada toma tal como se grabó, desde Descargar mis datos",
-            "templates": "1"
+            "templates": "1",
+            "tracks": "Primera canción"
         },
         "plus": {
             "choirSongs": "Unas 15 al mes",
@@ -3323,7 +3324,8 @@
             "startChoir": "Crear grupos, gratis para los miembros",
             "title": "Plus",
             "report": "Sí, con tu historial",
-            "storage": "50 GB"
+            "storage": "50 GB",
+            "tracks": "Todas las canciones"
         },
         "yes": "Sí",
         "everyCourse": "Todos los cursos, todas las lecciones",
@@ -3350,7 +3352,8 @@
             "choir": "Grupos de coro",
             "preview": "Escuchar cualquier canción antes de empezar",
             "stemsNote": "Un archivo por voz, en un ZIP",
-            "wavNote": "{polished} o tal como se grabó"
+            "wavNote": "{polished} o tal como se grabó",
+            "tracks": "Llévate tu voz"
         },
         "notLoaded": "No se pudieron cargar los precios ahora. Vuelve a intentarlo en un momento.",
         "verifyFirst": "Primero confirma tu correo: el enlace está en tu bandeja de entrada.",
@@ -3384,14 +3387,32 @@
             "choirFactPlain": "Cada voz de una canción cantada por IA con una voz como la tuya, cada una tuya para descargar.",
             "together": "Crea grupos de coro.",
             "togetherFact": "Invita a amigos a tus canciones y da a cada cantante de un grupo una parte. Todas las personas que invites se unen gratis.",
-            "togetherSeats": "Invita a amigos a cantar en tus canciones, y se unen gratis. Plus también es tu plaza en cualquier grupo de coro.",
+            "togetherSeats": "Invita a tus amigos a cantar en tus canciones, y se unen gratis.",
             "storage": "Espacio para cada toma.",
             "storageFact": "{storage} para tus grabaciones.",
             "storageFactPlain": "Más espacio para tus grabaciones.",
             "stems": "Cada voz en su propio archivo.",
             "stemsFact": "Cada voz en su propio archivo de audio, y la mezcla en MP3.",
             "private": "Arreglos privados ilimitados.",
-            "privateFact": "Compartidos por enlace o con tu coro."
+            "privateFact": "Compartidos por enlace o con tu coro.",
+            "togetherFriends": "Canta con tus amigos."
+        },
+        "sheet": {
+            "mp3": "Exportar en MP3",
+            "stems": "Cada voz por separado",
+            "choirDownload": "Descarga tu coro"
+        },
+        "high": {
+            "choirFirst": {
+                "title": "Tu propio coro con IA",
+                "text": "Ese fue tu primer coro con una voz como la tuya. Plus hace unos 15 más al mes, y te deja descargarlos."
+            },
+            "courseEnd": {
+                "title": "Llévate tu voz",
+                "text": "Ya aprendiste {song}. Plus añade tus propias canciones de coro con IA, cada voz por separado y más espacio para tus canciones.",
+                "tracks": "Ya aprendiste {song}. Llévate sus pistas de estudio, y las de todas las canciones, con Plus.",
+                "titlePlus": "Lo que añade Plus"
+            }
         }
     },
     "reminders": {
@@ -6946,5 +6967,18 @@
         "fail": "Empecemos por el principio",
         "lessonOne": "Empezar la lección 1",
         "skipped": "Saltada: ya sabes igualar notas"
+    },
+    "tracks": {
+        "locked": "Ya usaste las pistas de estudio de tu canción gratis. Para esta, hazte Plus para todas las canciones.",
+        "freeFirst": "Las pistas de estudio de tu primera canción son gratis con una cuenta. Al descargarlas, esta será tu canción gratis.",
+        "take": "Llévate tu voz",
+        "offline": "Para obtener tu canción gratis necesitas conexión. Vuelve a intentarlo cuando estés en línea.",
+        "sheet": {
+            "title": "Llévate tu voz",
+            "text": "Tu voz más fuerte, o sin ella, en MP3.",
+            "plus": "Hazte Plus: todas las canciones",
+            "play": "Escúchala aquí",
+            "plusPrice": "Hazte Plus: todas las canciones, {price} al año"
+        }
     }
 }

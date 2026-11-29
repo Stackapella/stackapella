@@ -1,4 +1,6 @@
 import { ReportVoice } from './report-voice.js';
+import { api } from '../api.js';
+import { Notice } from './form.js';
 import { ContactLink } from './contact-link.js';
 import { audio, checkClaps, chooseMic, chooseRoute, checkTiming, currentMicId, engine, looksWireless, measuredFor, micChoices, openMic, ROUTES } from '../audio.js';
 import { CLAP_CLICKS, CLAP_GAP_SECONDS } from '../timing-check.js';
@@ -23,7 +25,7 @@ import { songCourseVisible } from '../courses.js';
 import { navigate } from '../router.js';
 import { inFirstWeek } from './voice-care.js';
 import { prefs } from '../stores/prefs.js';
-import { exportNeedsPlus, isPlus } from '../stores/plan.js';
+import { exportNeedsPlus, isPlus, trackAccess, tracksSold } from '../stores/plan.js';
 import { songTitle } from '../song-titles.js';
 import { aiPartsOf, catalogue, recordingFor } from '../stores/catalogue.js';
 import { SLOW_MS } from './screen-loading.js';
@@ -487,7 +489,7 @@ export const MicDialog = {
 const SHEET_FORMATS = { musicxml: 'MusicXML', midi: 'MIDI' }; // format names, never translated
 
 export const ExportDialog = {
-    components: { Modal, Switch },
+    components: { Modal, Switch, Notice },
     setup: () => ({ formatList, formatTime }),
     // parts: [{ id, name, muted }]; seconds: the song's length, for the size. scoreParts: the song's
     // written parts ([{ key, name }]), for sheet music; none, and it isn't offered.
@@ -495,11 +497,12 @@ export const ExportDialog = {
     // creditsLine: the credits as one line, "Real voices: ..." or, with an AI voice among them, "Voices: ..." (the studio's).
     // library: a library song (not your own), whose practice track is MP3 with a free account. start: the choice it opens on
     // (`{ what: 'track', kind: 'louder' | 'without', partId }`: the song sheet's and the site's Take it with you).
-    props: { library: Boolean, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean },
-    emits: ['export', 'close', 'upgrade', 'unmute', 'account'],
+    // templateId: the library song's id, for its learning tracks (behind tracks_plus: its own, a free one, or the track sheet's).
+    props: { library: Boolean, templateId: { type: String, default: null }, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean },
+    emits: ['export', 'close', 'upgrade', 'unmute', 'account', 'track'],
     data() {
         const start = this.start;
-        return { name: this.defaultName, format: start ? 'mp3' : 'wav', chords: false, polish: prefs.polish, room: prefs.room, what: start?.what ?? 'song', partId: start?.partId ?? this.parts[0]?.id ?? null, kind: start?.kind ?? 'without', clicks: true, sheetFormat: 'musicxml', sheetPart: '', field, label, primary, secondary, ROOM_CHOICES, SHEET_FORMATS };
+        return { trackError: null, claimingNow: false, name: this.defaultName, format: start ? 'mp3' : 'wav', chords: false, polish: prefs.polish, room: prefs.room, what: start?.what ?? 'song', partId: start?.partId ?? this.parts[0]?.id ?? null, kind: start?.kind ?? 'without', clicks: true, sheetFormat: 'musicxml', sheetPart: '', field, label, primary, secondary, ROOM_CHOICES, SHEET_FORMATS };
     },
     template: `
         <Modal :title="title ? t('export.titleOf', { title }) : t('export.title')" :title-is-content="!!title" @close="$emit('close')">
@@ -567,12 +570,15 @@ export const ExportDialog = {
                 </fieldset>
                 <!-- A library song's practice track as MP3 is free with an account: a guest is asked for one, in the song's words. -->
                 <p v-if="needsAccount" ref="take" class="text-sm text-cream" role="status" data-export-account>{{ t('export.takeAccount', { part: partWords || selectedPartName, song: title }) }}</p>
-                <p v-if="locked" class="text-sm text-cream" role="status" data-export-plus>{{ choirLocked ? t('plus.moment.choirDownload') : what === 'stems' ? t('plus.moment.stems') : t('plus.moment.mp3') }}</p>
+                <p v-if="locked" class="text-sm text-cream" role="status" data-export-plus>{{ choirLocked ? t('plus.moment.choirDownload') : what === 'stems' ? t('plus.moment.stems') : freeTrack ? t('tracks.locked') : t('plus.moment.mp3') }}</p>
+                <!-- Behind tracks_plus, the first song's practice tracks are free with an account: this download takes them. -->
+                <p v-if="claiming" class="text-sm text-cream" role="status" data-export-free-song>{{ t('tracks.freeFirst') }}</p>
+                <Notice v-if="trackError" tone="bad">{{ trackError }}</Notice>
                 <p v-if="credits.length && what !== 'sheet'" class="text-sm text-cream">{{ creditsLine ?? t('export.credits', { names: formatList(credits) }) }}</p>
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
                     <span class="me-auto text-xs tabular-nums text-muted" translate="no">{{ summary }}</span>
                     <button type="button" :class="secondary" @click="$emit('close')">{{ t('common.cancel') }}</button>
-                    <button type="submit" :class="primary" :disabled="busy">{{ busy ? t('export.mixing') : needsAccount ? t('wrap.makeAccount') : locked ? t('plus.subscribe') : printing ? t('export.printButton') : t('export.exportAs', { format: formatName }) }}</button>
+                    <button type="submit" :class="primary" :disabled="busy || claimingNow">{{ busy || claimingNow ? t('export.mixing') : needsAccount ? t('wrap.makeAccount') : locked && freeTrack ? t('tracks.take') : locked ? t('plus.subscribe') : printing ? t('export.printButton') : t('export.exportAs', { format: formatName }) }}</button>
                 </div>
             </form>
         </Modal>`,
@@ -617,7 +623,12 @@ export const ExportDialog = {
             return this.library && !this.choirLocked && this.what === 'track' && ['louder', 'without'].includes(this.kind);
         },
         /** That track as MP3 for a guest: the account ask, in the song's words, instead of the file. */
+        /** This song's tracks become the free song with this download (tracks_plus on, none taken yet): said first. */
+        claiming() {
+            return this.freeTrack && tracksSold() && !!account.me && trackAccess(this.templateId) === 'claim';
+        },
         needsAccount() {
+            if (this.freeTrack && tracksSold() && !account.me) return true; // MP3 or WAV, with tracks_plus on
             return this.freeTrack && this.format === 'mp3' && !account.me && !this.plus;
         },
         selectedPartName() {
@@ -628,7 +639,7 @@ export const ExportDialog = {
             if (this.what === 'sheet') return false;
             // A choir made from your voice, in the mix, downloads with Plus (the server's canDownload; sheet music stays free).
             if (this.choirLocked) return true;
-            return exportNeedsPlus(this.what === 'stems' ? 'stems' : this.format, { practiceTrack: this.freeTrack });
+            return exportNeedsPlus(this.what === 'stems' ? 'stems' : this.format, { practiceTrack: this.freeTrack, templateId: this.templateId });
         },
         /** "WAV · about 6.5 MB · 0:37": stereo 16-bit at the mix's rate, MP3 at about 128 kbps, each recorded part a mono WAV at its own. */
         summary() {
@@ -644,6 +655,27 @@ export const ExportDialog = {
         footToView() {
             if (this.start) this.$nextTick(() => document.querySelector('[data-export] [type=submit]')?.scrollIntoView({ block: 'end' }));
         },
+        /**
+         * Takes this song as the free one (tracks.claim) and then makes the file: never the file without the claim (offline,
+         * or refused), so two devices can't each take a different free song. Another song already free: the track sheet.
+         */
+        async claim() {
+            this.trackError = null;
+            this.claimingNow = true;
+            try {
+                const { data } = await api.tracks.claim(this.templateId);
+                if (account.config) account.config.tracks = data;
+            } catch (error) {
+                if (error?.code === 'free_song_used') {
+                    if (account.config && error.body?.tracks) account.config.tracks = error.body.tracks;
+                    this.$emit('track', { templateId: this.templateId });
+                } else this.trackError = error?.code === 'offline' ? t('tracks.offline') : t('common.didntWork');
+                return;
+            } finally {
+                this.claimingNow = false;
+            }
+            this.send();
+        },
         send() {
             // Remembered for next time (and Hear it polished plays the same room).
             Object.assign(prefs, { polish: this.polish, room: this.room });
@@ -651,8 +683,16 @@ export const ExportDialog = {
                 this.$emit('account', { kind: this.kind, partId: this.partId });
                 return;
             }
+            if (this.locked && this.freeTrack) {
+                this.$emit('track', { templateId: this.templateId });
+                return;
+            }
             if (this.locked) {
                 this.$emit('upgrade', this.choirLocked ? 'choir_download' : this.what === 'stems' ? 'stems' : this.format);
+                return;
+            }
+            if (this.claiming) {
+                this.claim();
                 return;
             }
             if (this.what === 'sheet') {

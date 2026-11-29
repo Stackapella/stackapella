@@ -1,0 +1,10 @@
+{
+    "message": "Conflict.",
+    "code": "free_song_used",
+    "tracks": {
+        "freeSong": "silent-night",
+        "songs": [
+            "it-is-well"
+        ]
+    }
+}

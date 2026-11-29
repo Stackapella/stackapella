@@ -20,6 +20,7 @@ use App\Support\Pages\SongParts;
 use App\Support\Pages\SongScore;
 use App\Support\Pages\SongsHub;
 use App\Support\Pages\SongStories;
+use App\Support\Pages\VoiceCollections;
 use App\Support\Rights\RightsHere;
 use App\Support\Sharing\SongCards;
 use App\Support\Site\Correction;
@@ -104,6 +105,8 @@ final class SongPagesController extends Controller
             // The hero's "Try it": a song as its page's score card shows it, on staves (Hillel, 2026-11-18: "at the top of the
             // songs page we show bars, let's show music staff notes by default instead"; public/_song-score).
             'try' => self::tryIt(),
+            // Every part for your voice: the collections by voice that are pages (VoiceCollections), a line above the A to Z's foot.
+            'voices' => app(VoiceCollections::class)->open(),
             'rounds' => in_array('rounds', array_column(app(SongCollections::class)->open(), 'slug'), true) ? SongCollections::path('rounds') : null,
             // The season band's chip: when it ends (Carols::seasonEnds).
             'until' => Dates::dayMonth(Carols::seasonEnds()),
