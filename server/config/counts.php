@@ -126,9 +126,12 @@ return [
         // Sing the first phrase, then ask (Hillel, 2026-11-15): the phrase ask's Not now, and a guest who sang a
         // library song's first phrase to its end (its shown and yes are acct_phrase in the asks).
         'ask_acct_phrase_not', 'phrase_sung',
-        // Home after week one (docs/home-returning-plan.md, experiment ret1): each Today line shown and tapped.
+        // Home after week one (docs/home-returning-plan.md; experiment ret1, ended 2026-11-29 and shipped to all): each Today line
+        // shown and tapped.
         'home_today_gap_shown', 'home_today_gap_tap', 'home_today_done_shown', 'home_today_done_song_tap', 'home_today_done_course_tap',
         'home_today_stuck_shown', 'home_today_stuck_tap', 'home_today_daily_shown', 'home_today_daily_tap',
+        // Today's one pick (UX review item 14, ret1's arm b, now everyone's): the next part of a song, and today's workout.
+        'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
         // Melody first: what the app suggested, and whether the singer changed it.
         'sug_melody', 'sug_part', 'sug_switch',
         // Lesson 1's ways round a first try (frontend, 2026-11-12; experiments mic2 and wall2), once a lesson run: mic2's

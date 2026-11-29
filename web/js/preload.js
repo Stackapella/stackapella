@@ -269,6 +269,8 @@
         '/js/beta-status.js',
         '/js/components/form.js',
         '/js/components/appearance.js',
+        '/js/home-today.js',
+        '/js/home-today-store.js',
         '/js/stores/templates.js',
         '/js/song-news.js',
         '/js/group-songs.js',
@@ -300,7 +302,6 @@
         '/js/synth.js',
         '/js/unit-song.js',
         '/js/whatsnext.js',
-        '/js/home-today.js',
     ];
     // preload_list.py: home end
         for (const module of HOME) preload(module);

@@ -24,6 +24,8 @@ def journey(f):
     # A member who started weeks ago, before launch: every course is still to come.
     f.run("const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js'); await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 30 * 86400000 }, 'progress');")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-home-courses]')")
+    # Past the first week Home has one pick: with no challenge today it's the workout, and its band shows.
+    f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = null;")
     # Today's workout says how many steps and why each (the UX review, item 5d).
     f.wait("document.querySelector('[data-workout-why]')?.textContent.trim()", what="the workout's why")
     why = f.js("document.querySelector('[data-workout-why]').textContent.trim()")

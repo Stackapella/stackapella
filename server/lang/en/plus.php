@@ -23,7 +23,7 @@ return [
     'together_seats' => 'Invite friends to sing on your songs, and they join free.',
     'together_seats_short' => 'singing with friends',
     'short' => [
-        'tracks' => 'practice tracks of every song to take with you',
+        'tracks' => 'learning tracks of every song to take with you',
         'choir' => 'about :songs songs a month in a voice like yours',
         'together' => 'singing together',
         'mixes' => 'every mix to download',

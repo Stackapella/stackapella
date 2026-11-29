@@ -3236,7 +3236,8 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-carols-link { margin-top: 12px; font-size: 15.5px; }
 .s-carols-link svg { display: inline-block; vertical-align: -3px; }
 /* What Learn this part in the app costs, said under it (the UX review, item 15): quiet, the foot's own muted line. */
-.s-spart-cost { margin-top: 8px; font-size: 14px; color: var(--color-muted); }
+.s-spart-go { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; }
+.s-spart-cost { font-size: 14px; color: var(--color-muted); }
 /* Director path fix 4: the part page's quiet way to the set picker, under the directors' line. */
 .s-spart-set-way { margin-top: 6px; font-size: 14.5px; color: var(--color-muted); }
 .s-spart-set-way .s-lk { color: var(--color-muted); }
@@ -16469,7 +16470,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-go > span:first-child::before, :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-arrow { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-foot { border-top-color: var(--arc-line); }
-:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts { gap: 8px; border-block: 0; }
+/* The facts wrap: a box that doesn't fit beside the others (the Spanish guide voice at 320px) takes its own line, never
+   squeezed until its words spill sideways. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts { display: flex; flex-wrap: wrap; gap: 8px; border-block: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts > div { flex: 1 1 auto; min-width: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts > div, :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-facts > div + div { padding: 10px 14px; border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-well); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-spart-facts dt, .s-spart-step-k) { font-family: var(--a-hud); font-size: 10px; font-weight: 400; text-transform: uppercase; font-size-adjust: var(--arc-ex, none); }
 /* Idea 6 (Hillel's yes, 2026-11-13): the facts as HUD chips, the carols' totals look following the theme: each fact on the
@@ -16503,6 +16507,7 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-panel h3 { font-size-adjust: 0.58; text-wrap: balance; --arc-ex: 0.58; }
 @media (max-width: 639px) {
     :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-foot { flex-direction: column; align-items: stretch; }
+    :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-foot .s-spart-go { align-items: stretch; }
     :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-foot :is(.btn, .btn-primary, .btn-secondary, .btn-ghost) { justify-content: center; font-size: 10px; }
 }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-step, .s-plan, .s-final) { border: var(--arc-edge-w) solid var(--arc-line); box-shadow: var(--arc-shadow); }

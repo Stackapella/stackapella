@@ -1513,7 +1513,7 @@ return [
                         'Learning is free: every course, and every song in the library with a free account.',
                         'Today\'s workout as often as you like.',
                         '**Your history** on Your voice: how much of each take was on pitch over time, which way you tend to lean, and recent highlights. Without an account, it shows a sample.',
-                        'Plus adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements. Plus and billing has the price.',
+                        'Plus adds learning tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements. Plus and billing has the price.',
                     ]],
                 ],
             ],
@@ -1666,7 +1666,7 @@ return [
                     ]],
                     ['Hear it polished, and export', [
                         'Once something\'s recorded, turn on **Polished** beside the red button (on a phone, **Hear it polished** is in the More menu too). It levels the parts, smooths loud and quiet moments, and adds a room. Your recordings stay as they are.',
-                        '**Export**, at the top (in the More menu on a phone), makes a file. Under **What to export**, choose **The whole song**, a **Practice track** (one part louder, or left out, for learning it), or **Each part separately**, a ZIP of WAVs.',
+                        '**Export**, at the top (in the More menu on a phone), makes a file. Under **What to export**, choose the **Mix**, a **Learning track** (one part louder, left out, in one ear or on its own, for learning it), **Learning tracks for every part** (each part louder and without it, in one ZIP) or **Each part on its own**, a ZIP of WAVs.',
                         'Under **Sound**, **Polished** balances the parts and sets the loudness, with a **Room**: **Dry**, **Small room**, **Hall** or **Chapel**. **Piano chords underneath** adds soft backing that follows the harmony.',
                         'Under **File**, name it and choose WAV (full quality) or MP3 (smaller, for sending), then tap **Export WAV** or **Export MP3** at the bottom, beside how big the file will be. Your first 3 songs\' mixes are free, either way; after that, the mix and **Each part separately** come with Plus.',
                         'A part muted in the studio is left out, and we say so: **Include it** puts it back in the file.',
@@ -2145,9 +2145,9 @@ return [
                         'Export a file',
                         [
                             'In the studio, tap Export at the top (on a phone, it\'s in the More menu).',
-                            'Choose what to export: "The whole song", a "Practice track", or "Each part separately" (one WAV a part, in a ZIP). WAV is the best quality; MP3 is smaller, for sending. Your first 3 songs\' mixes are free, either way; after that, the mix and "Each part separately" are on Plus.',
+                            'Choose what to export: the "Mix", a "Learning track", "Learning tracks for every part" (in one ZIP), or "Each part on its own" (one WAV a part, in a ZIP). WAV is the best quality; MP3 is smaller, for sending. Your first 3 songs\' mixes are free, either way; after that, the mix and "Each part on its own" are on Plus.',
                             'The mix is what you hear now, with each part\'s volume, pan, mute and solo. A muted part is left out unless you tap "Include it". Under Sound, "Polished" balances the parts and sets the loudness, with a room, and "Piano chords underneath" adds soft backing.',
-                            'A "Practice track" is for one part: "Everything but this part" to sing over, or "This part louder", with a click and a bar of count-in if you like.',
+                            'A "Learning track" is for one part: "Everything but this part" to sing over, "This part louder", "Split ears" (your part in one ear) or "This part alone", with a click and a bar of count-in if you like.',
                         ],
                     ],
                     [

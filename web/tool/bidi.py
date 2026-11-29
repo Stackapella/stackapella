@@ -190,7 +190,9 @@ class Bidi:
         """The DevTools calls the flows make, done the BiDi way."""
         params = params or {}
         if method == "Page.addScriptToEvaluateOnNewDocument":
-            self.preload(params["source"])
+            return {"identifier": self.preload(params["source"])}  # flow.py's as_person keeps it, to undo with as_robot
+        if method == "Page.removeScriptToEvaluateOnNewDocument":
+            self.unpreload(params["identifier"])
             return {}
         if method == "Page.bringToFront":
             return {}
@@ -221,8 +223,13 @@ class Bidi:
             header("Cache-Control", "public, max-age=31536000, immutable")], "body": {"type": "base64", "value": base64.b64encode(body).decode()}})
 
     def preload(self, source):
-        """Runs `source` in every new document before the page's own scripts."""
-        self.send_bidi("script.addPreloadScript", {"functionDeclaration": "() => { " + source + "\n}"})
+        """Runs `source` in every new document before the page's own scripts; returns its id, for unpreload."""
+        return self.send_bidi("script.addPreloadScript", {"functionDeclaration": "() => { " + source + "\n}"}).get("script", "")
+
+    def unpreload(self, identifier):
+        """A preload's documents from now on are without it."""
+        if identifier:
+            self.send_bidi("script.removePreloadScript", {"script": identifier})
 
     def evaluate(self, expression, await_promise=True):
         # Values come back as JSON text, as Chrome's returnByValue gives them. With a user activation,
@@ -438,6 +445,12 @@ class Safari(Bidi):
 
     def preload(self, source):
         self.preloads.append(source)
+        return str(len(self.preloads) - 1)  # its place, for unpreload
+
+    def unpreload(self, identifier):
+        index = int(identifier) if str(identifier).isdigit() else -1
+        if 0 <= index < len(self.preloads):
+            self.preloads[index] = ""  # kept as a blank, so the other preloads' places stay theirs
 
     def grant_mic(self, url):
         pass  # FAKE_MIC answers navigator.permissions itself

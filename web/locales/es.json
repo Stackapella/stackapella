@@ -2521,9 +2521,7 @@
             "upNext": "Siguiente",
             "upNextUnit": "Siguiente · Unidad {number}",
             "meta": "unos {minutes} min · hasta 3 estrellas",
-            "workoutTime": "De 5 a 8 minutos",
             "workoutLine": "Un calentamiento, algo que trabajar y un repaso rápido, elegidos para ti.",
-            "begin": "Comenzar",
             "daysOf": "{done} de {goal} días",
             "toLevel": "{xp} XP para el nivel {level}, {lessons, plural, one {más o menos una lección} other {unas # lecciones}}."
         },
@@ -2721,7 +2719,12 @@
             "dailyGo": "Ver el desafío",
             "dailySong": "Canción de hoy: {title}, la voz de {part}.",
             "dailySing": "Cantar",
-            "dailySung": "Canción de hoy: {percent}% afinado."
+            "dailySung": "Canción de hoy: {percent}% afinado.",
+            "next": "Siguiente en {song}: {part}.",
+            "nextFits": "Siguiente en {song}: {part}, en tu extensión.",
+            "nextGo": "Cantar",
+            "workout": "Entrenamiento de hoy: unos minutos en lo que estás trabajando.",
+            "workoutGo": "Empezar"
         },
         "lead": {
             "title": "Aprende a cantar a voces, voz por voz.",
@@ -2766,6 +2769,7 @@
             "minutes": "{minutes} min",
             "total": "{minutes} min · elegido para tu extensión",
             "start": "Empezar a entrenar",
+            "inIt": "Qué incluye",
             "warmUpWhat": "Subir, bajar y sostener",
             "focusWhat": "Una nota larga y estable",
             "read": "Lectura",
@@ -5900,7 +5904,10 @@
             "gap": "¿CONTINUAR? Un calentamiento rápido devuelve tu voz al juego.",
             "stuck": "Fase difícil. ¿La pruebas un poco más lenta?",
             "done": "¡Curso superado! Elige tu próxima canción.",
-            "daily": "La canción de hoy está en marcha. ¿Llegas a lo más alto?"
+            "daily": "La canción de hoy está en marcha. ¿Llegas a lo más alto?",
+            "next": "Siguiente fase en {song}: {part}.",
+            "nextFits": "Siguiente fase en {song}: {part}, justo en tu extensión.",
+            "workout": "El entrenamiento de hoy está listo. Unos minutos para subir de nivel."
         },
         "home": {
             "p1": "P1",

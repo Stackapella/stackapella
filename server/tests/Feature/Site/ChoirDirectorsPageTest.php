@@ -51,13 +51,14 @@ final class ChoirDirectorsPageTest extends TestCase
         $this->assertStringContainsString('href="/songs"', $page);
     }
 
-    public function test_four_questions_also_as_structured_data(): void
+    public function test_five_questions_also_as_structured_data(): void
     {
         $page = (string) $this->get('/for/choir-directors')->assertOk()->getContent();
 
         $faq = (array) __('site.for_directors.faq');
-        // Three about the tracks, and one for every title a choir's leader goes by (marketing, 2026-11-23).
-        $this->assertCount(4, $faq);
+        // Three about the tracks, one for every title a choir's leader goes by (marketing, 2026-11-23), and the tracks
+        // pack to send round (marketing, 2026-11-29).
+        $this->assertCount(5, $faq);
         foreach ($faq as [$question]) {
             $this->assertStringContainsString(e($question), $page);
         }

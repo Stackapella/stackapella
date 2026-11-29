@@ -1,6 +1,6 @@
 // Home's Today line (js/home-today.js; docs/home-returning-plan.md): the first case that fits, the
 // stuck watch, and the slower tempo.
-import { isStuck, slowed, todayCase, watchNext } from '/js/home-today.js';
+import { isStuck, onePick, slowed, todayCase, watchNext, workoutPicked } from '/js/home-today.js';
 import { assert, test } from './harness.js';
 
 test('home today: a gap of four days or more offers the warm-up, while a workout can be had', () => {
@@ -56,4 +56,18 @@ test('daily challenge: offered past the first week; in it, from its second day o
     assert(!dailyOpen({ startedAt: now - 2 * DAY, practice: { [today]: DAY_SECONDS - 1 } }, now), "not before the day's five minutes");
     assert(dailyOpen({ startedAt: now - 2 * DAY, practice: { [today]: DAY_SECONDS } }, now), "day 3, today's five minutes sung");
     assert(dailyOpen({ startedAt: now - 8 * DAY, practice: {} }, now), 'past the first week, any day');
+});
+
+test('home today: arm b has one pick a day, the first that fits, with the workout when nothing else is due', () => {
+    const base = { workoutOpen: true };
+    assert(onePick({ ...base, away: 5, stuck: true, next: true, daily: true }) === 'gap', 'back after a gap first');
+    assert(onePick({ ...base, stuck: true, next: true }) === 'stuck', 'then stuck on a lesson');
+    assert(onePick({ ...base, next: true, finished: true, daily: true }) === 'next', 'then the next part of a song');
+    assert(onePick({ ...base, finished: true, daily: true }) === 'done', 'then the course finished');
+    assert(onePick({ ...base, daily: true }) === 'daily', "then today's song");
+    assert(onePick(base) === 'workout', "else today's workout");
+    assert(onePick({}) === null, 'nothing at all');
+    assert(workoutPicked('gap') && workoutPicked('workout') && !workoutPicked('next') && !workoutPicked(null), 'the workout band follows the pick');
+    // Arm a keeps its own order: the next part and the workout aren't its cases.
+    assert(todayCase({ ...base, next: true }) === null, "arm a's line is as it was");
 });

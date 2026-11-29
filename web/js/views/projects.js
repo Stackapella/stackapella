@@ -49,6 +49,8 @@ import { Notice, StatusChip } from '../components/form.js';
 import { Modal } from '../components/ui.js';
 import { ThemeSwitch } from '../components/appearance.js';
 import { local, session as tabStorage } from '../storage.js';
+import { workoutPicked } from '../home-today.js';
+import { homeToday } from '../home-today-store.js';
 import { deleteTemplate, discardDraft, loadMine, mine, saveTemplate } from '../stores/templates.js';
 import { count, tried } from '../usage.js';
 import { lastLooked, lookedNow, newsPick } from '../song-news.js';
@@ -226,8 +228,8 @@ export const ProjectsView = {
                             </ul>
                         </HomeBand>
 
-                        <WorkoutStrip v-else-if="band === 'workout' && learning.loaded && courseStarted" :compact="trimmed" />
-                        <HomeBand v-else-if="band === 'workout'" id="band-workout" :title="t('workout.title')" :color="paint(BAND_COLORS.workout)">
+                        <WorkoutStrip v-else-if="band === 'workout' && workoutShown && learning.loaded && courseStarted" :compact="trimmed" :start="!onePick" />
+                        <HomeBand v-else-if="band === 'workout' && workoutShown" id="band-workout" :title="t('workout.title')" :color="paint(BAND_COLORS.workout)">
                             <a href="/workout" class="card flex items-center gap-4 p-4 hover:bg-raised/40" @click.prevent="navigate('/workout')">
                                 <span class="grid size-12 shrink-0 place-items-center rounded-2xl" :style="{ color: 'var(--color-accent-ink)', background: paint(BAND_COLORS.workout) }"><Icon name="timing" :size="24" /></span>
                                 <span class="min-w-0 flex-1 text-sm text-muted">{{ t('workout.card') }}</span>
@@ -408,6 +410,12 @@ export const ProjectsView = {
          * a friend's or a choir song, nor Michael, Row while the first week's harmony line is offered on it. Like the harmony
          * line's card, it's a standing line that takes no offer slot, and shows only while the session has room for one.
          */
+        /** Past the first week, Today has one pick (the UX review's item 14): the next part and the workout are its. */
+        onePick: () => !inFirstWeek(),
+        /** The workout's band: past the first week only when it's the day's one pick. */
+        workoutShown() {
+            return !this.onePick || workoutPicked(homeToday.pick);
+        },
         nextUp() {
             if (!account.config?.nextPart || !this.offersRoom) return null; // waits once the session's two offers have shown (asks.js offerRoom)
             for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
@@ -418,7 +426,7 @@ export const ProjectsView = {
                 const pick = nextPart({ parts, sung: p.yourParts, range: learning.progress.range ?? null, transpose: p.transpose ?? 0 });
                 if (!pick) continue;
                 const part = parts.find((x) => x.key === pick.key);
-                return { projectId: p.id, key: pick.key, fits: pick.fits, name: templatePartName(part) };
+                return { projectId: p.id, key: pick.key, fits: pick.fits, name: templatePartName(part), title: shownTitle(p) };
             }
             return null;
         },
@@ -539,7 +547,7 @@ export const ProjectsView = {
                     const meta = yours ? t('home.yours.partsYou', { mine: p.recordedCount, count: p.partCount }) : [t('studio.partCount', { count: p.partCount }), t('projects.edited', { when: timeAgo(p.updatedAt) })].join(' · ');
                     // Your first harmony line (first week, change 5): Michael, Row's tune kept, its alto's first line not yet sung.
                     const h1 = this.offersRoom && tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
-                    const np = !h1 && this.nextUp?.projectId === p.id ? this.nextUp : null;
+                    const np = !h1 && !this.onePick && this.nextUp?.projectId === p.id ? this.nextUp : null;
                     return { key: 'p-' + p.id, kind: 'project', h1, np, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
                 }
                 if (item.kind === 'written') {
@@ -725,9 +733,17 @@ export const ProjectsView = {
             },
         },
         // The next part of your song's line, counted once a day it shows (anonymous).
+        // Past the first week (the UX review's item 14): the next part is the Today line's to pick, not a line on the song's card.
+        nextUp: {
+            immediate: true,
+            handler(np) {
+                homeToday.nextUp = np;
+            },
+        },
         'nextUp.projectId': {
             immediate: true,
             handler(id) {
+                if (this.onePick) return; // past the first week: counted where the Today line shows it
                 if (!id || local.get(NEXT_SHOWN) === new Date().toDateString()) return;
                 local.set(NEXT_SHOWN, new Date().toDateString());
                 count('np_shown');

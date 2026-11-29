@@ -1,4 +1,4 @@
-// Home's "Today" line (docs/home-returning-plan.md, approved by Hillel 2026-11-01; experiment ret1):
+// Home's "Today" line (docs/home-returning-plan.md, approved by Hillel 2026-11-01; shipped to all 2026-11-29, ret1 ended):
 // one suggestion for a singer past their first week, inside the course card, the first that fits:
 // back after a gap (a warm-up), stuck on one lesson (try it slower), the free course finished (a song
 // in your range, then a course), or in game mode on a day with nothing else, today's challenge.
@@ -47,6 +47,24 @@ export function todayCase({ away = 0, workoutOpen = false, stuck = false, finish
     if (daily) return 'daily';
     return null;
 }
+
+/**
+ * Today has one pick (the whole-app UX review's item 14, Hillel, 2026-11-29): the line is Home's only
+ * suggestion, the first that fits of: back after a gap (the workout), stuck on a lesson, the next part of a song
+ * (`next`), the free course finished, today's song, else today's workout (`workout`, so the workout stays findable
+ * once its band shows only when picked). todayCase is the order it replaced, kept for its tests. Pure.
+ */
+export function onePick({ away = 0, workoutOpen = false, stuck = false, next = false, finished = false, daily = false } = {}) {
+    if (away >= AWAY_DAYS && workoutOpen) return 'gap';
+    if (stuck && !finished) return 'stuck';
+    if (next) return 'next';
+    if (finished) return 'done';
+    if (daily) return 'daily';
+    return workoutOpen ? 'workout' : null;
+}
+
+/** The workout's band shows (arm b) only when the day's one pick is the workout. */
+export const workoutPicked = (pick) => pick === 'gap' || pick === 'workout';
 
 /** A lesson's exercise at the slower tempo (the stuck case's slower try), else as written. */
 export function slowed(exercise, slower) {

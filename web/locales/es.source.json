@@ -2521,9 +2521,7 @@
             "upNext": "Up next",
             "upNextUnit": "Up next · Unit {number}",
             "meta": "about {minutes} min · up to 3 stars",
-            "workoutTime": "5 to 8 minutes",
             "workoutLine": "A warm-up, one thing to work on, and a quick review, picked for you.",
-            "begin": "Begin",
             "daysOf": "{done} of {goal} days",
             "toLevel": "{xp} XP to Level {level}, {lessons, plural, one {about one lesson} other {about # lessons}}."
         },
@@ -2721,7 +2719,12 @@
             "dailyGo": "See the challenge",
             "dailySong": "Today's song: {title}, the {part} part.",
             "dailySing": "Sing it",
-            "dailySung": "Today's song: {percent}% on pitch."
+            "dailySung": "Today's song: {percent}% on pitch.",
+            "next": "Next in {song}: the {part}.",
+            "nextFits": "Next in {song}: the {part}, in your range.",
+            "nextGo": "Sing it",
+            "workout": "Today's workout: a few minutes on what you're working on.",
+            "workoutGo": "Start"
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
@@ -2766,6 +2769,7 @@
             "minutes": "{minutes} min",
             "total": "{minutes} min · picked for your range",
             "start": "Start workout",
+            "inIt": "What's in it",
             "warmUpWhat": "Up and down, then hold",
             "focusWhat": "A steady long note",
             "read": "Read",
@@ -5900,7 +5904,10 @@
             "gap": "CONTINUE? A quick warm-up gets your voice back in the game.",
             "stuck": "Tough stage. Try it a little slower?",
             "done": "Course clear! Pick your next song.",
-            "daily": "Today's song is live. Beat the board?"
+            "daily": "Today's song is live. Beat the board?",
+            "next": "Next stage in {song}: the {part}.",
+            "nextFits": "Next stage in {song}: the {part}, right in your range.",
+            "workout": "Today's workout is ready. A few minutes to level up."
         },
         "home": {
             "p1": "P1",

@@ -13,6 +13,7 @@ use App\Models\OwnChoirRequest;
 use App\Models\Template;
 use App\Models\User;
 use App\Services\Audio\Ffmpeg;
+use App\Support\OwnChoir\ClipTune;
 use App\Support\OwnChoir\OwnChoir;
 use App\Support\OwnChoir\SyntheticClip;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -113,6 +114,19 @@ final class StaffChoirTestTest extends TestCase
         $this->assertNull(OwnChoirRequest::query()->find($song->id), 'A test leaves nothing that counts.');
         $this->assertSame([], Storage::disk('private')->allFiles('uploads/choir'));
         $this->assertTrue(AuditLog::query()->where('action', 'own_choir.test_cleanup')->exists());
+    }
+
+    public function test_the_staff_clip_sings_the_tune_the_server_judges_it_against(): void
+    {
+        $this->catalogue();
+        Storage::fake('private');
+        FlagUser::query()->create(['flag' => 'own_choir', 'user_id' => $this->staff()->id]);
+        // A clip tune's own song: its own tune, said as the app says it.
+        $this->artisan('app:own-choir:test-request', ['email' => 'staff@example.com', '--song' => 'amazing-grace'])->expectsOutputToContain('the clip sings amazing-grace')->assertSuccessful();
+        $this->assertSame('amazing-grace', OwnChoirRequest::query()->latest('id')->firstOrFail()->clipVersion()?->template?->slug);
+        // A song that isn't a clip tune: the default tune, as the server reads a clip that names none.
+        $this->artisan('app:own-choir:test-request', ['--cleanup' => OwnChoirRequest::query()->latest('id')->firstOrFail()->sqid()])->assertSuccessful();
+        $this->artisan('app:own-choir:test-request', ['email' => 'staff@example.com', '--song' => 'it-is-well'])->expectsOutputToContain('the clip sings '.ClipTune::default())->assertSuccessful();
     }
 
     public function test_the_shared_choir_pages_link_is_counted_by_its_tag(): void

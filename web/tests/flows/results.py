@@ -87,22 +87,39 @@ def journey(f):
         # is recorded as the take, and withGuide puts the guide's onset at the same place, within
         # 30 ms. Loopback has no hardware path, so nothing is taken off for latency here (the
         # estimate a device needs would pull a loopback take about 40 ms early).
+        # Measured so only that tone can answer (ai-voice, 2026-11-29: a flaky sync check would hide a real one): the
+        # lesson's own sounds stopped and the input quiet for 300 ms first, then the onset looked for only around 1 s
+        # (0.6 to 1.6 s), against that window's own peak. A run whose tone isn't there says so instead of a number.
         gap = f.js(f"""(async () => {{
             const {{ engine }} = {AUDIO};
             const {{ renderPart }} = await import('/js/synth.js');
             const {{ withGuide }} = await import('/js/results.js');
             const rate = engine.sampleRate;
+            if (engine.playing) await engine.stop();
             for (const id of [...engine.parts.keys()]) engine.removePart(id); // only the check's tone sounds
+            const quietBy = performance.now() + 10000;
+            let quietSince = performance.now();
+            while (performance.now() - quietSince < 300) {{
+                const frame = engine.inputFrame();
+                if (frame && frame.some((v) => Math.abs(v) > 0.01)) quietSince = performance.now();
+                if (performance.now() > quietBy) throw new Error('the input never went quiet in 10 s: something still sounding');
+                await new Promise((r) => requestAnimationFrame(r));
+            }}
             engine.setPart('guide-check', renderPart([{{ beat: 1, length: 1, pitch: 60 }}], {{ bpm: 60, sampleRate: rate }}), rate, {{ volume: 0.8, pan: 0, audible: true, offsetSeconds: 0 }});
             engine.play({{ fromSeconds: 0, bpm: 60, record: true, latencyFrames: 0, leadSeconds: 0 }});
             const until = performance.now() + 20000; while ((engine.positionSeconds() ?? 0) < 2.4) {{ if (performance.now() > until) throw new Error('the audio clock never reached ' + 2.4 + ' s in 20 s: stalled?'); await new Promise((r) => requestAnimationFrame(r)); }}
             const take = await engine.stop();
             engine.removePart('guide-check');
-            // From 0.4 s: the take opens with the tail of the lesson's last sound, which isn't the check's.
-            const onset = (xs) => {{ const from = Math.round(0.4 * take.sampleRate); const part = xs.slice(from); const peak = part.reduce((m, v) => Math.max(m, Math.abs(v)), 0); return (from + part.findIndex((v) => Math.abs(v) > peak * 0.2)) / take.sampleRate; }};
-            const sung = onset(take.samples);
+            const onset = (xs, sampleRate) => {{
+                const from = Math.round(0.6 * sampleRate);
+                const part = xs.slice(from, Math.round(1.6 * sampleRate));
+                const peak = part.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+                if (peak < 0.01) throw new Error('no tone between 0.6 and 1.6 s (peak ' + peak.toFixed(4) + ')');
+                return (from + part.findIndex((v) => Math.abs(v) > peak * 0.2)) / sampleRate;
+            }};
+            const sung = onset(take.samples, take.sampleRate);
             const silent = {{ samples: new Float32Array(take.samples.length), sampleRate: take.sampleRate }};
-            const guide = onset(withGuide(silent, [{{ start: 1, end: 2, pitch: 60 }}]).samples);
+            const guide = onset(withGuide(silent, [{{ start: 1, end: 2, pitch: 60 }}]).samples, take.sampleRate);
             return Math.round((sung - guide) * 1000);
         }})()""")
         assert isinstance(gap, (int, float)) and abs(gap) <= 30, f"the guide and the take are {gap} ms apart"

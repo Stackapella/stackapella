@@ -1,9 +1,10 @@
-"""Home's Today line (docs/home-returning-plan.md, experiment ret1, arm b; Today's song in both arms): past the first week, one
-suggestion in the course card. Back after five days: a warm-up, opening today's workout. Three days
-on one lesson with two of them sung: try it slower, opening the lesson at 85% marked Slower. The free
-course finished: a song in your range first, then a course. On a day with nothing else, today's challenge:
-game mode's line, serious mode's calm one naming the song (docs/daily-challenge-plan.md). Arm a, and a first-week
-singer who hasn't sung today, see none of it.
+"""Home's Today line (docs/home-returning-plan.md; the whole-app UX review's item 14, shipped to all 2026-11-29, ret1
+ended): past the first week, Home's one suggestion, in the course card. Back after five days: a warm-up, opening today's
+workout. Three days on one lesson with two of them sung: try it slower, opening the lesson at 85% marked Slower. The free
+course finished: a song in your range first, then a course. On a day with nothing else, today's challenge: game mode's
+line, serious mode's calm one naming the song (docs/daily-challenge-plan.md). With nothing at all: today's workout, the
+workout band with it. The next part of a song is the line's pick, not a line on the song's card, and the workout band
+steps aside then. A first-week singer who hasn't sung today sees none of it.
 """
 import json
 import sys
@@ -30,8 +31,8 @@ def sk(f, serious, game):
     return t(f, game if f.js("document.documentElement.dataset.skin") == "game" else serious)
 
 
-def home(f, arm="b"):
-    f.go(f"{HOME}&x=ret1-{arm}", "document.querySelector('#app header')")
+def home(f):
+    f.go(HOME, "document.querySelector('#app header')")
     f.wait("document.querySelector('[data-lead]') && !document.querySelector('[data-lead] .skeleton')", what="the course card")
     f.js("new Promise((r) => setTimeout(r, 400))")
 
@@ -55,17 +56,14 @@ def journey(f):
     f.wait(f"{LINE}?.dataset.today === 'gap'", what="the gap's warm-up")
     assert sk(f, "home.today.gap", "game.today.gap") in f.js(f"{LINE}.textContent"), f.js(f"{LINE}.textContent")
     f.shot("home-today-gap")
-    # Arm a: Home as today.
-    home(f, "a")
-    assert not f.js(f"!!{LINE}"), "arm a shows the Today line"
-    home(f)
+    f.wait("document.querySelector('[data-workout-card], #band-workout')", what="the workout band, the gap's pick")
     f.click_t("home.today.gapGo")
     f.wait("location.pathname === '/workout'", what="today's workout")
 
     # Stuck: the same next lesson for four days, sung on two of them.
     away(f, 1)
     home(f)
-    assert f.js(f"{LINE}?.dataset.today ?? 'daily'") == "daily", "a Today line with nothing to say (game mode may have its challenge)"
+    assert f.js(f"{LINE}?.dataset.today") in ("daily", "workout"), "nothing else today: the challenge or the workout"
     lesson = f.js("JSON.parse(localStorage.getItem('stackapella.todayWatch')).id")
     f.run(f"""localStorage.setItem('stackapella.todayWatch', JSON.stringify({{ id: {json.dumps(lesson)}, day: {local_day(4)} }}));
         const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
@@ -109,11 +107,43 @@ def journey(f):
         song = f.js("(async () => { const p = await import('/js/daily-pick.js'); return (await import('/js/templates.js')).loadTemplate(p.dailyPick.today.templateId).then((s) => s.title); })()")
         assert song and song in f.js(f"{LINE}.innerText"), f"serious mode names the song: {song!r} in {f.js(f'{LINE}.innerText')!r}"
     f.shot("home-today-daily")
-    # Today's song is seen by everyone (docs/retention-plan.md, idea 6, 2026-11-11): ret1's arm a shows it too, while the
-    # other cases stay arm b's alone (the gap, above).
-    home(f, "a")
-    f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = { date: new Date().toISOString().slice(0, 10), templateId: 'amazing-grace', partKey: 'soprano' };")
-    f.wait(f"{LINE}?.dataset.today === 'daily'", what="today's song in arm a too")
+    assert not f.js("!!document.querySelector('[data-workout-card], #band-workout')"), "the workout band beside today's song"
+
+    # Nothing else at all: today's workout is the pick, and its band shows with it.
+    f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = null;")
+    f.wait(f"{LINE}?.dataset.today === 'workout'", what="today's workout, the one pick")
+    assert sk(f, "home.today.workout", "game.today.workout") in f.js(f"{LINE}.textContent"), f.js(f"{LINE}.textContent")
+    f.wait("document.querySelector('[data-workout-card], #band-workout')", what="the workout band, with its pick")
+    # One button (Hillel, 2026-11-29): the line's Start is the way in, so the band has none of its own.
+    assert not f.js("!!document.querySelector('[data-start-workout]')"), "the band's own Start beside the line's"
+    assert f.js("!!document.querySelector('[data-workout-why]')"), "the band's why"
+    assert f.js("document.querySelector('#band-workout').textContent.trim()").startswith(t(f, "home.workout.inIt")), "the band names the workout again"
+    f.shot("home-today-workout")
+
+    # The next part of a song (next_part): the line's pick, not a line on the song's card; the workout band steps aside.
+    f.run("sessionStorage.setItem('stackapella.mockNextPart', '1')")
+    f.run("""(async () => {
+        const s = await import('/js/stores/projects.js'); const { loadTemplate } = await import('/js/templates.js'); const db = await import('/js/db.js');
+        const p = await s.startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4, keyChosen: true });
+        const soprano = (await db.allBy('parts', 'projectId', p.id)).find((x) => x.templatePartKey === 'soprano');
+        await s.savePart({ ...soprano, frames: 48000, sampleRate: 48000, peaks: [0.2, 0.4, 0.3], offsetSeconds: 0 }, new Float32Array(48000).fill(0.05));
+        window.songId = p.id; })()""")
+    f.wait("window.songId", what="a song with the soprano sung")
+    song_id = f.js("window.songId")
+    away(f, 1)
+    home(f)
+    f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = null;")
+    f.wait(f"{LINE}?.dataset.today === 'next'", what="the next part, the one pick")
+    line = f.js(f"{LINE}.textContent")
+    # The part next_part picked (the one in this singer's range, so not always the alto), by its name.
+    name = f.js("(async () => (await import('/js/home-today-store.js')).homeToday.nextUp?.name)()")
+    assert name and "Amazing Grace" in line and name in line, (name, line)
+    assert not f.js("!!document.querySelector('[data-next-part]')"), "the next part said on the song's card too"
+    assert not f.js("!!document.querySelector('[data-workout-card], #band-workout')"), "the workout band beside another pick"
+    f.shot("home-today-next")
+    f.run("document.querySelector('[data-today-next]').click()")
+    f.wait(f"location.pathname === '/p/{song_id}/sing'", what="Sing, on the next part")
+    f.run("sessionStorage.removeItem('stackapella.mockNextPart')")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ use App\Models\OwnChoirRequest;
 use App\Models\Template;
 use App\Models\User;
 use App\Support\Ids;
+use App\Support\OwnChoir\ClipTune;
 use App\Support\OwnChoir\OwnChoir;
 use App\Support\OwnChoir\SyntheticClip;
 use Illuminate\Console\Command;
@@ -72,10 +73,22 @@ final class OwnChoirTestRequest extends Command
             AuditLog::record('own_choir.test_consent', $user, null, reason: 'Console: staff test, consent recorded on their behalf');
         }
 
-        ['wav' => $wav, 'offsetFrames' => $offset] = SyntheticClip::make($data, $part);
+        // The clip sings the tune the server judges it against (2026-11-23: the clip is the clip tune's melody, whatever the
+        // song): the song's own tune when it's one of the clip tunes, as the app sends it for a free song, else the default
+        // tune. Synthesising the song itself without saying so failed every staff test as clip_unusable (ai-modal).
+        $clipSlug = array_key_exists((string) $template->slug, (array) config('own_choir.clip_templates')) ? (string) $template->slug : null;
+        if ($template->currentVersion === null) {
+            $this->error('That song has no version to sing.');
+
+            return self::FAILURE;
+        }
+
+        $tune = ClipTune::version($clipSlug, $template->currentVersion);
+        $sung = ClipTune::sung($tune);
+        ['wav' => $wav, 'offsetFrames' => $offset] = SyntheticClip::make($sung, (string) (ClipTune::melody($tune) ?? $part));
 
         try {
-            ['request' => $request] = $choir->start($user, ['templateId' => (string) $template->slug, 'partKey' => $part, 'offsetFrames' => $offset, 'sampleRate' => 48000, 'frames' => intdiv(strlen($wav) - 44, 2), 'bytes' => strlen($wav), 'sha256' => hash('sha256', $wav)], null, staffTest: true);
+            ['request' => $request] = $choir->start($user, ['templateId' => (string) $template->slug, 'clipTemplateId' => $clipSlug, 'partKey' => $part, 'offsetFrames' => $offset, 'sampleRate' => 48000, 'frames' => intdiv(strlen($wav) - 44, 2), 'bytes' => strlen($wav), 'sha256' => hash('sha256', $wav)], null, staffTest: true);
             Storage::disk('private')->put((string) $request->upload_key, $wav);
             $request = $choir->complete($user, $request);
         } catch (Refusal $e) {
@@ -84,8 +97,8 @@ final class OwnChoirTestRequest extends Command
             return self::FAILURE;
         }
 
-        AuditLog::record('own_choir.test_request', $user, null, after: ['request' => $request->sqid(), 'song' => $template->slug, 'part' => $part], reason: 'Console: staff end-to-end test');
-        $this->info("Made {$request->sqid()} ({$template->slug}, {$part}): {$request->status->value}. Follow it with --status={$request->sqid()}.");
+        AuditLog::record('own_choir.test_request', $user, null, after: ['request' => $request->sqid(), 'song' => $template->slug, 'part' => $part, 'clip' => $tune->template?->slug], reason: 'Console: staff end-to-end test');
+        $this->info("Made {$request->sqid()} ({$template->slug}, {$part}; the clip sings {$tune->template?->slug}): {$request->status->value}. Follow it with --status={$request->sqid()}.");
 
         return self::SUCCESS;
     }

@@ -219,7 +219,7 @@ export const HomeLead = {
               <div class="min-w-0">
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
                 <p v-if="welcome" class="mb-4 font-semibold text-cream" data-welcome>{{ welcome }}</p>
-                <!-- Past the first week: one suggestion for today (docs/home-returning-plan.md, experiment ret1). -->
+                <!-- Past the first week: Home's one suggestion for today (docs/home-returning-plan.md; the UX review's item 14). -->
                 <TodayLine :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
                 <!-- 42.png and Hillel's Home design: the unit as an eyebrow, its path of glass gems, the lesson's label and title, the unit's progress, Continue lesson. -->
                 <div class="flex flex-wrap items-start justify-between gap-3">
@@ -437,33 +437,43 @@ const INSIGHT_WHAT = {
     scoops: tk('home.workout.insight.scoops'), late: tk('home.workout.insight.late'), early: tk('home.workout.insight.early'), wavering: tk('home.workout.insight.wavering'),
 };
 
+/** Today's workout's steps and minutes, as Home says them (the course map says the same: the UX check, 2026-11-29). */
+export function workoutToday() {
+    const lessons = allLessons().map(({ lesson }) => ({ id: lesson.id, exercise: lesson.steps.find((s) => s.kind === 'play' && s.exercise)?.exercise })).filter((l) => l.exercise);
+    const steps = pickWorkout(learning.progress, lessons, null, readingToday(learning.progress)).steps;
+    return { steps, minutes: steps.reduce((sum, s) => sum + STEP_MINUTES[s.kind], 0) };
+}
+
 /** Today's workout (42.png) as a strip: its steps with what each is, and Start workout. */
 export const WorkoutStrip = {
     components: { Icon },
     // compact (Hillel, 2026-10-30: one card, after the first week): the steps as one quiet line, one Start.
-    props: { compact: Boolean },
+    // start: false when Home's Today line already offers the workout (Hillel, 2026-11-29: "One button"), so the band
+    // keeps its steps and why and the line's button is the one way in.
+    props: { compact: Boolean, start: { type: Boolean, default: true } },
     setup: () => ({ STEP_WORDS, STEP_MINUTES, localized, navigate, sk }),
     template: `
         <section v-if="compact" class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center" aria-labelledby="band-workout" data-workout-card>
             <div class="min-w-0 flex-1">
-                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ sk('workout.title', 'game.workout.title') }} <span class="font-semibold text-muted">· {{ t('home.workout.minutes', { minutes: total }) }}</span></h2>
+                <!-- Under the Today line's workout, it says what's in it rather than naming the workout twice (the UX check). -->
+                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? sk('workout.title', 'game.workout.title') : t('home.workout.inIt') }} <span class="font-semibold text-muted">· {{ t('home.workout.minutes', { minutes: total }) }}</span></h2>
                 <p class="mt-1 text-sm text-muted" data-workout-line>{{ line }}</p>
                 <!-- How many and why (the consultant's UX review, item 5d): each step's reason, from what the workout was made of. -->
                 <p class="mt-1 text-sm text-cream/80" data-workout-why>{{ why }}</p>
             </div>
             <!-- The course card's Continue is Home's one primary; this is the second way in. -->
-            <button type="button" class="btn-secondary shrink-0" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></button>
+            <button v-if="start" type="button" class="btn-secondary shrink-0" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></button>
         </section>
         <section v-else aria-labelledby="band-workout">
             <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ sk('workout.title', 'game.workout.title') }}</h2>
+                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? sk('workout.title', 'game.workout.title') : t('home.workout.inIt') }}</h2>
                 <span class="text-sm text-muted">{{ t('home.workout.total', { minutes: total }) }}</span>
             </div>
             <p class="mt-1 text-sm text-muted" data-workout-why>{{ why }}</p>
             <!-- Hillel's design: each step numbered with its own length, each a quarter of the row, and
                  Start workout the fourth ("each section takes up a third of the space and put start
                  workout in the 4th column"), as the courses' rows end on Show more. A phone stacks them. -->
-            <ol class="mt-3 grid gap-3 md:grid-cols-4">
+            <ol class="mt-3 grid gap-3" :class="start ? 'md:grid-cols-4' : 'md:grid-cols-3'">
                 <li v-for="(step, i) in steps" :key="step.kind" class="min-w-0 rounded-[var(--radius-card)] border border-edge bg-panel px-4 py-3" data-workout-step>
                     <p class="flex items-center gap-2.5">
                         <span class="grid size-6 shrink-0 place-items-center rounded-full border border-line text-xs font-semibold tabular-nums text-cream" aria-hidden="true">{{ i + 1 }}</span>
@@ -472,16 +482,13 @@ export const WorkoutStrip = {
                     </p>
                     <p class="mt-1.5 truncate font-semibold text-cream">{{ what(step) }}</p>
                 </li>
-                <li class="min-w-0">
+                <li v-if="start" class="min-w-0">
                     <button type="button" class="h-full min-h-14 w-full rounded-[var(--radius-card)]" :class="firstDay ? 'btn-secondary' : 'btn-primary'" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></button>
                 </li>
             </ol>
         </section>`,
     computed: {
-        steps() {
-            const lessons = allLessons().map(({ lesson }) => ({ id: lesson.id, exercise: lesson.steps.find((s) => s.kind === 'play' && s.exercise)?.exercise })).filter((l) => l.exercise);
-            return pickWorkout(learning.progress, lessons, null, readingToday(learning.progress)).steps;
-        },
+        steps: () => workoutToday().steps,
         total() {
             return this.steps.reduce((sum, s) => sum + STEP_MINUTES[s.kind], 0);
         },

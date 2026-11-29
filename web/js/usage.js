@@ -113,9 +113,11 @@ for (const kind of [
     // The thread back (docs/retention-plan.md, idea 2): the wall's Send myself the link and Add tomorrow to my calendar.
     'back_link_tap', 'back_cal_tap',
     'school_redeemed',
-    // Home's Today line (docs/home-returning-plan.md, experiment ret1): each case shown, and its taps.
+    // Home's Today line (docs/home-returning-plan.md): each case shown, and its taps.
     'home_today_gap_shown', 'home_today_gap_tap', 'home_today_stuck_shown', 'home_today_stuck_tap',
     'home_today_done_shown', 'home_today_done_song_tap', 'home_today_done_course_tap', 'home_today_daily_shown', 'home_today_daily_tap',
+    // Today has one pick (the UX review's item 14): the next part of a song, and today's workout.
+    'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
     // Home's picks carrying a New or Carol season song (docs/retention-plan.md, idea 5): shown, and tapped.
     'home_new_shown', 'home_new_tap',
     // The mic (lesson 1.1's drop-off, 2026-11-12; js/mic-help.js, each once a page load): the why-sheet before the browser

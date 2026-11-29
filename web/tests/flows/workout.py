@@ -31,8 +31,8 @@ def journey(f):
     f.mic_checked()  # the mic check (5.1) has its own journeys
     f.run(f"const l = {LEARNING}; await l.loadLearning(); await l.setHome(57); await l.finishLesson('1-match', {{ percent: 60, stars: 1 }}); await l.remember({{ percent: 60, insights: ['flatHigh'] }});")
     f.go("/learn", "document.querySelector('h1')")
-    f.wait_text(t(f, "course.hub.begin"))  # the hub's workout card comes once the course is in
-    f.click_t("course.hub.begin")
+    f.wait("document.querySelector('[data-map-workout]')", what="the map's workout card")  # once the course is in; Home's words (Start workout)
+    f.run("document.querySelector('[data-map-workout]').click()")
     f.wait_text(t(f, "workout.step.warmUp"))
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")

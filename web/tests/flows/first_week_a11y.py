@@ -293,14 +293,14 @@ def journey(f):
     visit("signup-sent", "/signin?mode=signup&api=mock&scenario=&as=signedOut", "document.querySelector('form')", sent)
     visit("signin", "/signin?api=mock&scenario=&as=signedOut", "document.querySelector('form')")
 
-    # Past the first week: Home's Today line (experiment ret1's arm b, previewed) on a singer back after days away.
+    # Past the first week: Home's Today line (its one pick) on a singer back after days away.
     def today():
         f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
             await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 12 * 86400000, home: 57,
                 lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: Date.now() - 9 * 86400000 } } }, 'progress');
             const d = new Date(Date.now() - 5 * 86400000); localStorage.setItem('stackapella.lastVisit', new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
             sessionStorage.removeItem('stackapella.daysAway');""")
-        f.go("/?api=mock&scenario=&as=signedOut&x=ret1-b", "document.querySelector('[data-lead]')")
+        f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('[data-lead]')")
         f.wait("document.querySelector('[data-today]')", what="Home's Today line")
     visit("home-today", "/?api=mock&scenario=&as=signedOut", "document.querySelector('#app main')", today)
     visit("course-map", "/learn?api=mock&scenario=&as=signedOut", "document.querySelector('[data-course-map], #app main h1')")

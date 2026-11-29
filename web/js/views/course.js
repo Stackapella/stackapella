@@ -16,6 +16,7 @@ import { AppScreen } from '../components/page.js';
 import { arrivedToday, askShown } from '../funnel.js';
 import { SessionWrap } from '../components/session-wrap.js';
 import { game } from '../skin.js';
+import { workoutToday } from '../components/home.js';
 
 const VOICES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
 
@@ -33,6 +34,8 @@ export const CourseView = {
     components: { AppScreen, CourseMap, Icon, MoreCourses, SessionWrap, WhatsNext },
     setup: () => ({ inFirstWeek, learning, localized, GOALS, DAY_LETTERS, account, lessonMinutes, XP_A_LESSON, game }),
     computed: {
+        /** Today's workout's length, as Home says it. */
+        workoutMinutes: () => workoutToday().minutes,
         next() {
             return learning.course ? nextLesson(learning.course.units, learning.progress) : null;
         },
@@ -95,9 +98,10 @@ export const CourseView = {
                 </section>
                 <section class="card flex min-w-0 flex-col p-6" :aria-label="t('workout.title')">
                     <p class="t-section tabular-nums">{{ t('workout.title') }}</p>
-                    <h2 class="mt-1 text-lg font-semibold text-cream">{{ t('course.hub.workoutTime') }}</h2>
+                    <!-- Home's words exactly, its length and its verb (the UX check, 2026-11-29: one workout, said one way). -->
+                    <h2 class="mt-1 text-lg font-semibold tabular-nums text-cream" data-map-workout-time>{{ t('home.workout.minutes', { minutes: workoutMinutes }) }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ t('course.hub.workoutLine') }}</p>
-                    <div class="mt-auto pt-4"><a href="/workout" class="btn-go" @click.prevent="navigate('/workout')">{{ t('course.hub.begin') }}</a></div>
+                    <div class="mt-auto pt-4"><a href="/workout" class="btn-go" @click.prevent="navigate('/workout')" data-map-workout>{{ t('home.workout.start') }}</a></div>
                 </section>
             </div>
             <section v-if="learning.loaded" class="card mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-6 md:has-[>*+*]:grid-cols-2" :aria-label="t('home.week.days')">

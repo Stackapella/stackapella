@@ -30,9 +30,9 @@ final class TracksPlusTest extends TestCase
     public function test_while_the_switch_is_off_or_undefined_nothing_changes(): void
     {
         $this->assertNotContains('tracks', PlusFeatures::keys());
-        $this->get('/pricing')->assertOk()->assertDontSee('Practice tracks to take with you');
+        $this->get('/pricing')->assertOk()->assertDontSee('Learning tracks to take with you');
         $this->get('/songs/amazing-grace/alto')->assertSee('<title>Amazing Grace Alto Part: Free Learning Track | Stackapella</title>', false);
-        $this->get('/features/share')->assertOk()->assertSee('Practice tracks, everything but your part or your part louder: free');
+        $this->get('/features/share')->assertOk()->assertSee('Learning tracks, everything but your part or your part louder: free');
 
         config(['flags.tracks_plus' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         $this->assertNotContains('tracks', PlusFeatures::keys());
@@ -53,7 +53,7 @@ final class TracksPlusTest extends TestCase
         $this->assertStringContainsString('Free to learn and practise.', $pricing);
         $this->assertStringContainsString('Plus to take it with you, and for what you make.', $pricing);
         $this->assertStringNotContainsString('Plus for what you make', $pricing);
-        $this->assertStringContainsString('Practice tracks to take with you', $pricing);
+        $this->assertStringContainsString('Learning tracks to take with you', $pricing);
         $this->assertStringContainsString('Your first song, with an account', $pricing);
         $this->assertStringContainsString('free for your first song with an account; after that it comes with Plus.', $pricing);
         $this->assertStringNotContainsString('Plus is only for what you make.', $pricing);
@@ -65,10 +65,10 @@ final class TracksPlusTest extends TestCase
         $this->get('/songs/amazing-grace/alto')->assertSee('<title>Amazing Grace Alto Part: Hear It Free | Stackapella</title>', false);
         $this->get('/features/share')->assertOk()->assertSee('your first song free with an account, then Plus')->assertDontSee('your part louder: free');
         $this->get('/for/choir-singers')->assertOk()->assertSee('your first song is free with an account')->assertDontSee('Both are free.');
-        $this->get('/help/plus-and-billing')->assertOk()->assertSee('practice tracks of every song to take with you');
+        $this->get('/help/plus-and-billing')->assertOk()->assertSee('learning tracks of every song to take with you');
         $this->get('/')->assertOk()->assertSee('lets you take every part with you and is for what you make')->assertDontSee('is only for what you make');
-        $this->get('/help/plus-and-billing')->assertSee('Plus lets you take every song&#039;s practice tracks with you', false);
-        $this->get('/help/studio')->assertOk()->assertSee('free for your first song with an account, then comes with Plus')->assertDontSee('by the song');
+        $this->get('/help/plus-and-billing')->assertSee('Plus lets you take every song&#039;s learning tracks with you', false);
+        $this->get('/help/studio')->assertOk()->assertSee('learning tracks are free for your first song with an account, then come with Plus')->assertDontSee('by the song');
 
         $es = (string) $this->get('/es/pricing')->assertOk()->getContent();
         $this->assertStringContainsString('Llévate tu voz.', $es);
