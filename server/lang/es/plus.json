@@ -6,7 +6,7 @@
     "Room for every take.": "Espacio para cada toma.",
     ":storage for your recordings.": ":storage para tus grabaciones.",
     "Every part as its own file.": "Cada voz en su propio archivo.",
-    "Each voice as its own audio file, and the mix as MP3.": "Cada voz en su propio archivo de audio, y la mezcla en MP3.",
+    "Each voice as its own audio file.": "Cada voz en su propio archivo de audio.",
     "Unlimited private arrangements.": "Arreglos privados ilimitados.",
     "Shared by link or with your choir.": "Compartidos por enlace o con tu coro.",
     "Invite friends to sing on your songs, and they join free.": "Invita a amigos a cantar en tus canciones, y se unen gratis.",
@@ -21,5 +21,8 @@
     "Take your part with you.": "Llévate tu voz.",
     "Your part louder, or the song without it, for every song in the library, as MP3 or WAV.": "Tu voz más fuerte, o la canción sin ella, de todas las canciones de la biblioteca, en MP3 o WAV.",
     "practice tracks of every song to take with you": "pistas de estudio de todas las canciones para llevarte",
-    "singing with friends": "cantar con tus amigos"
+    "singing with friends": "cantar con tus amigos",
+    "Keep every mix.": "Guarda todas tus mezclas.",
+    "every mix to download": "todas las mezclas para descargar",
+    "Download the mix of any song you make, as MP3 or WAV. Your first 3 are free.": "Descarga la mezcla de cualquier canción que hagas, en MP3 o WAV. Las 3 primeras son gratis."
 }

@@ -1,0 +1,84 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "code",
+                "url",
+                "items",
+                "missing"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "description": "Its form: ^[A-Za-z0-9]{8}$."
+                },
+                "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The set's short link on the public site: /set/<code>, or /es/set/<code>."
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "song",
+                            "title",
+                            "part",
+                            "partName",
+                            "songUrl",
+                            "partUrl"
+                        ],
+                        "properties": {
+                            "song": {
+                                "type": "string",
+                                "description": "The song's id (its template slug)."
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "part": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The part's key, or null for the whole song."
+                            },
+                            "partName": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "songUrl": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "The song's page on the public site, in the asked language."
+                            },
+                            "partUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "uri",
+                                "description": "The part's page on the public site, in the asked language; null without a part."
+                            }
+                        }
+                    }
+                },
+                "missing": {
+                    "type": "integer",
+                    "description": "Items left out: withheld where the viewer is, or no longer open. Always 0 on create."
+                }
+            }
+        }
+    }
+}

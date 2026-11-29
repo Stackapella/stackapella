@@ -477,6 +477,8 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.people.songs.create` | `POST /api/admin/people/{id}/songs` | An admin, in sudo | L |
 | `admin.people.refund` | `POST /api/admin/people/{id}/refund` | An admin, in sudo | L |
 | `templates.finishers` | `GET /api/templates/{id}/finishers` | Anyone | L |
+| `sets.create` | `POST /api/sets` | Anyone | Set links |
+| `sets.show` | `GET /api/sets/{code}` | Anyone | Set links |
 | `explore.list` | `GET /api/explore` | Anyone | N1 |
 | `profiles.show` | `GET /api/profiles/{handle}` | Anyone | N1 |
 | `profiles.harmonies` | `GET /api/profiles/{handle}/harmonies` | Anyone | N1 |
@@ -6968,6 +6970,39 @@ two people did).
 |---|---|---|---|
 | 200 |  | `templates.finishers.json` | `templates.finishers.200.json` |
 | 404 | `not_found` | `error.json` | `templates.finishers.not_found.json` |
+
+#### `sets.create`
+
+A director's set link (the `set_links` switch): a list of songs, each whole or one part, behind a short link that the
+public site's handout prints. Nothing about the choir is kept: only the code, the items and when it was made (no name,
+no title, no account, no address). Anyone may make one, signed in or not; no session or cookie is needed, and the public
+site posts it cross-host as JSON (CORS allows its origin, without credentials). Limited to 10 an hour per network. A set
+nobody opens for a year may be pruned.
+**Request:** `{ "items": [ { "song": "<template slug>", "part": "<part key>" | null } ], "locale": "en" | "es" }`: 1 to
+20 items, no song and part twice. Each song must be one a set may hold where the requester is: official, open (live,
+reviewed, public domain) and not withheld there, the same list the site's picker offers; a part must be one of the
+song's current parts. `locale` (default `en`) only picks the language of the URLs that come back and is never stored.
+The same items in the same order give back the same code. A new set is counted (`set_made`, a server count, with no song).
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 201 |  | `sets.set.json` | `sets.create.201.json` |
+| 404 | `not_found` | `error.json` | `sets.create.not_found.json` |
+| 422 | `validation_failed` | `error.json` | `sets.create.validation_failed.json` |
+| 429 | `rate_limited` | `error.json` | `sets.create.rate_limited.json` |
+
+#### `sets.show`
+
+A set by its code, in the director's order, with each song's and part's page on the public site in `?locale=` (`en`
+or `es`). An item withheld where the viewer is, or no longer open, is left out and counted in `missing`. Each set found
+is counted (`set_opened`). The handout's links carry `?ref=handout` (a counts source). An unknown code, or the switch
+off, is a 404.
+**Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `sets.set.json` | `sets.show.200.json` |
+| 404 | `not_found` | `error.json` | `sets.show.not_found.json` |
 
 #### `counts.create`
 

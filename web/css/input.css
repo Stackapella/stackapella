@@ -14586,6 +14586,53 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 
 /* redesign:end */
 
+/* A director's set link and handout (site/set-picker, set, set-print .blade.php): the picker's songs as cards of tick
+   boxes with a bar to make the link; the set as a list of part pages; the handout as cards of QR codes, plain on paper. */
+.s-set-privacy { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; color: var(--color-muted); }
+.s-set-note { padding: 14px 18px; border: 1px solid var(--color-line); border-radius: 16px; color: var(--color-muted); }
+.s-set-search { display: grid; gap: 6px; max-width: 420px; font-weight: 650; color: var(--color-cream); }
+.s-set-songs { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.s-set-song[hidden] { display: none; }
+.s-set-song fieldset { height: 100%; margin: 0; padding: 16px 18px 12px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-panel); }
+.s-set-song legend { float: left; width: 100%; margin-bottom: 6px; font-size: 18px; font-weight: 750; color: var(--color-cream); }
+.s-set-parts { clear: both; display: flex; flex-wrap: wrap; gap: 0 16px; }
+.s-set-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--color-cream); cursor: pointer; }
+.s-set-check:has(input:disabled) { opacity: .5; cursor: default; }
+.s-set-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 20px; padding: 14px 0 max(14px, env(safe-area-inset-bottom)); background: var(--color-ink); border-top: 1px solid var(--color-line); }
+.s-set-count { margin: 0; font-weight: 650; color: var(--color-cream); }
+.s-set-cap { font-weight: 400; color: var(--color-muted); }
+.s-set-error { margin: 8px 0 0; font-weight: 600; color: var(--color-record); }
+.s-set-result { display: grid; gap: 14px; margin-top: 24px; padding: 24px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); outline: none; }
+.s-set-result[hidden] { display: none; }
+.s-set-link { display: flex; gap: 10px; } .s-set-link .input { flex: 1 1 auto; min-width: 0; }
+.s-set-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.s-set-hero .s-set-print-go { align-self: end; }
+.s-set-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.s-set-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 20px; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-panel); color: var(--color-cream); text-decoration: none; }
+.s-set-item:hover { border-color: var(--color-cream); }
+.s-set-item-text { display: grid; gap: 2px; min-width: 0; } .s-set-item-text b { font-size: 18px; font-weight: 750; } .s-set-item-text span { color: var(--color-muted); }
+.s-set-group-card { display: grid; justify-items: start; gap: 12px; max-width: 720px; padding: 28px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); }
+.s-set-group-card p { margin: 0; color: var(--color-muted); }
+.s-set-tools { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.s-set-paper h1 { font-size: 30px; font-weight: 800; }
+.s-set-scan { margin-top: 6px; color: var(--color-muted); }
+.s-set-codes { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.s-set-code { display: grid; justify-items: center; gap: 4px; padding: 16px 12px; border: 1px solid var(--color-line); border-radius: 18px; background: #fff; color: #111; text-align: center; break-inside: avoid; }
+.s-set-code b { font-size: 16px; line-height: 1.25; } .s-set-code span { font-size: 15px; } .s-set-code small { font-size: 11px; overflow-wrap: anywhere; color: #444; }
+.s-set-qr-svg { width: 132px; height: 132px; margin-bottom: 6px; }
+.s-set-end { margin-top: 22px; color: var(--color-muted); overflow-wrap: anywhere; }
+:root[data-skin="game"] body.s-arcade :is(.s-set-song fieldset, .s-set-result, .s-set-item, .s-set-group-card, .s-set-code, .s-set-note) { border-radius: 0; }
+/* On paper: the sheet alone, black on white, three codes a row on A4 or Letter, no card split across a page. */
+@media print {
+    body:has(.s-set-sheet) { background: #fff !important; color: #000 !important; }
+    body:has(.s-set-sheet) :is(.s-header, header, footer, .s-set-tools) { display: none !important; }
+    .s-set-paper { max-width: none; padding: 0; }
+    .s-set-paper h1 { color: #000; font-size: 22pt; }
+    .s-set-scan, .s-set-end { color: #000; }
+    .s-set-codes { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+    .s-set-code { border: 1px solid #000; border-radius: 0; padding: 4mm; }
+}
+
 /* Printable parts (js/views/print.js): only the score prints, black on white, a system never split
    across pages. */
 @media print {

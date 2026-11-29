@@ -239,6 +239,9 @@ return [
     'group_one_part' => 'Each person sings one part of a song.',
     'seat_from' => 'That person doesn\'t hold one of this group\'s seats.',
     'seat_to' => 'That person already has a seat, or isn\'t a singer in this group.',
+    // A director's set link (sets.create).
+    'set_song' => 'That song can\'t be in a set here.',
+    'set_part' => 'That song has no such part.',
     'coaching_adult' => 'Coaching is for people 18 and over.',
     'review_take' => 'Choose one of your own recordings, once it has finished uploading.',
     'review_length' => 'This is for up to :seconds seconds.',

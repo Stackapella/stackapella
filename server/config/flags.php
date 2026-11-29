@@ -156,5 +156,8 @@ return [
     // AI as a choice (docs/ai-optional-plan.md, Hillel 2026-11-23): the app honours each account's AI features setting
     // and a guest's device key; off, AI shows for everyone as before.
     'ai_optional' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // A director's set link and handout (sets.create, sets.show): open songs behind a short link, nothing about the
+    // choir kept. Off, both are a 404.
+    'set_links' => ['kind' => 'feature', 'values' => ['off', 'on']],
 
 ];

@@ -270,6 +270,8 @@ return [
         'tracks_claimed',
         // Mix downloads (mixes.claim): the free plan's last free song taken, and each refusal past it.
         'mix_free_used', 'mix_limit_reached',
+        // A director's set link: made, and opened (sets.show or the site's /set page). No song, no choir.
+        'set_made', 'set_opened',
         // Feedback: a message kept, by its topic (docs/feedback-plan.md).
         ...FeedbackCounts::serverKinds(),
         // The Plus and seats checkouts: started, and refused by why (App\Support\Billing\CheckoutCounts).
@@ -318,6 +320,8 @@ return [
         'welcome', 'today', 'back-link', 'back-calendar',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
+        // A director's handout: its set link and its part pages' QR codes.
+        'handout',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],

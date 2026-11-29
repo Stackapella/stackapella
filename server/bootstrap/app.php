@@ -29,6 +29,7 @@ use App\Http\Controllers\Public\OEmbedController;
 use App\Http\Controllers\Public\OpenSourcePagesController;
 use App\Http\Controllers\Public\PublicDomainPageController;
 use App\Http\Controllers\Public\ReferencePagesController;
+use App\Http\Controllers\Public\SetPagesController;
 use App\Http\Controllers\Public\SingTogetherPagesController;
 use App\Http\Controllers\Public\SiteCssController;
 use App\Http\Controllers\Public\SitemapController;
@@ -170,6 +171,10 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/'.YourChoirStage::SLUGS['en'], [SitePagesController::class, 'yourChoir'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-landing.page');
             // The choir gallery's page (docs/choir-gallery-plan.md, 2): not found while choir_gallery is off.
             Route::get('/'.YourChoirStage::GALLERY['en'], [SitePagesController::class, 'choirGallery'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-gallery.page');
+            // A director's set link and handout (SetPagesController): not found while set_links is off; noindex.
+            Route::get('/set', [SetPagesController::class, 'picker'])->middleware(['nexus', 'throttle:public-pages'])->name('sets.picker');
+            Route::get('/set/{code}', [SetPagesController::class, 'show'])->where('code', '[A-Za-z0-9]{8}')->middleware(['nexus', 'throttle:public-pages'])->name('sets.page');
+            Route::get('/set/{code}/print', [SetPagesController::class, 'print'])->where('code', '[A-Za-z0-9]{8}')->middleware(['nexus', 'throttle:public-pages'])->name('sets.print');
             Route::get('/your-choir', [SitePagesController::class, 'yourChoirMoved'])->middleware(['nexus', 'throttle:public-pages'])->name('your-choir.moved');
             Route::get('/ai-singing', [SitePagesController::class, 'yourChoirMoved'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-singing.moved');
             // The home in game mode, the arcade (InfoPagesController::arcade): game mode turned on goes there from the home.

@@ -114,6 +114,7 @@ use App\Http\Controllers\Api\Projects\UsageController;
 use App\Http\Controllers\Api\Requests\RequestsController as RequestsApi;
 use App\Http\Controllers\Api\Rights\RightsHereController;
 use App\Http\Controllers\Api\School\SchoolController as SchoolApi;
+use App\Http\Controllers\Api\Sets\SetsController;
 use App\Http\Controllers\Api\Sharing\HarmoniesController;
 use App\Http\Controllers\Api\Sharing\ReportsController as SharingReports;
 use App\Http\Controllers\Api\Sharing\VideosController;
@@ -365,6 +366,10 @@ Route::get('/boards/challenges/{token}', [BoardsController::class, 'open'])->mid
 Route::get('/boards/daily', [BoardsController::class, 'daily'])->middleware('throttle:public-pages')->name('boards.daily.show');
 // Anonymous usage counts: no session, no CSRF (a beacon), nothing kept but the day's numbers. Only its own limit
 // (limits.counts): a beacon from every public page mustn't spend a shared address's budget for the API itself.
+// A director's set link (the set_links switch): open to guests and posted by the public site cross-host, so as the counts,
+// no session and no CSRF token (nothing it keeps is anyone's); its own limit (limits.sets).
+Route::post('/sets', [SetsController::class, 'store'])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, GrantBetaPass::class])->middleware('throttle:sets')->name('sets.create');
+Route::get('/sets/{code}', [SetsController::class, 'show'])->where('code', '[A-Za-z0-9]{8}')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, GrantBetaPass::class])->middleware('throttle:public-pages')->name('sets.show');
 Route::post('/counts', [CountsController::class, 'store'])->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, GrantBetaPass::class, 'throttle:api'])->middleware('throttle:counts')->name('counts.create');
 // Admin > Live's heartbeat (docs/realtime-dashboard-plan.md): as the counts, no session and no CSRF, a quiet 204.
 Route::post('/live/beat', BeatController::class)->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, GrantBetaPass::class, 'throttle:api'])->middleware('throttle:live-beat')->name('live.beat');

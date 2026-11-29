@@ -1,0 +1,9 @@
+{
+    "message": "Unprocessable Content.",
+    "code": "validation_failed",
+    "errors": {
+        "items.1.part": [
+            "That song has no such part."
+        ]
+    }
+}

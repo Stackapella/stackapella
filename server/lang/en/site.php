@@ -438,8 +438,8 @@ return [
                         'heading' => 'Files to keep',
                         'body' => 'Export the mix, or tracks to practise with.',
                         'points' => [
-                            'The mix as WAV: free',
-                            'The mix as MP3: Plus',
+                            'The mix, MP3 or WAV: free for your first 3 songs',
+                            'Every song\'s mix: Plus',
                             'Each part on its own: Plus',
                             'Practice tracks, everything but your part or your part louder: free',
                         ],
@@ -726,7 +726,7 @@ return [
             ['Learning tracks for every part', 'Each part has a guide voice, in a key that fits and slower while it\'s new. Export a practice track with one part louder, or left out, for free.'],
             ['Practice at home, with honest feedback', 'Singers learn their part a phrase at a time, and see how close they are as they sing, note by note.'],
             ['Choir groups', 'Free: share songs with your choir, give each singer a part, and see who has started and who has recorded it. You never see their recordings or contact details. For singers 18 and over.'],
-            ['Record and stack', 'Record each part over the others, exactly in time, then mix and export: WAV for free, MP3 and each part on its own with Plus.'],
+            ['Record and stack', 'Record each part over the others, exactly in time, then mix and export: your first 3 songs\' mixes free, as MP3 or WAV, then every song\'s, and each part on its own, with Plus.'],
             ['Your own arrangements', 'Write a harmony in the creator, or start from a copy of one of ours, and share it for your singers to learn.'],
         ],
         'coaching_open' => ['Coaching', 'Vocal coaches can apply now. Finding a coach in the app comes once there are enough of them.'],
@@ -815,7 +815,7 @@ return [
             'hero' => ['eyebrow' => 'Who it\'s for', 'headline' => 'Discover harmony, even on your own', 'lead' => 'Harmony usually needs other people; here a guide voice sings with you, so you hear how the parts fit and find yours. Pick the way in closest to you.'],
             'cards' => [
                 'learners' => ['who' => 'You\'ve never sung a harmony, or you want to hear the parts better.', 'gets' => ['Short lessons from your first note to four-part harmony', 'Learn each part by ear, no music reading needed', 'Your notes light up as you sing'], 'cost' => 'Lesson 1 needs no account. Every course is free with a free account.', 'action' => 'See the lessons'],
-                'singers' => ['who' => 'You want to sing every part of a song yourself.', 'gets' => ['Record each part while you hear the others, in time', 'Level, pan and trim each part, then polish the mix', 'Export WAV free, or share a link or video'], 'cost' => 'Recording every part and sharing are free. Plus adds MP3, each part as its own file, and 50 GB.', 'action' => 'Record your first part'],
+                'singers' => ['who' => 'You want to sing every part of a song yourself.', 'gets' => ['Record each part while you hear the others, in time', 'Level, pan and trim each part, then polish the mix', 'Download your mix, or share a link or video'], 'cost' => 'Recording every part and sharing are free, and so are your first 3 songs\' mixes. Plus keeps every mix, each part as its own file, and 50 GB.', 'action' => 'Record your first part'],
                 'choir-directors' => ['who' => 'You lead a choir and want every section to know its part by rehearsal.', 'gets' => ['Invite singers by link and give each their part', 'See who\'s started and recorded, never their recordings', 'Ask for a song; we make part-by-part learning tracks'], 'cost' => 'Starting a group is free. Singers join free, and your first song\'s tracks are free.', 'action' => 'Set up your choir'],
             ],
             'also' => ['heading' => 'Also built for', 'items' => [
@@ -1655,6 +1655,46 @@ return [
                 'other' => 'Something else',
             ],
         ],
+    ],
+
+    // A director's set link and handout (SetPagesController; ai-marketing's words, 2026-11-28): the picker, the set's page
+    // and its print view, behind set_links.
+    'sets' => [
+        'meta_title' => 'Make a link to your choir\'s parts',
+        'meta_description' => 'Pick songs and parts from the library and get one link for your singers, with a printable handout. Free, and nothing about your choir is kept.',
+        'h1' => 'Make a link to your choir\'s parts',
+        'lead_picker' => 'Pick the songs you\'re rehearsing and the parts your singers need. You get one link to send them, and a handout to print.',
+        'privacy' => 'Nothing about your choir is kept: the link is only a list of songs and parts.',
+        'search_label' => 'Find a song',
+        'whole_song' => 'Whole song',
+        'chosen' => '{1} :count chosen|[2,*] :count chosen',
+        'cap' => 'Up to 20',
+        'make' => 'Make the link',
+        'making' => 'Making it…',
+        'error' => 'The link couldn\'t be made. Try again.',
+        'error_limit' => 'Too many links made from here. Try again in an hour.',
+        'error_empty' => 'Choose a song or a part first.',
+        'result_title' => 'Your link',
+        'copy' => 'Copy',
+        'copied' => 'Copied',
+        'open' => 'Open the page',
+        'print' => 'Print the handout',
+        'noscript' => 'Making a link needs JavaScript. Turn it on in your browser and reload.',
+        'title' => 'Songs and parts to learn',
+        'lead' => 'Your director picked these. Find your part, press play to hear it, and learn it at home. Free, with no account.',
+        'learn_part' => 'Learn the :part',
+        'whole' => 'The whole song',
+        'missing' => '{1} :count song in this set isn\'t available where you are.|[2,*] :count songs in this set aren\'t available where you are.',
+        'group_title' => 'Run this as a choir group',
+        'group_line' => 'Give each singer their part, and see who has started and who has recorded it before rehearsal. For singers 18 and over.',
+        'group_button' => 'Start a choir group',
+        'not_found_title' => 'This link isn\'t working',
+        'not_found_line' => 'It may have been mistyped, or it\'s expired. Ask your director for a new one, or find the song in the library.',
+        'print_heading' => 'Your parts to learn',
+        'scan' => 'Scan your part\'s code with your phone camera.',
+        'end' => 'Run this as a choir group: :link',
+        'print_button' => 'Print',
+        'back' => 'Back',
     ],
 
     // About AI voices (/about/ai-voices; docs/ai-voices-build-plan.md, marketing item 2): unlisted and noindex until the
@@ -7804,7 +7844,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -7919,7 +7959,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8035,7 +8075,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8147,7 +8187,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8256,7 +8296,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8368,7 +8408,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8479,7 +8519,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [
@@ -8637,7 +8677,7 @@ return [
                     ],
                     [
                         'Is Stackapella free?',
-                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, more storage, MP3 and stems, and unlimited private arrangements.',
+                        'Yes: every course and every song in the library, with a free account, and unlimited workouts, your history, singing with friends and choir groups. :plus_price adds practice tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements.',
                     ],
                 ],
                 'sources' => [

@@ -202,6 +202,12 @@ return [
         'account' => ['max' => 20, 'per' => 'hour', 'by' => 'account'],
     ],
 
+    // A director's set link (sets.create): 10 an hour from one network, signed in or not (the network hashed in the
+    // limiter's short-lived cache only).
+    'sets' => [
+        'hour' => ['max' => 10, 'per' => 'hour', 'by' => 'ip'],
+    ],
+
     // Anonymous usage counts: a beacon now and then from each app; more is someone inflating them.
     'counts' => [
         // A device sends a batch whenever the browser is idle; several people on one shared address

@@ -6,7 +6,7 @@ declare(strict_types=1);
 // key first), without credentials (docs/app-subdomain-plan.md). Nothing else answers another
 // origin's script; oEmbed is read by servers, not browsers.
 return [
-    'paths' => ['api/reports', 'api/auth/config'],
+    'paths' => ['api/reports', 'api/auth/config', 'api/sets', 'api/sets/*'],
     'allowed_methods' => ['GET', 'POST'],
     'allowed_origins' => array_values(array_filter([env('PUBLIC_URL')])),
     'allowed_origins_patterns' => [],

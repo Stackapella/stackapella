@@ -511,6 +511,12 @@
     "/js/public/voices.js",
     "/js/public/demo-player.js"
   ],
+  "/js/public/set-picker.js": [
+    "/js/public/set-picker.js"
+  ],
+  "/js/public/set-print.js": [
+    "/js/public/set-print.js"
+  ],
   "/js/public/share.js": [
     "/js/public/share.js",
     "/js/public/count.js",

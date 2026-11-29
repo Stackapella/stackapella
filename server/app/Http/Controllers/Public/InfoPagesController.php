@@ -86,13 +86,13 @@ final class InfoPagesController extends Controller
     }
 
     /** The comparison's rows people decide on, shown before every detail (pages.pricing.rows keys). */
-    private const DECIDE = ['storage', 'singers', 'templates', 'mp3', 'stems'];
+    private const DECIDE = ['storage', 'singers', 'templates', 'wav', 'stems'];
 
     /** The pricing comparison's groups and the rows (pages.pricing.rows) in each. */
     private const PRICING_GROUPS = [
         'learn' => ['songs', 'preview', 'course', 'workout', 'report', 'guides'],
         'make' => ['projects', 'storage', 'singers', 'templates'],
-        'share' => ['share', 'wav', 'mp3', 'stems'],
+        'share' => ['share', 'wav', 'stems'],
         'others' => ['groups', 'coaching'],
     ];
 

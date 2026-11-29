@@ -164,6 +164,8 @@ export const OPERATIONS = {
     'invites.accept': ['POST', '/api/join/{token}'],
     'groups.list': ['GET', '/api/groups'],
     'groups.create': ['POST', '/api/groups'],
+    'sets.create': ['POST', '/api/sets'],
+    'sets.show': ['GET', '/api/sets/{code}'],
     'groups.show': ['GET', '/api/groups/{id}'],
     'groups.update': ['PATCH', '/api/groups/{id}'],
     'groups.delete': ['DELETE', '/api/groups/{id}'],

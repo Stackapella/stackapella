@@ -19,9 +19,9 @@ final class PlusFeaturesTest extends TestCase
 
     public function test_with_nothing_switched_on_plus_is_storage_stems_and_private_arrangements(): void
     {
-        $this->assertSame(['storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
-        $this->assertSame(['Room for every take.', '50 GB for your recordings.'], PlusFeatures::items()[0]);
+        $this->assertSame(['mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
+        $this->assertSame('Plus adds every mix to download, more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame(['Room for every take.', '50 GB for your recordings.'], PlusFeatures::items()[1]);
     }
 
     public function test_the_choir_and_singing_together_join_with_their_switches_in_order(): void
@@ -30,14 +30,14 @@ final class PlusFeaturesTest extends TestCase
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
         config(['own_choir.plus_minutes' => 60]);
 
-        $this->assertSame(['choir', 'together', 'storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds about 15 songs a month in a voice like yours, singing together, more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame(['choir', 'together', 'mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
+        $this->assertSame('Plus adds about 15 songs a month in a voice like yours, singing together, every mix to download, more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
         $this->assertSame('Every part of a song sung by AI in a voice like yours: 60 minutes a month, about 15 songs, each one yours to download.', PlusFeatures::items()[0][1]);
 
         // With choir seats on, a group starts free: Plus leads with a singer's own work and singing together comes last.
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
-        $this->assertSame(['choir', 'storage', 'stems', 'private', 'together'], PlusFeatures::keys());
-        $last = PlusFeatures::items()[4];
+        $this->assertSame(['choir', 'mixes', 'storage', 'stems', 'private', 'together'], PlusFeatures::keys());
+        $last = PlusFeatures::items()[5];
         $this->assertSame('Sing with friends.', $last[0]);
         $this->assertSame('Invite friends to sing on your songs, and they join free.', $last[1]);
         $this->assertStringNotContainsString(e('Start choir groups.'), (string) $this->get('/pricing')->assertOk()->getContent());
@@ -47,7 +47,7 @@ final class PlusFeaturesTest extends TestCase
     {
         app()->setLocale('es');
 
-        $this->assertSame('Plus añade más almacenamiento, cada voz en su propio archivo y arreglos privados.', PlusFeatures::sentence());
+        $this->assertSame('Plus añade todas las mezclas para descargar, más almacenamiento, cada voz en su propio archivo y arreglos privados.', PlusFeatures::sentence());
     }
 
     public function test_the_plan_cards_read_the_one_list(): void
@@ -66,7 +66,7 @@ final class PlusFeaturesTest extends TestCase
     public function test_a_surfaces_own_words_fill_from_the_list(): void
     {
         $this->assertSame(
-            ['Plus adds more storage, each voice as its own file and private arrangements.', 'more storage, each voice as its own file and private arrangements', '15', '60'],
+            ['Plus adds every mix to download, more storage, each voice as its own file and private arrangements.', 'every mix to download, more storage, each voice as its own file and private arrangements', '15', '60'],
             array_values(PlusFeatures::replacements()),
         );
     }
