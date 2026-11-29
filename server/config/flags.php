@@ -143,6 +143,9 @@ return [
     // Song pieces in lessons, phase 1 (docs/song-snippets-plan.md): a real song's piece at a unit's end. Off, the app
     // reads each course without its songPiece steps.
     'song_pieces' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // Song pieces, phase 2 (docs/song-snippets-plan.md): a lesson's end offers the whole song once its piece is sung,
+    // and the song course opens at that line. Only while song_pieces is on too.
+    'song_offer' => ['kind' => 'feature', 'values' => ['off', 'on']],
     'singing_test_boards' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Hear yourself as a choir on a singer's own songs from the creator (hummed, or with words they typed; Hillel,
     // 2026-11-20: "they could hum it and have their voice replace their humming", "definiety allow typed words").

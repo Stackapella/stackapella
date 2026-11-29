@@ -6,6 +6,7 @@ namespace Tests\Feature\Site;
 
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Models\Template;
+use App\Models\TemplateGuide;
 use App\Support\Flags;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongStories;
@@ -332,6 +333,28 @@ final class SongStoriesTest extends TestCase
         $this->assertStringContainsString(e(__('pages.song.be_voice_note')), $html);
         $this->assertStringContainsString('we may choose your part', (string) __('pages.song.be_voice_note'));
         $this->assertStringContainsString('data-be-voice="alto"', (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent());
+    }
+
+    public function test_a_part_page_has_be_the_voice_as_a_card_above_switch_part_only_while_no_real_singer_guides_it(): void
+    {
+        config(['flags.lend_voice' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
+        app(SyncOfficialTemplates::class)->handle();
+        $this->assertStringNotContainsString('s-spart-bv', (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent());
+
+        // Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh top right", from his mockup: the ask with its
+        // arrow, the note, then who it's for and how guide voices work; above Switch part, said once.
+        app(Flags::class)->set('lend_voice', 'on', null, 'Lend your voice');
+        $tenor = (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<div class="s-spart-side">\s*<aside class="s-spart-bv s-v3" aria-labelledby="bv-h">\s*<h2 id="bv-h" class="s-spart-bv-h"><a href="[^"]+" class="s-spart-bv-go" data-be-voice="tenor"><span>'.preg_quote(e(__('pages.song.be_voice', ['part' => 'tenor'])), '#').'</span>.*?'.preg_quote(e(__('pages.song.be_voice_why')), '#').'.*?'.preg_quote(e(__('pages.song.be_voice_age')), '#').'.*?href="/features/real-voices".*?</aside>\s*<h2 id="switch-h"#s', $tenor);
+        $this->assertSame(1, substr_count($tenor, 'data-be-voice='), 'said once');
+        $this->assertLessThan(strpos($tenor, 's-spart-side'), strpos($tenor, 's-spart-facts'), 'the facts at left');
+
+        // A real singer guides the alto: no card, and Switch part leads the column.
+        $grace = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        TemplateGuide::factory()->create(['template_version_id' => $grace->current_version_id, 'part_key' => 'alto', 'is_default' => true, 'published_at' => now()->subDay()]);
+        $alto = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
+        $this->assertStringNotContainsString('s-spart-bv', $alto);
+        $this->assertMatchesRegularExpression('#<div class="s-spart-side">\s*<h2 id="switch-h"#', $alto);
     }
 
     public function test_a_song_page_says_its_key_and_tempo_in_one_quiet_line_and_its_schema_names_the_key(): void

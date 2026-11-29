@@ -78,7 +78,7 @@ final class SongPartViewTest extends TestCase
         $this->assertStringContainsString('<h1 id="page-h">Amazing Grace: the melody (soprano)</h1>', $html);
     }
 
-    public function test_the_page_has_hillels_redesign_tabs_steps_and_foot_in_one_card_and_about(): void
+    public function test_the_page_has_hillels_redesign_chips_panel_steps_and_about(): void
     {
         // Hillel's redesign (2026-11-10): every part a chip to switch to, this one current and not a link; the player in
         // one panel with the way into the app at its foot; the steps named as the player names its ways; the About with
@@ -90,11 +90,7 @@ final class SongPartViewTest extends TestCase
             $this->assertMatchesRegularExpression('#<a href="[^"]*/songs/amazing-grace/'.$other.'" class="s-spart-chip s-v\\d">#', $html);
         }
         $this->assertStringNotContainsString('/songs/amazing-grace/alto" class="s-spart-chip', $html);
-        // Hillel's form redesign (2026-11-28): the card holds the part's tabs, then the player, the three steps (the first
-        // current, as the player starts on Your part) and its foot; Be the voice and the directors' line come under it.
-        $this->assertMatchesRegularExpression('#<div class="s-spart-panel">.*?<ul class="s-spart-chips s-spart-tabs".*?<div class="s-spart-player" data-part-player></div>.*?<ol class="s-spart-steps s-v\\d".*?<li\s+data-current\s+data-step="part">.*?<div class="s-spart-foot"#s', $html);
-        $this->assertStringContainsString('<div class="s-wrap s-spart-under">', $html);
-        $this->assertStringNotContainsString('s-spart-how', $html);
+        $this->assertMatchesRegularExpression('#<div class="s-spart-panel">\s*<div class="s-spart-player" data-part-player></div>#', $html);
         $this->assertStringContainsString(e(__('site.song_part.foot')), $html);
         foreach (['01 · Your part', '02 · With the others', '03 · Sing it'] as $step) {
             $this->assertStringContainsString($step, $html);

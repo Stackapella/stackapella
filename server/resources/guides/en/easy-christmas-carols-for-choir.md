@@ -60,6 +60,24 @@ together, word by word, and each verse uses the same tune. Every carol below is 
   its parts to hear alone or with the others; the guide to
   [free SATB learning tracks](/guides/free-satb-learning-tracks) shows how to use them.
 
+## Every part, carol by carol
+
+Each link opens one part to hear on its own, or with the others, and to sing along as its notes light up, free:
+
+- **Hark! The Herald Angels Sing:** [soprano](/songs/hark-the-herald/soprano), [alto](/songs/hark-the-herald/alto), [tenor](/songs/hark-the-herald/tenor), [bass](/songs/hark-the-herald/bass)
+- **The First Noel:** [soprano](/songs/the-first-noel/soprano), [alto](/songs/the-first-noel/alto), [tenor](/songs/the-first-noel/tenor), [bass](/songs/the-first-noel/bass)
+- **Angels We Have Heard on High:** [soprano](/songs/angels-we-have-heard-on-high/soprano), [alto](/songs/angels-we-have-heard-on-high/alto), [tenor](/songs/angels-we-have-heard-on-high/tenor), [bass](/songs/angels-we-have-heard-on-high/bass)
+- **Deck the Halls:** [soprano](/songs/deck-the-halls/soprano), [alto](/songs/deck-the-halls/alto), [tenor](/songs/deck-the-halls/tenor), [bass](/songs/deck-the-halls/bass)
+- **Jingle Bells:** [soprano](/songs/jingle-bells/soprano), [alto](/songs/jingle-bells/alto), [tenor](/songs/jingle-bells/tenor), [bass](/songs/jingle-bells/bass)
+- **Joy to the World:** [soprano](/songs/joy-to-the-world/soprano), [alto](/songs/joy-to-the-world/alto), [tenor](/songs/joy-to-the-world/tenor), [bass](/songs/joy-to-the-world/bass)
+- **O Come, All Ye Faithful:** [soprano](/songs/o-come-all-ye-faithful/soprano), [alto](/songs/o-come-all-ye-faithful/alto), [tenor](/songs/o-come-all-ye-faithful/tenor), [bass](/songs/o-come-all-ye-faithful/bass)
+- **Silent Night:** [soprano](/songs/silent-night/soprano), [alto](/songs/silent-night/alto), [tenor](/songs/silent-night/tenor), [bass](/songs/silent-night/bass)
+- **O Little Town of Bethlehem:** [soprano](/songs/o-little-town-of-bethlehem/soprano), [alto](/songs/o-little-town-of-bethlehem/alto), [tenor](/songs/o-little-town-of-bethlehem/tenor), [bass](/songs/o-little-town-of-bethlehem/bass)
+- **Good King Wenceslas:** [soprano](/songs/good-king-wenceslas/soprano), [alto](/songs/good-king-wenceslas/alto), [tenor](/songs/good-king-wenceslas/tenor), [bass](/songs/good-king-wenceslas/bass)
+- **God Rest Ye Merry, Gentlemen:** [soprano](/songs/god-rest-ye/soprano), [alto](/songs/god-rest-ye/alto), [tenor](/songs/god-rest-ye/tenor), [bass](/songs/god-rest-ye/bass)
+- **Away in a Manger:** [soprano](/songs/away-in-a-manger/soprano), [alto](/songs/away-in-a-manger/alto), [tenor](/songs/away-in-a-manger/tenor), [bass](/songs/away-in-a-manger/bass)
+- **O Holy Night:** [soprano](/songs/o-holy-night/soprano), [alto](/songs/o-holy-night/alto), [tenor](/songs/o-holy-night/tenor), [bass](/songs/o-holy-night/bass)
+
 ## A three-week plan
 
 - **Week 1:** choose four or five carols, give out the parts, and everyone learns their first
@@ -67,6 +85,8 @@ together, word by word, and each verse uses the same tune. Every carol below is 
 - **Week 2:** sing them together, a verse at a time; fix the places where parts come apart.
 - **Week 3:** sing each carol through, start to finish, and decide who gives the starting note
   (a [pitch pipe](/tools/pitch-pipe) helps).
+
+Singing Handel's Messiah too? The [Messiah sing-along guide](/guides/messiah-sing-along) has every part of three of its choruses.
 
 All the carols are on the [Christmas carols](/songs/christmas-carols) page, with a filter for the
 part you sing.

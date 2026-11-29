@@ -42,6 +42,9 @@ return [
         'gallery_add', 'gallery_cancel', 'gallery_view', 'gallery_play', 'gallery_item_view',
         // Song pieces in lessons (docs/song-snippets-plan.md): a piece shown, sung through, skipped.
         'song_piece_shown', 'song_piece_done', 'song_piece_skipped',
+        // Phase 2: the whole song offered and opened (a guest's account ask in the song's words, shown, opened and its Not now), Back to
+        // the course from a detour, and a detour finished.
+        'song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done',
         'st_start', 'st_done', 'st_practice', 'st_event:match', 'st_event:back', 'st_event:hold', 'st_board_optin',
         // Your voice as the progress page (build plan Brief F): opened, and All your measures opened.
         'prog_view', 'prog_all_open',

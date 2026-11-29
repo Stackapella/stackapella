@@ -141,6 +141,8 @@ final class AuthController extends Controller
             'choirEmail' => $flags->on('choir_email'),
             // Contact us, made easier (docs/feedback-plan.md): guests without an email, and the new ways in.
             'feedback2' => $flags->on('feedback2'),
+            // Song pieces, phase 2: the offer of the whole song, never without the pieces it follows.
+            'songOffer' => $flags->on('song_offer') && $flags->on('song_pieces'),
             // The singing test and its boards (docs/singing-test-v1.md), for this account first.
             'singingTest' => SingingTests::on($request->user() instanceof User ? $request->user() : null),
             // The choir gallery (docs/choir-gallery-plan.md): its switch for this account, and the sheet's version.

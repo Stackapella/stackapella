@@ -428,8 +428,17 @@ export class LanePainter {
                 }
                 if ((((p % 12) + 12) % 12 === 0 || lit) && rowH >= 11) {
                     g.fillStyle = lit ? ink : this.muted;
-                    g.font = `700 ${Math.min(11, rowH * 0.6)}px system-ui, sans-serif`;
-                    g.fillText(this.noteName(p) || '', 5, Math.round(mid(p)) + 0.5);
+                    // A long name (Spanish Sol4, Sol♭4) shrinks to fit inside the key's gem (x 2 to KEYS - 4) rather than being cut off.
+                    const name = this.noteName(p) || '';
+                    let size = Math.min(11, rowH * 0.6);
+                    g.font = `700 ${size}px system-ui, sans-serif`;
+                    const room = KEYS - 6 - 5;
+                    const wide = g.measureText(name).width;
+                    if (wide > room) {
+                        size = Math.max(7, Math.floor(size * (room / wide) * 10) / 10);
+                        g.font = `700 ${size}px system-ui, sans-serif`;
+                    }
+                    g.fillText(name, 5, Math.round(mid(p)) + 0.5);
                 }
             }
             g.restore();

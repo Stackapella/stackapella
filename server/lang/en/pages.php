@@ -129,9 +129,14 @@ return [
             'chip' => 'AI',
             // The ask under a song's parts when one is sung by AI (be_voice_note says "the app's own voice").
             'note' => 'Some parts are still waiting for a real singer. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
+            // The part page's Be the voice card says the same with its age line apart, at its foot (be_voice_age).
+            'why' => 'Some parts are still waiting for a real singer. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
         ],
         'be_voice' => 'Be the voice: sing the :part',
         'be_voice_note' => 'Some parts still have the app\'s own voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
+        // The part page's Be the voice card (Hillel's mockup, 2026-11-29): the note, then its age line apart at the card's foot.
+        'be_voice_why' => 'Some parts still have the app\'s own voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
+        'be_voice_age' => 'For singers 18 and over.',
         'story' => [
             'heading' => 'The story of :song',
             'contents' => 'On this page',
@@ -359,7 +364,7 @@ return [
             ['The basics', ['what-is-harmony', 'how-to-hear-harmony', 'what-is-a-cappella', 'satb-explained', 'choir-voicings', 'what-is-a-descant', 'find-your-voice-type']],
             ['Learn your part', ['find-your-part', 'find-your-starting-note', 'hold-your-part', 'practise-a-choir-part', 'a-round-for-beginners', 'sing-harmony-with-yourself', 'free-satb-learning-tracks']],
             ['Skills', ['ear-training', 'sight-reading-for-singers', 'singing-in-tune', 'how-to-sing-with-vibrato', 'breathing-basics', 'arranging-a-cappella', 'record-vocal-harmonies-at-home', 'vocal-percussion']],
-            ['Singing together', ['how-to-blend-in-a-choir', 'how-to-run-a-sectional', 'how-to-start-an-a-cappella-group', 'barbershop-tags', 'choir-audition-tips', 'hanukkah-songs-for-choir', 'easy-christmas-carols-for-choir']],
+            ['Singing together', ['how-to-blend-in-a-choir', 'how-to-run-a-sectional', 'how-to-start-an-a-cappella-group', 'barbershop-tags', 'choir-audition-tips', 'hanukkah-songs-for-choir', 'easy-christmas-carols-for-choir', 'messiah-sing-along']],
         ],
         // A panel of the four choir parts' usual ranges, each to hear (site._guide-ranges, js/public/guide-ranges.js),
         // after the section a guide names here.

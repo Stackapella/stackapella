@@ -69,6 +69,7 @@
             "storageBytes": 53687091200
         },
         "feedback2": false,
+        "songOffer": false,
         "aiOptional": false,
         "choirEmail": false,
         "singingTest": false,

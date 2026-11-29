@@ -63,6 +63,24 @@ gratis para aprender de oído en su propia página.
   cada villancico tiene sus voces para oír solas o con las demás; la guía de
   [pistas de estudio SATB gratis](/guides/free-satb-learning-tracks) explica cómo usarlas.
 
+## Cada voz, villancico por villancico
+
+Cada enlace abre una voz para oírla sola, o con las demás, y cantar mientras se iluminan sus notas, gratis:
+
+- **Hark! The Herald Angels Sing:** [soprano](/songs/hark-the-herald/soprano), [contralto](/songs/hark-the-herald/alto), [tenor](/songs/hark-the-herald/tenor), [bajo](/songs/hark-the-herald/bass)
+- **The First Noel:** [soprano](/songs/the-first-noel/soprano), [contralto](/songs/the-first-noel/alto), [tenor](/songs/the-first-noel/tenor), [bajo](/songs/the-first-noel/bass)
+- **Angels We Have Heard on High:** [soprano](/songs/angels-we-have-heard-on-high/soprano), [contralto](/songs/angels-we-have-heard-on-high/alto), [tenor](/songs/angels-we-have-heard-on-high/tenor), [bajo](/songs/angels-we-have-heard-on-high/bass)
+- **Deck the Halls:** [soprano](/songs/deck-the-halls/soprano), [contralto](/songs/deck-the-halls/alto), [tenor](/songs/deck-the-halls/tenor), [bajo](/songs/deck-the-halls/bass)
+- **Jingle Bells:** [soprano](/songs/jingle-bells/soprano), [contralto](/songs/jingle-bells/alto), [tenor](/songs/jingle-bells/tenor), [bajo](/songs/jingle-bells/bass)
+- **Joy to the World:** [soprano](/songs/joy-to-the-world/soprano), [contralto](/songs/joy-to-the-world/alto), [tenor](/songs/joy-to-the-world/tenor), [bajo](/songs/joy-to-the-world/bass)
+- **O Come, All Ye Faithful:** [soprano](/songs/o-come-all-ye-faithful/soprano), [contralto](/songs/o-come-all-ye-faithful/alto), [tenor](/songs/o-come-all-ye-faithful/tenor), [bajo](/songs/o-come-all-ye-faithful/bass)
+- **Silent Night:** [soprano](/songs/silent-night/soprano), [contralto](/songs/silent-night/alto), [tenor](/songs/silent-night/tenor), [bajo](/songs/silent-night/bass)
+- **O Little Town of Bethlehem:** [soprano](/songs/o-little-town-of-bethlehem/soprano), [contralto](/songs/o-little-town-of-bethlehem/alto), [tenor](/songs/o-little-town-of-bethlehem/tenor), [bajo](/songs/o-little-town-of-bethlehem/bass)
+- **Good King Wenceslas:** [soprano](/songs/good-king-wenceslas/soprano), [contralto](/songs/good-king-wenceslas/alto), [tenor](/songs/good-king-wenceslas/tenor), [bajo](/songs/good-king-wenceslas/bass)
+- **God Rest Ye Merry, Gentlemen:** [soprano](/songs/god-rest-ye/soprano), [contralto](/songs/god-rest-ye/alto), [tenor](/songs/god-rest-ye/tenor), [bajo](/songs/god-rest-ye/bass)
+- **Away in a Manger:** [soprano](/songs/away-in-a-manger/soprano), [contralto](/songs/away-in-a-manger/alto), [tenor](/songs/away-in-a-manger/tenor), [bajo](/songs/away-in-a-manger/bass)
+- **O Holy Night:** [soprano](/songs/o-holy-night/soprano), [contralto](/songs/o-holy-night/alto), [tenor](/songs/o-holy-night/tenor), [bajo](/songs/o-holy-night/bass)
+
 ## Un plan de tres semanas
 
 - **Semana 1:** elegid cuatro o cinco villancicos, repartid las voces y que cada persona aprenda su
@@ -70,6 +88,8 @@ gratis para aprender de oído en su propia página.
 - **Semana 2:** cantadlos juntos, estrofa a estrofa; arreglad los sitios donde las voces se separan.
 - **Semana 3:** cantad cada villancico de principio a fin y decidid quién da la nota de inicio (un
   [diapasón de viento](/tools/pitch-pipe) ayuda).
+
+¿También cantas El Mesías de Handel? La guía del [Mesías participativo](/guides/messiah-sing-along) tiene cada voz de tres de sus coros.
 
 Todos los villancicos están en la página de [villancicos](/songs/christmas-carols), con un filtro
 para la voz que cantas.

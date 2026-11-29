@@ -42,6 +42,7 @@
                 "ownChoirTogether",
                 "aiMark",
                 "feedback2",
+                "songOffer",
                 "plusLimits",
                 "aiOptional",
                 "choirEmail",
@@ -357,6 +358,10 @@
                 "feedback2": {
                     "type": "boolean",
                     "description": "The feedback2 switch (docs/feedback-plan.md): while on, Contact us takes a guest's message without an email, and the app offers the new ways in (its moments); off, a guest's email is required as before."
+                },
+                "songOffer": {
+                    "type": "boolean",
+                    "description": "Song pieces, phase 2 (docs/song-snippets-plan.md): the song_offer switch and song_pieces both on. While true, a lesson's end may offer to learn the whole song after its song piece is sung; false, no offer."
                 },
                 "aiOptional": {
                     "type": "boolean",

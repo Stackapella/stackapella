@@ -68,6 +68,9 @@ final class DocumentPagesController extends Controller
         // "how to record vocal harmonies at home" (2026-11-24), answered by DAW and gear blogs: the setup, the timing,
         // the order and a simple mix, in the browser, for the Singers' page.
         'record-vocal-harmonies-at-home',
+        // December's part searches (2026-11-29): "and the glory of the lord alto part", "for unto us a child is born alto
+        // part" and the Hallelujah's parts, for singers getting ready for a Messiah sing-along.
+        'messiah-sing-along',
     ];
 
     /**

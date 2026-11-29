@@ -1807,7 +1807,7 @@ the arm label on the device (never an id). `experiment` stays onb1's until it en
 **Request:** none.
 
 `feedback2` (since 2026-11-27, the `feedback2` switch, docs/feedback-plan.md): while on, Contact us takes a guest's message without
-an email and the app offers the new ways in; off, a guest's email is required as before. `aiOptional` (since 2026-11-23, the `ai_optional` switch, docs/ai-optional-plan.md): while on, the app honours each
+an email and the app offers the new ways in; off, a guest's email is required as before. `songOffer` (since 2026-11-28, the `song_offer` switch, docs/song-snippets-plan.md phase 2): true only while both `song_offer` and `song_pieces` are on; then a lesson's end may offer the whole song ("Learn the whole song, a line at a time") once its song piece is sung at 70% or better, and the detour opens the song's course. False, no offer. The rules (once a day, never a song started or finished, never on the first lesson) are the app's; its counts are `song_offer_shown`, `song_offer_open`, `song_offer_ask_shown`, `song_offer_ask_open`, `song_offer_ask_not` (the guest ask's Not now), `song_detour_back` and `song_detour_done`. `aiOptional` (since 2026-11-23, the `ai_optional` switch, docs/ai-optional-plan.md): while on, the app honours each
 account's `aiFeatures` and a guest's device key; off, AI shows for everyone as before. Since 2026-11-26 (Hillel: most new users see AI, with the option
 to hide it for good) the server treats an account as AI on unless `aiFeatures` is false, and never for someone under
 18. `songPieces` (since 2026-11-26, the `song_pieces` switch, docs/song-snippets-plan.md): off, the app reads each

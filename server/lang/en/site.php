@@ -1406,7 +1406,7 @@ return [
                     [
                         'notice' => true,
                         'heading' => 'Good to know',
-                        'body' => 'Choir groups are for adults, up to 60 singers each. Members aged 13 to 17 can use the code too, under the same rules as a school class code, and younger children can play the lessons as guests, with no account and no personal details asked. Songs still under someone else\'s copyright need the publisher\'s permission first. Stackapella is in :languages. We never track your members, sell data or send them marketing email.',
+                        'body' => 'Choir groups are for singers 18 and over, up to 60 each. A school or youth choir with singers aged 13 to 17 uses a teacher\'s class codes instead, under the school rules: see the page for music teachers. Younger children can play the lessons as guests, with no account and no personal details asked. Songs still under someone else\'s copyright need the publisher\'s permission first. Stackapella is in :languages. We never track your members, sell data or send them marketing email.',
                     ],
                 ],
                 'features' => ['choirs', 'learn-a-part', 'course'],

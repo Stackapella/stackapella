@@ -1,7 +1,5 @@
 {{-- More free tools (docs/tools/below-the-fold.md): the featured next tool (this tool's `related`, when it's live),
-     then every other live tool in its group, in the same five groups on every page, and "See all :count tools". `plain`
-     (the part pages, Hillel's form redesign, 2026-11-28): from 900 px the groups in three columns, ruled apart, no card
-     and no icons. --}}
+     then every other live tool in its group, in the same five groups on every page, and "See all :count tools". --}}
 @php($ix = (array) \Illuminate\Support\Facades\Lang::get('site.tools.index'))
 @if ($directory['featured'] !== null || $directory['groups'] !== [])
     <section class="s-wrap s-sec s-tdir" aria-labelledby="tools-h">
@@ -19,7 +17,7 @@
             </a>
         @endif
         @if ($directory['groups'] !== [])
-            <nav @class(['s-tdir-all', 's-tdir-plain' => $plain ?? false]) aria-label="{{ $ix['directory'] }}">
+            <nav class="s-tdir-all" aria-label="{{ $ix['directory'] }}">
                 @foreach ($directory['groups'] as $group)
                     <div class="s-tdir-grp s-v{{ $group['colour'] }}">
                         <h3><i aria-hidden="true"></i>{{ $ix['groups'][$group['key']] }}</h3>
