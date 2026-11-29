@@ -153,6 +153,7 @@ const SHELL = [
     '/js/song-course.js',
     '/js/song-pieces.js',
     '/js/already-sing.js',
+    '/js/song-offer.js',
     '/js/course-clips.js',
     '/js/vibrato.js',
     '/js/pitch-skills.js',

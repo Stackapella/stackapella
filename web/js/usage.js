@@ -69,6 +69,8 @@ for (const kind of ['gallery_add', 'gallery_cancel']) KINDS.add(kind);
 for (const kind of ['song_piece_shown', 'song_piece_done', 'song_piece_skipped']) KINDS.add(kind); // song pieces in lessons (docs/song-snippets-plan.md) // the choir gallery's consent sheet (docs/choir-gallery-plan.md)
 // "I already sing" (docs/feature-ideas.md item 3, js/already-sing.js).
 for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part']) KINDS.add(kind);
+// The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
+for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie
 // courses, etc"): the skins, the Plus courses' extras, Hum a tune, the studio, the onboarding's
 // asks and Melody first. Still a number per kind per day; nothing about who.

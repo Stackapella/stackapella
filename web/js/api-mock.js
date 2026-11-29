@@ -371,7 +371,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         // (mockTracks(): stackapella.mockTracks, or nothing taken yet); null for a guest or while it's off.
         const tracksPlus = tabStorage.get('stackapella.mockTracksPlus') === '1' || !!data.tracksPlus;
         const tracks = tracksPlus && (tabStorage.get('stackapella.mockAs') || 'member') !== 'signedOut' ? mockTracks() : null;
-        return respond(200, { data: { ...data, choirGallery, songPieces, feedback2, tracksPlus, tracks, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
+        // The song offer after a song piece (song_offer), on for a flow (stackapella.mockSongOffer, this tab).
+        const songOffer = tabStorage.get('stackapella.mockSongOffer') === '1' || !!data.songOffer;
+        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

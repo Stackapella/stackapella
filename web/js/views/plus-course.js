@@ -21,6 +21,7 @@ import { confirmAction } from '../components/confirm.js';
 import { toast } from '../components/ui.js';
 import { Icon } from '../components/icon.js';
 import { AppScreen } from '../components/page.js';
+import { detourBack, inDetour } from '../song-offer.js';
 import { PART_COLORS } from '../theme.js';
 import { sk } from '../skin.js';
 import { publicSiteUrl } from '../hosts.js';
@@ -31,13 +32,15 @@ export const PlusCourseView = {
     components: { LoadingBlock, AppScreen, CourseMap, CoursePart, CourseWall, Icon },
     props: { id: { type: String, required: true }, song: Boolean }, // song: id is a song's, for its song course
     setup: () => ({ learning, localized, lessonMinutes }),
-    data: () => ({ songLooked: false, part: new URLSearchParams(location.search).get('part') }),
+    data: () => ({ songLooked: false, part: new URLSearchParams(location.search).get('part'), detourShown: false }),
     template: `
         <AppScreen :title="course ? localized(song ? course.title : entry.title) : t('courses.title')" :eyebrow="song ? t('songCourse.eyebrow') : t('courses.eyebrow')" :back="song ? '/' : '/learn'" :back-label="t('home.back')" title-is-content measure="">
             <LoadingBlock v-if="!learning.loaded || (!(song ? songLooked : learning.coursesLoaded) && !course)" :failed="learning.failed" @retry="retryLoad" />
             <p v-else-if="!course && song" class="text-cream">{{ t('songCourse.notHere') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('songCourse.backToSong') }}</a></p>
             <p v-else-if="!course" class="text-cream">{{ t('courses.notHere') }} <a href="/learn" class="link" @click.prevent="navigate('/learn')">{{ t('course.backToCourse') }}</a></p>
             <template v-else>
+                <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top. -->
+                <p v-if="detourShown" class="mb-4" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back', { course: localized(learning.course?.title) }) }}</button></p>
                 <!-- Your part (course-parts.js): only a course with parts; under the title, before what's next. -->
                 <CoursePart :course="course" class="mb-4" />
                 <p v-if="course.headphones === 'needed'" class="mb-4 flex items-center gap-2 text-sm text-muted" data-best-headphones><Icon name="headphones" :size="16" class="shrink-0" />{{ t('course.bestWithHeadphones') }}</p>
@@ -142,6 +145,7 @@ export const PlusCourseView = {
         },
     },
     created() {
+        this.detourShown = this.song && inDetour({ template: this.id });
         endSharpen(); // back on the course page: any session in this tab is over
         loadLearning();
         if (this.song) {
@@ -151,6 +155,12 @@ export const PlusCourseView = {
         } else loadPlusCourses();
     },
     methods: {
+        /** Back to the course from the detour: it ends, the course keeps its place. */
+        backToCourse() {
+            detourBack();
+            this.detourShown = false;
+            navigate('/learn');
+        },
         /** Try again after the course's data didn't load (LoadingBlock's Retry). */
         retryLoad() {
             loadLearning();

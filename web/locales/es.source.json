@@ -2132,7 +2132,23 @@
         "open": "Learn it step by step",
         "line": "Your part a line or two at a time, then with the others, then on your own.",
         "notHere": "This song has no step by step course yet.",
-        "backToSong": "Back to Home"
+        "backToSong": "Back to Home",
+        "offer": {
+            "title": "You can sing a line of {song} now.",
+            "text": "It's a real song. Learn the whole song, a line at a time.",
+            "open": "Learn the whole song",
+            "game": {
+                "title": "Song stage open: {song}",
+                "text": "You've got one of its lines. Play the whole song, a line at a time.",
+                "open": "Play the song"
+            },
+            "guest": {
+                "title": "Make a free account to learn {song}",
+                "text": "You can sing a line of it already. Learn the whole song, a line at a time."
+            },
+            "back": "Back to {course}",
+            "already": "You can sing this line already."
+        }
     },
     "courses": {
         "teacher": "No app replaces a voice teacher.",

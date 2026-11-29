@@ -43,7 +43,7 @@ def sing_drill(f):
     f.js(f"{AUDIO}.engine.setLoopback(false)")
 
 
-def open_lesson(f, template, scenario=""):
+def open_lesson(f, template, scenario="", refuse=False):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.run("sessionStorage.setItem('stackapella.mockSongPieces', '1'); sessionStorage.setItem('stackapella.headphones', '1');")
     f.run(f"sessionStorage.removeItem('stackapella.lesson.{LESSON}')")
@@ -51,13 +51,24 @@ def open_lesson(f, template, scenario=""):
     unit1 = {lesson: {"stars": 3, "bestPercent": 95, "at": 0} for lesson in ("1-comfortable", "1-match", "1-high-low", "1-breath", "1-challenge")}
     progress(f, {**unit1, "2-hold": {"stars": 3, "bestPercent": 100, "at": 0}, "2-drone": {"stars": 2, "bestPercent": 80, "at": 0}}, 230, days=3,
              extra=", home: 57, range: { low: 55, high: 76 }")
-    # The progress just written, read by a fresh page; then the piece written into the course as read, and the lesson opened
-    # in the app (a page load would read course.json again, without it).
-    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    f.wait("(await import('/js/stores/learning.js')).learning.progress.lessons?.['2-drone']", what="the progress read")
+    # The scenario before the page that reads the progress, so nothing on Home (a song prefetched for later) can fetch the
+    # piece's song before the refusal is in place.
     if scenario:
         f.run(f"sessionStorage.setItem('stackapella.scenario', {json.dumps(scenario)})")
+    # The progress just written, read by a fresh page; then the piece written into the course as read, and the lesson opened
+    # in the app (a page load would read course.json again, without it).
+    f.go("/?api=mock&as=member", "document.querySelector('#app header')")
+    f.wait("(await import('/js/stores/learning.js')).learning.progress.lessons?.['2-drone']", what="the progress read")
+    # The account's config first (song_pieces on): the course is read again when it arrives, which would drop a piece
+    # written in before it.
+    f.wait("(await import('/js/stores/account.js')).account.config?.songPieces === true", what="song pieces on")
     add_piece(f, template)
+    if refuse:
+        # The song of the piece the lesson really has, refused on every ask (stackapella.mockSeatRefused) before it opens.
+        piece = f.js(f"""(async () => {{ const {{ learning }} = await import('/js/stores/learning.js');
+            return learning.course.units.flatMap((u) => u.lessons).find((l) => l.id === {json.dumps(LESSON)}).steps.find((s) => s.songPiece)?.exercise.song.template ?? null; }})()""")
+        assert piece, "no song piece in the lesson"
+        f.run(f"sessionStorage.setItem('stackapella.mockSeatRefused', {json.dumps(piece)})")
     f.run(f"(await import('/js/router.js')).navigate('/learn/{LESSON}')")
     f.wait_text(t(f, "course.goOn.play"))
 
@@ -80,13 +91,13 @@ def journey(f):
     f.shot("end")
 
     # A piece whose song can't open: passed over quietly, the drill's Continue lands on the lesson's end.
-    # (A library song the server won't give: Row, Row, Row with templates.show refused.)
-    open_lesson(f, "row-row-row", scenario="templates.show:not_found")
+    # (A library song the server won't give: the piece's song refused on every templates.show.)
+    open_lesson(f, "row-row-row", refuse=True)
     sing_drill(f)
     f.click_t("course.goOn.play")
     f.wait("document.querySelector('[data-lesson-end]')", timeout=20, what="the lesson's end, the piece passed over")
     assert not f.js("document.body.innerText.includes(" + json.dumps(t(f, "course.songFailed")) + ")"), "no error"
-    f.run("sessionStorage.removeItem('stackapella.scenario'); sessionStorage.removeItem('stackapella.mockSongPieces');")
+    f.run("sessionStorage.removeItem('stackapella.scenario'); sessionStorage.removeItem('stackapella.mockSongPieces'); sessionStorage.removeItem('stackapella.mockSeatRefused');")
 
 
 if __name__ == "__main__":
