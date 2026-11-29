@@ -35,7 +35,7 @@ import { setNotes, voiceCare } from '../voice-day.js';
 import { local, session } from '../storage.js';
 import { publicSiteUrl, siteHomeUrl } from '../hosts.js';
 import { aiOn, aiOptional } from '../ai-choice.js';
-import { loadOwnChoir, ownChoir, ownChoirOn } from '../own-choir-state.js';
+import { loadOwnChoir, ownChoir, ownChoirOn, savedVoice } from '../own-choir-state.js';
 import { count } from '../usage.js';
 import { contactPath } from '../feedback.js';
 import { loadBilling, plan } from '../stores/plan.js';
@@ -87,8 +87,8 @@ const RESTORED = 'stackapella.restored'; // a restore's counts, shown once the a
 const CREDIT_SITE = 'stackapella.com'; // i18n-ignore: an address
 
 // The sections, in order (87.png), and their names.
-const SECTIONS = ['learning', 'choir', 'sound', 'settings-account'];
-const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
+const SECTIONS = ['learning', 'choir', 'ai', 'sound', 'settings-account'];
+const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), ai: tk('settings.nav.ai'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
 
 export const SettingsView = {
     components: { RangeDialog, SavedVoiceRow, InstallRow, GameElements, GameModeSwitch, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
@@ -127,7 +127,7 @@ export const SettingsView = {
                     <!-- The sections (87.png): on a wide screen, beside them; the one in view marked -->
                     <nav v-if="account.me && profile" class="sticky top-6 hidden w-56 shrink-0 self-start md:block" :aria-label="t('settings.title')">
                         <ul class="space-y-1">
-                            <li v-for="key in SECTIONS" :key="key"><a :href="'#' + key" class="block rounded-xl px-3 py-2 text-sm font-semibold transition" :class="section === key ? 'bg-raised text-cream' : 'text-muted hover:text-cream'" :aria-current="section === key ? 'true' : null" @click.prevent="jump(key)">{{ t(SECTION_WORDS[key]) }}</a></li>
+                            <li v-for="key in navSections" :key="key"><a :href="'#' + key" class="block rounded-xl px-3 py-2 text-sm font-semibold transition" :class="section === key ? 'bg-raised text-cream' : 'text-muted hover:text-cream'" :aria-current="section === key ? 'true' : null" @click.prevent="jump(key)">{{ t(SECTION_WORDS[key]) }}</a></li>
                         </ul>
                     </nav>
                     <!-- From 900 px the sections fill the row beside their nav (Hillel's width design), not a column with the right
@@ -205,12 +205,18 @@ export const SettingsView = {
                 </section>
                 </div>
 
-                <!-- Choir and groups: your groups, the voice kept for Hear yourself as a choir, and Lend your voice. -->
+                <!-- Choir groups, and then AI voices as a section of its own (the whole-app UX review's ★2, Hillel, 2026-11-29: one
+                     name per kind of choir; the one section had mixed the AI choir with choir groups). The same rows as before. -->
                 <section v-if="account.me" id="choir" class="scroll-mt-6 space-y-3" data-section data-group="choir" aria-labelledby="choir-heading">
                     <h2 id="choir-heading" class="t-section">{{ t('settings.nav.choir') }}</h2>
                     <div class="card divide-y divide-line overflow-hidden">
                         <a v-if="account.me" href="/groups" class="flex items-center justify-between gap-4 p-5 hover:bg-raised/50" @click.prevent="navigate('/groups')"><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('groups.title') }}</span><span class="block text-sm text-muted">{{ t('groups.settingsHint') }}</span></span><Icon name="chevron" :size="18" class="shrink-0 -rotate-90 text-muted rtl:rotate-90" /></a>
                     </div>
+                </section>
+
+                <!-- AI voices: the AI switch, the choir email, the voice kept for an AI choir, and Lend your voice. -->
+                <section v-if="aiShown" id="ai" class=""scroll-mt-6 space-y-3" data-section data-group="ai" aria-labelledby="ai-heading">
+                    <h2 id="ai-heading" class="t-section">{{ t('settings.nav.ai') }}</h2>
                 <!-- AI features (docs/ai-optional-plan.md, decision 3): one switch for every AI feature; off, real voices and the
                      practice voice only. Not asked yet counts as on. Off with AI choir songs kept: they're kept, and it says so. -->
                 <!-- Under 18 by the account's band: AI is never on (the server's AiChoice::aiOn), so the switch shows off and can't change. -->
@@ -456,6 +462,17 @@ export const SettingsView = {
             <RangeDialog v-if="checkingRange" :template="{ key: 'C', parts: [] }" :parts="[]" @close="checkingRange = false" />
         </AppScreen>`,
     computed: {
+        /**
+         * AI voices shows only with a row in it (the AI switch, the choir email, a saved voice, or Lend your voice), so its
+         * heading is never alone; the side nav leaves it out then too.
+         */
+        aiShown() {
+            if (!account.me) return false;
+            return aiOptional() || (aiOn() && ((ownChoirOn() && account.config?.choirEmail === true) || !!savedVoice() || !!account.config?.lendVoice));
+        },
+        navSections() {
+            return SECTIONS.filter((key) => key !== 'ai' || this.aiShown);
+        },
         /** The new Contact us and its place (auth.config's feedback2). */
         feedback2: () => !!account.config?.feedback2,
         contactHref: () => contactPath({ from: '/settings', moment: 'settings' }),

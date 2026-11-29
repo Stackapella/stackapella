@@ -39,6 +39,7 @@ use App\Support\AiVoices\AiMark;
 use App\Support\Flags;
 use App\Support\Languages\Languages;
 use App\Support\Media\Instruments;
+use App\Support\Mixes\MixAccess;
 use App\Support\OwnChoir\ChoirGallery;
 use App\Support\OwnChoir\OwnChoir;
 use App\Support\Rights\RightsHere;
@@ -168,6 +169,8 @@ final class AuthController extends Controller
             'tracksPlus' => $flags->on('tracks_plus'),
             // What they may take away (the first song free, their choirs' songs); null for a guest or while it's off.
             'tracks' => TrackAccess::forApp($user instanceof User ? $user : null),
+            // Own-song mix downloads (docs/plus-sales-plan.md section 7.4): used, the limit (null with Plus) and which songs.
+            'mixes' => app(MixAccess::class)->forApp($user instanceof User ? $user : null),
             // Choir seats (the choir_seats switch, docs/choir-seats-plan.md): the app shows the director's seat panel, the
             // seats moment before Start a group and an unseated member's "Ask your director", only while it's on.
             'choirSeats' => $flags->on('choir_seats'),

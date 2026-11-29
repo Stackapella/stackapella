@@ -319,6 +319,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `billing.show` | `GET /api/billing` | Anyone signed in | M5 |
 | `billing.checkout` | `POST /api/billing/checkout` | Anyone signed in, verified | M5 |
 | `tracks.claim` | `POST /api/tracks/claim` | Anyone signed in | Learning tracks |
+| `mixes.claim` | `POST /api/mixes/claim` | Anyone signed in | Mix downloads |
 | `billing.portal` | `POST /api/billing/portal` | A subscriber | M5 |
 | `billing.store.sync` | `POST /api/billing/store` | Anyone signed in (an app) | Apps |
 | `projects.editable.update` | `PUT /api/projects/editable` | Anyone signed in | M5 |
@@ -2951,6 +2952,26 @@ same answer for the same song again. Another song after the first is `409 free_s
 | 409 | `free_song_used` | `error.json` | `tracks.claim.free_song_used.json` |
 | 409 | `not_offered` | `error.json` | `tracks.claim.not_offered.json` |
 | 422 | `validation_failed` | `error.json` | `tracks.claim.validation_failed.json` |
+
+#### `mixes.claim`
+
+Mix downloads (since 2026-11-29; docs/plus-sales-plan.md section 7.4; no switch): an own song's mix as a file, MP3 or
+WAV alike, is free for the account's first 3 songs (`usage.plans.free.mixes`), then Plus. Stems stay Plus; share links,
+practice tracks (`tracks.claim`) and sheet music are not counted. The app claims before it makes the file, so it needs a
+connection. **Request:** `{ "projectId": "<the song's device UUID>" }`, synced or not (kept per account, lowercased).
+The answer is auth.config's `mixes`: `{ used, limit, projects }`, `limit` null with Plus (nothing is claimed then),
+`projects` the songs claimed free. The same song again is the same answer, before or after the limit. A new song past
+the limit is `403 plus_required` with `reason: mix_limit` and the account's `mixes`, so the app shows the Plus sheet
+(surface `mix_download`) at once. Counts: `mix_free_used` (the claim that takes the last free song) and
+`mix_limit_reached` (each refusal), server side; the app's `mix_download:wav` and `mix_download:mp3` when the file is
+made.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `mixes.json` | `mixes.claim.200.json` |
+| 401 | `unauthenticated` | `error.json` | `mixes.claim.unauthenticated.json` |
+| 403 | `plus_required` | `error.json` | `mixes.claim.plus_required.json` |
+| 422 | `validation_failed` | `error.json` | `mixes.claim.validation_failed.json` |
 
 #### `billing.prices`
 

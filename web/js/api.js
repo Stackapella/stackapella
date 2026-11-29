@@ -349,6 +349,7 @@ export const OPERATIONS = {
     'billing.checkout': ['POST', '/api/billing/checkout'],
     'billing.portal': ['POST', '/api/billing/portal'],
     'tracks.claim': ['POST', '/api/tracks/claim'],
+    'mixes.claim': ['POST', '/api/mixes/claim'],
     'projects.editable.update': ['PUT', '/api/projects/editable'],
     'scores.create': ['POST', '/api/scores'],
     'scores.list': ['GET', '/api/scores'],
@@ -1228,6 +1229,11 @@ export const api = {
     // A library song's practice tracks (behind tracks_plus): the first song taken free with an account, then Plus.
     tracks: {
         claim: (templateId) => call('tracks.claim', { body: { templateId } }),
+    },
+    // A song's mix downloaded as a file: the first 3 songs free, then Plus (docs/plus-sales-plan.md 7.4); per song, so the
+    // same song again is free. 403 plus_required (reason mix_limit) once they're used, with the count.
+    mixes: {
+        claim: (projectId) => call('mixes.claim', { body: { projectId } }),
     },
     scores: {
         create: (score) => call('scores.create', { body: score }),

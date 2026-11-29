@@ -173,24 +173,24 @@
         "email": {
             "line": "Te escribiremos a {email} si no estás cuando esté listo.",
             "off": "No quiero correos",
-            "offDone": "No te escribiremos sobre tus coros."
+            "offDone": "No te escribiremos sobre tus coros con IA."
         },
         "banner": {
-            "queued": "Tu coro de {song} está en la cola: unos {m} min.",
-            "queuedSoon": "Tu coro de {song} está en la cola: empieza enseguida.",
+            "queued": "Tu coro con IA de {song} está en la cola: unos {m} min.",
+            "queuedSoon": "Tu coro con IA de {song} está en la cola: empieza enseguida.",
             "tomorrow": "Tu coro de {song} se hará mañana.",
-            "making": "Haciendo tu coro de {song}: {n} de {count} partes listas",
+            "making": "Haciendo tu coro con IA de {song}: {n} de {count} voces listas",
             "slow": "Tu coro de {song} está tardando más de lo normal. Te escribiremos.",
-            "ready": "Tu coro de {song} está listo",
+            "ready": "Tu coro con IA de {song} está listo",
             "failed": "No pudimos hacer tu coro de {song}.",
             "see": "Verlo",
             "listen": "Escuchar",
             "why": "Ver por qué",
             "close": "Cerrar",
-            "label": "Tu coro"
+            "label": "Tu coro con IA"
         },
         "settings": {
-            "title": "Escríbeme cuando mi coro esté listo",
+            "title": "Escríbeme cuando mi coro con IA esté listo",
             "hint": "Solo si aún no lo has escuchado."
         },
         "makingLeadEta": "Tarda unos {m} minutos. Usa la app mientras esperas: se ve arriba."
@@ -720,7 +720,10 @@
         "print": "Imprimir",
         "printHint": "Abre las voces en una página para imprimirlas o guardarlas como PDF.",
         "printButton": "Imprimir",
-        "takeAccount": "Crea una cuenta gratis para llevarte la voz de {part} de {song}."
+        "takeAccount": "Crea una cuenta gratis para llevarte la voz de {part} de {song}.",
+        "mixFree": "Descarga gratis {n} de {limit}. Esta canción se puede volver a descargar gratis.",
+        "mixOffline": "Para descargar hace falta conexión, para contar tus descargas gratis. Vuelve a intentarlo cuando estés en línea.",
+        "shareInstead": "Compartir un enlace en su lugar"
     },
     "print": {
         "print": "Imprimir o guardar como PDF",
@@ -877,27 +880,28 @@
         },
         "voice": {
             "mine": "Mi voz",
-            "practice": "La voz propia de la app, un sintetizador estable, fácil de seguir.",
+            "practice": "Voz de práctica: una afinación estable, fácil de seguir.",
             "mineTip": "Cada parte con una voz de IA hecha a partir de tu voz guardada.",
             "made": "Cada parte con una voz de IA hecha a partir de la tuya.",
             "notMade": "IA, hecha a partir de tu voz guardada. La primera vez para una canción tarda unos minutos.",
             "make": "Hacerla con mi voz",
-            "practiceAll": "Voz de práctica, un sintetizador estable, fácil de seguir",
+            "practiceAll": "Voz de práctica, una afinación estable, fácil de seguir",
             "practiceShort": "voz de práctica"
         },
         "tips": {
-            "hear": "Reproduce toda la canción, todas las partes, para que sepas cómo va. No se graba nada.",
+            "hear": "Reproduce toda la canción, todas las voces, para que sepas cómo va. No se graba nada.",
             "hearMine": "Reproduce toda la canción con tu voz de IA. No se graba nada.",
-            "sing": "Canta tu parte mientras suenan las demás.",
-            "singMine": "Canta tu parte mientras tu coro de IA canta las demás.",
-            "singTaste": "Canta su primera frase mientras suenan las demás partes, gratis y sin cuenta."
+            "sing": "Canta tu voz mientras suenan las demás.",
+            "singMine": "Canta tu voz mientras tu coro con IA canta las demás.",
+            "singTaste": "Canta su primera frase mientras suenan las demás voces, gratis y sin cuenta."
         },
         "more": {
             "title": "Más opciones",
-            "take": "Descargar una pista de práctica",
-            "takeLine": "Tu parte más fuerte sobre las demás, en MP3 para escucharla donde quieras.",
+            "take": "Llévatela contigo",
+            "takeLine": "Una pista de estudio: tu voz más fuerte sobre las demás, en MP3 para escucharla donde quieras.",
+            "takePlus": "Tu primera canción es gratis con una cuenta; después, con Plus.",
             "edit": "Editar una copia",
-            "editLine": "Abre tu propia copia en el creador para cambiar sus notas y partes. La canción de la biblioteca no cambia."
+            "editLine": "Abre tu propia copia en el creador para cambiar sus notas y voces. La canción de la biblioteca no cambia."
         },
         "taste": {
             "note": "Para la primera frase no hace falta cuenta. La canción entera es gratis con una cuenta.",
@@ -908,7 +912,7 @@
         "notHere": "Esta canción todavía no está disponible donde estás.",
         "notHereUntil": "Esta canción todavía no está disponible donde estás. Llega aquí en {year}.",
         "singers": {
-            "question": "¿Cuántas partes?"
+            "question": "¿Cuántas voces?"
         },
         "editLabel": "Editar una copia de {title}",
         "play": "Escucharla",
@@ -2027,7 +2031,8 @@
             "data": "Tus datos",
             "device": "Este dispositivo",
             "learning": "Aprendizaje",
-            "choir": "Coro y grupos",
+            "choir": "Grupos de coro",
+            "ai": "Voces con IA",
             "sound": "Sonido y cuidado de la voz",
             "accountDevice": "Cuenta y dispositivo"
         },
@@ -2110,7 +2115,7 @@
         },
         "ai": {
             "title": "Funciones de IA",
-            "hintOn": "Voces guía de IA, Óyete como un coro y prestar tu voz.",
+            "hintOn": "Voces guía de IA, Óyete como un coro con IA y prestar tu voz.",
             "hintOff": "Oirás a cantantes reales y a nuestra voz de práctica. Nada de IA.",
             "kept": "{count, plural, one {Tu canción de coro con IA sigue guardada} other {Tus # canciones de coro con IA siguen guardadas}}. Activa las funciones de IA para {count, plural, one {escucharla} other {escucharlas}}.",
             "linkOff": "Esto usa voces de IA, y tus funciones de IA están desactivadas.",
@@ -2707,6 +2712,7 @@
             "you": "{part} · tú",
             "body": "Lecciones cortas con una voz guía. Tus notas se iluminan cuando las aciertas.",
             "free": "Gratis, en unos minutos y sin crear una cuenta.",
+            "freeMember": "Gratis, en unos minutos.",
             "unit": "Unidad {number} · {title}",
             "map": "Mapa del curso",
             "path": "Lecciones de esta unidad",
@@ -3305,7 +3311,7 @@
         "consentFirst": "Para empezar Plus ahora, marca la casilla de arriba.",
         "startNow": "Quiero que empiece ya, y entiendo que pierdo mi derecho de desistimiento de 14 días por el tiempo que ya haya usado.",
         "next": {
-            "choirDownload": "Volver a tu coro",
+            "choirDownload": "Volver a tu coro con IA",
             "inviteFriend": "Volver a tu canción",
             "groupStart": "Crear tu grupo de coro",
             "carryOn": "Seguir"
@@ -3314,17 +3320,17 @@
         "title": "Stackapella Plus",
         "moment": {
             "choirFriendsUsed": "Tu coro gratis incluye a una persona, y {name} ya está en él. Más personas vienen con Plus.",
-            "choirFriends": "Más personas en tus coros vienen con Plus, igual que unas 15 canciones al mes con una voz como la tuya.",
+            "choirFriends": "Más personas en tus coros con IA vienen con Plus, igual que unas 15 canciones al mes con una voz como la tuya.",
             "choirSong": "Más canciones con una voz como la tuya vienen con Plus.",
-            "choirDownload": "Descargar tu coro viene con Plus, y también unas 15 canciones más al mes con una voz como la tuya. Escucharlo y compartirlo siguen siendo gratis.",
+            "choirDownload": "Descargar tu coro con IA viene con Plus, y también unas 15 canciones más al mes con una voz como la tuya. Escucharlo y compartirlo siguen siendo gratis.",
             "groupStart": "Los grupos de coro vienen con Plus. Todas las personas que invites se unen gratis.",
             "storageLimit": "Tu almacenamiento está casi lleno. Plus tiene 50 GB.",
             "inviteFriend": "Cantar tu canción con amigos viene con Plus. Todas las personas que invites se unen gratis.",
-            "mp3": "La exportación en MP3 es de Plus. WAV es gratis.",
             "stems": "Cada voz por separado es de Plus.",
             "privateTemplate": "Tu primer arreglo privado es gratis. Plus guarda todos los que quieras.",
             "privateShared": "Los arreglos privados que se comparten necesitan Plus para cada cantante.",
-            "choirSettings": "Dale forma a tu coro con Plus: la sala, el equilibrio, cómo se canta."
+            "choirSettings": "Con Plus, dale forma a tu coro con IA: la sala, el equilibrio, cómo se canta.",
+            "mixDownload": "Tus 3 primeras descargas son gratis. Guarda todas tus mezclas con Plus."
         },
         "yours": "Tu plan",
         "manage": "Gestionar tu plan",
@@ -3357,7 +3363,8 @@
             "storage": "1 GB",
             "stems": "Cada toma tal como se grabó, desde Descargar mis datos",
             "templates": "1",
-            "tracks": "Primera canción"
+            "tracks": "Primera canción",
+            "mixes": "3 canciones"
         },
         "plus": {
             "choirSongs": "Unas 15 al mes",
@@ -3366,7 +3373,8 @@
             "title": "Plus",
             "report": "Sí, con tu historial",
             "storage": "50 GB",
-            "tracks": "Todas las canciones"
+            "tracks": "Todas las canciones",
+            "mixes": "Todas las canciones"
         },
         "yes": "Sí",
         "everyCourse": "Todos los cursos, todas las lecciones",
@@ -3386,7 +3394,6 @@
             "storage": "Almacenamiento para grabaciones",
             "friends": "Cantar con amigos en una canción",
             "wav": "Exportar en WAV",
-            "mp3": "Exportar en MP3",
             "stems": "Cada voz por separado",
             "share": "Compartir enlaces y videos",
             "templates": "Plantillas privadas o solo con enlace",
@@ -3394,7 +3401,8 @@
             "preview": "Escuchar cualquier canción antes de empezar",
             "stemsNote": "Un archivo por voz, en un ZIP",
             "wavNote": "{polished} o tal como se grabó",
-            "tracks": "Llévate tu voz"
+            "tracks": "Llévate tu voz",
+            "mixes": "Descargar tus mezclas"
         },
         "notLoaded": "No se pudieron cargar los precios ahora. Vuelve a intentarlo en un momento.",
         "verifyFirst": "Primero confirma tu correo: el enlace está en tu bandeja de entrada.",
@@ -3422,7 +3430,7 @@
         "footnote": "Los grupos de coro y Enviar a mi docente son para mayores de 18 años. Los coaches tienen Plus gratis mientras estén activos.",
         "included": "Todo lo que añade Plus está incluido aquí: este Stackapella funciona en su propio servidor, así que todas las cuentas lo tienen todo. No hay nada que comprar.",
         "page": {
-            "headline": "Aprender es gratis. Plus, para lo que creas.",
+            "headline": "Aprender y practicar es gratis. Plus, para llevártelo y para lo que creas.",
             "choir": "Tu propio coro con IA.",
             "choirFact": "Cada voz de una canción cantada por IA con una voz como la tuya: {minutes} minutos al mes, unas {songs} canciones, cada una tuya para descargar.",
             "choirFactPlain": "Cada voz de una canción cantada por IA con una voz como la tuya, cada una tuya para descargar.",
@@ -3433,15 +3441,15 @@
             "storageFact": "{storage} para tus grabaciones.",
             "storageFactPlain": "Más espacio para tus grabaciones.",
             "stems": "Cada voz en su propio archivo.",
-            "stemsFact": "Cada voz en su propio archivo de audio, y la mezcla en MP3.",
+            "stemsFact": "Cada voz en su propio archivo de audio.",
             "private": "Arreglos privados ilimitados.",
             "privateFact": "Compartidos por enlace o con tu coro.",
             "togetherFriends": "Canta con tus amigos."
         },
         "sheet": {
-            "mp3": "Exportar en MP3",
             "stems": "Cada voz por separado",
-            "choirDownload": "Descarga tu coro"
+            "choirDownload": "Descarga tu coro con IA",
+            "mixDownload": "Guarda todas tus mezclas"
         },
         "high": {
             "choirFirst": {
@@ -4578,7 +4586,7 @@
         "noPartYet": "{name} aún no te ha asignado una voz. Mientras tanto, abre una canción y prueba la voz que mejor te quede.",
         "linkGone": "Este enlace ya no funciona. Pide el nuevo a quien dirige tu coro.",
         "settingsHint": "Aprende las canciones que comparte quien dirige tu coro, o crea un grupo para tu propio coro.",
-        "homeTitle": "Tu coro",
+        "homeTitle": "Tus grupos de coro",
         "youDirectCount": "Diriges · {count, plural, =0 {de momento, solo tú} one {# cantante y tú} other {# cantantes y tú}}",
         "invite": "Invitar cantantes",
         "copyLink": "Copiar enlace",
@@ -6177,7 +6185,7 @@
         "settingsHint": "Un aviso discreto tras 20 y 40 minutos de canto en un día, con un enfriamiento de 2 minutos. Se cuenta solo en este dispositivo y nunca se envía."
     },
     "ownChoir": {
-        "title": "Óyete como un coro",
+        "title": "Óyete como un coro con IA",
         "intro": {
             "one": "Canta {song} dos veces, en la octava que te resulte cómoda.",
             "oneSong": "Canta {song} durante 30 segundos, en la octava que te resulte cómoda.",
@@ -6187,7 +6195,7 @@
             "wholeHint": "Cántala entera y oye la tuya junto al coro de IA.",
             "subFirst": "Los primeros 30 segundos",
             "buildTitle": "Creamos el coro",
-            "buildBody": "Cada parte de {song} con una voz como la tuya, marcada como IA.",
+            "buildBody": "Cada voz de {song} con una voz como la tuya, marcada como IA.",
             "subTwice": "Dos veces"
         },
         "record": {
@@ -6202,8 +6210,8 @@
             "listen": "Escuchar tu coro",
             "done": "Tu canto está grabado",
             "doneHint": "Escúchalo si quieres. Tu coro empieza solo.",
-            "hearAll": "Oirás la melodía y las demás partes.",
-            "hearOthers": "Tu melodía está apagada. Oirás las demás partes."
+            "hearAll": "Oirás la melodía y las demás voces.",
+            "hearOthers": "Tu melodía está apagada. Oirás las demás voces."
         },
         "review": {
             "step1": "Paso 1 de 2 · Grabado",
@@ -6222,19 +6230,19 @@
         },
         "wait": {
             "title": "Tu coro está en camino",
-            "body": "Estamos haciendo cada parte de {song} con una voz como la tuya. Puede tardar unos minutos; te avisaremos aquí cuando esté listo.",
+            "body": "Estamos haciendo cada voz de {song} con una voz como la tuya. Puede tardar unos minutos; te avisaremos aquí cuando esté listo.",
             "kept": "Guardamos tu voz en privado, para que tu próxima canción no necesite una grabación nueva.",
             "part": {
                 "ready": "Lista",
                 "making": "Creándose",
                 "waiting": "En espera"
             },
-            "partsReady": "{count, plural, one {{n} de {count} parte lista} other {{n} de {count} partes listas}}"
+            "partsReady": "{count, plural, one {{n} de {count} voz lista} other {{n} de {count} voces listas}}"
         },
         "ready": {
             "download": "Descarga mi coro",
             "fileName": "{song} (con voces de IA)",
-            "notice": "Tu coro está listo: {song}, cantada con una voz como la tuya",
+            "notice": "Tu coro con IA está listo: {song}, cantada con una voz como la tuya",
             "button": "Escuchar",
             "lowVoice": "Arreglada para una voz grave: la melodía y la contralto suenan una octava más abajo.",
             "onOo": "Cantada con “uu”: por ahora, las voces de IA solo cantan letras en inglés."
@@ -6308,8 +6316,8 @@
             "label": "Voz de IA hecha con tu canto"
         },
         "learn": {
-            "button": "Aprende la parte de {part}",
-            "progress": "{n} de {total} partes son tú de verdad"
+            "button": "Aprende la voz de {part}",
+            "progress": "{n} de {total} voces son tú de verdad"
         },
         "limit": {
             "unlocks": "Plus hace unas 15 canciones al mes con una voz como la tuya, y te deja descargarlas.",
@@ -6368,7 +6376,7 @@
             "wordlessGo": "Canta una línea con letra",
             "notEnglish": "Canta palabras en inglés; las demás pueden sonar raras.",
             "notSaved": "Tu canción aún se está guardando en tu cuenta. Inténtalo en un momento.",
-            "tooLong": "Esta canción es demasiado larga para hacerla con una voz como la tuya: como mucho 8 partes, de hasta 5 minutos cada una."
+            "tooLong": "Esta canción es demasiado larga para hacerla con una voz como la tuya: como mucho 8 voces, de hasta 5 minutos cada una."
         },
         "share": {
             "button": "Comparte mi coro",
@@ -6414,9 +6422,9 @@
                 "until": "en espera hasta el {date}"
             },
             "invite": {
-                "high": "Invita a alguien a cantar las partes agudas",
-                "low": "Invita a alguien a cantar las partes graves",
-                "parts": "{count, plural, one {Invita a alguien a cantar la parte de {parts}} other {Invita a alguien a cantar las partes de {parts}}}",
+                "high": "Invita a alguien a cantar las voces agudas",
+                "low": "Invita a alguien a cantar las voces graves",
+                "parts": "{count, plural, one {Invita a alguien a cantar la voz de {parts}} other {Invita a alguien a cantar las voces de {parts}}}",
                 "why": "Cada parte suena mejor con una voz a la que le queda. Otra persona canta 30 segundos, y la IA canta {partCount, plural, one {la parte de {parts}} other {las partes de {parts}}} con una voz como la suya. Tú te quedas el resto.",
                 "shareHigh": "Canta conmigo las partes agudas de {song}: cada persona canta 30 segundos y la IA canta el coro entero con voces como las nuestras.",
                 "shareLow": "Canta conmigo las partes graves de {song}: cada persona canta 30 segundos y la IA canta el coro entero con voces como las nuestras.",
@@ -6438,7 +6446,7 @@
                 "shares": "Cualquier enlace que compartiste de esta canción deja de funcionar. Vuelve a compartirla cuando quieras."
             },
             "join": {
-                "title": "{count, plural, one {{owner} te invitó a cantar la parte de {parts} en {song}} other {{owner} te invitó a cantar las partes de {parts} en {song}}}",
+                "title": "{count, plural, one {{owner} te invitó a cantar la voz de {parts} en {song}} other {{owner} te invitó a cantar las voces de {parts} en {song}}}",
                 "how": "Cantas 30 segundos. La IA canta tus partes con una voz como la tuya, y las de {owner} con una voz como la de {owner}.",
                 "listen": "Escucha el coro de {owner}",
                 "signedOut": "Crea una cuenta gratis para unirte. Tu invitación te espera.",
@@ -6449,7 +6457,7 @@
                 "full": "Este coro ya tiene una voz para cada parte.",
                 "clipLost": "Tu grabación no se guardó en este dispositivo. Vuelve a cantar la melodía.",
                 "next": "Siguiente",
-                "youSing": "{count, plural, one {Cantarás la parte de {parts}.} other {Cantarás las partes de {parts}.}}",
+                "youSing": "{count, plural, one {Cantarás la voz de {parts}.} other {Cantarás las voces de {parts}.}}",
                 "othersKept": "{count, plural, one {La parte de {parts} se queda con la voz a la que le va mejor.} other {Las partes de {parts} se quedan con las voces a las que les van mejor.}}"
             },
             "agree": {
@@ -6471,7 +6479,7 @@
             "joined": {
                 "title": "Canciones en las que cantas",
                 "row": "{song}, de {owner}",
-                "yours": "{count, plural, one {Cantas la parte de {parts}} other {Cantas las partes de {parts}}}",
+                "yours": "{count, plural, one {Cantas la voz de {parts}} other {Cantas las voces de {parts}}}",
                 "making": "Las verás en Canciones en las que cantas cuando estén listas.",
                 "ready": "Listo",
                 "mine": "Tu {song}"
@@ -6487,7 +6495,7 @@
                 "next": "Oye una canción tuya: tu voz guardada ya está lista."
             },
             "home": {
-                "owner": "Las partes de {name} ya están en tu coro: {song}",
+                "owner": "Las voces de {name} ya están en tu coro con IA: {song}",
                 "listen": "Escuchar"
             },
             "words": {
@@ -6498,10 +6506,10 @@
                 "withFriends": "Voces de IA hechas con tu canto y {names}"
             },
             "delete": {
-                "friends": "También se borran las partes de {people}."
+                "friends": "También se borran las voces de {people}."
             },
             "parts": {
-                "changed": "Las partes cambiaron desde que abriste esto. Esto es lo que cantará ahora una voz como la tuya."
+                "changed": "Las voces cambiaron desde que abriste esto. Esto es lo que cantará ahora una voz como la tuya."
             },
             "friendLeft": "{name} salió de {song}. Sus enlaces compartidos dejaron de funcionar: vuelve a compartirla cuando quieras."
         },

@@ -5,7 +5,7 @@
 
 import { PlusHighCard, choirFirstDue } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
-import { keepArrivalPart } from '../already-sing.js';
+import { arrivalPart, keepArrivalPart } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { nextPart } from '../next-part.js';
@@ -150,15 +150,22 @@ export const ProjectsView = {
                 <!-- Hear yourself as a choir (components/choir-panel.js; Hillel: "a main panel on the app page ... in the top
                      right"): in the course card's side column on a wide screen, else its own card right after the course
                      (never above the main learning entry). One place only, so a choir is never said twice. -->
-                <HomeLead :compact="order.compactCourse">
+                <!-- What you came for first (the whole-app UX review's ★1, Hillel, 2026-11-29): a choir part to learn, a rehearsal
+                     plan, or the song a song link brought a member to and they kept. Its existing row moves here (a Teleport,
+                     the same markup), and the course goes to its compact form. Nobody else's Home changes: a brand-new guest's
+                     stays as it is (mic2). -->
+                <div id="home-came-for" class="space-y-10 empty:hidden" data-came-for></div>
+                <RehearsalPlans v-if="cameFor === 'rehearsal'" lead />
+                <HomeLead :compact="order.compactCourse" :slim="!!cameFor">
                     <template #week><WeekCard v-if="learning.loaded && courseStarted" bare /></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
                 </HomeLead>
                 <!-- A rehearsal within a week (own or a group's): the most time-bound thing on Home, straight under the hero
                      (the coordinator, 2026-11-24: below the install card it sat under the fold on a phone). -->
-                <RehearsalPlans v-if="rehearsalSoon()" />
+                <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
                 <ChoirPanel v-if="!choirInLead" />
-                <InstallCard :songs="songsOnlyHere" :here="songsHere" />
+                <!-- Install: a guest's here; a member's below their own work (★1). -->
+                <InstallCard v-if="!account.me" :songs="songsOnlyHere" :here="songsHere" />
                 <RemindAsk />
                 <FirstWeek :songs="songsOnlyHere" />
                 <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first AI choir song played through. -->
@@ -169,8 +176,9 @@ export const ProjectsView = {
                 <div class="min-w-0 space-y-10">
 
                     <!-- A part's rehearsal plan (docs/rehearsal-ready-plan.md), where a group's rehearsal shows: today's phrases, and Start. -->
-                    <RehearsalPlans v-if="hasRehearsalPlan() && !rehearsalSoon()" />
+                    <RehearsalPlans v-if="hasRehearsalPlan() && !rehearsalSoon() && cameFor !== 'rehearsal'" />
                     <!-- A choir member's parts to learn, first (docs/agents/handoff-frontend2.md, the groups review): only for someone given a part in a group, so nobody else's Home changes. -->
+                    <Teleport defer to="#home-came-for" :disabled="cameFor !== 'choir'">
                     <HomeBand v-if="choirParts.length" id="band-choir" tone="green" :title="t('groups.learnTitle')" :color="paint(BAND_COLORS.beta)">
                         <template #aside><a href="/groups" class="btn-go" @click.prevent="navigate('/groups')">{{ t('home.seeAll') }}</a></template>
                         <ul class="card divide-y divide-line px-4" data-ui="rows">
@@ -179,10 +187,11 @@ export const ProjectsView = {
                                     <span class="block truncate font-semibold text-cream" translate="no">{{ c.title }}</span>
                                     <span class="block truncate text-sm text-muted">{{ templatePartName({ key: c.partKey, name: c.partKey }) }} · <span :class="c.status === 'started' ? 'text-warn' : ''">{{ t(c.status === 'started' ? 'groups.status.started' : 'groups.status.none') }}</span> · <span translate="no">{{ c.groupName }}</span><span v-if="choirSoon(c)" data-rehearsal-soon> · {{ choirSoon(c) }}</span></span>
                                 </a>
-                                <button type="button" class="btn-secondary btn-sm" :disabled="startingChoir === c.templateId" @click="learnChoirPart(c)">{{ c.status === 'started' ? t('groups.keepLearning') : t('groups.learnPart') }}</button>
+                                <button type="button" :class="cameFor === 'choir' && c === choirParts[0] ? 'btn-primary' : 'btn-secondary btn-sm'" :disabled="startingChoir === c.templateId" @click="learnChoirPart(c)">{{ c.status === 'started' ? t('groups.keepLearning') : t('groups.learnPart') }}</button>
                             </li>
                         </ul>
                     </HomeBand>
+                    </Teleport>
                     <!-- Someone in a group with nothing to learn yet (no part given, or a director): their choir sits here too, above the library, not at the foot of Home (the choir singer's first-run walk). Nobody outside a group sees either band. -->
                     <HomeBand v-if="groups?.length && !choirParts.length" id="band-groups" tone="green" :title="t('groups.homeTitle')" :color="paint(BAND_COLORS.beta)">
                         <template #aside><a href="/groups" class="btn-go" @click.prevent="navigate('/groups')">{{ t('home.seeAll') }}</a></template>
@@ -273,7 +282,8 @@ export const ProjectsView = {
                             </div>
                         </HomeBand>
 
-                        <HomeBand v-else-if="band === 'projects'" id="band-projects" :title="t('projects.title')" :color="paint(BAND_COLORS.projects)">
+                        <Teleport v-else-if="band === 'projects'" defer to="#home-came-for" :disabled="cameFor !== 'song'">
+                        <HomeBand id="band-projects" :title="t('projects.title')" :color="paint(BAND_COLORS.projects)">
                             <!-- The free plan's limit is storage (Hillel, 2026-11-07): its meter here once it's 80% full, with the way to Plus. -->
                             <StorageMeter v-if="storageNear" :usage="storageUsage" link class="mb-4" data-storage-meter />
                             <ul class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed ? '' : 'lg:grid-cols-4'">
@@ -307,6 +317,8 @@ export const ProjectsView = {
                                 <button type="button" class="btn-secondary btn-sm" :aria-expanded="yoursOpen ? 'true' : 'false'" data-yours-all @click="yoursOpen = !yoursOpen">{{ yoursOpen ? t('home.yours.showFewer') : t('home.yours.seeAll', { count: yourCards.length }) }}</button>
                             </div>
                         </HomeBand>
+                        </Teleport>
+                        <InstallCard v-if="band === 'projects' && account.me" :songs="songsOnlyHere" :here="songsHere" />
                     </template>
 
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->
@@ -401,7 +413,8 @@ export const ProjectsView = {
         },
         /** The choir panel in the course card's side column: a wide screen, once the course has loaded, when there's a panel. */
         choirInLead() {
-            return this.wide && learning.loaded && !learning.failed && choirPanelShown();
+            // Not while the course is one slim line (what they came for leads, ★1): the panel takes its own card then.
+            return this.wide && learning.loaded && !learning.failed && !this.cameFor && choirPanelShown();
         },
         /** Make your own's ways in, each with its own icon; Hum a tune only for staff or once the server switches it on. */
         makeWays() {
@@ -456,6 +469,20 @@ export const ProjectsView = {
         courseStarted: () => Object.keys(learning.progress.lessons).length > 0 || !!learning.progress.startedAt,
         firstVisit() {
             return !this.courseStarted && !this.used;
+        },
+        /**
+         * What this singer came for, shown first on Home (the whole-app UX review's ★1): `rehearsal` (a rehearsal plan still
+         * on), `choir` (a part given in a choir group, with no plan yet), `song` (a member who came by a song link and kept that song), or
+         * null. A guest is never `song`, so a brand-new guest's Home stays as it is (mic2).
+         */
+        cameFor() {
+            // A rehearsal plan first: its row says the part, the song and the days left ("Tenor, Amazing Grace · 4 days to
+            // rehearsal"), the review's own example; a choir member's group parts make one when the group has a date.
+            if (this.hasRehearsalPlan()) return 'rehearsal';
+            if (this.choirParts.length) return 'choir';
+            const arrived = account.me ? arrivalPart() : null;
+            if (arrived && projects.list.some((p) => (p.template?.id ?? p.templateId) === arrived.song && !p.course && !p.choir && !p.beta)) return 'song';
+            return null;
         },
         order() {
             return homeBands({ betaSinger: !!account.me?.betaSinger, betaWaiting: betaWaiting(this.betaParts), recentProject: sangThisWeek(projects.list), features: { workout: this.courseStarted } });

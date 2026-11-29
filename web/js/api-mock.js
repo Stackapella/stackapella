@@ -243,7 +243,27 @@ function mockTracks() {
     }
 }
 
+/** This tab's mix downloads counted (docs/plus-sales-plan.md 7.4): { used, limit, projects }, none used until a flow sets it. */
+function mockMixes() {
+    try {
+        return JSON.parse(tabStorage.get('stackapella.mockMixes') ?? 'null') ?? { used: 0, limit: 3, projects: [] };
+    } catch {
+        return { used: 0, limit: 3, projects: [] };
+    }
+}
+
 async function stateful(operation, params, body, cases, query = {}) {
+    // A song's mix downloaded (mixes.claim): the same song again is free, a new one takes a free place, none left is
+    // 403 plus_required (mix_limit) with the count; Plus is never counted.
+    if (operation === 'mixes.claim' && !scenarios().some((c) => c.startsWith('mixes.claim'))) {
+        const mixes = mockMixes();
+        if ((tabStorage.get('stackapella.mockAs') || 'member') === 'plus') return respond(200, { data: { ...mixes, limit: null } });
+        if (mixes.projects.includes(body?.projectId)) return respond(200, { data: mixes });
+        if (mixes.used >= mixes.limit) return respond(403, { message: 'plus_required', code: 'plus_required', reason: 'mix_limit', mixes }); // i18n-ignore: the server's own message
+        const now = { ...mixes, used: mixes.used + 1, projects: [...mixes.projects, body?.projectId] };
+        tabStorage.set('stackapella.mockMixes', JSON.stringify(now));
+        return respond(200, { data: now });
+    }
     // The free song, taken once (tracks.claim): the same song again is fine, another is free_song_used with what's owned.
     if (operation === 'tracks.claim' && !scenarios().some((c) => c.startsWith('tracks.claim'))) {
         const tracks = mockTracks();
@@ -373,7 +393,10 @@ async function stateful(operation, params, body, cases, query = {}) {
         const tracks = tracksPlus && (tabStorage.get('stackapella.mockAs') || 'member') !== 'signedOut' ? mockTracks() : null;
         // The song offer after a song piece (song_offer), on for a flow (stackapella.mockSongOffer, this tab).
         const songOffer = tabStorage.get('stackapella.mockSongOffer') === '1' || !!data.songOffer;
-        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
+        // Mix downloads counted (3 free songs, then Plus): this tab's (mockMixes()), null for a guest.
+        const mockAs = tabStorage.get('stackapella.mockAs') || 'member';
+        const mixes = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockMixes(), limit: null } : mockMixes();
+        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

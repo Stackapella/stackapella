@@ -160,7 +160,7 @@ const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind)
 // where from (support.create's moments, or `direct`), and the choir ask shown and answered. (fb_sent is the server's.)
 // The Plus sheet by where it opened (docs/plus-sales-plan.md, "The counts"), beside its totals: the surfaces the server
 // allows (config/counts.php, as quoted strings).
-export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mp3', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared'];
+export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared'];
 const PLUS_SHEET = new RegExp(`^plus_sheet_(?:shown|tap):(?:${PLUS_SURFACES.join('|')})$`);
 const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off))$/;
 

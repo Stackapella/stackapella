@@ -3,7 +3,7 @@
 track is free: the export says this download makes it the free song, and the MP3 is made only after tracks.claim keeps
 it. That song again is theirs. Another song's track is the track sheet's: "Take your part with you", Get Plus with its
 price as the one primary, and "Play it here instead". A guest meets the account ask for WAV too, and an own song's
-locked MP3 shows the Plus sheet in place, never only a jump to /plus (section 6). With tracks_plus off,
+locked mix shows the Plus sheet in place, never only a jump to /plus (section 6). With tracks_plus off,
 tests/flows/take_tracks.py is the free track as before.
 """
 import json
@@ -79,15 +79,16 @@ def journey(f):
     f.run("document.querySelector('[data-track-play]').click()")
     f.wait(f"!{SHEET}", what="the sheet closed")
 
-    # An own song's MP3: the Plus sheet in place, never a jump to /plus.
+    # The whole song's mix with the 3 free downloads used on other songs: the Plus sheet in place, never a jump to /plus.
+    f.run("sessionStorage.setItem('stackapella.mockMixes', JSON.stringify({ used: 3, limit: 3, projects: ['a', 'b', 'c'] }))")
     f.go(f"{f.js('location.pathname')}?take=without&part=tenor", "document.querySelector('[data-export]')")
     f.run(f"{EXPORT}.querySelector('input[value=song]').click()")
-    f.wait("document.querySelector('[data-export-plus]')", what="the whole song as MP3, Plus")
+    f.wait("document.querySelector('[data-export-plus]')", what="the whole song's mix, Plus")
     f.run(f"{EXPORT}.requestSubmit()")
-    f.wait("document.querySelector('[data-plus-moment][data-moment=mp3]')", what="the Plus sheet for MP3, in place")
+    f.wait("document.querySelector('[data-plus-moment][data-moment=mix_download]')", what="the Plus sheet for a mix, in place")
     assert f.js("location.pathname.startsWith('/p/')"), "left the studio"
-    f.shot("mp3-sheet")
-    f.run("sessionStorage.removeItem('stackapella.mockTracksPlus'); sessionStorage.removeItem('stackapella.mockTracks');")
+    f.shot("mix-sheet")
+    f.run("sessionStorage.removeItem('stackapella.mockTracksPlus'); sessionStorage.removeItem('stackapella.mockTracks'); sessionStorage.removeItem('stackapella.mockMixes');")
     clear_projects(f)
 
 

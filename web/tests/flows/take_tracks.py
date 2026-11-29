@@ -1,7 +1,8 @@
 """Learning tracks to take away (Hillel's approved build plan, 2026-11-23, brief C): a library song's practice track,
 your part louder or without it, is an MP3 with a free account. A part page's link (?take=louder&part=) and the song
 sheet's Take it with you open the studio's export on that track; a guest meets the account ask in the song's words; a
-free member makes the MP3 with no Plus in the way. Your own songs, every part and choir songs keep their gates.
+free member makes the MP3 with no Plus in the way. The whole song is a mix, one of the 3 free downloads (mix_download's
+flow); every part and choir songs keep their gates.
 """
 import json
 import sys
@@ -59,11 +60,12 @@ def journey(f):
     f.run(f"{EXPORT}.requestSubmit()")
     f.wait("window.downloads.length === 1", timeout=90, what="the practice track's MP3")
     assert f.js("window.downloads[0]").endswith(".mp3"), f.js("window.downloads[0]")
-    # The whole song as MP3 is still Plus's.
+    # The whole song as MP3 is a mix: one of the 3 free downloads (docs/plus-sales-plan.md 7.4), not Plus's.
     f.go(f"{f.js('location.pathname')}?take=without&part=soprano", "document.querySelector('[data-export]')")
     f.run(f"{EXPORT}.querySelector('input[value=song]').click()")
-    f.wait("document.querySelector('[data-export-plus]')", what="the whole song as MP3 still Plus")
-    f.shot("song-mp3-plus")
+    f.wait("document.querySelector('[data-export-free-mix]')", what="the whole song as MP3, a free download")
+    assert not f.js("document.querySelector('[data-export-plus]')"), "the whole song's MP3 still Plus"
+    f.shot("song-mp3-free")
 
 
 if __name__ == "__main__":

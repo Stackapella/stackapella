@@ -88,8 +88,10 @@ return [
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
         // The same by where it opened (sent beside the plain two, which stay the funnel): docs/plus-sales-plan.md's surfaces.
-        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared',
-        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared',
+        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download',
+        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download',
+        // An own song's mix made as a file, by its format (mixes.claim first, unless Plus).
+        'mix_download:wav', 'mix_download:mp3',
         // The part page's Plus line and its Take your part with you button (behind tracks_plus), and the high point's Not now.
         'pp_plus_shown', 'pp_plus_tap', 'pp_take_shown', 'pp_take_tap', 'ask_plus_high_not',
         // The skins: app_open split by the skin in use, and the Game mode switch.
@@ -266,6 +268,8 @@ return [
         'st_mismatch',
         // Learning tracks: a first song's practice tracks taken free with an account (tracks.claim).
         'tracks_claimed',
+        // Mix downloads (mixes.claim): the free plan's last free song taken, and each refusal past it.
+        'mix_free_used', 'mix_limit_reached',
         // Feedback: a message kept, by its topic (docs/feedback-plan.md).
         ...FeedbackCounts::serverKinds(),
         // The Plus and seats checkouts: started, and refused by why (App\Support\Billing\CheckoutCounts).

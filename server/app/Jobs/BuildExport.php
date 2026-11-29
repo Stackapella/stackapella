@@ -29,6 +29,7 @@ use App\Models\User;
 use App\Models\UserLearning;
 use App\Support\Http\Hosts;
 use App\Support\Ids;
+use App\Support\Mixes\MixAccess;
 use App\Support\Push\AppPushes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -121,6 +122,8 @@ final class BuildExport implements ShouldQueue
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
             // The first song whose practice tracks they took free (tracks.claim).
             'freeTrackSong' => $user->getAttributes()['free_track_song'] ?? null,
+            // The own songs whose mix they downloaded free (mixes.claim).
+            'freeMixSongs' => MixAccess::projects($user),
             'storePlusUntil' => $user->store_plus_until?->utc()->toIso8601ZuluString(),
             'schoolPlusUntil' => $user->school_plus_until?->utc()->toIso8601ZuluString(),
             'emailVerifiedAt' => $user->email_verified_at?->utc()->toIso8601ZuluString(),

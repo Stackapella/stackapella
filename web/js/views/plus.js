@@ -29,7 +29,7 @@ import { session } from '../storage.js';
 // asked of someone joining.
 const MOMENTS = {
     storage_limit: tk('plus.moment.storageLimit'),
-    mp3: tk('plus.moment.mp3'),
+    mix_download: tk('plus.moment.mixDownload'), // a song's mix past the free 3 (docs/plus-sales-plan.md 7.4)
     stems: tk('plus.moment.stems'),
     private_template: tk('plus.moment.privateTemplate'),
     // Teaming up is Plus (docs/pricing-plan.md, top): starting a choir group, inviting a friend (frontend's words).
@@ -59,7 +59,7 @@ const GROUPS = [
         { what: tk('plus.row.choirSongs'), free: tk('plus.free.choirSongs'), plus: tk('plus.plus.choirSongs'), choir: true },
         { what: tk('plus.row.choirDownload'), free: null, plus: tk('plus.yes'), choir: true },
         { what: tk('plus.row.storage'), free: tk('plus.free.storage'), plus: tk('plus.plus.storage') },
-        { what: tk('plus.row.mp3'), free: null, plus: tk('plus.yes') },
+        { what: tk('plus.row.mixes'), free: tk('plus.free.mixes'), plus: tk('plus.plus.mixes') },
         { what: tk('plus.row.stems'), free: tk('plus.free.stems'), plus: tk('plus.yes'), note: tk('plus.row.stemsNote') },
         { what: tk('plus.row.templates'), free: tk('plus.free.templates'), plus: tk('plus.unlimited') },
         // Teaming up (Hillel, 2026-11-12): starting one is Plus; joining one you're invited to is free on either plan. Only

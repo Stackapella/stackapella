@@ -167,17 +167,28 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  */
 export const HomeLead = {
     components: { CourseWall, Icon, LessonPath, GoalRing, LevelBar, TodayLine },
-    props: { compact: { type: Boolean, default: false } },
-    setup: () => ({ learning, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
+    // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
+    // and the lesson, and Continue as an outline button, no path of gems and no big button.
+    props: { compact: { type: Boolean, default: false }, slim: Boolean },
+    setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
     data: () => ({ starting: false, wide: window.matchMedia('(min-width: 1024px)').matches }),
     template: `
-        <section class="relative overflow-hidden rounded-stage border border-edge bg-panel p-5 md:p-8" :style="{ backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
+        <section class="relative overflow-hidden rounded-stage border border-edge bg-panel" :class="slim && learning.loaded && !learning.failed ? 'px-5 py-4' : 'p-5 md:p-8'" :style="{ backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
             <div v-if="!learning.loaded" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
 
             <div v-else-if="learning.failed" class="space-y-3">
                 <h1 id="lead-title" class="t-title text-cream">{{ t('course.title') }}</h1>
                 <p class="text-muted" role="alert">{{ t('home.lead.failed') }}</p>
                 <button type="button" class="btn-secondary" @click="retry">{{ t('common.tryAgain') }}</button>
+            </div>
+
+            <div v-else-if="slim" class="flex flex-wrap items-center gap-x-4 gap-y-3" data-lead-slim>
+                <div class="min-w-0 flex-1">
+                    <h1 id="lead-title" class="font-semibold leading-snug text-cream" translate="no"><template v-if="!started">{{ t('home.lead.title') }}</template><template v-else-if="next">{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) : t('home.lead.unit', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) }}</template></h1>
+                </div>
+                <button v-if="!started" type="button" class="btn-secondary btn-sm" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }}</button>
+                <button v-else-if="next && !finished" type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + next.lesson.id)" :aria-label="t('home.lead.continueLesson')">{{ t('course.continue') }} <Icon name="arrow" :size="14" /></button>
+                <button v-else type="button" class="btn-secondary btn-sm" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
             </div>
 
             <div v-else-if="!started" :class="$slots.side ? 'grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]' : ''">
@@ -197,7 +208,8 @@ export const HomeLead = {
                 <button type="button" class="btn-primary btn-lg mt-5 w-full sm:w-auto" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }} <Icon name="arrow" :size="18" /></button>
                 <!-- "I already sing" (js/already-sing.js): a quiet way past unit 1 for singers who can match a note, beside Start, never instead of it. -->
                 <p v-if="iasOffered" class="mt-2"><a href="/learn/already" class="link-quiet tap-44 text-sm" data-ias-link @click.prevent="navigate('/learn/already')">{{ t('ias.link') }}</a></p>
-                <p class="t-hint mt-3">{{ t('home.lead.free') }}</p>
+                <!-- Never "no account needed" to someone signed in (the whole-app UX review's ★1). -->
+                <p class="t-hint mt-3">{{ account.me ? t('home.lead.freeMember') : t('home.lead.free') }}</p>
               </div>
               <!-- A wide screen's side column (Hear yourself as a choir, from Home). -->
               <div v-if="$slots.side" class="hidden border-s border-line ps-10 lg:block"><slot name="side" /></div>

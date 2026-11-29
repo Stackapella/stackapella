@@ -55,8 +55,9 @@ def journey(f):
     f.run("document.querySelector('button.btn-lg').click()")
     f.wait("window.opened && window.opened.startsWith('https://checkout.stripe.com/')", what="Checkout opened")
 
-    # Export: MP3 is Plus for a free account, with the way there.
+    # Export: a mix past the 3 free downloads is Plus for a free account, with the way there.
     f.go("/?api=mock&as=member", "document.querySelector('#app header')")
+    f.run("sessionStorage.setItem('stackapella.mockMixes', JSON.stringify({ used: 3, limit: 3, projects: ['a', 'b', 'c'] }))")
     project_id = f.js("""(async () => {
         const store = await import('/js/stores/projects.js');
         const { peaks } = await import('/js/dsp.js');
@@ -84,8 +85,9 @@ def journey(f):
     f.click_t("studio.export")
     f.wait("[...document.querySelectorAll('[role=dialog] [role=radio]')].some((b) => b.textContent.includes('MP3'))", what="the format choice")
     f.run("[...document.querySelectorAll('[role=dialog] [role=radio]')].find((b) => b.textContent.includes('MP3')).click()")
-    f.wait_text(t(f, "plus.moment.mp3"))
+    f.wait_text(t(f, "plus.moment.mixDownload"))
     f.shot("export-locked")
+    f.run("sessionStorage.removeItem('stackapella.mockMixes')")
 
     # On Plus: the plan as it stands.
     f.go("/plus?api=mock&as=plus", "document.querySelector('h1')")

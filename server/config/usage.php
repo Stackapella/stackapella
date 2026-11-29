@@ -30,12 +30,15 @@ return [
             'storage_bytes' => 1024 ** 3,
             'singers' => 20,
             'templates' => 1,
+            // Own songs whose mix (MP3 or WAV) they may download (docs/plus-sales-plan.md section 7.4; mixes.claim).
+            'mixes' => 3,
         ],
         'plus' => [
             'projects' => null,
             'storage_bytes' => 50 * 1024 ** 3,
             'singers' => 20,
             'templates' => null,
+            'mixes' => null,
         ],
     ],
 

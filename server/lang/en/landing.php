@@ -52,7 +52,7 @@ return [
         // Who each path is for, then its goal, said the same everywhere (Hillel, 2026-11-23, the copy expert's words; the
         // rule in docs/design-rules.md). No badge on Learners: its line says free.
         'learn' => ['eyebrow' => 'Learners', 'badge' => '', 'who' => 'Learn harmony', 'what' => 'Free lessons with a guide voice, even on your own.', 'go' => 'See the free lessons'],
-        'make' => ['eyebrow' => 'Singers', 'who' => 'Sing every part', 'what' => 'Record a whole song yourself.', 'go' => 'See how to layer your voice', 'go_choir' => 'Hear yourself as a choir'],
+        'make' => ['eyebrow' => 'Singers', 'who' => 'Sing every part', 'what' => 'Record a whole song yourself.', 'go' => 'See how to layer your voice', 'go_choir' => 'Hear yourself as an AI choir'],
         'lead' => ['eyebrow' => 'Choir directors', 'who' => 'Lead a choir', 'what' => 'Give each singer their part and see who\'s ready.', 'go' => 'See tools for choir directors'],
     ],
     // Over the four pinned scenes: they are the solo performance.
@@ -119,7 +119,7 @@ return [
         'after' => '',
         'card' => 'Four voices, every one yours.',
         // With own_choir: the scene's one way on to /your-choir.
-        'choir' => 'Hear yourself as a choir: your first song is free',
+        'choir' => 'Hear yourself as an AI choir: your first song is free',
     ],
     'free' => [
         'before' => 'New to harmony?',

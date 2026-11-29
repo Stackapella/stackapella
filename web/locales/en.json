@@ -173,24 +173,24 @@
         "email": {
             "line": "We'll email {email} if you're away when it's ready.",
             "off": "Don't email me",
-            "offDone": "We won't email you about your choirs."
+            "offDone": "We won't email you about your AI choirs."
         },
         "banner": {
-            "queued": "Your {song} choir is in line: about {m} min.",
-            "queuedSoon": "Your {song} choir is in line: starting soon.",
+            "queued": "Your {song} AI choir is in line: about {m} min.",
+            "queuedSoon": "Your {song} AI choir is in line: starting soon.",
             "tomorrow": "Your {song} choir will be made tomorrow.",
-            "making": "Making your {song} choir: {n} of {count} parts ready",
+            "making": "Making your {song} AI choir: {n} of {count} parts ready",
             "slow": "Your {song} choir is taking longer than usual. We'll email you.",
-            "ready": "Your {song} choir is ready",
+            "ready": "Your {song} AI choir is ready",
             "failed": "Your {song} choir couldn't be made.",
             "see": "See it",
             "listen": "Listen",
             "why": "See why",
             "close": "Close",
-            "label": "Your choir"
+            "label": "Your AI choir"
         },
         "settings": {
-            "title": "Email me when my choir is ready",
+            "title": "Email me when my AI choir is ready",
             "hint": "Only if you haven't heard it yet."
         },
         "makingLeadEta": "It takes about {m} minutes. Use the app while you wait: it shows at the top."
@@ -743,7 +743,10 @@
         "print": "Print",
         "printHint": "Opens the parts on a page to print, or to save as a PDF.",
         "printButton": "Print",
-        "takeAccount": "Make a free account to take the {part} of {song} with you."
+        "takeAccount": "Make a free account to take the {part} of {song} with you.",
+        "mixFree": "Free download {n} of {limit}. This song stays free to download again.",
+        "mixOffline": "Downloading needs a connection, to count your free downloads. Try again when you're online.",
+        "shareInstead": "Share a link instead"
     },
     "print": {
         "print": "Print or save as PDF",
@@ -900,12 +903,12 @@
         },
         "voice": {
             "mine": "My voice",
-            "practice": "The app's own voice, a steady synth, easy to match.",
+            "practice": "Practice voice: a steady pitch, easy to match.",
             "mineTip": "Every part in an AI voice made from your saved voice.",
             "made": "Every part in an AI voice made from yours.",
             "notMade": "AI, made from your saved voice. The first time for a song takes a few minutes.",
             "make": "Make it in my voice",
-            "practiceAll": "Practice voice, a steady synth, easy to match",
+            "practiceAll": "Practice voice, a steady pitch, easy to match",
             "practiceShort": "practice voice"
         },
         "tips": {
@@ -917,8 +920,9 @@
         },
         "more": {
             "title": "More ways",
-            "take": "Download a practice track",
-            "takeLine": "Your part louder over the others, as an MP3 to play anywhere.",
+            "take": "Take it with you",
+            "takeLine": "A learning track: your part louder over the others, as an MP3 to play anywhere.",
+            "takePlus": "First song free with an account, then Plus.",
             "edit": "Edit a copy",
             "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is."
         },
@@ -5465,7 +5469,8 @@
             "data": "Your data",
             "device": "This device",
             "learning": "Learning",
-            "choir": "Choir and groups",
+            "choir": "Choir groups",
+            "ai": "AI voices",
             "sound": "Sound and voice care",
             "accountDevice": "Account and device"
         },
@@ -5548,7 +5553,7 @@
         },
         "ai": {
             "title": "AI features",
-            "hintOn": "AI guide voices, Hear yourself as a choir and lending your voice.",
+            "hintOn": "AI guide voices, Hear yourself as an AI choir and lending your voice.",
             "hintOff": "You'll hear real singers and our practice voice. No AI anywhere.",
             "kept": "Your {count, plural, one {AI choir song is} other {# AI choir songs are}} kept. Turn AI features on to hear {count, plural, one {it} other {them}}.",
             "linkOff": "This uses AI voices, and your AI features are off.",
@@ -6145,6 +6150,7 @@
             "you": "{part} · you",
             "body": "Short lessons with a guide voice. Your notes light up as you hit them.",
             "free": "Free, a few minutes, no account needed.",
+            "freeMember": "Free, a few minutes.",
             "unit": "Unit {number} · {title}",
             "map": "Course map",
             "path": "This unit's lessons",
@@ -6744,7 +6750,7 @@
         "startNow": "I want it to start now, and I understand that I lose my 14-day right to cancel for the time I've already used.",
         "next": {
             "carryOn": "Carry on",
-            "choirDownload": "Back to your choir",
+            "choirDownload": "Back to your AI choir",
             "inviteFriend": "Back to your song",
             "groupStart": "Start your choir group"
         },
@@ -6752,17 +6758,17 @@
         "title": "Stackapella Plus",
         "moment": {
             "choirFriendsUsed": "Your free choir includes one friend, and {name} is in it. More friends come with Plus.",
-            "choirFriends": "More friends in your choirs come with Plus, and so do about 15 songs a month in a voice like yours.",
+            "choirFriends": "More friends in your AI choirs come with Plus, and so do about 15 songs a month in a voice like yours.",
             "choirSong": "More songs in a voice like yours come with Plus.",
             "inviteFriend": "Singing your song with friends comes with Plus. Everyone you invite joins free.",
             "groupStart": "Choir groups come with Plus. Everyone you invite joins free.",
             "storageLimit": "Your storage is nearly full. Plus has 50 GB.",
-            "mp3": "MP3 export is on Plus. WAV is free.",
             "stems": "Each part on its own is on Plus.",
             "privateTemplate": "Your first private arrangement is free. Plus keeps as many as you like.",
             "privateShared": "Shared private arrangements need Plus for everyone in them.",
-            "choirDownload": "Downloading your choir comes with Plus, and so do about 15 more songs a month in a voice like yours. Listening and sharing stay free.",
-            "choirSettings": "Shape your choir with Plus: the room, the balance, how it's sung."
+            "choirDownload": "Downloading your AI choir comes with Plus, and so do about 15 more songs a month in a voice like yours. Listening and sharing stay free.",
+            "choirSettings": "Shape your AI choir with Plus: the room, the balance, how it's sung.",
+            "mixDownload": "Your first 3 downloads are free. Keep every mix with Plus."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -6795,7 +6801,8 @@
             "storage": "1 GB",
             "stems": "Each take as recorded, from Download my data",
             "templates": "1",
-            "tracks": "First song"
+            "tracks": "First song",
+            "mixes": "3 songs"
         },
         "plus": {
             "choirSongs": "About 15 a month",
@@ -6804,7 +6811,8 @@
             "title": "Plus",
             "report": "Yes, with your history",
             "storage": "50 GB",
-            "tracks": "Every song"
+            "tracks": "Every song",
+            "mixes": "Every song"
         },
         "yes": "Yes",
         "everyCourse": "Every course, every lesson",
@@ -6824,7 +6832,6 @@
             "storage": "Storage for recordings",
             "friends": "Friends singing on a song",
             "wav": "Export as WAV",
-            "mp3": "Export as MP3",
             "stems": "Each part separately",
             "share": "Share links and videos",
             "templates": "Private or unlisted templates",
@@ -6832,7 +6839,8 @@
             "preview": "Hear any song before you start",
             "stemsNote": "One file per part, in a ZIP",
             "wavNote": "{polished} or as recorded",
-            "tracks": "Take your part with you"
+            "tracks": "Take your part with you",
+            "mixes": "Download your mixes"
         },
         "notLoaded": "Couldn't load the prices just now. Try again in a moment.",
         "verifyFirst": "Confirm your email first: the link is in your inbox.",
@@ -6860,7 +6868,7 @@
         "footnote": "Choir groups and Send to my teacher are for ages 18 and over. Coaches get Plus free while they're active.",
         "included": "Everything Plus adds is included here: this Stackapella runs on its own server, so every account has it all. There is nothing to buy.",
         "page": {
-            "headline": "Free to learn. Plus for what you make.",
+            "headline": "Free to learn and practise. Plus to take it with you, and for what you make.",
             "choir": "Your own AI choir.",
             "choirFact": "Every part of a song sung by AI in a voice like yours: {minutes} minutes a month, about {songs} songs, each one yours to download.",
             "choirFactPlain": "Every part of a song sung by AI in a voice like yours, each one yours to download.",
@@ -6871,15 +6879,15 @@
             "storageFact": "{storage} for your recordings.",
             "storageFactPlain": "More room for your recordings.",
             "stems": "Every part as its own file.",
-            "stemsFact": "Each voice as its own audio file, and the mix as MP3.",
+            "stemsFact": "Each voice as its own audio file.",
             "private": "Unlimited private arrangements.",
             "privateFact": "Shared by link or with your choir.",
             "togetherFriends": "Sing with friends."
         },
         "sheet": {
-            "mp3": "MP3 export",
             "stems": "Each part on its own",
-            "choirDownload": "Download your choir"
+            "choirDownload": "Download your AI choir",
+            "mixDownload": "Keep every mix"
         },
         "high": {
             "choirFirst": {
@@ -8016,7 +8024,7 @@
         "noPartYet": "{name} hasn't given you a part yet. Meanwhile, open a song and try the part that suits your voice.",
         "linkGone": "This link doesn't work any more. Ask your director for the new one.",
         "settingsHint": "Learn the songs your choir director shares, or start a group for your own choir.",
-        "homeTitle": "Your choir",
+        "homeTitle": "Your choir groups",
         "youDirectCount": "You direct · {count, plural, =0 {just you so far} one {# singer and you} other {# singers and you}}",
         "invite": "Invite singers",
         "copyLink": "Copy link",
@@ -9615,7 +9623,7 @@
         "settingsHint": "A quiet line after 20 and 40 minutes of singing in a day, with a 2-minute cool-down. Counted only on this device, never sent."
     },
     "ownChoir": {
-        "title": "Hear yourself as a choir",
+        "title": "Hear yourself as an AI choir",
         "intro": {
             "one": "Sing {song} twice, in whatever octave feels comfortable.",
             "oneSong": "Sing {song} for 30 seconds, in whatever octave feels comfortable.",
@@ -9672,7 +9680,7 @@
         "ready": {
             "download": "Download my choir",
             "fileName": "{song} (with AI voices)",
-            "notice": "Your choir is ready: {song}, sung in a voice like yours",
+            "notice": "Your AI choir is ready: {song}, sung in a voice like yours",
             "button": "Listen",
             "lowVoice": "Arranged for a low voice: the tune and alto sit an octave down.",
             "onOo": "Sung on “oo”: the AI voices can only sing English words for now."
@@ -9925,7 +9933,7 @@
                 "next": "Hear a song of your own: your saved voice is ready."
             },
             "home": {
-                "owner": "{name}'s parts are in your choir: {song}",
+                "owner": "{name}'s parts are in your AI choir: {song}",
                 "listen": "Listen"
             },
             "words": {

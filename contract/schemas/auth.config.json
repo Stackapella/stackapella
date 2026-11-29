@@ -39,6 +39,7 @@
                 "plusPrivate",
                 "tracksPlus",
                 "tracks",
+                "mixes",
                 "choirSeats",
                 "ownChoirTogether",
                 "aiMark",
@@ -336,6 +337,39 @@
                                 "type": "string"
                             },
                             "description": "Songs whose tracks are theirs besides the free one: the songs of each choir group they sing in whose plan is in its trial or paid."
+                        }
+                    }
+                },
+                "mixes": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "used",
+                        "limit",
+                        "projects"
+                    ],
+                    "description": "Own-song mix downloads (docs/plus-sales-plan.md section 7.4; mixes.claim): the first 3 songs' mixes free with an account, MP3 or WAV alike, then Plus. Null for a guest.",
+                    "properties": {
+                        "used": {
+                            "type": "integer",
+                            "description": "Songs whose mix they took free."
+                        },
+                        "limit": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "description": "The free plan's allowance; null with Plus (no limit)."
+                        },
+                        "projects": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "The songs claimed free (device UUIDs, lowercase): downloading one of them again is free."
                         }
                     }
                 },

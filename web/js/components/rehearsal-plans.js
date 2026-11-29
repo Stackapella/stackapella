@@ -10,15 +10,17 @@ import { planTitle, plans, startDay } from '../stores/rehearsals.js';
 const SHOWN = 2;
 
 export const RehearsalPlans = {
+    // lead: shown first on Home as what the singer came for (the whole-app UX review's ★1): its first Start is the primary.
+    props: { lead: Boolean },
     data: () => ({ titles: {}, busy: null }),
     template: `
         <ul v-if="rows.length" class="card divide-y divide-line px-4" data-rehearsal-plans>
-            <li v-for="r in rows" :key="r.key" class="flex flex-wrap items-center gap-3 py-3" :data-rehearsal-plan="r.key">
+            <li v-for="(r, i) in rows" :key="r.key" class="flex flex-wrap items-center gap-3 py-3" :data-rehearsal-plan="r.key">
                 <a :href="r.href" class="min-w-0 flex-1" @click.prevent="navigate(r.href)">
                     <span class="block truncate font-semibold text-cream" translate="no">{{ titles[r.key] || '' }}</span>
                     <span class="t-hint block truncate">{{ r.line }}</span>
                 </a>
-                <button v-if="r.day" type="button" class="btn-secondary btn-sm" :disabled="busy === r.key" data-rehearsal-start @click="start(r)">{{ t('rehearse.start') }}</button>
+                <button v-if="r.day" type="button" :class="lead && i === 0 ? 'btn-primary' : 'btn-secondary btn-sm'" :disabled="busy === r.key" data-rehearsal-start @click="start(r)">{{ t('rehearse.start') }}</button>
             </li>
         </ul>`,
     setup: () => ({ navigate }),

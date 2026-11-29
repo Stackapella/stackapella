@@ -25,7 +25,7 @@ import { songCourseVisible } from '../courses.js';
 import { navigate } from '../router.js';
 import { inFirstWeek } from './voice-care.js';
 import { prefs } from '../stores/prefs.js';
-import { exportNeedsPlus, isPlus, trackAccess, tracksSold } from '../stores/plan.js';
+import { exportNeedsPlus, isPlus, mixAccess, trackAccess, tracksSold } from '../stores/plan.js';
 import { songTitle } from '../song-titles.js';
 import { aiPartsOf, catalogue, recordingFor } from '../stores/catalogue.js';
 import { SLOW_MS } from './screen-loading.js';
@@ -497,11 +497,11 @@ export const ExportDialog = {
     // library: a library song (not your own), whose practice track is MP3 with a free account. start: the choice it opens on
     // (`{ what: 'track', kind: 'louder' | 'without', partId }`: the song sheet's and the site's Take it with you).
     // templateId: the library song's id, for its learning tracks (behind tracks_plus: its own, a free one, or the track sheet's).
-    props: { library: Boolean, templateId: { type: String, default: null }, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean },
+    props: { library: Boolean, templateId: { type: String, default: null }, projectId: { type: String, default: null }, start: { type: Object, default: null }, partWords: { type: String, default: '' }, title: { type: String, default: '' }, defaultName: String, busy: Boolean, credits: { type: Array, default: () => [] }, creditsLine: { type: String, default: null }, hasChords: Boolean, parts: { type: Array, default: () => [] }, scoreParts: { type: Array, default: () => [] }, seconds: { type: Number, default: 0 }, sampleRate: { type: Number, default: 48000 }, choirLocked: Boolean },
     emits: ['export', 'close', 'upgrade', 'unmute', 'account', 'track'],
     data() {
         const start = this.start;
-        return { trackError: null, claimingNow: false, name: this.defaultName, format: start ? 'mp3' : 'wav', chords: false, polish: prefs.polish, room: prefs.room, what: start?.what ?? 'song', partId: start?.partId ?? this.parts[0]?.id ?? null, kind: start?.kind ?? 'without', clicks: true, sheetFormat: 'musicxml', sheetPart: '', field, label, primary, secondary, ROOM_CHOICES, SHEET_FORMATS };
+        return { claimError: null, claimingNow: false, name: this.defaultName, format: start ? 'mp3' : 'wav', chords: false, polish: prefs.polish, room: prefs.room, what: start?.what ?? 'song', partId: start?.partId ?? this.parts[0]?.id ?? null, kind: start?.kind ?? 'without', clicks: true, sheetFormat: 'musicxml', sheetPart: '', field, label, primary, secondary, ROOM_CHOICES, SHEET_FORMATS };
     },
     template: `
         <Modal :title="title ? t('export.titleOf', { title }) : t('export.title')" :title-is-content="!!title" @close="$emit('close')">
@@ -562,17 +562,19 @@ export const ExportDialog = {
                             <button type="button" role="radio" :aria-checked="sheetFormat === 'print' ? 'true' : 'false'" class="seg-option" @click="sheetFormat = 'print'">{{ t('export.print') }}</button>
                         </div>
                         <div v-else-if="what !== 'stems'" class="seg ms-auto flex" role="radiogroup" :aria-label="t('export.format')">
-                            <button v-for="f in ['wav', 'mp3']" :key="f" type="button" role="radio" :aria-checked="format === f ? 'true' : 'false'" class="seg-option flex items-center gap-1.5" @click="format = f" translate="no">{{ f.toUpperCase() }}<span v-if="f === 'mp3' && !plus && !freeTrack" class="chip-accent">{{ t('home.plus') }}</span></button>
+                            <button v-for="f in ['wav', 'mp3']" :key="f" type="button" role="radio" :aria-checked="format === f ? 'true' : 'false'" class="seg-option flex items-center gap-1.5" @click="format = f" translate="no">{{ f.toUpperCase() }}</button>
                         </div>
                     </div>
                     <p class="text-xs text-muted">{{ what === 'sheet' ? (printing ? t('export.printHint') : sheetFormat === 'midi' ? t('export.midiHint') : t('export.musicxmlHint')) : what === 'stems' ? t('export.stemsHint') : format === 'mp3' ? t('export.mp3Hint') : t('export.wavHint') }}</p>
                 </fieldset>
                 <!-- A library song's practice track as MP3 is free with an account: a guest is asked for one, in the song's words. -->
                 <p v-if="needsAccount" ref="take" class="text-sm text-cream" role="status" data-export-account>{{ t('export.takeAccount', { part: partWords || selectedPartName, song: title }) }}</p>
-                <p v-if="locked" class="text-sm text-cream" role="status" data-export-plus>{{ choirLocked ? t('plus.moment.choirDownload') : what === 'stems' ? t('plus.moment.stems') : freeTrack ? t('tracks.locked') : t('plus.moment.mp3') }}</p>
+                <p v-if="locked" class="text-sm text-cream" role="status" data-export-plus>{{ choirLocked ? t('plus.moment.choirDownload') : what === 'stems' ? t('plus.moment.stems') : freeTrack ? t('tracks.locked') : t('plus.moment.mixDownload') }}</p>
                 <!-- Behind tracks_plus, the first song's practice tracks are free with an account: this download takes them. -->
                 <p v-if="claiming" class="text-sm text-cream" role="status" data-export-free-song>{{ t('tracks.freeFirst') }}</p>
-                <Notice v-if="trackError" tone="bad">{{ trackError }}</Notice>
+                <!-- A song's mix: 3 songs free (docs/plus-sales-plan.md 7.4), this download takes the next one; the same song again stays free. -->
+                <p v-if="mixClaiming" class="text-sm text-cream" role="status" data-export-free-mix>{{ t('export.mixFree', { n: (mixes?.used ?? 0) + 1, limit: mixes?.limit ?? 3 }) }}</p>
+                <Notice v-if="claimError" tone="bad">{{ claimError }}</Notice>
                 <p v-if="credits.length && what !== 'sheet'" class="text-sm text-cream">{{ creditsLine ?? t('export.credits', { names: formatList(credits) }) }}</p>
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
                     <span class="me-auto text-xs tabular-nums text-muted" translate="no">{{ summary }}</span>
@@ -621,11 +623,27 @@ export const ExportDialog = {
         freeTrack() {
             return this.library && !this.choirLocked && this.what === 'track' && ['louder', 'without'].includes(this.kind);
         },
-        /** That track as MP3 for a guest: the account ask, in the song's words, instead of the file. */
         /** This song's tracks become the free song with this download (tracks_plus on, none taken yet): said first. */
         claiming() {
             return this.freeTrack && tracksSold() && !!account.me && trackAccess(this.templateId) === 'claim';
         },
+        /**
+         * A song's mix as a file, MP3 or WAV (the song, or a track that isn't a library song's learning track): the first 3
+         * songs free, then Plus (mixAccess; docs/plus-sales-plan.md 7.4). Sheet music, stems (Plus) and a choir made from
+         * your voice (Plus) have their own rules.
+         */
+        mixCounted() {
+            return !['sheet', 'stems'].includes(this.what) && !this.freeTrack && !this.choirLocked && !!this.projectId;
+        },
+        mixes: () => account.config?.mixes ?? null,
+        mixState() {
+            return this.mixCounted ? mixAccess(this.projectId, this.mixes) : 'owned';
+        },
+        /** This download takes one of the free songs: said first, with how many. */
+        mixClaiming() {
+            return this.mixState === 'claim';
+        },
+        /** A guest's learning track: the account ask, in the song's words, instead of the file. */
         needsAccount() {
             if (this.freeTrack && tracksSold() && !account.me) return true; // MP3 or WAV, with tracks_plus on
             return this.freeTrack && this.format === 'mp3' && !account.me && !this.plus;
@@ -633,11 +651,12 @@ export const ExportDialog = {
         selectedPartName() {
             return (this.parts.find((p) => p.id === this.partId)?.name ?? '').toLowerCase();
         },
-        /** MP3 and each part are Plus (docs/features.md): picked, a line says so and the button is Get Plus. */
+        /** Each part, a mix past the free 3 and another song's tracks are Plus: picked, a line says so and the button is Get Plus. */
         locked() {
             if (this.what === 'sheet') return false;
             // A choir made from your voice, in the mix, downloads with Plus (the server's canDownload; sheet music stays free).
             if (this.choirLocked) return true;
+            if (this.mixState === 'locked') return true;
             return exportNeedsPlus(this.what === 'stems' ? 'stems' : this.format, { practiceTrack: this.freeTrack, templateId: this.templateId });
         },
         /** "WAV · about 6.5 MB · 0:37": stereo 16-bit at the mix's rate, MP3 at about 128 kbps, each recorded part a mono WAV at its own. */
@@ -659,7 +678,7 @@ export const ExportDialog = {
          * or refused), so two devices can't each take a different free song. Another song already free: the track sheet.
          */
         async claim() {
-            this.trackError = null;
+            this.claimError = null;
             this.claimingNow = true;
             try {
                 const { data } = await api.tracks.claim(this.templateId);
@@ -668,12 +687,35 @@ export const ExportDialog = {
                 if (error?.code === 'free_song_used') {
                     if (account.config && error.body?.tracks) account.config.tracks = error.body.tracks;
                     this.$emit('track', { templateId: this.templateId });
-                } else this.trackError = error?.code === 'offline' ? t('tracks.offline') : t('common.didntWork');
+                } else this.claimError = error?.code === 'offline' ? t('tracks.offline') : t('common.didntWork');
                 return;
             } finally {
                 this.claimingNow = false;
             }
             this.send();
+        },
+        /**
+         * Takes one of the 3 free songs for this one's mix (mixes.claim, idempotent per song) and then makes the file: never
+         * the file without the claim, so the count holds on every device. Refused (the free ones used elsewhere): the Plus
+         * sheet. Offline: said, since the claim needs a connection.
+         */
+        async claimMix() {
+            this.claimError = null;
+            this.claimingNow = true;
+            try {
+                const { data } = await api.mixes.claim(this.projectId);
+                if (account.config) account.config.mixes = data;
+            } catch (error) {
+                if (error?.code === 'plus_required') {
+                    const mixes = error.body?.mixes ?? (this.mixes ? { ...this.mixes, used: this.mixes.limit } : null);
+                    if (account.config && mixes) account.config.mixes = mixes;
+                    this.$emit('upgrade', 'mix_download');
+                } else this.claimError = error?.code === 'offline' ? t('export.mixOffline') : t('common.didntWork');
+                return;
+            } finally {
+                this.claimingNow = false;
+            }
+            this.make();
         },
         send() {
             // Remembered for next time (and Hear it polished plays the same room).
@@ -687,19 +729,27 @@ export const ExportDialog = {
                 return;
             }
             if (this.locked) {
-                this.$emit('upgrade', this.choirLocked ? 'choir_download' : this.what === 'stems' ? 'stems' : this.format);
+                this.$emit('upgrade', this.choirLocked ? 'choir_download' : this.what === 'stems' ? 'stems' : 'mix_download');
                 return;
             }
             if (this.claiming) {
                 this.claim();
                 return;
             }
+            if (this.mixClaiming) {
+                this.claimMix();
+                return;
+            }
+            this.make();
+        },
+        /** The file, its gates passed. `mix`: one of the counted downloads (mix_download:<format>). */
+        make() {
             if (this.what === 'sheet') {
                 this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.sheetFormat, sheet: { partKey: this.sheetPart || null } });
                 return;
             }
             const track = this.what === 'track' && this.partId ? { partId: this.partId, kind: this.kind, click: this.clicks } : null;
-            this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track });
+            this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track, mix: this.mixCounted });
         },
     },
 };
@@ -1152,14 +1202,15 @@ export const TemplateDialog = {
         },
         /**
          * More ways, each with its line always said (the review: the lines do a tooltip's job on a phone): Learn it step by
-         * step (a song course, past the first week), Download a practice track (a library song, not a guest's taste) and Edit
+         * step (a song course, past the first week), Take it with you (a library song, not a guest's taste; while learning
+         * tracks are sold, its line adds the first song free, then Plus, for anyone without Plus) and Edit
          * a copy (not on a first visit or a taste). None for a song withheld here or a guest's locked song.
          */
         moreWays() {
             if (this.locked || this.withheld) return [];
             const ways = [];
             if (this.hasCourse) ways.push({ key: 'learn', icon: 'arrow', name: t('songCourse.open'), line: t('songCourse.line'), label: null, attrs: { 'data-song-course': '' }, go: this.learnIt });
-            if (this.library && !this.taste) ways.push({ key: 'take', icon: 'download', name: t('templates.more.take'), line: t('templates.more.takeLine'), label: null, attrs: { 'data-song-take': '' }, go: () => this.$emit('take') });
+            if (this.library && !this.taste) ways.push({ key: 'take', icon: 'download', name: t('templates.more.take'), line: [t('templates.more.takeLine'), tracksSold() && !isPlus() ? t('templates.more.takePlus') : ''].filter(Boolean).join(' '), label: null, attrs: { 'data-song-take': '' }, go: () => this.$emit('take') });
             if (!this.fresh && !this.taste) ways.push({ key: 'edit', icon: 'note', name: t('templates.more.edit'), line: t('templates.more.editLine'), label: t('templates.editLabel', { title: songTitle(this.template) }), attrs: { 'data-song-edit': '' }, go: () => this.$emit('copy') });
             return ways;
         },

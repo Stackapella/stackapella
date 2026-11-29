@@ -53,6 +53,11 @@ def journey(f):
     # More ways: each row's line always shown, and the row described by it.
     rows = f.js(f"[...{SHEET}.querySelectorAll('[data-song-more] button')].map((b) => [b.querySelector('.song-more-name').textContent.trim(), document.getElementById(b.getAttribute('aria-describedby'))?.textContent.trim() ?? '', b.getBoundingClientRect().height])")
     assert len(rows) >= 2 and all(r[1] for r in rows) and all(r[2] >= 44 for r in rows), f"More ways' rows: {rows}"
+    # Take it with you's line names the learning track, and while tracks are sold it says the first song is free, then Plus.
+    take_line = f.js(f"document.getElementById({SHEET}.querySelector('[data-song-take]').getAttribute('aria-describedby')).textContent")
+    sold = f.js("(async () => { const p = await import('/js/stores/plan.js'); return p.tracksSold() && !p.isPlus(); })()")
+    plus_words = f.js("(await import('/js/i18n.js')).t('templates.more.takePlus')")
+    assert (plus_words in take_line) == sold, f"the take line's Plus clause ({sold}): {take_line}"
     assert f.js(f"!!{SHEET}.querySelector('[data-song-more] [data-song-take]') && !!{SHEET}.querySelector('[data-song-more] [data-song-edit]')"), "Download a practice track and Edit a copy under More ways"
     # The credits one line, no fold; no AI choir row (no saved voice), no choice.
     assert not f.js(f"!!{SHEET}.querySelector('[data-song-credits-toggle], [data-song-choir], [data-song-voice-choice]')"), "a fold, a choir row or a voice choice"

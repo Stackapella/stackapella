@@ -1716,11 +1716,11 @@ return [
                     ]],
                     // AI as a choice (docs/ai-optional-plan.md): the Settings switch, shown once the app has it.
                     ['AI features', [
-                        'Under **Choir and groups**, **AI features** turns everything in Stackapella made with AI on or off: AI guide voices, Hear yourself as a choir and lending your voice.',
-                        'A new account starts with it off, unless you came through Hear yourself as a choir. After you record a part, the app may ask you once whether you\'d like to try it. Change it here any time.',
+                        'Under **Choir and groups**, **AI features** turns everything in Stackapella made with AI on or off: AI guide voices, Hear yourself as an AI choir and lending your voice.',
+                        'A new account starts with it off, unless you came through Hear yourself as an AI choir. After you record a part, the app may ask you once whether you\'d like to try it. Change it here any time.',
                         'With it off, a part with no real singer yet plays our practice voice, nothing you hear is made with AI, and your voice isn\'t lent to anyone.',
                         'Turning it off deletes nothing: your AI choir songs are kept, and come back when you turn it on.',
-                        'Under 18, on means AI guide voices only. Hear yourself as a choir and lending your voice are for 18 and over.',
+                        'Under 18, on means AI guide voices only. Hear yourself as an AI choir and lending your voice are for 18 and over.',
                     ], 'flag' => 'ai_optional'],
                     ['The mic and timing', [
                         'The mic and the timing check are in the studio, where you record. Open a song, then **Microphone and timing**: in the More menu on a phone, or the mic at the top on a bigger screen.',
@@ -1977,11 +1977,11 @@ return [
             // Hear yourself as a choir (the coordinator, 2026-11-23): the whole page while own_choir is on
             // (HelpGuide::FLAGGED); every number from config (InfoPagesController::numbers).
             'your-choir' => [
-                'title' => 'Hear yourself as a choir',
+                'title' => 'Hear yourself as an AI choir',
                 'summary' => 'Sing about 30 seconds and hear a whole choir in a voice like yours: how it works, what\'s free, your voice, and deleting.',
                 'sections' => [
                     ['How it works', [
-                        'Open **Hear yourself as a choir** from Home, or from a song\'s page.',
+                        'Open **Hear yourself as an AI choir** from Home, or from a song\'s page.',
                         'Choose what to sing for your voice: Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World. Any octave is fine, and it needn\'t be good singing.',
                         'With headphones, you hear the tune as you sing. Without, nothing plays: follow the words as they light up.',
                         'Every part of the song is then made in a voice like yours, using AI, usually within a few minutes. You can leave the app while it\'s made.',
@@ -1995,7 +1995,7 @@ return [
                         'Everyone can make up to :daily songs a day.',
                     ]],
                     ['Which songs, and which languages', [
-                        'Most songs in the library: a song\'s page shows **Hear yourself as a choir** where it can be made.',
+                        'Most songs in the library: a song\'s page shows **Hear yourself as an AI choir** where it can be made.',
                         'The AI sings English words. A song in another language is sung on "oo" for now, apart from the Jewish songs, which sing their own words.',
                     ]],
                     ['Your voice', [

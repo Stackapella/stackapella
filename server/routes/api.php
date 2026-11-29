@@ -101,6 +101,7 @@ use App\Http\Controllers\Api\Ideas\IdeasController as IdeasApi;
 use App\Http\Controllers\Api\Leagues\LeaguesController as LeaguesApi;
 use App\Http\Controllers\Api\Library\LibraryController as LibraryApi;
 use App\Http\Controllers\Api\Live\BeatController;
+use App\Http\Controllers\Api\Mixes\MixesController;
 use App\Http\Controllers\Api\OwnChoir\ChoirTogetherController as ChoirTogetherApi;
 use App\Http\Controllers\Api\OwnChoir\Gallery\ChoirGalleryController as ChoirGalleryApi;
 use App\Http\Controllers\Api\OwnChoir\OwnChoirController as OwnChoirApi;
@@ -464,6 +465,8 @@ Route::middleware('auth')->group(function (): void {
 Route::get('/ideas', [IdeasApi::class, 'index'])->middleware(['throttle:public-pages', 'revalidate'])->name('ideas.list');
 // Learning tracks (docs/plus-sales-plan.md section 2): the first song's, free with an account.
 Route::post('/tracks/claim', [TracksController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('tracks.claim');
+// Mix downloads (docs/plus-sales-plan.md section 7.4): an own song's mix, the first few free with an account.
+Route::post('/mixes/claim', [MixesController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('mixes.claim');
 Route::middleware('auth')->group(function (): void {
     Route::get('/ideas/mine', [IdeasApi::class, 'mine'])->name('ideas.mine');
     Route::post('/ideas', [IdeasApi::class, 'store'])->middleware('throttle:ideas-create')->name('ideas.create');

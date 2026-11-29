@@ -123,12 +123,28 @@ export function trackAccess(templateId, tracks = account.config?.tracks ?? null)
 }
 
 /**
- * MP3 and stems are Plus. A library song's practice track (your part louder, or without it) is MP3 with a free account
- * (brief C, 2026-11-23); with tracks_plus on, as MP3 or WAV, it's the first song free with an account, then Plus
- * (trackAccess; the dialog asks for the account itself, and the track sheet takes the rest).
+ * Downloading a song's mix as a file (docs/plus-sales-plan.md 7.4, Hillel 2026-11-28): the first 3 songs free, counted
+ * per account on the server (auth.config `mixes` { used, limit (null with Plus), projects }), then Plus; MP3 and WAV alike. A download
+ * claims its place (mixes.claim) before the file is made, and the same song again stays free. Not counted: a library
+ * song's learning tracks (trackAccess), sheet music and share links; every part on its own (stems) stays Plus.
+ *   - 'owned': Plus, this song already one of the free ones, or no count from the server; and a guest, whose songs are
+ *     on this device only: Export works as a guest as it always has, and the count starts with an account;
+ *   - 'claim': a free one left: this download takes it;
+ *   - 'locked': the free ones used on other songs: the Plus sheet.
+ */
+export function mixAccess(projectId, mixes = account.config?.mixes ?? null) {
+    if (!account.me || isPlus() || !mixes || mixes.limit === null || mixes.limit === undefined) return 'owned'; // no limit: Plus
+    if ((mixes.projects ?? []).includes(String(projectId).toLowerCase())) return 'owned';
+    return (mixes.used ?? 0) < mixes.limit ? 'claim' : 'locked';
+}
+
+/**
+ * Stems are Plus. A song's mix is MP3 or WAV alike, its 3 free downloads mixAccess's (the dialog's own gate). A library
+ * song's practice track (your part louder, or without it) is free with an account (brief C, 2026-11-23); with
+ * tracks_plus on, it's the first song free with an account, then Plus (trackAccess; the dialog asks for the account
+ * itself, and the track sheet takes the rest).
  */
 export function exportNeedsPlus(format, { practiceTrack = false, templateId = null } = {}) {
     if (practiceTrack && tracksSold() && (format === 'mp3' || format === 'wav')) return trackAccess(templateId) === 'locked';
-    if (practiceTrack && format === 'mp3') return false;
-    return (format === 'mp3' || format === 'stems') && !isPlus();
+    return format === 'stems' && !isPlus();
 }
