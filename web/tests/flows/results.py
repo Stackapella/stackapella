@@ -132,8 +132,8 @@ def journey(f):
             f.wait("document.querySelector('[data-session-wrap]')", what="the session wrap")
             # The goal question left the wrap (docs/retention-plan.md, idea 2): it's on the week row and the course hub.
             assert not f.js("!!document.querySelector('[data-wrap-goal]')"), "the goal question is still in the wrap"
-            # One keep-it ask: the nudge where push works signed in, else install or an account.
-            f.wait("['prompt', 'account', 'nudge'].includes(document.querySelector('[data-wrap-keep]')?.dataset.ask)", what="one keep-it ask: " + str(f.js("document.querySelector('[data-wrap-keep]')?.dataset.ask ?? 'none'")))
+            # One keep-it ask: tomorrow in the calendar signed in, else install or an account.
+            f.wait("['prompt', 'account', 'calendar'].includes(document.querySelector('[data-wrap-keep]')?.dataset.ask)", what="one keep-it ask: " + str(f.js("document.querySelector('[data-wrap-keep]')?.dataset.ask ?? 'none'")))
             f.shot("session-wrap")
             f.run("document.querySelector('[data-wrap-not-now]').click()")
             f.wait("!document.querySelector('[data-wrap-keep]')", what="Not now")

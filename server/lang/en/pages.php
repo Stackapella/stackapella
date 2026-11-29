@@ -1429,7 +1429,7 @@ return [
                         ['tip' => 'If the mic won\'t start, we show you how to fix it on your device. The page about the mic has the same steps.'],
                     ], 'steps' => true],
                     ['Choose a song', [
-                        'Tap a song in the library to open it: what it\'s about, its level, key and tempo, and who wrote and sang it, with three buttons: **Hear it** to listen, **Edit** to make a copy you can change in the song builder, and **Sing it**. Where a song can be sung by fewer singers, **How many singers?** picks 2, 3 or 4 parts.',
+                        'Tap a song in the library to open it: what it\'s about, its level, key and tempo, and who wrote and sang it, with three buttons: **Hear it** to listen, **Edit** to make a copy you can change in the creator, and **Sing it**. Where a song can be sung by fewer singers, **How many singers?** picks 2, 3 or 4 parts.',
                         '**Sing it** begins with those parts. Once we know your range, Sing opens on a part for you and says which: as a new singer, the melody, in your own octave; once you\'ve recorded parts of your own, the part that fits your range best. If we don\'t know your range yet, Sing asks **Which part is yours?**.',
                         'The song joins **Your songs**: the free plan keeps 3, and songs the course opens don\'t count.',
                         ['shot' => 'getting-started--song', 'alt' => 'Amazing Grace\'s sheet before it starts: what it\'s about, its details and credits, How many singers?, then Sing it, Hear it and Edit.'],
@@ -2110,7 +2110,7 @@ return [
                     [
                         'Coming next',
                         [
-                            'The song builder is coming: a chorus and a bridge suggested to fit your verse, and chords found for a tune you sing.',
+                            'Coming next: a chorus and a bridge suggested to fit your verse.',
                         ],
                     ],
                 ],

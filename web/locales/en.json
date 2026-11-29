@@ -6042,8 +6042,6 @@
         "back": "Back home",
         "songs": {
             "news": {
-                "new": "New",
-                "newGame": "New stage",
                 "carols": "Carol season"
             },
             "first": "Hear a harmony first",
@@ -9349,9 +9347,6 @@
         "account": "Save your progress (your note, your {stars} stars and your level) with a free account.",
         "makeAccount": "Make a free account",
         "nudgeTitle": "Pick this up tomorrow?",
-        "nudge": "Nudge me tomorrow at about this time",
-        "nudgeSet": "Done: a nudge tomorrow at {time}. Change it any time in Settings, under Practice reminders.",
-        "nudgeFailed": "The nudge couldn't be set here. Practice reminders in Settings can try again.",
         "remindTitle": "Want a nudge on your practice days?",
         "remindWhy": "One a day at most, at a time you pick.",
         "titleSerious": "Session one: your note {note}, {lessons} lessons.",

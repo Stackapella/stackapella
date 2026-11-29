@@ -2604,8 +2604,6 @@
         "back": "Back home",
         "songs": {
             "news": {
-                "new": "New",
-                "newGame": "New stage",
                 "carols": "Carol season"
             },
             "first": "Hear a harmony first",
@@ -5941,10 +5939,7 @@
             }
         },
         "installApp": "Install the app: it opens like an app, with no browser bar.",
-        "nudgeTitle": "Pick this up tomorrow?",
-        "nudge": "Nudge me tomorrow at about this time",
-        "nudgeSet": "Done: a nudge tomorrow at {time}. Change it any time in Settings, under Practice reminders.",
-        "nudgeFailed": "The nudge couldn't be set here. Practice reminders in Settings can try again."
+        "nudgeTitle": "Pick this up tomorrow?"
     },
     "voiceCard": {
         "title": "Unit 1 done: your voice",

@@ -123,7 +123,7 @@ return [
         // calendar entry, and the first harmony line offered, opened and sung.
         ...FirstWeekGrowth::KINDS,
         // The thread back: a lesson's "come back" link and calendar reminder tapped, and the nudge's Not now.
-        'back_link_tap', 'back_cal_tap', 'ask_nudge_not',
+        'back_link_tap', 'back_cal_tap', 'ask_nudge_not', 'cal_tomorrow_shown', 'cal_tomorrow_tap',
         // Be the voice (docs/open-guide-voices-plan.md; the engagement review): the call to action shown, a part sung
         // from it, Later, the share sheet opened from it, a take resumed.
         'bv_sung', 'bv_shown', 'bv_later', 'bv_resume', 'bv_sheet_tap',
@@ -328,8 +328,9 @@ return [
         // A library song's ask after its first phrase, sung as a guest.
         'acct_phrase',
         'acct_course_home', 'acct_course_lesson', 'acct_course_map', 'acct_course_page',
-        // The thread back's nudge (docs/retention-plan.md; its Not now is ask_nudge_not in kinds).
-        'nudge'],
+        // The thread back's nudge (docs/retention-plan.md; its Not now is ask_nudge_not in kinds), then the calendar entry
+        // that replaced it at the wrap (2026-11-29).
+        'nudge', 'calendar'],
 
     // The A/B experiments are in the registry (the experiments table, Admin > Experiments;
     // docs/experiments-plan.md), not here. A test is read by, and guarded with, funnel steps.

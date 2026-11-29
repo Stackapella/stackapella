@@ -36,7 +36,7 @@ import { dailyState, lazyComponent, loadDaily } from '../game/modules.js';
 const DailyTag = lazyComponent('daily', 'DailyTag'); // game mode's only: loaded with game mode
 import { effect } from '../game/effects.js';
 import { dailyOpen, loadPick } from '../daily-pick.js';
-import { game, sk } from '../skin.js';
+import { game } from '../skin.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { InstallCard } from '../components/install.js';
 import { signUpFor } from '../components/account-wall.js';
@@ -522,7 +522,7 @@ export const ProjectsView = {
             const today = this.dailyItem;
             let three = sorted.slice(0, 3);
             if (today && !three.includes(today)) three = [today, ...three.slice(0, 2)];
-            // At most one New or Carol season song (song-news.js), last, when it isn't among them already.
+            // At most one Carol season song (song-news.js), last, when it isn't among them already.
             if (this.news && !three.includes(this.news.item)) three = [...three.slice(0, 2), this.news.item];
             return three;
         },
@@ -534,18 +534,17 @@ export const ProjectsView = {
             return effect('daily') ? this.ranked.find((item) => item.tpl.id === dailyState().today?.templateId) ?? null : null;
         },
         /**
-         * The one pick with news (retention plan, idea 5): a song opened since this device last looked at the library,
-         * or a carol in carol season. Only once the picks show, only for a known range, only a song that fits it and can
+         * The one pick with news (retention plan, idea 5): a carol in carol season (the New tag went, 2026-11-29). Only once the picks show, only for a known range, only a song that fits it and can
          * be started, and never today's daily song (which wears its own tag).
          */
         news() {
             if (!this.trimmed || !learning.progress.range) return null;
             const fits = (tpl) => this.outside(tpl) === 0 && canStart(tpl, this.signedIn) && tpl.id !== this.dailyItem?.tpl.id;
-            return newsPick(this.ranked, { since: this.lookedAt, fits });
+            return newsPick(this.ranked, { fits });
         },
         newsWords() {
             if (!this.news) return '';
-            return this.news.kind === 'new' ? sk('home.songs.news.new', 'home.songs.news.newGame') : t(SEASON_WORDS[this.news.season] ?? SEASON_WORDS.carols);
+            return t(SEASON_WORDS[this.news.season] ?? SEASON_WORDS.carols);
         },
         shownSongs() {
             if (this.songsOpen) return this.allSongs;

@@ -396,7 +396,7 @@ return [
                     'lead' => 'Most people with a melody in their head can\'t arrange it. Hum it, and Stackapella writes the notes and suggests the other parts.',
                     'end' => ['title' => 'Your tune, in four parts.', 'body' => 'Hum it, and hear it harmonised.'],
                     'sections' => [
-                        'Hum it or draw it' => ['heading' => 'Hum it', 'body' => 'Hum the tune, or sing it on "la", and the app writes down the notes. Or write it note by note in the song builder.'],
+                        'Hum it or draw it' => ['heading' => 'Hum it', 'body' => 'Hum the tune, or sing it on "la", and the app writes down the notes. Or write it note by note in the creator.'],
                         'Hear it harmonised' => ['body' => 'Stackapella writes an alto, tenor and bass under your tune, and plays all four with guide voices straight away.'],
                         'Hear it sung by real people' => ['soon' => 'Sharing it as an idea, for real singers to sing.'],
                         'Start today in the creator' => ['hide' => true],
@@ -637,6 +637,8 @@ return [
                 'end' => ['title' => 'Sing one of ours today.', 'body' => 'Each song is arranged in parts to learn one at a time.'],
                 'pic' => 'icon:vote',
                 'name' => 'Song requests',
+                // While the page is live (song_requests on): the button to the app's requests.
+                'go' => ['See the requests', 'requests'],
                 'summary' => 'Ask for a song, and vote for the ones you want next.',
                 'title' => 'Request a song to learn in harmony',
                 'description' => 'Ask for the songs you want to sing in harmony, vote for other people\'s requests, and follow each one until it\'s ready to learn. Coming soon.',
@@ -663,18 +665,28 @@ return [
                     ],
                 ],
                 'soon' => 'Requests open once enough singers practise each week to make the votes count.',
+                // Live while song_requests is on (since 2026-11-29's sync audit: the app's requests screen, N7).
+                'now' => [
+                    'description' => 'Ask for the songs you want to sing in harmony, vote for other people\'s requests, and follow each one until it\'s ready to learn.',
+                    'lead' => 'Request a song, or vote for one someone already asked for. We arrange from the top of the list.',
+                    'sections' => [
+                        'Ask, or vote' => ['body' => 'Anyone can read the list; asking and voting take a free account. Request a song with who wrote it, if you know, and a line about why you want it. Asking counts as your vote, and if someone already asked, you vote for theirs instead, so the count means something. Only the song shows on the list, never your name.'],
+                        'Follow it along' => ['body' => 'Every request shows where it stands, and everyone who voted for it is told in the app when it\'s ready.'],
+                        'Songs free to use' => ['body' => 'We arrange songs that are in the public domain, and our own. A song still under copyright has to wait, and its request says so.'],
+                    ],
+                ],
             ],
 
             'apps' => [
                 'end' => ['title' => 'It runs in your browser today.', 'body' => 'Install it from your browser, and it opens like an app.'],
-                'try' => ['Install it from your browser', '/help/install'],
+                'try' => ['Add Stackapella to your home screen', '/help/install'],
                 'pic' => 'icon:device',
                 'name' => 'Apps',
                 'summary' => 'Stackapella for iPhone, Android and desktop.',
                 'title' => 'Stackapella apps for iPhone, Android and desktop',
-                'description' => 'Stackapella apps for iPhone and Android are being built, then desktop. Today it runs in your browser and installs to your home screen.',
+                'description' => 'Stackapella apps for iPhone and Android are planned, then desktop. Today it runs in your browser: add it to your home screen and it opens like an app.',
                 'headline' => 'Stackapella, as an app',
-                'lead' => 'Apps for iPhone and Android are being built now, with apps for Mac, Windows and Linux after them.',
+                'lead' => 'Apps for iPhone and Android are planned, with apps for Mac, Windows and Linux after them. You don\'t need to wait: add Stackapella to your home screen today.',
                 'sections' => [
                     [
                         'heading' => 'Built for the shortest delay',
@@ -689,7 +701,7 @@ return [
                         'body' => 'Like the web app, the apps will be for people 13 and over.',
                     ],
                 ],
-                'soon' => 'The apps are being built. Store links will appear here when they\'re ready.',
+                'soon' => 'The apps are planned. Store links will appear here when they\'re ready.',
             ],
         ],
     ],
@@ -709,7 +721,7 @@ return [
             ['Practice at home, with honest feedback', 'Singers learn their part a phrase at a time, and see how close they are as they sing, note by note.'],
             ['Choir groups', 'Free: share songs with your choir, give each singer a part, and see who has started and who has recorded it. You never see their recordings or contact details. For singers 18 and over.'],
             ['Record and stack', 'Record each part over the others, exactly in time, then mix and export: WAV for free, MP3 and each part on its own with Plus.'],
-            ['Your own arrangements', 'Write a harmony in the song builder, or start from a copy of one of ours, and share it for your singers to learn.'],
+            ['Your own arrangements', 'Write a harmony in the creator, or start from a copy of one of ours, and share it for your singers to learn.'],
         ],
         'coaching_open' => ['Coaching', 'Vocal coaches can apply now. Finding a coach in the app comes once there are enough of them.'],
         'coaching_soon' => ['Coaching', 'Working with a vocal coach in the app is coming soon. The course works as homework today.'],

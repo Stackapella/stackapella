@@ -1,11 +1,12 @@
 // The first session's wrap (docs/onboarding-review.md, session 1 step 5; onboarding item 5): on lesson
 // 3's end in the free course, on the day this device arrived, a card under the result (never a
 // modal): what the session gave ("your note A3, 3 lessons, 8 stars") and exactly one keep-it ask for this
-// device. Signed in where push works: "Nudge me tomorrow at about this time", one tap (docs/retention-plan.md, idea 2;
-// Hillel: ship to all, read at two weeks). Else install where it can (Chrome's one tap, the iPhone's Share then Add to
-// Home Screen, the Mac's Add to Dock), else an account. The weekly goal left the wrap for the week row and the course
-// hub, where a tap sets it, so the wrap gained nothing in length. "Not now" is a real answer, kept in the ask ledger (js/asks.js):
-// every ask waits 14 days, and after three Not nows they stop.
+// device. Signed in: "Add tomorrow to my calendar", one tap, a calendar entry for tomorrow at about this time holding the
+// next lesson's link (js/next-up.js; Hillel, 2026-11-29: it works on every device, where the push nudge it replaced needed
+// push; counted cal_tomorrow_shown and cal_tomorrow_tap). Else install where it can (Chrome's one tap, the iPhone's Share
+// then Add to Home Screen, the Mac's Add to Dock), else an account. The weekly goal left the wrap for the week row and the
+// course hub, where a tap sets it, so the wrap gained nothing in length. "Not now" is a real answer, kept in the ask ledger
+// (js/asks.js): every ask waits 14 days, and after three Not nows they stop.
 
 import { SkillLine } from './skill-line.js';
 import { defineAsyncComponent } from 'vue';
@@ -19,11 +20,13 @@ import { account } from '../stores/account.js';
 import { learning } from '../stores/learning.js';
 import { askNot, askShown, askYes, daysSinceArrival, first, funnelRecord } from '../funnel.js';
 import { install, installed, iphone, macSafari } from './install.js';
-import { loadReminder, needsInstall, pushSupported, turnOn } from '../reminders.js';
+import { loadReminder, pushSupported } from '../reminders.js';
+import { addTomorrow } from '../next-up.js';
+import { count } from '../usage.js';
 import { Icon } from './icon.js';
 import { game, sk } from '../skin.js';
 import { experiment } from '../experiments.js';
-import { levelFor } from '../course.js';
+import { levelFor, nextLesson } from '../course.js';
 import { signUpFor } from './account-wall.js';
 
 /** Tomorrow's weekday (0 is Sunday, as the reminders' days) and now to the nearest quarter hour, "HH:MM". */
@@ -45,38 +48,38 @@ export function keepAskFor({ isInstalled = installed(), prompt = !!install.promp
 }
 
 /** The ledger's name (and the funnel's) for a keep-it ask. */
-const ledgerName = (ask) => (ask === 'account' || ask === 'nudge' ? ask : 'install');
-/** Whether this device can take a push nudge at all (signed in, push here; an iPhone only in the installed app). */
-const nudgeable = () => !!account.me && pushSupported() && !needsInstall();
+const ledgerName = (ask) => (ask === 'account' || ask === 'calendar' ? ask : 'install');
 
 export const SessionWrap = {
     components: { Icon },
     props: { lessons: { type: Number, required: true }, stars: { type: Number, required: true } },
-    data: () => ({ answered: false, nudgeChecked: !nudgeable(), canNudge: false, busy: false, nudgedAt: null, nudgeError: null }),
+    data: () => ({ answered: false }),
     setup: () => ({ learning, midiName, sk }),
     template: `
         <section class="w-full space-y-5 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="wrap-title" data-session-wrap>
             <h2 id="wrap-title" class="text-lg font-semibold text-cream">{{ learning.progress.home !== null ? sk('wrap.titleSerious', 'wrap.title', { note: midiName(Math.round(learning.progress.home)), lessons, stars }) : sk('wrap.titleNoNoteSerious', 'wrap.titleNoNote', { lessons, stars }) }}</h2>
             <div v-if="ask" class="space-y-3 border-t border-line pt-4" data-wrap-keep :data-ask="ask">
                 <!-- Installing is said for what it is, never as a way to keep what's here: on Safari an added app starts fresh, so a guest there is asked for the account. -->
-                <p class="font-semibold text-cream">{{ ask === 'account' ? sk('wrap.accountSerious', 'wrap.account', { stars }) : ask === 'nudge' ? sk('wrap.nudgeTitle', 'game.wrap.nudgeTitle') : t('wrap.installApp') }}</p>
+                <p class="font-semibold text-cream">{{ ask === 'account' ? sk('wrap.accountSerious', 'wrap.account', { stars }) : ask === 'calendar' ? sk('wrap.nudgeTitle', 'game.wrap.nudgeTitle') : t('wrap.installApp') }}</p>
                 <p v-if="ask === 'iphone'" class="text-sm text-muted">{{ t('install.iphone') }} {{ t('install.signInThere') }}</p>
                 <p v-else-if="ask === 'mac'" class="text-sm text-muted">{{ t('install.mac') }} {{ t('install.signInThere') }}</p>
                 <div class="flex flex-wrap items-center gap-3">
                     <button v-if="ask === 'prompt'" type="button" class="btn-primary" data-wrap-install @click="installNow"><Icon name="download" :size="16" /> {{ t('install.button') }}</button>
                     <button v-else-if="ask === 'account'" type="button" class="btn-primary" data-wrap-account @click="makeAccount">{{ t('wrap.makeAccount') }}</button>
-                    <button v-else-if="ask === 'nudge'" type="button" class="btn-primary" :disabled="busy" data-wrap-nudge @click="nudge">{{ t('wrap.nudge') }}</button>
+                    <button v-else-if="ask === 'calendar'" type="button" class="btn-primary" data-wrap-calendar @click="calendar">{{ t('courses.wall.calendar') }}</button>
                     <button type="button" class="tap-44 btn-ghost btn-sm" data-wrap-not-now @click="notNow">{{ t('install.later') }}</button>
                 </div>
-                <p v-if="nudgeError" class="text-sm text-bad" role="alert">{{ nudgeError }}</p>
             </div>
-            <p v-if="nudgedAt" class="border-t border-line pt-4 text-sm text-cream" role="status" data-wrap-nudged>{{ t('wrap.nudgeSet', { time: nudgedAt }) }}</p>
         </section>`,
     computed: {
-        /** The one keep-it ask: the nudge where it works here and isn't on yet, else keepAskFor's (asked once the nudge is known). */
+        /** The next lesson's id, for tomorrow's entry: the one to do next in the course. */
+        nextId() {
+            return learning.course ? nextLesson(learning.course.units, learning.progress)?.lesson.id ?? null : null;
+        },
+        /** The one keep-it ask: tomorrow in the calendar, signed in, else keepAskFor's. */
         ask() {
-            if (this.answered || !this.nudgeChecked) return null;
-            if (this.canNudge && askDue('nudge')) return 'nudge';
+            if (this.answered) return null;
+            if (account.me && this.nextId && askDue('calendar')) return 'calendar';
             const ask = keepAskFor();
             return ask && askDue(ledgerName(ask)) ? ask : null;
         },
@@ -85,37 +88,22 @@ export const SessionWrap = {
         ask: {
             handler(ask) {
                 if (!ask) return;
+                if (ask === 'calendar') count('cal_tomorrow_shown');
                 askShown(ledgerName(ask));
                 askSeen(ledgerName(ask)); // today's one ask: Home's cards wait for another day
             },
             immediate: true,
         },
     },
-    created() {
-        if (this.nudgeChecked) return;
-        loadReminder()
-            .then((reminder) => (this.canNudge = !(reminder?.enabled && reminder?.thisDevice)))
-            .catch((error) => console.info('Reminders unknown here: no nudge offered', error?.code ?? error))
-            .finally(() => (this.nudgeChecked = true));
-    },
     methods: {
-        /** "Nudge me tomorrow at about this time": tomorrow's weekday at now's time, a reminder like any other (Settings changes it). */
-        async nudge() {
-            this.busy = true;
-            this.nudgeError = null;
-            askYes('nudge');
-            try {
-                const reminder = await loadReminder();
-                const when = tomorrowAtThisTime();
-                await turnOn(when, reminder.vapidPublicKey);
-                const [h, m] = when.time.split(':').map(Number);
-                this.nudgedAt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m));
-                this.answered = true;
-            } catch (error) {
-                this.nudgeError = error?.code === 'denied' ? t('reminders.denied') : t('wrap.nudgeFailed');
-            } finally {
-                this.busy = false;
-            }
+        /** "Add tomorrow to my calendar": an entry for tomorrow at about this time, holding the next lesson's link. */
+        calendar() {
+            count('cal_tomorrow_tap');
+            askYes('calendar');
+            const { time } = tomorrowAtThisTime();
+            const [hour, minute] = time.split(':').map(Number);
+            addTomorrow(this.nextId, { hour, minute }, null);
+            this.answered = true;
         },
         async installNow() {
             const prompt = install.prompt;
@@ -134,7 +122,6 @@ export const SessionWrap = {
             navigate('/signin?mode=signup&for=progress');
         },
         notNow() {
-            if (this.ask === 'nudge') askNot('nudge');
             askNotNow(ledgerName(this.ask));
             this.answered = true;
         },

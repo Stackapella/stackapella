@@ -24,9 +24,11 @@ return [
     'pages.help.pages.plus-and-billing.sections' => [0 => [1 => [2 => 'Record every part, polish the mix, export as WAV, and share links and videos. You can join any song or choir group you\'re invited to; inviting friends to sing on your songs and starting a choir group take Plus, and everyone you invite joins free.']]],
     'pages.help.pages.groups.sections' => [0 => [1 => [0 => 'A choir director starts a group, sends the singers its link, shares songs, and says who sings which part. Starting a group takes Plus; every singer joins free.']]],
     // The choirs feature page.
+    // Friends and family: inviting is Plus for whoever invites (the 2026-11-29 sync audit: the page never said so).
+    'site.for.pages.friends-and-family' => ['sections' => [2 => ['body' => 'Inviting friends to sing on your song takes Plus, and everyone you invite joins free, with their own account from 13 years old. Up to 20 friends can sing on one song.']]],
     'site.features.pages.choirs' => [
         'description' => 'Directors share songs, give each singer a part, and see who has started and recorded it. Members learn at home with guide voices and join free. 18 and over.',
-        'sections' => [2 => ['body' => 'Starting a choir group takes Plus; every member joins free. Each member learns the group\'s songs at home with a free account.']],
+        'sections' => [2 => ['heading' => 'Members join free', 'body' => 'Starting a choir group takes Plus; every member joins free. Each member learns the group\'s songs at home with a free account.']],
     ],
     // The landing's together section.
     'site.teams.items' => [2 => [1 => 'Start one with Plus and your singers join free: share songs with your choir, give each singer a part, and see who has started and who has recorded it. You never see their recordings or contact details. For singers 18 and over.']],

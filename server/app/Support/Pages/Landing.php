@@ -105,7 +105,7 @@ final class Landing
      * links the comparison pages (the compare_pages switch), and, for someone who came by an
      * organization's outreach link (a known o- tag), the page with the partner offer, keeping the tag.
      *
-     * @return array{start: string, app: string, plus: string, create: string, compare: bool, partner: string|null}
+     * @return array{start: string, app: string, plus: string, create: string, requests: string, compare: bool, partner: string|null}
      */
     public static function links(?string $ref): array
     {
@@ -116,6 +116,8 @@ final class Landing
             'app' => $with('/'),
             'plus' => $with('/plus?from=landing'),
             'create' => $with('/create'),
+            // Song requests in the app (a live feature page's `go`).
+            'requests' => $with('/requests'),
             'compare' => app(Flags::class)->on('compare_pages'),
             'partner' => $ref !== null && Outreach::known($ref) ? '/for/organizations?'.http_build_query(['ref' => $ref]) : null,
         ];

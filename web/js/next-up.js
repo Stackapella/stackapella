@@ -47,9 +47,13 @@ const stamp = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '
 const utc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 const escape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
-/** One calendar entry for tomorrow (`when`: 'morning' or 'evening'), on the device's own clock, holding the lesson's link. */
+/**
+ * One calendar entry for tomorrow (`when`: 'morning' or 'evening', or `{ hour, minute }`, the wrap's "at about this time"),
+ * on the device's own clock, holding the lesson's link.
+ */
 export function calendarEntry(id, when, now = new Date()) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, when === 'evening' ? EVENING : MORNING, 0);
+    const at = typeof when === 'object' && when ? when : { hour: when === 'evening' ? EVENING : MORNING, minute: 0 };
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, at.hour, at.minute);
     const end = new Date(start.getTime() + ENTRY_MINUTES * 60000);
     const entry = findLesson(id);
     const title = localized(entry?.lesson.title) || '';
@@ -64,8 +68,8 @@ export function calendarEntry(id, when, now = new Date()) {
 }
 
 /** "Add tomorrow to my calendar": the entry, saved as a file the device's calendar opens. */
-export function addTomorrow(id, when) {
-    count('back_cal_tap');
+export function addTomorrow(id, when, counted = 'back_cal_tap') {
+    if (counted) count(counted); // the wrap counts its own (cal_tomorrow_tap)
     const url = URL.createObjectURL(new Blob([calendarEntry(id, when)], { type: 'text/calendar' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'stackapella-tomorrow.ics' });
     document.body.append(a);

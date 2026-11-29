@@ -80,6 +80,24 @@ final class LaunchSwitchesTest extends TestCase
             ->assertDontSee(e(__('site.features.pages.your-tune.sections.3.heading')), false);
     }
 
+    public function test_song_requests_take_their_live_words_and_lead_to_the_apps_requests_once_open(): void
+    {
+        $before = (string) $this->get('/features/song-requests')->assertOk()->getContent();
+        $this->assertStringContainsString(e(__('site.features.pages.song-requests.lead')), $before);
+        $this->assertStringNotContainsString('/requests', $before, 'No way in while requests are closed.');
+
+        app(Flags::class)->set('song_requests', 'on', null, 'Song requests open');
+        $this->app->forgetScopedInstances();
+
+        $page = (string) $this->get('/features/song-requests')->assertOk()->getContent();
+        $this->assertStringContainsString(e(__('site.features.pages.song-requests.now.lead')), $page);
+        $this->assertStringContainsString(e(__('site.features.pages.song-requests.now.sections.Follow it along.body')), $page);
+        $this->assertStringNotContainsString(e(__('site.features.pages.song-requests.lead')), $page);
+        $this->assertStringNotContainsString('Coming soon.', $page);
+        $this->assertSame(2, substr_count($page, '/requests"'), 'See the requests, at the top and at the end.');
+        $this->assertStringContainsString(e(__('site.features.pages.song-requests.go.0')), $page);
+    }
+
     /** A course the catalogue still lists as coming, so the test holds as courses go live. */
     public function test_the_help_explains_hum_a_tune_only_once_its_switch_is_on(): void
     {

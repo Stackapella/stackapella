@@ -1,7 +1,8 @@
 """Home's picks with news (docs/retention-plan.md, section 4, idea 5): after the first week, one of the three songs picked
-for the singer's range may be a song in season (carols until 26 December) or one opened since this device last looked
-at the library, with a small tag; at most one, only in range, never a new band. Opening Browse all is looking.
-Against the mock: its catalogue's Silent Night marked in season (templates.catalogue `season`).
+for the singer's range may be a song in season (carols until 26 December), with a small tag; at most one, only in range,
+never a new band. A song opened since this device last looked is no longer tagged New (Hillel, 2026-11-29: next_part's
+line on the card does that job). Opening Browse all is looking. Against the mock: its catalogue's Silent Night in season
+(templates.catalogue `season`), and every other song opened after the device last looked.
 """
 import json
 import sys
@@ -19,7 +20,7 @@ SEASON = """(() => {
         if (url.pathname !== '/contract/examples/templates.catalogue.200.json') return real(input, init);
         const json = await (await real(input, init)).json();
         for (const entry of json.data) {
-            entry.openedAt = '2026-01-01T09:00:00Z';
+            entry.openedAt = entry.id === 'silent-night' ? '2026-01-01T09:00:00Z' : '2026-06-01T09:00:00Z'; // the rest opened since the last look
             entry.season = entry.id === 'silent-night' ? { key: 'carols', until: '%s' } : null;
         }
         return new Response(JSON.stringify(json), { headers: { 'Content-Type': 'application/json' } });
@@ -40,6 +41,7 @@ def journey(f):
     # Past the first week, with a range every part fits: Home shows three picks and Browse all.
     f.run("const { learning } = await import('/js/stores/learning.js'); learning.progress.startedAt = Date.now() - 30 * 86400000; learning.progress.range = { low: 36, high: 96 };")
     f.wait(f"{TAGS}.length === 1", what="one pick with news")
+    assert f.js(f"{TAGS}.every((e) => e.dataset.news === 'season')"), "a song opened since the last look tagged New"
     assert f.js("document.querySelectorAll('#home-songs [data-song-card]').length") == 3, "three picks, no new band"
     # Why each pick is here (the UX review, item 9): the part that fits the range, on every card.
     assert f.js("[...document.querySelectorAll('#home-songs [data-song-card]')].every((c) => c.querySelector('[data-card-why]'))"), "a pick without its why"

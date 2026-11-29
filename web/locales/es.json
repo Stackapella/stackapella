@@ -2604,8 +2604,6 @@
         "back": "Volver al inicio",
         "songs": {
             "news": {
-                "new": "Nueva",
-                "newGame": "Nueva fase",
                 "carols": "Villancicos"
             },
             "first": "Escucha primero una armonía",
@@ -5941,10 +5939,7 @@
             }
         },
         "installApp": "Instala la app: se abre como una app, sin la barra del navegador.",
-        "nudgeTitle": "¿Lo retomas mañana?",
-        "nudge": "Avísame mañana más o menos a esta hora",
-        "nudgeSet": "Hecho: un aviso mañana a las {time}. Cámbialo cuando quieras en Ajustes, en Recordatorios de práctica.",
-        "nudgeFailed": "Aquí no se pudo programar el aviso. Puedes volver a intentarlo en Ajustes, en Recordatorios de práctica."
+        "nudgeTitle": "¿Lo retomas mañana?"
     },
     "voiceCard": {
         "title": "Unidad 1 completada: tu voz",

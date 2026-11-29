@@ -8,12 +8,12 @@ first-week changes of 2026-11-11 and 12 walked as one singer, phone size, in bot
    back_cal_tap.
 3. Make a free account from the wall, verified from the mail in the server's log: lesson 1 comes along to the account.
 4. Lessons 2 and 3 as the new member, the same day: lesson 3's end names the next lesson ("Up next . Lesson 4") and
-   carries the first session's wrap with "Nudge me tomorrow at about this time" (where push works).
+   carries the first session's wrap with "Add tomorrow to my calendar", an entry holding the next lesson's link.
 5. A day later (the arrival day moved back, the day's reach and breadth records cleared): app_day, back_d1, back_w1,
    br:<n> once.
 6. Unit 1's challenge with stars: its end offers Michael, Row the Boat Ashore; Sing opens on the tune; Back to the
    lesson once 20 s are sung; a take kept; Home says "1 of 4 parts is you".
-7. Past week one: Home's Today line and any New or Carol season tag on its picks.
+7. Past week one: Home's Today line and any Carol season tag on its picks.
 8. Lesson 4 words (4-words): its song step runs inside the lesson without errors.
 
 Scores are not what this walks: where a sung step needs a voice, the lesson's own result is set as the step would set
@@ -52,6 +52,8 @@ VIEW = """(() => { const seen = new Set();
         if (vnode.suspense) { const r = walk(vnode.suspense.activeBranch); if (r) return r; }
         return null; };
     return walk(document.querySelector('#app')?._vnode)?.proxy ?? null; })()"""
+# The wrap's calendar entry, read as the page makes it (the file it saves is the same text).
+CATCH = "window.__ics = null; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((x) => (window.__ics = x)); return make.call(URL, b); }; document.querySelector('[data-wrap-calendar]').click()"
 
 
 def t(f, key, values=None):
@@ -367,29 +369,28 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     time.sleep(1.5)
     up = f.js("[...document.querySelectorAll('[data-end-next] p')].map((p) => p.textContent.trim()).find((x) => / min$/i.test(x)) ?? null")
     report.add("lesson 3's end: Up next . Lesson 4 . N min", bool(up) and "Lesson 4" in up and "min" in up, up)
-    push = f.js("'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined'")
     f.wait("document.querySelector('[data-session-wrap]')", timeout=10, what="the session wrap")
     f.wait("document.querySelector('[data-wrap-keep]') || (async () => { await new Promise((r) => setTimeout(r, 4000)); return true; })()", timeout=10)
     ask = f.js("document.querySelector('[data-wrap-keep]')?.dataset.ask ?? null")
-    nudge = f.js("document.querySelector('[data-wrap-nudge]')?.textContent.trim() ?? null")
+    cal = f.js("document.querySelector('[data-wrap-calendar]')?.textContent.trim() ?? null")
     report.add("lesson 3's end (day 1, signed in): the session wrap", f.js("!!document.querySelector('[data-session-wrap]')"), f.js("document.querySelector('[data-session-wrap]')?.innerText.replace(/\\s+/g, ' ')"))
-    report.add("wrap: Nudge me tomorrow at about this time", (nudge == t(f, "wrap.nudge")) if push else None, {"ask": ask, "button": nudge, "push_here": push})
+    # Add tomorrow to my calendar (Hillel, 2026-11-29: it replaced the push nudge, and works on every device).
+    report.add("wrap: Add tomorrow to my calendar", cal == t(f, "courses.wall.calendar"), {"ask": ask, "button": cal})
     f.run("document.querySelector('[data-session-wrap]')?.scrollIntoView({ block: 'center' })")
     f.shot("lesson3-wrap")
-    if nudge:
-        f.chrome.send("Browser.grantPermissions", {"permissions": ["notifications"], "origin": f.base})
-        f.run("document.querySelector('[data-wrap-nudge]').click()")
-        f.wait("document.querySelector('[data-wrap-nudged], [data-wrap-keep] [role=alert]')", timeout=20, what="the nudge's answer")
-        said = f.js("(document.querySelector('[data-wrap-nudged]') ?? document.querySelector('[data-wrap-keep] [role=alert]')).textContent.trim()")
-        report.add("wrap: tapping the nudge sets a reminder (headless push may refuse)", True if f.js("!!document.querySelector('[data-wrap-nudged]')") else None, said)
-        f.shot("lesson3-nudged")
+    if cal:
+        f.run(CATCH)
+        f.wait("window.__ics", what="the calendar entry")
+        ics = f.js("window.__ics")
+        report.add("wrap: the entry is tomorrow's and holds the next lesson's link", "BEGIN:VEVENT" in ics and "DTSTART:" in ics and "/learn/" in ics and "ref=back-calendar" in ics, ics[:400])
+        report.add("wrap: the ask is answered", f.js("!document.querySelector('[data-wrap-calendar]')"), None)
     c = counts_since(mark)
     steps["4 lessons 2-3"] = c
     want = ["fl_s:1-match", "fl_d:1-match", "fl_s:1-high-low", "fl_d:1-high-low", "fs_r:1-match.0", "fs_r:1-high-low.0"]
     both = {k: steps["3 sign-up"].get(k, 0) + c.get(k, 0) for k in set(steps["3 sign-up"]) | set(c)}  # lesson 2 starts as it opens after sign-up
     report.add("lessons 2 and 3 counted (fl_s, fs_r, fl_d; lesson 2's start counted as it opened after sign-up)", all(k in both for k in want), {"want": want, "seen": both})
     report.add("unit 1 not counted done at lesson 3 (f_unit1, unit_done)", not any(k in c for k in ("f_unit1", "unit_done")), {k: c.get(k) for k in ("f_unit1", "unit_done")})
-    report.add("wrap's ask counted shown (ask_nudge_shown)", ("ask_nudge_shown" in c) if nudge else None, {k: v for k, v in c.items() if k.startswith("ask_")})
+    report.add("wrap's ask counted shown and tapped (cal_tomorrow_shown, cal_tomorrow_tap)", ("cal_tomorrow_shown" in c and "cal_tomorrow_tap" in c) if cal else None, {k: v for k, v in c.items() if k.startswith(("ask_", "cal_"))})
 
     # ---- 5. A day later: coming back -----------------------------------------------------------------------------------
     mark = wire.next_mark()
@@ -507,7 +508,7 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
         tag_wide = f.js(tags)
     daily = f.js("[...document.querySelectorAll('[data-song-card][data-daily]')].map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 80))")
     report.add("past week one: Home's Today line ([data-today])", bool(today) or None, {"today": today, "daily_card": daily})
-    report.add("past week one: a New / Carol season tag on Home's picks, with the range a new singer has", bool(tag) or None, {"tags": tag, "range": range_before, "note": "" if tag else "no tag: the only range known is the note from lesson 1, so no song fits"})
+    report.add("past week one: a Carol season tag on Home's picks, with the range a new singer has", bool(tag) or None, {"tags": tag, "range": range_before, "note": "" if tag else "no tag: the only range known is the note from lesson 1, so no song fits"})
     if tag_wide is not None:
         report.add("past week one: the tag with a measured range (C3 to A4 set)", bool(tag_wide), {"tags": tag_wide})
         tag = tag_wide

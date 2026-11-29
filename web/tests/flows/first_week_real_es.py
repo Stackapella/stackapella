@@ -51,6 +51,8 @@ WEB = Path(__file__).resolve().parents[2]
 
 # ---- What English looks like, from the app's own files ----------------------------------------------------------------
 STAFF = ("admin.", "styleguide.", "styleguideGame.")  # English in every language by design (i18n.js ENGLISH_ONLY)
+# The wrap's calendar entry, read as the page makes it (the file it saves is the same text).
+CATCH = "window.__ics = null; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((x) => (window.__ics = x)); return make.call(URL, b); }; document.querySelector('[data-wrap-calendar]').click()"
 
 
 def flat(node, path=""):
@@ -488,28 +490,25 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     time.sleep(1.5)
     up = f.js("[...document.querySelectorAll('[data-end-next] p')].map((p) => p.textContent.trim()).find((x) => /\\bmin$/i.test(x)) ?? null")
     report.add("lesson 3's end: the up-next line names lesson 4, in the language", bool(up) and not english_in([up]), {"seen": up, "english": english_in([up or ""])})
-    push = f.js("'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined'")
     f.wait("document.querySelector('[data-session-wrap]')", timeout=10, what="the session wrap")
     f.wait("document.querySelector('[data-wrap-keep]') || (async () => { await new Promise((r) => setTimeout(r, 4000)); return true; })()", timeout=10)
-    nudge = f.js("document.querySelector('[data-wrap-nudge]')?.textContent.trim() ?? null")
+    cal = f.js("document.querySelector('[data-wrap-calendar]')?.textContent.trim() ?? null")
     wrap = f.js("document.querySelector('[data-session-wrap]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
     report.add("lesson 3's end: the session wrap, in the language", bool(wrap) and not english_in([wrap]), {"wrap": wrap, "english": english_in([wrap])})
-    report.add("wrap: the nudge button (t('wrap.nudge')), in the language", (nudge == t(f, "wrap.nudge") and not english_in([nudge])) if push else None, {"button": nudge, "push_here": push})
+    report.add("wrap: Add tomorrow to my calendar (t('courses.wall.calendar')), in the language", cal == t(f, "courses.wall.calendar") and not english_in([cal or ""]), {"button": cal})
     f.run("document.querySelector('[data-session-wrap]')?.scrollIntoView({ block: 'center' })")
     screens.look("lesson3-wrap")
-    if nudge:
-        f.chrome.send("Browser.grantPermissions", {"permissions": ["notifications"], "origin": f.base})
-        f.run("document.querySelector('[data-wrap-nudge]').click()")
-        f.wait("document.querySelector('[data-wrap-nudged], [data-wrap-keep] [role=alert]')", timeout=20, what="the nudge's answer")
-        said = f.js("(document.querySelector('[data-wrap-nudged]') ?? document.querySelector('[data-wrap-keep] [role=alert]')).textContent.trim()")
-        report.add("wrap: the nudge's answer, in the language", not english_in([said]), {"said": said, "english": english_in([said])})
-        screens.look("lesson3-nudged")
+    if cal:
+        f.run(CATCH)
+        f.wait("window.__ics", what="the calendar entry")
+        ics = f.js("window.__ics")
+        report.add("wrap: the entry holds the next lesson's link, its words in the language", "/learn/" in ics and "SUMMARY:" in ics and not english_in([ics.split("SUMMARY:")[1].split("\r\n")[0]]), ics[:400])
     c = counts_since(mark)
     steps["4 lessons 2-3"] = c
     want = ["fl_s:1-match", "fl_d:1-match", "fl_s:1-high-low", "fl_d:1-high-low", "fs_r:1-match.0", "fs_r:1-high-low.0"]
     both = {k: steps["3 sign-up"].get(k, 0) + c.get(k, 0) for k in set(steps["3 sign-up"]) | set(c)}
     report.add("lessons 2 and 3 counted (fl_s, fs_r, fl_d)", all(k in both for k in want), {"want": want, "seen": both})
-    report.add("wrap's ask counted shown (ask_nudge_shown)", ("ask_nudge_shown" in c) if nudge else None, {k: v for k, v in c.items() if k.startswith("ask_")})
+    report.add("wrap's ask counted shown and tapped (cal_tomorrow_shown, cal_tomorrow_tap)", ("cal_tomorrow_shown" in c and "cal_tomorrow_tap" in c) if cal else None, {k: v for k, v in c.items() if k.startswith(("ask_", "cal_"))})
 
     # ---- 5. A day later: coming back -----------------------------------------------------------------------------------
     mark = wire.next_mark()
@@ -629,7 +628,7 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
         tag = f.js(tags)
     today = f.js("(() => { const e = document.querySelector('[data-today]'); return e ? e.innerText.replace(/\\s+/g, ' ') : null; })()")
     report.add("past week one: Home's Today line, in the language", (bool(today) and not english_in([today])) if today else None, {"today": today, "english": english_in([today or ""])})
-    report.add("past week one: a New / Carol season tag, in the language", (not english_in([x["text"] for x in tag])) if tag else None, tag)
+    report.add("past week one: a Carol season tag, in the language", (not english_in([x["text"] for x in tag])) if tag else None, tag)
     screens.look("home-week2", scroll_top=True)
     f.run("window.scrollTo(0, document.body.scrollHeight)")
     screens.look("home-week2-bottom")
