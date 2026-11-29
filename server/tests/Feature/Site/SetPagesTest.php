@@ -7,6 +7,7 @@ namespace Tests\Feature\Site;
 use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -81,7 +82,21 @@ final class SetPagesTest extends TestCase
         $this->assertStringContainsString('<span>Contralto</span>', $es);
     }
 
-    public function test_a_set_lists_its_songs_in_order_each_counted_as_the_handouts_and_prints_a_code_a_part(): void
+    public function test_run_this_as_a_choir_group_says_who_its_for_and_points_a_teacher_to_the_class_licence(): void
+    {
+        // Director path fix 14 (Hillel's decision 3): up front, 18 and over, and a class's way in, in the page's language.
+        $this->on();
+
+        $html = (string) $this->get(self::SITE.'/set')->assertOk()->getContent();
+        $this->assertStringContainsString('<p class="s-set-group-who">'.e(__('site.sets.group_who')).' Teaching a class? <a href="/for/music-teachers" class="s-lk" data-set-class>See the class licence</a></p>', $html);
+        $this->assertStringContainsString('For singers 18 and over.', (string) __('site.sets.group_who'));
+        $this->assertSame(1, substr_count($html, '18 and over'), 'said once');
+
+        $es = (string) $this->get(self::SITE.'/es/set')->assertOk()->getContent();
+        $this->assertStringContainsString('Harás una cuenta gratis; tus cantantes harán la suya. Para cantantes de 18 años o más. ¿Das clase? <a href="/es/for/music-teachers" class="s-lk" data-set-class>Mira la licencia para clases</a>', $es);
+    }
+
+    public function test_a_set_lists_its_songs_in_order_each_counted_as_the_sets_and_prints_its_own_code_then_a_code_a_part(): void
     {
         $this->on();
         $code = $this->made();
@@ -89,8 +104,9 @@ final class SetPagesTest extends TestCase
         $response = $this->get(self::SITE.'/set/'.$code)->assertOk();
         $this->assertSame('noindex', $response->headers->get('X-Robots-Tag'));
         $html = (string) $response->getContent();
-        $alto = strpos($html, 'href="https://stackapella.test/songs/silent-night/alto?ref=handout"');
-        $whole = strpos($html, 'href="https://stackapella.test/songs/it-is-well?ref=handout"');
+        // The page's links count as the set's (ref=set), the handout's as the handout's (director path fix 12).
+        $alto = strpos($html, 'href="https://stackapella.test/songs/silent-night/alto?ref=set"');
+        $whole = strpos($html, 'href="https://stackapella.test/songs/it-is-well?ref=set"');
         $this->assertNotFalse($alto);
         $this->assertNotFalse($whole);
         $this->assertLessThan($whole, $alto, 'the director\'s order');
@@ -98,9 +114,20 @@ final class SetPagesTest extends TestCase
         $this->assertStringContainsString(e(__('site.sets.whole')), $html);
         $this->assertStringContainsString('href="/set/'.$code.'/print"', $html);
         $this->assertStringContainsString(e(__('site.sets.group_button')), $html);
+        // Fix 3: from a set's page, the group starts with the set (its code to groups.create); the picker has none.
+        $this->assertStringContainsString('/groups?start=1&amp;from=set&amp;set='.$code.'" class="btn-primary btn-lg" data-set-group', $html);
+
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'set_opened')->sum('count'));
 
         $print = (string) $this->get(self::SITE.'/set/'.$code.'/print')->assertOk()->getContent();
-        $this->assertSame(2, substr_count($print, 'class="s-set-qr-svg"'), 'a code a part');
+        // The handout counts as set_print, never as an opening.
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'set_print')->sum('count'));
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'set_opened')->sum('count'));
+        // Fix 12: the set's own code first, "All the parts: scan here", then a code a part, each part with its range.
+        $this->assertSame(3, substr_count($print, 'class="s-set-qr-svg"'), 'the set\'s, then a code a part');
+        $this->assertMatchesRegularExpression('#<div class="s-set-whole" data-set-whole>.*?<b>'.preg_quote(e(__('site.sets.all_parts')), '#').'</b>\s*<small>stackapella.test/set/'.$code.'</small>.*?<li class="s-set-code"#s', $print);
+        $this->assertMatchesRegularExpression('#<span>Alto <i translate="no">[A-G][♯♭]?\d to [A-G][♯♭]?\d</i></span>#u', $print);
+        $this->assertStringContainsString('<span>'.e(__('site.sets.whole')).'</span>', $print, 'a whole song has no range');
         $this->assertStringNotContainsString('<?xml', $print);
         $this->assertStringContainsString('<small>stackapella.test/songs/silent-night/alto</small>', $print);
         $this->assertStringContainsString(e(__('site.sets.end', ['link' => 'app.stackapella.test/groups'])), $print);
@@ -108,7 +135,8 @@ final class SetPagesTest extends TestCase
 
         // In Spanish: its pages under /es, the links to the Spanish part pages.
         $es = (string) $this->get(self::SITE.'/es/set/'.$code)->assertOk()->getContent();
-        $this->assertStringContainsString('href="https://stackapella.test/es/songs/silent-night/alto?ref=handout"', $es);
+        $this->assertStringContainsString('href="https://stackapella.test/es/songs/silent-night/alto?ref=set"', $es);
+        $this->assertMatchesRegularExpression('#<span>Contralto <i translate="no">(Do|Re|Mi|Fa|Sol|La|Si)[♯♭]?\d a (Do|Re|Mi|Fa|Sol|La|Si)[♯♭]?\d</i></span>#u', (string) $this->get(self::SITE.'/es/set/'.$code.'/print')->assertOk()->getContent());
         $this->assertStringContainsString('Aprende la voz de contralto', $es);
         $this->assertStringContainsString('href="/es/set/'.$code.'/print"', $es);
     }

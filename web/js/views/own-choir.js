@@ -27,7 +27,11 @@ import { loadTemplate, partsFor, templatePartName } from '../templates.js';
 import { songTitle } from '../song-titles.js';
 import { Agreement } from './beta.js';
 import { TurnstileBox } from '../turnstile.js';
-import { ClipChoice, clipPick, clipTemplate, pickedClip, tooLong } from '../own-choir.js';
+import { betterClip, chooseClip, ClipChoice, clipPick, clipTemplate, loadClipTitles, pickedClip, sendGuidedClip, tooLong } from '../own-choir.js';
+import { GuidedNotes } from '../components/guided-notes.js';
+import { guidedNotes } from '../guided-capture.js';
+import { RangeDialog } from '../components/dialogs.js';
+import { learning, loadLearning } from '../stores/learning.js';
 import { FirstNoteStep, HeadphonesPick, rememberedHeadphones } from '../components/first-note.js';
 import { ChoirSettings } from '../components/choir-settings.js';
 import { Segmented } from '../components/controls.js';
@@ -85,10 +89,10 @@ const NEXT_FIX = { headphones: tk('ownChoir.failed.next.headphones'), tune: tk('
 const FAILURES = { clip_unusable: tk('ownChoir.failed.clip_unusable'), bad_clip: tk('ownChoir.failed.bad_clip'), gates_failed: tk('ownChoir.failed.gates_failed'), render_failed: tk('ownChoir.failed.render_failed'), expired: tk('ownChoir.failed.expired'), reference_gone: tk('ownChoir.failed.reference_gone') };
 
 export const OwnChoirView = {
-    components: { PlusHighCard, AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox },
+    components: { PlusHighCard, AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
     props: { id: { type: String, required: true } },
-    data: () => ({ at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false }),
-    setup: () => ({ rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
+    data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
+    setup: () => ({ clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
         here: () => location.pathname,
@@ -342,6 +346,10 @@ export const OwnChoirView = {
         needEmail: () => emailNeeded(ownChoir.data?.quota),
         /** The check before the account's first song, when the server asks for it and a site key is set. */
         siteKey: () => checkKey(),
+        /** Hold the notes, beside a song, as a way to give the choir a voice (the guided_capture switch). */
+        guidedOn: () => account.config?.guidedCapture === true,
+        /** The six notes from the range kept on this device (Find your range, lesson 1, the range check), or null. */
+        rangeNotes: () => guidedNotes(learning.progress?.range ?? null),
         /** Their saved voice came from humming and this song has words: singing one line with words would make it clearer. */
         wordlessNote() {
             return !!savedVoice()?.wordless && hasWords(this.template);
@@ -628,10 +636,31 @@ export const OwnChoirView = {
                                     <h2 class="text-lg font-semibold leading-[1.3] text-cream">{{ savedStep ? (useEarlier ? t('ownChoir.failed.earlier.title') : t('ownChoir.voice.savedTitle')) : t('ownChoir.record.title') }}</h2>
                                     <p class="text-[15px] leading-[1.45] text-muted" data-step-body>{{ savedStep ? (useEarlier ? t('ownChoir.failed.earlier.body', { date: earlierDate }) : t('ownChoir.voice.savedBody')) : failKind ? t('ownChoir.failed.oneBody') : t('ownChoir.intro.oneBody') }}</p>
                                     <p v-if="savedStep && wordlessNote" class="text-sm text-muted" data-choir-wordless>{{ t('ownChoir.songs.wordless') }}</p>
+                                    <!-- A voice made from a quick tune (Hillel, 2026-11-28: Happy Birthday sounds robotic): once a voice, the slow one offered. -->
+                                    <p v-else-if="savedStep && !useEarlier && better" class="text-sm text-muted" data-choir-better>{{ t('ownChoir.voice.better', { song: clipPick.titles[better.made] ?? '', better: clipPick.titles[better.better] ?? '' }) }} <button type="button" class="link tap-44 font-medium" :disabled="busy" data-choir-better-go @click="singBetter">{{ t('ownChoir.voice.betterGo', { better: clipPick.titles[better.better] ?? '' }) }}</button></p>
+                                </div>
+                                <!-- Hold the notes (behind guided_capture; Hillel, 2026-11-28): two equal ways to give the choir your
+                                     voice, a song or six held notes, one Start for the one chosen; the other tunes one quiet link away. -->
+                                <div v-if="singing && guidedOn && !guiding" class="flex flex-col gap-2.5" data-capture-ways>
+                                    <p id="capture-way-label" class="text-sm font-semibold text-cream/80">{{ t('ownChoir.intro.choose') }}</p>
+                                    <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2" role="radiogroup" aria-labelledby="capture-way-label">
+                                        <button v-for="way in ['song', 'notes']" :key="way" type="button" role="radio" class="flex min-h-[72px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-2.5 text-start transition-colors"
+                                            :class="captureWay === way ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="captureWay === way ? 'true' : 'false'" :data-capture-way="way" @click="captureWay = way">
+                                            <span class="text-[15px] text-cream" :class="captureWay === way ? 'font-semibold' : 'font-medium'">{{ way === 'song' ? t('ownChoir.guided.song', { song: clipPick.titles[pickedClip().templateId] ?? '' }) : t('ownChoir.guided.notes') }}</span>
+                                            <span class="text-[13px]" :class="captureWay === way ? 'text-cream/75' : 'text-muted'">{{ way === 'song' ? t('ownChoir.guided.songLine') : t('ownChoir.guided.notesLine') }}</span>
+                                        </button>
+                                    </div>
+                                    <button v-if="captureWay === 'song'" type="button" class="link inline-flex min-h-11 items-center self-start text-[15px] font-medium" :aria-expanded="otherSongs ? 'true' : 'false'" data-capture-other @click="otherSongs = !otherSongs">{{ t('ownChoir.guided.other') }}</button>
                                 </div>
                                 <!-- The choices, only while singing is the way (a saved voice needs none). -->
-                                <ClipChoice v-if="singing" :song-id="id" />
-                                <HeadphonesPick v-if="singing" />
+                                <ClipChoice v-if="singing && (!guidedOn || (captureWay === 'song' && otherSongs && !guiding))" :song-id="id" />
+                                <HeadphonesPick v-if="singing && !guiding && !(guidedOn && captureWay === 'notes')" />
+                                <!-- No range kept yet: found first (the app's range check), then the six notes from it. -->
+                                <p v-if="singing && guidedOn && captureWay === 'notes' && !guiding && !rangeNotes" class="text-sm text-cream" data-capture-range-first>{{ t('ownChoir.guided.rangeFirst') }}</p>
+                                <template v-if="singing && guiding">
+                                    <GuidedNotes :notes="rangeNotes" :ready="!siteKey || !!checkToken" :busy="busy" @back="guiding = false" @send="sendGuided" />
+                                    <TurnstileBox v-if="siteKey" :key="'g' + checkRound" :site-key="siteKey" @token="checkToken = $event" @failed="checkToken = null" data-choir-check />
+                                </template>
                                 <p v-if="ownChoir.data?.busyToday && canStart" class="text-sm text-cream" data-choir-busy>{{ t('ownChoir.busy.today') }}</p>
                                 <p v-if="notEnglish && canStart" class="text-sm text-muted" data-choir-english>{{ t('ownChoir.songs.notEnglish') }}</p>
                                 <!-- What stops a song before any singing takes the action's place: too long, an email to confirm, the free song used. -->
@@ -665,8 +694,8 @@ export const OwnChoirView = {
                                         <button type="button" class="link inline-flex min-h-11 items-center py-3 text-[15px] font-medium" :disabled="busy" data-choir-resing @click="resing = true">{{ t('ownChoir.songs.singInstead') }}</button>
                                     </div>
                                 </div>
-                                <div v-else class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                                    <button type="button" class="btn-primary h-[52px] gap-2.5 px-[26px] text-[17px] font-bold max-sm:w-full" :disabled="busy" data-choir-start @click="failKind ? act('sing', start) : start()"><span class="size-2.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ failKind ? t('ownChoir.record.again') : t('ownChoir.record.start') }}</button>
+                                <div v-else-if="!guiding" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                                    <button type="button" class="btn-primary h-[52px] gap-2.5 px-[26px] text-[17px] font-bold max-sm:w-full" :disabled="busy" data-choir-start @click="guidedOn && captureWay === 'notes' ? startNotes() : failKind ? act('sing', start) : start()"><span class="size-2.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ failKind ? t('ownChoir.record.again') : t('ownChoir.record.start') }}</button>
                                     <!-- After a failure: an older working voice (a take problem), the second take problem's Contact us, or none. -->
                                     <button v-if="failKind && earlierShown && !failRepeat" type="button" class="link inline-flex min-h-11 items-center py-3 text-[15px] font-medium" :disabled="busy" data-choir-use-earlier @click="useEarlier = true; resing = false">{{ t('ownChoir.failed.earlier.link') }}</button>
                                     <a v-else-if="!feedback2 && failKind === 'take' && failRepeat" :href="contactHref" class="link inline-flex min-h-11 items-center py-3 text-[15px] font-medium" data-choir-contact @click.prevent="navigate(contactHref)">{{ t('contact.title') }}</a>
@@ -699,12 +728,35 @@ export const OwnChoirView = {
                 </footer>
                 <p v-else-if="!intro && request?.status !== 'ready' && stopShown" class="pt-4"><button type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-choir-stop @click="stopAll">{{ t('ownChoir.stop.button') }}</button></p>
             </section>
+            <!-- Hold the notes with no range kept yet: the app's range check first, then the notes (behind guided_capture). -->
+            <RangeDialog v-if="rangeOpen && template" :template="template" @close="rangeClosed" @use="rangeClosed" />
         </AppScreen>`,
     unmounted() {
         this.stopTrack();
         this.stopClip();
     },
     watch: {
+        // The tunes' titles (the two ways name the recommended one) once the server's list is here.
+        'ownChoir.data.clipSongs'() {
+            loadClipTitles();
+        },
+        // Another song picked from Or pick another song (behind guided_capture): counted once a pick.
+        'clipPick.chosen'(chosen, before) {
+            if (this.guidedOn && this.otherSongs && chosen && before && chosen !== before) count('cap_song_other');
+        },
+        // The slow tune offered once a voice: shown the first time this voice is seen here, counted, then never again.
+        savedStep: {
+            immediate: true,
+            handler(shown) {
+                const offer = shown ? betterClip() : null;
+                const key = offer ? `stackapella.betterVoice.${savedVoice()?.savedAt ?? ''}` : null;
+                if (!offer || this.better || local.get(key) === '1') return;
+                local.set(key, '1');
+                this.better = offer;
+                loadClipTitles();
+                count('choir_resing_better:shown');
+            },
+        },
         // Failed again after Try again: the failure screen again (its second-time words), not Trying again.
         'request.status'(status) {
             if (status === 'failed') this.retried = false;
@@ -763,6 +815,9 @@ export const OwnChoirView = {
     created() {
         // Plus's choir_first, decided once the account is known: a visit's offer, not one that comes and goes.
         Promise.all([loadAccount(), loadAuthConfig()]).then(() => (this.choirFirst = choirFirstDue()), (error) => console.info('No account read for the Plus offer', error?.message ?? error));
+        // The range the notes come from (Hold the notes), and the songs' titles for the two choices' names.
+        loadLearning().catch((error) => console.warn('The range kept here did not load', error));
+        loadClipTitles();
         this.load();
     },
     mounted() {
@@ -786,6 +841,13 @@ export const OwnChoirView = {
         clearInterval(this.poll);
     },
     methods: {
+        /** Sing again with the slow tune: picked, and the singing step in place of the saved voice. */
+        singBetter() {
+            count('choir_resing_better:tap');
+            chooseClip(this.better.better);
+            clipPick.chosen = this.better.better;
+            this.resing = true;
+        },
         /** A time as the player shows it (m:ss). */
         clock(seconds) {
             const s = Math.max(0, Math.round(seconds || 0));
@@ -1057,8 +1119,39 @@ export const OwnChoirView = {
         },
         /** Into Sing on the choir project: the one this device has, else a new one in the song's own key. */
         /** Start singing: first, the note they'd like to start on (Hillel), for the tune they chose. */
+        /** Hold the notes: the routine, once there's a range to take the notes from (else the range check first). */
+        startNotes() {
+            count('cap_choice:notes');
+            if (this.rangeNotes) {
+                this.guiding = true;
+                return;
+            }
+            count('cap_range_needed');
+            this.rangeOpen = true;
+        },
+        /** The range check closed: with a range now, straight on to the notes. */
+        rangeClosed() {
+            this.rangeOpen = false;
+            if (this.rangeNotes) this.guiding = true;
+        },
+        /** The six notes held: sent as the choir's clip (voice-capture-guided), for this page's song. */
+        async sendGuided({ notes, samples, sampleRate }) {
+            if (this.busy) return;
+            this.busy = true;
+            try {
+                await sendGuidedClip({ templateId: this.id, partKey: tunePart(this.template), notes, samples, sampleRate, turnstileToken: this.checkToken });
+                this.guiding = false;
+            } catch (error) {
+                console.warn('The held notes were not sent', error);
+                toast(this.refusal(error), { tone: 'error' });
+                this.freshCheck();
+            } finally {
+                this.busy = false;
+            }
+        },
         async start() {
             if (this.busy) return;
+            if (this.guidedOn) count('cap_choice:song');
             this.busy = true;
             count(`choir_song_${pickedClip().templateId.replaceAll('-', '_')}`);
             if (this.request?.status === 'failed') count('choir_try_again');

@@ -12,7 +12,7 @@ import { SkillLine } from '../components/skill-line.js';
 import { markRaw } from 'vue';
 import { game, sk } from '../skin.js';
 import { arrivedToday, askShown, askYes, first, variant } from '../funnel.js';
-import { askDue, askNotNow, askSeen } from '../asks.js';
+import { askDue, askNotNow, askSeen, claimOffer, wrapAsk } from '../asks.js';
 import { detour, detourBack, detourDone, detourTarget, inDetour, offerShown, pieceOf, sayLineOnce, songOfferFor, startDetour } from '../song-offer.js';
 import { signUpFor } from '../components/account-wall.js';
 import { formatDate, formatNumber, localized, t, tk } from '../i18n.js';
@@ -110,7 +110,7 @@ export const LearnView = {
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
@@ -241,7 +241,7 @@ export const LearnView = {
                     <!-- Plus's course_end (docs/plus-sales-plan.md, section 6; the coordinator, 2026-11-28): a song course's last
                          lesson's end, its one secondary in Share's place that day; once a device, within the ask caps. -->
                     <PlusHighCard v-if="courseEndShown" class="mx-auto mt-6 max-w-md" surface="course_end" :song="localized(entry.course.title)" :next="courseHome" @close="courseEndShown = false" />
-                    <ChordAgain v-if="chordAgainShown" class="mx-auto mt-6" :note="learning.progress.home" @skip="skipChordAgain" />
+                    <ChordAgain v-if="chordAgainShown" class="mx-auto mt-6" :note="learning.progress.home" :screen="endScreen" @skip="skipChordAgain" />
                     <!-- One measured skill and one next exercise (the consultant's UX review, item 6), in both skins. -->
                     <SkillLine class="mx-auto mt-6 w-full max-w-prose" />
                     <!-- Voice care (docs/voice-care-plan.md): one quiet line after a long day's singing, the cool-down a tap away. -->
@@ -442,7 +442,7 @@ export const LearnView = {
         /** The course's public slug, for a shared card's link to the lesson's page: the free course's is 'harmony'; a song course has none. */
         shareSlug: (vm) => (!vm.entry ? null : !vm.entry.course ? 'harmony' : songCourse(vm.entry.course) ? null : learning.catalogue.find((c) => c.id === vm.entry.course.id)?.slug ?? null),
         /** This lesson's end may offer Share: the session's first earned moment, or this one again (a unit's end shares the unit instead). */
-        endShare: (vm) => !vm.courseEndShown && !!vm.entry && !vm.unitMoment && !vm.songOffer && claimShare(`lesson:${vm.entry.lesson.id}`),
+        endShare: (vm) => !vm.courseEndShown && !!vm.entry && !vm.unitMoment && !vm.songOffer && !!vm.endScreen && claimShare(`lesson:${vm.entry.lesson.id}`, vm.endScreen),
         /** A unit, or the whole course, just finished (its last lesson sung, with stars): its own card in the unit-done panel. */
         unitMoment(vm) {
             const e = vm.entry;
@@ -454,7 +454,7 @@ export const LearnView = {
             if (course?.units?.at(-1)?.id === e.unit.id) return { kind: 'course', title: t('results.share.courseDone'), headline: courseName, line: t('results.share.courseLine'), text: t('results.share.courseText', { course: courseName }), lessonId: null };
             return { kind: 'unit', title: t('results.share.unitDone'), headline: unit, line: courseName, text: t('results.share.unitText', { unit, course: courseName }), lessonId: e.unit.lessons[0].id };
         },
-        unitShare: (vm) => !vm.courseEndShown && !!vm.unitMoment && !vm.songOffer && claimShare(`${vm.unitMoment.kind}:${vm.entry.unit.id}`),
+        unitShare: (vm) => !vm.courseEndShown && !!vm.unitMoment && !vm.songOffer && !!vm.endScreen && claimShare(`${vm.unitMoment.kind}:${vm.entry.unit.id}`, vm.endScreen),
         /** A song course's last lesson sung (with stars): where Plus's course_end may show, in Share's place that day. */
         courseEnd: (vm) => songCourseEnd(vm.entry, vm.done, vm.upNext),
         /**
@@ -465,7 +465,8 @@ export const LearnView = {
         /**
          * The song offer at this lesson's end (js/song-offer.js; Brief I2): one secondary at a lesson's end, after the first
          * week's chord again and the unit's song, before Share; a lower one waits for a later lesson end. A guest's is the
-         * account ask (asks.js's ledger as acct_song: one ask a day across kinds, Not now's rules).
+         * account ask (asks.js's ledger as acct_song: one ask a day across kinds, Not now's rules). It's an offer too, in the
+         * offers' shared budget (one a screen, two a session), and it waits beside the first session's wrap's ask.
          */
         songOffer() {
             if (!this.done || this.done.unscored || this.done.unheard || this.songOfferGone || this.entry?.course || this.entry?.boss) return null;
@@ -473,6 +474,10 @@ export const LearnView = {
             const offer = songOfferFor({ lesson: this.entry?.lesson, results: this.kept.results, progress: learning.progress, config: account.config, songs: learning.songs, me: account.me, online: navigator.onLine, here: this.songOfferHere });
             if (!offer || !learning.courses[offer.courseId]) return null; // its course loaded first, so the tap opens at once
             if (offer.guest && !this.songOfferHere && !askDue('acct_song')) return null;
+            // Beside the first session's wrap, it waits while the wrap has an ask up (or hasn't drawn yet): a later lesson end.
+            if (this.wrap && !this.songOfferHere && (!wrapAsk.shown || wrapAsk.asking)) return null;
+            // One offer a screen, two a session, shared with Share and Be the voice (asks.js claimOffer).
+            if (!this.endScreen || !claimOffer(`song:${this.entry.lesson.id}`, this.endScreen)) return null;
             return { ...offer, title: localized(learning.courses[offer.courseId].title) };
         },
         /** This lesson is in the song course a song offer opened (the detour), or ended it just now. */
@@ -762,6 +767,9 @@ export const LearnView = {
         },
         /** A friend's landing that reached its own note: counted once (note_friend_found). */
         done(now, before) {
+            // Each lesson end drawn (a done result arriving) is a new screen for the offers' budget: the same lesson sung
+            // again later is another lesson end, while a redraw of this one keeps its offer.
+            if (now && !before) this.endScreen = `end:${this.id}:${Date.now()}`;
             if (!now) this.chordAgainHere = false; // a new lesson end starts your chord again's place afresh
             if (!now) Object.assign(this, { songOfferHere: false, songOfferGone: false, higherHere: false });
             // A song piece sung well: its song's course loaded now, so the offer can show and open at once (js/song-offer.js).

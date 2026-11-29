@@ -141,6 +141,8 @@ final class AuthController extends Controller
             'aiOptional' => AiChoice::on(),
             // The choir ready email, and the app's words promising it, come on together (the choir_email switch).
             'choirEmail' => $flags->on('choir_email'),
+            // Guided voice capture: the held notes beside the slow tune (the guided_capture switch).
+            'guidedCapture' => $flags->on('guided_capture'),
             // Contact us, made easier (docs/feedback-plan.md): guests without an email, and the new ways in.
             'feedback2' => $flags->on('feedback2'),
             // Song pieces, phase 2: the offer of the whole song, never without the pieces it follows.

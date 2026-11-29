@@ -74,6 +74,7 @@
         "songOffer": false,
         "aiOptional": false,
         "choirEmail": false,
+        "guidedCapture": false,
         "singingTest": false,
         "singingTestBoards": false,
         "practiceSet": false,

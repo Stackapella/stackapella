@@ -1,4 +1,4 @@
-{{-- "Learn it step by step" (docs/seo-lesson-pages-plan.md; marketing's map in Lessons::across): a guide's or a reference
+{{-- "Learn it in lessons" (docs/seo-lesson-pages-plan.md; marketing's map in Lessons::across): a guide's or a reference
      page's lessons to go on with, near the end of its teaching, before the onward links. One quiet list, each the
      lesson's name over its title (lang/en/lessons.php); nothing when none of its lessons has a page. --}}
 @php($acrossLessons = \App\Support\Pages\Lessons::across($path))

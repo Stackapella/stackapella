@@ -160,7 +160,7 @@ final class ChoirTogether
     /**
      * ownChoir.invites.accept: the friend joins.
      *
-     * @param  array{parts?: list<string>, octave?: int|null, clipTemplateId?: string|null, clipTranspose?: int|null, guide?: bool|null, showName: bool, wordsSha?: string|null, useSavedVoice?: bool|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null}  $data
+     * @param  array{parts?: list<string>, octave?: int|null, clipTemplateId?: string|null, clipTranspose?: int|null, guide?: bool|null, showName: bool, wordsSha?: string|null, useSavedVoice?: bool|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null, guided?: array{notes?: list<int>}|null}  $data
      * @return array{member: OwnChoirMember, put: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null}
      */
     public function accept(User $user, string $token, array $data): array
@@ -220,8 +220,9 @@ final class ChoirTogether
         // A new clip is the tune, sung in the octave the app measured on the device before the yes.
         // The octave sung, and the semitones the tune was moved to their first note (2026-11-23).
         $octave = $withClip ? (int) ($data['octave'] ?? 0) : 0;
-        $ranges = self::ranges($invite, $user, $withClip ? (string) $data['partKey'] : null, $octave + ($withClip ? (int) ($data['clipTranspose'] ?? 0) : 0), $data['clipTemplateId'] ?? null) ?? throw new Refusal(409, 'voice_required');
-        $tune = $withClip ? ClipTune::version($data['clipTemplateId'] ?? null, $song->templateVersion ?? throw new \LogicException('A song has its version.')) : null;
+        $guided = $withClip && is_array($data['guided']['notes'] ?? null) ? array_map('intval', $data['guided']['notes']) : null;
+        $ranges = self::ranges($invite, $user, $withClip ? (string) $data['partKey'] : null, $octave + ($withClip ? (int) ($data['clipTranspose'] ?? 0) : 0), $data['clipTemplateId'] ?? null, $guided) ?? throw new Refusal(409, 'voice_required');
+        $tune = $withClip ? ClipTune::version($data['clipTemplateId'] ?? null, $song->templateVersion ?? throw new \LogicException('A song has its version.'), $guided) : null;
         $assigned = self::assignWith($invite, $user, $ranges);
 
         if ($agreed !== $assigned) {
@@ -230,7 +231,7 @@ final class ChoirTogether
 
         $clip = $data;
 
-        return DB::transaction(function () use ($user, $song, $owner, $invite, $clip, $voice, $withClip, $sha, $ranges, $octave, $tune): array {
+        return DB::transaction(function () use ($user, $song, $owner, $invite, $clip, $voice, $withClip, $sha, $ranges, $octave, $tune, $guided): array {
             // The owner's account locked: their minutes and their friends are read and spent one join at a time.
             Owned::lockAccount($owner);
             OwnChoirRequest::query()->whereKey($song->id)->lockForUpdate()->first();
@@ -298,6 +299,8 @@ final class ChoirTogether
                 // The tune, whatever part was named (as every choir clip), and the octave the app measured.
                 'part_key' => ($tune !== null ? ClipTune::melody($tune) : null) ?? (string) $clip['partKey'],
                 'clip_template_version_id' => $tune?->id,
+                // A guided clip's held notes (its labels are built from them).
+                'clip_guided' => $tune?->template?->slug === ClipTune::GUIDED ? $guided : null,
                 'clip_transpose' => (int) ($clip['clipTranspose'] ?? 0),
                 'guide' => ($clip['guide'] ?? true) !== false,
                 'offset_frames' => $clip['offsetFrames'] ?? null,
@@ -722,17 +725,19 @@ final class ChoirTogether
     /**
      * The friend's range and the owner's, read once (accept checks them before its lock and again under it).
      *
+     * @param  list<int>|null  $guided  a guided clip's held notes
      * @return array{friend: array{0: int, 1: int}, owner: array{0: int, 1: int}}|null
      */
-    private static function ranges(OwnChoirInvite $invite, User $user, ?string $sangAlong, int $octave = 0, ?string $clipTemplateId = null): ?array
+    private static function ranges(OwnChoirInvite $invite, User $user, ?string $sangAlong, int $octave = 0, ?string $clipTemplateId = null, ?array $guided = null): ?array
     {
         $notes = self::partNotes($invite->song);
         // A new clip is always a tune (Happy Birthday by default), whatever part was named (2026-11-23): its range is that
         // tune's melody in the octave sung.
         $friend = null;
 
-        if ($sangAlong !== null) {
-            $tune = ClipTune::version($clipTemplateId, $invite->song->templateVersion ?? throw new \LogicException('A song has its version.'));
+        // A guided clip's notes aren't known before it's sung (invites.show's preview): read it as no tune.
+        if ($sangAlong !== null && ! ($clipTemplateId === ClipTune::GUIDED && $guided === null)) {
+            $tune = ClipTune::version($clipTemplateId, $invite->song->templateVersion ?? throw new \LogicException('A song has its version.'), $guided);
             $friend = self::range($user, ClipTune::melody($tune), self::versionNotes($tune), $octave);
         } else {
             $friend = self::range($user, null, $notes, $octave);

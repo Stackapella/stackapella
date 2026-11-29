@@ -13,6 +13,7 @@ import { account } from './stores/account.js';
 import { catalogue, recordingFor } from './stores/catalogue.js';
 import { daysSinceArrival } from './funnel.js';
 import { learning } from './stores/learning.js';
+import { claimOffer } from './ask-ledger.js';
 import { local, session } from './storage.js';
 import { count } from './usage.js';
 import { Icon } from './components/icon.js';
@@ -93,15 +94,17 @@ export function later(templateId, partKey, now = Date.now()) {
     count('bv_later');
 }
 
-/** One invitation a session (share-moment.js's rule): the first part to ask keeps it; the same part may show it again. */
+/**
+ * One invitation a session (share-moment.js's rule): the first part to ask keeps it; the same part may show it again. It's
+ * an offer, so it waits too when the offers' shared budget (ask-ledger.js claimOffer) is spent this session.
+ */
 export function claimInvitation(templateId, partKey) {
     const id = `${templateId}:${partKey}`;
     const held = session.get(SESSION);
-    if (!held) {
-        session.set(SESSION, id);
-        return true;
-    }
-    return held === id;
+    if (held && held !== id) return false;
+    if (!claimOffer(`bv:${id}`, `review:${id}`)) return false;
+    if (!held) session.set(SESSION, id);
+    return true;
 }
 
 /** Be the voice's anonymous counts (the review's section 5): each a kind usage.js and config/counts.php know. */

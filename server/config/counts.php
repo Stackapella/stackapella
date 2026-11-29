@@ -87,17 +87,27 @@ return [
         'parts_n:2', 'parts_n:3', 'parts_n:4', 'parts_n:5', 'parts_n:6', 'parts_n:7', 'parts_n:8',
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
+        // The saved voice made from a quick tune: the line offering to sing again with a slow one, shown and tapped.
+        'choir_resing_better:shown', 'choir_resing_better:tap',
         // The same by where it opened (sent beside the plain two, which stay the funnel): docs/plus-sales-plan.md's surfaces.
         'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
         // An own song's mix made as a file, by its format (mixes.claim first, unless Plus).
         'mix_download:wav', 'mix_download:mp3',
+        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared',
+        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared',
+        // Guided voice capture: which of the two they start, the range test first, the held notes sung, sung again, back,
+        // another song picked, and the clip sent.
+        'cap_choice:song', 'cap_choice:notes', 'cap_guided_started', 'cap_range_needed', 'cap_part1_done', 'cap_redo:1', 'cap_back:1', 'cap_song_other', 'cap_sent',
         // The part page's Plus line and its Take your part with you button (behind tracks_plus), and the high point's Not now.
         'pp_plus_shown', 'pp_plus_tap', 'pp_take_shown', 'pp_take_tap', 'ask_plus_high_not',
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
         'pack_made', 'pack_plus_shown',
+        // The take review knows what you came for (docs/ux-coherence-2026-11-29.md item 10): its Keep it primary shown, and
+        // tapped, by why the part came (a rehearsal plan, a choir group, a part page).
+        'came_shown:plan', 'came_shown:group', 'came_shown:page', 'came_keep:plan', 'came_keep:group', 'came_keep:page',
         // Plus extras.
         'sharpen_up', 'then_now', 'keep_song', 'fact_source',
         // Hum a tune.
@@ -274,8 +284,9 @@ return [
         'tracks_claimed',
         // Mix downloads (mixes.claim): the free plan's last free song taken, and each refusal past it.
         'mix_free_used', 'mix_limit_reached',
-        // A director's set link: made, and opened (sets.show or the site's /set page). No song, no choir.
-        'set_made', 'set_opened',
+        // A director's set link: made, opened (sets.show or the site's /set page), and its handout shown (/set/<code>/print,
+        // counted apart since 2026-11-29, director path fix 12). No song, no choir.
+        'set_made', 'set_opened', 'set_print',
         // Feedback: a message kept, by its topic (docs/feedback-plan.md).
         ...FeedbackCounts::serverKinds(),
         // The Plus and seats checkouts: started, and refused by why (App\Support\Billing\CheckoutCounts).
@@ -324,8 +335,9 @@ return [
         'welcome', 'today', 'back-link', 'back-calendar',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
-        // A director's handout: its set link and its part pages' QR codes.
-        'handout',
+        // A director's handout: its set link and its part pages' QR codes; and the set's page, its links to each part
+        // (director path fix 12).
+        'handout', 'set',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],

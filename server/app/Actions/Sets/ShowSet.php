@@ -19,9 +19,12 @@ final class ShowSet
     public function __construct(private readonly Flags $flags, private readonly RecordCounts $counts) {}
 
     /**
+     * `$kind` is what the look counts as: set_opened (the page or the API), set_print (the handout), or null for a read
+     * that isn't an opening (director path fixes 3 and 12, agreed with ai-backend).
+     *
      * @return array<string, mixed> sets.set's data
      */
-    public function handle(string $code, string $country, string $locale, bool $signedIn = false): array
+    public function handle(string $code, string $country, string $locale, bool $signedIn = false, ?string $kind = 'set_opened'): array
     {
         $set = $this->flags->on('set_links') && preg_match('/^[A-Za-z0-9]{8}$/', $code) === 1
             ? SetLink::query()->where('code', $code)->first()
@@ -31,7 +34,9 @@ final class ShowSet
             throw new Refusal(404, 'not_found');
         }
 
-        $this->counts->server('set_opened', $signedIn, $country === '' ? null : $country);
+        if ($kind !== null) {
+            $this->counts->server($kind, $signedIn, $country === '' ? null : $country);
+        }
 
         if ($set->opened_on?->isToday() !== true) {
             $set->forceFill(['opened_on' => now()->toDateString()])->save();

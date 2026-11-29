@@ -1,5 +1,5 @@
 """Game mode's arcade words on screens that already exist (docs/game-elements-plan.md, batch 4): the
-workout is "Training mode" in game mode and "Today's workout" in serious mode, as the skins' words
+workout is "Today's workout" in both skins (design-rules, Names: one per concept), as the skins' words
 (sk()) decide; the screen is otherwise the same. It also lists the combo bonus's words for the copy
 review: the pop-up as the rate goes up ("Bonus x2!") and the chip beside the combo ("x2", said "2 times the bonus").
 """

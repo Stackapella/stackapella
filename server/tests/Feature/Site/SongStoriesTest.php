@@ -380,9 +380,9 @@ final class SongStoriesTest extends TestCase
 
         $cards = [['key' => 'soprano', 'name' => 'Soprano'], ['key' => 'alto', 'name' => 'Alto']];
         $none = ['soprano' => ['realVoice' => false, 'credit' => null, 'creditHandle' => null], 'alto' => ['realVoice' => false, 'credit' => null, 'creditHandle' => null]];
-        $this->assertSame('Synthesized voices', SongPage::mixCredit($cards, $none));
+        $this->assertSame('Practice voices', SongPage::mixCredit($cards, $none));
         $alto = ['alto' => ['realVoice' => true, 'credit' => 'Rosa', 'creditHandle' => 'rosa']] + $none;
-        $this->assertSame('Alto sung by Rosa; the other parts synthesized', SongPage::mixCredit($cards, $alto));
+        $this->assertSame('Alto sung by Rosa; the other parts by the practice voice', SongPage::mixCredit($cards, $alto));
     }
 
     public function test_a_song_not_in_the_pages_language_shows_each_lines_script_and_meaning_and_a_long_one_can_hide_them(): void

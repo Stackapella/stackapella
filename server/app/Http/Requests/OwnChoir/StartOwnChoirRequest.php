@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\OwnChoir;
 
+use App\Support\OwnChoir\GuidedClip;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -30,6 +31,8 @@ final class StartOwnChoirRequest extends FormRequest
             // A take the app started by itself: it waits 10 seconds before the renderer may take it (2026-11-24).
             'auto' => ['sometimes', 'boolean'],
             'clipTemplateId' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9-]{1,80}$/'],
+            // Guided capture's held notes (the guided_capture switch), in place of a tune.
+            ...GuidedClip::rules(),
             // The tune transposed to the singer's comfortable first note (2026-11-23).
             'clipTranspose' => ['sometimes', 'nullable', 'integer', 'between:-12,12'],
             // false: sung with no headphones, nothing playing (2026-11-23).
@@ -65,5 +68,13 @@ final class StartOwnChoirRequest extends FormRequest
             // Turnstile before a person's first song (OwnChoir::checkNeeded): optional, sent only then.
             'turnstileToken' => ['sometimes', 'nullable', 'string', 'max:4096'],
         ];
+    }
+
+    /**
+     * @return list<Closure>
+     */
+    public function after(): array
+    {
+        return [GuidedClip::after(['guided' => $this->input('guided'), 'clipTemplateId' => $this->input('clipTemplateId'), 'sampleRate' => $this->input('sampleRate'), 'frames' => $this->input('frames')])];
     }
 }

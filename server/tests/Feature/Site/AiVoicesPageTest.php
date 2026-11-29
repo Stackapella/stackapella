@@ -88,7 +88,7 @@ final class AiVoicesPageTest extends TestCase
             ->assertSee('<html lang="es"', false)
             ->assertSee('Sobre las voces de IA')
             ->assertSee('Voz de IA, a la espera de una voz real')
-            ->assertSee('Se busca una voz real: sé la voz')
+            ->assertSee('Se busca un cantante real: sé la voz')
             ->assertSee('Nada de lo que cantas en la app se convierte en una voz de IA, salvo que aceptes nuestra licencia de voz de IA.');
     }
 

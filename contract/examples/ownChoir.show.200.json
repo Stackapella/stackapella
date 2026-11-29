@@ -285,24 +285,32 @@
         "joined": [],
         "clipSongs": [
             {
-                "templateId": "voice-capture",
-                "stopBeat": null,
-                "songId": "happy-birthday"
+                "templateId": "amazing-grace",
+                "stopBeat": 36,
+                "songId": "amazing-grace",
+                "slow": true,
+                "recommended": true
             },
             {
                 "templateId": "silent-night",
                 "stopBeat": 36,
-                "songId": "silent-night"
+                "songId": "silent-night",
+                "slow": true,
+                "recommended": false
             },
             {
-                "templateId": "amazing-grace",
-                "stopBeat": 36,
-                "songId": "amazing-grace"
+                "templateId": "voice-capture",
+                "stopBeat": null,
+                "songId": "happy-birthday",
+                "slow": false,
+                "recommended": false
             },
             {
                 "templateId": "joy-to-the-world",
                 "stopBeat": 63,
-                "songId": "joy-to-the-world"
+                "songId": "joy-to-the-world",
+                "slow": false,
+                "recommended": false
             }
         ]
     }

@@ -60,6 +60,7 @@ return [
                             'Slow practice at 85% or 70%, at the same pitch',
                             'Note names as letters, do re mi, or numbers',
                             'A range check that suggests your part and key',
+                            'On every part\'s page, about ten seconds of singing says whether the part suits your voice',
                         ],
                     ],
                     [
@@ -275,21 +276,21 @@ return [
                     'title' => 'One part, two voices',
                     'lead' => 'The alto of Amazing Grace\'s first line, with the other parts underneath. Switch between the practice voice and a real singer while it plays: the line carries on.',
                     'start' => 'Hear both voices',
-                    'caption' => 'The real voice is the one the app plays for this part. The practice voice sings any part, in any key, at any speed.',
+                    'caption' => 'The real singer is the one the app plays for this part. The practice voice sings any part, in any key, at any speed.',
                 ],
-                'end' => ['title' => 'Learn from a real singer.', 'body' => 'Pick a song with a real voice, and sing along with them.'],
+                'end' => ['title' => 'Learn from a real singer.', 'body' => 'Pick a song with a real singer, and sing along with them.'],
                 'pic' => 'modes',
-                'name' => 'Real voices',
+                'name' => 'Real singers',
                 'summary' => 'Guide parts sung by real singers, each one credited.',
                 'title' => 'Learn harmony from real singers\' voices',
                 'description' => 'A growing number of guide parts are sung by real singers, credited on the part. Choose a version, or a practice voice that follows any key and speed.',
                 'headline' => 'Learn from a real singer',
-                'lead' => 'A real voice shows you how a part should feel: the breath, the vowels, the shape of each phrase. Real singers sing a growing number of our parts, and each one is credited.',
+                'lead' => 'A real singer shows you how a part should feel: the breath, the vowels, the shape of each phrase. Real singers sing a growing number of our parts, and each one is credited.',
                 'sections' => [
                     [
                         'pic' => 'parts',
                         'heading' => 'Credited on the part',
-                        'body' => 'Each real voice says who sang it: "Sung by" and their name, or "one of our singers" if they\'d rather stay anonymous. Where a part has no real voice yet, the practice voice sings it.',
+                        'body' => 'Each real singer\'s part says who sang it: "Sung by" and their name, or "one of our singers" if they\'d rather stay anonymous. Where a part has no real singer yet, the practice voice sings it.',
                         // Joined to the body while ai_voices is on (SitePages::page; Hillel's rule "AI: plain about it, never loud").
                         'ai_voices' => 'Until a real singer records a part, it may have an AI voice for now, always marked as AI.',
                     ],
@@ -301,12 +302,12 @@ return [
                     [
                         'pic' => 'lane',
                         'heading' => 'In your key, at your speed',
-                        'body' => 'Real singers record in the song\'s own key, at full speed. If you sing in another key, or slow the song down, the practice voice takes over, because it follows any key and speed. Going back to the real voice is one tap away.',
+                        'body' => 'Real singers record in the song\'s own key, at full speed. If you sing in another key, or slow the song down, the practice voice takes over, because it follows any key and speed. Going back to the real singer is one tap away.',
                     ],
                     [
                         'pic' => 'public',
                         'heading' => 'Your voice could be the guide',
-                        'body' => 'Most songs start with a practice voice, and real voices join them part by part. Yours can be one of them: when you make a harmony public, we may choose your part as the voice everyone learns from, credited to you by your profile name.',
+                        'body' => 'Most songs start with a practice voice, and real singers join them part by part. Yours can be one of them: when you make a harmony public, we may choose your part as the voice everyone learns from, credited to you by your profile name.',
                         'points' => [
                             'Public only when you say yes to featuring it as you share, for singers 18 and over, with everyone who sang on it agreeing',
                             'A harmony you only share by link is never used',
@@ -750,10 +751,10 @@ return [
         'h1' => 'For choir directors',
         'eyebrow' => 'For choir directors',
         'headline' => 'Rehearsals that start with the notes learned.',
-        'lead' => 'Start a group for your choir and ask for one song you\'re rehearsing. We make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
+        'lead' => 'Start a choir group and ask for one song you\'re rehearsing. We make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
         'start' => 'Start a choir group',
         'email' => 'Rather email us the song',
-        'note' => 'Starting a group is free, and your singers join free.',
+        'note' => 'Starting a choir group is free, and your singers join free.',
         'pricing' => 'See pricing',
         'view' => [
             'when' => 'Rehearsal Thursday',
@@ -763,7 +764,7 @@ return [
         ],
         'steps_title' => 'From your group to a ready choir.',
         'steps' => [
-            ['Start a group', 'Starting a group is free. Groups are for singers 18 and over.'],
+            ['Start a choir group', 'Starting a choir group is free. Choir groups are for singers 18 and over.'],
             ['Invite your singers', 'Send the group\'s invite link. Each singer makes a free account, with no card.'],
             ['Ask for one song, free', 'From the group\'s page, ask for learning tracks of a piece you\'re rehearsing. We build it part by part and share it into your group.'],
             ['Give out parts, see who\'s ready', 'Give each singer a part, then see who has started and who has recorded it.'],
@@ -791,7 +792,7 @@ return [
             ],
         ],
         'faq' => [
-            ['What does it cost?', 'Nothing. Starting a group is free, your singers never pay, and your first song\'s learning tracks are free.'],
+            ['What does it cost?', 'Nothing. Starting a choir group is free, your singers never pay, and your first song\'s learning tracks are free.'],
             ['How do I ask for learning tracks?', 'From your group\'s page: tap Ask us under "Want learning tracks of a piece you\'re rehearsing?". Rather email? Send us the song, your choir\'s parts and when you\'re rehearsing it; a score helps, as a PDF or MusicXML.'],
             ['Can I hear my singers\' recordings?', 'No. You see who has started and who has recorded their part, never the recordings themselves or their contact details.'],
             ['Is it for choir leaders and choirmasters too?', 'Yes: anyone who leads a choir, at church, school or in the community, whatever the title.'],
@@ -816,7 +817,7 @@ return [
             'cards' => [
                 'learners' => ['who' => 'You\'ve never sung a harmony, or you want to hear the parts better.', 'gets' => ['Short lessons from your first note to four-part harmony', 'Learn each part by ear, no music reading needed', 'Your notes light up as you sing'], 'cost' => 'Lesson 1 needs no account. Every course is free with a free account.', 'action' => 'See the lessons'],
                 'singers' => ['who' => 'You want to sing every part of a song yourself.', 'gets' => ['Record each part while you hear the others, in time', 'Level, pan and trim each part, then polish the mix', 'Download your mix, or share a link or video'], 'cost' => 'Recording every part and sharing are free, and so are your first 3 songs\' mixes. Plus keeps every mix, each part as its own file, and 50 GB.', 'action' => 'Record your first part'],
-                'choir-directors' => ['who' => 'You lead a choir and want every section to know its part by rehearsal.', 'gets' => ['Invite singers by link and give each their part', 'See who\'s started and recorded, never their recordings', 'Ask for a song; we make part-by-part learning tracks'], 'cost' => 'Starting a group is free. Singers join free, and your first song\'s tracks are free.', 'action' => 'Set up your choir'],
+                'choir-directors' => ['who' => 'You lead a choir and want every section to know its part by rehearsal.', 'gets' => ['Invite singers by link and give each their part', 'See who\'s started and recorded, never their recordings', 'Ask for a song; we make part-by-part learning tracks'], 'cost' => 'Starting a choir group is free. Singers join free, and your first song\'s tracks are free.', 'action' => 'Set up your choir'],
             ],
             'also' => ['heading' => 'Also built for', 'items' => [
                 ['/courses/learn-your-choir-part', 'Choir singers: learn your part at home, by ear, before rehearsal.'],
@@ -837,10 +838,10 @@ return [
             'steps' => [
                 'learners' => ['Start lesson 1, no account needed', 'Learn a part by ear from a guide voice', 'Sing it with the other parts, and hear how they fit'],
                 'singers' => ['Pick a song and a part to start with', 'Record each part over the others, with headphones on', 'Mix the parts and share the whole song'],
-                'choir-directors' => ['Start a group and invite your singers by link', 'Give each singer their part', 'See who has started and who has recorded it'],
+                'choir-directors' => ['Start a choir group and invite your singers by link', 'Give each singer their part', 'See who has started and who has recorded it'],
             ],
             'songs' => ['label' => 'Try one now', 'directors' => 'Most songs have a page for each part, to send to each section.'],
-            'faq' => ['account' => ['Do I need an account?', 'Not to start: lesson 1, the free tools and every part page work without one. A free account, with no card, saves your progress and opens the rest.'], 'whole_choir' => ['Can my whole choir use it?', 'Yes. Start a group for free and invite your singers by link; they join free with a free account. Give each singer a part and see who has started and who has recorded it. Groups are for singers 18 and over.']],
+            'faq' => ['account' => ['Do I need an account?', 'Not to start: lesson 1, the free tools and every part page work without one. A free account, with no card, saves your progress and opens the rest.'], 'whole_choir' => ['Can my whole choir use it?', 'Yes. Start a choir group for free and invite your singers by link; they join free with a free account. Give each singer a part and see who has started and who has recorded it. Choir groups are for singers 18 and over.']],
         ],
         'pages' => [
             'beginners' => [
@@ -905,7 +906,7 @@ return [
                 'sections' => [
                     [
                         'heading' => 'Your part, alone or in the mix',
-                        'body' => 'Listen to your part, sing along with it, then sing it on your own while the other parts carry on around you. Stuck on a phrase? Loop it, or slow it down.',
+                        'body' => 'Listen to your part, sing along with it, then sing it on your own while the other parts carry on around you. Stuck on a phrase? Loop it, or slow it down. Not sure it\'s your part? Sing about ten seconds of it on its page, and it says whether the part sits well in your voice or which part may suit you better.',
                     ],
                     [
                         'heading' => 'Ready by rehearsal',
@@ -946,13 +947,13 @@ return [
                 // price and no plan named until stage 2.
                 'end' => ['title' => 'Ask for one song you\'re rehearsing.', 'body' => 'We\'ll make part-by-part learning tracks of it for your singers, free.'],
                 'try' => ['Write to us', 'mailto::partners_email?subject=Learning%20tracks'],
-                'try_note' => 'Start a group, then ask for learning tracks from its page. Rather email? Write to us with the song and your choir\'s parts.',
+                'try_note' => 'Start a choir group, then ask for learning tracks from its page. Rather email? Write to us with the song and your choir\'s parts.',
                 'name' => 'Choir directors',
                 'summary' => 'Learning tracks of your songs, and see who has started.',
                 'title' => 'Learning Tracks for Choir Directors',
                 'description' => 'For choir directors, choir leaders and choirmasters: ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free.',
                 'headline' => 'Rehearsals that start with the notes learned',
-                'lead' => 'Start a group for your choir, ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
+                'lead' => 'Start a choir group, ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
                 'sections' => [
                     [
                         'heading' => 'One song, free',
@@ -999,7 +1000,7 @@ return [
                 'faq' => [
                     ['What does it cost?', 'Your first song\'s learning tracks are free, and your singers never pay: learning on Stackapella is free.'],
                     ['Which songs can you do?', 'Public domain pieces, or an arrangement that\'s your choir\'s own. You confirm which in writing when you send it.'],
-                    ['How do I ask for learning tracks?', 'Start a group, then on its page, under "Want learning tracks of a piece you\'re rehearsing?", tap Ask us. Rather email? Write to us with the song, your choir\'s parts and when you\'re rehearsing it. A score helps, as a PDF or MusicXML.'],
+                    ['How do I ask for learning tracks?', 'Start a choir group, then on its page, under "Want learning tracks of a piece you\'re rehearsing?", tap Ask us. Rather email? Write to us with the song, your choir\'s parts and when you\'re rehearsing it. A score helps, as a PDF or MusicXML.'],
                     ['Can I hear my singers\' recordings?', 'No. You see only where each singer is with their part: not started, started or recorded. Their recordings and contact details stay theirs.'],
                     ['How do singers join?', 'Send them the group\'s invite link. Each singer makes a free account, says they\'re 18 or over, and they\'re in.'],
                     ['Does it work for a school choir?', 'Not as a group yet: choir groups are for singers 18 and over. Students from 13 can still learn any part on their own.'],
@@ -1527,7 +1528,7 @@ return [
         'stage' => [
             'label' => 'Hear one voice become a choir',
             'play' => 'Hear one voice become a choir',
-            'play_meta' => 'One real voice, then AI · :length',
+            'play_meta' => 'One real singer, then AI · :length',
             'stop' => 'Stop',
             'time' => 'Time',
             'loading' => 'Loading the voices…',
@@ -1537,7 +1538,7 @@ return [
             'ai_chip' => 'AI',
             'roles' => ['tune' => 'the tune', 'harmony' => 'harmony'],
         ],
-        's1' => ['kick' => 'One real voice', 'title' => ':name, really singing', 'body' => ':song, as :name recorded it for our library.'],
+        's1' => ['kick' => 'One real singer', 'title' => ':name, really singing', 'body' => ':song, as :name recorded it for our library.'],
         's2' => ['kick' => 'Then AI', 'title_before' => 'One voice,', 'title_em' => 'two parts', 'body' => ':song\'s tune and harmony, sung by an AI voice based on :name\'s singing, with permission. :name never sang it.'],
         's3' => ['kick' => 'Then the whole choir', 'title_before' => 'Four parts,', 'title_em' => 'one voice', 'body' => 'Soprano, alto, tenor and bass, the arrangement a real choir sings, all made from :name\'s singing.'],
         's4' => ['kick' => 'How it works', 'title' => 'Three steps, then it\'s yours'],
@@ -1686,13 +1687,20 @@ return [
         'whole' => 'The whole song',
         'missing' => '{1} :count song in this set isn\'t available where you are.|[2,*] :count songs in this set aren\'t available where you are.',
         'group_title' => 'Run this as a choir group',
-        'group_line' => 'Give each singer their part, and see who has started and who has recorded it before rehearsal. For singers 18 and over.',
+        'group_line' => 'Give each singer their part, and see who has started and who has recorded it before rehearsal.',
+        // Who it's for, up front (docs/director-path-v2.md, fix 14; Hillel's decision 3): the same words as Start a group's
+        // (ai-design), which drops the first sentence as its director is signed in. :link is the class licence's page.
+        'group_who' => 'You\'ll make a free account; your singers make their own. For singers 18 and over.',
+        'group_class' => 'Teaching a class?',
+        'group_class_link' => 'See the class licence',
         'group_button' => 'Start a choir group',
         'not_found_title' => 'This link isn\'t working',
         'not_found_line' => 'It may have been mistyped, or it\'s expired. Ask your director for a new one, or find the song in the library.',
         'print_heading' => 'Your parts to learn',
         'scan' => 'Scan your part\'s code with your phone camera.',
-        'end' => 'Run this as a choir group: :link',
+        // The handout's top: the set's own code, every part on one page (director path fix 12).
+        'all_parts' => 'All the parts: scan here',
+        'end' => 'For the director: run this as a choir group at :link',
         'print_button' => 'Print',
         'back' => 'Back',
     ],
@@ -2341,7 +2349,7 @@ return [
             'lead' => 'Learn your part of a folk song before rehearsal. Free, in your browser. Hear every song without an account.',
             'intro' => [
                 'Some of these tunes have no known author, and others have one. Greensleeves is an English tune of the 1500s, the tune of the Welsh lullaby All Through the Night has its earliest known printing in 1784, and Cecil Sharp heard The Water Is Wide in Somerset. Danny Boy sets words of 1913 to the Londonderry Air, an Irish tune printed in 1855, Home on the Range comes from Kansas, Sakura Sakura from Japan, and La Paloma is the habanera Sebastián Iradier wrote after he heard habaneras in Cuba. Las Mañanitas is the Mexican song of birthday mornings.',
-                'Every song here is public domain and set for 2 to 4 singers, and each card says its key and how hard it is. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up. Each song\'s page tells where it comes from.',
+                'Every song here is public domain and set in 2 to 4 parts, and each card says its key and how hard it is. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up. Each song\'s page tells where it comes from.',
             ],
             'pick' => 'Pick a folk song',
             'songbook' => 'The folk songs',
@@ -2619,7 +2627,7 @@ return [
             'lead' => 'Learn a round, then sing it with your kids, your choir or your friends. Free, in your browser. Hear every song without an account.',
             'intro' => [
                 'In a round everyone sings the same tune, but not at the same time: the first voice starts, and each of the others starts from the beginning a little later, so the tune makes harmony with itself. There is only one tune to learn, which makes a round a good first step into singing harmony.',
-                'These are our own settings of rounds printed long ago, the oldest in Thomas Ravenscroft\'s Pammelia of 1609. Each is for 2 to 4 singers, the tenor and bass an octave lower, and each song\'s page says when it was printed and how far apart the voices come in.',
+                'These are our own settings of rounds printed long ago, the oldest in Thomas Ravenscroft\'s Pammelia of 1609. Each is in 2 to 4 parts, the tenor and bass an octave lower, and each song\'s page says when it was printed and how far apart the voices come in.',
             ],
             'pick' => 'Pick a round',
             'songbook' => 'The rounds',
@@ -2659,7 +2667,7 @@ return [
         'voice' => 'Guide voice',
         'sung_by' => 'Sung by :name',
         'sung_by_anon' => 'A real singer',
-        'synth' => 'The app\'s own voice',
+        'synth' => 'Practice voice',
         'free' => 'Free',
         'plus_note' => 'Its parts play in the app, free with an account.',
         // Where the song's copyright still runs (docs/geo-rights-plan.md): no player there.
@@ -2705,17 +2713,17 @@ return [
             'play' => 'Play',
             'pause' => 'Pause',
             'loading' => 'Getting the voices ready',
-            'real' => 'Real voice',
+            'real' => 'Real singer',
             // The voice toggle's name for an AI guide (pages.song.ai): never "Real voice".
             'ai' => 'AI voice',
-            'synth' => 'Synth',
+            'synth' => 'Practice voice',
             'voice' => 'The part\'s voice',
             'micNote' => 'Sing along: the mic listens only while it plays. Nothing is recorded.',
             'micDenied' => 'The mic is blocked, so your notes won\'t light. Allow it in your browser\'s settings and they will.',
             'micMissing' => 'No mic found, so your notes won\'t light. Plug one in and they will.',
             'micUnsupported' => 'This browser can\'t listen, so your notes won\'t light. Try Chrome, Safari or Firefox.',
             'score' => ':hit of :total notes lit',
-            'open' => 'Open this part in the app',
+            'open' => 'Learn this part in the app',
             'unavailable' => 'The player could not load. Open the part in the app instead.',
             'zoom' => 'Zoom',
             'zoomOut' => 'Zoom out',
@@ -6929,6 +6937,7 @@ return [
                         ['How do I know if I\'m a bass?', 'Start with your lowest notes: if F2 or E2 comes out with a full tone, and your voice changes gear around middle C, bass is a good guess. The vocal range test finds your lowest and highest notes; then try the bass part of a song and see if it feels like home.'],
                         ['Can I make my voice lower?', 'A little, and mostly by making the low notes you have clearer and steadier. Relaxed, regular practice helps, but it won\'t change what kind of voice you have, and pushing down hard can hurt. Sing low notes gently, and stop if it strains; a teacher can help.'],
                         ['Is bass the lowest voice type?', 'Yes, bass is the lowest of the six usual voice types. Classical singing has names for especially low basses, such as basso profondo, but in a choir the Bass part is the bottom line.'],
+                        ['What songs are good for a bass?', 'Start with hymns and carols: the bass part holds the chord up from below, moves in bigger steps than the others and often has a few notes on its own, so it\'s satisfying to learn by ear. Every bass part we have is on one page, easiest first with each part\'s range, from Silent Night and Amazing Grace to the Hallelujah chorus, to hear on its own and learn free.'],
                     ],
                 ],
                 'baritone' => [
@@ -6968,6 +6977,7 @@ return [
                         ['Should a baritone sing bass or tenor in a choir?', 'Either can work: a baritone usually sings Bass or Tenor 2. If the tenor part\'s top notes feel easy, Tenor 2 suits you; if the bass part\'s lowest notes still have tone, Bass does. The director decides by the music and where voices are needed.'],
                         ['Can a baritone sing tenor songs?', 'Often yes, in a lower key. Moving a song down a few semitones keeps the tune the same and brings its high notes into a baritone\'s easy range; on Stackapella you can move a song up or down until it sits right. What to avoid is pushing for notes above your easy range.'],
                         ['Is baritone the most common male voice?', 'It is often called that, and many men\'s voices do sit in the baritone range. No count settles it, though, and plenty of men sit between baritone and tenor, or baritone and bass.'],
+                        ['What songs are good for a baritone in a choir?', 'A baritone sings bass in most choirs, or tenor when the part stays low enough, so look at the part\'s range before the song\'s name. Every bass part and every tenor part we have is on its own page, easiest first with each part\'s range, so you can pick the ones that sit where your voice is comfortable, and hear each on its own to learn it free.'],
                     ],
                 ],
                 'tenor' => [
@@ -7007,6 +7017,7 @@ return [
                         ['Can a woman sing tenor?', 'Yes, and many choirs have women in the tenor section. They are usually altos with a strong, easy low range. They sing the same notes as the men, and the lowest ones, around C3 to E3, are usually the hardest part.'],
                         ['Is tenor higher than baritone?', 'Yes: the tenor is the higher of the two, with a usual range of C3 to A4 against the baritone\'s G2 to G4. The ranges share most of their notes, so the difference is more about where each voice is comfortable and where it changes gear.'],
                         ['What is a countertenor?', 'A countertenor is a man who sings in the alto range or higher, mostly in head voice or falsetto. It is a classical voice type of its own, not a kind of tenor, and in a choir a countertenor usually sings alto.'],
+                        ['What songs are good for a tenor?', 'Start with hymns and carols, where the tenor part stays in the middle of your voice and moves mostly in small steps. It rarely has the tune, so hearing it on its own first is the quickest way in. Every tenor part we have is on one page, easiest first with each part\'s range, from Silent Night and Amazing Grace to the Hallelujah chorus, to learn free.'],
                     ],
                 ],
                 'alto' => [
@@ -7046,6 +7057,7 @@ return [
                         ['What is the difference between alto and contralto?', 'Contralto is the classical name for the lowest women\'s voice type, and alto is the choir part, sung by contraltos and many mezzo-sopranos. In everyday speech the two words are often used for the same voice.'],
                         ['Can a man sing alto?', 'Yes. A man singing alto, called a countertenor or male alto, sings mostly in head voice or falsetto, and many church and cathedral choirs have them in the alto section.'],
                         ['What is the highest note an alto can sing?', 'The usual alto range tops out at D5, the D just over an octave above middle C. Many altos can sing higher, especially in head voice, but choir alto parts seldom go above C5 or D5.'],
+                        ['What songs are good for an alto?', 'Any choir song has an alto part, the harmony just under the tune. To start, choose one whose part sits in your comfortable range and moves in small steps, like most hymns and carols. Every alto part we have is on one page, easiest first with each part\'s range, from Silent Night and Amazing Grace to the Hallelujah chorus, to hear on its own and learn free.'],
                     ],
                 ],
                 'mezzo-soprano' => [
@@ -7085,6 +7097,7 @@ return [
                         ['Should a mezzo sing soprano or alto in a choir?', 'It depends on your colour as much as your range: a mezzo usually sings Soprano 2 or Alto 1. A brighter, lighter mezzo often blends best with the sopranos, a warmer, darker one with the altos. Try both, and let the director hear you.'],
                         ['Is a mezzo-soprano higher than an alto?', 'Yes, a little: the mezzo\'s usual range, A3 to F5, sits a few notes above the alto\'s F3 to D5. Most of the notes are shared, so comfort and colour tell them apart more than range does.'],
                         ['Can a mezzo sing soprano songs?', 'Many fit as written, because soprano songs often sit in the middle and only touch the top. When the high notes linger, sing it a step or two lower: the tune stays the same. Keep the top light rather than pushing for it.'],
+                        ['What songs are good for a mezzo-soprano?', 'A mezzo sings soprano 2 or alto 1 in a split choir, and either part in a four-part one, so look at each part\'s range. Every soprano part and every alto part we have is on its own page, easiest first with each part\'s range, so you can pick the ones that sit where your voice is happiest, and hear each on its own to learn it free.'],
                     ],
                 ],
                 'soprano' => [
@@ -7124,6 +7137,7 @@ return [
                         ['Am I a soprano or an alto?', 'Check your top, and how long you can stay there. A soprano sits comfortably between about F4 and G5 through a whole song; if notes that high tire you quickly and F3 to D5 feels easy, alto is likely the better fit. A mezzo-soprano sits between the two.'],
                         ['Can a man sing soprano?', 'Yes, though it is rare: a few countertenors sing in the soprano range, in head voice or falsetto. Boys sing soprano before their voices change, which is why many church choirs have boy trebles on the top line.'],
                         ['Do sopranos always sing the tune?', 'Usually, but not always. In most hymns and choir songs the soprano part is the tune, but some arrangements give it to the altos, tenors or basses for a verse, and the sopranos then sing a harmony above or around it.'],
+                        ['What songs are good for a soprano?', 'In most choir songs the soprano has the tune, so start with ones you already know, like Silent Night and Amazing Grace, then move to pieces where the line climbs higher and moves on its own, like the Hallelujah chorus. Every soprano part we have is on one page, easiest first with each part\'s range, to hear on its own and learn free.'],
                     ],
                 ],
             ],
@@ -7453,7 +7467,7 @@ return [
         'missing_title' => 'What isn\'t included',
         'missing' => [
             'The official songs and the course aren\'t bundled, but they\'re CC BY-SA 4.0: fetch them from their own repo and use or adapt them on any install, credited "Stackapella (https://stackapella.com)". You can also make your own songs with the song creator, which is included.',
-            'The real singers\' guide voices. Your guides are the synthesized voice.',
+            'The real singers\' guide voices. Your guides are the practice voice.',
             'Real instruments, until you upload CC0 sample sets of your own (php artisan app:instruments:upload).',
             'The native apps, which talk to stackapella.com. On your server, people use the web app, which installs from the browser.',
             'Paid Plus, the app stores and coaching, which are Stackapella\'s business.',
@@ -9327,7 +9341,7 @@ return [
                         'title_h' => 'Up in {chest}chest{/chest}, down in {head}head{/head}',
                         'up' => 'Up in chest',
                         'down' => 'Down in head',
-                        'lead' => 'In 1837 Müller drew two distinct series of tones from one larynx, and Garcia wrote that a number of notes can be sung in either register. Here a synth voice climbs a scale in a full, buzzy chest tone and comes back down in a light, hooty head tone.',
+                        'lead' => 'In 1837 Müller drew two distinct series of tones from one larynx, and Garcia wrote that a number of notes can be sung in either register. Here our practice voice climbs a scale in a full, buzzy chest tone and comes back down in a light, hooty head tone.',
                         'how' => 'The shaded band is where either will do. Going up, the voice stays in chest to the band\'s top; coming down, it stays light to the band\'s bottom. Where the band sits differs from voice to voice, so move it to fit yours.',
                         'play' => 'Up and back down',
                         'both' => 'One note, two ways',
@@ -9340,7 +9354,7 @@ return [
                         'say_head' => ':note, head voice',
                         'say_two' => ':note in chest voice, then the same note in head voice.',
                         'after' => 'Going up, it flipped to head voice at :up. Coming down, it stayed light all the way to :down.',
-                        'note' => 'A synth, not a singer. In the course, the app hears your own voice and where it jumps.',
+                        'note' => 'Our practice voice, not a singer. In the course, the app hears your own voice and where it jumps.',
                     ],
                     'plain' => [
                         'title' => 'A register is a way of vibrating',
@@ -9581,7 +9595,7 @@ return [
                         'live' => 'Live demo',
                         'tag' => 'No mic, just listen',
                         'title' => 'Same note, two colours',
-                        'lead' => 'One synthesized note, played twice at the same pitch and the same level. First through a filter that keeps only the low harmonics: veiled. Then with the high harmonics let through and the band round 3,000 Hz lifted a little: bright. Both play at the same level: the bright one may sound a little bigger, because its energy sits where hearing is keenest. That\'s the colour carrying, not more push.',
+                        'lead' => 'One electronic note, played twice at the same pitch and the same level. First through a filter that keeps only the low harmonics: veiled. Then with the high harmonics let through and the band round 3,000 Hz lifted a little: bright. Both play at the same level: the bright one may sound a little bigger, because its energy sits where hearing is keenest. That\'s the colour carrying, not more push.',
                         'how' => 'More energy in the high harmonics makes a sound bright, and those harmonics land where hearing is keenest: "Our hearing is most sensitive for frequencies from 1000 to 4000 Hz." Brightness is the colour this course works on, at speaking volume.',
                         'play' => 'Hear both colours',
                         'stop' => 'Stop',
@@ -9599,7 +9613,7 @@ return [
                         'one' => ['veiled' => 'Veiled only', 'bright' => 'Bright only'],
                         'ticks' => ['0 Hz', '1,000', '2,000', '3,000', '4,000', '5,000 Hz'],
                         'key' => ['A harmonic of the note: the taller, the stronger', 'Where hearing is keenest, 1,000 to 4,000 Hz'],
-                        'note' => 'Our synthesized note through a filter, not a voice. Same note, same level from the speaker; the bright one only sounds bigger. In the course the app hears your pitch and timing; the colour is for your own ear.',
+                        'note' => 'Our electronic note through a filter, not a voice. Same note, same level from the speaker; the bright one only sounds bigger. In the course the app hears your pitch and timing; the colour is for your own ear.',
                     ],
                     'plain' => [
                         'title' => 'The colour does the carrying',
@@ -9844,7 +9858,7 @@ return [
                     'fact' => 'Pitch rises and falls with the air pressure under your vocal folds, so as the air runs low, a held note slides flat.',
                     'source' => 'JASA (1989)',
                     'url' => 'https://iro.uiowa.edu/esploro/outputs/journalArticle/On-the-relation-between-subglottal-pressure/9984719749002771',
-                    'note' => 'This is our synthesized voice, not a singer, and there\'s no mic. In the lesson you sing the note yourself, and the app hears when you stop.',
+                    'note' => 'This is our practice voice, not a singer, and there\'s no mic. In the lesson you sing the note yourself, and the app hears when you stop.',
                 ],
             ],
             'diction' => [
@@ -10022,7 +10036,7 @@ return [
                         'say_b' => 'B: the t starts just before the click, so the vowel lands on it.',
                         'after' => 'B sits in time: the beat belongs to the vowel. Unit 2 of the course works on exactly this.',
                         'key' => ['The t, a hiss of air', 'The vowel, the note', 'The beat'],
-                        'note' => 'A synth, not a singer. In the course the app hears when your vowel\'s pitch begins. A t has no pitch, so getting it in early is up to you.',
+                        'note' => 'Our practice voice, not a singer. In the course the app hears when your vowel\'s pitch begins. A t has no pitch, so getting it in early is up to you.',
                     ],
                     // Each row: year, place, title, its pull quote (the row's own sourced words, cited with it), the story.
                     'archive' => [
@@ -10760,7 +10774,7 @@ return [
                         'and' => '&',
                         'lane' => 'The line\'s eight notes, placed by when each starts and how long it lasts; higher notes sit higher.',
                         'note_n' => 'Note :n, :syllable on :note',
-                        'note' => 'The syllables are the lesson\'s; the synth voice sings every note on "ah". The line plays twice over a soft C7 chord, then lands. The soloist\'s 33 ms is our own choice: the study measured the pattern, not this number. No mic here; in the course, the app listens as you sing.',
+                        'note' => 'The syllables are the lesson\'s; the practice voice sings every note on "ah". The line plays twice over a soft C7 chord, then lands. The soloist\'s 33 ms is our own choice: the study measured the pattern, not this number. No mic here; in the course, the app listens as you sing.',
                     ],
                     // The story, from the research pack (docs/courses/scat-love-letter.md): [when, title, text, notes].
                     'story' => [
@@ -11182,7 +11196,7 @@ return [
                     'demo' => [
                         'live' => 'Live demo · No. 1',
                         'tag' => 'No mic, just listen',
-                        'lead' => 'A synth voice sings one run down the five stairs, C5, A4, G4, E4, D4 and C4, at 2 notes a second, then 4, then 8. Each note glides into the next over 40 ms, the way a voice slides.',
+                        'lead' => 'Our practice voice sings one run down the five stairs, C5, A4, G4, E4, D4 and C4, at 2 notes a second, then 4, then 8. Each note glides into the next over 40 ms, the way a voice slides.',
                         'how' => 'Listen for how much of each note is left once the glide is done. At 8 a second each note lasts 125 ms, about as long as a 4-semitone slide at top speed, as measured in speech research. Slow and clean comes first.',
                         'play' => 'Slow, then faster',
                         'stop' => 'Stop',
@@ -11192,7 +11206,7 @@ return [
                         'ready' => 'Press play: the same six notes down the stairs, three times, quicker each time.',
                         'say' => ':rate notes a second: :note',
                         'after' => 'At 2 a second every note has time to land. The course\'s ladder climbs from 2 to 4 a second, every rung clean.',
-                        'note' => 'A synth, not a singer. In the course, the app hears your own run, note by note.',
+                        'note' => 'Our practice voice, not a singer. In the course, the app hears your own run, note by note.',
                     ],
                     'plain' => [
                         'lead' => 'A melisma is one syllable sung across several notes: in a cross-cultural song database\'s words, the "degree to which the same syllable of text is sung to two or more notes of melody". Writing down the Fisk songs in 1872, Theodore Seward noticed "one particular effect" that kept coming back: the one "on the last syllable of the word \'chariot\'" in Swing Low.',
@@ -11219,7 +11233,7 @@ return [
                         'say_smear' => 'Smeared: each note spends all 125 ms gliding, and never sits on a pitch.',
                         'after' => 'In the clean one, every note is there to hear. That is what the course scores: each note landed.',
                         'key' => ['The pitch, drawn', 'Sounding now'],
-                        'note' => 'A synth, not a singer. Both runs have the same notes at the same speed; only the glide changes.',
+                        'note' => 'Our practice voice, not a singer. Both runs have the same notes at the same speed; only the glide changes.',
                     ],
                     // The third demo: a bend from the minor third's key to the major third's over a C drone.
                     'blue' => [
@@ -11242,7 +11256,7 @@ return [
                             [350, 'The exact middle'],
                             [400, 'E4: the major third, a piano key'],
                         ],
-                        'note' => 'A synth, not a singer. Neither 319 nor 350 cents is a piano key.',
+                        'note' => 'Our practice voice, not a singer. Neither 319 nor 350 cents is a piano key.',
                     ],
                     'archive' => [
                         'lead' => 'Lined out, line by line: three centuries in six verses.',
@@ -11554,7 +11568,7 @@ return [
                     'kick' => 'Now playing',
                     'lesson' => 'From unit 2',
                     'title' => 'The bright note',
-                    'lead' => 'The third line of Drunken Sailor, sung by our synthesized voice over a drone on its home note. Plain minor would sing the "-en" of "drunk-en" a little lower: the dark note. The tune sings it higher: the bright note, Dorian\'s sixth. Play both, then hold the sixth and switch it.',
+                    'lead' => 'The third line of Drunken Sailor, sung by our practice voice over a drone on its home note. Plain minor would sing the "-en" of "drunk-en" a little lower: the dark note. The tune sings it higher: the bright note, Dorian\'s sixth. Play both, then hold the sixth and switch it.',
                     'play_dark' => 'Play plain minor',
                     'play_bright' => 'Play it as it goes',
                     'stop' => 'Stop',
@@ -11568,7 +11582,7 @@ return [
                     'held_bright' => 'The bright sixth, ringing over the drone. Switch it off to hear the dark one.',
                     'held_dark' => 'The dark sixth, as plain minor has it. Switch the bright note on to hear the change.',
                     'lyric' => ['What', 'shall', 'we', 'do', 'with', 'a', 'drunk-', 'en', 'sai-', 'lor?'],
-                    'note' => 'Our synthesized voice, not a recording. In the lesson you sing the line both ways over the drone, echoing the guide, and the app scores your pitch on the bright one.',
+                    'note' => 'Our practice voice, not a recording. In the lesson you sing the line both ways over the drone, echoing the guide, and the app scores your pitch on the bright one.',
                 ],
                 'titles' => [
                     'outcomes' => 'By the last verse, you can',
@@ -12405,7 +12419,7 @@ return [
                         'kana' => ['three' => 'かぎり', 'merged' => 'かぎり', 'obasan' => 'おばさん, おばあさん'],
                         'notes' => ['G4' => 'G4', 'Eb4' => 'E♭4', 'D4' => 'D4', 'A4' => 'A4'],
                         'key' => ['A sung note', 'A fresh start', 'The n, hummed'],
-                        'note' => 'Our synthesized voice: it sings the pitch and the timing, not the words, so the syllables are on screen. In the course the app hears your pitch and timing; your vowels are for your own ear.',
+                        'note' => 'Our practice voice: it sings the pitch and the timing, not the words, so the syllables are on screen. In the course the app hears your pitch and timing; your vowels are for your own ear.',
                     ],
                     'plain' => [
                         'title' => 'Every vowel, kept whole',
@@ -12446,7 +12460,7 @@ return [
                         'end_flat' => 'The last G is 45 cents low, 381.94 Hz against a true 392.00 Hz. Hear them beat, about 10 times a second.',
                         'say_fast' => 'At 132, four times round, the library\'s tempo.',
                         'key' => ['A round, at its pitch', 'The true key'],
-                        'note' => 'Our synthesized voice, not a singer. In the course the app hears this one: it scores whether you hold the key through the figure.',
+                        'note' => 'Our practice voice, not a singer. In the course the app hears this one: it scores whether you hold the key through the figure.',
                     ],
                     'archive' => [
                         'title' => 'Borrowed vowels, 1894 to 1961',
@@ -12604,7 +12618,7 @@ return [
                     ['Which part can I learn?', 'Soprano, alto, tenor or bass. You pick it in the first lesson; it\'s set in your own range, and you can change it any time.'],
                     ['Do I need to read music?', 'No. You hear your line first, then lesson 3 shows it on a stave with the note names, so you learn to follow it.'],
                     ['How long does it take?', 'About 40 minutes in all: 15 short lessons in four units.'],
-                    ['Can I use it for my own choir\'s music?', 'The method, yes. The last lesson shows you how to learn any song\'s part the same way, through each library song\'s Learn it step by step.'],
+                    ['Can I use it for my own choir\'s music?', 'The method, yes. The last lesson shows you how to learn any song\'s part the same way, through each library song\'s Line by line.'],
                     ['Do I need headphones?', 'They\'re best: the guide and the other parts sing around you while you sing.'],
                     ['What if a note is too high or too low for me?', 'Every line is set in your own range. If a note still sits too high or low, sing it lightly, never louder, and stop if anything tightens or hurts.'],
                 ],
@@ -13149,7 +13163,7 @@ return [
                         'key_blue' => 'Blue note',
                         'key_plain' => 'The bright note in its place',
                         'turn' => 'The band\'s turn',
-                        'note' => 'Our own synth voice at lesson 1\'s 80 beats a minute, over a soft chord, the band\'s turn on the next. No mic.',
+                        'note' => 'Our practice voice at lesson 1\'s 80 beats a minute, over a soft chord, the band\'s turn on the next. No mic.',
                     ],
                     'works' => [
                         'kick' => 'In plain words',
@@ -13744,7 +13758,7 @@ return [
         'next' => 'Next',
         'course' => 'The course',
         'every' => 'Every lesson, to read',
-        'across' => 'Learn it step by step',
+        'across' => 'Learn it in lessons',
         'hear' => 'Hear it',
         'sungBy' => 'Sung by :name',
         'try' => 'Try one round',

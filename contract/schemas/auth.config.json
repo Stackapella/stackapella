@@ -48,6 +48,7 @@
                 "plusLimits",
                 "aiOptional",
                 "choirEmail",
+                "guidedCapture",
                 "singingTest",
                 "singingTestBoards",
                 "choirGallery",
@@ -471,6 +472,10 @@
                 "choirEmail": {
                     "type": "boolean",
                     "description": "The choir_email switch: while on, the choir ready email is sent, and the app says so (the take review's line and the Settings row); off, neither."
+                },
+                "guidedCapture": {
+                    "type": "boolean",
+                    "description": "The guided_capture switch (Hillel, 2026-11-28: \"rework the voice capture\"): while on, a choir clip may be six held notes (ownChoir.requests.create's guided) beside singing Amazing Grace's opening."
                 }
             }
         }

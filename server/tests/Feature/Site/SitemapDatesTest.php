@@ -9,6 +9,7 @@ use App\Console\Commands\RecordPageVersions;
 use App\Models\PageVersion;
 use App\Models\Template;
 use App\Support\Pages\SongStories;
+use App\Support\Site\SitemapPaths;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,8 +133,10 @@ final class SitemapDatesTest extends TestCase
         app(SyncOfficialTemplates::class)->handle();
         $template = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
         DB::table('template_versions')->where('id', $template->current_version_id)->update(['created_at' => '2026-10-20 23:30:00']);
-        // A song page's day is its current version's, or its story's last change when that is later.
-        $this->assertSame(max('2026-10-20', SongStories::updated('amazing-grace') ?? '2026-10-20'), $this->lastmod('/songs/amazing-grace'));
+        // A song page's day is its current version's, its story's last change, or its shared words' (SONG_WORDS),
+        // whichever is latest; its part pages' too, as they aren't read for their words either.
+        $this->assertSame(max('2026-10-20', SongStories::updated('amazing-grace') ?? '2026-10-20', SitemapPaths::SONG_WORDS), $this->lastmod('/songs/amazing-grace'));
+        $this->assertGreaterThanOrEqual(SitemapPaths::SONG_WORDS, $this->lastmod('/songs/amazing-grace/alto'));
 
         PageVersion::factory()->create(['path' => '/no-longer-listed']);
         $this->artisan('app:sitemap:dates')->assertSuccessful();

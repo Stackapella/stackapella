@@ -1,5 +1,6 @@
 // Be the voice (js/be-the-voice.js): only a usable take is invited (the whole part, the song's key, the quiet checks
 // passed, no speakers); Not now quiets that part for 14 days; one invitation a session.
+import { claimOffer, forgetOffers } from '/js/ask-ledger.js';
 import { claimInvitation, later, LATER_DAYS, saidLater, usableTake, USABLE_PERCENT } from '/js/be-the-voice.js';
 import { session } from '/js/storage.js';
 import { assert, test } from './harness.js';
@@ -25,7 +26,20 @@ test('be the voice: Not now quiets that part for 14 days', () => {
 
 test('be the voice: one invitation a session, kept by the part that asked first', () => {
     session.remove('stackapella.voiceAsked');
+    forgetOffers();
     assert(claimInvitation('song-y', 'alto') && claimInvitation('song-y', 'alto'), 'the first part, and again');
     assert(!claimInvitation('song-y', 'tenor'), 'another part that session');
     session.remove('stackapella.voiceAsked');
+    forgetOffers();
+});
+
+test('be the voice: the invitation waits when two offers have shown this session', () => {
+    session.remove('stackapella.voiceAsked');
+    forgetOffers();
+    claimOffer('song:l2', 'end:l2');
+    claimOffer('share:lesson:l3', 'end:l3');
+    assert(!claimInvitation('song-y', 'alto'), 'the session\'s two offers are spent');
+    assert(session.get('stackapella.voiceAsked') === null, 'and it keeps no claim, so a later session may ask');
+    session.remove('stackapella.voiceAsked');
+    forgetOffers();
 });

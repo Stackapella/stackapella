@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\OwnChoirStatus;
 use App\Models\Concerns\HasSqid;
+use App\Support\OwnChoir\ClipTune;
 use Database\Factories\OwnChoirRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $own_choir_voice_id the kept voice it's made from (null once that voice is deleted)
  * @property bool $from_voice made from a kept voice rather than a new clip
  * @property string|null $part_key the clip's part: its template's melody
+ * @property list<int>|null $clip_guided a guided clip's held notes (its MIDI pitches)
  * @property int|null $clip_template_version_id the template the clip sang (Happy Birthday by default); null: the song's own
  * @property int|null $offset_frames
  * @property int $clip_transpose the clip's tune moved to the singer's first note, in semitones
@@ -95,6 +97,7 @@ final class OwnChoirRequest extends Model
     protected function casts(): array
     {
         return [
+            'clip_guided' => 'array',
             'status' => OwnChoirStatus::class,
             'offset_frames' => 'integer',
             'from_voice' => 'boolean',
@@ -157,6 +160,11 @@ final class OwnChoirRequest extends Model
     /** The template the clip sang: Happy Birthday by default, or (older requests, or by choice) the song's own. */
     public function clipVersion(): ?TemplateVersion
     {
+        // A guided clip's held notes: its version is built from them, never saved.
+        if (is_array($this->clip_guided) && $this->clip_guided !== []) {
+            return ClipTune::guidedVersion(array_map('intval', $this->clip_guided));
+        }
+
         return $this->clipTemplateVersion ?? $this->templateVersion;
     }
 

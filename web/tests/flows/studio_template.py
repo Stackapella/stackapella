@@ -108,7 +108,10 @@ def journey(f):
     f.shot("recording-words")
     f.click_t("studio.stopRecording")
     next_name = f.js("(await import('/js/i18n.js')).t('parts.bass')")
-    f.wait_text(f.js(f"(await import('/js/i18n.js')).t('studio.recordedNext', {{ name: '{soprano}', next: '{next_name}' }})"))
+    # The toast names the next part, and why when your range put it first; Undo only, as the Record button names the part.
+    rest = f.js("(async () => { const i = await import('/js/i18n.js'); return i.formatList([i.t('parts.alto'), i.t('parts.tenor')]); })()")
+    said = [f.js(f"(await import('/js/i18n.js')).t('studio.{key}', {{ name: '{soprano}', next: '{next_name}', rest: '{rest}' }})") for key in ("recordedNext", "recordedNextFit", "recordedNextThen")]
+    f.wait(f"{json.dumps(said)}.some((s) => document.body.innerText.includes(s))", what="the toast naming the next part")
     f.wait(f"(await (await import('/js/db.js')).allBy('parts', 'projectId', '{project}')).some((p) => p.templatePartKey === 'soprano' && p.frames > 0)", what="the soprano take saved")
     f.shot("recorded")
     f.click_t("common.undo")

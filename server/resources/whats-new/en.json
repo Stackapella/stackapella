@@ -1,6 +1,31 @@
 [
     {
         "date": "2026-11-29",
+        "title": "One link for your choir's parts",
+        "body": "Choir directors can pick songs from the library, and the whole song or each part their singers need, and get one short link to send them, with a handout to print that has a QR code for each part. Each singer opens their part, plays it alone or with the others, and learns it at home. It's free, with no account and no choir group, and nothing about your choir is kept."
+    },
+    {
+        "date": "2026-11-29",
+        "title": "Sing the whole song",
+        "body": "When you sing a lesson's line of a real song well, the lesson's end offers to teach you the whole song, line by line. It opens on the line you just sang, in the same part, and a link back to your course stays at the top until you return. It comes up at most once a day, and learning a song takes a free account."
+    },
+    {
+        "date": "2026-11-29",
+        "title": "Is this part for me?",
+        "body": "On a song's part page, start Sing it and sing along for about ten seconds: it tells you whether the part sits well in your voice, or sits high or low for you, and links the part that may suit you better. It uses the range from the free vocal range test if you've taken it on that device, and needs no account."
+    },
+    {
+        "date": "2026-11-29",
+        "title": "Take it with you",
+        "body": "Learning tracks of any library song, to practise away from the app: one part louder, left out, in one ear or on its own, as MP3 or WAV. Your first song's learning tracks are free with an account, and Plus covers every song. Hearing and singing every part in the app stays free."
+    },
+    {
+        "date": "2026-11-29",
+        "title": "Every part for your voice",
+        "body": "Four new pages list every song's soprano, alto, tenor or bass part, easiest first, each with its range, so you can find what to learn next in your voice. Each opens its part's own page, to hear alone or with the others and sing along, free. They're linked from Songs and from each voice type's page."
+    },
+    {
+        "date": "2026-11-29",
         "title": "Already sing? Start at unit 3",
         "body": "If you can already match a note, Home offers I already sing before your first lesson: about a minute to find your note, match three notes and sing a short tune back, with nothing scored or kept. If you match them, Learn to sing harmony starts you at unit 3, Moving notes, and units 1 and 2 stay open to sing whenever you like."
     },

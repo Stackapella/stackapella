@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\OwnChoir;
 
+use App\Support\OwnChoir\GuidedClip;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -30,6 +31,8 @@ final class AcceptChoirInviteRequest extends FormRequest
             'wordsSha' => ['sometimes', 'nullable', 'string', 'size:64'],
             'useSavedVoice' => ['sometimes', 'boolean'],
             'clipTemplateId' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9-]{1,80}$/'],
+            // Guided capture's held notes (the guided_capture switch), in place of a tune.
+            ...GuidedClip::rules(),
             // The tune transposed to the singer's comfortable first note (2026-11-23).
             'clipTranspose' => ['sometimes', 'nullable', 'integer', 'between:-12,12'],
             // false: sung with no headphones, nothing playing (2026-11-23).
@@ -43,5 +46,13 @@ final class AcceptChoirInviteRequest extends FormRequest
             'bytes' => ['required_with:sampleRate', 'nullable', 'integer', 'min:45', 'max:'.(31 * 48000 * 2 + 44)],
             'sha256' => ['required_with:sampleRate', 'nullable', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
         ];
+    }
+
+    /**
+     * @return list<\Closure>
+     */
+    public function after(): array
+    {
+        return [GuidedClip::after(['guided' => $this->input('guided'), 'clipTemplateId' => $this->input('clipTemplateId'), 'sampleRate' => $this->input('sampleRate'), 'frames' => $this->input('frames')])];
     }
 }

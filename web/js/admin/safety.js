@@ -70,6 +70,7 @@ const FLAGS = {
     plus_teams: tk('admin.flag.plus_teams'),
     plus_private: tk('admin.flag.plus_private'),
     growth_fresh_start: tk('admin.flag.growth_fresh_start'),
+    guided_capture: tk('admin.flag.guided_capture'),
 };
 const FLAG_HINTS = {
     shield_mode: tk('admin.flagHint.shield_mode'),
@@ -128,6 +129,7 @@ const FLAG_HINTS = {
     plus_teams: tk('admin.flagHint.plus_teams'),
     plus_private: tk('admin.flagHint.plus_private'),
     growth_fresh_start: tk('admin.flagHint.growth_fresh_start'),
+    guided_capture: tk('admin.flagHint.guided_capture'),
 };
 // Safety's own: the emergency controls, each a pause or a lockdown. Every other flag, a new one included, is a feature
 // switch and shows on Switches.

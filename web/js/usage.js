@@ -34,6 +34,8 @@ for (const kind of ['seats_offer_shown', 'seats_offer_tap', 'seat_ask_shown']) K
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
 // The next part of your song (js/next-part.js): its line shown (a day), tapped and sung; and a song reaching n parts sung.
 for (const kind of ['np_shown', 'np_open', 'np_done', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `parts_n:${n}`)]) KINDS.add(kind);
+// Hold the notes (components/guided-notes.js, behind guided_capture): the way chosen, the routine's steps, and the send.
+for (const kind of ['cap_choice:song', 'cap_choice:notes', 'cap_guided_started', 'cap_range_needed', 'cap_part1_done', 'cap_redo:1', 'cap_back:1', 'cap_song_other', 'cap_sent']) KINDS.add(kind);
 // Progress you can see (Brief F): Your voice viewed, and a beginner's All your measures opened.
 for (const kind of ['prog_view', 'prog_all_open']) KINDS.add(kind);
 // Kinds the server allows (server/config/counts.php) that the app sends but this list was missing until 2026-11-24, so
@@ -50,7 +52,7 @@ for (const kind of [
     'choir_intro_seen', 'choir_level_loud', 'choir_level_low', 'choir_level_ok', 'choir_listen_played',
     'choir_plus_sheet_choir_download', 'choir_plus_sheet_choir_friends', 'choir_plus_sheet_choir_settings',
     'choir_ready_seen', 'choir_settings_opened_locked', 'choir_settings_opened_plus', 'choir_song_amazing_grace',
-    'choir_song_joy_to_the_world', 'choir_song_silent_night', 'choir_song_voice_capture', 'choir_take_sent',
+    'choir_song_joy_to_the_world', 'choir_song_silent_night', 'choir_song_voice_capture', 'choir_take_sent', 'choir_resing_better:shown', 'choir_resing_better:tap',
     'choir_take_started', 'choir_take_warned_clipped', 'choir_take_warned_edge', 'choir_take_warned_quiet',
     'choir_take_warned_short', 'choir_teaser', 'choir_try_again', 'choir_view_full', 'choir_view_recording',
     'choir_auto_started', 'choir_hold_listened', 'choir_hold_sang_again', 'choir_start_now', 'choir_stopped_after_claim', 'choir_email_opened',
@@ -71,6 +73,8 @@ for (const kind of ['gallery_add', 'gallery_cancel']) KINDS.add(kind);
 for (const kind of ['song_piece_shown', 'song_piece_done', 'song_piece_skipped']) KINDS.add(kind); // song pieces in lessons (docs/song-snippets-plan.md) // the choir gallery's consent sheet (docs/choir-gallery-plan.md)
 // "I already sing" (docs/feature-ideas.md item 3, js/already-sing.js).
 for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part']) KINDS.add(kind);
+// The take review's Keep it, for a part that came with the song (docs/ux-coherence-2026-11-29.md item 10): shown and tapped.
+for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', 'came_keep']) KINDS.add(`${kind}:${why}`);
 // The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
 for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie

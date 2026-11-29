@@ -15,7 +15,7 @@ import { navigate } from '../router.js';
 import { formatList, t } from '../i18n.js';
 import { midiName } from '../dsp.js';
 import { local } from '../storage.js';
-import { askDue, askNotNow, askSeen } from '../asks.js';
+import { askDue, askNotNow, askSeen, wrapAsk } from '../asks.js';
 import { account } from '../stores/account.js';
 import { learning } from '../stores/learning.js';
 import { askNot, askShown, askYes, daysSinceArrival, first, funnelRecord } from '../funnel.js';
@@ -87,6 +87,7 @@ export const SessionWrap = {
     watch: {
         ask: {
             handler(ask) {
+                Object.assign(wrapAsk, { shown: true, asking: !!ask });
                 if (!ask) return;
                 if (ask === 'calendar') count('cal_tomorrow_shown');
                 askShown(ledgerName(ask));
@@ -94,6 +95,9 @@ export const SessionWrap = {
             },
             immediate: true,
         },
+    },
+    beforeUnmount() {
+        Object.assign(wrapAsk, { shown: false, asking: false });
     },
     methods: {
         /** "Add tomorrow to my calendar": an entry for tomorrow at about this time, holding the next lesson's link. */

@@ -1,7 +1,7 @@
 """Song pieces, phase 2 (docs/song-snippets-plan.md sections 2 and 3; Brief I2), against the mock with song_pieces and
 song_offer on, on a first-week day. On 2-vowels with its own song piece (Drunken Sailor's first line): the drill sung, the piece sung through
 loopback (the recorder hears the guide, so the line is on pitch). The day's first lesson end shows your chord again and
-the offer waits; the next lesson end gains one quiet line under Next,
+the offer waits; the next lesson end gains one quiet line under Next (once the first session's wrap has no ask up),
 in the song's name, never instead of it; Share waits. Its tap opens Drunken Sailor's course in the part sung, at the lesson
 whose play step sings that line, on the step after it, saying "You can sing this line already", with the way back to the
 course at the top; Back goes to the course. The same day another lesson end offers nothing (one a day). (A guest's
@@ -65,8 +65,15 @@ def journey(f):
     f.run("document.querySelector('[data-chord-again-skip]').click()")
     f.wait("!document.querySelector('[data-chord-again-skip]')", what="your chord again put off")
     assert not f.js(OFFER), "the offer in your chord again's place"
-    # A later lesson end that day: the offer.
+    # A later lesson end that day: the first session's wrap is there too, and while it asks something the offer waits
+    # (one offer or ask at a time; docs/ux-coherence-2026-11-29.md item 9). Its Not now: the offer takes the spot.
     lesson_end(f)
+    f.wait("document.querySelector('[data-lesson-end] .btn-primary')", what="the lesson's end")
+    if f.js("!!document.querySelector('[data-wrap-keep]')"):
+        assert not f.js(OFFER), "the offer beside the wrap's ask"
+        f.run("document.querySelector('[data-wrap-keep]').scrollIntoView({ block: 'center' })")
+        f.shot("waits-wrap")
+        f.run("document.querySelector('[data-wrap-not-now]').click()")
     f.wait(OFFER, timeout=20, what="the song offer, under Next")
     title = f.js(f"{OFFER}.querySelector('p').textContent.trim()")
     assert "Sailor" in title, title  # 2-vowels' own piece: Drunken Sailor's first line

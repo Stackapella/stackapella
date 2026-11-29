@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * An AI part on the song and part pages (docs/ai-voices-build-plan.md, marketing item 1; design rules, "AI: plain about
- * it, never loud"): named once on its part in the app's words, with "Real voice wanted: be the voice" where Be the voice
+ * it, never loud"): named once on its part in the app's words, with "Real singer wanted: be the voice" where Be the voice
  * is open and one link to About AI voices; nothing at all with ai_voices off, or on a song with no AI part.
  */
 final class AiVoiceLabelsTest extends TestCase
@@ -65,7 +65,8 @@ final class AiVoiceLabelsTest extends TestCase
         $part = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
         $this->assertStringContainsString('<span data-ai-voice>'.$named.'</span>', $part);
         $this->assertSame(1, substr_count($part, 'href="/about/ai-voices"'));
-        $this->assertStringNotContainsString(e(__('site.song_part.synth')), $part);
+        // Not labelled the practice voice (the player's own words, in its JSON, say "Practice voice" for any synth part).
+        $this->assertDoesNotMatchRegularExpression('/<dd[^>]*>\s*'.preg_quote(e(__('site.song_part.synth')), '/').'\s*<\/dd>/', $part);
 
         // Another part, and another song, show nothing new.
         $tenor = (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent();

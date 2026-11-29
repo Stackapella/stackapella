@@ -396,7 +396,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         // Mix downloads counted (3 free songs, then Plus): this tab's (mockMixes()), null for a guest.
         const mockAs = tabStorage.get('stackapella.mockAs') || 'member';
         const mixes = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockMixes(), limit: null } : mockMixes();
-        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether } });
+        // Hold the notes (guided_capture), on for a flow (stackapella.mockGuided, this tab).
+        const guidedCapture = tabStorage.get('stackapella.mockGuided') === '1' || !!data.guidedCapture;
+        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;
@@ -768,7 +770,7 @@ async function stateful(operation, params, body, cases, query = {}) {
             // Their own 30 seconds, kept with the saved voice once a song made from it is ready (a short-lived link).
             // As the contract has it: the song the clip was sung to (the newest ready choir's), its rate and length.
             const sungTo = choir.requests.find((r) => r.status === 'ready');
-            if (choir.voice) choir.voice.clipListen = sungTo ? { url: `${location.origin}/tests/fixtures/guide-48000.m4a?clip=1`, expiresAt: new Date(Date.now() + 36e5).toISOString().replace(/\.\d+Z$/, 'Z'), templateId: sungTo.templateId, sampleRate: 48000, frames: 144000, offsetFrames: 0, clipTranspose: 0 } : null;
+            if (choir.voice) choir.voice.clipListen = sungTo ? { url: `${location.origin}/tests/fixtures/guide-48000.m4a?clip=1`, expiresAt: new Date(Date.now() + 36e5).toISOString().replace(/\.\d+Z$/, 'Z'), templateId: choir.requests.find((r) => r.status === 'ready' && r.clipTune)?.clipTune ?? sungTo.templateId, sampleRate: 48000, frames: 144000, offsetFrames: 0, clipTranspose: 0 } : null;
             return save(respond(200, { data: choir }));
         }
         if (operation === 'ownChoir.consent') {
@@ -807,6 +809,8 @@ async function stateful(operation, params, body, cases, query = {}) {
             // A whole-song take beside the clip (`lead`): a second upload, and the levelled take back once it's made.
             const put = { url: `${location.origin}/dev/upload/choir`, method: 'PUT', headers: { 'Content-Type': 'audio/wav' }, expiresAt: now };
             if (body?.lead) request.wholeTake = true;
+            // The tune the clip was sung to, as the server keeps it for the voice's clipListen (clipVersion's slug).
+            request.clipTune = body?.clipTemplateId ?? body?.templateId;
             globalThis.mockChoirLead = body?.lead ?? null; // what the flows read
             return save(respond(201, { data: request, upload: put, leadUpload: body?.lead ? put : null }));
         }

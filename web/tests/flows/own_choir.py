@@ -73,10 +73,13 @@ def journey(f):
     f.no_sideways("the choir's start")
     f.shot("start")
 
-    # Hillel: four tunes to choose from for the 30 seconds (Happy Birthday the default); step 1 names the one chosen, and
-    # the choice is remembered.
+    # Hillel: four tunes to choose from for the 30 seconds; step 1 names the one chosen, and the choice is remembered. The
+    # server's recommended slow tune comes first and is the default (Hillel, 2026-11-28: Happy Birthday sounds robotic),
+    # tagged "Best for your voice", with why said once.
     assert f.js("document.querySelectorAll('[data-clip-song]').length") == 4
-    assert f.js("document.querySelector('[data-clip-song=\"voice-capture\"]').getAttribute('aria-checked')") == "true", "Happy Birthday isn't the default"
+    assert f.js("document.querySelector('[data-clip-song=\"amazing-grace\"]').getAttribute('aria-checked')") == "true", "the recommended slow tune isn't the default"
+    assert f.js("[...document.querySelectorAll('[data-clip-best]')].map((b) => b.closest('[data-clip-song]').dataset.clipSong).join()") == "amazing-grace", "one tag, on the recommended tune"
+    assert f.js("document.querySelector('[data-clip-slow-line]').textContent.trim()") == t(f, "ownChoir.intro.slowLine")
     assert f.js("Math.round(document.querySelector('[data-clip-song]').getBoundingClientRect().height)") >= 60, "the tune cards are under 60 px"
     f.run("document.querySelector('[data-clip-song=\"amazing-grace\"]').click()")
     f.wait("document.querySelector('[data-clip-song=\"amazing-grace\"]').getAttribute('aria-checked') === 'true'", what="the tune chosen")
@@ -160,13 +163,13 @@ def journey(f):
     assert t(f, "ownChoir.headphones.silentLine") in f.js("document.querySelector('[data-recording-stage]').innerText"), "a silent take says it hears the guide"
     f.shot("count-in")
     f.run("await (await import('/js/stores/session.js')).finishRecording({ interrupted: true })")
-    # As Make my choir sends it: the voice-capture melody for Amazing Grace; then the take's project goes.
+    # As Make my choir sends it: Amazing Grace's own opening (the recommended tune), for Amazing Grace; then the take's project goes.
     tune = f.js("(async () => { const m = await import('/js/own-choir.js'); return m.tunePart(await m.clipTemplate()); })()")
     f.run("""const { sendClip } = await import('/js/own-choir.js');
         const samples = new Float32Array(48000 * 20).map((_, i) => 0.3 * Math.sin(i / 20));
-        window.choirRequest = await sendClip({ templateId: 'amazing-grace', clipTemplateId: 'voice-capture', partKey: (await import('/js/own-choir.js')).tunePart(await (await import('/js/own-choir.js')).clipTemplate()), samples, sampleRate: 48000, startSeconds: -0.5, guide: false });""")
+        window.choirRequest = await sendClip({ templateId: 'amazing-grace', clipTemplateId: 'amazing-grace', partKey: (await import('/js/own-choir.js')).tunePart(await (await import('/js/own-choir.js')).clipTemplate()), samples, sampleRate: 48000, startSeconds: -0.5, guide: false });""")
     clip = f.js("globalThis.mockChoirClip")
-    assert clip.get("guide") is False and clip["templateId"] == "amazing-grace" and clip["clipTemplateId"] == "voice-capture" and clip["partKey"] == tune and clip["offsetFrames"] == 0 and clip["frames"] == 48000 * 20 - 24000 and len(clip["sha256"]) == 64, clip
+    assert clip.get("guide") is False and clip["templateId"] == "amazing-grace" and clip["clipTemplateId"] == "amazing-grace" and clip["partKey"] == tune and clip["offsetFrames"] == 0 and clip["frames"] == 48000 * 20 - 24000 and len(clip["sha256"]) == 64, clip
     # The studio's project for the song, as the ready page makes one.
     project = f.js("""(async () => { const { startFromTemplate } = await import('/js/stores/projects.js'); const { loadTemplate } = await import('/js/templates.js');
         return (await startFromTemplate(await loadTemplate('amazing-grace'), { keyChosen: true, choir: { requestId: window.choirRequest.id } })).id; })()""")
@@ -253,6 +256,8 @@ def journey(f):
     f.shot("again-resing")
     f.run("document.querySelector('[data-choir-use-saved]').click()")
     f.wait("document.querySelector('[data-choir-again]') && !document.querySelector('[data-choir-start]')", what="back to the saved voice")
+    # A voice made from the recommended slow tune itself: no "sing it slowly instead" (tests/own-choir-clip.test.js has the offer).
+    assert not f.js("!!document.querySelector('[data-choir-better]')"), "a slow tune's voice offered the slow tune"
     # Hillel's 1b: while it's made, each part's real state and how many are ready (the mock holds it being made here).
     f.run("sessionStorage.setItem('stackapella.mockChoirMaking', '1')")
     f.run("document.querySelector('[data-choir-again]').click()")

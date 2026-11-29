@@ -4,17 +4,20 @@
 // (its screen redrawn) keeps it; any other moment that session gets none. Nothing here sends or keeps anything about who.
 
 import { session } from './storage.js';
+import { claimOffer } from './ask-ledger.js';
 
 const KEY = 'stackapella.shareMoment';
 
-/** Whether moment `id` (a lesson's end, a unit's, a Then and now) may offer Share: the session's first to ask, or the one that did. */
-export function claimShare(id) {
+/**
+ * Whether moment `id` (a lesson's end, a unit's, a Then and now) may offer Share: the session's first to ask, or the one that
+ * did, and only while the offers' shared budget (ask-ledger.js claimOffer) has room on `screen` and in the session.
+ */
+export function claimShare(id, screen = id) {
     const held = session.get(KEY);
-    if (held === null || held === undefined) {
-        session.set(KEY, id);
-        return true;
-    }
-    return held === id;
+    if (held !== null && held !== undefined && held !== id) return false;
+    if (!claimOffer(`share:${id}`, screen)) return false;
+    if (held === null || held === undefined) session.set(KEY, id);
+    return true;
 }
 
 /** For the tests: the session as new. */

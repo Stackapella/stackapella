@@ -25,3 +25,9 @@ export const wallShowing = () => walls.size > 0;
 /** Whether the ask `name` may show now on this device: within the caps, and an account ask only with no wall up. */
 export const askDue = (name, now = Date.now()) => !(isAccountAsk(name) && wallShowing()) && askAllowed(name, readLedger(), now);
 
+
+/**
+ * The first session's wrap on screen (components/session-wrap.js): `shown` once it has drawn, `asking` while its keep-it ask
+ * is up. Its loader is lazy, so a lesson end's song offer reads this to wait beside the wrap's ask (ux-coherence item 9).
+ */
+export const wrapAsk = reactive({ shown: false, asking: false });

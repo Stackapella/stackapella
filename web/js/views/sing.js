@@ -9,7 +9,7 @@ import { game } from '../skin.js';
 import { defineAsyncComponent, toRefs } from 'vue';
 import { audio, closeMic, engine, latencyNow, openMic } from '../audio.js';
 import { follow, hintStep, voiceFollower } from '../livevoice.js';
-import { formatDate, formatList, t, tk } from '../i18n.js';
+import { formatDate, formatList, formatNumber, t, tk } from '../i18n.js';
 import { aiOn } from '../ai-choice.js';
 import { screenLoading } from '../components/screen-loading.js';
 import { BACKING, DRONE, GUIDE_LEVELS, guideId, hasTake } from '../practice.js';
@@ -80,7 +80,8 @@ import { lockReason } from '../stores/plan.js';
 import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { phraseBests, phraseReview, scoreSummary, sinceLast } from '../report.js';
-import { readyVerdict } from '../rehearsal-plan.js';
+import { dayAfter, dayNow, daysLeft, livePlans, readyVerdict } from '../rehearsal-plan.js';
+import { arrivalPart } from '../already-sing.js';
 import { localDate } from '../rehearsal.js';
 import { bleedCheck } from '../quality.js';
 import * as db from '../db.js';
@@ -116,7 +117,7 @@ export const SingView = {
     components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    data: () => ({ cameCountedFor: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -187,7 +188,7 @@ export const SingView = {
                         <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="recorded.next ? nameOf(recorded.next) : ''" :hearing="playing"
                             :nudge-ms="nudgeMsOf(recorded.part)" :lining="lining" :lined="lined" :can-resing="phraseRows.length > 1" :color="paint(recorded.part.color)" :stack="recordedStack"
                             :score="recorded.report?.score ?? null" :notes="reportNotes" :track="recorded.report?.track ?? null" :beat-seconds="fullBeatSeconds" :offset-seconds="recorded.part.offsetSeconds + (recorded.part.nudgeSeconds || 0)"
-                            :phrases="reportPhrases" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
+                            :phrases="reportPhrases" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
                             @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="dialog = 'share'" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
                             <template #report>
                                 <!-- The part's leaderboard (components/boards.js): your best, or why it didn't count; never a lesson's song -->
@@ -379,6 +380,22 @@ export const SingView = {
             if (!check || check.songId !== this.project?.template?.id || check.partKey !== rec.part?.templatePartKey) return null;
             const verdict = readyVerdict(phraseReview(rec.report.score, this.reportNotes, this.reportPhrases));
             return { ...verdict, day: formatDate(localDate(check.date), { weekday: 'long' }) };
+        },
+        /**
+         * The take review knows what you came for (docs/ux-coherence-2026-11-29.md item 10): this part came with the song (a
+         * rehearsal plan for it, the song opened from a choir group, or the part page they arrived from), so Keep it is the
+         * primary, with the plan's next day under it, and recording the next part the secondary. { why, next } or null.
+         */
+        cameFor() {
+            const rec = this.recorded;
+            const key = rec?.part?.templatePartKey;
+            const song = this.project?.template?.id;
+            if (!key || !song || this.project.choir || this.project.course || this.project.beta || rec.everyPart) return null;
+            const plan = livePlans(learning.progress?.rehearsals ?? []).find((p) => p.songId === song && p.partKey === key); // stores/rehearsals.js planFor, without loading the store
+            if (plan) return { why: 'plan', next: this.planNextLine(plan, !!plan.readyAt || !!this.readyReport?.ready) };
+            if (tabStorage.get(`stackapella.fromGroup.${this.project.id}`)) return { why: 'group', next: '' };
+            const arrived = arrivalPart();
+            return arrived?.song === song && arrived.part === key ? { why: 'page', next: '' } : null;
         },
         reportNotes() {
             const notes = this.recorded ? sessionStore.templatePart(this.recorded.part)?.guide.notes ?? [] : [];
@@ -777,6 +794,12 @@ export const SingView = {
         },
     },
     watch: {
+        // The take review's Keep it for a part that came with the song, counted once a take (anonymous: why, never who).
+        cameFor(now) {
+            if (!now || this.cameCountedFor === this.recorded) return;
+            this.cameCountedFor = this.recorded;
+            count(`came_shown:${now.why}`);
+        },
         // The ready check done (counted once a take); the plan follows its verdict (readyAt, or nearlyAt back to its days).
         readyReport(report) {
             if (!report || this.readyCountedFor === this.recorded) return;
@@ -1509,6 +1532,30 @@ export const SingView = {
         openStudio() {
             if (this.recording) return;
             navigate(`/p/${this.id}`);
+        },
+        /**
+         * Under Done for today, the plan's next day: "Next in your plan: Thursday · Phrases 3 to 4" ("· one run-through" once
+         * it's ready), or with only the rehearsal left, its day ("Thursday, 4 days to rehearsal").
+         */
+        planNextLine(plan, ready = false) {
+            const day = dayAfter(plan);
+            const weekday = (date) => formatDate(localDate(date), { weekday: 'long' });
+            // Ready already (the ready check said so): no phrases to list, one run-through before the rehearsal.
+            if (ready && day) return t('sing.review.planNext', { line: t('rehearse.homeLine', { when: weekday(day.date), what: t('sing.review.runThrough') }) });
+            if (day) {
+                const what = day.whole ? t('rehearse.whole') : day.phrases[0] === day.phrases[1] ? t('rehearse.phrase', { n: formatNumber(day.phrases[0] + 1) }) : t('rehearse.phrases', { from: formatNumber(day.phrases[0] + 1), to: formatNumber(day.phrases[1] + 1) });
+                return t('sing.review.planNext', { line: t('rehearse.homeLine', { when: weekday(day.date), what }) });
+            }
+            const left = daysLeft(plan);
+            if (left <= 0) return t('rehearse.whenToday');
+            return left === 1 ? t('rehearse.whenTomorrow', { day: weekday(plan.date) }) : t('rehearse.when', { day: weekday(plan.date), days: formatNumber(left) });
+        },
+        /** Keep it (the part came with the song): back to the plan, or to where they came from (the group, Home). */
+        keepCame() {
+            if (this.recording || !this.cameFor) return;
+            count(`came_keep:${this.cameFor.why}`);
+            if (this.cameFor.why === 'plan') navigate(`/rehearse/${encodeURIComponent(this.project.template.id)}/${encodeURIComponent(this.recorded.part.templatePartKey)}`);
+            else this.leave();
         },
         /** Rehearsing this soon? The part's rehearsal plan (asks the day when there's none yet). */
         rehearse() {

@@ -124,6 +124,9 @@ return [
     // choir_email: the "your choir is ready" email (docs/decisions.md 2026-11-24). Off until the app's take review says
     // "We'll email you" with its Don't email me, so no one gets one they weren't told of.
     'choir_email' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // Guided voice capture (Hillel, 2026-11-28: "rework the voice capture"): a clip of six held notes, "ah" into "oo",
+    // beside singing Amazing Grace's opening (ownChoir.requests.create's guided).
+    'guided_capture' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Contact us, made easier (docs/feedback-plan.md): a guest may send without an email, "Don't reply to me", and the
     // app's new ways in. Off, a guest's email is required as before.
     'feedback2' => ['kind' => 'feature', 'values' => ['off', 'on']],

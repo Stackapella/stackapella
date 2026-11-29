@@ -15,7 +15,7 @@ return [
         'choir_voice_removed' => 'Your voice was taken out of a choir.',
         'idea_hidden' => 'Your idea was taken off the Ideas shelf: only you can open it now.',
         'idea_voice_hidden' => 'Your voice on someone\'s idea was hidden.',
-        'template_hidden' => 'Your template was taken out of the library: only you can open it now. Songs already made from it keep their copy.',
+        'template_hidden' => 'Your arrangement was taken out of the library: only you can open it now. Songs already made from it keep their copy.',
     ],
     'rules' => [
         'community_guidelines' => 'It broke our community guidelines.',

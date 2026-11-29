@@ -113,6 +113,12 @@ export function dayNow(plan, today = new Date()) {
     return plan.days.find((d) => d.date === day0 && !d.doneAt) ?? plan.days.find((d) => !d.doneAt) ?? null;
 }
 
+/** The plan's next day after today that isn't done (a take today leaves today's to Coach's mark), or null. */
+export function dayAfter(plan, today = new Date()) {
+    const day0 = isoDate(midnight(today));
+    return plan?.days?.find((d) => d.date > day0 && !d.doneAt) ?? null;
+}
+
 /**
  * A phrase day done by Coach's own mark: the part's progress past "On your own", or in it with each of the day's phrases
  * sung at least once. `progress` is Sing's progressOf(practice, partKey).

@@ -223,14 +223,16 @@
                 },
                 "clipSongs": {
                     "type": "array",
-                    "description": "The tunes a clip may sing, in the order shown, the first the default; stopBeat where the clip stops (null: the whole tune).",
+                    "description": "The tunes a clip may sing, in the order shown: the recommended slow one first (Amazing Grace, all year), then the rest; stopBeat where the clip stops (null: the whole tune). A clip sent without clipTemplateId sings the recommended one.",
                     "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": [
                             "templateId",
                             "stopBeat",
-                            "songId"
+                            "songId",
+                            "slow",
+                            "recommended"
                         ],
                         "properties": {
                             "templateId": {
@@ -244,6 +246,14 @@
                             },
                             "songId": {
                                 "type": "string"
+                            },
+                            "slow": {
+                                "type": "boolean",
+                                "description": "A slow tune, which makes a voice that sounds less robotic than a quick one (voice-capture's Happy Birthday): the app offers to sing again with the recommended tune when the saved voice's clipListen.templateId isn't a slow one."
+                            },
+                            "recommended": {
+                                "type": "boolean",
+                                "description": "The one offered first; true for at most one."
                             }
                         }
                     }

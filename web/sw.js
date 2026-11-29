@@ -233,6 +233,8 @@ const SHELL = [
     '/js/next-up.js',
     '/js/be-the-voice.js',
     '/js/own-choir.js',
+    '/js/guided-capture.js',
+    '/js/components/guided-notes.js',
     '/js/own-choir-state.js',
     '/js/own-choir-player.js',
     '/js/components/joined-choirs.js',

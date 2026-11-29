@@ -152,3 +152,42 @@ export function daysAway(now = Date.now()) {
     session.set(AWAY, String(gap));
     return gap;
 }
+
+// Offers (docs/ux-coherence-2026-11-29.md item 9, Hillel approved): the song offer, the share card, Be the voice's invite
+// and the like ask nothing of the singer, so they sit beside the asks above, not under their caps. Together they keep to
+// one offer per screen and two per session (this tab's visit): the first offer to show on a screen keeps it, and the
+// same offer shown again (its screen redrawn) keeps its place. Nothing here is about who; it lives in the tab only.
+const OFFERS = 'stackapella.offers';
+export const OFFERS_A_SESSION = 2;
+
+const noOffers = () => ({ ids: [], screens: {} });
+
+/** Pure: whether offer `id` may show on `screen` with these offers already shown, and the record once it does. */
+export function offerTurn(id, screen, held = noOffers()) {
+    const ids = Array.isArray(held?.ids) ? held.ids : [];
+    const screens = held?.screens && typeof held.screens === 'object' ? held.screens : {};
+    if (ids.includes(id)) return { ok: true, next: { ids, screens: screens[screen] ? screens : { ...screens, [screen]: id } } };
+    if (screens[screen] || ids.length >= OFFERS_A_SESSION) return { ok: false, next: { ids, screens } };
+    return { ok: true, next: { ids: [...ids, id], screens: { ...screens, [screen]: id } } };
+}
+
+/** Offer `id` on `screen`: true when it may show (and it's kept as shown), false when the screen or the session is full. */
+export function claimOffer(id, screen = id) {
+    const { ok, next } = offerTurn(id, screen, parse(session.get(OFFERS), noOffers()));
+    if (ok) session.set(OFFERS, JSON.stringify(next));
+    return ok;
+}
+
+/**
+ * Whether the session still has room for an offer: Home's standing lines (the next part of your song, your first harmony
+ * line) show only then and take no slot, so the earned moments (a lesson's end, a take) come first.
+ */
+export const offerRoom = () => (parse(session.get(OFFERS), noOffers()).ids?.length ?? 0) < OFFERS_A_SESSION;
+
+/** Whether offer `id` already showed this session (a redraw keeps it). */
+export const offerHeld = (id) => (parse(session.get(OFFERS), noOffers()).ids ?? []).includes(id);
+
+/** For the tests: the session's offers as new. */
+export function forgetOffers() {
+    session.remove(OFFERS);
+}

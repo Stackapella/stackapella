@@ -121,6 +121,19 @@ export async function loadClipTitles() {
     }));
 }
 
+/**
+ * A saved voice made from a quick tune (a listed clip tune the server doesn't mark `slow`), and the slow one to sing
+ * instead: `{ made, better }` template ids, or null (no voice, a slow tune, held notes, or no recommended tune listed).
+ */
+export function betterClip(voice = savedVoice()) {
+    const made = voice?.clipListen?.templateId;
+    const better = clipSongs().find((song) => song.recommended && song.slow);
+    // Only a listed tune that isn't slow: held notes (voice-capture-guided) or a song's own tune are never offered again.
+    const tune = clipSongs().find((song) => song.templateId === made);
+    if (!better || !tune || tune.slow) return null;
+    return { made, better: better.templateId };
+}
+
 /** Step 1's title for the tune picked: Happy Birthday's names its second song too. */
 export function clipLine() {
     const choice = pickedClip();
@@ -148,12 +161,15 @@ export const ClipChoice = {
     template: `
         <div v-if="songs.length > 1" class="flex flex-col gap-2.5" data-clip-choice>
             <p id="clip-choice-label" class="text-sm font-semibold text-cream/80">{{ t('ownChoir.intro.choose') }}</p>
+            <!-- A slow tune makes the closest voice (Hillel, 2026-11-28: Happy Birthday's quick notes sound robotic): said once, and the server's recommended tune tagged. -->
+            <p v-if="songs.some((song) => song.recommended)" class="-mt-1 text-sm text-muted" data-clip-slow-line>{{ t('ownChoir.intro.slowLine') }}</p>
             <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2" role="radiogroup" aria-labelledby="clip-choice-label" @keydown="key">
                 <button v-for="(song, i) in songs" :key="song.templateId" ref="option" type="button" role="radio" class="flex min-h-[60px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-2.5 text-start transition-colors"
                     :class="picked === song.templateId ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="picked === song.templateId ? 'true' : 'false'" :tabindex="picked === song.templateId ? 0 : -1"
                     :data-clip-song="song.templateId" @click="chooseClip(song.templateId)">
                     <span class="text-[15px] text-cream" :class="picked === song.templateId ? 'font-semibold' : 'font-medium'">{{ clipPick.titles[song.templateId] ?? '' }}</span>
                     <span class="text-[13px]" :class="picked === song.templateId ? 'text-cream/75' : 'text-muted'">{{ song.templateId === CLIP_TEMPLATE ? t('ownChoir.intro.subTwice') : t('ownChoir.intro.subFirst') }}</span>
+                    <span v-if="song.recommended" class="chip-tag mt-1 self-start text-[13px]" data-clip-best>{{ t('ownChoir.intro.best') }}</span>
                 </button>
             </div>
             <Switch v-if="songId && picked === songId && !clipPick.noHeadphones" :on="clipPick.whole" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeHint')" class="pt-2" data-clip-whole @change="clipPick.whole = $event" />
@@ -583,6 +599,34 @@ export async function sendClip({ templateId, clipTemplateId = null, clipTranspos
         await api.ownChoir.requests.delete(request.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
         throw error;
     }
+    await loadOwnChoir();
+    return queued;
+}
+
+/**
+ * Sends the six held notes as the clip (Hold the notes, behind guided_capture): `voice-capture-guided`, the notes it
+ * sang (the server labels each ah and oo by them), beat 0 the first note. The request, the upload, then complete, as a
+ * song's clip; the same refusals.
+ */
+export async function sendGuidedClip({ templateId, partKey, notes, samples, sampleRate, turnstileToken = null }) {
+    const { guidedBody } = await import('./guided-capture.js');
+    const wav = encodeWav([samples], sampleRate);
+    const bytes = await wav.arrayBuffer();
+    const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
+    const { data: request, upload } = await api.ownChoir.requests.create({ templateId, clipTemplateId: 'voice-capture-guided', guided: guidedBody(notes), partKey, offsetFrames: 0, sampleRate, frames: samples.length, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
+    aiUse('choir_start');
+    const finish = async () => {
+        await uploadTo(upload, wav);
+        return (await api.ownChoir.requests.complete(request.id)).data;
+    };
+    let queued;
+    try {
+        queued = await finish().catch(finish);
+    } catch (error) {
+        await api.ownChoir.requests.delete(request.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
+        throw error;
+    }
+    count('cap_sent');
     await loadOwnChoir();
     return queued;
 }

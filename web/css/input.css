@@ -14622,8 +14622,15 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .s-set-code { display: grid; justify-items: center; gap: 4px; padding: 16px 12px; border: 1px solid var(--color-line); border-radius: 18px; background: #fff; color: #111; text-align: center; break-inside: avoid; }
 .s-set-code b { font-size: 16px; line-height: 1.25; } .s-set-code span { font-size: 15px; } .s-set-code small { font-size: 11px; overflow-wrap: anywhere; color: #444; }
 .s-set-qr-svg { width: 132px; height: 132px; margin-bottom: 6px; }
+/* The handout's top (director path fix 12): the set's own code beside "All the parts: scan here"; each part's range after
+   its name. */
+.s-set-whole { display: flex; align-items: center; gap: 18px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--color-line); border-radius: 18px; background: #fff; color: #111; break-inside: avoid; }
+.s-set-whole .s-set-qr-svg { width: 120px; height: 120px; margin: 0; flex: none; }
+.s-set-whole b { display: block; font-size: 20px; line-height: 1.25; }
+.s-set-whole small { display: block; margin-top: 4px; font-size: 13px; overflow-wrap: anywhere; color: #444; }
+.s-set-code span i { font-style: normal; color: #444; white-space: nowrap; }
 .s-set-end { margin-top: 22px; color: var(--color-muted); overflow-wrap: anywhere; }
-:root[data-skin="game"] body.s-arcade :is(.s-set-song fieldset, .s-set-result, .s-set-item, .s-set-group-card, .s-set-code, .s-set-note) { border-radius: 0; }
+:root[data-skin="game"] body.s-arcade :is(.s-set-song fieldset, .s-set-result, .s-set-item, .s-set-group-card, .s-set-code, .s-set-whole, .s-set-note) { border-radius: 0; }
 /* On paper: the sheet alone, black on white, three codes a row on A4 or Letter, no card split across a page. */
 @media print {
     body:has(.s-set-sheet) { background: #fff !important; color: #000 !important; }
@@ -14633,6 +14640,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-set-scan, .s-set-end { color: #000; }
     .s-set-codes { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
     .s-set-code { border: 1px solid #000; border-radius: 0; padding: 4mm; }
+    .s-set-whole { border: 1px solid #000; border-radius: 0; padding: 4mm; margin-bottom: 4mm; }
+    .s-set-whole .s-set-qr-svg { width: 34mm; height: 34mm; }
+    .s-set-code span i, .s-set-whole small { color: #000; }
 }
 
 /* Printable parts (js/views/print.js): only the score prints, black on white, a system never split

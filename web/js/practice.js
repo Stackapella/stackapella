@@ -151,19 +151,22 @@ export function voiceLevels(slots, practice = PRACTICE_DEFAULTS, { recordingId =
 }
 
 /**
- * The next part to record, for "next part" prompts: the one that suits the singer's voice best (`fit`,
- * a slot to a number, lower is better: Hillel, 2026-11-02, "the next part by range"), then the
- * template's suggested order.
+ * The parts still to record, in the order to record them: the one that suits the singer's voice best first (`fit`, a slot
+ * to a number, lower is better: Hillel, 2026-11-02, "the next part by range"), then the template's suggested order.
  */
-export function nextSlot(slots, template, afterId = null, fit = null) {
+export function slotsToRecord(slots, template, afterId = null, fit = null) {
     const order = template?.order ?? [];
     const rank = (slot) => {
         const i = order.indexOf(slot.templatePartKey);
         return i < 0 ? order.length + slot.order : i;
     };
     const open = slots.filter((s) => s.templatePartKey && s.id !== afterId && !hasTake(s));
-    const sorted = open.sort((a, b) => (fit ? fit(a) - fit(b) : 0) || rank(a) - rank(b));
-    return sorted[0] ?? null;
+    return open.sort((a, b) => (fit ? fit(a) - fit(b) : 0) || rank(a) - rank(b));
+}
+
+/** The next part to record, for "next part" prompts: slotsToRecord's first. */
+export function nextSlot(slots, template, afterId = null, fit = null) {
+    return slotsToRecord(slots, template, afterId, fit)[0] ?? null;
 }
 
 // ---- Practice tracks (docs/more-features-plan.md, feature 12) -------------------------------------

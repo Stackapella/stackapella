@@ -22,7 +22,7 @@ return [
     'pages.pricing.faq' => [2 => [1 => 'Nothing for your singers: they join free. Starting the group takes Plus. We also make learning tracks of a choir\'s own songs, and your first song is free. See the page for choir directors.']],
     // Help.
     'pages.help.pages.plus-and-billing.sections' => [0 => [1 => [2 => 'Record every part, polish the mix, download the mixes of your first 3 songs, and share links and videos. You can join any song or choir group you\'re invited to; inviting friends to sing on your songs and starting a choir group take Plus, and everyone you invite joins free.']]],
-    'pages.help.pages.groups.sections' => [0 => [1 => [0 => 'A choir director starts a group, sends the singers its link, shares songs, and says who sings which part. Starting a group takes Plus; every singer joins free.']]],
+    'pages.help.pages.groups.sections' => [0 => [1 => [0 => 'A choir director starts a choir group, sends the singers its link, shares songs, and says who sings which part. Starting a choir group takes Plus; every singer joins free.']]],
     // The choirs feature page.
     // Friends and family: inviting is Plus for whoever invites (the 2026-11-29 sync audit: the page never said so).
     'site.for.pages.friends-and-family' => ['sections' => [2 => ['body' => 'Inviting friends to sing on your song takes Plus, and everyone you invite joins free, with their own account from 13 years old. Up to 20 friends can sing on one song.']]],
@@ -49,11 +49,11 @@ return [
     'pages.pricing.lede' => 'Every course and every song is free to learn. Plus is for singers who record a lot, keep their arrangements private, or start a choir group.',
     'pages.pricing.choir_callout' => 'Leading a choir? Your singers join free. Starting the group takes Plus, and your first song\'s learning tracks are on us.',
     // For choir directors (the new page): starting a group takes Plus.
-    'site.for_directors.note' => 'Starting a group takes Plus. Your singers join free.',
-    'site.for_directors.steps' => [0 => [1 => 'Starting a group takes Plus. Groups are for singers 18 and over.']],
+    'site.for_directors.note' => 'Starting a choir group takes Plus. Your singers join free.',
+    'site.for_directors.steps' => [0 => [1 => 'Starting a choir group takes Plus. Choir groups are for singers 18 and over.']],
     'site.for_directors.faq' => [0 => [1 => 'Your singers never pay. Starting the group takes Plus, and your first song\'s learning tracks are free.']],
     // Who it's for's question about a whole choir (ai-marketing, 2026-11-26).
-    'site.for.index.faq' => ['whole_choir' => [1 => 'Yes. Start a group with Plus and invite your singers by link; they join free with a free account. Give each singer a part and see who has started and who has recorded it. Groups are for singers 18 and over.']],
+    'site.for.index.faq' => ['whole_choir' => [1 => 'Yes. Start a choir group with Plus and invite your singers by link; they join free with a free account. Give each singer a part and see who has started and who has recorded it. Choir groups are for singers 18 and over.']],
     // Who it's for's directors band, its cost line (ai-marketing, 2026-11-26), as whole_choir says it.
-    'site.for.index.cards' => ['choir-directors' => ['cost' => 'Starting a group takes Plus. Singers join free, and your first song\'s tracks are free.']],
+    'site.for.index.cards' => ['choir-directors' => ['cost' => 'Starting a choir group takes Plus. Singers join free, and your first song\'s tracks are free.']],
 ];

@@ -402,7 +402,8 @@ final class OwnChoirTest extends TestCase
         // Only a tune from the allow-list (Hillel, 2026-11-23).
         $this->postJson('/api/own-choir/requests', array_replace($this->clip($wav, 'silent-night'), ['clipTemplateId' => 'happy-birthday']))->assertStatus(422)->assertJsonValidationErrors('clipTemplateId');
 
-        $this->postJson('/api/own-choir/requests', array_replace($this->clip($wav, 'silent-night'), ['partKey' => 'bass', 'clipTemplateId' => null]))->assertCreated();
+        // Chosen (since 2026-11-28 a clip sent without a tune sings the recommended Amazing Grace: GuidedCaptureTest).
+        $this->postJson('/api/own-choir/requests', array_replace($this->clip($wav, 'silent-night'), ['partKey' => 'bass', 'clipTemplateId' => 'voice-capture']))->assertCreated();
         $song = OwnChoirRequest::query()->sole();
         $tune = $song->clipTemplateVersion ?? throw new \LogicException('The clip has its tune.');
         $this->assertSame('voice-capture', $tune->template?->slug);
@@ -433,7 +434,7 @@ final class OwnChoirTest extends TestCase
         $this->assertSame(ClipTune::melody($song->clipTemplateVersion), $song->part_key);
 
         // The list, in order, with where each stops; the worker gets only the notes sung, each unchanged.
-        $this->getJson('/api/own-choir')->assertJsonPath('data.clipSongs.0', ['templateId' => 'voice-capture', 'stopBeat' => null, 'songId' => 'happy-birthday'])->assertJsonPath('data.clipSongs.3.templateId', 'joy-to-the-world');
+        $this->getJson('/api/own-choir')->assertJsonPath('data.clipSongs.0', ['templateId' => 'amazing-grace', 'stopBeat' => 36, 'songId' => 'amazing-grace', 'slow' => true, 'recommended' => true])->assertJsonPath('data.clipSongs.1.templateId', 'voice-capture')->assertJsonPath('data.clipSongs.3.templateId', 'joy-to-the-world');
         $song->forceFill(['status' => OwnChoirStatus::Queued, 'clip_key' => 'choir/clips/x.wav'])->save();
         $data = (new ChoirJobResource($song->fresh()))->resolve()['clip']['data'];
         $sung = collect((array) $data->parts)->firstWhere('key', $song->part_key)['guide']['notes'];

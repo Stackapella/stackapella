@@ -1,7 +1,7 @@
 // Ready by rehearsal's plan (js/rehearsal-plan.js): the phrases spread by sung time over the days left, the last day the
 // whole part; short on time, the whole part today; a missed day spread over what's left; a day done by Coach's own mark;
 // two devices' plans merged as the contract says.
-import { dayNow, makePlan, mergeRehearsals, phrasesDone, replan, splitPhrases, upsertPlan } from '/js/rehearsal-plan.js';
+import { dayAfter, dayNow, makePlan, mergeRehearsals, phrasesDone, replan, splitPhrases, upsertPlan } from '/js/rehearsal-plan.js';
 import { assert, test } from './harness.js';
 
 // A song of eight phrases of four beats, one of them twice as long.
@@ -39,6 +39,15 @@ test('rehearsal plan: a missed day spreads over the days left, done days kept', 
     const sung = ahead.filter((d) => d.phrases).flatMap((d) => d.phrases);
     assert(sung[0] === plan.days[1].phrases[0], `starts again at ${sung[0]}`);
     assert(dayNow(again, wednesday).date === '2026-11-25', 'today is the day to do');
+});
+
+test('rehearsal plan: the next day after today not done, for the take review\'s Keep it', () => {
+    const plan = makePlan({ songId: 's', partKey: 'alto', date: '2026-11-26', template: song, today: monday, now: 1 });
+    assert(dayAfter(plan, monday)?.date === '2026-11-24', 'tomorrow, with today left to Coach');
+    plan.days[1].doneAt = 2;
+    assert(dayAfter(plan, monday)?.date === '2026-11-25', 'a day done ahead is passed over');
+    assert(dayAfter(plan, new Date(2026, 10, 26)) === null, 'on the rehearsal day, none after it');
+    assert(dayAfter(null, monday) === null, 'no plan');
 });
 
 test('rehearsal plan: a day is done by Coach on your own, or past it', () => {

@@ -34,6 +34,10 @@ return [
     // The free song is the song they sang (Hillel, 2026-11-23: "more expected"): each clip tune's song, itself unless
     // named here.
     'clip_songs' => ['voice-capture' => 'happy-birthday'],
+    // The slow tunes, which make a voice that sounds less robotic than Happy Birthday's quick one (Hillel, 2026-11-28),
+    // and the one offered first, all year: Amazing Grace (Hillel, 2026-11-28, with guided capture's two choices).
+    'clip_slow' => ['silent-night', 'amazing-grace'],
+    'clip_recommended' => 'amazing-grace',
     // A clip tune whose first section is a whole song: that stretch is the song's lead, the song moved by keyShift
     // semitones to the key it's in there (voice-capture's Happy Birthday is in F, the song in G; 2026-11-23).
     'clip_leads' => ['voice-capture' => ['song' => 'happy-birthday', 'beats' => 25, 'keyShift' => -2]],

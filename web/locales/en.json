@@ -230,7 +230,7 @@
             "community_guidelines": "It broke our community guidelines."
         },
         "what": {
-            "template_hidden": "Your template was taken out of the library: only you can open it now. Songs already made from it keep their copy.",
+            "template_hidden": "Your arrangement was taken out of the library: only you can open it now. Songs already made from it keep their copy.",
             "idea_voice_hidden": "Your voice on someone's idea was hidden.",
             "idea_hidden": "Your idea was taken off the Ideas shelf: only you can open it now.",
             "choir_voice_removed": "Your voice was taken out of a choir.",
@@ -243,7 +243,7 @@
             "harmony_hidden": "Your shared harmony was hidden: its link shows that it isn't available."
         },
         "kind": {
-            "template_hidden": "A template was taken out of the library",
+            "template_hidden": "An arrangement was taken out of the library",
             "idea_voice_hidden": "Your voice on an idea was hidden",
             "idea_hidden": "An idea was taken off the shelf",
             "choir_voice_removed": "Your voice was taken out of a choir",
@@ -390,7 +390,7 @@
         "badge": {
             "recorded": "Recorded",
             "guide": "Guide",
-            "realVoice": "Real voice",
+            "realVoice": "Real singer",
             "realVoiceBy": "{name}'s voice",
             "practiceInKey": "Practice voice (in your key)",
             "yourTake": "Your take",
@@ -435,15 +435,14 @@
         "takeCleared": "{name}: your take is cleared. The guide plays again.",
         "exportFailed": "The export didn't work. Try again, or try a shorter song.",
         "realVoiceKey": "A real singer recorded this in {key}. You're singing in {current}, which suits your voice better, so you'll hear our practice voice. It follows any key and speed.",
-        "singInOriginal": "Sing in {key} with the real voice",
-        "realVoiceFailed": "A real voice couldn't load just now, so you'll hear our practice voice. It's tried again when you're back online.",
+        "singInOriginal": "Sing in {key} with the real singer",
+        "realVoiceFailed": "A real singer's take couldn't load just now, so you'll hear our practice voice. It's tried again when you're back online.",
         "usePracticeVoice": "Use the practice voice",
-        "realVoicesNew": "{count, plural, one {A real voice now sings the {parts}.} other {Real voices now sing the {parts}.}}",
+        "realVoicesNew": "{count, plural, one {A real singer now sings the {parts}.} other {Real singers now sing the {parts}.}}",
         "realVoiceSpeed": "A real singer recorded this at full speed. At {percent}% you'll hear our practice voice, which can slow down.",
         "fullSpeed": "Back to full speed",
         "originalFits": "{key} fits your range too.",
         "originalStretch": "{key} may be a stretch for your range.",
-        "singNamed": "Sing the {name}",
         "add": {
             "firstTitle": "Record your first part",
             "firstHint": "Every part you add stacks on top, and you'll hear the others while you record.",
@@ -511,7 +510,8 @@
         "bleed": "Without headphones, the guide may bleed into your take.",
         "status": {
             "upNext": "up next",
-            "notRecorded": "you haven't sung it yet"
+            "notRecorded": "you haven't sung it yet",
+            "upNextFit": "up next, nearest your range"
         },
         "progress": {
             "label": "Parts",
@@ -537,7 +537,10 @@
             "deleteTitle": "Delete this take?",
             "deleteBin": "It goes to Recently deleted, where you can bring it back for 30 days.",
             "deleteForGood": "It's only on this device, so it can't come back once it's deleted."
-        }
+        },
+        "recordedNextFit": "{name} recorded. Next: {next}, the part nearest your range.",
+        "pickHint": "Tap a part's circle to record that part next.",
+        "recordedNextThen": "{name} recorded. Next: the {next}, then the {rest}."
     },
     "practice": {
         "pickPhraseFirst": "Pick a phrase to loop first.",
@@ -668,7 +671,7 @@
         "namePlaceholder": "Name your song",
         "parts": "Parts",
         "metronomeShort": "Metronome",
-        "saveAsTemplate": "Save as template",
+        "saveAsTemplate": "Save as arrangement",
         "backing": "Backing"
     },
     "headphones": {
@@ -699,7 +702,7 @@
         "fileName": "File name",
         "mixing": "Mixing",
         "creditsFile": "credits",
-        "credits": "Real voices: {names}",
+        "credits": "Sung by {names}",
         "credit": "{part}: {name}",
         "what": "What to export",
         "song": "Mix",
@@ -878,7 +881,7 @@
         "sungByAnonymous": "Sung by one of our singers",
         "realVoiceOtherKey": "recorded in the song's own key",
         "practiceVoice": "Practice voice",
-        "practiceVoiceHint": "Steady synthesized pitch, easier to match",
+        "practiceVoiceHint": "A steady pitch, easier to match",
         "realVoiceOtherVersion": "recorded for another version of this song",
         "realVoiceFailed": "couldn't load just now",
         "realVoiceOtherSpeed": "plays at full speed only",
@@ -970,7 +973,7 @@
         "guides": {
             "title": "What you'll hear",
             "part": "{part}: {kind}",
-            "real": "Real voice",
+            "real": "Real singer",
             "ai": "AI voice",
             "hummed": "Practice voice"
         }
@@ -1567,7 +1570,8 @@
             "next_part": "The next part of your song",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback",
-            "song_offer": "Song pieces: the whole song"
+            "song_offer": "Song pieces: the whole song",
+            "guided_capture": "Hold the notes"
         },
         "flagHint": {
             "growth_fresh_start": "Every growth view and the export count only from the start of the day (Jerusalem time) this was turned on. Saving it on again keeps that day; off shows all history again. Nothing is deleted.",
@@ -1625,7 +1629,8 @@
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before.",
-            "song_offer": "A lesson's end offers the whole song once its song piece is sung (needs Song pieces on too)."
+            "song_offer": "A lesson's end offers the whole song once its song piece is sung (needs Song pieces on too).",
+            "guided_capture": "Step 1 of Hear yourself as a choir offers two ways: Sing Amazing Grace, or Hold the notes (six notes from the singer's range, ah then oo, one 21 s clip the server labels). Off: the tune cards as before."
         },
         "flagValue": {
             "off": "Off",
@@ -4433,7 +4438,7 @@
             "countIn": "The count-in",
             "countInHint": "One big number at a time, fading as the next comes",
             "guides": "What you'll hear",
-            "guideReal": "Real voice",
+            "guideReal": "Real singer",
             "guideAi": "AI voice",
             "guidePractice": "Practice voice",
             "segmented": "A setting with its hint"
@@ -4487,9 +4492,9 @@
             "eyebrow": "The Stackapella beta",
             "title": "Welcome, {name}",
             "who": "We're making Stackapella, an app where people learn to sing harmony one part at a time.",
-            "what": "You'll record parts of our songs. The takes we accept become the voice learners sing along with, instead of our synthesized one. You can always see how your parts are doing here.",
+            "what": "You'll record parts of our songs. The takes we accept become the voice learners sing along with, instead of our practice voice. You can always see how your parts are doing here.",
             "asked": "What I've asked you to sing",
-            "sample": "A song sung by real voices",
+            "sample": "A song sung by real singers",
             "browser": "This browser can't record well. Open this link in Safari 16.4 or newer on iPhone, or in Chrome.",
             "continue": "Continue"
         },
@@ -4765,7 +4770,7 @@
             "resting": "{part} is resting"
         },
         "open": "Sing",
-        "notTemplate": "Sing is for songs made from a harmony template. This one has no notes to follow.",
+        "notTemplate": "Sing is for songs made from an arrangement. This one has no notes to follow.",
         "parts": "The parts",
         "mode": "How you hear your part",
         "recordPart": "Record {name}",
@@ -5040,7 +5045,7 @@
                 "next": "Next phrase",
                 "mute": "Guide off or on"
             },
-            "realFullSpeed": "Real voices play at full speed."
+            "realFullSpeed": "Real singers play at full speed."
         },
         "firstNoteCard": {
             "playMine": "Play my first note"
@@ -5139,13 +5144,17 @@
             "playPhrase": "Play phrase {number}",
             "resingPhrase": "Re-sing phrase {number}",
             "chartLabel": "Phrase {number}: your pitch against its notes, {percent}% on pitch",
-            "saved": "Saved automatically. You can come back to it later.",
-            "keepNext": "Keep it, record {part}",
+            "saved": "Your take is saved.",
+            "keepNext": "Record the {part} next",
             "resingTitle": "Re-sing one phrase",
             "resingHint": "Fix one line without singing the whole part again",
             "noWordsWavered": "In phrase {number}, {count, plural, one {a note} other {# notes}} wavered.",
             "noWordsScooped": "In phrase {number}, {count, plural, one {a note} other {# notes}} slid in from below.",
-            "noWordsOff": "In phrase {number}, {count, plural, one {a note was} other {# notes were}} off the pitch."
+            "noWordsOff": "In phrase {number}, {count, plural, one {a note was} other {# notes were}} off the pitch.",
+            "keepIt": "Done for today",
+            "recordNext": "Record the {part}",
+            "planNext": "Next in your plan: {line}",
+            "runThrough": "one run-through"
         },
         "recordingStage": {
             "heading": "Recording {title}",
@@ -5162,7 +5171,7 @@
         "lineOf": "Line {line} of {total}",
         "lines": "The song's lines",
         "firstNotePlay": "Play the first note",
-        "realKey": "Real voices sing this key: {part} fits your range.",
+        "realKey": "Real singers recorded this key: {part} fits your range.",
         "fitsYourRange": "{part} fits your range.",
         "fitsYourRangeLower": "{part} fits your range, sung an octave lower.",
         "fitsYourRangeHigher": "{part} fits your range, sung an octave higher.",
@@ -5441,8 +5450,8 @@
             "singWay": "How you sing",
             "singWayHint": "When you open a song to sing.",
             "singWayAsk": "Ask each time",
-            "singWayParts": "Phrase by phrase",
-            "singWayWhole": "Whole song",
+            "singWayParts": "Part by part",
+            "singWayWhole": "The whole song",
             "soundsHintSerious": "A short sound when your mic is heard, or when something needs you."
         },
         "plan": {
@@ -5578,23 +5587,23 @@
         "saving": "Saving first"
     },
     "songCourse": {
-        "eyebrow": "Learn it step by step",
-        "open": "Learn it step by step",
+        "eyebrow": "Line by line",
+        "open": "Line by line",
         "line": "Your part a line or two at a time, then with the others, then on your own.",
-        "notHere": "This song has no step by step course yet.",
+        "notHere": "This song has no Line by line course yet.",
         "backToSong": "Back to Home",
         "offer": {
             "title": "You can sing a line of {song} now.",
-            "text": "It's a real song. Learn the whole song, a line at a time.",
-            "open": "Learn the whole song",
+            "text": "It's a real song. Learn all of it, a line at a time.",
+            "open": "Learn it line by line",
             "game": {
                 "title": "Song stage open: {song}",
-                "text": "You've got one of its lines. Play the whole song, a line at a time.",
+                "text": "You've got one of its lines. Play the rest of it line by line.",
                 "open": "Play the song"
             },
             "guest": {
                 "title": "Make a free account to learn {song}",
-                "text": "You can sing a line of it already. Learn the whole song, a line at a time."
+                "text": "You can sing a line of it already. Learn it line by line."
             },
             "back": "Back to {course}",
             "already": "You can sing this line already."
@@ -5952,7 +5961,7 @@
         "hub": {
             "goalWeek": "Days a week",
             "eyebrow": "Learn",
-            "title": "Sing harmony",
+            "title": "Learn to sing harmony",
             "voiceIs": "Your voice · {voice}",
             "upNext": "Up next",
             "upNextUnit": "Up next · Unit {number}",
@@ -6071,7 +6080,7 @@
             "record": "Just record",
             "recordHint": "An empty studio, no notes: record your own parts.",
             "ideas": "Sing someone's tune",
-            "ideasHint": "Tunes people wrote, waiting for real voices. Add yours to one."
+            "ideasHint": "Tunes people wrote, waiting for real singers. Add yours to one."
         },
         "yours": {
             "written": "Written by you",
@@ -6104,7 +6113,7 @@
             "first": "Hear a harmony first",
             "library": "Song library",
             "stopNamed": "Stop {title}",
-            "realVoices": "Real voices",
+            "realVoices": "Real singers",
             "browseAll": "Browse all songs",
             "count": "{count, plural, one {# song} other {# songs}}",
             "more": "{count, plural, one {# more song} other {# more songs}}",
@@ -6150,7 +6159,7 @@
             "done": "You can sing a whole song in harmony, every part yourself. What next?",
             "doneSong": "Sing {title}",
             "doneCourse": "Try {title}",
-            "daily": "Today's challenge is up.",
+            "daily": "Today's song is up.",
             "dailyGo": "See the challenge",
         "dailySong": "Today's song: {title}, the {part} part.",
         "dailySing": "Sing it",
@@ -6846,7 +6855,7 @@
             "wav": "Export as WAV",
             "stems": "Each part separately",
             "share": "Share links and videos",
-            "templates": "Private or unlisted templates",
+            "templates": "Private or unlisted arrangements",
             "choir": "Choir groups",
             "preview": "Hear any song before you start",
             "stemsNote": "One file per part, in a ZIP",
@@ -7231,7 +7240,7 @@
             "hint": "Harmony parts for others to sing with your tune.",
             "how": "How to make the other parts",
             "keep": "Keep these parts",
-            "keepHint": "The parts this template already has.",
+            "keepHint": "The parts this arrangement already has.",
             "suggest": "Suggest them",
             "suggestHint": "Alto, tenor and bass, made to fit your tune. Hear three styles and pick one.",
             "write": "Write them",
@@ -7457,10 +7466,10 @@
             "write": "Write it",
             "writeHint": "Put the notes and words in yourself, in the note editor.",
             "import": "Open a file",
-            "importHint": "A template you or a friend exported from Stackapella.",
-            "importHintSheet": "A Stackapella template, or sheet music: MusicXML or MIDI.",
-            "importUnreadable": "That file isn't a Stackapella template.",
-            "importBroken": "That template has a few problems:",
+            "importHint": "An arrangement you or a friend exported from Stackapella.",
+            "importHintSheet": "A Stackapella arrangement, or sheet music: MusicXML or MIDI.",
+            "importUnreadable": "That file isn't a Stackapella arrangement.",
+            "importBroken": "That arrangement has a few problems:",
             "openAnyway": "Open it in the editor to fix",
             "imported": "\"{title}\" is under Your songs.",
             "chords": "Start from chords",
@@ -7579,9 +7588,9 @@
             "title": "Share it with your choir",
             "hint": "Your singers learn it in your choir group, each on the part you give them, and you see who has practised.",
             "shareWith": "Share with {name}",
-            "start": "Start a group and share it"
+            "start": "Start a choir group and share it"
         },
-        "failed": "This template didn't load. Try again in a moment.",
+        "failed": "This arrangement didn't load. Try again in a moment.",
         "yours": "You made this",
         "yoursImported": "Your song",
         "choirPrivate": "Private to you and the choir groups you share it with.",
@@ -7594,14 +7603,14 @@
             "unverified": "Waiting for your email",
             "invalid": "Only saved on this device"
         },
-        "limitHint": "The free plan keeps one template in your account; this one stays on this device. Plus keeps them all.",
+        "limitHint": "The free plan keeps one arrangement in your account; this one stays on this device. Plus keeps them all.",
         "unverifiedHint": "Confirm your email address, and it saves to your account.",
         "importedHint": "Made from sheet music someone imported, so it stays on this device. Only the person who imported it can keep it in their account.",
         "edit": "Edit",
         "copy": "Make a copy",
         "delete": "Delete",
         "deleteTitle": "Delete \"{title}\"?",
-        "deleteBody": "It goes from your templates and from anyone you shared it with. Songs made from it keep their copy.",
+        "deleteBody": "It goes from your arrangements and from anyone you shared it with. Songs made from it keep their copy.",
         "deleted": "\"{title}\" deleted.",
         "wordsBy": "Words: {name}",
         "tuneBy": "Tune: {name}",
@@ -7895,15 +7904,15 @@
         },
         "paused": {
             "tag": "Paused",
-            "join": "{name}'s choir is paused for now, so it can't take new singers. Try the link again later, or ask {name}.",
+            "join": "{name}'s choir group is paused for now, so it can't take new singers. Try the link again later, or ask {name}.",
             "action": "Turn Plus back on",
-            "leader": "Your Plus has ended, so your choir is paused for everyone. Members can still listen and keep their takes, and it opens again the moment Plus is back.",
-            "member": "{name}'s Plus has ended, so the choir is paused. You can still listen to its songs and keep your takes; nothing new can be recorded until it opens again.",
-            "title": "This choir is paused"
+            "leader": "Your Plus has ended, so your choir group is paused for everyone. Members can still listen and keep their takes, and it opens again the moment Plus is back.",
+            "member": "{name}'s Plus has ended, so the choir group is paused. You can still listen to its songs and keep your takes; nothing new can be recorded until it opens again.",
+            "title": "This choir group is paused"
         },
         "plusText": "Choir groups come with Plus: share songs, give each singer a part and see who's practising. Everyone you invite joins free.",
         "title": "Choir groups",
-        "start": "Start a group",
+        "start": "Start a choir group",
         "startHint": "Your singers join by a link you send them, learn the songs you share, and you see who has learned their part. Free for you and all your singers.",
         "none": "No groups yet",
         "noneHint": "Start one for your choir, or ask your director for the group's link.",
@@ -8874,7 +8883,7 @@
             "note": "Share my note",
             "textSerious": "I sang “{lesson}” in Stackapella: {percent}% on pitch.",
             "litOf": "{lit} of {count} notes lit",
-            "daily": "Today's challenge, {date} \u00b7 {title} \u00b7 {part}",
+            "daily": "Today's song, {date} · {title} · {part}",
             "dailySerious": "Today's song, {date} \u00b7 {title} \u00b7 {part}",
             "dailyText": "I took today's Stackapella challenge, {title} ({part}): {percent}%. Can you beat it?",
             "dailyTextSerious": "I sang today's song in Stackapella, {title} ({part}): {percent}% on pitch."
@@ -9285,7 +9294,7 @@
             "streak": "{count, plural, one {Streak! 1 day} other {Streak! # days}}"
         },
         "workout": {
-            "title": "Training mode"
+            "title": "Today's workout"
         },
         "done": {
             "continue": "Continue?"
@@ -9298,7 +9307,7 @@
         },
         "daily": {
             "tag": "Today",
-            "title": "Today's challenge",
+            "title": "Today's song",
             "board": "Today's board",
             "take": "Take the challenge",
             "sing": "Sing it",
@@ -9312,11 +9321,11 @@
             "cup": "This week's cup",
             "cupHow": "Each day's best added up, Monday to Sunday.",
             "cupDays": "{count, plural, one {# day} other {# days}}",
-            "cupEmpty": "No one's in this week's cup yet. Today's challenge starts it.",
+            "cupEmpty": "No one's in this week's cup yet. Today's song starts it.",
             "cupYou": "You: #{rank}, {points} points",
             "cupYours": "You: {points} points this week",
             "endsDays": "{days, plural, one {Ends in # day} other {Ends in # days}}",
-        "sung": "Today's challenge: {percent}%."
+        "sung": "Today's song: {percent}%."
         },
         "initials": {
             "title": "Enter your initials",
@@ -9336,7 +9345,7 @@
             "gap": "CONTINUE? A quick warm-up gets your voice back in the game.",
             "stuck": "Tough stage. Try it a little slower?",
             "done": "Course clear! Pick your next song.",
-            "daily": "Today's challenge is live. Beat the board?"
+            "daily": "Today's song is live. Beat the board?"
         },
         "home": {
             "p1": "P1",
@@ -9425,15 +9434,15 @@
         }
     },
     "wrap": {
-        "title": "Session one: your note {note}, {lessons} lessons, {stars} stars.",
-        "titleNoNote": "Session one: {lessons} lessons, {stars} stars.",
+        "title": "Today: your note {note}, {lessons} lessons, {stars} stars.",
+        "titleNoNote": "Today: {lessons} lessons, {stars} stars.",
         "account": "Save your progress (your note, your {stars} stars and your level) with a free account.",
         "makeAccount": "Make a free account",
         "nudgeTitle": "Pick this up tomorrow?",
         "remindTitle": "Want a nudge on your practice days?",
         "remindWhy": "One a day at most, at a time you pick.",
-        "titleSerious": "Session one: your note {note}, {lessons} lessons.",
-        "titleNoNoteSerious": "Session one: {lessons} lessons.",
+        "titleSerious": "Today: your note {note}, {lessons} lessons.",
+        "titleNoNoteSerious": "Today: {lessons} lessons.",
         "accountSerious": "Save your progress (your note and your lessons) with a free account.",
         "week": {
             "title": "Your first week",
@@ -9500,10 +9509,10 @@
         "openYours": "Open your tune",
         "singAPart": "Sing a part",
         "title": "Ideas",
-        "intro": "Tunes people wrote, waiting for real voices. Sing any part and add your voice.",
+        "intro": "Tunes people wrote, waiting for real singers. Sing any part and add your voice.",
         "loading": "Loading tunes.",
         "closed": "Ideas aren't open yet",
-        "closedHint": "Tunes shared for real voices will be here soon.",
+        "closedHint": "Tunes shared for real singers will be here soon.",
         "tabs": {
             "open": "Waiting for voices",
             "complete": "Complete",
@@ -9642,6 +9651,8 @@
             "oneSong": "Sing {song} for 30 seconds, in whatever octave feels comfortable.",
             "oneBody": "Any octave that feels comfortable. It needn't be good: we only listen for what your voice sounds like, and keep it private for your next songs.",
             "choose": "What will you sing?",
+            "best": "Best for your voice",
+            "slowLine": "Slow, held notes give the closest voice.",
             "whole": "Sing the whole song",
             "wholeHint": "Sing it all, and hear yours beside the AI choir.",
             "subFirst": "The first 30 seconds",
@@ -9806,7 +9817,7 @@
         "open": "One song at a time: your last one is still being made.",
         "voice": {
             "title": "Your voice",
-            "line": "Kept privately to make your choir songs, until {date} or until you delete it.",
+            "line": "Kept privately to make your AI choir, until {date} or until you delete it.",
             "delete": "Delete",
             "deleteTitle": "Delete your saved voice?",
             "deleteBody": "We promptly delete the voice made from your singing. Songs already made stay. For your next song, you'll sing 30 seconds again.",
@@ -9816,7 +9827,28 @@
             "record": "Sing again instead",
             "savedTitle": "Your voice is saved",
             "savedBody": "No need to sing again: we'll use the recording you already made.",
-            "useSaved": "Use my saved voice"
+            "useSaved": "Use my saved voice",
+            "better": "Your voice was made from {song}. {better}, sung slowly, makes a closer one.",
+            "betterGo": "Sing {better}"
+        },
+        "guided": {
+            "song": "Sing {song}",
+            "songLine": "Its opening lines, slow and held. About 30 seconds.",
+            "notes": "Hold the notes",
+            "notesLine": "Six notes from your range, on ah then oo. About 30 seconds.",
+            "other": "Or pick another song",
+            "rangeFirst": "First we'll find your range: about 20 seconds, then the six notes.",
+            "progress": "Note {n} of {count}",
+            "howTo": "After each tone, sing ah, then oo, on one breath. The ring fills as you hold it.",
+            "start": "Start the notes",
+            "listen": "Listen…",
+            "ah": "Sing ah",
+            "oo": "Now oo",
+            "again": "Once more: hold it a little longer.",
+            "match": "Once more: sing the note you just heard.",
+            "done": "All {count} held.",
+            "hear": "Hear them",
+            "redo": "Hold the notes again"
         },
         "songs": {
             "entry": "Hear it in a voice like yours",
@@ -10179,13 +10211,13 @@
         "parts": "{count, plural, one {The {parts} is an AI voice, waiting for a real singer.} other {The {parts} are AI voices, waiting for real singers.}}"
     },
     "voices": {
-        "title": "Lend your voice",
-        "settingsHint": "Record a song part or a lesson clip that still plays the synth.",
-        "off": "Lend your voice isn't open yet.",
+        "title": "Your offered voices",
+        "settingsHint": "Record a song part or a lesson clip that still plays the practice voice.",
+        "off": "Be the voice isn't open yet.",
         "offNow": "Until then, learn a part and keep your takes: once it opens, you can offer one from Sing.",
         "isBetaSinger": "You already sing for Stackapella: your parts are on your beta page.",
         "toYourParts": "Your parts",
-        "intro": "Some song parts and lesson clips still play a synth voice. Record one, and once we accept it, everyone learning hears your voice there.",
+        "intro": "Some song parts and lesson clips still play the practice voice. Record one, and once we accept it, everyone learning hears your voice there.",
         "point": {
             "unpaid": "It's unpaid, and nothing is promised to be used.",
             "yours": "Only your own voice: never a sample or someone else's recording."
@@ -10221,7 +10253,7 @@
         "failed": "That didn't work. Try again in a moment.",
         "refused": {
             "email": "Confirm your email first: we sent you a link.",
-            "adult": "Lending your voice is for people 18 or over.",
+            "adult": "Offering your voice is for people 18 or over.",
             "tooNew": "Your account needs to be a week old first.",
             "betaSinger": "You already sing for Stackapella as a beta singer.",
             "agreement": "The agreement just changed: read the new one, then agree again.",
@@ -10229,7 +10261,7 @@
             "today": "You can claim six a day. Try again tomorrow.",
             "taken": "Someone else just claimed that one.",
             "notVolunteer": "Agree to the Lend your voice agreement first.",
-            "blocked": "You can't lend your voice any more: a take or a voice of yours was taken down for abuse. Write to us if you think that's a mistake."
+            "blocked": "You can't offer your voice any more: a take or a voice of yours was taken down for abuse. Write to us if you think that's a mistake."
         },
         "report": {
             "title": "Report this voice",
@@ -10250,22 +10282,22 @@
             "gone": "That voice has already gone.",
             "failed": "The report didn't send. Try again."
         },
-        "partLine": "No real voice yet.",
+        "partLine": "No real singer yet.",
         "ready": {
-            "title": "Ready to share",
-            "line": "Your takes of parts that still have no real voice. Share one and it could be the voice everyone learns from."
+            "title": "Ready to offer",
+            "line": "Your takes of parts that still have no real singer. Offer one and it could be the voice everyone learns from."
         },
         "be": {
             "sheetAll": "No one has recorded the {parts} yet. Record one and yours could be the voice everyone learns from.",
             "tag": "No voice yet",
             "go": "Be the voice",
             "good": "That {part} sounded good.",
-            "invite": "No one has given it a real voice yet. Share this take and it could be the voice everyone learns from.",
+            "invite": "No real singer has sung it yet. Offer this take and it could be the voice everyone learns from.",
             "guestSaves": "It saves to a free account first, private to you.",
-            "share": "Share it",
+            "share": "Offer it",
             "later": "Not now",
-            "sheetTitle": "Share your {part}",
-            "sheetIntro": "Your take is saved to your account, private to you. Share it and it could be the {part} everyone learns from.",
+            "sheetTitle": "Offer your {part}",
+            "sheetIntro": "Your take is saved to your account, private to you. Offer it and it could be the {part} everyone learns from.",
             "pointTeam": "Only our team hears it until it's chosen.",
             "pointUnpaid": "Unpaid, and not every take is used. You can take it back any time.",
             "full": "Read the full agreement",
@@ -10279,15 +10311,15 @@
             "young": "Guide voices are for adults, but your take is saved and it's yours.",
             "sending": "Sending",
             "sent": "Sent",
-            "sentLine": "Our team listens to every take, usually within a few days. We'll tell you in Lend your voice.",
+            "sentLine": "Our team listens to every take, usually within a few days. We'll tell you in Your offered voices.",
             "heldTitle": "Saved",
             "heldLine": "We'll send it once you confirm your email.",
-            "sentLink": "See it in Lend your voice",
+            "sentLink": "See it in Your offered voices",
             "failed": "It didn't send. Your take is still saved, so try again in a moment.",
             "betaSinger": "You record your parts in My parts, so they reach our team from there.",
             "myParts": "Open My parts"
         },
-        "partLineLink": "Lend yours?",
+        "partLineLink": "Offer yours?",
         "creditBy": {
             "beatbox": "Beatbox by {name}",
             "yodel": "Yodel by {name}",
@@ -10297,9 +10329,9 @@
         },
         "explain": {
             "what": "What you record",
-            "whatBody": "One song part, or a short lesson clip, that still plays our synthesized voice. You record it here in the app.",
+            "whatBody": "One song part, or a short lesson clip, that still plays our practice voice. You record it here in the app.",
             "who": "Who hears it",
-            "whoBody": "Your take is checked on your phone, then our team listens. Once we accept it, everyone learning that part or lesson hears your voice instead of the synth.",
+            "whoBody": "Your take is checked on your phone, then our team listens. Once we accept it, everyone learning that part or lesson hears your voice instead of the practice voice.",
             "credit": "How you're credited",
             "creditBody": "By your name or anonymously: you choose below, and can change it any time.",
             "stop": "Stopping",
@@ -10386,7 +10418,7 @@
         "chordNow": "Your note in a chord: in tune {seconds} of 5 seconds."
     },
     "rehearse": {
-        "screen": "Rehearsal plan",
+        "screen": "Ready by rehearsal",
         "title": "{part}, {song}",
         "ask": "When is the rehearsal?",
         "make": "Make my plan",

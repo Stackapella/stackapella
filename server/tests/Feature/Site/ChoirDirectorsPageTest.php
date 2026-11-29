@@ -80,7 +80,7 @@ final class ChoirDirectorsPageTest extends TestCase
     public function test_with_choir_seats_on_it_says_a_seat_per_singer_not_join_free(): void
     {
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
-        $this->assertStringContainsString('Starting a group takes Plus. Your singers join free.', (string) $this->get('/for/choir-directors')->assertOk()->getContent());
+        $this->assertStringContainsString('Starting a choir group takes Plus. Your singers join free.', (string) $this->get('/for/choir-directors')->assertOk()->getContent());
 
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $page = (string) $this->get('/for/choir-directors')->assertOk()->getContent();

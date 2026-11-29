@@ -16,6 +16,7 @@ import { learning, keepChordAgain } from '../stores/learning.js';
 import { guidesAround } from './chord-moment.js';
 import { dayOneNote } from '../day-one-note.js';
 import { addDaySeven } from '../next-up.js';
+import { claimOffer } from '../asks.js';
 import { CHORD_SECONDS_FOR_IT, FROM_DAY, H1, lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { loadProjects, projects, startFromTemplate } from '../stores/projects.js';
 import { loadTemplate } from '../templates.js';
@@ -30,7 +31,7 @@ const RAMP_OUT = 0.8;
 
 export const ChordAgain = {
     components: { Icon },
-    props: { note: { type: Number, required: true } }, // the note they found (learning.progress.home)
+    props: { note: { type: Number, required: true }, screen: { type: String, default: '' } }, // the note they found (learning.progress.home); the lesson end it's on (the offers' budget)
     emits: ['done', 'skip'],
     data: () => ({ phase: 'offer', heard: 0, result: null, first: null, promise: null, h1: null, opening: false }), // offer, sounding, result, blocked
     template: `
@@ -141,7 +142,7 @@ export const ChordAgain = {
             await loadProjects();
             const song = projects.list.find((p) => p.template?.id === H1.templateId && !p.deleted && !p.choir && !p.beta && !p.shared && tuneKept(p))
                 ?? projects.list.find((p) => p.template?.id === H1.templateId && !p.deleted && !p.choir && !p.beta && !p.shared);
-            if (!offerAllowed('chord', { sung: lineSung(song), record: offerRecord() })) return null;
+            if (!offerAllowed('chord', { sung: lineSung(song), record: offerRecord() }) || !claimOffer('h1:chord', this.screen || 'chord-again')) return null;
             offerShown('chord');
             return { projectId: song?.id ?? null };
         },

@@ -230,7 +230,7 @@
             "community_guidelines": "Incumplía nuestras normas de la comunidad."
         },
         "what": {
-            "template_hidden": "Se retiró tu plantilla de la biblioteca: ahora solo tú puedes abrirla. Las canciones ya creadas con ella conservan su copia.",
+            "template_hidden": "Se retiró tu arreglo de la biblioteca: ahora solo tú puedes abrirlo. Las canciones ya creadas con él conservan su copia.",
             "idea_voice_hidden": "Se ocultó tu voz en la idea de otra persona.",
             "idea_hidden": "Se retiró tu idea de la sección Ideas: ahora solo tú puedes abrirla.",
             "choir_voice_removed": "Se retiró tu voz de un coro.",
@@ -243,7 +243,7 @@
             "harmony_hidden": "Se ocultó tu armonía compartida: su enlace indica que no está disponible."
         },
         "kind": {
-            "template_hidden": "Se retiró una plantilla de la biblioteca",
+            "template_hidden": "Se retiró un arreglo de la biblioteca",
             "idea_voice_hidden": "Se ocultó tu voz en una idea",
             "idea_hidden": "Se retiró una idea de la sección Ideas",
             "choir_voice_removed": "Se retiró tu voz de un coro",
@@ -367,7 +367,7 @@
         "badge": {
             "recorded": "Grabada",
             "guide": "Guía",
-            "realVoice": "Voz real",
+            "realVoice": "Cantante real",
             "realVoiceBy": "Voz de {name}",
             "practiceInKey": "Voz de práctica (en tu tonalidad)",
             "yourTake": "Tu toma",
@@ -411,19 +411,18 @@
         "gaps": "La grabación tuvo algunos cortes muy breves. Si oyes clics, cierra otras apps y vuelve a intentarlo.",
         "takeCleared": "{name}: tu toma se ha borrado. Vuelve a sonar la guía.",
         "exportFailed": "No se pudo exportar. Vuelve a intentarlo o prueba con una canción más corta.",
-        "realVoiceKey": "Una persona real grabó esto en {key}. Tú cantas en {current}, que va mejor con tu voz, así que oirás nuestra voz de práctica. Se adapta a cualquier tonalidad y velocidad.",
-        "singInOriginal": "Cantar en {key} con la voz real",
-        "realVoiceFailed": "Ahora no se pudo cargar una voz real, así que oirás nuestra voz de práctica. Se volverá a intentar cuando tengas conexión.",
+        "realVoiceKey": "Un cantante real grabó esto en {key}. Tú cantas en {current}, que va mejor con tu voz, así que oirás nuestra voz de práctica. Se adapta a cualquier tonalidad y velocidad.",
+        "singInOriginal": "Cantar en {key} con el cantante real",
+        "realVoiceFailed": "Ahora no se pudo cargar la toma de un cantante real, así que oirás nuestra voz de práctica. Se volverá a intentar cuando tengas conexión.",
         "usePracticeVoice": "Usar la voz de práctica",
-        "realVoicesNew": "{count, plural, one {Ahora canta una voz real: {parts}.} other {Ahora cantan voces reales: {parts}.}}",
-        "realVoiceSpeed": "Una persona real grabó esto a velocidad normal. Al {percent}% oirás nuestra voz de práctica, que puede ir más despacio.",
+        "realVoicesNew": "{count, plural, one {Ahora canta un cantante real: {parts}.} other {Ahora cantan cantantes reales: {parts}.}}",
+        "realVoiceSpeed": "Un cantante real grabó esto a velocidad normal. Al {percent}% oirás nuestra voz de práctica, que puede ir más despacio.",
         "fullSpeed": "Volver a velocidad normal",
         "originalFits": "{key} también encaja con tu voz.",
         "originalStretch": "{key} puede quedar al límite de tu voz.",
-        "singNamed": "Cantar {name}",
         "add": {
-            "firstTitle": "Graba tu primera parte",
-            "firstHint": "Cada parte que añades se apila encima, y oirás las demás mientras grabas.",
+            "firstTitle": "Graba tu primera voz",
+            "firstHint": "Cada voz que añades se apila encima, y oirás las demás mientras grabas.",
             "change": "Cambiar",
             "title": "Añadir voz {number}",
             "hint": "Canta o toca con {name}. Toca Grabar abajo.",
@@ -488,7 +487,8 @@
         "bleed": "Sin auriculares, la guía puede colarse en tu toma.",
         "status": {
             "upNext": "siguiente",
-            "notRecorded": "aún no la has cantado"
+            "notRecorded": "aún no la has cantado",
+            "upNextFit": "siguiente, la más cercana a tu extensión"
         },
         "progress": {
             "label": "Voces",
@@ -514,7 +514,10 @@
             "deleteTitle": "¿Eliminar esta toma?",
             "deleteBin": "Pasa a Eliminadas recientemente, donde puedes recuperarla durante 30 días.",
             "deleteForGood": "Solo está en este dispositivo, así que no se podrá recuperar una vez eliminada."
-        }
+        },
+        "recordedNextFit": "{name}: grabada. Siguiente: {next}, la voz más cercana a tu extensión.",
+        "pickHint": "Toca el círculo de una voz para grabarla a continuación.",
+        "recordedNextThen": "{name}: grabada. Siguiente: {next}, y después {rest}."
     },
     "practice": {
         "pickPhraseFirst": "Elige antes una frase para el bucle.",
@@ -645,7 +648,7 @@
         "namePlaceholder": "Nombra tu canción",
         "parts": "Voces",
         "metronomeShort": "Metrónomo",
-        "saveAsTemplate": "Guardar como plantilla",
+        "saveAsTemplate": "Guardar como arreglo",
         "backing": "Acompañamiento"
     },
     "headphones": {
@@ -676,7 +679,7 @@
         "fileName": "Nombre del archivo",
         "mixing": "Mezclando",
         "creditsFile": "créditos",
-        "credits": "Voces reales: {names}",
+        "credits": "Cantada por {names}",
         "credit": "{part}: {name}",
         "what": "Qué exportar",
         "song": "Mezcla",
@@ -855,7 +858,7 @@
         "sungByAnonymous": "La canta uno de nuestros cantantes",
         "realVoiceOtherKey": "grabada en la tonalidad original",
         "practiceVoice": "Voz de práctica",
-        "practiceVoiceHint": "Afinación sintetizada y estable, más fácil de igualar",
+        "practiceVoiceHint": "Una afinación estable, más fácil de igualar",
         "realVoiceOtherVersion": "grabada para otra versión de esta canción",
         "realVoiceFailed": "no se pudo cargar ahora",
         "realVoiceOtherSpeed": "solo suena a velocidad normal",
@@ -947,7 +950,7 @@
         "guides": {
             "title": "Lo que vas a oír",
             "part": "{part}: {kind}",
-            "real": "Voz real",
+            "real": "Cantante real",
             "ai": "Voz de IA",
             "hummed": "Voz de práctica"
         }
@@ -1047,9 +1050,9 @@
             "eyebrow": "La beta de Stackapella",
             "title": "Hola, {name}",
             "who": "Estamos creando Stackapella, una app donde la gente aprende a cantar armonías voz por voz.",
-            "what": "Grabarás voces de nuestras canciones. Las tomas que aceptemos serán la voz con la que cantan quienes aprenden, en lugar de la sintetizada. Aquí siempre puedes ver cómo van tus voces.",
+            "what": "Grabarás voces de nuestras canciones. Las tomas que aceptemos serán la voz con la que cantan quienes aprenden, en lugar de nuestra voz de práctica. Aquí siempre puedes ver cómo van tus voces.",
             "asked": "Lo que te he pedido que cantes",
-            "sample": "Una canción cantada por voces reales",
+            "sample": "Una canción cantada por cantantes reales",
             "browser": "Este navegador no graba bien. Abre este enlace en Safari 16.4 o posterior en iPhone, o en Chrome.",
             "continue": "Continuar"
         },
@@ -1201,8 +1204,8 @@
             "under": "Bajo el mínimo",
             "toFix": "Frases para trabajar",
             "thenAgain": "Repite cada una en bucle hasta que te resulte fácil y luego graba toda la voz otra vez.",
-            "otherTitle": "Puede que hoy esta parte no le vaya a tu voz",
-            "otherBody": "Ya lo has intentado unas cuantas veces. Puede que quede fuera de tu extensión, o que simplemente no sea el día. Puedes pedirnos una parte que encaje mejor con tu voz, o calentar con el curso. Vuelve cuando quieras: tu parte te espera.",
+            "otherTitle": "Puede que hoy esta voz no te vaya bien",
+            "otherBody": "Ya lo has intentado unas cuantas veces. Puede que quede fuera de tu extensión, o que simplemente no sea el día. Puedes pedirnos una voz que encaje mejor contigo, o calentar con el curso. Vuelve cuando quieras: esta voz te espera.",
             "askOther": "Pedir otra voz",
             "course": "Calentar con el curso",
             "phraseWords": "Frase {number}: “{words}”",
@@ -1325,9 +1328,9 @@
             "resting": "{part} descansa"
         },
         "open": "Cantar",
-        "notTemplate": "Cantar es para canciones hechas con una plantilla de armonía. Esta no tiene notas que seguir.",
+        "notTemplate": "Cantar es para canciones hechas con un arreglo. Esta no tiene notas que seguir.",
         "parts": "Las voces",
-        "mode": "Cómo oyes tu parte",
+        "mode": "Cómo oyes tu voz",
         "recordPart": "Grabar {name}",
         "speed": "Velocidad",
         "speedPercent": "{percent}%",
@@ -1417,9 +1420,9 @@
             "title": "¿Cómo quieres cantar?",
             "intro": "Puedes cambiar cuando quieras.",
             "parts": "Voz por voz",
-            "partsHint": "Aprende tu parte frase a frase y luego grábala.",
+            "partsHint": "Aprende tu voz frase a frase y luego grábala.",
             "whole": "La canción entera",
-            "wholeHint": "Canta tu parte de principio a fin, en directo, con las otras voces sonando.",
+            "wholeHint": "Canta tu voz de principio a fin, en directo, con las otras voces sonando.",
             "install": "En un iPhone, canta en la app instalada: toca Compartir y luego Añadir a pantalla de inicio. Así no estorba la barra del navegador.",
             "yourPart": "¿Cuál es tu voz?",
             "yourPartHint": "Elige la que mejor te quede. ¿Dudas? Comprueba tu extensión.",
@@ -1520,7 +1523,7 @@
             "split": "Oídos separados",
             "speakersLead": "Sin auriculares.",
             "speakersRest": "Las demás voces suenan más bajo mientras grabas, para que llegue menos al micrófono. Con auriculares, la toma sale más limpia.",
-            "splitHint": "Tu parte en el oído izquierdo y las demás en el derecho.",
+            "splitHint": "Tu voz en el oído izquierdo y las demás en el derecho.",
             "offShort": "Apagado",
             "yourGuide": "tu guía",
             "everyOther": "todas las demás voces",
@@ -1555,8 +1558,8 @@
             "cantJoin": "Esta toma se grabó con otra configuración, así que no se puede cambiar una frase. Graba de nuevo toda la voz."
         },
         "yourPart": {
-            "open": "Tu parte: {part}. Cambiar de parte o de voz guía",
-            "title": "Tu parte",
+            "open": "Tu voz: {part}. Cambiar de voz o de guía",
+            "title": "Tu voz",
             "intro": "Elige la que mejor te quede. Puedes cambiarla cuando quieras.",
             "yours": "La tuya",
             "voiceOf": "Quién te canta la voz de {part}",
@@ -1600,7 +1603,7 @@
                 "next": "Frase siguiente",
                 "mute": "Guía: sí o no"
             },
-            "realFullSpeed": "Las voces reales suenan a velocidad normal."
+            "realFullSpeed": "Los cantantes reales suenan a velocidad normal."
         },
         "firstNoteCard": {
             "playMine": "Escuchar mi primera nota"
@@ -1699,13 +1702,17 @@
             "playPhrase": "Reproducir frase {number}",
             "resingPhrase": "Volver a cantar frase {number}",
             "chartLabel": "Frase {number}: tu afinación frente a sus notas, {percent}% afinado",
-            "saved": "Guardada automáticamente. Puedes volver a ella más tarde.",
-            "keepNext": "Conservar y grabar {part}",
+            "saved": "Tu toma está guardada.",
+            "keepNext": "Grabar {part} a continuación",
             "resingTitle": "Volver a cantar una frase",
             "resingHint": "Arregla una frase sin volver a cantar toda la voz",
             "noWordsWavered": "En la frase {number} hubo vaivén en {count, plural, one {una nota} other {# notas}}.",
             "noWordsScooped": "En la frase {number}, {count, plural, one {una nota entró} other {# notas entraron}} desde abajo.",
-            "noWordsOff": "En la frase {number}, {count, plural, one {una nota quedó desafinada} other {# notas quedaron desafinadas}}."
+            "noWordsOff": "En la frase {number}, {count, plural, one {una nota quedó desafinada} other {# notas quedaron desafinadas}}.",
+            "keepIt": "Listo por hoy",
+            "recordNext": "Grabar {part}",
+            "planNext": "Lo siguiente en tu plan: {line}",
+            "runThrough": "una pasada completa"
         },
         "recordingStage": {
             "heading": "Grabando {title}",
@@ -1722,7 +1729,7 @@
         "lineOf": "Línea {line} de {total}",
         "lines": "Líneas de la canción",
         "firstNotePlay": "Escuchar la primera nota",
-        "realKey": "Esta tonalidad la cantan voces reales: {part} encaja en tu extensión.",
+        "realKey": "Esta tonalidad la grabaron cantantes reales: {part} encaja en tu extensión.",
         "fitsYourRange": "{part} encaja en tu extensión.",
         "fitsYourRangeLower": "{part} encaja en tu extensión, una octava más grave.",
         "fitsYourRangeHigher": "{part} encaja en tu extensión, una octava más aguda.",
@@ -2001,8 +2008,8 @@
             "singWay": "Cómo cantas",
             "singWayHint": "Al abrir una canción para cantarla.",
             "singWayAsk": "Preguntar cada vez",
-            "singWayParts": "Frase a frase",
-            "singWayWhole": "Canción entera",
+            "singWayParts": "Voz por voz",
+            "singWayWhole": "La canción entera",
             "soundsHintSerious": "Un sonido corto cuando se oye tu micrófono, o cuando algo necesita tu atención."
         },
         "plan": {
@@ -2110,12 +2117,12 @@
         "range": {
             "title": "Tu extensión",
             "value": "De {low} a {high}",
-            "none": "Aún sin medir. Cuando la midas, te sugerimos partes con ella.",
+            "none": "Aún sin medir. Cuando la midas, te sugerimos voces con ella.",
             "again": "Volver a medir mi extensión",
             "check": "Medir mi extensión",
             "clear": "Borrar mi extensión",
             "confirmTitle": "¿Borrar tu extensión?",
-            "confirmBody": "Las sugerencias de partes y cómo te encajan las partes de un coro dejan de usarla hasta que vuelvas a medirla. Tus canciones y grabaciones se quedan.",
+            "confirmBody": "Las sugerencias de voces y cómo te encajan las voces de un coro dejan de usarla hasta que vuelvas a medirla. Tus canciones y grabaciones se quedan.",
             "cleared": "Borramos tu extensión."
         },
         "ai": {
@@ -2138,23 +2145,23 @@
         "saving": "Guardando antes"
     },
     "songCourse": {
-        "eyebrow": "Aprender paso a paso",
-        "open": "Aprender paso a paso",
-        "line": "Tu parte, una o dos líneas cada vez; luego con los demás y luego sin guía.",
-        "notHere": "Esta canción aún no tiene curso paso a paso.",
+        "eyebrow": "Línea a línea",
+        "open": "Línea a línea",
+        "line": "Tu voz, una o dos líneas cada vez; luego con las demás y luego sin guía.",
+        "notHere": "Esta canción aún no tiene curso Línea a línea.",
         "backToSong": "Volver al inicio",
         "offer": {
             "title": "Ya puedes cantar una línea de {song}.",
             "text": "Es una canción de verdad. Apréndela entera, línea a línea.",
-            "open": "Aprender la canción entera",
+            "open": "Aprenderla línea a línea",
             "game": {
                 "title": "Nivel de canción abierto: {song}",
-                "text": "Ya tienes una de sus líneas. Ahora, la canción entera, línea a línea.",
+                "text": "Ya tienes una de sus líneas. Ahora, el resto, línea a línea.",
                 "open": "Jugar el nivel"
             },
             "guest": {
                 "title": "Crea una cuenta gratis para aprender {song}",
-                "text": "Ya puedes cantar una de sus líneas. Aprende la canción entera, línea a línea."
+                "text": "Ya puedes cantar una de sus líneas. Apréndela línea a línea."
             },
             "back": "Volver a {course}",
             "already": "Esta línea ya la sabes cantar."
@@ -2450,7 +2457,7 @@
             "relaxHigh": "En las notas agudas, relaja la mandíbula y piensa la nota un poco más abajo: te pasabas por encima.",
             "listenFirst": "Escucha la primera nota otra vez antes de entrar, y tararéala bajito para encontrarla.",
             "onsets": "Empieza cada nota justo en su altura, sin entrar desde abajo.",
-            "breatheEarly": "Respira un poco antes, para no llegar tarde cuando entre tu parte.",
+            "breatheEarly": "Respira un poco antes, para no llegar tarde cuando entre tu voz.",
             "waitForBeat": "Espera el pulso: entraste un poco antes de tiempo."
         },
         "tryAgain": "Reintentar",
@@ -2509,7 +2516,7 @@
         "hub": {
             "goalWeek": "Días por semana",
             "eyebrow": "Aprender",
-            "title": "Canta a voces",
+            "title": "Aprende a cantar a voces",
             "voiceIs": "Tu voz · {voice}",
             "upNext": "Siguiente",
             "upNextUnit": "Siguiente · Unidad {number}",
@@ -2573,7 +2580,7 @@
         },
         "bestWithHeadphones": "Mejor con auriculares",
         "part": {
-            "label": "Tu parte",
+            "label": "Tu voz",
             "suggested": "Sugerida según tu extensión. Cámbiala cuando quieras."
         },
         "cooldown": {
@@ -2631,7 +2638,7 @@
             "record": "Solo grabar",
             "recordHint": "Un estudio vacío, sin notas: graba tus propias voces.",
             "ideas": "Cantar una melodía ajena",
-            "ideasHint": "Melodías de otras personas que esperan voces reales. Añade la tuya a una."
+            "ideasHint": "Melodías de otras personas que esperan cantantes reales. Añade la tuya a una."
         },
         "yours": {
             "partsYou": "{mine, plural, one {# de {count} voces es tuya} other {# de {count} voces son tuyas}}",
@@ -2664,7 +2671,7 @@
             "first": "Escucha primero una armonía",
             "library": "Biblioteca de canciones",
             "stopNamed": "Parar {title}",
-            "realVoices": "Voces reales",
+            "realVoices": "Cantantes reales",
             "browseAll": "Todas las canciones",
             "count": "{count, plural, one {# canción} other {# canciones}}",
             "more": "{count, plural, one {# canción más} other {# canciones más}}",
@@ -2710,7 +2717,7 @@
             "done": "Ya puedes cantar una canción entera a voces, cantando tú cada voz. ¿Y ahora qué?",
             "doneSong": "Cantar {title}",
             "doneCourse": "Probar {title}",
-            "daily": "Ya está aquí el desafío de hoy.",
+            "daily": "Ya está aquí la canción de hoy.",
             "dailyGo": "Ver el desafío",
             "dailySong": "Canción de hoy: {title}, la voz de {part}.",
             "dailySing": "Cantar",
@@ -3406,7 +3413,7 @@
             "wav": "Exportar en WAV",
             "stems": "Cada voz por separado",
             "share": "Compartir enlaces y videos",
-            "templates": "Plantillas privadas o solo con enlace",
+            "templates": "Arreglos privados o solo con enlace",
             "choir": "Grupos de coro",
             "preview": "Escuchar cualquier canción antes de empezar",
             "stemsNote": "Un archivo por voz, en un ZIP",
@@ -3445,7 +3452,7 @@
             "choirFact": "Cada voz de una canción cantada por IA con una voz como la tuya: {minutes} minutos al mes, unas {songs} canciones, cada una tuya para descargar.",
             "choirFactPlain": "Cada voz de una canción cantada por IA con una voz como la tuya, cada una tuya para descargar.",
             "together": "Crea grupos de coro.",
-            "togetherFact": "Invita a amigos a tus canciones y da a cada cantante de un grupo una parte. Todas las personas que invites se unen gratis.",
+            "togetherFact": "Invita a amigos a tus canciones y da a cada cantante de un grupo una voz. Todas las personas que invites se unen gratis.",
             "togetherSeats": "Invita a tus amigos a cantar en tus canciones, y se unen gratis.",
             "storage": "Espacio para cada toma.",
             "storageFact": "{storage} para tus grabaciones.",
@@ -3791,7 +3798,7 @@
             "hint": "Voces de armonía para que otros las canten con tu melodía.",
             "how": "Cómo crear las otras voces",
             "keep": "Conservar estas voces",
-            "keepHint": "Las voces que ya tiene esta plantilla.",
+            "keepHint": "Las voces que ya tiene este arreglo.",
             "suggest": "Sugerirlas",
             "suggestHint": "Contralto, tenor y bajo, hechos a la medida de tu melodía. Escucha tres estilos y elige uno.",
             "write": "Escribirlas",
@@ -4017,10 +4024,10 @@
             "write": "Escribir",
             "writeHint": "Pon tú las notas y la letra, en el editor de notas.",
             "import": "Abrir un archivo",
-            "importHint": "Una plantilla exportada de Stackapella, tuya o de un amigo.",
-            "importHintSheet": "Una plantilla de Stackapella, o una partitura: MusicXML o MIDI.",
-            "importUnreadable": "Ese archivo no es una plantilla de Stackapella.",
-            "importBroken": "Esa plantilla tiene algunos problemas:",
+            "importHint": "Un arreglo exportado de Stackapella, tuyo o de un amigo.",
+            "importHintSheet": "Un arreglo de Stackapella, o una partitura: MusicXML o MIDI.",
+            "importUnreadable": "Ese archivo no es un arreglo de Stackapella.",
+            "importBroken": "Ese arreglo tiene algunos problemas:",
             "openAnyway": "Abrirla en el editor para corregirla",
             "imported": "\"{title}\" está en Tus canciones.",
             "chords": "Empezar con acordes",
@@ -4139,9 +4146,9 @@
             "title": "Compártela con tu coro",
             "hint": "Tus cantantes la aprenden en tu grupo de coro, cada uno en la voz que le asignes, y ves quién ha practicado.",
             "shareWith": "Compartir con {name}",
-            "start": "Crear un grupo y compartirla"
+            "start": "Crear un grupo de coro y compartirla"
         },
-        "failed": "Esta plantilla no se cargó. Vuelve a intentarlo en un momento.",
+        "failed": "Este arreglo no se cargó. Vuelve a intentarlo en un momento.",
         "yours": "Lo creaste tú",
         "yoursImported": "Tu canción",
         "choirPrivate": "Privada para ti y los grupos de coro con los que la compartes.",
@@ -4154,14 +4161,14 @@
             "unverified": "Falta confirmar tu correo",
             "invalid": "Guardada solo en este dispositivo"
         },
-        "limitHint": "El plan gratis guarda una plantilla en tu cuenta; esta se queda en este dispositivo. Plus las guarda todas.",
+        "limitHint": "El plan gratis guarda un arreglo en tu cuenta; este se queda en este dispositivo. Plus los guarda todos.",
         "unverifiedHint": "Confirma tu dirección de correo y se guardará en tu cuenta.",
         "importedHint": "Hecha con una partitura que importó otra persona, así que se queda en este dispositivo. Solo quien la importó puede guardarla en su cuenta.",
         "edit": "Editar",
         "copy": "Hacer una copia",
         "delete": "Eliminar",
         "deleteTitle": "¿Eliminar \"{title}\"?",
-        "deleteBody": "Desaparece de tus plantillas y de todas las personas con quienes la compartiste. Las canciones creadas con ella conservan su copia.",
+        "deleteBody": "Desaparece de tus arreglos y de todas las personas con quienes lo compartiste. Las canciones creadas con él conservan su copia.",
         "deleted": "\"{title}\" eliminada.",
         "wordsBy": "Letra: {name}",
         "tuneBy": "Melodía: {name}",
@@ -4280,7 +4287,7 @@
         "notFound": "No encontramos esta invitación. Revisa el enlace o pide uno nuevo.",
         "full": "Por ahora, esta canción tiene todos los cantantes que admite.",
         "failed": "Ahora no se pudo abrir la invitación. Vuelve a intentarlo en un momento.",
-        "yourPart": "Tu parte: {part}",
+        "yourPart": "Tu voz: {part}",
         "kind": "Una canción para cantar juntos",
         "lead": "Únete a {owner} en {title}.",
         "leadPart": "Únete a {owner} en {title} y canta la voz de {part}."
@@ -4451,11 +4458,11 @@
         },
         "plusText": "Los grupos de coro vienen con Plus: comparte canciones, asigna una voz a cada cantante y ve quién está practicando. Todas las personas que invites se unen gratis.",
         "paused": {
-            "title": "Este coro está en pausa",
+            "title": "Este grupo de coro está en pausa",
             "tag": "En pausa",
-            "member": "El Plus de {name} ha terminado, así que el coro está en pausa. Puedes seguir escuchando sus canciones y conservar tus grabaciones; no se puede grabar nada nuevo hasta que vuelva a abrirse.",
-            "leader": "Tu Plus ha terminado, así que tu coro está en pausa para todos. Los miembros pueden seguir escuchando y conservar sus grabaciones, y vuelve a abrirse en cuanto vuelvas a tener Plus.",
-            "join": "El coro de {name} está en pausa por ahora, así que no puede sumar cantantes nuevos. Vuelve a probar el enlace más tarde o pregúntale a {name}.",
+            "member": "El Plus de {name} ha terminado, así que el grupo de coro está en pausa. Puedes seguir escuchando sus canciones y conservar tus grabaciones; no se puede grabar nada nuevo hasta que vuelva a abrirse.",
+            "leader": "Tu Plus ha terminado, así que tu grupo de coro está en pausa para todos. Los miembros pueden seguir escuchando y conservar sus grabaciones, y vuelve a abrirse en cuanto vuelvas a tener Plus.",
+            "join": "El grupo de coro de {name} está en pausa por ahora, así que no puede sumar cantantes nuevos. Vuelve a probar el enlace más tarde o pregúntale a {name}.",
             "action": "Volver a activar Plus"
         },
         "made": {
@@ -4463,7 +4470,7 @@
             "hint": "Cualquiera que lo abra puede unirse gratis a {name} y encontrará allí las canciones que compartas."
         },
         "title": "Grupos de coro",
-        "start": "Crear un grupo",
+        "start": "Crear un grupo de coro",
         "startHint": "Tus cantantes se unen con un enlace que les envías, aprenden las canciones que compartes, y tú ves quién ha aprendido su voz. Gratis para ti y para todos tus cantantes.",
         "none": "Aún no hay grupos",
         "noneHint": "Crea uno para tu coro, o pide el enlace del grupo a quien dirige tu coro.",
@@ -4485,7 +4492,7 @@
         "shareSong": "Compartir una canción",
         "noSongs": "Aún no hay canciones. Quien dirige tu coro compartirá algunas.",
         "noSongsDirector": "Empieza con una canción de la biblioteca y luego invita a tus cantantes: ya estará ahí cuando se unan.",
-        "yourPart": "Tu parte: {part}",
+        "yourPart": "Tu voz: {part}",
         "assign": "Asignar voces",
         "doneAssigning": "Listo",
         "partFor": "Voz para {name}",
@@ -4605,7 +4612,7 @@
         "resetLink": "Renovar enlace",
         "nobodyYet": "Aún nadie tiene voz asignada. Asigna las voces para que todos sepan qué aprender.",
         "openSong": "Abrir",
-        "learnPart": "Aprender tu parte",
+        "learnPart": "Aprender tu voz",
         "sameParts": "Mismas voces que {title}",
         "keepLearning": "Seguir aprendiendo",
         "learnTitle": "Aprende para tu coro",
@@ -4633,8 +4640,8 @@
         "title": "Practica el repertorio",
         "lead": "{count, plural, one {# canción} other {# canciones, una tras otra}}. Sigue sonando con el móvil bloqueado.",
         "part": {
-            "title": "¿Qué parte cantas?",
-            "hint": "Te lo preguntamos una vez para este coro. Si tu director te dio una parte, el repertorio usa esa."
+            "title": "¿Qué voz cantas?",
+            "hint": "Te lo preguntamos una vez para este coro. Si tu director te dio una voz, el repertorio usa esa."
         },
         "making": "{count, plural, one {Preparando la canción} other {Preparando # canciones}}",
         "makingHint": "Se prepara en este dispositivo, para que siga sonando con el móvil bloqueado.",
@@ -4642,15 +4649,15 @@
         "empty": "Aún no hay canciones para practicar. Aquí aparecen las que comparta tu director.",
         "songOf": "Canción {n} de {total}",
         "ai": "Voz de IA",
-        "allParts": "Todas las partes",
+        "allParts": "Todas las voces",
         "previous": "Canción anterior",
         "next": "Canción siguiente",
         "play": "Reproducir",
         "pause": "Pausar",
         "sound": {
             "label": "Cómo suena",
-            "louder": "Tu parte más fuerte",
-            "without": "Sin tu parte"
+            "louder": "Tu voz más fuerte",
+            "without": "Sin tu voz"
         },
         "songs": "El repertorio",
         "confirm": {
@@ -4662,8 +4669,8 @@
         "which": "Qué repertorio",
         "allSongs": "Todas las canciones del coro",
         "noneForEvent": "Aún no hay canciones elegidas para esta fecha, así que aquí están todas las del coro.",
-        "repeat": "Repetir mi parte",
-        "repeatOn": "Repitiendo tu parte de esta canción. Toca otra vez para todo el repertorio.",
+        "repeat": "Repetir mi voz",
+        "repeatOn": "Repitiendo tu voz de esta canción. Toca otra vez para todo el repertorio.",
         "skipped": "{count, plural, one {# canción necesita una plaza en el plan de coro, así que no está en el repertorio.} other {# canciones necesitan una plaza en el plan de coro, así que no están en el repertorio.}}",
         "lockLine": "{part} · {group}"
     },
@@ -5432,7 +5439,7 @@
             "note": "Compartir mi nota",
             "textSerious": "Canté “{lesson}” en Stackapella: {percent}% afinado.",
             "litOf": "{lit} de {count} notas iluminadas",
-            "daily": "Desafío de hoy, {date} · {title} · {part}",
+            "daily": "Canción de hoy, {date} · {title} · {part}",
             "dailySerious": "Canción de hoy, {date} · {title} · {part}",
             "dailyText": "Hice el desafío de hoy en Stackapella, {title} ({part}): {percent}%. ¿Lo superas?",
             "dailyTextSerious": "Canté la canción de hoy en Stackapella, {title} ({part}): {percent}% afinado.",
@@ -5842,7 +5849,7 @@
             "streak": "{count, plural, one {¡Racha! 1 día} other {¡Racha! # días}}"
         },
         "workout": {
-            "title": "Modo entrenamiento"
+            "title": "Entrenamiento de hoy"
         },
         "done": {
             "continue": "¿Continuar?"
@@ -5855,7 +5862,7 @@
         },
         "daily": {
             "tag": "Hoy",
-            "title": "Desafío de hoy",
+            "title": "Canción de hoy",
             "board": "Clasificación de hoy",
             "take": "Aceptar el desafío",
             "failed": "El desafío no pudo empezar. Vuelve a intentarlo.",
@@ -5868,11 +5875,11 @@
             "cup": "Copa semanal",
             "cupHow": "La mejor puntuación de cada día, sumada de lunes a domingo.",
             "cupDays": "{count, plural, one {# día} other {# días}}",
-            "cupEmpty": "Aún no hay nadie en la copa de esta semana. Empieza con el desafío de hoy.",
+            "cupEmpty": "Aún no hay nadie en la copa de esta semana. Empieza con la canción de hoy.",
             "cupYou": "Tú: #{rank}, {points} puntos",
             "cupYours": "Tú: {points} puntos esta semana",
             "endsDays": "{days, plural, one {Termina en # día} other {Termina en # días}}",
-            "sung": "Desafío de hoy: {percent}%.",
+            "sung": "Canción de hoy: {percent}%.",
             "sing": "Cantarla"
         },
         "initials": {
@@ -5893,7 +5900,7 @@
             "gap": "¿CONTINUAR? Un calentamiento rápido devuelve tu voz al juego.",
             "stuck": "Fase difícil. ¿La pruebas un poco más lenta?",
             "done": "¡Curso superado! Elige tu próxima canción.",
-            "daily": "El desafío de hoy está en marcha. ¿Llegas a lo más alto?"
+            "daily": "La canción de hoy está en marcha. ¿Llegas a lo más alto?"
         },
         "home": {
             "p1": "P1",
@@ -5985,14 +5992,14 @@
         }
     },
     "wrap": {
-        "title": "Primera sesión: tu nota {note}, {lessons} lecciones, {stars} estrellas.",
-        "titleNoNote": "Primera sesión: {lessons} lecciones, {stars} estrellas.",
+        "title": "Hoy: tu nota {note}, {lessons} lecciones, {stars} estrellas.",
+        "titleNoNote": "Hoy: {lessons} lecciones, {stars} estrellas.",
         "account": "Guarda tu progreso (tu nota, tus {stars} estrellas y tu nivel) con una cuenta gratis.",
         "makeAccount": "Crear una cuenta gratis",
         "remindTitle": "¿Quieres un recordatorio en tus días de práctica?",
         "remindWhy": "Uno al día como mucho, a la hora que elijas.",
-        "titleSerious": "Primera sesión: tu nota {note}, {lessons} lecciones.",
-        "titleNoNoteSerious": "Primera sesión: {lessons} lecciones.",
+        "titleSerious": "Hoy: tu nota {note}, {lessons} lecciones.",
+        "titleNoNoteSerious": "Hoy: {lessons} lecciones.",
         "accountSerious": "Guarda tu progreso (tu nota y tus lecciones) con una cuenta gratis.",
         "week": {
             "title": "Tu primera semana",
@@ -6060,10 +6067,10 @@
         "openYours": "Abre tu melodía",
         "singAPart": "Canta una voz",
         "title": "Ideas",
-        "intro": "Melodías que ha escrito la gente y que esperan voces reales. Canta cualquier voz y añade la tuya.",
+        "intro": "Melodías que ha escrito la gente y que esperan cantantes reales. Canta cualquier voz y añade la tuya.",
         "loading": "Cargando melodías.",
         "closed": "Ideas aún no está disponible",
-        "closedHint": "Pronto estarán aquí las melodías compartidas para voces reales.",
+        "closedHint": "Pronto estarán aquí las melodías compartidas para cantantes reales.",
         "tabs": {
             "open": "Esperando voces",
             "complete": "Completas",
@@ -6207,7 +6214,9 @@
             "subFirst": "Los primeros 30 segundos",
             "buildTitle": "Creamos el coro",
             "buildBody": "Cada voz de {song} con una voz como la tuya, marcada como IA.",
-            "subTwice": "Dos veces"
+            "subTwice": "Dos veces",
+            "best": "Lo mejor para tu voz",
+            "slowLine": "Las notas lentas y largas dan la voz más parecida."
         },
         "record": {
             "title": "Canta 30 segundos",
@@ -6366,7 +6375,7 @@
         "open": "Una canción a la vez: la anterior aún se está haciendo.",
         "voice": {
             "title": "Tu voz",
-            "line": "Guardada en privado para hacer tus coros, hasta el {date} o hasta que la borres.",
+            "line": "Guardada en privado para hacer tu coro con IA, hasta el {date} o hasta que la borres.",
             "delete": "Borrar",
             "deleteTitle": "¿Borrar tu voz guardada?",
             "deleteBody": "Borramos sin demora la voz hecha con tu canto. Las canciones ya hechas se quedan. Para tu próxima canción, cantarás 30 segundos otra vez.",
@@ -6376,7 +6385,9 @@
             "record": "Mejor vuelvo a cantar",
             "savedTitle": "Tu voz está guardada",
             "savedBody": "No hace falta volver a cantar: usaremos la grabación que ya hiciste.",
-            "useSaved": "Usar mi voz guardada"
+            "useSaved": "Usar mi voz guardada",
+            "better": "Tu voz se hizo con {song}. {better}, cantada despacio, da una voz más parecida.",
+            "betterGo": "Cantar {better}"
         },
         "songs": {
             "entry": "Óyela con una voz como la tuya",
@@ -6721,31 +6732,50 @@
             "right": "Suena bien",
             "off": "Algo no suena bien",
             "thanks": "Gracias por decírnoslo."
+        },
+        "guided": {
+            "song": "Cantar {song}",
+            "songLine": "Sus primeras líneas, lentas y largas. Unos 30 segundos.",
+            "notes": "Mantener las notas",
+            "notesLine": "Seis notas de tu extensión, con «a» y luego «u». Unos 30 segundos.",
+            "other": "O elige otra canción",
+            "rangeFirst": "Primero encontramos tu extensión: unos 20 segundos, y luego las seis notas.",
+            "progress": "Nota {n} de {count}",
+            "howTo": "Después de cada tono, canta «a» y luego «u», en una sola respiración. El anillo se llena mientras la sostienes.",
+            "start": "Empezar las notas",
+            "listen": "Escucha…",
+            "ah": "Canta «a»",
+            "oo": "Ahora «u»",
+            "again": "Otra vez: sostenla un poco más.",
+            "match": "Otra vez: canta la nota que acabas de oír.",
+            "done": "Las {count}, listas.",
+            "hear": "Escucharlas",
+            "redo": "Mantener las notas otra vez"
         }
     },
     "aiVoice": {
         "about": "Sobre las voces de IA",
         "inFileName": "con voces de IA",
-        "keyNote": "Una voz de IA canta esto en {key}, a la espera de una voz real. Tú cantas en {current}, que va mejor con tu voz, así que oirás nuestra voz de práctica. Se adapta a cualquier tonalidad y velocidad.",
+        "keyNote": "Una voz de IA canta esto en {key}, a la espera de un cantante real. Tú cantas en {current}, que va mejor con tu voz, así que oirás nuestra voz de práctica. Se adapta a cualquier tonalidad y velocidad.",
         "singInOriginal": "Cantar en {key} con la voz de IA",
         "speedNote": "La voz de IA solo canta a velocidad normal. Al {percent}% oirás nuestra voz de práctica, que puede ir más despacio.",
         "failedNote": "Ahora no se pudo cargar la voz de IA, así que oirás nuestra voz de práctica. Se volverá a intentar cuando tengas conexión.",
         "tag": "Voz de IA",
-        "waiting": "Voz de IA, a la espera de una voz real",
+        "waiting": "Voz de IA, a la espera de un cantante real",
         "basedOn": "Voz de IA basada en el canto de {name}, con su permiso",
         "goPart": "Sé la voz: canta la de {part}",
         "credit": "{part}: voz de IA",
         "credits": "Voces: {names}",
-        "parts": "{count, plural, one {La voz de {parts} es de IA, a la espera de una voz real.} other {Las voces de {parts} son de IA, a la espera de voces reales.}}"
+        "parts": "{count, plural, one {La voz de {parts} es de IA, a la espera de un cantante real.} other {Las voces de {parts} son de IA, a la espera de cantantes reales.}}"
     },
     "voices": {
-        "title": "Presta tu voz",
-        "settingsHint": "Graba una voz de canción o un clip de lección que aún suene con el sintetizador.",
-        "off": "\"Presta tu voz\" aún no está abierto.",
-        "offNow": "Mientras tanto, aprende una parte y guarda tus tomas: cuando abra, podrás ofrecer una desde Cantar.",
+        "title": "Tus voces ofrecidas",
+        "settingsHint": "Graba una voz de canción o un clip de lección que aún suene con la voz de práctica.",
+        "off": "\"Sé la voz\" aún no está abierto.",
+        "offNow": "Mientras tanto, aprende una voz y guarda tus tomas: cuando abra, podrás ofrecer una desde Cantar.",
         "isBetaSinger": "Ya cantas para Stackapella: tus voces están en tu página de la beta.",
         "toYourParts": "Tus voces",
-        "intro": "Algunas voces de canciones y clips de lecciones aún suenan con una voz sintética. Graba una, y cuando la aceptemos, quien esté aprendiendo oirá ahí tu voz.",
+        "intro": "Algunas voces de canciones y clips de lecciones aún suenan con la voz de práctica. Graba una, y cuando la aceptemos, quien esté aprendiendo oirá ahí tu voz.",
         "point": {
             "unpaid": "No es remunerado y no se garantiza que se use.",
             "yours": "Solo tu propia voz: nunca una muestra ni la grabación de otra persona."
@@ -6781,7 +6811,7 @@
         "failed": "No funcionó. Vuelve a intentarlo en un momento.",
         "refused": {
             "email": "Primero confirma tu correo: te enviamos un enlace.",
-            "adult": "Prestar tu voz es solo para mayores de 18 años.",
+            "adult": "Ofrecer tu voz es solo para mayores de 18 años.",
             "tooNew": "Tu cuenta debe tener al menos una semana.",
             "betaSinger": "Ya cantas para Stackapella en la beta.",
             "agreement": "El acuerdo acaba de cambiar: lee el nuevo y vuelve a aceptarlo.",
@@ -6789,7 +6819,7 @@
             "today": "Puedes reservar 6 al día. Vuelve a intentarlo mañana.",
             "taken": "Otra persona acaba de reservarlo.",
             "notVolunteer": "Primero acepta el acuerdo de \"Presta tu voz\".",
-            "blocked": "Ya no puedes prestar tu voz: se retiró una toma o una voz tuya por abuso. Escríbenos si crees que es un error."
+            "blocked": "Ya no puedes ofrecer tu voz: se retiró una toma o una voz tuya por abuso. Escríbenos si crees que es un error."
         },
         "report": {
             "title": "Denunciar esta voz",
@@ -6810,22 +6840,22 @@
             "gone": "Esa voz ya no está.",
             "failed": "La denuncia no se envió. Vuelve a intentarlo."
         },
-        "partLine": "Aún no hay voz real.",
+        "partLine": "Aún no hay cantante real.",
         "ready": {
-            "title": "Listas para compartir",
-            "line": "Tus tomas de voces que aún no tienen voz real. Comparte una y podría ser la voz con la que todos aprendan."
+            "title": "Listas para ofrecer",
+            "line": "Tus tomas de voces que aún no tienen cantante real. Ofrece una y podría ser la voz con la que todos aprendan."
         },
         "be": {
             "sheetAll": "Aún nadie ha grabado {parts}. Graba una y la tuya podría ser la voz con la que todos aprenden.",
             "tag": "Aún sin voz",
             "go": "Pon tú la voz",
             "good": "Tu voz de {part} sonó bien.",
-            "invite": "Nadie le ha puesto aún una voz real. Comparte esta toma y podría ser la voz con la que todos aprendan.",
+            "invite": "Aún no la ha cantado ningún cantante real. Ofrece esta toma y podría ser la voz con la que todos aprendan.",
             "guestSaves": "Primero se guarda en una cuenta gratis, privada para ti.",
-            "share": "Compartirla",
+            "share": "Ofrécela",
             "later": "Ahora no",
-            "sheetTitle": "Comparte tu voz de {part}",
-            "sheetIntro": "Tu toma está guardada en tu cuenta, privada para ti. Compártela y podría ser la voz de {part} con la que todos aprendan.",
+            "sheetTitle": "Ofrece tu voz de {part}",
+            "sheetIntro": "Tu toma está guardada en tu cuenta, privada para ti. Ofrécela y podría ser la voz de {part} con la que todos aprendan.",
             "pointTeam": "Solo la oye nuestro equipo hasta que se elija.",
             "pointUnpaid": "Sin pago, y no se usan todas las tomas. Puedes retirarla cuando quieras.",
             "full": "Leer el acuerdo completo",
@@ -6839,15 +6869,15 @@
             "young": "Las voces guía son para adultos, pero tu toma está guardada y es tuya.",
             "sending": "Enviando",
             "sent": "Enviada",
-            "sentLine": "Nuestro equipo escucha cada toma, normalmente en unos días. Te avisaremos en Presta tu voz.",
+            "sentLine": "Nuestro equipo escucha cada toma, normalmente en unos días. Te avisaremos en Tus voces ofrecidas.",
             "heldTitle": "Guardada",
             "heldLine": "La enviaremos en cuanto confirmes tu correo.",
-            "sentLink": "Verla en Presta tu voz",
+            "sentLink": "Verla en Tus voces ofrecidas",
             "failed": "No se envió. Tu toma sigue guardada, así que vuelve a intentarlo en un momento.",
             "betaSinger": "Tú grabas tus voces en Mis voces, así que llegan a nuestro equipo desde allí.",
             "myParts": "Abrir Mis voces"
         },
-        "partLineLink": "¿Prestas la tuya?",
+        "partLineLink": "¿Ofreces la tuya?",
         "creditBy": {
             "beatbox": "Beatbox de {name}",
             "yodel": "Yodel de {name}",
@@ -6857,9 +6887,9 @@
         },
         "explain": {
             "what": "Qué grabas",
-            "whatBody": "Una parte de una canción, o un fragmento corto de una lección, que aún suena con nuestra voz sintetizada. La grabas aquí, en la app.",
+            "whatBody": "Una voz de una canción, o un fragmento corto de una lección, que aún suena con nuestra voz de práctica. La grabas aquí, en la app.",
             "who": "Quién la oye",
-            "whoBody": "Tu toma se comprueba en tu teléfono y luego la escucha nuestro equipo. Si la aceptamos, todos los que aprenden esa parte o lección oyen tu voz en lugar de la sintetizada.",
+            "whoBody": "Tu toma se comprueba en tu teléfono y luego la escucha nuestro equipo. Si la aceptamos, todos los que aprenden esa voz o lección oyen tu voz en lugar de la voz de práctica.",
             "credit": "Cómo apareces",
             "creditBody": "Con tu nombre o de forma anónima: lo eliges abajo y puedes cambiarlo cuando quieras.",
             "stop": "Dejar de usarla",
@@ -6969,7 +6999,7 @@
         "chordNow": "Tu nota en un acorde: afinada {seconds} de 5 segundos."
     },
     "rehearse": {
-        "screen": "Plan para el ensayo",
+        "screen": "A punto para el ensayo",
         "title": "{part}, {song}",
         "ask": "¿Cuándo es el ensayo?",
         "make": "Hacer mi plan",

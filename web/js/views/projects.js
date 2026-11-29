@@ -7,6 +7,7 @@ import { PlusHighCard, choirFirstDue } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
 import { arrivalPart, keepArrivalPart } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
+import { offerRoom } from '../asks.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { nextPart } from '../next-part.js';
 import { closeMic, engine, unlock } from '../audio.js';
@@ -109,7 +110,7 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 export const ProjectsView = {
     components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ choirFirst: false, h1Record: offerRecord(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
+    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -404,10 +405,11 @@ export const ProjectsView = {
         /**
          * The next part of your song (js/next-part.js; behind next_part): the newest song from a template with some of its parts
          * sung by you and some not, and the part to sing next, by your range at the song's key. Never a lesson's or the beta's,
-         * a friend's or a choir song, nor Michael, Row while the first week's harmony line is offered on it.
+         * a friend's or a choir song, nor Michael, Row while the first week's harmony line is offered on it. Like the harmony
+         * line's card, it's a standing line that takes no offer slot, and shows only while the session has room for one.
          */
         nextUp() {
-            if (!account.config?.nextPart) return null;
+            if (!account.config?.nextPart || !this.offersRoom) return null; // waits once the session's two offers have shown (asks.js offerRoom)
             for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
                 if (!p.template?.id || p.course || p.beta || p.idea || p.shared || p.choir || p.readOnly || !p.yourParts?.length) continue;
                 if (tuneKept(p) && !lineSung(p)) continue;
@@ -536,7 +538,7 @@ export const ProjectsView = {
                     const yours = p.course?.unitSong && p.recordedCount > 0 && p.template;
                     const meta = yours ? t('home.yours.partsYou', { mine: p.recordedCount, count: p.partCount }) : [t('studio.partCount', { count: p.partCount }), t('projects.edited', { when: timeAgo(p.updatedAt) })].join(' · ');
                     // Your first harmony line (first week, change 5): Michael, Row's tune kept, its alto's first line not yet sung.
-                    const h1 = tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
+                    const h1 = this.offersRoom && tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
                     const np = !h1 && this.nextUp?.projectId === p.id ? this.nextUp : null;
                     return { key: 'p-' + p.id, kind: 'project', h1, np, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
                 }

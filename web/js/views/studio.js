@@ -9,7 +9,7 @@ import { audio, closeMic, engine, unlock } from '../audio.js';
 import { midiName } from '../dsp.js';
 import { formatList, formatNumber, t, timeAgo, tk } from '../i18n.js';
 import { aiCredit, aiCtaOpen } from '../ai-voices.js';
-import { guideId, hasTake, nextSlot } from '../practice.js';
+import { guideId, hasTake, nextSlot, slotsToRecord } from '../practice.js';
 import { joinSyllables, LyricsLane } from '../components/practice.js';
 import { KaraokeLine } from '../components/sing/stage.js';
 import { LineBar } from '../components/sing/frame.js';
@@ -47,7 +47,7 @@ import { TogetherSheet } from '../components/together.js';
 import { paint } from '../colors.js';
 import { AddVoice, GhostRow, PartsProgress, SetupChoices, StudioNotice, VoiceRow } from '../components/studio.js';
 import { MicLevel } from '../components/sing/frame.js';
-import { session as tabStorage } from '../storage.js';
+import { local, session as tabStorage } from '../storage.js';
 import { account } from '../stores/account.js';
 import { fileNames, zip } from '../zip.js';
 import { prefs } from '../stores/prefs.js';
@@ -66,6 +66,7 @@ const { togglePlay, templatePart } = sessionStore;
 // Phones (under md) and short screens (under 720 px tall, a laptop with its browser bars): the page scrolls as one.
 const PAGE_SCROLL = window.matchMedia('(max-width: 767px), (max-height: 719px)');
 const NONE = 'none'; // pickId when the picked track was tapped again: nothing picked
+const PICKED_ONCE = 'stackapella.studioPicked'; // a part's circle tapped once on this device: its hint has done its job
 
 /**
  * The studio: the mixer and editor for a project. Its audio session (loading, the mix, the
@@ -85,6 +86,7 @@ export const StudioView = {
     props: { id: { type: String, required: true } },
     setup: () => ({ PLUS_TITLES, PLUS_TEXTS, ...toRefs(session), sessionStore, audio, aiCtaOpen, defaultPartName, joinSyllables, formatTime, shownTitle, PART_COLORS, roundButton, hasTake, GUIDE_PEAKS_RATE, FRAMES_PER_PEAK, togglePlay, templatePart, prefs, betaBar, count }),
     data: () => ({
+        pickedOnce: local.get(PICKED_ONCE) === '1',
         trackFor: null, // a library song's id whose learning tracks the track sheet offers (tracks_plus)
         plusFor: null, // the Plus sheet's surface for a locked export: mix_download, stems or choir_download
         pageScroll: PAGE_SCROLL.matches, // phones and short screens: the page scrolls as one (docs/studio-words-plan.md, the banner room section)
@@ -217,6 +219,7 @@ export const StudioView = {
                         <div ref="scroller" class="px-3 pb-6 pt-2 min-[900px]:px-5" :class="pageScroll ? 'overflow-x-clip' : 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden'">
                             <div class="flex min-h-full flex-col gap-2">
                                 <!-- The tracks: they share the height on a tall window (88 to 150 px each), with one playhead across them. -->
+                                <p v-if="pickHint" class="t-hint flex items-center gap-2 px-1" data-pick-hint><span class="grid size-4 shrink-0 place-items-center rounded-full border-2 border-record" aria-hidden="true"><span class="size-1.5 rounded-full bg-record"></span></span>{{ t('studio.pickHint') }}</p>
                                 <div v-if="parts.length" class="relative flex flex-col gap-2 md:flex-1" data-tracks>
                                 <template v-for="part in parts" :key="part.id">
                                     <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part)"
@@ -522,6 +525,16 @@ export const StudioView = {
         nextToRecord() {
             // The part nearest your range, then the song's suggested order (as Next says after a take); in a friend's song, of your own parts.
             return this.isTemplate ? nextSlot(this.parts.filter((p) => sessionStore.mine(p)), this.project.template, null, sessionStore.rangeFit()) : null;
+        },
+        /** The next part was put first for your range, ahead of the song's own order: its line and the toast say why. */
+        nextByRange() {
+            const next = this.nextToRecord;
+            if (!next || !sessionStore.rangeFit()) return false;
+            return nextSlot(this.parts.filter((p) => sessionStore.mine(p)), this.project.template, null, null)?.id !== next.id;
+        },
+        /** The circles' hint (the UX check of 2026-11-29, core ★3): a song with parts still to record, until a circle's first tap here. */
+        pickHint() {
+            return this.isTemplate && !this.project.beta && !this.recording && !this.pickedOnce && this.parts.filter((p) => sessionStore.mine(p) && !hasTake(p)).length > 1;
         },
         /** Sing together: on projects that can go to the account (not a beta or a lesson's song). */
         canTogether() {
@@ -925,7 +938,7 @@ export const StudioView = {
             if (this.recording && this.rerecordId === part.id) return { text: t('studio.row.recording'), tone: 'rec' };
             const friend = part.createdBy && part.createdBy.id !== account.me?.id ? part.createdBy.name : null;
             if (!hasTake(part)) {
-                const state = this.picked?.id === part.id ? t('studio.status.upNext') : t('studio.status.notRecorded');
+                const state = this.picked?.id !== part.id ? t('studio.status.notRecorded') : this.nextByRange && this.nextToRecord?.id === part.id ? t('studio.status.upNextFit') : t('studio.status.upNext');
                 // An AI voice: its tag leads the line (js/ai-voices.js AiVoiceLabel), never a singer's name.
                 if (!friend && this.guideVoices[part.id]?.kind === 'real' && this.guideVoices[part.id].ai) return { text: state, tone: 'guide', ai: true };
                 return { text: `${friend ?? this.badge(part)} · ${state}`, tone: 'guide' };
@@ -1268,6 +1281,10 @@ export const StudioView = {
         /** A beta take records its part; a song's next unrecorded part comes next; otherwise a new part. */
         /** The circle: picks a track to record, and a second tap on the picked one clears it. */
         togglePick(part) {
+            if (!this.pickedOnce) {
+                local.set(PICKED_ONCE, '1');
+                this.pickedOnce = true;
+            }
             this.pickId = this.picked?.id === part.id ? NONE : part.id;
         },
         transportRecord() {
@@ -1465,7 +1482,16 @@ export const StudioView = {
                 say(t('studio.everyPartYou'), { seconds: 10, actions: [undo, { label: t('studio.export'), run: () => (this.dialog = 'export') }] });
             } else if (outcome.next) {
                 const next = outcome.next;
-                say(t(outcome.first ? tk('studio.recordedNext') : tk('studio.rerecordedNext'), { name, next: this.nameOf(next) }), { seconds: 10, actions: [undo, { label: t('studio.singNamed', { name: this.nameOf(next) }), run: () => this.singPart(next) }] });
+                // One verb (the UX check, core ★3): the Record button below names the next part, so the toast offers Undo only,
+                // and says why that part comes next when your range put it ahead of the song's order.
+                const fit = sessionStore.rangeFit();
+                const byRange = outcome.first && fit && nextSlot(this.parts, this.project.template, outcome.part.id, null)?.id !== next.id;
+                // Not by range, but past parts listed above it (Soprano, then Bass over Alto and Tenor): the arranger's order,
+                // named whole ("Next: the Bass, then the Alto and Tenor").
+                const skips = outcome.first && !byRange && this.parts.some((p) => p.templatePartKey && p.id !== outcome.part.id && !hasTake(p) && p.order < next.order);
+                const words = { name, next: this.nameOf(next) };
+                const rest = skips ? slotsToRecord(this.parts, this.project.template, outcome.part.id, null).filter((p) => p.id !== next.id).map((p) => this.nameOf(p)) : [];
+                say(byRange ? t('studio.recordedNextFit', words) : rest.length ? t('studio.recordedNextThen', { ...words, rest: formatList(rest) }) : t(outcome.first ? tk('studio.recordedNext') : tk('studio.rerecordedNext'), words), { seconds: 10, actions: [undo] });
             } else {
                 say(t(outcome.first ? tk('studio.recorded') : tk('studio.rerecorded'), { name }), { actions: [undo] });
             }

@@ -247,8 +247,9 @@ export const JustRecorded = {
         voice: { type: Object, default: null }, // Be the voice's invitation (js/be-the-voice.js): { part, guest }, or null
         choir: { type: Object, default: null }, // a choir project's take (js/own-choir.js): { seconds, busy, error }, or null
         readyCheck: { type: Object, default: null }, // a rehearsal plan's ready check: { ready, day, phrases: [index] }, or null
+        cameFor: { type: Object, default: null }, // the part came with the song (a plan, a group, a part page): { why, next }, or null
     },
-    emits: ['hear', 'mute', 'again', 'next', 'nudge', 'nudged', 'line-up', 'studio', 'resing', 'trim', 'polish', 'share', 'hear-phrase', 'voice-share', 'voice-later', 'choir-make', 'choir-force', 'choir-start', 'choir-stop', 'choir-email-off', 'choir-listen', 'ready-phrase'],
+    emits: ['hear', 'mute', 'again', 'next', 'nudge', 'nudged', 'line-up', 'studio', 'resing', 'trim', 'polish', 'share', 'hear-phrase', 'voice-share', 'voice-later', 'choir-make', 'choir-force', 'choir-start', 'choir-stop', 'choir-email-off', 'choir-listen', 'ready-phrase', 'keep'],
     data: () => ({ nudging: false, picked: null }),
     setup: () => ({ MAX_NUDGE_MS, CHART, formatList, formatNumber, formatTime, sk }),
     template: `
@@ -378,8 +379,14 @@ export const JustRecorded = {
                     <button type="button" class="btn-secondary" :class="choir ? 'max-sm:w-full' : ''" @click="$emit('again')">{{ t('sing.recorded.again') }}</button>
                     <!-- Share from the take itself (a newcomer couldn't find it: Hillel's dad, 2026-11-23); not for a choir clip. -->
                     <button v-if="!choir && !outcome.everyPart" type="button" class="btn-secondary" data-review-share @click="$emit('share')">{{ t('share.title') }}</button>
+                    <!-- The part came with the song (docs/ux-coherence-2026-11-29.md item 10): recording the next part is the secondary. -->
+                    <button v-if="!choir && !outcome.everyPart && cameFor && nextName" type="button" class="btn-secondary" data-review-record-next @click="$emit('next')">{{ t('sing.review.recordNext', { part: nextName }) }}</button>
                     <template v-if="choir"></template>
                     <button v-else-if="outcome.everyPart" type="button" class="btn-primary" @click="$emit('share')">{{ t('share.title') }}</button>
+                    <div v-else-if="cameFor" class="flex flex-col items-end gap-1 max-sm:w-full" data-review-came :data-why="cameFor.why">
+                        <button type="button" class="btn-primary max-sm:w-full" data-review-keep @click="$emit('keep')">{{ t('sing.review.keepIt') }}</button>
+                        <p v-if="cameFor.next" class="text-xs text-subtle max-sm:self-center" data-review-came-next>{{ cameFor.next }}</p>
+                    </div>
                     <button v-else-if="nextName" type="button" class="btn-primary" @click="$emit('next')">{{ t('sing.review.keepNext', { part: nextName }) }} <Icon name="arrow" :size="16" /></button>
                     <button v-else type="button" class="btn-primary" @click="$emit('studio')">{{ t('sing.openStudio') }}</button>
                 </div>

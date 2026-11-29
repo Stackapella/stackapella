@@ -150,6 +150,13 @@ final class SitemapPaths
     }
 
     /**
+     * When the words every song page and part page share last changed (their search titles and descriptions, their
+     * steps and links): bumped with each such change (docs/marketing/search-log.md), so the sitemap dates them by it.
+     * 2026-11-28: part pages' "Free Learning Track" titles and every song and part page's directors' line.
+     */
+    public const SONG_WORDS = '2026-11-28';
+
+    /**
      * Each page's lastmod, a W3C date (UTC), for the pages that have one.
      *
      * @return array<string, string>
@@ -178,6 +185,13 @@ final class SitemapPaths
 
         if (SongParts::open()) {
             $dates = [...$dates, ...app(SongParts::class)->lastModified()];
+        }
+        // A song's page and its part pages aren't read for their words (hashed() leaves them out), so their shared
+        // words' last change (SONG_WORDS) dates them too, whichever is newer: a new title reaches search on recrawl.
+        foreach ($dates as $path => $date) {
+            if (preg_match('#^/songs/[a-z0-9-]+(/[a-z0-9-]+)?$#', $path) === 1 && $date < self::SONG_WORDS) {
+                $dates[$path] = self::SONG_WORDS;
+            }
         }
         $carols = app(Carols::class)->lastModified();
         if ($carols !== null) {

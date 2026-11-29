@@ -95,9 +95,9 @@ return [
         // become the voice"; the landing's guide voices words: may be chosen, never promised).
         // The whole mix's credit (SongPage::mixCredit): each real voice by name, else the synthesized voices said.
         'mix_sung' => ':part sung by :name',
-        'mix_synth' => 'Synthesized voices',
-        'mix_rest_synth' => 'the other parts synthesized',
-        'voice_real' => 'Real voice',
+        'mix_synth' => 'Practice voices',
+        'mix_rest_synth' => 'the other parts by the practice voice',
+        'voice_real' => 'Real singer',
         'voice_generated' => 'Generated voice',
         // Hear yourself as a choir (docs/ai-voices-build-plan.md, phase 2, behind own_choir_teaser): its angle first, AI said once.
         // A Hanukkah song's page while it's Hanukkah's window: the choir guide.
@@ -117,7 +117,7 @@ return [
             'tag' => 'AI voice',
             'credit' => 'AI voice, waiting for a real singer',
             'based_on' => 'AI voice based on :name\'s singing, with permission',
-            'wanted' => 'Real voice wanted: be the voice',
+            'wanted' => 'Real singer wanted: be the voice',
             'mix' => ':part: AI voice',
             'mix_based_on' => ':part: AI voice based on :name\'s singing',
             // A part of a song in a singer's own voice (Hear yourself as a choir), on what they share.
@@ -133,9 +133,9 @@ return [
             'why' => 'Some parts are still waiting for a real singer. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
         ],
         'be_voice' => 'Be the voice: sing the :part',
-        'be_voice_note' => 'Some parts still have the app\'s own voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
+        'be_voice_note' => 'Some parts are still sung by our practice voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
         // The part page's Be the voice card (Hillel's mockup, 2026-11-29): the note, then its age line apart at the card's foot.
-        'be_voice_why' => 'Some parts still have the app\'s own voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
+        'be_voice_why' => 'Some parts are still sung by our practice voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
         'be_voice_age' => 'For singers 18 and over.',
         'story' => [
             'heading' => 'The story of :song',
@@ -388,7 +388,7 @@ return [
             'hanukkah-songs-for-choir' => [
                 ['When is Hanukkah 2026?', 'It begins at sundown on Friday 4 December 2026 and ends at nightfall on Saturday 12 December: eight nights, with one more light each night. The first night is a Friday, so the Hanukkah lights are lit before the Shabbat candles.'],
                 ['What is Maoz Tzur about?', 'It\'s the Hebrew hymn sung after the Hanukkah lights are lit. Its first verse praises Hashem as the rock of salvation and asks for the Temple to be rebuilt; its fifth tells the Hanukkah story: the Greeks made the oil unclean, one jar was found, and eight days of praise were set.'],
-                ['Can a choir sing these Hanukkah songs in parts?', 'Yes. Both are set for 2 to 4 singers, with the tune in the soprano. Start with the tune and the alto, then add the bass, and the tenor fills the middle. Each part has its own page to learn it by ear.'],
+                ['Can a choir sing these Hanukkah songs in parts?', 'Yes. Both are set in 2 to 4 parts, with the tune in the soprano. Start with the tune and the alto, then add the bass, and the tenor fills the middle. Each part has its own page to learn it by ear.'],
             ],
             'satb-explained' => [
                 ['What do SSA and SSAA mean?', 'They name upper-voice parts the same way SATB does. SSA is three parts: first soprano, second soprano and alto. SSAA has four: two soprano parts and two alto parts. Women\'s, girls\' and children\'s choirs often sing them.'],
@@ -604,7 +604,7 @@ return [
             'ready' => 'Press Play, then switch voices while it sings.',
             'synth_say' => 'The :part by the practice voice, which follows any key and speed.',
             'real_say' => 'The :part by a real singer, the voice the app plays for this part.',
-            'missing' => 'The :part has no real voice yet, so the practice voice sings it.',
+            'missing' => 'The :part has no real singer yet, so the practice voice sings it.',
             'failed' => 'The real singer\'s voice didn\'t load just now, so the practice voice sings the :part. Try again in a moment.',
             'credit' => 'Sung by :name',
         ],
@@ -832,7 +832,7 @@ return [
         'facts' => ['No account to start', 'Nothing to install', 'Every course, free', 'Every song, free to practise with an account'],
         'steps' => [
             'learn' => ['label' => 'Soprano · learn', 'title' => 'Start with the tune you know.', 'body' => 'Short lessons take you from finding your first note to holding a part on your own. Your notes light up as you hit them.', 'lesson' => 'Lesson 1 · Find your note', 'nice' => 'Nice!', 'points' => ['Every lesson is free', 'Stars and a weekly goal you choose', 'No music reading needed']],
-            'voice' => ['label' => 'Alto · a real voice', 'title' => 'Learn your harmony from a real singer.', 'body' => 'A guide voice sings your part first. Listen, sing along, then sing it on your own.', 'listen' => 'Listen', 'along' => 'Sing along', 'alone' => 'On your own', 'singer' => 'Singer', 'you' => 'You'],
+            'voice' => ['label' => 'Alto · a real singer', 'title' => 'Learn your harmony from a real singer.', 'body' => 'A guide voice sings your part first. Listen, sing along, then sing it on your own.', 'listen' => 'Listen', 'along' => 'Sing along', 'alone' => 'On your own', 'singer' => 'Singer', 'you' => 'You'],
             'record' => ['label' => 'Tenor · record', 'title' => 'Record each part over the others, in time.', 'body' => 'Sing the next part while you hear the ones before. A quick timing check measures your headphones, so each take lands right where you sang it.', 'recording' => 'Recording the tenor', 'checked' => 'Timing checked'],
             'share' => ['label' => 'Bass · share', 'title' => 'Share the whole harmony.', 'body' => 'Polish it with one switch, then send a link anyone can open, or a short video with the words. Nothing is public until you share it.', 'every' => ':song, stacked', 'link' => 'Share a link', 'video' => 'Share a video'],
         ],
@@ -849,11 +849,11 @@ return [
             'hummed' => 'Hummed',
             'suggested' => 'Suggested',
             'play' => 'Play it',
-            'real_voices' => 'Real voices',
+            'real_voices' => 'Real singers',
             'shared' => 'Shared as an idea',
             'open' => 'Open',
             'email' => 'Every part open for anyone to sing. You get an email when someone does.',
-            'alt' => 'An example tune, four bars, first as hummed (one voice), then with the suggested alto, tenor and bass (four voices, synthesized guides).',
+            'alt' => 'An example tune, four bars, first as hummed (one voice), then with the suggested alto, tenor and bass (four voices, sung by the practice voice).',
             'start' => 'Hum your tune',
             'steps' => [
                 ['Hum it or draw it', 'Hum the tune into your phone, or draw it by dragging notes on a simple grid.'],
@@ -1200,7 +1200,7 @@ return [
                     ['A song won\'t open offline', [
                         'The app opens without a connection once you\'ve opened it online on that device. The four free songs come with it, and your own songs are kept on the device, so they open offline too.',
                         'A song from your account, like a library song beyond the four or one your choir shares, needs a connection the first time you start it. After that, it opens offline.',
-                        'A real singer\'s guide voice is saved on your device the first time it plays, so after that it plays offline too. If one can\'t load, that part uses our practice voice, and the real voice is tried again when you\'re back online.',
+                        'A real singer\'s guide voice is saved on your device the first time it plays, so after that it plays offline too. If one can\'t load, that part uses our practice voice, and the real singer is tried again when you\'re back online.',
                         'The course, Sing and the studio work offline, Export too. Sharing, signing in, choir groups, Plus, Storage, reminders and sending a message to us need a connection: each says so if you\'re offline. Your work stays on the device, and goes to your account when you\'re back.',
                     ]],
                     ['A sign-in link has expired', [
@@ -1319,7 +1319,7 @@ return [
                 'summary' => 'How a song you make public can help others learn, and how to stop it.',
                 'sections' => [
                     ['What it means', [
-                        'Most songs start with a practice voice, and real voices join them part by part. When you share a harmony and tick "Stackapella may feature it on our X and Bluesky", it becomes public, and we may choose your part as the voice everyone learns from: other singers learning the same song can sing along with you.',
+                        'Most songs start with a practice voice, and real singers join them part by part. When you share a harmony and tick "Stackapella may feature it on our X and Bluesky", it becomes public, and we may choose your part as the voice everyone learns from: other singers learning the same song can sing along with you.',
                         ['text' => 'Until a real singer records a part, it may have an AI voice for now, always marked as AI. [About AI voices](/about/ai-voices)', 'flag' => 'ai_voices'],
                         'It\'s always credited to you, by your profile\'s name. We choose which voices are used. Public harmonies are for singers 18 and over.',
                         'A harmony you only share by link, without that tick, is never used: only the people you send it to can find it.',
@@ -1681,7 +1681,7 @@ return [
                 'sections' => [
                     ['Open Settings', [
                         'Signed in, tap your name or picture at the top of the home.',
-                        'Settings is in four groups: **Learning** (game mode, your range, how you sing and reminders), **Choir and groups**, **Sound and voice care**, and **Account and device** (your profile, sign-in, plan and storage, your data and this device). On a bigger screen they\'re listed down the side: tap one to jump to it.',
+                        'Settings is in five groups: **Learning** (game mode, your range, how you sing and reminders), **Choir groups**, **AI voices** (where AI is offered), **Sound and voice care**, and **Account and device** (your profile, sign-in, plan and storage, your data and this device). On a bigger screen they\'re listed down the side: tap one to jump to it.',
                         'Not signed in? Settings says what\'s kept on this device, and offers to make an account. **Learning**, **Sound and voice care** and **This device** are still there.',
                         ['shot' => 'settings--page', 'alt' => 'Settings on a bigger screen: its groups down the side, and their settings beside them.'],
                     ]],
@@ -1708,14 +1708,14 @@ return [
                         'Under **Learning**, tap **Practice reminders**, then turn on **Remind me to practise**. Pick your **Days** (or **Weekdays** or **Every day**) and a **Time**. Changes save as you make them, and the next reminder is written underneath.',
                         '**Send a test** shows one on this device straight away. At most one reminder a day, and never anything else. Reminders are set for each device, and the first time your browser asks if it may show notifications.',
                         'On an iPhone or iPad, reminders need Stackapella on your home screen.',
-                        'Under **Choir and groups**, **Choir groups** opens your groups, to join one or start your own. The page about choir groups has the rest.',
+                        'Under **Choir groups**, **Choir groups** opens your groups, to join one or start your own. The page about choir groups has the rest.',
                         '**Sounds**, under **Sound and voice care**, plays a short sound when your stars land, your mic is heard, or something special happens. Turn it off for quiet. It\'s set for this device. **Voice-care notes**, beside it, says so quietly after 20 and 40 minutes of singing in a day.',
-                        '**How you sing** says what happens when you open a song to sing: **Ask each time**, **Phrase by phrase** or **Whole song**. Ticking **Use this every time** in Sing sets it too.',
+                        '**How you sing** says what happens when you open a song to sing: **Ask each time**, **Part by part** or **The whole song**. Ticking **Use this every time** in Sing sets it too.',
                         'If you chose not to be asked before discarding a draft, **Ask before discarding drafts** turns the question back on. Deleting a song always asks, and offers **Undo** for a few seconds after.',
                     ]],
                     // AI as a choice (docs/ai-optional-plan.md): the Settings switch, shown once the app has it.
                     ['AI features', [
-                        'Under **Choir and groups**, **AI features** turns everything in Stackapella made with AI on or off: AI guide voices, Hear yourself as an AI choir and lending your voice.',
+                        'Under **AI voices**, **AI features** turns everything in Stackapella made with AI on or off: AI guide voices, Hear yourself as an AI choir and lending your voice.',
                         'A new account starts with it off, unless you came through Hear yourself as an AI choir. After you record a part, the app may ask you once whether you\'d like to try it. Change it here any time.',
                         'With it off, a part with no real singer yet plays our practice voice, nothing you hear is made with AI, and your voice isn\'t lent to anyone.',
                         'Turning it off deletes nothing: your AI choir songs are kept, and come back when you turn it on.',
@@ -1794,7 +1794,7 @@ return [
                         'Choose your guide voice',
                         [
                             'Many parts are sung by a real singer. Tap your part\'s name at the top of Sing, and under "Who sings the Alto for you" (your part\'s name there), pick a singer ("Sung by" and their name) or the "Practice voice".',
-                            'The practice voice is a steady, synthesized voice. Some find its pitch easier to match.',
+                            'The practice voice is steady and even. Some find its pitch easier to match.',
                             'A real singer recorded the part in the song\'s own key, at full speed. In another key, or slowed down, you hear the practice voice, which follows any key and speed. We tell you when that happens, with a way to sing in the real voice\'s key.',
                             'You can also reach the voices from Settings, then "Guide voices", or in the studio: tap a part\'s name, then "Voice".',
                         ],
@@ -1871,7 +1871,7 @@ return [
                             // The first week's day one beside today (docs/first-week-plan.md, change 4): ships with it.
                             'In your first week, 2 seconds of the note you hold in lesson 1 are kept on your device, so on day 7 you can hear it beside that day\'s. They\'re never sent to us, and they\'re deleted on day 14, or sooner when you tap **Got it** on **Your first week**, or **Delete everything here** in Settings.',
                             'No third-party analytics, no advertising, no tracking.',
-                            ['text' => '**AI features**, under **Choir and groups** in Settings, is your choice. With them off, nothing you hear is made with AI, and your voice isn\'t lent to anyone.', 'flag' => 'ai_optional'],
+                            ['text' => '**AI features**, under **AI voices** in Settings, is your choice. With them off, nothing you hear is made with AI, and your voice isn\'t lent to anyone.', 'flag' => 'ai_optional'],
                         ],
                     ],
                     [
@@ -1925,7 +1925,7 @@ return [
                     [
                         'What a group is',
                         [
-                            'A choir director starts a group, sends the singers its link, shares songs, and says who sings which part. Groups are free.',
+                            'A choir director starts a choir group, sends the singers its link, shares songs, and says who sings which part. Choir groups are free.',
                             'Singers join free, and learn every song shared with the group.',
                             'Choir groups are for people 18 and over for now. We ask once.',
                             'A group holds up to 60 singers, and one director can run up to 5 groups.',
@@ -1933,9 +1933,9 @@ return [
                         ],
                     ],
                     [
-                        'Start a group',
+                        'Start a choir group',
                         [
-                            'Sign in, open Settings, then tap "Choir groups". Tap "Start a group".',
+                            'Sign in, open Settings, then tap "Choir groups". Tap "Start a choir group".',
                             'Give it a name, tick "I\'m 18 or over", then tap "Start the group".',
                         ],
                     ],
@@ -1949,7 +1949,7 @@ return [
                     [
                         'Share songs and give out parts',
                         [
-                            'Tap "Share a song", choose one from the library or from your own templates, then "Share it".',
+                            'Tap "Share a song", choose one from the library or from your own arrangements, then "Share it".',
                             'Beside the song, tap "Assign parts" and pick a part for each singer. Tap "Done" when you\'re finished.',
                         ],
                     ],
@@ -1967,7 +1967,7 @@ return [
                         [
                             'Open the link your director sent. It says who invited you and shows the parts. Signed in, tap **Join the group**; new to Stackapella, type your email and tap **Accept invite**, or use Apple or Google. You\'ll learn the songs your director shares, with your part picked for you.',
                             'Tap "Open" on a song to start it. It joins your songs.',
-                            'Your groups show on the home page too, under "Your choir".',
+                            'Your groups show on the home page too, under "Your choir groups".',
                             'To leave, tap "Leave the group". Your songs stay yours.',
                         ],
                     ],
@@ -2012,7 +2012,7 @@ return [
                     ['Always labelled as AI', [
                         'Every part made this way is labelled as AI, in the app and on anything you share.',
                         'A file you download carries the AI marking inside it too.',
-                        ['text' => 'It needs **AI features** on, under **Choir and groups** in Settings. With them off, a choir link offers **Turn on AI features**.', 'flag' => 'ai_optional'],
+                        ['text' => 'It needs **AI features** on, under **AI voices** in Settings. With them off, a choir link offers **Turn on AI features**.', 'flag' => 'ai_optional'],
                     ]],
                     ['With friends', [
                         'Invite a friend whose voice sits higher or lower than yours. They sing for 30 seconds, and the parts that suit their voice are sung in a voice like theirs.',
@@ -2040,7 +2040,7 @@ return [
                             ['text' => 'On the home page, tap "New song", the first card in Your songs, then "Make a harmony". Choose "Sing it", "Start from chords", "Hum a tune", "Write it", or "Open a file" (a song exported from Stackapella).', 'flag' => 'your_tune'],
                             ['text' => 'On the home page, tap "New song", the first card in Your songs, then "Make a harmony". Choose "Sing it", "Start from chords", "Write it", or "Open a file" (a song exported from Stackapella).', 'unless' => 'your_tune'],
                             'Your draft saves as you go. Leave any time, and find it in Your songs, marked "Draft", with Resume and Discard.',
-                            'To turn a song you\'ve recorded into a template, open its **Song settings**, then **Save as template**.',
+                            'To turn a song you\'ve recorded into an arrangement, open its **Song settings**, then **Save as arrangement**.',
                         ],
                     ],
                     [

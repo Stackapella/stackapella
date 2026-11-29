@@ -6,6 +6,7 @@ namespace App\Support\Sets;
 
 use App\Models\Template;
 use App\Support\Http\Hosts;
+use App\Support\Pages\SongPage;
 use App\Support\Rights\RightsHere;
 use App\Support\Templates\Catalogue;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,7 @@ final class SetSongs
     /**
      * Each song by slug, in title order, with its current parts.
      *
-     * @return array<string, array{song: string, title: string, parts: list<array{key: string, name: string}>}>
+     * @return array<string, array{song: string, title: string, parts: list<array{key: string, name: string, lowName: ?string, highName: ?string}>}>
      */
     public static function forCountry(string $country): array
     {
@@ -39,7 +40,13 @@ final class SetSongs
 
                 foreach ((array) (((array) $template->currentVersion?->data)['parts'] ?? []) as $part) {
                     if (is_array($part) && is_string($part['key'] ?? null) && $part['key'] !== '') {
-                        $parts[] = ['key' => $part['key'], 'name' => is_string($part['name'] ?? null) && $part['name'] !== '' ? $part['name'] : $part['key']];
+                        // Its range named as SongParts names it (SongPage::note), so the handout and the part page agree.
+                        $parts[] = [
+                            'key' => $part['key'],
+                            'name' => is_string($part['name'] ?? null) && $part['name'] !== '' ? $part['name'] : $part['key'],
+                            'lowName' => is_numeric($part['range']['low'] ?? null) ? SongPage::note((int) $part['range']['low']) : null,
+                            'highName' => is_numeric($part['range']['high'] ?? null) ? SongPage::note((int) $part['range']['high']) : null,
+                        ];
                     }
                 }
                 $songs[(string) $template->slug] = ['song' => (string) $template->slug, 'title' => (string) $template->title, 'parts' => $parts];

@@ -90,7 +90,7 @@ export const VoiceRow = {
             <div class="@container flex flex-col justify-center gap-2 md:w-[352px] md:shrink-0">
                 <div class="flex items-center gap-2.5">
                     <!-- The armed ring (Hillel's studio redesign): tap to choose the track that records; red when it's armed. -->
-                    <button v-if="pickable" type="button" class="tap-44 grid size-8 shrink-0 place-items-center rounded-full border-2 transition" :class="picked ? 'border-record' : 'border-line hover:border-record/70'" :aria-pressed="picked ? 'true' : 'false'" :aria-label="t('studio.pickNamed', { name })" @click="$emit('pick')" data-pick>
+                    <button v-if="pickable" type="button" class="tap-44 grid size-8 shrink-0 place-items-center rounded-full border-2 transition" :class="picked ? 'border-record' : 'border-line hover:border-record/70'" :aria-pressed="picked ? 'true' : 'false'" :aria-label="t('studio.pickNamed', { name })" :title="t('studio.pickHint')" @click="$emit('pick')" data-pick>
                         <span class="size-3.5 rounded-full transition" :class="picked ? 'bg-record' : 'bg-transparent'" aria-hidden="true"></span>
                     </button>
                     <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-start" :aria-expanded="open" @click="$emit('toggle')">

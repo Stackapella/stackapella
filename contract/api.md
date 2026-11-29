@@ -8148,9 +8148,12 @@ email). The voice's `clipListen` (since 2026-11-23, Hillel: "useful for people t
 singer's original clip, an AAC copy kept with their saved voice, `{ "url", "expiresAt" }` (an hour), or null until the
 song that made the voice is ready; theirs alone (a friend's clip is kept with the friend's voice and shown only to
 them), deleted with the voice (stop making songs, deleting the voice or the account, a voice unused for months), and in
-Download my data. `clipSongs` (since 2026-11-23) lists the tunes a clip may sing, in the order shown, the first the default
-(voice-capture, shown as Happy Birthday): `[{ "templateId", "stopBeat", "songId" }]`, `songId` the song it makes as the
-free song. Each song's `failureDetail`: why its clip couldn't be used (with `clip_unusable`), one of `length`, `quiet`,
+Download my data. `clipSongs` (since 2026-11-23) lists the tunes a clip may sing, in the order shown, the first the default:
+`[{ "templateId", "stopBeat", "songId", "slow", "recommended" }]`, `songId` the song it makes as the free song. Since
+2026-11-28 (Hillel: the quick Happy Birthday makes a robotic voice) the recommended slow tune comes first, Amazing
+Grace all year, and a clip sent without `clipTemplateId` sings it; a device that already chose a tune keeps it. `slow` marks the slow tunes: when the saved voice's
+`clipListen.templateId` isn't one, the app may offer to sing again with the recommended one (a new clip's voice replaces
+the kept one once it's ready). Counts (app): `choir_resing_better:shown` and `choir_resing_better:tap`. Each song's `failureDetail`: why its clip couldn't be used (with `clip_unusable`), one of `length`, `quiet`,
 `loud`, `noisy`, `notes`, `edge`, `short` (the most fixable first), for its singer alone; null otherwise. The choir wait (since 2026-11-24, Hillel: start the choir after the take, show it while it's made, email when
 ready): `ownChoir.requests.create` takes `auto: true` for a take the app started by itself, which waits `holdUntil` (10
 seconds, held while they listen back: `ownChoir.requests.hold`, ended by `ownChoir.requests.start`) before the
@@ -8233,7 +8236,17 @@ compare both mixes"). Optional `guide`: `false` when the singer chose no headpho
 by eye after a visual count-in (Hillel, 2026-11-23; absent is `true`); `offsetFrames` is still the tune's beat 0. Optional `clipTranspose` (−12 to 12): the semitones
 the app moved the tune to the singer's comfortable first note before they sang it (Hillel, 2026-11-23; kept with the
 request, and the worker gets the tune transposed). Optional `octave` (−12, 0 or 12): the octave the app measured the
-clip sung in, against the tune as played. **The low-voice version** (Hillel, 2026-11-23): when the
+clip sung in, against the tune as played. **Guided capture** (since 2026-11-28, the `guided_capture` switch,
+auth.config's `guidedCapture`; Hillel: "rework the voice capture"): in place of a tune, the clip may be six held notes,
+`clipTemplateId: "voice-capture-guided"` with `guided: { "version": 1, "notes": [six rising MIDI pitches] }` (36 to 84,
+each 1 to 12 semitones above the last, from the singer's measured range) and no `clipTranspose`. The clip is the notes as
+sung, each "ah" for 1.5 s then "oo" for 1.5 s on its pitch, with 0.6 s of the singer's own recording between notes:
+21 s in all (its frames 20 to 22.5 s), beat 0 the first "ah", `offsetFrames` as for a tune. The server labels it for the
+worker (tempo 60, "ah" and "oo" as words, a breath before each note); `clipListen.templateId` then says
+`voice-capture-guided`. A guided clip sings no song, so the free song is whichever library song they ask for. Refused
+(422 on `guided`) while the switch is off. The same `guided` goes on `invites.accept` with a new clip. Counts (app):
+`cap_choice:song`, `cap_choice:notes`, `cap_guided_started`, `cap_range_needed`, `cap_part1_done`, `cap_redo:1`,
+`cap_back:1`, `cap_song_other` and `cap_sent`. **The low-voice version** (Hillel, 2026-11-23): when the
 singer's range (measured, else the clip's tune in that octave, else their saved voice's) suits the song's tune an
 octave down better than as written, the song is arranged for a low voice: its treble parts an octave down, tenor and
 bass as written (each song's `voicing`, `written` or `low`, in `ownChoir.show`: "Arranged for a low voice"). `403

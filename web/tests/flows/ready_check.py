@@ -55,10 +55,20 @@ def journey(f):
     f.no_sideways("the review with the ready check")
     f.shot("report")
 
+    # The part came with a plan (docs/ux-coherence-2026-11-29.md item 10): Keep it is the one primary, the plan's next
+    # day under it, and recording the next part is the secondary.
+    f.wait("document.querySelector('[data-review-came][data-why=\"plan\"] [data-review-keep]')", what="Keep it as the primary")
+    assert f.js("document.querySelectorAll('[data-take-review] .footer-bar .btn-primary').length") == 1, "one primary"
+    assert f.js("(document.querySelector('[data-review-came-next]')?.textContent ?? '').trim().length > 0"), "the plan's day under Keep it"
+    assert f.js("!!document.querySelector('[data-review-record-next]:not(.btn-primary)')"), "the next part as the secondary"
+    f.run("document.querySelector('[data-review-keep]').scrollIntoView({ block: 'center' })")
+    f.shot("keep-it")
+
     if f.js("document.querySelector('[data-ready-check]').hasAttribute('data-ready')"):
-        # Ready: the plan says so (readyAt), and its page shows Ready for <day>.
+        # Ready: the plan says so (readyAt), and Keep it goes back to its page, which shows Ready for <day>.
         f.wait(f"(async () => {{ const {{ learning }} = {LEARNING}; return !!learning.progress.rehearsals.find((p) => p.partKey === 'tenor')?.readyAt; }})()", what="the plan marked ready")
-        f.go(PLAN, "document.querySelector('[data-rehearse-ready]')")
+        f.run("document.querySelector('[data-review-keep]').click()")
+        f.wait(f"location.pathname === '{PLAN}' && document.querySelector('[data-rehearse-ready]')", what="Keep it: back to the plan")
         # Ready: the days go quiet (no Start), one line and Sing it through, which opens the whole part again.
         assert not f.js("!!document.querySelector('[data-rehearse-start]')"), "a ready plan still offers today's Start"
         assert f.js("!!document.querySelector('[data-rehearse-sing-through]')"), "no Sing it through on a ready plan"

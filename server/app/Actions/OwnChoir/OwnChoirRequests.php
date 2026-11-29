@@ -69,7 +69,7 @@ final class OwnChoirRequests
      * A song in their voice: from a new clip (the voice prepared from it replaces their kept one), or with `templateId`
      * alone from their kept voice (queued at once: a singer back for more).
      *
-     * @param  array{templateId: string, clipTemplateId?: string|null, clipTranspose?: int|null, guide?: bool|null, octave?: int|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null, turnstileToken?: string|null}  $clip
+     * @param  array{templateId: string, clipTemplateId?: string|null, clipTranspose?: int|null, guide?: bool|null, octave?: int|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null, turnstileToken?: string|null, guided?: array{notes?: list<int>}|null}  $clip
      * @return array{request: OwnChoirRequest, put: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null, leadPut: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null}
      */
     public function start(User $user, array $clip, ?string $ip = null, bool $staffTest = false): array
@@ -116,7 +116,8 @@ final class OwnChoirRequests
         }
 
         // The tune the clip sang: Happy Birthday by default, or the song's own (2026-11-23).
-        $tune = $withClip ? ClipTune::version($clip['clipTemplateId'] ?? null, $version) : null;
+        $guided = $withClip && is_array($clip['guided']['notes'] ?? null) ? array_map('intval', $clip['guided']['notes']) : null;
+        $tune = $withClip ? ClipTune::version($clip['clipTemplateId'] ?? null, $version, $guided) : null;
 
         // (partKey isn't checked: the clip is recorded as its tune's melody, whatever part the app named.)
 
@@ -126,7 +127,8 @@ final class OwnChoirRequests
         if (OwnChoir::tier($user) === 'free' && ! $staffTest) {
             $sang = $tune?->template->slug ?? self::voiceTune($user);
 
-            if ($sang !== null && ClipTune::choirSong($sang) !== $template->slug) {
+            // A guided clip sings no song: the free song is whichever they ask for.
+            if ($sang !== null && $sang !== ClipTune::GUIDED && ClipTune::choirSong($sang) !== $template->slug) {
                 throw new Refusal(409, 'free_song_is_your_clip', ['songId' => ClipTune::choirSong($sang)]);
             }
         }
@@ -165,7 +167,7 @@ final class OwnChoirRequests
         $melody = ChoirTogether::versionNotes($version)[self::melody((array) $version->data) ?? ''] ?? [];
         $voicing = $range !== null && $melody !== [] && VoicingTransform::isLow($melody, $range) ? 'low' : 'written';
 
-        return DB::transaction(function () use ($user, $clip, $version, $withClip, $cost, $tune, $octave, $transpose, $voicing, $lead, $keyShift): array {
+        return DB::transaction(function () use ($user, $clip, $version, $withClip, $cost, $tune, $octave, $transpose, $voicing, $lead, $keyShift, $guided): array {
             Owned::lockAccount($user);
 
             if (OwnChoirRequest::query()->where('user_id', $user->id)->whereNull('parent_request_id')->whereIn('status', [OwnChoirStatus::Uploading->value, OwnChoirStatus::Queued->value, OwnChoirStatus::Rendering->value])->exists()) {
@@ -202,6 +204,8 @@ final class OwnChoirRequests
                 'user_id' => $user->id,
                 'template_version_id' => $version->id,
                 'clip_template_version_id' => $tune->id,
+                // A guided clip's held notes (its labels are built from them).
+                'clip_guided' => $tune->template?->slug === ClipTune::GUIDED ? $guided : null,
                 'offset_frames' => $clip['offsetFrames'] ?? null,
                 'octave' => $octave,
                 'clip_transpose' => $transpose,

@@ -32,9 +32,9 @@ final class PlusTeamsCopyTest extends TestCase
             'the plan cards' => ['/pricing', 'Sing with friends, and choir groups', 'Join any song or choir group you&#039;re invited to'],
             'pricing\'s choir question' => ['/pricing', 'Nothing for you or your singers: choir groups are free.', 'Nothing for your singers: they join free. Starting the group takes Plus.'],
             'pricing\'s table' => ['/pricing', 'Friends singing on one of your songs', 'Inviting friends to sing on your songs'],
-            'help on groups' => ['/help/groups', 'Groups are free.', 'Starting a group takes Plus; every singer joins free.'],
+            'help on groups' => ['/help/groups', 'Choir groups are free.', 'Starting a choir group takes Plus; every singer joins free.'],
             'the choirs feature' => ['/features/choirs', 'Choir groups are free, for the director and every member.', 'Starting a choir group takes Plus; every member joins free.'],
-            'for choir directors' => ['/for/choir-directors', 'Starting a group is free, and your singers join free.', 'Starting a group takes Plus. Your singers join free.'],
+            'for choir directors' => ['/for/choir-directors', 'Starting a choir group is free, and your singers join free.', 'Starting a choir group takes Plus. Your singers join free.'],
             'a compare page' => ['/compare/howli', 'singing with friends and choir groups. Plus,', 'lets you invite friends to sing and start choir groups'],
         ];
     }
