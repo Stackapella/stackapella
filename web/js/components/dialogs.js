@@ -21,6 +21,8 @@ import { Modal } from './ui.js';
 const RANGE_HOLD_SECONDS = 1; // a note held this long counts toward the range
 import { learning, loadSongCourses, setRange } from '../stores/learning.js';
 import { account } from '../stores/account.js';
+import { GIFT_INTENT, giftKind } from './gift-card.js';
+import { session as tabStorage } from '../storage.js';
 import { songCourseVisible } from '../courses.js';
 import { navigate } from '../router.js';
 import { inFirstWeek } from './voice-care.js';
@@ -1043,7 +1045,7 @@ export const TemplateDialog = {
                                 <p :id="'guides-' + $.uid" class="set-row-title">{{ t('templates.guides.title') }}</p>
                                 <span v-if="voiceChoice" class="tip-host" data-song-voice-choice>
                                     <span class="seg seg-inset" role="radiogroup" :aria-labelledby="'guides-' + $.uid">
-                                        <button v-for="mode in ['practice', 'mine']" :key="mode" type="button" role="radio" class="seg-option px-3.5" :aria-checked="(mode === 'mine') === mine ? 'true' : 'false'" :aria-describedby="'tip-' + mode + '-' + $.uid" :data-voice-mode="mode" @click="(mode === 'mine') !== mine && $emit('mine', mode === 'mine')">{{ mode === 'mine' ? t('templates.voice.mine') : t('templates.guides.hummed') }}</button>
+                                        <button v-for="mode in ['practice', 'mine']" :key="mode" type="button" role="radio" class="seg-option px-3.5" :aria-checked="(mode === 'mine') === mine ? 'true' : 'false'" :aria-describedby="'tip-' + mode + '-' + $.uid" :data-voice-mode="mode" @click="(mode === 'mine') !== mine && $emit('mine', mode === 'mine')">{{ mode === 'mine' ? t('templates.voice.mine') : t('templates.voice.guides') }}</button>
                                     </span>
                                     <span v-for="mode in ['practice', 'mine']" :key="mode" :id="'tip-' + mode + '-' + $.uid" role="tooltip" class="tip tip-end" :data-tip-for="mode">{{ mode === 'mine' ? t('templates.voice.mineTip') : t('templates.voice.practice') }}</span>
                                 </span>
@@ -1224,6 +1226,10 @@ export const TemplateDialog = {
         groupShown() {
             return !!(this.guides.length || versionsOf(this.template).length || this.singersShown || this.voiceChoice);
         },
+        /** The song's gift kind, when Send it to someone offers it here. */
+        gift() {
+            return giftKind(this.template.id);
+        },
         /** A library song (the catalogue's, not one of their own): its practice track can be taken away (brief C). */
         library() {
             return !this.locked && !!catalogue.list.find((entry) => entry.id === this.template.id);
@@ -1239,6 +1245,9 @@ export const TemplateDialog = {
             const ways = [];
             if (this.hasCourse) ways.push({ key: 'learn', icon: 'arrow', name: t('songCourse.open'), line: t('songCourse.line'), label: null, attrs: { 'data-song-course': '' }, go: this.learnIt });
             if (this.library && !this.taste) ways.push({ key: 'take', icon: 'download', name: t('templates.more.take'), line: [t('templates.more.takeLine'), tracksSold() && !isPlus() ? t('templates.more.takePlus') : ''].filter(Boolean).join(' '), label: null, attrs: { 'data-song-take': '' }, go: () => this.$emit('take') });
+            // Send it to someone (behind gifts): a birthday song, a carol or a Hanukkah song, sung for someone; it starts the
+            // song, and Share opens on the card once it's sung.
+            if (this.gift && !this.taste) ways.push({ key: 'gift', icon: 'sparkle', name: t('gift.offer'), line: t('gift.offerLine'), label: null, attrs: { 'data-song-gift-go': '' }, go: this.sendGift });
             if (!this.fresh && !this.taste) ways.push({ key: 'edit', icon: 'note', name: t('templates.more.edit'), line: t('templates.more.editLine'), label: t('templates.editLabel', { title: songTitle(this.template) }), attrs: { 'data-song-edit': '' }, go: () => this.$emit('copy') });
             return ways;
         },
@@ -1255,6 +1264,11 @@ export const TemplateDialog = {
         if (!this.locked && !inFirstWeek()) loadSongCourses();
     },
     methods: {
+        /** Sing it for someone: the song starts, and its Share opens on the card (this tab only: a song id, never a name). */
+        sendGift() {
+            tabStorage.set(GIFT_INTENT, this.template.id);
+            this.$emit('start');
+        },
         /** Learn it step by step: the sheet closes (its preview stops) and the song's course opens. */
         learnIt() {
             this.$emit('close');

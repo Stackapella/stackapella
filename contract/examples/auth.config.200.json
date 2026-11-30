@@ -73,6 +73,8 @@
         "feedback2": false,
         "songOffer": false,
         "aiOptional": false,
+        "gifts": false,
+        "giftSongs": [],
         "choirEmail": false,
         "guidedCapture": false,
         "singingTest": false,

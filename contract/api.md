@@ -1811,7 +1811,7 @@ the arm label on the device (never an id). `experiment` stays onb1's until it en
 **Request:** none.
 
 `feedback2` (since 2026-11-27, the `feedback2` switch, docs/feedback-plan.md): while on, Contact us takes a guest's message without
-an email and the app offers the new ways in; off, a guest's email is required as before. `songOffer` (since 2026-11-28, the `song_offer` switch, docs/song-snippets-plan.md phase 2): true only while both `song_offer` and `song_pieces` are on; then a lesson's end may offer the whole song ("Learn the whole song, a line at a time") once its song piece is sung at 70% or better, and the detour opens the song's course. False, no offer. The rules (once a day, never a song started or finished, never on the first lesson) are the app's; its counts are `song_offer_shown`, `song_offer_open`, `song_offer_ask_shown`, `song_offer_ask_open`, `song_offer_ask_not` (the guest ask's Not now), `song_detour_back` and `song_detour_done`. `aiOptional` (since 2026-11-23, the `ai_optional` switch, docs/ai-optional-plan.md): while on, the app honours each
+an email and the app offers the new ways in; off, a guest's email is required as before. `songOffer` (since 2026-11-28, the `song_offer` switch, docs/song-snippets-plan.md phase 2): true only while both `song_offer` and `song_pieces` are on; then a lesson's end may offer the whole song ("Learn the whole song, a line at a time") once its song piece is sung at 70% or better, and the detour opens the song's course. False, no offer. The rules (once a day, never a song started or finished, never on the first lesson) are the app's; its counts are `song_offer_shown`, `song_offer_open`, `song_offer_ask_shown`, `song_offer_ask_open`, `song_offer_ask_not` (the guest ask's Not now), `song_detour_back` and `song_detour_done`. `gifts` and `giftSongs` (since 2026-11-28, the `gifts` switch, Send it to someone): while on, the app may offer to sing a song for someone, the name only ever on a card made on the device. The name is never sent to the server in any request, URL, count or title, and the harmony made for it keeps the song's title. `giftSongs` is `[{ id, kind }]`, kind `birthday`, `carol` or `hanukkah`: the server's candidates (config/gifts.php) that are open now (live, reviewed, public domain) and not withheld where the visitor is, in order. It's empty while the switch is off. The counts are `gift_made:<kind>` and `gift_sent:share|copy|download`, and the card's link carries `?ref=gift`. `aiOptional` (since 2026-11-23, the `ai_optional` switch, docs/ai-optional-plan.md): while on, the app honours each
 account's `aiFeatures` and a guest's device key; off, AI shows for everyone as before. Since 2026-11-26 (Hillel: most new users see AI, with the option
 to hide it for good) the server treats an account as AI on unless `aiFeatures` is false, and never for someone under
 18. `songPieces` (since 2026-11-26, the `song_pieces` switch, docs/song-snippets-plan.md): off, the app reads each
@@ -4062,7 +4062,11 @@ The groups the person directs or sings in. **Request:** none.
 
 #### `groups.create`
 
-**Request:** `{ "name": "Thursday Singers", "adult": true }` (the name 1 to 80 characters, no links).
+**Request:** `{ "name": "Thursday Singers", "adult": true }` (the name 1 to 80 characters, no links). Optional `set`
+(since 2026-11-29, director path fix 3): a set's code, from its Run this as a choir group. The set's songs that are open
+where the director is go into the new group, in the set's order, as `groups.songs.create` shares them. A code that
+isn't a set, or the `set_links` switch off, adds nothing and never stops the group. Counted: `set_to_group` (a group
+started with a set's songs).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -6995,8 +6999,8 @@ The same items in the same order give back the same code. A new set is counted (
 
 A set by its code, in the director's order, with each song's and part's page on the public site in `?locale=` (`en`
 or `es`). An item withheld where the viewer is, or no longer open, is left out and counted in `missing`. Each set found
-is counted (`set_opened`). The handout's links carry `?ref=handout` (a counts source). An unknown code, or the switch
-off, is a 404.
+is counted (`set_opened`), except with `?for=group` (Start a group's sheet reading the set it starts with; open to a
+guest). The handout's links carry `?ref=handout` (a counts source). An unknown code, or the switch off, is a 404.
 **Request:** none.
 
 | Status | Code | Schema | Example |

@@ -162,5 +162,8 @@ return [
     // A director's set link and handout (sets.create, sets.show): open songs behind a short link, nothing about the
     // choir kept. Off, both are a 404.
     'set_links' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // Send it to someone: Happy Birthday, a carol or a Hanukkah song sung for someone, the name only ever on a card
+    // made on the device (config/gifts.php, auth.config giftSongs).
+    'gifts' => ['kind' => 'feature', 'values' => ['off', 'on']],
 
 ];

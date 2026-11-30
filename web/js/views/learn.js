@@ -136,7 +136,7 @@ export const LearnView = {
                 </div>
             </div></header>
             <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top, until they go back or finish. -->
-            <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back', { course: localized(learning.course?.title) }) }}</button></div>
+            <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></div>
             <!-- A lesson's end sits in the middle of a desktop's height, not at the top over an empty half (Hillel: "too much bottom space"). -->
             <div class="mx-auto flex w-full flex-col gap-6 px-4 pb-[max(4rem,calc(env(safe-area-inset-bottom)+2rem))] pt-8 min-[900px]:px-10" :class="flipRestAt || capRest ? 'max-w-xl flex-1 justify-center' : entry?.boss && (!bossStarted || done) ? 'max-w-xl md:flex-1 md:justify-center md:pb-16' : split ? 'max-w-[1200px] md:pt-16' : done && !done.unheard && !noteDone ? 'max-w-5xl md:flex-1 md:justify-center md:pb-16' : done && noteDone ? 'max-w-3xl' : takeResult && !done ? 'max-w-4xl' : 'max-w-xl'">
                 <p v-if="detourLine && !done" class="text-sm font-semibold text-cream" role="status" data-detour-line>{{ t('songCourse.offer.already') }}</p>

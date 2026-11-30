@@ -23,6 +23,8 @@ final class GroupNameRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'min:1', 'max:80', new NoLinks, new OneLine], 'adult' => ['nullable', 'boolean']];
+        return ['name' => ['required', 'string', 'min:1', 'max:80', new NoLinks, new OneLine], 'adult' => ['nullable', 'boolean'],
+            // Started from a set's Run this as a choir group (director path fix 3): its open songs go into the group.
+            'set' => ['sometimes', 'nullable', 'string', 'max:20']];
     }
 }

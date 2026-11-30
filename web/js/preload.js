@@ -231,6 +231,7 @@
         '/js/components/report-voice.js',
         '/js/components/form.js',
         '/js/band-style.js',
+        '/js/components/gift-card.js',
         '/js/be-the-voice.js',
         '/js/own-choir-state.js',
         '/js/song-versions.js',

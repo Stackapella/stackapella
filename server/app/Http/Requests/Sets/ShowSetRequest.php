@@ -24,6 +24,8 @@ final class ShowSetRequest extends FormRequest
     {
         return [
             'locale' => ['sometimes', 'string', 'in:'.implode(',', SetSongs::LOCALES)],
+            // The app reading a set for Start a group's sheet: not an opening, so not counted.
+            'for' => ['sometimes', 'string', 'in:group'],
         ];
     }
 }

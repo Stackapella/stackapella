@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Sharing;
 
 use App\Models\SetLink;
+use App\Models\User;
 use App\Support\Flags;
 use App\Support\Sets\SetSongs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -124,5 +125,26 @@ final class SetLinksTest extends TestCase
         $made->assertCreated();
         $this->assertSame('https://stackapella.example.com', $made->headers->get('Access-Control-Allow-Origin'));
         $made->assertCookieMissing((string) config('session.cookie'));
+    }
+
+    public function test_run_this_as_a_choir_group_starts_the_group_with_the_sets_songs(): void
+    {
+        $this->on();
+        $code = (string) $this->postJson('/api/sets', ['items' => [['song' => 'silent-night', 'part' => 'alto'], ['song' => 'silent-night', 'part' => null], ['song' => 'it-is-well', 'part' => null]]])->json('data.code');
+
+        // Start a group's sheet reads the set first: not an opening.
+        $this->getJson('/api/sets/'.$code.'?for=group')->assertOk()->assertJsonCount(3, 'data.items');
+        $this->assertSame(0, (int) DB::table('usage_counts')->where('kind', 'set_opened')->sum('count'));
+
+        // Read back as the app's session would (strict mode: every column loaded, adult_confirmed_at included).
+        $this->actingAs(User::factory()->create()->fresh() ?? throw new \RuntimeException('no user'));
+        $made = $this->postJson('/api/groups', ['name' => 'Thursday Singers', 'adult' => true, 'set' => $code]);
+        $this->assertMatchesContract($made, 'groups.create', 201);
+        $this->assertSame(['silent-night', 'it-is-well'], array_column((array) $made->json('data.songs'), 'templateId'));
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'set_to_group')->sum('count'));
+
+        // A code that isn't a set: the group is still made, empty, and nothing counted.
+        $this->postJson('/api/groups', ['name' => 'Sunday Choir', 'adult' => true, 'set' => 'Zz9Zz9Zz'])->assertCreated()->assertJsonPath('data.songs', []);
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'set_to_group')->sum('count'));
     }
 }

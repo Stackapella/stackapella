@@ -680,7 +680,7 @@
         "mixing": "Mixing",
         "creditsFile": "credits",
         "credits": "Sung by {names}",
-        "credit": "{part}: {name}",
+        "credit": "{name} ({part})",
         "what": "What to export",
         "song": "Mix",
         "songHint": "{count, plural, one {The part, as you hear it.} other {All # parts, mixed as you hear them.}}",
@@ -887,12 +887,13 @@
             "marker": "A stretch song:"
         },
         "voice": {
-            "mine": "My voice",
-            "practice": "Practice voice: a steady pitch, easy to match.",
+            "mine": "My AI choir",
+            "guides": "Guide voices",
+            "practice": "Each part's guide: the practice voice, or a real singer where the part has one.",
             "mineTip": "Every part in an AI voice made from your saved voice.",
             "made": "Every part in an AI voice made from yours.",
-            "notMade": "AI, made from your saved voice. The first time for a song takes a few minutes.",
-            "make": "Make it in my voice",
+            "notMade": "AI, made from your saved voice. The first song takes a few minutes.",
+            "make": "Make my AI choir",
             "practiceAll": "Practice voice, a steady pitch, easy to match",
             "practiceShort": "practice voice"
         },
@@ -2163,7 +2164,7 @@
                 "title": "Make a free account to learn {song}",
                 "text": "You can sing a line of it already. Learn it line by line."
             },
-            "back": "Back to {course}",
+            "back": "Back to your lessons",
             "already": "You can sing this line already."
         }
     },
@@ -2609,7 +2610,7 @@
     },
     "install": {
         "title": "Install Stackapella",
-        "why": "It opens like an app, with no browser bar, and the browser keeps its storage longer, so songs on this device are less likely to be cleared. It doesn't back them up or sync them: an account does that.",
+        "why": "Opens like an app and keeps your songs on this device longer. An account backs them up.",
         "iphone": "On an iPhone: tap Share, then Add to Home Screen.",
         "button": "Install",
         "later": "Not now",
@@ -4637,7 +4638,8 @@
         "leaveRow": "Leave the group",
         "leaveButton": "Leave…",
         "joinKind": "{name} · {count, plural, one {# singer} other {# singers}}",
-        "joinLead": "Join {name} and learn the songs your director shares, each on the part they give you."
+        "joinLead": "Join {name} and learn the songs your director shares, each on the part they give you.",
+        "setStart": "{n, plural, one {Your group starts with this song} other {Your group starts with these # songs}}"
     },
     "practiceSet": {
         "button": "Practise the set",
@@ -6771,7 +6773,7 @@
         "waiting": "AI voice, waiting for a real singer",
         "basedOn": "AI voice based on {name}'s singing, with permission",
         "goPart": "Be the voice: sing the {part}",
-        "credit": "{part}: AI voice",
+        "credit": "an AI voice ({part})",
         "credits": "Voices: {names}",
         "parts": "{count, plural, one {The {parts} is an AI voice, waiting for a real singer.} other {The {parts} are AI voices, waiting for real singers.}}"
     },
@@ -7082,6 +7084,37 @@
     "styleguide": {
         "patterns": {
             "guideReal": "Real singer"
+        }
+    },
+    "gift": {
+        "offer": "Send it to someone",
+        "offerLine": "Sing it for someone, then send them a card and a link to hear you.",
+        "subLine": "For a birthday, a holiday or just because.",
+        "who": "Who's it for?",
+        "placeholder": "Their name",
+        "note": "Their name goes only on the card and in your message, both made on this device. We never see it.",
+        "send": "Send the card and link",
+        "cardAlt": "The card: {line}",
+        "fileName": "card",
+        "computer": "The card is downloaded and the message is copied. Send them together wherever you like.",
+        "card": {
+            "birthday": "Happy birthday, {name}! I sang this for you.",
+            "carol": "Merry Christmas, {name}! I sang this for you.",
+            "hanukkah": "Happy Hanukkah, {name}! I sang this for you.",
+            "other": "{name}, I sang this for you.",
+            "noName": "I sang this for you.",
+            "open": "Open the link to hear it."
+        },
+        "greet": {
+            "birthday": "Happy birthday, {name}!",
+            "carol": "Merry Christmas, {name}!",
+            "hanukkah": "Happy Hanukkah, {name}!"
+        },
+        "message": {
+            "birthday": "Happy birthday, {name}! I sang {song} for you.",
+            "holiday": "{greeting} I sang {song} for you.",
+            "other": "{name}, I sang {song} for you.",
+            "noName": "I sang {song} for you."
         }
     }
 }

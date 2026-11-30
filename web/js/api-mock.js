@@ -398,7 +398,10 @@ async function stateful(operation, params, body, cases, query = {}) {
         const mixes = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockMixes(), limit: null } : mockMixes();
         // Hold the notes (guided_capture), on for a flow (stackapella.mockGuided, this tab).
         const guidedCapture = tabStorage.get('stackapella.mockGuided') === '1' || !!data.guidedCapture;
-        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        // Send it to someone (gifts), on for a flow (stackapella.mockGifts, this tab), with the songs the server would offer.
+        const gifts = tabStorage.get('stackapella.mockGifts') === '1' || !!data.gifts;
+        const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
+        return respond(200, { data: { ...data, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

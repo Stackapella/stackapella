@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Groups;
 
 use App\Actions\Projects\Owned;
+use App\Actions\Sets\ShareSetIntoGroup;
 use App\Exceptions\Refusal;
 use App\Models\Group;
 use App\Models\GroupAssignment;
@@ -36,9 +37,12 @@ final class ManageGroups
 {
     public function __construct(private readonly Plans $plans) {}
 
-    public function create(User $user, string $name, bool $adult = false): Group
+    /**
+     * @param  string|null  $set  a set's code: its open songs go into the new group (director path fix 3)
+     */
+    public function create(User $user, string $name, bool $adult = false, ?string $set = null, string $country = ''): Group
     {
-        return DB::transaction(function () use ($user, $name, $adult): Group {
+        $group = DB::transaction(function () use ($user, $name, $adult): Group {
             Owned::lockAccount($user);
             $this->ensureAdult($user, $adult);
 
@@ -58,6 +62,12 @@ final class ManageGroups
 
             return $group;
         });
+
+        if ($set !== null && $set !== '') {
+            app(ShareSetIntoGroup::class)->handle($group, $set, $country);
+        }
+
+        return $group;
     }
 
     /**

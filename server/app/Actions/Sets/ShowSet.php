@@ -38,7 +38,8 @@ final class ShowSet
             $this->counts->server($kind, $signedIn, $country === '' ? null : $country);
         }
 
-        if ($set->opened_on?->isToday() !== true) {
+        // Start a group's sheet reading it (`for=group`, kind null) isn't an opening.
+        if ($kind !== null && $set->opened_on?->isToday() !== true) {
             $set->forceFill(['opened_on' => now()->toDateString()])->save();
         }
 

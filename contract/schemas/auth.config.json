@@ -47,6 +47,8 @@
                 "songOffer",
                 "plusLimits",
                 "aiOptional",
+                "gifts",
+                "giftSongs",
                 "choirEmail",
                 "guidedCapture",
                 "singingTest",
@@ -430,6 +432,35 @@
                 "aiOptional": {
                     "type": "boolean",
                     "description": "The ai_optional switch (docs/ai-optional-plan.md): while on, the app honours each account's AI features setting and a guest's device key; off, AI shows for everyone as before."
+                },
+                "gifts": {
+                    "type": "boolean",
+                    "description": "The gifts switch (Send it to someone): while on, the app may offer to sing a song for someone, on a card made on the device. The name is never sent."
+                },
+                "giftSongs": {
+                    "type": "array",
+                    "description": "The songs Send it to someone offers, in order: the server's candidates that are open now (a guest can sing them) and not withheld where the visitor is. Empty while gifts is off.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "id",
+                            "kind"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": [
+                                    "birthday",
+                                    "carol",
+                                    "hanukkah"
+                                ]
+                            }
+                        }
+                    }
                 },
                 "songPieces": {
                     "type": "boolean",

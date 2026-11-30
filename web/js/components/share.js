@@ -24,6 +24,7 @@ import { confirmAction } from './confirm.js';
 import { aiOn } from '../ai-choice.js';
 import { galleryConfig } from '../choir-gallery.js';
 import { loadOwnChoir, ownChoir } from '../own-choir-state.js';
+import { firstLine, giftIntended, giftKind, GiftSection } from './gift-card.js';
 import { songTitle } from '../song-titles.js';
 
 const STEPS = { saving: tk('share.step.saving'), mixing: tk('share.step.mixing'), sending: tk('share.step.sending'), processing: tk('share.step.processing') };
@@ -52,11 +53,11 @@ function limitWords(error) {
 }
 
 export const ShareSheet = {
-    components: { Modal, Icon, Notice, Switch, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
+    components: { GiftSection, Modal, Icon, Notice, Switch, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true } }, // parts: [{ id, name, color }] with a take
     emits: ['close'],
     data() {
-        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true };
+        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, giftOpen: giftIntended(session.project?.template?.id) };
     },
     setup: () => ({ account, STEPS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
@@ -133,6 +134,8 @@ export const ShareSheet = {
                         <label v-if="account.me?.isAdult" class="check-row"><input type="checkbox" class="checkbox" :checked="!!harmony.mayFeature" aria-describedby="share-guides" @change="feature($event)" /><span>{{ t('share.feature') }}<span class="block text-xs text-muted">{{ t('share.featureHint') }}</span></span></label>
                         <p id="share-guides" class="flex gap-2 rounded-2xl bg-raised p-3 text-sm text-cream"><Icon name="info" :size="18" class="mt-0.5 shrink-0 text-accent" /><span>{{ t('share.guides') }} <a href="/legal/terms" target="_blank" rel="noopener" class="link">{{ t('share.guidesTerms') }}</a></span></p>
                     </div>
+                    <!-- Send it to someone (behind gifts): a birthday song, a carol or a Hanukkah song, the name only on a card made here. -->
+                    <GiftSection v-if="gift" :kind="gift" :title="giftSong" :url="giftUrl" :line="giftLine" :look="look" :open="giftOpen" />
                 </template>
                 <!-- An AI choir song's whole link: Add to the gallery, one switch, its consent in place. -->
                 <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
@@ -173,6 +176,16 @@ export const ShareSheet = {
         },
         songTitle() {
             return session.project?.template ? songTitle(session.project.template) : this.title;
+        },
+        /** The song's gift kind, when it's one Send it to someone offers here. */
+        gift: () => giftKind(session.project?.template?.id),
+        giftSong: () => (session.project?.template ? songTitle(session.project.template) : ''),
+        giftLine: () => firstLine(session.project?.template),
+        /** The shared song's link, tagged as a gift (never the name). */
+        giftUrl() {
+            const url = new URL(this.harmony.pageUrl, location.origin);
+            url.searchParams.set('ref', 'gift');
+            return url.toString();
         },
         shownParts() {
             return this.what === 'part' ? this.parts.filter((p) => p.id === this.partId) : this.parts;

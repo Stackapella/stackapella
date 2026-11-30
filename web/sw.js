@@ -335,6 +335,7 @@ const SHELL = [
     '/js/components/create/sing-line.js',
     '/js/stores/sharing.js',
     '/js/components/share.js',
+    '/js/components/gift-card.js',
     '/js/components/whatsnext.js',
     '/js/components/pitch-chart.js',
     '/js/stores/cloud.js',

@@ -204,8 +204,9 @@ export const ProjectsView = {
                         <ul class="card divide-y divide-line px-4" data-ui="rows">
                             <li v-for="(g, i) in groups" :key="g.id">
                                 <a :href="'/groups/' + g.id" class="flex items-center gap-3 py-3" @click.prevent="navigate('/groups/' + g.id)">
-                                    <!-- The arcade screen: each choir in a player slot (P1, P2, ...), a look only -->
-                                    <span v-if="effect('arcade')" class="gs-slot hidden" :data-slot="(i % 4) + 1" aria-hidden="true">{{ t('game.arcade.slot', { number: i + 1 }) }}</span>
+                                    <!-- The arcade screen: each choir in a coloured slot with its initial, a look only (P1 is you, in the
+                                         header's chip: the UX check, 2026-11-29) -->
+                                    <span v-if="effect('arcade')" class="gs-slot hidden" :data-slot="(i % 4) + 1" aria-hidden="true" data-group-initial>{{ initialOf(g.name) }}</span>
                                     <span class="min-w-0 flex-1 truncate font-semibold text-cream" translate="no">{{ g.name }}</span>
                                     <span class="text-sm text-muted" data-ui="rows-count">{{ t('groups.songCount', { count: g.songs }) }}</span>
                                     <Icon name="arrow" :size="18" class="text-muted" />
@@ -787,6 +788,10 @@ export const ProjectsView = {
         },
     },
     methods: {
+        /** A choir group's initial for its arcade slot ("T" for Thursday Singers). */
+        initialOf(name) {
+            return [...(name ?? '').trim()][0]?.toLocaleUpperCase() ?? '';
+        },
         /** Your first harmony line: Sing on the alto's first line of this Michael, Row, part by part. */
         openHarmonyLine(projectId) {
             count('h1_open');

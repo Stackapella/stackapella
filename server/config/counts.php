@@ -59,6 +59,9 @@ return [
         'tracks_take', 'tracks_made:louder', 'tracks_made:without',
         // Game mode: the day's challenge seen and sung.
         'daily_viewed', 'daily_sung',
+        // Send it to someone: a card made, by kind, and how it left the device (never the name or the song).
+        // Written out, so web/tool/counts_check.py reads them; GiftSongs::appKinds() is the same list, tested.
+        'gift_made:birthday', 'gift_made:carol', 'gift_made:hanukkah', 'gift_sent:share', 'gift_sent:copy', 'gift_sent:download',
         // Growth: the landing's own script, once a page load (a bot that runs no script isn't counted).
         'site_visit',
         // Every public page's load by its section only (App\Support\Site\SiteVisit; the footer carries it, site.js
@@ -290,6 +293,8 @@ return [
         // A director's set link: made, opened (sets.show or the site's /set page), and its handout shown (/set/<code>/print,
         // counted apart since 2026-11-29, director path fix 12). No song, no choir.
         'set_made', 'set_opened', 'set_print',
+        // A choir group started from a set with its songs (director path fix 3).
+        'set_to_group',
         // Feedback: a message kept, by its topic (docs/feedback-plan.md).
         ...FeedbackCounts::serverKinds(),
         // The Plus and seats checkouts: started, and refused by why (App\Support\Billing\CheckoutCounts).
@@ -341,6 +346,8 @@ return [
         // A director's handout: its set link and its part pages' QR codes; and the set's page, its links to each part
         // (director path fix 12).
         'handout', 'set',
+        // Send it to someone: the card's link to the harmony.
+        'gift',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],

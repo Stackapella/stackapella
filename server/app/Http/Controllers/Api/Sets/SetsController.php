@@ -29,6 +29,6 @@ final class SetsController extends Controller
 
     public function show(ShowSetRequest $request, string $code, ShowSet $show): SetResource
     {
-        return new SetResource($show->handle($code, RightsHere::country($request), (string) $request->validated('locale', 'en'), $request->user() !== null));
+        return new SetResource($show->handle($code, RightsHere::country($request), (string) $request->validated('locale', 'en'), $request->user() !== null, $request->validated('for') === 'group' ? null : 'set_opened'));
     }
 }

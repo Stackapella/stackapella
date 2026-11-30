@@ -36,6 +36,8 @@ for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
 for (const kind of ['np_shown', 'np_open', 'np_done', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `parts_n:${n}`)]) KINDS.add(kind);
 // Hold the notes (components/guided-notes.js, behind guided_capture): the way chosen, the routine's steps, and the send.
 for (const kind of ['cap_choice:song', 'cap_choice:notes', 'cap_guided_started', 'cap_range_needed', 'cap_part1_done', 'cap_redo:1', 'cap_back:1', 'cap_song_other', 'cap_sent']) KINDS.add(kind);
+// Send it to someone (components/gift-card.js): a card made, by the song's kind, and how it left the device. Never the name.
+for (const kind of ['gift_made:birthday', 'gift_made:carol', 'gift_made:hanukkah', 'gift_sent:share', 'gift_sent:copy', 'gift_sent:download']) KINDS.add(kind);
 // Progress you can see (Brief F): Your voice viewed, and a beginner's All your measures opened.
 for (const kind of ['prog_view', 'prog_all_open']) KINDS.add(kind);
 // Kinds the server allows (server/config/counts.php) that the app sends but this list was missing until 2026-11-24, so

@@ -35,6 +35,15 @@ def journey(f):
     if f.size == "desktop":
         assert t(f, "game.home.level", {"level": level}).upper() in f.js("document.querySelector('[data-game-player]').innerText").upper(), "P1 at your level in the avatar chip"
         assert f.js("document.querySelectorAll('[data-week-day][data-day-done]').length") >= 1, "today counted: a bulb lit"
+    # One level word per card (the UX check, 2026-11-29): no Level bar in the course card; its XP is the P1 chip's bar.
+    assert not f.js("!!document.querySelector('[data-lead] [data-level-bar]')"), "a Level bar in the course card"
+    # The chip says the level on every screen; a wide one adds the XP bar beside it.
+    assert t(f, "game.home.level", {"level": level}).upper() in f.js("document.querySelector('[data-game-player]').innerText").upper(), "the level in the P1 chip"
+    if f.size == "desktop":
+        assert f.js("(() => { const b = document.querySelector('[data-game-player] [data-p1-xp]'); return !!b && getComputedStyle(b).display !== 'none'; })()"), "the XP bar in the P1 chip"
+    # Choir groups carry their initials, never P1 (that's you).
+    slots = f.js("[...document.querySelectorAll('[data-group-initial]')].map((e) => e.textContent.trim())")
+    assert all(len(s) == 1 for s in slots), slots
     # Nothing stacked between the header and the course card.
     assert f.js("document.querySelector('#app header').nextElementSibling.contains(document.querySelector('[data-lead]'))"), "the course card comes straight after the header"
     # A sung lesson: the arcade's STAGE and HI (game/fresh.js clears data-game-fresh).

@@ -12,7 +12,7 @@ import { AppScreen } from '../components/page.js';
 import { api, uploadTo } from '../api.js';
 import { count, countShare, shareRef, tried } from '../usage.js';
 import { first } from '../funnel.js';
-import { formatDate, locale, t, tk } from '../i18n.js';
+import { formatDate, formatList, locale, t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { account, selfHosted } from '../stores/account.js';
 import { teams } from '../teams.js';
@@ -112,8 +112,8 @@ const AdultCheck = {
 
 export const GroupsView = {
     components: { AccountWall, Frame, EmptyState, Field, Icon, Modal, AdultCheck, PlusMoment },
-    data: () => ({ refusedPlus: false, groups: null, failed: null, making: false, wantStart: new URLSearchParams(location.search).get('start') === '1', shareAfter: new URLSearchParams(location.search).get('share'), here: location.pathname + location.search, name: '', adult: false, busy: false, error: null }),
-    setup: () => ({ account, navigate, teams }),
+    data: () => ({ refusedPlus: false, groups: null, failed: null, making: false, setCode: new URLSearchParams(location.search).get('set'), setSongs: null, wantStart: new URLSearchParams(location.search).get('start') === '1', shareAfter: new URLSearchParams(location.search).get('share'), here: location.pathname + location.search, name: '', adult: false, busy: false, error: null }),
+    setup: () => ({ account, navigate, teams, formatList }),
     template: `
         <Frame :title="t('groups.title')">
             <template #aside><button v-if="account.me" type="button" class="btn-primary btn-sm" @click="making = true"><Icon name="plus" :size="16" /> {{ t('groups.start') }}</button></template>
@@ -141,7 +141,7 @@ export const GroupsView = {
             </div>
             <!-- Teaming up is Plus (docs/pricing-plan.md, top): a singer without it meets the Plus moment (Get Plus) before
                  the form, and comes back here (?start=1) once Plus is on. Everyone they invite joins free. -->
-            <PlusMoment v-if="making && needsPlus" :title="t('groups.start')" :text="t('groups.plusText')" from="group_start" :next="'/groups?start=1' + (shareAfter ? '&share=' + encodeURIComponent(shareAfter) : '')" @close="making = false" />
+            <PlusMoment v-if="making && needsPlus" :title="t('groups.start')" :text="t('groups.plusText')" from="group_start" :next="'/groups?start=1' + (shareAfter ? '&share=' + encodeURIComponent(shareAfter) : '') + (setCode ? '&from=set&set=' + encodeURIComponent(setCode) : '')" @close="making = false" />
             <Modal v-else-if="making" :title="t('groups.start')" @close="making = false">
                 <!-- Under 18 by the account's own birth date: no "I'm 18 or over" to tick, a kind word instead. -->
                 <div v-if="minor" class="space-y-4" data-too-young>
@@ -152,6 +152,11 @@ export const GroupsView = {
                     <p class="text-muted">{{ seatsLine ? t('groups.seats.startHint') : t('groups.startHint') }}</p>
                     <!-- Choir seats (behind choir_seats): what the choir will pay, by the singer, said before it's made; nothing to buy yet. -->
                     <p v-if="seatsLine" class="text-sm text-cream" data-seats-start>{{ seatsLine }}</p>
+                    <!-- From a director's set (docs/director-path-v2.md fix 3): the group starts with its songs, said before it's made. -->
+                    <div v-if="setSongs?.length" class="rounded-2xl border border-line p-4" data-set-songs>
+                        <p class="font-semibold text-cream">{{ t('groups.setStart', { n: setSongs.length }) }}</p>
+                        <p class="mt-1 text-sm text-muted" translate="no">{{ formatList(setSongs.map((s) => s.title)) }}</p>
+                    </div>
                     <Field :label="t('groups.name')" required :error="error" v-slot="f">
                         <input :id="f.id" v-model="name" class="input" maxlength="80" required translate="no" :placeholder="t('groups.namePlaceholder')" />
                     </Field>
@@ -195,6 +200,7 @@ export const GroupsView = {
                 // made plain so a reload doesn't open it again.
                 if (this.wantStart) {
                     this.wantStart = false;
+                    this.loadSet();
                     this.making = true;
                     history.replaceState(history.state, '', '/groups');
                 }
@@ -203,6 +209,18 @@ export const GroupsView = {
         },
     },
     methods: {
+        /** A director's set's songs, distinct and in its order (a song with two parts in the set comes once). */
+        async loadSet() {
+            if (!this.setCode || this.setSongs) return;
+            try {
+                const { data } = await api.groups.set(this.setCode);
+                const seen = new Set();
+                this.setSongs = (data.items ?? []).filter((item) => !seen.has(item.song) && seen.add(item.song)).map((item) => ({ song: item.song, title: item.title }));
+            } catch (error) {
+                console.info('The set did not load for the group', error?.code ?? error?.message ?? error); // the group starts empty, as before
+                this.setSongs = [];
+            }
+        },
         async load() {
             try {
                 this.groups = (await api.groups.list()).data;
@@ -214,7 +232,7 @@ export const GroupsView = {
             this.busy = true;
             this.error = null;
             try {
-                const { data } = await api.groups.create({ name: this.name.trim(), adult: true });
+                const { data } = await api.groups.create({ name: this.name.trim(), adult: true, ...(this.setCode ? { set: this.setCode } : {}) });
                 first('grp_made');
                 tried('together');
                 // made=1: the group's link is the next thing in front of the director (docs/improvement-log.md, row 2).

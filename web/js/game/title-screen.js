@@ -11,8 +11,10 @@ import { learning } from '../stores/learning.js';
 /** "P1 · LV 2" inside the avatar chip: you, and your level from your XP. */
 export const PlayerChip = {
     setup: () => ({ formatNumber }),
-    template: `<span class="ge-p1" aria-hidden="true" data-game-player><span class="ge-p1-tag">{{ t('game.home.p1') }}</span><span>{{ t('game.home.level', { level: formatNumber(level) }) }}</span></span>`,
+    // The level and its XP live here, not in the course card (the UX check, 2026-11-29: one level word per card): Lv and a
+    // thin bar to the next level beside it; a narrow phone keeps the Lv and drops the bar for room.
+    template: `<span class="ge-p1" aria-hidden="true" data-game-player><span class="ge-p1-tag">{{ t('game.home.p1') }}</span><span>{{ t('game.home.level', { level: formatNumber(lv.level) }) }}</span><span class="ge-p1-xp" data-p1-xp><span :style="{ width: Math.round((lv.into / lv.needed) * 100) + '%' }"></span></span></span>`,
     computed: {
-        level: () => levelFor(learning.progress.xp.total).level,
+        lv: () => levelFor(learning.progress.xp.total),
     },
 };

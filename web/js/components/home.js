@@ -166,7 +166,7 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  * next, with the unit's path and place still in it.
  */
 export const HomeLead = {
-    components: { CourseWall, Icon, LessonPath, GoalRing, LevelBar, TodayLine },
+    components: { CourseWall, Icon, LessonPath, GoalRing, TodayLine },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     props: { compact: { type: Boolean, default: false }, slim: Boolean },
@@ -243,9 +243,11 @@ export const HomeLead = {
                     <button v-else-if="!finished" type="button" class="btn-primary w-full sm:w-auto" @click="navigate('/learn/' + next.lesson.id)">{{ t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                     <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                 </div>
+                <!-- One level word per card (the UX check, 2026-11-29): the card says the stage and the lesson; the level and its
+                     XP live in the P1 chip, so this row is the week alone. -->
                 <div v-if="game()" class="mt-6 flex items-center gap-3 border-t border-line pt-4 lg:hidden">
                     <GoalRing :color="color" />
-                    <LevelBar :color="color" />
+                    <p class="text-sm font-semibold text-cream" data-lead-week>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}</p>
                 </div>
               </div>
               <!-- A wide screen: the week beside the lesson, inside the card, so every band below lines up with it. -->
@@ -309,6 +311,7 @@ export const HomeLead = {
         this.media.removeEventListener('change', this.onMedia);
     },
     computed: {
+        ring: () => weekRing(learning.progress),
         /** "I already sing": offered before the course is started, once a device, never in an app's own browser. */
         iasOffered: () => !!learning.course && !learning.progress.startedAt && offered(learning.progress, { inApp: deviceOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints ?? 0 }).inApp }),
         /**
@@ -414,7 +417,8 @@ export const WeekCard = {
                     <span v-if="stamped(d.day)" class="sr-only">{{ t('game.daily.stamped') }}</span>
                 </li>
             </ol>
-            <div v-if="game()" class="border-t border-line pt-4">
+            <!-- Inside Home's course card (bare) the level is the P1 chip's (the UX check: one level word per card). -->
+            <div v-if="game() && !bare" class="border-t border-line pt-4">
                 <p data-ui="facts" class="flex justify-between gap-3 text-sm"><span class="font-semibold text-cream">{{ t('course.levelName', { level: level.level, name: t(level.name) }) }}</span><span class="tabular-nums text-xs text-muted">{{ t('results.levelXp', { into: level.into, needed: level.needed }) }}</span></p>
                 <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" data-level-bar role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('course.xpLabel', { xp: level.into, needed: level.needed })"><div class="h-full rounded-full bg-accent" :style="{ width: Math.max(4, Math.round((level.into / level.needed) * 100)) + '%' }"></div></div>
             </div>

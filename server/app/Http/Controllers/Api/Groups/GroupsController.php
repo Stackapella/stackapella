@@ -19,6 +19,7 @@ use App\Models\GroupMember;
 use App\Models\TrackScore;
 use App\Models\User;
 use App\Support\Groups\GroupView;
+use App\Support\Rights\RightsHere;
 use App\Support\Sharing\SharedPage;
 use App\Support\Usage\Plans;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -53,7 +54,7 @@ final class GroupsController extends Controller
 
     public function store(GroupNameRequest $request, #[CurrentUser] User $user): JsonResponse
     {
-        return $this->show($this->groups->create($user, (string) $request->validated('name'), $request->boolean('adult')), $user, 201);
+        return $this->show($this->groups->create($user, (string) $request->validated('name'), $request->boolean('adult'), is_string($set = $request->validated('set')) ? $set : null, RightsHere::country($request)), $user, 201);
     }
 
     public function view(string $group, #[CurrentUser] User $user): JsonResponse

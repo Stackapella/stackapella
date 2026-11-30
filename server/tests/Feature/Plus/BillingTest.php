@@ -70,8 +70,9 @@ final class BillingTest extends TestCase
         $this->postJson('/api/billing/checkout', ['interval' => 'month', 'currency' => 'usd', 'trial' => false, 'moment' => 'something-new'])->assertCreated();
         $this->assertSame('other', CheckoutSession::query()->latest('id')->value('moment'));
 
-        // The funnel, counted anonymously: three started, two refused and why.
-        $counts = DB::table('usage_counts')->where('kind', 'like', 'checkout\\_%')->pluck('count', 'kind')->map(static fn (mixed $n): int => (int) $n)->sortKeys()->all();
+        // The funnel, counted anonymously: three started, two refused and why. Summed over days: the 31 minutes above
+        // cross midnight when the test runs after 23:29 in the report's zone, and the last checkout counts on the next day.
+        $counts = DB::table('usage_counts')->where('kind', 'like', 'checkout\\_%')->groupBy('kind')->selectRaw('kind, sum(count) as total')->pluck('total', 'kind')->map(static fn (mixed $n): int => (int) $n)->sortKeys()->all();
         $this->assertSame(3, $counts['checkout_started:plus'] ?? 0);
         $this->assertSame(1, $counts['checkout_refused:email_unverified'] ?? 0);
         $this->assertSame(2, array_sum(array_filter($counts, static fn (string $kind): bool => str_starts_with($kind, 'checkout_refused:'), ARRAY_FILTER_USE_KEY)));

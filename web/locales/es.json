@@ -680,7 +680,7 @@
         "mixing": "Mezclando",
         "creditsFile": "créditos",
         "credits": "Cantada por {names}",
-        "credit": "{part}: {name}",
+        "credit": "{name} ({part})",
         "what": "Qué exportar",
         "song": "Mezcla",
         "songHint": "{count, plural, one {La voz, tal como la oyes.} other {Las # voces, mezcladas como las oyes.}}",
@@ -887,12 +887,13 @@
             "marker": "Una canción al límite de la voz:"
         },
         "voice": {
-            "mine": "Mi voz",
-            "practice": "Voz de práctica: una afinación estable, fácil de seguir.",
+            "mine": "Mi coro con IA",
+            "guides": "Voces guía",
+            "practice": "La guía de cada voz: la voz de práctica o, si la tiene, un cantante real.",
             "mineTip": "Cada parte con una voz de IA hecha a partir de tu voz guardada.",
             "made": "Cada parte con una voz de IA hecha a partir de la tuya.",
-            "notMade": "IA, hecha a partir de tu voz guardada. La primera vez para una canción tarda unos minutos.",
-            "make": "Hacerla con mi voz",
+            "notMade": "IA, hecha a partir de tu voz guardada. La primera canción tarda unos minutos.",
+            "make": "Hacer mi coro con IA",
             "practiceAll": "Voz de práctica, una afinación estable, fácil de seguir",
             "practiceShort": "voz de práctica"
         },
@@ -2163,7 +2164,7 @@
                 "title": "Crea una cuenta gratis para aprender {song}",
                 "text": "Ya puedes cantar una de sus líneas. Apréndela línea a línea."
             },
-            "back": "Volver a {course}",
+            "back": "Volver a tus lecciones",
             "already": "Esta línea ya la sabes cantar."
         }
     },
@@ -2609,7 +2610,7 @@
     },
     "install": {
         "title": "Instalar Stackapella",
-        "why": "Se abre como una app, sin la barra del navegador, y el navegador conserva su almacenamiento más tiempo, así que es menos probable que se borren las canciones de este dispositivo. No las copia ni las sincroniza: eso lo hace una cuenta.",
+        "why": "Se abre como una app y guarda tus canciones en este dispositivo más tiempo. Una cuenta guarda una copia.",
         "iphone": "En un iPhone: toca Compartir y luego Añadir a pantalla de inicio.",
         "button": "Instalar",
         "later": "Ahora no",
@@ -4637,7 +4638,8 @@
         "leaveRow": "Salir del grupo",
         "leaveButton": "Salir…",
         "joinKind": "{name} · {count, plural, one {# cantante} other {# cantantes}}",
-        "joinLead": "Únete a {name} y aprende las canciones que comparte quien dirige tu coro, cada una en la voz que te asigne."
+        "joinLead": "Únete a {name} y aprende las canciones que comparte quien dirige tu coro, cada una en la voz que te asigne.",
+        "setStart": "{n, plural, one {Tu grupo empieza con esta canción} other {Tu grupo empieza con estas # canciones}}"
     },
     "practiceSet": {
         "button": "Practica el repertorio",
@@ -6771,7 +6773,7 @@
         "waiting": "Voz de IA, a la espera de un cantante real",
         "basedOn": "Voz de IA basada en el canto de {name}, con su permiso",
         "goPart": "Sé la voz: canta la de {part}",
-        "credit": "{part}: voz de IA",
+        "credit": "una voz de IA ({part})",
         "credits": "Voces: {names}",
         "parts": "{count, plural, one {La voz de {parts} es de IA, a la espera de un cantante real.} other {Las voces de {parts} son de IA, a la espera de cantantes reales.}}"
     },
@@ -7077,6 +7079,37 @@
             "plus": "Hazte Plus: todas las canciones",
             "play": "Escúchala aquí",
             "plusPrice": "Hazte Plus: todas las canciones, {price} al año"
+        }
+    },
+    "gift": {
+        "offer": "Envíasela a alguien",
+        "offerLine": "Cántala para alguien y envíale una tarjeta y un enlace para que te escuche.",
+        "subLine": "Para un cumpleaños, una fiesta o porque sí.",
+        "who": "¿Para quién es?",
+        "placeholder": "Su nombre",
+        "note": "Su nombre va solo en la tarjeta y en tu mensaje, los dos hechos en este dispositivo. Nunca lo vemos.",
+        "send": "Enviar la tarjeta y el enlace",
+        "cardAlt": "La tarjeta: {line}",
+        "fileName": "tarjeta",
+        "computer": "La tarjeta se descargó y el mensaje se copió. Envíalos juntos por donde quieras.",
+        "card": {
+            "birthday": "¡Feliz cumpleaños, {name}! Canté esto para ti.",
+            "carol": "¡Feliz Navidad, {name}! Canté esto para ti.",
+            "hanukkah": "¡Feliz Janucá, {name}! Canté esto para ti.",
+            "other": "{name}, canté esto para ti.",
+            "noName": "Canté esto para ti.",
+            "open": "Abre el enlace para escucharla."
+        },
+        "greet": {
+            "birthday": "¡Feliz cumpleaños, {name}!",
+            "carol": "¡Feliz Navidad, {name}!",
+            "hanukkah": "¡Feliz Janucá, {name}!"
+        },
+        "message": {
+            "birthday": "¡Feliz cumpleaños, {name}! Canté {song} para ti.",
+            "holiday": "{greeting} Canté {song} para ti.",
+            "other": "{name}, canté {song} para ti.",
+            "noName": "Canté {song} para ti."
         }
     }
 }

@@ -37,6 +37,7 @@ use App\Support\Accounts\SignUpBrowser;
 use App\Support\AiVoices\AiGuides;
 use App\Support\AiVoices\AiMark;
 use App\Support\Flags;
+use App\Support\Gifts\GiftSongs;
 use App\Support\Languages\Languages;
 use App\Support\Media\Instruments;
 use App\Support\Mixes\MixAccess;
@@ -139,6 +140,9 @@ final class AuthController extends Controller
             'plusLimits' => PlusFeatures::limits(),
             // AI as a choice (docs/ai-optional-plan.md): while on, the app honours each account's setting.
             'aiOptional' => AiChoice::on(),
+            // Send it to someone: the switch and the songs open where the visitor is (none while off). The name stays on the device.
+            'gifts' => $flags->on('gifts'),
+            'giftSongs' => GiftSongs::forApp($country ?? ''),
             // The choir ready email, and the app's words promising it, come on together (the choir_email switch).
             'choirEmail' => $flags->on('choir_email'),
             // Guided voice capture: the held notes beside the slow tune (the guided_capture switch).

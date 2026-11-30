@@ -645,7 +645,7 @@ export const StudioView = {
             if (!audio.mic) return t('studio.menu.mic');
             return audio.mic.label.replace(/^Default - /, '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '');
         },
-        /** "Alto: Sarah K." for each real voice playing, and "Tenor: AI voice" for an AI one, for the export's credits. */
+        /** "Sarah K. (Alto)" for each real voice playing and "an AI voice (Tenor)" for an AI one, joined with "and", for the export's credits. */
         voiceCredits() {
             // Only voices in the mix: a muted (or not soloed) part isn't heard, so isn't credited (nor, in a Learn copy of a
             // song they sing in, the owner's parts the export leaves out).

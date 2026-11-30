@@ -40,7 +40,7 @@ export const PlusCourseView = {
             <p v-else-if="!course" class="text-cream">{{ t('courses.notHere') }} <a href="/learn" class="link" @click.prevent="navigate('/learn')">{{ t('course.backToCourse') }}</a></p>
             <template v-else>
                 <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top. -->
-                <p v-if="detourShown" class="mb-4" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back', { course: localized(learning.course?.title) }) }}</button></p>
+                <p v-if="detourShown" class="mb-4" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></p>
                 <!-- Your part (course-parts.js): only a course with parts; under the title, before what's next. -->
                 <CoursePart :course="course" class="mb-4" />
                 <p v-if="course.headphones === 'needed'" class="mb-4 flex items-center gap-2 text-sm text-muted" data-best-headphones><Icon name="headphones" :size="16" class="shrink-0" />{{ t('course.bestWithHeadphones') }}</p>

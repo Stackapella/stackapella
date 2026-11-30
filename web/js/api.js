@@ -1129,6 +1129,9 @@ export const api = {
     groups: {
         list: () => call('groups.list'),
         create: (fields) => call('groups.create', { body: fields }),
+        // A director's set (its link's code), read before the group exists so the start sheet can say what it starts with:
+        // open to a guest too; `for: 'group'` isn't counted as the set opened.
+        set: (code) => call('sets.show', { params: { code }, query: { for: 'group' } }),
         show: (id) => call('groups.show', { params: { id } }),
         update: (id, fields) => call('groups.update', { params: { id }, body: fields }),
         seats: {

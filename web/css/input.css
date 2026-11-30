@@ -15668,6 +15668,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    frame and stripes were a second loud block on Home). */
 [data-skin='game'] .ge-p1 { display: inline-flex; align-items: center; gap: 0.35rem; font: 400 9px/1 var(--ge-hud); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ge-yellow); white-space: nowrap; }
 [data-skin='game'] .ge-p1-tag { padding: 0.2rem 0.3rem; border-radius: 4px; background: var(--color-accent); color: var(--color-accent-ink); }
+/* The XP to the next level, a thin bar beside Lv (the UX check, 2026-11-29: the level lives in the chip, not the course card). */
+[data-skin='game'] .ge-p1-xp { display: inline-block; width: 1.75rem; height: 3px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--ge-yellow) 25%, transparent); }
+[data-skin='game'] .ge-p1-xp > span { display: block; height: 100%; background: var(--ge-yellow); }
 @media (prefers-reduced-motion: reduce) { :root[data-skin='game']:not([data-game-off~='title']) [data-press-start] .ge-press-arrow { animation: none; } }
 
 /* Stage clear, as a reskin of the lesson end (Hillel: "reskinned these elements"): its stars drop as
@@ -16056,7 +16059,7 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* Narrow phones: the header's pieces fit in one line with nothing off the side (the widths flow, 320 px up). Below
    400 px the player chip drops its level (P1 stays); below 344 px the chip goes, the initials' square still saying
    it's you. The wordmark steps as the site's does, and goes below 360 px, the mark alone (components/icon.js Logo). */
-@media (max-width: 25rem) { :root[data-skin='game'][data-gs] #app header [data-ui='wordmark'] { font-size-adjust: 0.35; --arc-ex: 0.35; } :root[data-skin='game'][data-gs] #app header .ge-p1 > span:not(.ge-p1-tag) { display: none; } }
+@media (max-width: 25rem) { :root[data-skin='game'][data-gs] #app header [data-ui='wordmark'] { font-size-adjust: 0.35; --arc-ex: 0.35; } :root[data-skin='game'][data-gs] #app header .ge-p1 > .ge-p1-xp { display: none; } }
 @media (max-width: 374px) { :root[data-skin='game'][data-gs] #app header [data-ui='wordmark'] { font-size-adjust: 0.3; --arc-ex: 0.3; } } /* as the site's .s-word */
 @media (max-width: 21.5rem) { :root[data-skin='game'][data-gs] #app header .ge-p1 { display: none; } }
 /* The flat round header buttons (Back, the Studio's settings: the 2026-11-23 language) keep the game's purple box, as the glass ones did. */
