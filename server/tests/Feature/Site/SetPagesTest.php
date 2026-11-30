@@ -82,6 +82,40 @@ final class SetPagesTest extends TestCase
         $this->assertStringContainsString('<span>Contralto</span>', $es);
     }
 
+    public function test_opened_from_a_part_page_the_picker_has_that_song_first_its_parts_ticked_and_a_share_for_the_director(): void
+    {
+        $this->on();
+
+        $html = (string) $this->get(self::SITE.'/set?song=silent-night&ref=part-page-set')->assertOk()->getContent();
+        $this->assertStringContainsString('<p class="s-lede">'.e(__('site.sets.lead_with_song', ['song' => 'Silent Night'])).'</p>', $html);
+        $this->assertStringContainsString('Silent Night is in. Add any other songs you&#039;re rehearsing, or make the link now.', $html);
+        // Share the one primary, Copy outlined (the UX review); the count says parts when only parts are ticked.
+        $this->assertMatchesRegularExpression('#class="btn-secondary" data-set-copy#', $html);
+        $this->assertMatchesRegularExpression('#class="btn-primary" data-set-share#', $html);
+        $this->assertStringContainsString('data-parts-many=":count parts chosen"', $html);
+        $this->assertStringContainsString(e(__('site.sets.share_text_more', ['song' => ':song', 'count' => ':count', 'link' => ':link'])), $html);
+        // First in the list, every part ticked and the whole song not; another song untouched.
+        $this->assertLessThan(strpos($html, '<legend translate="no">It Is Well'), strpos($html, '<legend translate="no">Silent Night</legend>'));
+        $this->assertMatchesRegularExpression('#data-song="silent-night" data-part="alto" checked#', $html);
+        $this->assertDoesNotMatchRegularExpression('#data-song="silent-night" data-part="" checked#', $html);
+        $this->assertDoesNotMatchRegularExpression('#data-song="it-is-well" data-part="[a-z-]*" checked#', $html);
+        // Share beside Copy, its message for the director.
+        $this->assertStringContainsString('data-set-share', $html);
+        $this->assertStringContainsString(e(__('site.sets.share_text_one', ['song' => ':song', 'link' => ':link'])), $html);
+        $this->assertContains('page-set', (array) config('counts.share_surfaces'));
+
+        // A song the picker doesn't offer, or none: the picker as ever.
+        $plain = (string) $this->get(self::SITE.'/set?song=no-such-song')->assertOk()->getContent();
+        $this->assertStringContainsString(e(__('site.sets.lead_picker')), $plain);
+        $this->assertMatchesRegularExpression('#class="btn-primary" data-set-copy#', $plain);
+        $this->assertStringNotContainsString(' checked', $plain);
+
+        // Spanish.
+        $es = (string) $this->get(self::SITE.'/es/set?song=silent-night')->assertOk()->getContent();
+        $this->assertStringContainsString('Silent Night ya está. Añade otras canciones que ensayes o crea el enlace ahora.', $es);
+        $this->assertStringContainsString('Compartir', $es);
+    }
+
     public function test_run_this_as_a_choir_group_says_who_its_for_and_points_a_teacher_to_the_class_licence(): void
     {
         // Director path fix 14 (Hillel's decision 3): up front, 18 and over, and a class's way in, in the page's language.

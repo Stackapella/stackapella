@@ -8,7 +8,7 @@ const SAMPLES = {
     settings: '/settings', storage: '/storage', voice: '/voice', 'singing-test': '/voice/test', 'singing-test-how': '/voice/test/how', workout: '/workout', rehearse: '/rehearse/amazing-grace/alto', plus: '/plus', reminders: '/settings/reminders', classes: '/settings/classes', classJoin: '/class/KQ7M-3XPA',
     course: '/learn', alreadySing: '/learn/already', learn: '/learn/match-a-note', plusCourse: '/learn/c/vibrato', songCourse: '/learn/s/amazing-grace', beta: '/beta/abc', create: '/create/abc', template: '/t/abc', join: '/join/abc',
     early: '/early/abc', invite: '/invite/abc', groups: '/groups', group: '/groups/abc', groupSet: '/groups/abc/set', choir: '/choir/abc', choirTogether: '/choir/join/abc', challenge: '/challenge/abc', moved: '/moved',
-    contact: '/contact', notices: '/notices', notice: '/notice', ideas: '/ideas', requests: '/requests', voices: '/voices', fresh: '/start-fresh', cooldown: '/cooldown', warmup: '/warmup', idea: '/ideas/Qx7Lm2Pa9Kd4', projects: '/',
+    contact: '/contact', notices: '/notices', notice: '/notice', ideas: '/ideas', requests: '/requests', voices: '/voices', fresh: '/start-fresh', cooldown: '/cooldown', warmup: '/warmup', away: '/away', idea: '/ideas/Qx7Lm2Pa9Kd4', projects: '/',
 };
 
 test('sw: the app shell covers every route the router knows', async () => {

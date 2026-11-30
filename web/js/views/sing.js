@@ -1295,19 +1295,33 @@ export const SingView = {
             loadOwnChoir({ force: true }).catch((error) => console.info('The choir was not checked', error?.message ?? error));
         },
         /**
-         * Sing again while the choir is on its way: in its hold it's simply stopped (nothing used); once it's begun, a modal
-         * says it still counts. Ready or failed: just a new take.
+         * Sing again once the take is sent for an AI choir (a real song was lost on 2026-11-30: a tap in the wait deleted it
+         * without a word). It always asks first, Keep it the safe default: in the wait, that nothing is used yet;
+         * once begun, that it still counts. What's decided from is the song as the server has it now, never the store's copy
+         * (up to 15 s old, or not there yet just after sending). Ready, failed or gone: just a new take.
          */
         async choirStop() {
-            // By the id it started (the store may not have the song yet, just after it was sent): never left running unseen.
-            const sent = this.choirSent ? (ownChoir.data?.requests ?? []).find((r) => r.id === this.choirSent) ?? { id: this.choirSent, status: 'queued' } : null;
-            if (!sent || sent.status === 'ready' || sent.status === 'failed') return this.recordPart();
-            if (sent.claimedAt) {
+            if (!this.choirSent) return this.recordPart();
+            // Read again: absent then means gone; a read that failed (offline) decides from what's kept, or from the id it was sent by.
+            const fresh = async () => {
+                const read = await loadOwnChoir({ force: true }).then(() => true, (error) => (console.info('The choir was not read again; deciding from what was', error?.message ?? error), false));
+                return (ownChoir.data?.requests ?? []).find((r) => r.id === this.choirSent) ?? (read ? null : { id: this.choirSent, status: 'queued' });
+            };
+            const begun = (song) => !!song.claimedAt || song.status === 'rendering';
+            let sent = await fresh();
+            if (!sent || ['ready', 'failed', 'deleted'].includes(sent.status)) return this.recordPart();
+            const ask = (song) => {
                 const q = ownChoir.data?.quota;
-                const yes = await confirmAction({ title: t('choirWait.stop.title'), body: q?.plus ? t('choirWait.stop.bodyMinutes', { m: Math.round(sent.costMinutes ?? 4) }) : t('choirWait.stop.bodyFree'), action: t('choirWait.stop.confirm'), cancel: t('choirWait.stop.keep') });
-                if (!yes) return;
-                count('choir_stopped_after_claim');
-            } else count('choir_hold_sang_again');
+                const body = !begun(song) ? t('choirWait.stop.bodyHold') : q?.plus ? t('choirWait.stop.bodyMinutes', { m: Math.round(song.costMinutes ?? 4) }) : t('choirWait.stop.bodyFree');
+                return confirmAction({ title: t('choirWait.stop.title'), body, action: t('choirWait.stop.confirm'), cancel: t('choirWait.stop.keep') });
+            };
+            if (!(await ask(sent))) return;
+            // It may have begun while the question was open: then it's asked again, saying it now counts.
+            const was = begun(sent);
+            sent = (await fresh()) ?? sent;
+            if (['ready', 'failed', 'deleted'].includes(sent.status)) return this.recordPart();
+            if (!was && begun(sent) && !(await ask(sent))) return;
+            count(begun(sent) ? 'choir_stopped_after_claim' : 'choir_hold_sang_again');
             try {
                 await deleteSong(sent);
             } catch (error) {

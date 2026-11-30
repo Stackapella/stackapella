@@ -583,9 +583,11 @@ export const ExportDialog = {
                 <!-- Behind tracks_plus, the first song's practice tracks are free with an account: this download takes them. -->
                 <p v-if="claiming" class="text-sm text-cream" role="status" data-export-free-song>{{ t('tracks.freeFirst') }}</p>
                 <!-- Take it with you's rule, said before the tap (UX review ★4): this song's learning tracks are already yours. -->
-                <p v-else-if="trackOwned" class="text-sm text-muted" data-export-tracks-owned>{{ t('tracks.owned') }}</p>
+                <p v-else-if="trackOwned" class="text-sm text-muted" data-export-tracks-owned>{{ freeSongHere ? t('tracks.yourFree', { song: title }) : t('tracks.owned') }}</p>
                 <!-- A song's mix: 3 songs free (docs/plus-sales-plan.md 7.4), this download takes the next one; the same song again stays free. -->
-                <p v-if="mixClaiming" class="text-sm text-cream" role="status" data-export-free-mix>{{ t('export.mixFree', { n: (mixes?.used ?? 0) + 1, limit: mixes?.limit ?? 3 }) }}</p>
+                <!-- The walls a free singer can see coming (docs/next-batch-2026-11-30.md item 3): what's left, in What's free's words; the
+                     last one says so, with What's free. Said before the tap, never a sheet. -->
+                <p v-if="mixClaiming" class="text-sm text-cream" role="status" data-export-free-mix>{{ mixLast ? t('export.mixLast') : mixLeft === (mixes?.limit ?? 3) ? t('export.mixAll', { limit: mixLeft }) : t('export.mixLeft', { count: mixLeft, limit: mixes?.limit ?? 3 }) }} <a v-if="mixLast" href="/settings#plan" class="link-quiet tap-44" data-whats-free @click.prevent="whatsFree">{{ t('plus.whatsFree') }}</a></p>
                 <Notice v-if="claimError" tone="bad">{{ claimError }}</Notice>
                 <p v-if="credits.length && what !== 'sheet'" class="text-sm text-cream">{{ creditsLine ?? t('export.credits', { names: formatList(credits) }) }}</p>
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -677,6 +679,17 @@ export const ExportDialog = {
         mixClaiming() {
             return this.mixState === 'claim';
         },
+        /** Free mixes left before this one is taken; the last is said as the last. */
+        mixLeft() {
+            return Math.max(0, (this.mixes?.limit ?? 3) - (this.mixes?.used ?? 0));
+        },
+        mixLast() {
+            return this.mixLeft === 1;
+        },
+        /** This song is the free song for learning tracks (tracks.claim took it): said by name, as What's free does. */
+        freeSongHere() {
+            return !!this.templateId && account.config?.tracks?.freeSong === this.templateId;
+        },
         /** A guest's learning track: the account ask, in the song's words, instead of the file. */
         needsAccount() {
             if (this.freeTrack && tracksSold() && !account.me) return true; // MP3 or WAV, with tracks_plus on
@@ -704,6 +717,11 @@ export const ExportDialog = {
         },
     },
     methods: {
+        /** What's free, from the last free mix's line: the dialog closes and Settings' plan opens. */
+        whatsFree() {
+            this.$emit('close');
+            navigate('/settings#plan');
+        },
         /** Opened by Take it with you: the foot in view (the format, the account ask and the button). The sheet is teleported: found by its hook. */
         footToView() {
             if (this.start) this.$nextTick(() => document.querySelector('[data-export] [type=submit]')?.scrollIntoView({ block: 'end' }));

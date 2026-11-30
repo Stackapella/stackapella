@@ -26,6 +26,8 @@ final class AppRoutes
         'voice/test', 'voice/test/how',
         // Signing in and the emails' links (the router's auth pages and HostRouting's redirected ones).
         'signin', 'signin/*', 'verify', 'reset', 'email/*', 'notice', 'auth/*', 'preview/*', 'teacher/*', 'connect/*',
+        // Practise away's one-file player of their own songs (web/js/router.js `away`).
+        'away',
     ];
 
     public static function is(Request $request): bool

@@ -83,7 +83,7 @@ final class SongPartViewTest extends TestCase
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee($link, false);
     }
 
-    public function test_with_set_links_on_a_part_page_offers_a_director_one_link_to_every_part_under_the_directors_line(): void
+    public function test_with_set_links_on_a_part_page_offers_one_link_to_every_part_with_its_song_in_it_under_the_directors_line(): void
     {
         // Director path fix 4: a quiet line under "for choir directors", tagged part-page-set; never while set_links is off.
         $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-set', false);
@@ -91,9 +91,10 @@ final class SongPartViewTest extends TestCase
         config(['flags.set_links' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         app(Flags::class)->set('set_links', 'on', null, 'Set links and handouts');
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#choir-directors\?ref=for-choirs-songs".*?</p>\s*<p class="s-spart-set-way"><a href="/set\?ref=part-page-set" class="s-lk" data-part-set>'.preg_quote(e(__('site.song_part.set_way')), '#').'</a></p>#s', $html);
+        $this->assertMatchesRegularExpression('#choir-directors\?ref=for-choirs-songs".*?</p>\s*<p class="s-spart-set-way"><a href="/set\?song=amazing-grace&amp;ref=part-page-set" class="s-lk" data-part-set>'.preg_quote(e(__('site.song_part.set_way')), '#').'</a></p>#s', $html);
         $this->assertContains('part-page-set', (array) config('counts.sources'));
-        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('Crea un enlace a todas las voces que ensayas', false);
+        // Send your director this song (next batch 2026-11-30, item 4): the Spanish picker, with this song in it.
+        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('<a href="/es/set?song=amazing-grace&amp;ref=part-page-set" class="s-lk" data-part-set>¿Lo cantas en un coro? Envía a quien lo dirige un enlace con todas las voces</a>', false);
         // A round's page has no directors' line, so no set line either.
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-set', false);
     }

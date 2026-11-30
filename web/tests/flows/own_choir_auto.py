@@ -15,7 +15,8 @@ from help_shots import AUDIO, SESSION, clear_projects  # noqa: E402
 FLAGS = "sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockChoirState', 'fresh'); sessionStorage.removeItem('stackapella.mockChoir'); sessionStorage.setItem('stackapella.mockChoirMaking', '1');"
 
 
-def journey(f):
+def to_hold(f):
+    """From /your-choir to a take sent by itself, in its hold on the take review (choir_sing_again starts here too)."""
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('h1')")
     f.mic_checked()
     f.run(FLAGS)
@@ -58,6 +59,10 @@ def journey(f):
     assert f.js("globalThis.mockChoirClip?.auto === true"), "not sent as started by itself"
     # Its hold: counted down, with what it uses; Sing again and Start now; the email line under the card.
     f.wait("document.querySelector('[data-choir-hold]')", what="the hold")
+
+
+def journey(f):
+    to_hold(f)
     # Only recorded while it's held (Sing again would undo it): Step 1, not "on its way" (the coordinator's review).
     said_now = f.js("document.querySelector('[data-take-review]').innerText")
     assert f.js("(await import('/js/i18n.js')).t('ownChoir.record.done')") in said_now and f.js("(await import('/js/i18n.js')).t('ownChoir.wait.title')") not in said_now, "on its way said during the hold"
@@ -92,4 +97,5 @@ def journey(f):
     clear_projects(f)
 
 
-run("own_choir_auto", journey)
+if __name__ == "__main__":
+    run("own_choir_auto", journey)

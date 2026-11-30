@@ -512,7 +512,9 @@
     "/js/public/demo-player.js"
   ],
   "/js/public/set-picker.js": [
-    "/js/public/set-picker.js"
+    "/js/public/set-picker.js",
+    "/js/public/count.js",
+    "/js/automated.js"
   ],
   "/js/public/set-print.js": [
     "/js/public/set-print.js"

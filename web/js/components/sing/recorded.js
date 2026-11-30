@@ -203,11 +203,11 @@ const ChoirReview = {
                             <button type="button" class="btn-primary" data-choir-again @click="$emit('again')">{{ t('ownChoir.check.again') }}</button>
                         </template>
                         <template v-else-if="hold">
-                            <button type="button" class="btn-secondary" data-choir-again @click="$emit('stop')">{{ t('sing.recorded.again') }}</button>
+                            <button type="button" class="btn-secondary" data-choir-again data-choir-sing-again @click="$emit('stop')">{{ t('sing.recorded.again') }}</button>
                             <button type="button" class="btn-primary" data-choir-start-now @click="$emit('start')">{{ t('choirWait.hold.startNow') }}</button>
                         </template>
                         <template v-else>
-                            <button type="button" :class="short && !sent ? 'btn-primary' : 'btn-secondary'" :data-choir-again="short && !sent ? '' : null" @click="sent ? $emit('stop') : $emit('again')">{{ short && !sent ? t('ownChoir.record.again') : t('sing.recorded.again') }}</button>
+                            <button type="button" :class="short && !sent ? 'btn-primary' : 'btn-secondary'" :data-choir-again="short && !sent ? '' : null" :data-choir-sing-again="sent ? '' : null" @click="sent ? $emit('stop') : $emit('again')">{{ short && !sent ? t('ownChoir.record.again') : t('sing.recorded.again') }}</button>
                             <button v-if="ready" type="button" class="btn-primary" data-choir-listen @click="$emit('listen')">{{ t('ownChoir.record.listen') }}</button>
                             <button v-else-if="sent" type="button" class="btn-primary" disabled>{{ t('ownChoir.review.readyCount', { n: readyCount, count: lanes.length }) }}</button>
                             <button v-else-if="!short" type="button" class="btn-primary" :disabled="choir.busy || (!!choir.siteKey && !token)" :aria-busy="choir.busy ? 'true' : null" data-choir-make @click="$emit('make', token)"><span v-if="choir.busy" class="spinner" aria-hidden="true"></span>{{ choir.busy ? t('ownChoir.record.sending') : choir.join ? t('ownChoir.together.join.next') : t('ownChoir.record.use') }}</button>

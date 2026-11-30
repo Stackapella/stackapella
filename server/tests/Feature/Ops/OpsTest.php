@@ -17,6 +17,8 @@ use App\Services\EventSchedule\Signature;
 use App\Support\Backups\DatabaseDump;
 use App\Support\Errors\ScrubEvent;
 use App\Support\Ops\Readiness;
+use App\Support\Stats\DigestTables;
+use App\Support\Stats\ReportDay;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,7 +89,13 @@ final class OpsTest extends TestCase
         $this->artisan('app:alerts')->assertSuccessful();
         Notification::assertSentToTimes($admin, OpsAlert::class, 1);
 
-        $this->artisan('app:digest --print')->expectsOutputToContain('Yesterday: 3 sign-ups')->assertSuccessful();
+        $this->artisan('app:digest --print')->expectsOutputToContain('A week ago')->assertSuccessful();
+        // Yesterday's three sign-ups against none a week before.
+        $table = DigestTables::yesterday(ReportDay::now()->subDay()->toDateString());
+        $this->assertSame(['Sign-ups', '3', '0', '▲ +3 (new)'], $table['rows'][0]);
+        // Up is good for sign-ups (green); a measure that didn't move is grey.
+        $this->assertSame('good', $table['tones'][0]);
+        $this->assertSame('flat', $table['tones'][1]);
         $this->artisan('app:digest')->assertSuccessful();
         // Hourly, but once a day: a second run sends nothing.
         $this->artisan('app:digest')->expectsOutput('Not due.')->assertSuccessful();

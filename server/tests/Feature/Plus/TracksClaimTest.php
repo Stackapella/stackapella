@@ -57,4 +57,18 @@ final class TracksClaimTest extends TestCase
 
         $this->assertMatchesContract($this->postJson('/api/tracks/claim', ['templateId' => 'not-a-song']), 'tracks.claim', 422);
     }
+
+    public function test_practise_away_takes_the_same_free_song_counted_apart(): void
+    {
+        app(Flags::class)->set('tracks_plus', 'on', null, 'test');
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson('/api/tracks/claim', ['templateId' => 'amazing-grace', 'for' => 'away'])->assertOk()->assertJsonPath('data.freeSong', 'amazing-grace');
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'away_free_used')->sum('count'));
+        $this->assertSame(0, (int) DB::table('usage_counts')->where('kind', 'tracks_claimed')->sum('count'));
+        // One song covers both: the tracks for it are the same answer, another song is refused either way.
+        $this->postJson('/api/tracks/claim', ['templateId' => 'amazing-grace'])->assertOk();
+        $this->postJson('/api/tracks/claim', ['templateId' => 'silent-night', 'for' => 'away'])->assertStatus(409)->assertJsonPath('code', 'free_song_used');
+        $this->postJson('/api/tracks/claim', ['templateId' => 'amazing-grace', 'for' => 'later'])->assertStatus(422);
+    }
 }

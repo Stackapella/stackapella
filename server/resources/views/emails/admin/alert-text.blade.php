@@ -1,6 +1,12 @@
 {{-- Plain text: never HTML, so the words are printed as they are, not escaped. --}}
 {!! $title !!}
 
+@foreach ($tables ?? [] as $table)
+@foreach (\App\Support\Stats\DigestTables::text($table) as $line)
+{!! $line !!}
+@endforeach
+
+@endforeach
 @foreach ($lines as $line)
 {!! $line !!}
 

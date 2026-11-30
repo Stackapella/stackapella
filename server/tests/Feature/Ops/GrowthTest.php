@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Ops;
 
 use App\Actions\Counts\RecordCounts;
-use App\Console\Commands\OpsDigest;
 use App\Models\StoreSubscription;
 use App\Support\Site\SitePages;
+use App\Support\Stats\DigestTables;
 use App\Support\Stats\ReportDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +72,9 @@ final class GrowthTest extends TestCase
         // Longer than the request allows: refused whole, never a failed insert.
         $this->withHeader('CF-IPCountry', 'GB')->postJson('/api/counts', ['events' => [['kind' => 'f_arrive']], 'signedIn' => false, 'source' => 'tool-'.str_repeat('a', 70)])->assertUnprocessable();
 
-        // Five or more arrivals, so the digest names it rather than folding it.
+        // The digest names a tool by its name.
         DB::table('usage_counts')->where('kind', 'f_arrive')->where('source', 'tool-tuner')->increment('count', 6);
-        $this->assertStringStartsWith('Where new visitors came from: Tools: tuner 7 (0 signed up)', (string) OpsDigest::sources(ReportDay::today()));
+        $this->assertSame(['Tools: tuner', '7', '0', '0 / 0'], DigestTables::sources(ReportDay::today())['rows'][0]);
     }
 
     public function test_an_embedded_tool_counts_by_the_embedding_sites_host_and_nothing_else(): void

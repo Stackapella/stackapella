@@ -24,6 +24,9 @@
             .sa-rule { border-color: #352c26 !important; }
             .sa-text, .sa-text a, .sa-text strong { color: #f4eee6 !important; }
             .sa-muted, .sa-muted a { color: #a1968b !important; }
+            .sa-good { color: #6fdc9b !important; }
+            .sa-bad { color: #ff8f85 !important; }
+            .sa-flat { color: #a1968b !important; }
         }
         @endif
         @media (max-width: 480px) {

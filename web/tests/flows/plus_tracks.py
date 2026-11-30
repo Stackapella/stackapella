@@ -55,6 +55,11 @@ def journey(f):
     f.go(f"{studio}?take=without&part=soprano", "document.querySelector('[data-export]')")
     on_track(f)
     assert not f.js("document.querySelector('[data-export-free-song], [data-export-plus]')"), "the free song asked for again"
+    # Said by name, as What's free says it (docs/next-batch-2026-11-30.md item 3).
+    f.wait("document.querySelector('[data-export-tracks-owned]')", what="your free song, named")
+    assert f.js("document.querySelector('[data-export-tracks-owned]').textContent.trim()") == t(f, "tracks.yourFree", {"song": "Amazing Grace"})
+    f.run("document.querySelector('[data-export-tracks-owned]').scrollIntoView({ block: 'center' })")
+    f.shot("your-free-song")
 
     # Another song: the track sheet, Get Plus with its price as the one primary, and Play it here instead.
     f.go("/?api=mock&scenario=&as=member&song=michael-row&take=louder&part=tenor", "location.pathname.startsWith('/p/')")

@@ -164,11 +164,12 @@
             "startNow": "Start now"
         },
         "stop": {
-            "title": "Stop making this choir?",
-            "bodyFree": "It's already started, so it still counts as your free choir.",
-            "bodyMinutes": "It's already started, so it still uses about {m} minutes.",
-            "confirm": "Stop and sing again",
-            "keep": "Keep making it"
+            "title": "Stop this AI choir and sing again?",
+            "bodyFree": "It's already started, so it still counts as your free AI choir. Singing again throws this take away.",
+            "bodyMinutes": "It's already started, so it still uses about {m} minutes. Singing again throws this take away.",
+            "confirm": "Sing again",
+            "keep": "Keep it",
+            "bodyHold": "Your AI choir hasn't started on this take yet, so nothing is used. Singing again throws this take away."
         },
         "email": {
             "line": "We'll email {email} if you're away when it's ready.",
@@ -752,7 +753,9 @@
         "printHint": "Opens the parts on a page to print, or to save as a PDF.",
         "printButton": "Print",
         "takeAccount": "Make a free account to take the {part} of {song} with you.",
-        "mixFree": "Free download {n} of {limit}. This song stays free to download again.",
+        "mixLeft": "{count} of your {limit} free mixes left. This song's mix stays free to download again.",
+        "mixAll": "This uses 1 of your {limit} free mixes. This song's mix stays free to download again.",
+        "mixLast": "Your last free mix. After this, every new song's mix comes with Plus.",
         "mixOffline": "Downloading needs a connection, to count your free downloads. Try again when you're online.",
         "shareInstead": "Share a link instead"
     },
@@ -6820,7 +6823,7 @@
             "privateShared": "Shared private arrangements need Plus for everyone in them.",
             "choirDownload": "Downloading your AI choir comes with Plus, and so do about 15 more songs a month in a voice like yours. Listening and sharing stay free.",
             "choirSettings": "Shape your AI choir with Plus: the room, the balance, how it's sung.",
-            "mixDownload": "Your first 3 downloads are free. Keep every mix with Plus."
+            "mixDownload": "Your 3 free mixes are used. Every new song's mix comes with Plus."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -9783,7 +9786,7 @@
             "readyNow": "Your choir is ready",
             "listen": "Listen to your choir",
             "done": "Your singing is recorded",
-            "doneHint": "Listen back if you like. Your choir starts by itself.",
+            "doneHint": "Listen back if you like. Your AI choir starts by itself.",
             "hearAll": "You'll hear the tune and the other parts.",
             "hearOthers": "Your tune is off. You'll hear the other parts."
         },
@@ -9803,7 +9806,7 @@
             "readyCount": "{count, plural, one {{n} of {count} part ready…} other {{n} of {count} parts ready…}}"
         },
         "wait": {
-            "title": "Your choir is on its way",
+            "title": "Your AI choir is on its way",
             "body": "We're making every part of {song} in a voice like yours. It can take a few minutes; we'll tell you here when it's ready.",
             "kept": "We keep your voice privately, so your next song needs no new recording.",
             "part": {
@@ -10596,6 +10599,7 @@
         "locked": "You've had your free song's learning tracks. For this one, get Plus for every song.",
         "freeFirst": "Your first song's learning tracks are free with an account. Downloading these makes this song your free one.",
         "owned": "This song's learning tracks are yours.",
+        "yourFree": "{song} is your free song: its learning tracks are free.",
         "take": "Take it with you",
         "offline": "Taking your free song needs a connection. Try again once you're online.",
         "sheet": {
@@ -10637,5 +10641,27 @@
             "other": "{name}, I sang {song} for you.",
             "noName": "I sang {song} for you."
         }
+    },
+    "practiseAway": {
+        "title": "Practise away",
+        "lead": "Your songs in one file that keeps playing with your phone locked, in the background, or offline once it's made.",
+        "empty": "Nothing here yet. Open a song's sheet and tap Practise away to add it.",
+        "offline": "You're offline. Making a new set needs a connection the first time; once made, it plays offline.",
+        "free": {
+            "title": "Your first song is free",
+            "text": "Practise {song} away free. Every other song comes with Plus.",
+            "go": "Practise {song} away"
+        },
+        "plus": {
+            "title": "Practise away with Plus",
+            "text": "Your first song was free. With Plus, every song plays on with your phone locked, in the background and offline.",
+            "go": "See Plus"
+        },
+        "part": "Your part in {song}",
+        "list": "Your list",
+        "withPlus": "With Plus",
+        "unlock": "Plus",
+        "remove": "Remove {song}",
+        "add": "Add a song from its sheet: Practise away. Up to 12 songs."
     }
 }

@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Counts\RecordCounts;
 use App\Enums\OwnChoirStatus;
 use App\Mail\Account\ChoirReadyMail;
+use App\Models\AuditLog;
 use App\Models\EmailSuppression;
 use App\Models\OwnChoirRequest;
 use App\Support\Accounts\AiChoice;
@@ -62,6 +63,13 @@ final class SendChoirEmail implements ShouldQueue
         $aiOff = ! AiChoice::aiOn($user);
 
         if (! $user->choir_email || $aiOff || $user->email === null || $user->email_verified_at === null || EmailSuppression::isSuppressed((string) $user->email)) {
+            return;
+        }
+
+        // A staff end-to-end test (app:own-choir:test-request, in the audit by its request): never a real email, as its
+        // --cleanup leaves the link dead.
+        if (AuditLog::query()->where('action', 'own_choir.test_request')->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)
+            ->where('after->request', $song->sqid())->exists()) {
             return;
         }
 

@@ -19,8 +19,9 @@ final class OpsAlert extends Notification implements ShouldQueue
 
     /**
      * @param  list<string>  $lines
+     * @param  list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int}>  $tables  shown before the lines (the digest's)
      */
-    public function __construct(public string $subject, public string $title, public array $lines) {}
+    public function __construct(public string $subject, public string $title, public array $lines, public array $tables = []) {}
 
     /**
      * @return list<string>
@@ -34,6 +35,6 @@ final class OpsAlert extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject($this->subject)
-            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines]);
+            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines, 'tables' => $this->tables]);
     }
 }

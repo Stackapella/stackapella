@@ -10053,7 +10053,7 @@
     "A song of your own": "Una canción tuya",
     "Hum a tune and give it your own words, if you like. The app writes it down and arranges the harmony, then every part, your tune included, is sung in a voice like yours: with your words, or on \"oo\".": "Tararea una melodía y ponle tu propia letra, si quieres. La app la escribe y arregla la armonía, y luego cada parte, tu melodía incluida, se canta con una voz como la tuya: con tu letra, o en \"u\".",
     "Make your own": "Haz la tuya",
-    "Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World, in whatever octave feels comfortable. It needn't be good singing.": "Happy Birthday dos veces, o unos 30 segundos de Silent Night, Amazing Grace o Joy to the World, en la octava que te resulte cómoda. No hace falta cantar bien.",
+    "Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World, in whatever octave feels comfortable. Or hold six notes from your range, on \"ah\" then \"oo\". It needn't be good singing.": "Happy Birthday dos veces, o unos 30 segundos de Silent Night, Amazing Grace o Joy to the World, en la octava que te resulte cómoda. O mantén seis notas de tu extensión, con «a» y luego «u». No hace falta cantar bien.",
     "Choose a song": "Elige una canción",
     "A few minutes later, every part is ready, in tune and in time with the arrangement.": "Unos minutos después, cada parte está lista, afinada y a tiempo con el arreglo.",
     "Keep your own recording as the lead, share it, or pick another song from our library.": "Deja tu propia grabación como melodía principal, compártelo o elige otra canción de nuestra biblioteca.",
@@ -10277,7 +10277,7 @@
     "The apps are planned. Store links will appear here when they're ready.": "Las apps están previstas. Los enlaces a las tiendas aparecerán aquí cuando estén listas.",
     "Hum the tune, or sing it on \"la\", and the app writes down the notes. Or write it note by note in the creator.": "Tararea la melodía, o cántala en \"la\", y la app escribe las notas. O escríbela nota a nota en el creador de canciones.",
     "Write a harmony in the creator, or start from a copy of one of ours, and share it for your singers to learn.": "Escribe una armonía en el creador de canciones, o empieza con una copia de una de las nuestras, y compártela para que tus cantantes la aprendan.",
-    "Make a link to every part you're rehearsing": "Crea un enlace a todas las voces que ensayas",
+    "Singing this in a choir? Send your director one link with every part": "¿Lo cantas en un coro? Envía a quien lo dirige un enlace con todas las voces",
     "Ready by rehearsal": "A punto para el ensayo",
     "Rehearsing a song soon? Give the date when you choose your part, and you get a plan for the days left: the part's phrases a few at a time, then the whole part and a ready check that says you're ready or which phrases to go over. Add each practice day to your calendar. In a choir group, your plan follows the group's next rehearsal by itself.": "¿Ensayas una canción pronto? Indica la fecha al elegir tu voz y recibes un plan para los días que quedan: las frases de tu voz, unas pocas cada vez, y al final la voz entera y una prueba que te dice si ya la sabes o qué frases repasar. Añade cada día de práctica a tu calendario. En un grupo de coro, tu plan sigue solo el próximo ensayo del grupo.",
     "How do I see my progress?": "¿Cómo veo mi progreso?",
@@ -10345,7 +10345,7 @@
     "Find a song": "Busca una canción",
     "Whole song": "Canción entera",
     "{1} :count chosen|[2,*] :count chosen": "{1} :count elegida|[2,*] :count elegidas",
-    "Up to 20": "Hasta 20",
+    "· up to 20": "· hasta 20",
     "Making it…": "Creándolo…",
     "The link couldn't be made. Try again.": "No se pudo crear el enlace. Vuelve a intentarlo.",
     "Too many links made from here. Try again in an hour.": "Se han creado demasiados enlaces desde aquí. Vuelve a intentarlo en una hora.",
@@ -10407,5 +10407,10 @@
     "D3 G3 B3 E4": "Re3 Sol3 Si3 Mi4",
     "196.00, 261.63, 329.63, 440.00": "196.00, 261.63, 329.63, 440.00",
     "440.00, 293.66, 369.99, 493.88": "440.00, 293.66, 369.99, 493.88",
-    "146.83, 196.00, 246.94, 329.63": "146.83, 196.00, 246.94, 329.63"
+    "146.83, 196.00, 246.94, 329.63": "146.83, 196.00, 246.94, 329.63",
+    ":song is in. Add any other songs you're rehearsing, or make the link now.": ":song ya está. Añade otras canciones que ensayes o crea el enlace ahora.",
+    "Every part of :song, free to hear and learn at home, with no account. Could we use it for rehearsal? :link": "Todas las voces de :song, gratis para escucharlas y aprenderlas en casa, sin cuenta. ¿Lo usamos para el ensayo? :link",
+    "Every part of :songs, free to hear and learn at home, with no account. Could we use it for rehearsal? :link": "Todas las voces de :songs, gratis para escucharlas y aprenderlas en casa, sin cuenta. ¿Lo usamos para el ensayo? :link",
+    "{1} :count part chosen|[2,*] :count parts chosen": "{1} :count voz elegida|[2,*] :count voces elegidas",
+    "Every part of :song and :count more songs, free to hear and learn at home, with no account. Could we use it for rehearsal? :link": "Todas las voces de :song y :count canciones más, gratis para escucharlas y aprenderlas en casa, sin cuenta. ¿Lo usamos para el ensayo? :link"
 }

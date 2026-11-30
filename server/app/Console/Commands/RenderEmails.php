@@ -163,8 +163,19 @@ final class RenderEmails extends Command
         $admin = new User(['name' => 'Hillel', 'email' => 'admin@example.com']);
         $browser = 'Safari on an iPhone';
         $reply = (new SupportReply(['body' => "Thanks for writing. When the app can't hear you, it's usually the browser's permission.\n\nIn the app, open the mic picker on the recording screen and choose your mic."]))->setRelation('admin', $admin);
+        $t = static fn (string $key): string => (string) __('ops.digest.table.'.$key);
+        $tables = [
+            ['title' => $t('yesterday'), 'head' => [$t('measure'), $t('day'), $t('week'), $t('change')], 'numbers' => [1, 2, 3], 'rows' => [
+                [$t('measures.signups'), '14', '11', '▲ +3 (+27%)'], [$t('measures.plus'), '2', '0', '▲ +2 ('.$t('new').')'], [$t('measures.checkouts'), '5', '3', '▲ +2 (+67%)'],
+                [$t('measures.shared'), '9', '12', '▼ -3 (-25%)'], [$t('measures.arrivals'), '186', '201', '▼ -15 (-7%)'], [$t('measures.first_note'), '61', '58', '▲ +3 (+5%)'],
+                [$t('measures.lesson1'), '23', '23', '0'], [$t('measures.day2'), '17', '15', '▲ +2 (+13%)'],
+            ], 'tones' => ['good', 'good', 'good', 'bad', 'bad', 'good', 'flat', 'good'], 'toneColumn' => 3],
+            ['title' => $t('sources'), 'head' => [$t('source'), $t('arrived'), $t('signed_up'), $t('week_source')], 'numbers' => [1, 2, 3], 'rows' => [
+                [$t('no_ref'), '97', '6', '110 / 5'], ['reddit-choir', '31', '4', '0 / 0'], [(string) __('ops.digest.tool_source', ['name' => 'tuner']), '24', '1', '19 / 0'],
+                ['song-amazing-grace', '12', '2', '9 / 1'], ['o-st-marks-singers', '7', '1', '0 / 0'], [trans_choice('ops.digest.table.small_outreach', 3, ['count' => 3]), '5', '0', ''],
+            ], 'note' => $t('week_note')],
+        ];
         $digest = [
-            __('ops.digest.yesterday', ['signups' => 14, 'plus' => 2, 'shared' => 9]),
             __('ops.digest.waiting.support', ['count' => 1]),
             __('ops.digest.waiting.reports', ['count' => 2]),
             __('ops.digest.check', ['status' => 'WARN', 'label' => 'Turnstile', 'message' => 'No Turnstile keys: shield mode can\'t ask for a challenge when sign-ups or reports surge.']),
@@ -203,8 +214,8 @@ final class RenderEmails extends Command
             ['second-factor-locked', 'Too many wrong second-factor codes', 'The admins', fn () => $this->notify(new SecondFactorLocked($admin))],
             ['second-factor-reset', 'A second factor was reset', 'The admins', fn () => $this->notify(new SecondFactorReset($admin))],
             ['ops-alert', 'Hourly, when something is over its line', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.alerts.subject', ['count' => 1]), __('ops.alerts.title'), ['The queue has 340 jobs waiting (its line is 200).']))],
-            ['ops-digest', 'Every morning', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), $digest))],
-            ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.yesterday', ['signups' => 0, 'plus' => 0, 'shared' => 0]), __('ops.digest.all_clear')]))],
+            ['ops-digest', 'Every morning', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), $digest, $tables))],
+            ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.all_clear')], [[...$tables[0], 'rows' => array_map(static fn (array $row): array => [$row[0], '0', '0', '0'], $tables[0]['rows']), 'tones' => array_fill(0, count($tables[0]['rows']), 'flat')], [...$tables[1], 'rows' => [[$t('no_arrivals'), '', '', '']]]]))],
             ['ops-readiness', 'When a launch readiness check changes', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.readiness.subject', ['count' => 1]), __('ops.readiness.title'), ['FAIL Backups: the last backup is 30 hours old.']))],
         ];
     }

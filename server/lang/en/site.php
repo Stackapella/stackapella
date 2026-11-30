@@ -1553,7 +1553,7 @@ return [
             'own' => ['kick' => 'Made by you', 'heading' => 'A song of your own', 'body' => 'Hum a tune and give it your own words, if you like. The app writes it down and arranges the harmony, then every part, your tune included, is sung in a voice like yours: with your words, or on "oo".', 'cta' => 'Make your own'],
         ],
         'steps' => [
-            ['title' => 'Sing a song you know', 'body' => 'Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World, in whatever octave feels comfortable. It needn\'t be good singing.'],
+            ['title' => 'Sing a song you know', 'body' => 'Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World, in whatever octave feels comfortable. Or hold six notes from your range, on "ah" then "oo". It needn\'t be good singing.'],
             ['title' => 'Hear it as a choir', 'body' => 'A few minutes later, every part is ready, in tune and in time with the arrangement.'],
             ['title' => 'Make it yours', 'body' => 'Keep your own recording as the lead, share it, or pick another song from our library.'],
         ],
@@ -1670,7 +1670,7 @@ return [
         'search_label' => 'Find a song',
         'whole_song' => 'Whole song',
         'chosen' => '{1} :count chosen|[2,*] :count chosen',
-        'cap' => 'Up to 20',
+        'cap' => '· up to 20',
         'make' => 'Make the link',
         'making' => 'Making it…',
         'error' => 'The link couldn\'t be made. Try again.',
@@ -1679,6 +1679,13 @@ return [
         'result_title' => 'Your link',
         'copy' => 'Copy',
         'copied' => 'Copied',
+        // Opened from a part page's set line (next batch 2026-11-30, item 4): that song is in, and the made link's Share
+        // carries a message the singer sends their director (:songs joined as public_domain.list_and joins them).
+        'lead_with_song' => ':song is in. Add any other songs you\'re rehearsing, or make the link now.',
+        'chosen_parts' => '{1} :count part chosen|[2,*] :count parts chosen',
+        'share_text_one' => 'Every part of :song, free to hear and learn at home, with no account. Could we use it for rehearsal? :link',
+        'share_text' => 'Every part of :songs, free to hear and learn at home, with no account. Could we use it for rehearsal? :link',
+        'share_text_more' => 'Every part of :song and :count more songs, free to hear and learn at home, with no account. Could we use it for rehearsal? :link',
         'open' => 'Open the page',
         'print' => 'Print the handout',
         'noscript' => 'Making a link needs JavaScript. Turn it on in your browser and reload.',
@@ -2702,7 +2709,7 @@ return [
         'tie' => 'You\'ve heard your part. Now sing it with the others.',
         'try_link' => 'Learn this part, free',
         // Director path fix 4: a quiet way to the set picker under the directors' line (set_links on; part-page-set).
-        'set_way' => 'Make a link to every part you\'re rehearsing',
+        'set_way' => 'Singing this in a choir? Send your director one link with every part',
         'player' => [
             'hear' => 'Your part',
             'hearShort' => 'Part',

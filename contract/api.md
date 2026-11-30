@@ -2949,7 +2949,9 @@ through it), `projects.save` naming it and `takes.create` on a project from it a
 
 #### `tracks.claim`
 
-Takes the first song's practice tracks with an account. **Request:** `{ "templateId": "<library song>" }`. It's the
+Takes the first song's practice tracks with an account. **Request:** `{ "templateId": "<library song>", "for": "tracks" }`,
+`for` optional: `tracks` (the default) or `away`, Practise away taking the same free song (one song covers both; counted
+`away_free_used` rather than `tracks_claimed`). It's the
 same answer for the same song again. Another song after the first is `409 free_song_used`, with the account's
 `tracks`, so the sheet shows the paid choices at once. `409 not_offered` while `tracks_plus` is off.
 

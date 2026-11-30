@@ -11,6 +11,7 @@ use App\Jobs\CheckChoirClip;
 use App\Jobs\KeepVoiceClip;
 use App\Jobs\SendChoirEmail;
 use App\Mail\Account\ChoirReadyMail;
+use App\Models\AuditLog;
 use App\Models\OwnChoirConsent;
 use App\Models\OwnChoirPart;
 use App\Models\OwnChoirRequest;
@@ -889,6 +890,15 @@ final class OwnChoirTest extends TestCase
         $user->forceFill(['ai_features' => true])->save();
         (new SendChoirEmail($make(['status' => OwnChoirStatus::Failed, 'ready_at' => null, 'failure' => 'clip_unusable', 'gpu_seconds' => 0])->id))->handle();
         Mail::assertQueued(ChoirReadyMail::class, fn (ChoirReadyMail $mail): bool => $mail->failure === 'clip_unusable' && $mail->givenBack);
+        Mail::assertQueuedCount(2);
+
+        // A staff end-to-end test's song (app:own-choir:test-request, in the audit), ready or failed: never emailed.
+        foreach ([['status' => OwnChoirStatus::Ready], ['status' => OwnChoirStatus::Failed, 'ready_at' => null, 'failure' => 'clip_unusable', 'gpu_seconds' => 0]] as $with) {
+            $test = $make($with);
+            AuditLog::record('own_choir.test_request', $user, null, after: ['request' => $test->sqid(), 'song' => 'silent-night']);
+            (new SendChoirEmail($test->id))->handle();
+        }
+        Mail::assertQueuedCount(2);
     }
 
     public function test_the_app_watching_sends_the_email_ten_minutes_later_and_hearing_it_cancels_it(): void

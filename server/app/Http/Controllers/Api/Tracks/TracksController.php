@@ -18,6 +18,6 @@ final class TracksController extends Controller
 {
     public function claim(ClaimTrackRequest $request, ClaimFreeTrack $claim, #[CurrentUser] User $user): JsonResponse
     {
-        return response()->json(['data' => $claim->handle($user, (string) $request->validated('templateId'))]);
+        return response()->json(['data' => $claim->handle($user, (string) $request->validated('templateId'), (string) $request->validated('for', 'tracks'))]);
     }
 }

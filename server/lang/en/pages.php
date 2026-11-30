@@ -1175,7 +1175,7 @@ return [
                     ['My part sounds late or early', [
                         'Every phone, computer and pair of headphones adds a small delay. The timing check measures yours, so each part lands where you sang it. We ask for it the first time you record with a mic, and again when you change headphones or mics.',
                         'To run it again, open a song in the studio, then **Microphone and timing**: in the More menu on a phone, or the mic at the top on a bigger screen.',
-                        'One take still off? After a take in Sing, nudge it earlier or later by ear, or let us line it up for you. In the studio, tap a track to open its row: the minus and plus beside **Timing** move it 10 ms at a time.',
+                        'One take still off? After a take in Sing, nudge it earlier or later by ear, or let us line it up for you. In the studio, tap a part to open its row: the minus and plus beside **Timing** move it 10 ms at a time.',
                         'Drifting more as the song goes on? That\'s usually Bluetooth: switch to wired headphones, or run the check before each take.',
                         ['links' => [['guide' => 'timing'], ['guide' => 'timing', 'at' => 'nudge-one-take']]],
                     ]],
@@ -1599,7 +1599,7 @@ return [
                 'sections' => [
                     ['The studio', [
                         'The studio is where a song\'s parts are recorded and mixed. Open one from **Your songs** on the home, or tap **Open in the studio** in Sing.',
-                        'Each part is a track: a circle to pick it for recording, its colour and name, a tag (**Guide**, **Your take**, or a friend\'s name), **Solo** and **Mute** (**S** and **M** where the row is narrow), and its waveform across the song. Above them, a line says how many parts are recorded by you.',
+                        'Each part has a row: a circle to pick it for recording, its colour and name, a tag (**Guide**, **Your take**, or a friend\'s name), **Solo** and **Mute** (**S** and **M** where the row is narrow), and its waveform across the song. Above them, a line says how many parts are recorded by you.',
                         'Tap a part\'s name to open its row: **Level** and **Pan**, each with its value, the **Timing** of your take, then **Retake**, **Trim**, **Rename** and **Voice**, **Learn it in Sing** for a song\'s part, and its **Takes**. **Voice** has the rest.',
                         'The part picked to record says **Next to record**, and a recorded part says when, for example **Recorded 1 hour ago**. Under the ruler, **Words** shows the song\'s lines: the one you\'re on is filled, and a tap goes there.',
                         'On the home, **New song**, then **Just record**, opens an empty studio on **Record your first part**: every part you add stacks on top, and you hear the others while you record.',
@@ -1610,7 +1610,7 @@ return [
                         'Tap the circle next to the part you\'ll sing. It starts on the next part without your take, in the order the song suggests. Tap it again to unpick it: the red button then says **Pick a track to record**.',
                         'Tap the red button. It names the part, for example **Record Tenor**, or **Retake Tenor** once it has your take, and recording always starts from the beginning of the song. When every part has your take, it says **Record new part**. In a song of your own, it names the track, for example **Record Track 1**, then the next one: the next track waits at the bottom, **Armed for recording**, and **Add track** adds another.',
                         'The first time with a mic, we run the timing check. It takes about 10 seconds.',
-                        'A bar of clicks counts you in, with big numbers on screen. Every track that isn\'t muted plays while you sing, the one you\'re recording too (its guide, or your earlier take), softer without headphones.',
+                        'A bar of clicks counts you in, with big numbers on screen. Every part that isn\'t muted plays while you sing, the one you\'re recording too (its guide, or your earlier take), softer without headphones.',
                         'Tap **Stop recording** when you\'re done.',
                         ['shot' => 'studio--recording', 'alt' => 'Recording the Tenor on a phone: its row outlined in red with the waveform growing, Recording Tenor and the time at the top, and Stop recording.'],
                         ['tip' => 'Keep your phone unlocked while you record. If a call or a locked screen stops a take, we keep it up to that moment.'],
@@ -1653,7 +1653,7 @@ return [
                         'Tap a part\'s name for its **Level**, with its value (100 is as recorded), and its **Pan**, from **L** to **R** with **C** in the middle, on any screen.',
                         '**Voice** has **Practise this part**, the part\'s **Name**, and under **Mix** its **Volume**, **Pan** and **Timing**, on any screen. Where a real singer sang the part, **Guide voice** chooses them (**Recommended**) or the **Practice voice**. Under **Your take**: **Delete take**, **Trim** and **Re-record**.',
                         'Mute, solo and level are for the studio and its export. Sing plays the parts you choose in its **What you hear**.',
-                        ['shot' => 'studio--mixer', 'alt' => 'The tracks on a bigger screen: each with Solo and Mute, the Tenor soloed and the other parts greyed, their Mute lit.'],
+                        ['shot' => 'studio--mixer', 'alt' => 'The parts on a bigger screen: each with Solo and Mute, the Tenor soloed and the other parts greyed, their Mute lit.'],
                     ]],
                     ['Sing together', [
                         'Friends you invite record their own parts and hear everyone else\'s. You stay in charge of the key, tempo and title.',
@@ -1981,7 +1981,7 @@ return [
                 'sections' => [
                     ['How it works', [
                         'Open **Hear yourself as an AI choir** from Home, or from a song\'s page.',
-                        'Choose what to sing for your voice: Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World. Any octave is fine, and it needn\'t be good singing.',
+                        'Choose what to sing for your voice: Happy Birthday twice through, about 30 seconds of Silent Night, Amazing Grace or Joy to the World, or **Hold the notes**: it finds your range, then you hold six notes from it, on "ah" then "oo". Any octave is fine, and it needn\'t be good singing.',
                         'With headphones, you hear the tune as you sing. Without, nothing plays: follow the words as they light up.',
                         'Every part of the song is then made in a voice like yours, using AI, usually within a few minutes. You can leave the app while it\'s made.',
                         'When it\'s ready, listen to your own recording, you with the choir, or the full choir, and share it.',

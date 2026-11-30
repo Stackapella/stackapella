@@ -52,8 +52,9 @@ def journey(f):
 
     # The first song: free download 1 of 3, claimed with the song's id before the file is made.
     open_export(f, project_id)
-    f.wait("document.querySelector('[data-export-free-mix]')", what="free download 1 of 3")
-    assert f.js("document.querySelector('[data-export-free-mix]').textContent.trim()") == t(f, "export.mixFree", {"n": 1, "limit": 3})
+    f.wait("document.querySelector('[data-export-free-mix]')", what="the free mixes left")
+    # What's left, in What's free's words (docs/next-batch-2026-11-30.md item 3), before the tap.
+    assert f.js("document.querySelector('[data-export-free-mix]').textContent.trim()") == t(f, "export.mixAll", {"limit": 3})
     assert not f.js("document.querySelector('[data-export-plus], [data-export-account]')"), "an ask on a free download"
     # MP3 is no longer Plus on its own: no Plus chip on it.
     assert not f.js(f"[...{EXPORT}.querySelectorAll('[role=radio]')].some((b) => b.textContent.includes({json.dumps(t(f, 'home.plus'))}))"), "a Plus chip on MP3"
@@ -70,6 +71,24 @@ def journey(f):
     open_export(f, project_id)
     f.wait(f"{EXPORT}.querySelector('[type=submit]')", what="the export again")
     assert not f.js("document.querySelector('[data-export-free-mix], [data-export-plus]')"), "the same song counted again"
+
+    # One used on another song: what's left, before the tap.
+    mixes(f, {"used": 1, "limit": 3, "projects": ["a"]})
+    open_export(f, project_id)
+    f.wait("document.querySelector('[data-export-free-mix]')", what="2 of 3 left")
+    assert f.js("document.querySelector('[data-export-free-mix]').textContent.trim()") == t(f, "export.mixLeft", {"count": 2, "limit": 3})
+    assert not f.js("document.querySelector('[data-export-free-mix] [data-whats-free]')"), "What's free before the last one"
+    # Two used on other songs: this is the last free one, said so, with What's free.
+    mixes(f, {"used": 2, "limit": 3, "projects": ["a", "b"]})
+    open_export(f, project_id)
+    f.wait("document.querySelector('[data-export-free-mix] [data-whats-free]')", what="the last free mix, with What's free")
+    line = f.js("document.querySelector('[data-export-free-mix]').textContent.trim()")
+    assert line.startswith(t(f, "export.mixLast")) and line.endswith(t(f, "plus.whatsFree")), line
+    assert not f.js("document.querySelector('[data-export-plus]')"), "a Plus line on a free download"
+    f.run("document.querySelector('[data-export-free-mix]').scrollIntoView({ block: 'center' })")
+    f.shot("last-free")
+    f.run("document.querySelector('[data-export-free-mix] [data-whats-free]').click()")
+    f.wait("location.pathname === '/settings' && document.querySelector('[data-free-plan]')", what="What's free in Settings")
 
     # The 3 used on other songs: the line, Get Plus, and the Plus sheet in place with Share a link instead.
     mixes(f, {"used": 3, "limit": 3, "projects": ["a", "b", "c"]})

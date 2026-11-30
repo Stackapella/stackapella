@@ -100,6 +100,7 @@ const ChallengeView = screen(() => import('./views/challenge.js').then((m) => m.
 const GroupView = screen(() => import('./views/groups.js').then((m) => m.GroupView));
 const ChoirJoinView = screen(() => import('./views/groups.js').then((m) => m.ChoirJoinView));
 const PracticeSetView = screen(() => import('./views/practice-set.js').then((m) => m.PracticeSetView));
+const PractiseAwayView = screen(() => import('./views/practise-away.js').then((m) => m.PractiseAwayView));
 // Songs arriving from the old address (docs/app-subdomain-plan.md).
 const MovedView = screen(() => import('./views/moved.js').then((m) => m.MovedView));
 const NoticesView = screen(() => import('./views/notices.js').then((m) => m.NoticesView), { title: tk('notices.title') });
@@ -117,7 +118,7 @@ const IdeaView = screen(() => import('./views/ideas.js').then((m) => m.IdeaView)
 const FIRST_INSTALL_WAIT_MS = 15000; // a timer for when to install, never for audio
 
 const App = {
-    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
+    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
     setup: () => ({ route, COOL_DOWN }),
     template: `
         <!-- A self-hosted install's credit, as the licence asks, on whichever screen the app opens (components/credit.js). -->
@@ -142,6 +143,7 @@ const App = {
         <GroupsView v-else-if="route.name === 'groups'" />
         <GroupView v-else-if="route.name === 'group'" :key="'g-' + route.params.id" :id="route.params.id" />
         <PracticeSetView v-else-if="route.name === 'groupSet'" :key="'gs-' + route.params.id" :id="route.params.id" />
+        <PractiseAwayView v-else-if="route.name === 'away'" />
         <ChoirTogetherJoinView v-else-if="route.name === 'choirTogether'" :key="'ct-' + route.params.token" :token="route.params.token" />
         <ChoirJoinView v-else-if="route.name === 'choir'" :key="'c-' + route.params.token" :token="route.params.token" />
         <MovedView v-else-if="route.name === 'moved'" />

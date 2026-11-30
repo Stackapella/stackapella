@@ -14617,7 +14617,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .s-set-error { margin: 8px 0 0; font-weight: 600; color: var(--color-record); }
 .s-set-result { display: grid; gap: 14px; margin-top: 24px; padding: 24px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); outline: none; }
 .s-set-result[hidden] { display: none; }
-.s-set-link { display: flex; gap: 10px; } .s-set-link .input { flex: 1 1 auto; min-width: 0; }
+/* The link, Copy and Share in one row; on a phone the field takes its own line and Copy and Share sit side by side under it. */
+.s-set-link { display: flex; flex-wrap: wrap; gap: 10px; } .s-set-link .input { flex: 1 1 220px; min-width: 0; }
+@media (max-width: 599px) { .s-set-link .input { flex-basis: 100%; } }
 .s-set-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .s-set-hero .s-set-print-go { align-self: end; }
 .s-set-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

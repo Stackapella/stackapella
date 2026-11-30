@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ops;
 
-use App\Console\Commands\OpsDigest;
 use App\Models\User;
 use App\Notifications\Admin\OpsAlert;
 use App\Support\Ops\Readiness;
+use App\Support\Stats\DigestTables;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -50,21 +50,30 @@ final class LaunchDayTest extends TestCase
         Notification::assertSentTo($admin, OpsAlert::class, fn (OpsAlert $alert): bool => count(array_filter($alert->lines, static fn (string $l): bool => str_contains($l, 'sign-up links are late') || str_contains($l, 'jobs failed'))) === 2);
     }
 
-    public function test_the_digest_says_where_new_visitors_came_from_folding_the_few(): void
+    public function test_the_digest_lists_every_source_against_the_same_day_a_week_before_folding_only_small_outreach(): void
     {
         $row = static fn (string $kind, string $source, int $count): array => ['day' => '2026-11-03', 'kind' => $kind, 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => $source, 'count' => $count];
         DB::table('usage_counts')->insert([
             $row('f_arrive', 'producthunt', 120), $row('f_arrive_start', 'producthunt', 8), $row('f_account', 'producthunt', 14),
             $row('f_arrive', 'harmony', 30), $row('f_account', 'harmony', 2),
             $row('f_arrive', 'reddit', 9), $row('f_arrive', 'newsletter', 6),
-            // Under five: never named on its own.
+            // An outreach organization under five: folded, so a handful never stands for a person there.
             $row('f_arrive', 'o-tiny-choir', 3), $row('f_account', 'o-tiny-choir', 1),
-            // No tag, and another day: not in it.
+            // No tag: named as such. Another day: not in it; a week before: its own column.
             $row('f_arrive', '', 500), ['day' => '2026-11-02', 'kind' => 'f_arrive', 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => 'producthunt', 'count' => 99],
+            ['day' => '2026-10-27', 'kind' => 'f_arrive', 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => 'producthunt', 'count' => 50],
+            ['day' => '2026-10-27', 'kind' => 'f_account', 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => 'producthunt', 'count' => 3],
         ]);
 
-        $this->assertSame('Where new visitors came from: producthunt 128 (14 signed up), harmony 30 (2 signed up), reddit 9 (0 signed up), others 9 (1 signed up).', OpsDigest::sources('2026-11-03'));
-        $this->assertNull(OpsDigest::sources('2026-10-01'));
+        $this->assertSame([
+            ['No ref (direct or untagged)', '500', '0', '0 / 0'],
+            ['producthunt', '128', '14', '50 / 3'],
+            ['harmony', '30', '2', '0 / 0'],
+            ['reddit', '9', '0', '0 / 0'],
+            ['newsletter', '6', '0', '0 / 0'],
+            ['Outreach: 1 organization under 5', '3', '1', ''],
+        ], DigestTables::sources('2026-11-03')['rows']);
+        $this->assertSame([['No new visitors', '', '', '']], DigestTables::sources('2026-10-01')['rows']);
     }
 
     public function test_the_counts_beacon_spends_only_its_own_limit_not_the_apis(): void

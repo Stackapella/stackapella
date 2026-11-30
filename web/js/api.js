@@ -1234,7 +1234,7 @@ export const api = {
     },
     // A library song's practice tracks (behind tracks_plus): the first song taken free with an account, then Plus.
     tracks: {
-        claim: (templateId) => call('tracks.claim', { body: { templateId } }),
+        claim: (templateId, use) => call('tracks.claim', { body: { templateId, ...(use ? { for: use } : {}) } }),
     },
     // A song's mix downloaded as a file: the first 3 songs free, then Plus (docs/plus-sales-plan.md 7.4); per song, so the
     // same song again is free. 403 plus_required (reason mix_limit) once they're used, with the count.

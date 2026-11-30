@@ -32,6 +32,8 @@ for (const kind of ['set_play', 'set_repeat']) KINDS.add(kind);
 for (const surface of ['set', 'group_new', 'trial_rehearsal', 'trial_end']) for (const kind of ['plan_offer_shown', 'plan_offer_tap']) KINDS.add(`${kind}:${surface}`);
 // The Plus sheet (components/plus-moment.js): shown, and Get Plus tapped. The server counts the checkouts started and refused.
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
+// Practise away (views/practise-away.js): the set started (Plus, or the free song). The server counts away_free_used.
+KINDS.add('away_play');
 // The next part of your song (js/next-part.js): its line shown (a day), tapped and sung; and a song reaching n parts sung.
 for (const kind of ['np_shown', 'np_open', 'np_done', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `parts_n:${n}`)]) KINDS.add(kind);
 // Hold the notes (components/guided-notes.js, behind guided_capture): the way chosen, the routine's steps, and the send.

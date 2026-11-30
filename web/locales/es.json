@@ -164,11 +164,12 @@
             "startNow": "Empezar ya"
         },
         "stop": {
-            "title": "¿Dejar de hacer este coro?",
-            "bodyFree": "Ya ha empezado, así que cuenta igualmente como tu coro gratis.",
-            "bodyMinutes": "Ya ha empezado, así que usa igualmente unos {m} minutos.",
-            "confirm": "Parar y cantar otra vez",
-            "keep": "Seguir haciéndolo"
+            "title": "¿Parar este coro con IA y cantar otra vez?",
+            "bodyFree": "Ya ha empezado, así que cuenta igualmente como tu coro con IA gratis. Si cantas otra vez, esta toma se descarta.",
+            "bodyMinutes": "Ya ha empezado, así que usa igualmente unos {m} minutos. Si cantas otra vez, esta toma se descarta.",
+            "confirm": "Cantar otra vez",
+            "keep": "Conservarlo",
+            "bodyHold": "Tu coro con IA aún no ha empezado con esta toma, así que no se usa nada. Si cantas otra vez, esta toma se descarta."
         },
         "email": {
             "line": "Te escribiremos a {email} si no estás cuando esté listo.",
@@ -729,7 +730,9 @@
         "printHint": "Abre las voces en una página para imprimirlas o guardarlas como PDF.",
         "printButton": "Imprimir",
         "takeAccount": "Crea una cuenta gratis para llevarte la voz de {part} de {song}.",
-        "mixFree": "Descarga gratis {n} de {limit}. Esta canción se puede volver a descargar gratis.",
+        "mixLeft": "Te quedan {count} de tus {limit} mezclas gratis. La mezcla de esta canción sigue gratis para descargarla otra vez.",
+        "mixAll": "Esto usa 1 de tus {limit} mezclas gratis. La mezcla de esta canción sigue gratis para descargarla otra vez.",
+        "mixLast": "Tu última mezcla gratis. Después, la mezcla de cada canción nueva viene con Plus.",
         "mixOffline": "Para descargar hace falta conexión, para contar tus descargas gratis. Vuelve a intentarlo cuando estés en línea.",
         "shareInstead": "Compartir un enlace en su lugar"
     },
@@ -3365,7 +3368,7 @@
             "privateTemplate": "Tu primer arreglo privado es gratis. Plus guarda todos los que quieras.",
             "privateShared": "Los arreglos privados que se comparten necesitan Plus para cada cantante.",
             "choirSettings": "Con Plus, dale forma a tu coro con IA: la sala, el equilibrio, cómo se canta.",
-            "mixDownload": "Tus 3 primeras descargas son gratis. Guarda todas tus mezclas con Plus."
+            "mixDownload": "Ya usaste tus 3 mezclas gratis. La mezcla de cada canción nueva viene con Plus."
         },
         "yours": "Tu plan",
         "manage": "Gestionar tu plan",
@@ -6328,7 +6331,7 @@
             "readyNow": "Tu coro está listo",
             "listen": "Escuchar tu coro",
             "done": "Tu canto está grabado",
-            "doneHint": "Escúchalo si quieres. Tu coro empieza solo.",
+            "doneHint": "Escucha tu toma si quieres. Tu coro con IA empieza solo.",
             "hearAll": "Oirás la melodía y las demás voces.",
             "hearOthers": "Tu melodía está apagada. Oirás las demás voces."
         },
@@ -6348,7 +6351,7 @@
             "readyCount": "{count, plural, one {{n} de {count} voz lista…} other {{n} de {count} voces listas…}}"
         },
         "wait": {
-            "title": "Tu coro está en camino",
+            "title": "Tu coro con IA está en camino",
             "body": "Estamos haciendo cada voz de {song} con una voz como la tuya. Puede tardar unos minutos; te avisaremos aquí cuando esté listo.",
             "kept": "Guardamos tu voz en privado, para que tu próxima canción no necesite una grabación nueva.",
             "part": {
@@ -7164,6 +7167,7 @@
         "locked": "Ya usaste las pistas de estudio de tu canción gratis. Para esta, hazte Plus para todas las canciones.",
         "freeFirst": "Las pistas de estudio de tu primera canción son gratis con una cuenta. Al descargarlas, esta será tu canción gratis.",
         "owned": "Las pistas de estudio de esta canción son tuyas.",
+        "yourFree": "{song} es tu canción gratis: sus pistas de estudio son gratis.",
         "take": "Llévatela contigo",
         "offline": "Para obtener tu canción gratis necesitas conexión. Vuelve a intentarlo cuando estés en línea.",
         "sheet": {
@@ -7205,5 +7209,27 @@
             "other": "{name}, canté {song} para ti.",
             "noName": "Canté {song} para ti."
         }
+    },
+    "practiseAway": {
+        "title": "Practicar fuera",
+        "lead": "Tus canciones en un archivo que sigue sonando con el móvil bloqueado, en segundo plano o sin conexión una vez hecho.",
+        "empty": "Aún no hay nada. Abre la ficha de una canción y toca Practicar fuera para añadirla.",
+        "offline": "Estás sin conexión. Hacer un repertorio nuevo necesita conexión la primera vez; una vez hecho, suena sin conexión.",
+        "free": {
+            "title": "Tu primera canción es gratis",
+            "text": "Practica {song} fuera gratis. Todas las demás vienen con Plus.",
+            "go": "Practicar {song} fuera"
+        },
+        "plus": {
+            "title": "Practicar fuera con Plus",
+            "text": "Tu primera canción fue gratis. Con Plus, todas suenan con el móvil bloqueado, en segundo plano y sin conexión.",
+            "go": "Ver Plus"
+        },
+        "part": "Tu voz en {song}",
+        "list": "Tu lista",
+        "withPlus": "Con Plus",
+        "unlock": "Plus",
+        "remove": "Quitar {song}",
+        "add": "Añade una canción desde su ficha: Practicar fuera. Hasta 12 canciones."
     }
 }

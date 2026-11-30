@@ -44,12 +44,26 @@ final class SetPagesController extends Controller
         $title = SitePages::title((string) __('site.sets.meta_title'));
         // Each song's parts named in the page's language ("contralto" in Spanish).
         $songs = array_map(static fn (array $song): array => [...$song, 'parts' => array_map(static fn (array $part): array => [...$part, 'name' => PartNames::name($part['key'], $part['name'])], $song['parts'])], array_values(SetSongs::forCountry(RightsHere::country($request))));
+        // Opened from a part page's set line (?song=<slug>, next batch 2026-11-30, item 4): that song first, its parts ticked.
+        // Only a song the picker offers here; anything else opens the picker as ever.
+        $wanted = $request->query('song');
+        $pick = null;
+        foreach ($songs as $i => $song) {
+            if (is_string($wanted) && $song['song'] === $wanted) {
+                $pick = $song;
+                array_splice($songs, $i, 1);
+                array_unshift($songs, $song);
+
+                break;
+            }
+        }
 
         return response()->view('site.set-picker', [
             'title' => $title,
             'meta' => ['title' => $title, 'description' => (string) __('site.sets.meta_description'), 'url' => Hosts::publicUrl().'/set'],
             'links' => [...Landing::links(self::REF), 'api' => Hosts::split() ? Hosts::appUrl() : ''],
             'songs' => $songs,
+            'pick' => $pick,
             'locale' => $this->locale(),
             'group' => $this->group(),
         ], 200, $this->headers());

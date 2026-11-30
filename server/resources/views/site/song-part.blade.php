@@ -152,7 +152,7 @@
                 <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
                 {{-- Director path fix 4: under it, one quiet line to the set picker (set_links on); the renderer gives it the page's language. --}}
                 @if (\App\Support\Pages\SongParts::setLinks())
-                    <p class="s-spart-set-way"><a href="/set?ref=part-page-set" class="s-lk" data-part-set>{{ __('site.song_part.set_way') }}</a></p>
+                    <p class="s-spart-set-way"><a href="{{ \App\Support\Languages\SiteLanguages::path(app()->getLocale(), '/set') }}?song={{ $s['slug'] }}&amp;ref=part-page-set" class="s-lk" data-part-set>{{ __('site.song_part.set_way') }}</a></p>
                 @endif
             @endunless
         </section>

@@ -23,6 +23,8 @@ final class ClaimTrackRequest extends FormRequest
     {
         return [
             'templateId' => ['required', 'string', 'regex:/^[a-z0-9-]{1,80}$/'],
+            // What takes it: the practice tracks (the default) or Practise away (docs/plus-sales-plan.md section 7.1).
+            'for' => ['sometimes', 'string', 'in:tracks,away'],
         ];
     }
 }
