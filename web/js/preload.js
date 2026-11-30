@@ -153,6 +153,7 @@
         '/js/skin.js',
         '/js/song-offer.js',
         '/js/components/account-wall.js',
+        '/js/left-off.js',
         '/js/components/course-part.js',
         '/js/components/learn-visual.js',
         '/js/components/lazy-lesson.js',
@@ -292,6 +293,8 @@
         '/js/breaths.js',
         '/js/synth.js',
         '/js/whatsnext.js',
+        '/js/left-off.js',
+        '/js/lesson-steps.js',
     ];
     // preload_list.py: home end
         for (const module of HOME) preload(module);

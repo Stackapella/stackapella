@@ -3914,6 +3914,46 @@
                 "hides": "Hid AI features",
                 "hidesHint": "From Home's choir panel and a song's sheet, since undecided became on (2026-11-26)"
             },
+            "comingBack": {
+                "title": "Coming back",
+                "sub": "New singers by their first week, and how many came back after it, to {to}.",
+                "subLoading": "Who comes back after their first day",
+                "meaning": "Day 1: back the next day. Week 1: back on any day of their first week. Day 7, 14, 30: back on that exact day.",
+                "lead": "Last full week ({week}): {rate} came back in their first week.",
+                "leadUp": "Last full week ({week}): {rate} came back in their first week, up from {before} the week before.",
+                "leadDown": "Last full week ({week}): {rate} came back in their first week, down from {before} the week before.",
+                "leadSame": "Last full week ({week}): {rate} came back in their first week, the same as the week before.",
+                "leadCount": "Last full week ({week}): {n} of {total} came back in their first week.",
+                "failed": "Coming back didn't load.",
+                "tableLabel": "Each first week's new singers, and how many came back",
+                "col": {
+                    "week": "First week",
+                    "new": "New singers",
+                    "d1": "Day 1",
+                    "w1": "Week 1",
+                    "d7": "Day 7",
+                    "d14": "Day 14",
+                    "d30": "Day 30"
+                },
+                "of": "{n} of {total}",
+                "notYet": "not yet",
+                "soFar": "so far",
+                "weekOf": "Week of {week}",
+                "newN": "{n} new singers",
+                "newSoFar": "{n} new singers so far",
+                "notes": "A percentage shows for weeks of {floor} or more new singers. A device works out its own day, so a week's edge can slip by a day, and one that clears its storage comes back as new.",
+                "chart": {
+                    "title": "Returning singers a day",
+                    "sub": "Singers who opened the app after a first day before it, {from} to {to}",
+                    "back": "Came back",
+                    "sang": "Sang",
+                    "tip": "{day}: {n} came back",
+                    "tipSang": "{day}: {n} came back, {sang} sang",
+                    "summary": "Returning singers a day, {from} to {to}: from {low} to {high} a day, {last} on the last day.",
+                    "todaySoFar": "Today so far: the last column is lighter until the day ends.",
+            "tableCaption": "Returning singers a day, newest first"
+                }
+            },
             "week": {
                 "title": "First week",
                 "sub": "Coming back in the first week, and the week's own steps, {from} to {to} ({zone}). Under {floor} shows as too few.",
@@ -6201,7 +6241,11 @@
         "nextFits": "Next in {song}: the {part}, in your range.",
         "nextGo": "Sing it",
         "workout": "Today's workout: a few minutes on what you're working on.",
-        "workoutGo": "Start"
+        "workoutGo": "Start",
+        "resume": "Pick up where you stopped: {lesson}.",
+        "songNext": "Yesterday's song: {song}. Next up: phrase {n}.",
+        "songNextLast": "Last time's song: {song}. Next up: phrase {n}.",
+        "resumeMain": "Carry on where you stopped"
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
@@ -6221,10 +6265,10 @@
             "continueLesson": "Continue lesson",
             "unitProgress": "{done} of {total} lessons in this unit sung",
             "left": "{count, plural, one {1 lesson left in this unit} other {# lessons left in this unit}}",
-            "welcomeYesterday": "Welcome back. Yesterday: {note}, {stars, plural, one {1 star} other {# stars}}.",
-            "welcomeLast": "Welcome back. Last time: {note}, {stars, plural, one {1 star} other {# stars}}.",
-            "welcomeYesterdaySerious": "Welcome back. Yesterday: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
-            "welcomeLastSerious": "Welcome back. Last time: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
+            "welcomeYesterday": "Welcome back. Yesterday: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
+            "welcomeLast": "Welcome back. Last time: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
+            "welcomeYesterdaySerious": "Welcome back. Yesterday: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
+            "welcomeLastSerious": "Welcome back. Last time: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
             "welcomeChord": "Welcome back. Yesterday your {note} sat inside a chord. Today, find it in the chord again."
         },
         "accountLink": "{name}: your account and settings",
@@ -9482,7 +9526,9 @@
             "daily": "Today's song is live. Beat the board?",
             "next": "Next stage in {song}: the {part}.",
             "nextFits": "Next stage in {song}: the {part}, right in your range.",
-            "workout": "Today's workout is ready. A few minutes to level up."
+            "workout": "Today's workout is ready. A few minutes to level up.",
+            "resume": "CONTINUE? From where you stopped: {lesson}.",
+            "songNext": "Next stage in {song}: phrase {n}."
         },
         "home": {
             "p1": "P1",
@@ -10564,6 +10610,10 @@
         "chordNow": "Your note in a chord: in tune {seconds} of 5 seconds."
     },
     "rehearse": {
+        "leadAsk": "Singing the {part} soon?",
+        "leadAskIt": "Singing it soon?",
+        "leadPick": "Pick the day",
+        "leadThen": "and you'll be ready by then.",
         "screen": "Ready by rehearsal",
         "title": "{part}, {song}",
         "ask": "When is the rehearsal?",

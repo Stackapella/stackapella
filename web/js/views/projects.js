@@ -233,7 +233,7 @@ export const ProjectsView = {
                             </ul>
                         </HomeBand>
 
-                        <WorkoutStrip v-else-if="band === 'workout' && workoutShown && learning.loaded && courseStarted" :compact="trimmed" :start="!onePick" />
+                        <WorkoutStrip v-else-if="band === 'workout' && workoutShown && learning.loaded && courseStarted" :compact="trimmed" :start="workoutStart" />
                         <HomeBand v-else-if="band === 'workout' && workoutShown" id="band-workout" :title="t('workout.title')" :color="paint(BAND_COLORS.workout)">
                             <a href="/workout" class="card flex items-center gap-4 p-4 hover:bg-raised/40" @click.prevent="navigate('/workout')">
                                 <span class="grid size-12 shrink-0 place-items-center rounded-2xl" :style="{ color: 'var(--color-accent-ink)', background: paint(BAND_COLORS.workout) }"><Icon name="timing" :size="24" /></span>
@@ -308,7 +308,11 @@ export const ProjectsView = {
                                         <span class="truncate pe-9 ps-1 font-semibold leading-tight" data-ui="cartridge-title" :class="c.named ? 'text-cream' : 'italic text-muted'" :translate="c.named ? 'no' : null">{{ c.title }}</span>
                                         <span class="t-hint px-1" :class="c.mine ? '' : 'truncate'" :data-parts-you="c.mine ? '' : null">{{ c.meta }}</span>
                                     </button>
-                                    <button v-if="c.h1" type="button" class="link tap-44 px-1 text-start text-sm" data-h1-offer="home" @click="openHarmonyLine(c.projectId)">{{ t('course.h1.home') }}</button>
+                                    <!-- Your concert date, at the start (retention batch 2026-11-30, item 2): the song you came for leads Home,
+                                         and its one quiet line asks the day you sing it, opening Ready by rehearsal's date. Not once a plan exists
+                                         (the plan leads Home then), and only for a song a part page brought, never the course's. -->
+                                    <p v-if="c.key === cameForCard && cameForPlan" class="mt-4 px-1 text-sm text-muted md:mt-2" data-came-for-plan>{{ cameForPlan.name ? t('rehearse.leadAsk', { part: cameForPlan.name }) : t('rehearse.leadAskIt') }} <button type="button" class="link tap-44 text-start" data-came-for-pick @click="pickRehearsalDay">{{ t('rehearse.leadPick') }}</button> {{ t('rehearse.leadThen') }}</p>
+                                    <button v-else-if="c.h1" type="button" class="link tap-44 px-1 text-start text-sm" data-h1-offer="home" @click="openHarmonyLine(c.projectId)">{{ t('course.h1.home') }}</button>
                                     <!-- The next part of your song (js/next-part.js; behind next_part): one card, the newest with parts still to sing. -->
                                     <button v-else-if="c.np" type="button" class="link tap-44 px-1 text-start text-sm" :data-next-part="c.np.key" @click="openNextPart(c.np)">{{ c.np.fits ? t('nextPart.homeFits', { part: c.np.name }) : t('nextPart.home', { part: c.np.name }) }}</button>
                                     <button type="button" class="card-tools tap-44 absolute end-3 top-3 grid size-9 place-items-center rounded-full glass-bubble disabled:opacity-50" :class="songOn(c.key) ? 'is-on bg-accent text-accent-ink' : 'bg-panel text-cream'" :disabled="!c.play" :title="c.play ? null : c.why" :aria-label="!c.play ? c.why : songOn(c.key) ? t('home.songs.stopNamed', { title: c.title }) : t('home.yours.playNamed', { title: c.title })" :aria-pressed="songOn(c.key) ? 'true' : 'false'" data-song-play @click="c.play && c.play()"><Icon :name="songOn(c.key) ? 'stop' : 'play'" :size="16" /></button>
@@ -421,6 +425,10 @@ export const ProjectsView = {
         workoutShown() {
             return !this.onePick || workoutPicked(homeToday.pick);
         },
+        /** The workout band's own Start: not past the first week, nor when week one's Today line offers the workout (one Start). */
+        workoutStart() {
+            return !this.onePick && homeToday.pick !== 'workout';
+        },
         nextUp() {
             if (!account.config?.nextPart || !this.offersRoom) return null; // waits once the session's two offers have shown (asks.js offerRoom)
             for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
@@ -522,6 +530,15 @@ export const ProjectsView = {
             const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             const shown = (learning.progress?.rehearsals ?? []).filter((p) => !p.removedAt && p.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
             return this.choirParts.filter((c) => !shown.some((p) => p.songId === c.templateId && p.partKey === c.partKey));
+        },
+        /** The part a song link brought them for, while Home leads with its song and no plan exists yet: Pick the day's way in. */
+        cameForPlan() {
+            if (this.cameFor !== 'song') return null;
+            const arrived = arrivalPart();
+            if (!arrived?.song || !arrived?.part) return null;
+            // The part by its name, lower case mid-sentence ("Singing the alto soon?"; "la voz de contralto").
+            const name = templatePartName({ key: arrived.part, name: '' }).toLocaleLowerCase();
+            return { ...arrived, name };
         },
         /** The kept song's card when a song link is what they came for: the game skin frames it as Home's lead. */
         cameForCard() {
@@ -802,6 +819,13 @@ export const ProjectsView = {
             navigate(lineAddress(projectId));
         },
         /** The next part of your song: Sing on that part, part by part from its first phrase, over the parts you've sung. */
+        /** When do you sing it? Ready by rehearsal's date, for the part they came for (counted rr_home_pick; the plan, rr_plan_made). */
+        pickRehearsalDay() {
+            const { song, part } = this.cameForPlan ?? {};
+            if (!song || !part) return;
+            count('rr_home_pick');
+            navigate(`/rehearse/${encodeURIComponent(song)}/${encodeURIComponent(part)}`);
+        },
         openNextPart(np) {
             count('np_open');
             navigate(`/p/${encodeURIComponent(np.projectId)}/sing?part=${encodeURIComponent(np.key)}&phrase=0&next=1`);

@@ -1,6 +1,6 @@
 // Home's Today line (js/home-today.js; docs/home-returning-plan.md): the first case that fits, the
 // stuck watch, and the slower tempo.
-import { isStuck, onePick, slowed, todayCase, watchNext, workoutPicked } from '/js/home-today.js';
+import { isStuck, nextPhrase, onePick, resumeAt, slowed, todayCase, watchNext, weekOnePick, workoutPicked } from '/js/home-today.js';
 import { assert, test } from './harness.js';
 
 test('home today: a gap of four days or more offers the warm-up, while a workout can be had', () => {
@@ -70,4 +70,27 @@ test('home today: arm b has one pick a day, the first that fits, with the workou
     assert(workoutPicked('gap') && workoutPicked('workout') && !workoutPicked('next') && !workoutPicked(null), 'the workout band follows the pick');
     // Arm a keeps its own order: the next part and the workout aren't its cases.
     assert(todayCase({ ...base, next: true }) === null, "arm a's line is as it was");
+});
+
+test("home today: week one's returns pick the lesson stopped in, then the song's next phrase, then today's song, then the workout once the day is sung", () => {
+    assert(weekOnePick({ stopped: true, song: true, daily: true, dayDone: true }) === 'resume', 'the lesson stopped in first');
+    assert(weekOnePick({ song: true, daily: true, dayDone: true }) === 'song', "then the last song's next phrase");
+    assert(weekOnePick({ daily: true, dayDone: true }) === 'daily', "then today's song, as week one had it");
+    assert(weekOnePick({ dayDone: true }) === 'workout', "then the workout, once the day's minutes are sung");
+    assert(weekOnePick({}) === null, 'nothing before the day is sung');
+});
+
+test('home today: a lesson picks up where it stopped, never past its last scored step', () => {
+    assert(resumeAt(3, 5) === 3, 'before the scored step: where it stopped');
+    assert(resumeAt(7, 5) === 5, 'past it: back on the scored step, so the stars can be earned');
+    assert(resumeAt(4, -1) === 4, 'a lesson with nothing scored: where it stopped');
+});
+
+test("home today: a song's next phrase follows Coach's phrase, or the first a take didn't finish", () => {
+    const ends = [4, 8, 12, 16];
+    assert(nextPhrase({ phrase: 1, ends }) === 2, "Coach's phrase 2 sung: phrase 3 next");
+    assert(nextPhrase({ phrase: 3, ends }) === null, 'the last phrase sung: none left');
+    assert(nextPhrase({ ends, upTo: 9 }) === 2, 'a take stopped in phrase 3: phrase 3 again');
+    assert(nextPhrase({ ends, upTo: 7.8 }) === 2, 'a take a moment short of a phrase end has sung it');
+    assert(nextPhrase({ ends, upTo: 16 }) === null, "a take to the song's end: none left");
 });

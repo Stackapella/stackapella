@@ -34,6 +34,8 @@ import { askNot, askShown, askYes } from '../funnel.js';
 import { count, tried } from '../usage.js';
 import { badgeHold } from '../game/badge-news.js';
 import { local } from '../storage.js';
+import { songSung } from '../left-off.js';
+import { nextPhrase } from '../home-today.js';
 import { H1 } from '../harmony-line.js';
 import { partsCountKind } from '../next-part.js';
 import { countInText } from '../components/count-in.js';
@@ -1962,8 +1964,16 @@ export const SingView = {
                 this.arrivalSung = { ...this.arrivalSung, counted: true };
                 count('ps_take');
             }
+            if (outcome.kind === 'slot' && sessionStore.templatePart(outcome.part)) this.keepLeftOff(outcome);
             if (outcome.kind === 'slot' && sessionStore.templatePart(outcome.part)) this.scoreRecorded(outcome.part, outcome.previousScore);
             else if (outcome.part) sessionStore.updatePart(outcome.part, { scoring: null }); // nothing to work out: it goes up now
+        },
+        /** A song part's take (not a lesson's song): its next phrase, for week one's Today line on a later day (js/left-off.js). */
+        keepLeftOff(outcome) {
+            const key = outcome.part.templatePartKey;
+            if (!key || this.project?.course || this.project?.beta) return;
+            const ends = session.phraseList.map((p) => p.endSeconds);
+            songSung(this.project.id, key, nextPhrase({ phrase: session.practice?.phrase ?? null, ends, upTo: outcome.upTo ?? 0 }));
         },
         /**
          * How it went: the take scored in the background (the pitch tracked in a worker), against

@@ -33,6 +33,7 @@ import { trackInWorker } from '../pitchtrack.js';
 import { PART_COLORS } from '../theme.js';
 import { midiName } from '../dsp.js';
 import { local, session as tabStorage } from '../storage.js';
+import { lessonEnded, lessonReached } from '../left-off.js';
 import { chordAgainDue } from '../chord-again.js';
 import { InAppCard } from '../components/mic-help.js';
 import { CoursePart } from '../components/course-part.js';
@@ -1176,6 +1177,8 @@ export const LearnView = {
             this.ran = false;
             this.error = null;
             tabStorage.set(`stackapella.lesson.${this.id}`, String(step));
+            // Week one's Today line picks a free course lesson up here on a later day (js/left-off.js).
+            if (!this.entry.course && !this.entry.boss && !this.entry.cooldown) lessonReached(this.id, step);
             if (this.current.kind === 'play' || (this.registered && isScored(this.current.kind))) this.skipped = false; // back on the sung step: a skip no longer stands
             if (this.current.kind === 'use') this.checkUse();
             if (this.current.songPiece) count('song_piece_shown');
@@ -1254,6 +1257,7 @@ export const LearnView = {
             const result = scoredStep ? this.kept.results[scoredAt] ?? (this.step === scoredAt ? this.result : null) : null;
             const percent = result?.percent ?? null;
             tabStorage.set(`stackapella.lesson.${this.id}`, '');
+            lessonEnded(this.id);
             if (scoredStep && percent === null) {
                 // Couldn't hear: it earns nothing and costs nothing (the stars kept stay as they were).
                 this.done = { stars: 0, xp: 0, unheard: true, skipped: this.skipped, tip: null };

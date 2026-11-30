@@ -303,6 +303,19 @@ def journey(f):
         f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('[data-lead]')")
         f.wait("document.querySelector('[data-today]')", what="Home's Today line")
     visit("home-today", "/?api=mock&scenario=&as=signedOut", "document.querySelector('#app main')", today)
+
+    # Week one's return (the retention batch's item 3): the Today line's pick, the lesson stopped in.
+    def week_one():
+        f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
+            await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 2 * 86400000, home: 57,
+                lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: Date.now() - 2 * 86400000 } } }, 'progress');
+            const d = new Date(Date.now() - 2 * 86400000); const arrived = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, variant: null, arrived, free: false }));
+            localStorage.setItem('stackapella.lessonStopped', JSON.stringify({ id: '1-match', step: 2, day: arrived }));""")
+        f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('[data-lead]')")
+        f.wait("document.querySelector('[data-today=resume]')", what="week one's Today pick")
+        f.run("localStorage.removeItem('stackapella.lessonStopped')")
+    visit("home-week-one", "/?api=mock&scenario=&as=signedOut", "document.querySelector('#app main')", week_one)
     visit("course-map", "/learn?api=mock&scenario=&as=signedOut", "document.querySelector('[data-course-map], #app main h1')")
 
     # The site's landing (the server's own pages), when SITE is given: reflow, stillness and the first Tab stops.

@@ -5,20 +5,26 @@
 // is secondary, so the card's own Continue stays the one primary. Home's workout band shows only when the workout is the
 // pick, and the song cards no longer carry the next part's line. In the first week only today's song, from its second
 // day once that day's 5 minutes are sung. Today's song: game mode's sheet with its board, serious mode's calm line
-// naming the song and part with Sing it.
+// naming the song and part with Sing it. Week one's returning days (days 1 to 6, never the arrival day) get the one pick
+// too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else the last song's
+// next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
 import { localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
-import { learning, loadPlusCourses } from '../stores/learning.js';
+import { findLesson, learning, loadPlusCourses } from '../stores/learning.js';
 import { loadProjects, projects } from '../stores/projects.js';
 import { canStart, listTemplates, loadTemplate, templatePartName } from '../templates.js';
 import { courseSummary, courseVisible } from '../courses.js';
-import { dayOf } from '../course.js';
+import { DAY_SECONDS, dayOf } from '../course.js';
 import { whatsNext } from '../whatsnext.js';
 import { daysAway } from '../asks.js';
 import { count } from '../usage.js';
 import { local } from '../storage.js';
+import { daysSinceArrival } from '../funnel.js';
+import { lessonStopped, songLeft } from '../left-off.js';
+import { lastScoredAt } from '../lesson-steps.js';
+import { shownTitle } from '../project-title.js';
 import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
 import { lazyComponent } from '../game/modules.js';
@@ -26,8 +32,8 @@ import { dailyOpen, dailyPick, takeChallenge } from '../daily-pick.js';
 
 const DailySheet = lazyComponent('daily', 'DailySheet'); // game mode's only: loaded with game mode
 import { inFirstWeek } from './voice-care.js';
-import { isStuck, onePick, watchNext } from '../home-today.js';
-import { homeToday } from '../home-today-store.js';
+import { isStuck, onePick, resumeAt, watchNext, weekOnePick } from '../home-today.js';
+import { homeToday, resumeLesson } from '../home-today-store.js';
 
 // Each case's line: serious mode's, then game mode's.
 const LINES = {
@@ -54,7 +60,7 @@ export const TodayLine = {
     components: { DailySheet },
     // `lessonId`: the next lesson (null when none waits); `finished`: every lesson open to them has stars.
     props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false } },
-    data: () => ({ watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
+    data: () => ({ stopped: lessonStopped(), left: songLeft(), watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
     setup: () => ({ dailyPick, game, localized, sk }),
     template: `
         <div v-if="shown" class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4" :data-today="kase">
@@ -71,15 +77,20 @@ export const TodayLine = {
                 <!-- The next part of a song, and today's workout when nothing else is due (the UX review's item 14). -->
                 <button v-else-if="kase === 'next'" type="button" class="btn-secondary btn-sm" data-today-next @click="openNext">{{ t('home.today.nextGo') }}</button>
                 <button v-else-if="kase === 'workout'" type="button" class="btn-secondary btn-sm" data-today-workout @click="go('/workout')">{{ t('home.today.workoutGo') }}</button>
+                <!-- Week one's returns: the lesson stopped in, from its step, and the last song's next phrase. -->
+                <button v-else-if="kase === 'resume' && !resumeHere" type="button" class="btn-secondary btn-sm" data-today-resume @click="resume">{{ t('plus.next.carryOn') }}</button>
+                <button v-else-if="kase === 'song'" type="button" class="btn-secondary btn-sm" data-today-song-next @click="singNext">{{ t('home.today.nextGo') }}</button>
             </div>
             <DailySheet v-if="sheet && game() && dailyPick.today" :challenge="dailyPick.today" @close="sheet = false" />
         </div>`,
     created() {
         this.said = readJson(SAID);
         this.track();
+        if (this.left && this.returnDay) loadProjects().catch((error) => console.warn("Yesterday's song not found", error));
     },
     unmounted() {
         homeToday.pick = null; // off Home, or the slim lead: no pick for Home's bands to follow
+        homeToday.resume = null;
     },
     watch: {
         lessonId() {
@@ -97,6 +108,13 @@ export const TodayLine = {
         dailyId() {
             if (this.kase === 'daily' && !game()) this.loadDailySong();
         },
+        /** The course card reads the lesson stopped in while it's the pick shown. */
+        resumeShared: {
+            immediate: true,
+            handler(now) {
+                homeToday.resume = now;
+            },
+        },
         shown: {
             immediate: true,
             handler(now) {
@@ -107,7 +125,7 @@ export const TodayLine = {
                 }
                 if (!now || this.counted === this.kase) return;
                 this.counted = this.kase;
-                count(`home_today_${this.kase}_shown`);
+                count(`home_today_${this.counts}_shown`);
                 if (this.kase === 'stuck' && this.said?.id !== this.lessonId) {
                     this.said = { id: this.lessonId, day: dayOf() };
                     local.set(SAID, JSON.stringify(this.said));
@@ -121,8 +139,16 @@ export const TodayLine = {
         /** The case for today. In a new singer's first week the first-week card speaks, so only the challenge, and only once it may be offered. */
         kase() {
             const daily = (game() ? effect('daily') : true) && !!dailyPick.today;
-            if (inFirstWeek()) return daily && dailyOpen() ? 'daily' : null;
             const today = dayOf();
+            if (inFirstWeek() && !this.returnDay) return daily && dailyOpen() ? 'daily' : null;
+            if (inFirstWeek()) {
+                return weekOnePick({
+                    stopped: !!this.stoppedIn,
+                    song: !!this.songNext,
+                    daily: daily && dailyOpen(),
+                    dayDone: (learning.progress.practice?.[today] ?? 0) >= DAY_SECONDS,
+                });
+            }
             return onePick({
                 away: daysAway(),
                 workoutOpen: true, // unlimited workouts on every plan (2026-11-07)
@@ -131,6 +157,43 @@ export const TodayLine = {
                 finished: this.finished,
                 daily,
             });
+        },
+        /** A return on days 1 to 6 of week one: the course started on an earlier day, and this device arrived on one. */
+        returnDay() {
+            const started = learning.progress.startedAt;
+            return inFirstWeek() && !!started && dayOf(started) !== dayOf() && daysSinceArrival() !== 0;
+        },
+        /** The free course's lesson stopped in, still without stars, and the step it was left at: { entry, step }, or null. */
+        stoppedIn() {
+            const id = this.stopped?.id;
+            const entry = id ? findLesson(id) : null;
+            if (!entry || entry.course || entry.boss || entry.cooldown || learning.progress.lessons?.[id]?.stars) return null;
+            return this.stopped.step < entry.lesson.steps.length ? { entry, step: this.stopped.step } : null;
+        },
+        /** The last song part sung on an earlier day, while it's still here and had a phrase left: { project, key, next, yesterday }. */
+        songNext() {
+            const left = this.left;
+            if (!left || left.next === null || left.next === undefined || !(left.day < dayOf())) return null;
+            const project = projects.list.find((p) => p.id === left.projectId);
+            if (!project) return null;
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            return { project, key: left.partKey, next: left.next, yesterday: left.day === dayOf(yesterday.getTime()) };
+        },
+        /** The step the lesson stopped in opens at: never past its last scored step, so it still earns stars. */
+        resumeStep() {
+            return this.stoppedIn ? resumeAt(this.stoppedIn.step, lastScoredAt(this.stoppedIn.entry.lesson.steps)) : 0;
+        },
+        resumeShared() {
+            return this.shown && this.kase === 'resume' ? { lessonId: this.stoppedIn.entry.lesson.id, at: this.resumeStep } : null;
+        },
+        /** The lesson stopped in is the course card's: the card's main button carries on, and the line has no button. */
+        resumeHere() {
+            return this.stoppedIn?.entry.lesson.id === this.lessonId;
+        },
+        /** The case's name in the counts: week one's workout apart from the workout past week one. */
+        counts() {
+            return this.kase === 'workout' && inFirstWeek() ? 'w1_workout' : this.kase;
         },
         /** Shown when there's something to say, and what it names is known. */
         shown() {
@@ -141,6 +204,12 @@ export const TodayLine = {
         },
         line() {
             if (this.kase === 'daily' && !game()) return t('home.today.dailySong', { title: this.dailySong.title, part: this.dailyPart });
+            if (this.kase === 'resume') return sk('home.today.resume', 'game.today.resume', { lesson: localized(this.stoppedIn.entry.lesson.title) });
+            if (this.kase === 'song') {
+                const s = this.songNext;
+                const words = { song: shownTitle(s.project), n: s.next + 1 };
+                return s.yesterday ? sk('home.today.songNext', 'game.today.songNext', words) : sk('home.today.songNextLast', 'game.today.songNext', words);
+            }
             if (this.kase === 'next') {
                 const n = homeToday.nextUp;
                 return n.fits ? sk('home.today.nextFits', 'game.today.nextFits', { part: n.name, song: n.title }) : sk('home.today.next', 'game.today.next', { part: n.name, song: n.title });
@@ -206,8 +275,19 @@ export const TodayLine = {
             count('np_open');
             navigate(`/p/${encodeURIComponent(n.projectId)}/sing?part=${encodeURIComponent(n.key)}&phrase=0&next=1`);
         },
+        /** The lesson stopped in, from its step, when it isn't the course card's lesson. */
+        resume() {
+            this.tap();
+            resumeLesson(this.stoppedIn.entry.lesson.id, this.resumeStep);
+        },
+        /** The last song's next phrase: Sing on that part, Coach on the phrase (as a rehearsal plan's Start opens it). */
+        singNext() {
+            const s = this.songNext;
+            this.tap();
+            navigate(`/p/${encodeURIComponent(s.project.id)}/sing?part=${encodeURIComponent(s.key)}&phrase=${s.next}`);
+        },
         tap(which = null) {
-            count(`home_today_${this.kase}${which ? '_' + which : ''}_tap`);
+            count(`home_today_${this.counts}${which ? '_' + which : ''}_tap`);
         },
         go(path, which = null) {
             this.tap(which);

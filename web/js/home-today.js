@@ -63,6 +63,34 @@ export function onePick({ away = 0, workoutOpen = false, stuck = false, next = f
     return workoutOpen ? 'workout' : null;
 }
 
+/**
+ * Week one's returning days (days 1 to 6, never the arrival day) get the one pick too (docs/retention-batch-2026-11-30.md,
+ * item 3), the first that fits: the free course's lesson they stopped in (`stopped`), the last song part sung's next phrase
+ * (`song`), today's song once the day's minutes are sung (`daily`, as week one already had it), else today's workout once
+ * the free course's day is done (`dayDone`). Nothing on a return that has none of these. Pure.
+ */
+export function weekOnePick({ stopped = false, song = false, daily = false, dayDone = false } = {}) {
+    if (stopped) return 'resume';
+    if (song) return 'song';
+    if (daily) return 'daily';
+    return dayDone ? 'workout' : null;
+}
+
+/** The step to pick a lesson up at: where it was left, never past its last scored step (`lastScored`), so it still earns stars. */
+export const resumeAt = (step, lastScored) => (lastScored >= 0 ? Math.min(step, lastScored) : step);
+
+export const PHRASE_SLACK = 0.5; // seconds a take may stop short of a phrase's end and still have sung it
+
+/**
+ * The phrase to sing next after a take (an index), or null once the song's end was reached: the one after the phrase sung
+ * (`phrase`, Coach's), else the first the take didn't reach the end of (`ends`, each phrase's end in seconds; `upTo`, the take's).
+ */
+export function nextPhrase({ phrase = null, ends = [], upTo = 0 } = {}) {
+    if (phrase !== null) return phrase + 1 < ends.length ? phrase + 1 : null;
+    const at = ends.findIndex((end) => end > upTo + PHRASE_SLACK);
+    return at >= 0 ? at : null;
+}
+
 /** The workout's band shows (arm b) only when the day's one pick is the workout. */
 export const workoutPicked = (pick) => pick === 'gap' || pick === 'workout';
 

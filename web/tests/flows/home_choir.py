@@ -64,8 +64,11 @@ def journey(f):
     f.no_sideways("Home with the choir panel")
     f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")
     f.shot("try")
+    # The free song is the one they sing: the first tune's own song, the server's recommended slow tune first (Amazing Grace
+    # all year since 2026-11-28; Happy Birthday only when nothing is listed), read from the list rather than named here.
+    free = f.js("(async () => { const first = (await import('/js/own-choir.js')).clipSongs()[0]; return first?.songId ?? (first?.templateId === 'voice-capture' ? 'happy-birthday' : first?.templateId ?? 'happy-birthday'); })()")
     f.run("document.querySelector('[data-choir-try]').click()")
-    f.wait("location.pathname === '/t/happy-birthday/choir'", what="the free song's choir page")
+    f.wait(f"location.pathname === '/t/{free}/choir'", what="the free song's choir page")
     # Not for me on a first showing: the panel goes at once, the toast says Settings brings it back, and it stays gone.
     f.run("localStorage.removeItem('stackapella.aiFirstShown');")
     f.go("/?api=mock&scenario=&as=member", f"{PANEL}?.querySelector('[data-ai-hide=home_choir]')")

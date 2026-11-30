@@ -29,6 +29,7 @@ import { daysSinceArrival, funnelRecord } from '../funnel.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
+import { homeToday, resumeLesson } from '../home-today-store.js';
 import { lazyView } from '../lazy.js';
 
 // The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
@@ -244,8 +245,8 @@ export const HomeLead = {
                 </div>
                 <CourseWall v-if="walled" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
                 <div v-else class="mt-6">
-                    <button v-if="!finished && effect('title')" type="button" class="btn-primary w-full sm:w-auto" data-press-start @click="navigate('/learn/' + next.lesson.id)"><span class="sr-only">{{ t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
-                    <button v-else-if="!finished" type="button" class="btn-primary w-full sm:w-auto" @click="navigate('/learn/' + next.lesson.id)">{{ t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
+                    <button v-if="!finished && effect('title')" type="button" class="btn-primary w-full sm:w-auto" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
+                    <button v-else-if="!finished" type="button" class="btn-primary w-full sm:w-auto" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                     <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                 </div>
                 <!-- One level word per card (the UX check, 2026-11-29): the card says the stage and the lesson; the level and its
@@ -280,7 +281,7 @@ export const HomeLead = {
                     </div>
                 </div>
                 <CourseWall v-if="walled" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
-                <button v-else type="button" class="mt-4 w-full sm:w-auto" :class="finished ? 'btn-secondary' : 'btn-primary'" @click="navigate(finished ? '/learn' : '/learn/' + next.lesson.id)">{{ finished ? t('home.lead.seeCourse') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
+                <button v-else type="button" class="mt-4 w-full sm:w-auto" :class="finished ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
             </template>
         </section>`,
     created() {
@@ -317,6 +318,10 @@ export const HomeLead = {
     },
     computed: {
         ring: () => weekRing(learning.progress),
+        /** Week one's Today pick is this card's lesson, stopped part-way (the retention batch's item 3): its button carries on there. */
+        resuming() {
+            return !this.finished && !!this.next && homeToday.resume?.lessonId === this.next.lesson.id;
+        },
         /** "I already sing": offered before the course is started, once a device, never in an app's own browser. */
         iasOffered: () => !!learning.course && !learning.progress.startedAt && offered(learning.progress, { inApp: deviceOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints ?? 0 }).inApp }),
         /**
@@ -386,6 +391,12 @@ export const HomeLead = {
     methods: {
         navigate,
         retry: () => loadLearning(),
+        /** The card's lesson: from the step it was stopped at when week one's Today pick says so, else from its start. */
+        openLesson() {
+            if (!this.resuming) return navigate('/learn/' + this.next.lesson.id);
+            count('home_today_resume_tap');
+            resumeLesson(this.next.lesson.id, homeToday.resume.at);
+        },
         /** The first Start: straight into singing, no questions first. */
         async begin() {
             this.starting = true;

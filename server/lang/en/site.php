@@ -907,7 +907,7 @@ return [
                 'sections' => [
                     [
                         'heading' => 'Your part, alone or in the mix',
-                        'body' => 'Listen to your part, sing along with it, then sing it on your own while the other parts carry on around you. Stuck on a phrase? Loop it, or slow it down. Not sure it\'s your part? Sing about ten seconds of it on its page, and it says whether the part sits well in your voice or which part may suit you better.',
+                        'body' => 'Listen to your part, sing along with it, then sing it on your own while the other parts carry on around you. Stuck on a phrase? Loop it, or slow it down. Not sure it\'s your part? Sing about ten seconds of it on its page, and it says whether the part sits well in your voice or which part may suit you better. Then Learn this part in the app opens on Record with the other parts playing, so you hear yourself in the harmony.',
                     ],
                     [
                         'heading' => 'Ready by rehearsal',

@@ -1,0 +1,564 @@
+{
+ "data": {
+  "timezone": "Europe/London",
+  "to": "2026-11-29",
+  "floor": 30,
+  "sangBackLive": false,
+  "cohorts": [
+   {
+    "week": "2026-11-23",
+    "newDevices": 412,
+    "d1": null,
+    "w1": null,
+    "d7": null,
+    "d14": null,
+    "d30": null
+   },
+   {
+    "week": "2026-11-16",
+    "newDevices": 388,
+    "d1": {
+     "n": 40,
+     "rate": 0.1031
+    },
+    "w1": {
+     "n": 73,
+     "rate": 0.1881
+    },
+    "d7": {
+     "n": 22,
+     "rate": 0.0567
+    },
+    "d14": null,
+    "d30": null
+   },
+   {
+    "week": "2026-11-09",
+    "newDevices": 21,
+    "d1": {
+     "n": 2,
+     "rate": null
+    },
+    "w1": {
+     "n": 4,
+     "rate": null
+    },
+    "d7": {
+     "n": 1,
+     "rate": null
+    },
+    "d14": {
+     "n": 1,
+     "rate": null
+    },
+    "d30": null
+   },
+   {
+    "week": "2026-11-02",
+    "newDevices": 356,
+    "d1": {
+     "n": 39,
+     "rate": 0.1096
+    },
+    "w1": {
+     "n": 64,
+     "rate": 0.1798
+    },
+    "d7": {
+     "n": 19,
+     "rate": 0.0534
+    },
+    "d14": {
+     "n": 12,
+     "rate": 0.0337
+    },
+    "d30": null
+   },
+   {
+    "week": "2026-10-26",
+    "newDevices": 341,
+    "d1": {
+     "n": 33,
+     "rate": 0.0968
+    },
+    "w1": {
+     "n": 70,
+     "rate": 0.2053
+    },
+    "d7": {
+     "n": 21,
+     "rate": 0.0616
+    },
+    "d14": {
+     "n": 12,
+     "rate": 0.0352
+    },
+    "d30": null
+   },
+   {
+    "week": "2026-10-19",
+    "newDevices": 298,
+    "d1": {
+     "n": 30,
+     "rate": 0.1007
+    },
+    "w1": {
+     "n": 65,
+     "rate": 0.2181
+    },
+    "d7": {
+     "n": 19,
+     "rate": 0.0638
+    },
+    "d14": {
+     "n": 12,
+     "rate": 0.0403
+    },
+    "d30": {
+     "n": 8,
+     "rate": 0.0268
+    }
+   },
+   {
+    "week": "2026-10-12",
+    "newDevices": 305,
+    "d1": {
+     "n": 38,
+     "rate": 0.1246
+    },
+    "w1": {
+     "n": 55,
+     "rate": 0.1803
+    },
+    "d7": {
+     "n": 19,
+     "rate": 0.0623
+    },
+    "d14": {
+     "n": 11,
+     "rate": 0.0361
+    },
+    "d30": {
+     "n": 8,
+     "rate": 0.0262
+    }
+   },
+   {
+    "week": "2026-10-05",
+    "newDevices": 276,
+    "d1": {
+     "n": 27,
+     "rate": 0.0978
+    },
+    "w1": {
+     "n": 55,
+     "rate": 0.1993
+    },
+    "d7": {
+     "n": 17,
+     "rate": 0.0616
+    },
+    "d14": {
+     "n": 10,
+     "rate": 0.0362
+    },
+    "d30": {
+     "n": 8,
+     "rate": 0.029
+    }
+   },
+   {
+    "week": "2026-09-28",
+    "newDevices": 251,
+    "d1": {
+     "n": 29,
+     "rate": 0.1155
+    },
+    "w1": {
+     "n": 51,
+     "rate": 0.2032
+    },
+    "d7": {
+     "n": 14,
+     "rate": 0.0558
+    },
+    "d14": {
+     "n": 9,
+     "rate": 0.0359
+    },
+    "d30": {
+     "n": 6,
+     "rate": 0.0239
+    }
+   },
+   {
+    "week": "2026-09-21",
+    "newDevices": 233,
+    "d1": {
+     "n": 23,
+     "rate": 0.0987
+    },
+    "w1": {
+     "n": 52,
+     "rate": 0.2232
+    },
+    "d7": {
+     "n": 13,
+     "rate": 0.0558
+    },
+    "d14": {
+     "n": 9,
+     "rate": 0.0386
+    },
+    "d30": {
+     "n": 7,
+     "rate": 0.03
+    }
+   }
+  ],
+  "daily": [
+   {
+    "day": "2026-10-05",
+    "returning": 28,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-06",
+    "returning": 27,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-07",
+    "returning": 31,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-08",
+    "returning": 31,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-09",
+    "returning": 28,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-10",
+    "returning": 37,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-11",
+    "returning": 37,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-12",
+    "returning": 35,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-13",
+    "returning": 34,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-14",
+    "returning": 30,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-15",
+    "returning": 37,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-16",
+    "returning": 29,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-17",
+    "returning": 38,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-18",
+    "returning": 43,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-19",
+    "returning": 31,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-20",
+    "returning": 35,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-21",
+    "returning": 30,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-22",
+    "returning": 37,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-23",
+    "returning": 39,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-24",
+    "returning": 43,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-25",
+    "returning": 48,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-26",
+    "returning": 35,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-27",
+    "returning": 40,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-28",
+    "returning": 39,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-29",
+    "returning": 40,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-30",
+    "returning": 39,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-10-31",
+    "returning": 50,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-01",
+    "returning": 52,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-02",
+    "returning": 40,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-03",
+    "returning": 43,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-04",
+    "returning": 36,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-05",
+    "returning": 44,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-06",
+    "returning": 44,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-07",
+    "returning": 56,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-08",
+    "returning": 54,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-09",
+    "returning": 41,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-10",
+    "returning": 43,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-11",
+    "returning": 47,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-12",
+    "returning": 39,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-13",
+    "returning": 45,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-14",
+    "returning": 47,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-15",
+    "returning": 46,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-16",
+    "returning": 41,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-17",
+    "returning": 51,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-18",
+    "returning": 42,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-19",
+    "returning": 45,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-20",
+    "returning": 47,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-21",
+    "returning": 61,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-22",
+    "returning": 49,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-23",
+    "returning": 49,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-24",
+    "returning": 51,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-25",
+    "returning": 57,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-26",
+    "returning": 56,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-27",
+    "returning": 58,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-28",
+    "returning": 54,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-29",
+    "returning": 57,
+    "sangBack": 0,
+    "soFar": false
+   },
+   {
+    "day": "2026-11-30",
+    "returning": 21,
+    "sangBack": 0,
+    "soFar": true
+   }
+  ]
+ }
+}

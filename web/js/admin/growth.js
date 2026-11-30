@@ -27,6 +27,7 @@ import { COLUMN_MARGINS, ColumnChart, CountStrip } from './growth-columns.js';
 import { GrowthChoirs } from './growth-choirs.js';
 import { GrowthAi } from './growth-ai.js';
 import { GrowthFirstWeek } from './growth-first-week.js';
+import { GrowthComingBack } from './growth-coming-back.js';
 
 // Each period's days, for what still reads a day count (the reach chart, and the cards from an older server); 4 weeks and
 // This month read as 30 there, 12 weeks as 84 (the people chart a week at a time).
@@ -78,7 +79,7 @@ export function sortSources(rows, by, rate = false) {
 
 export const OverviewSection = {
     mixins: [remembers('growth', { period: PERIODS, sortBy: Object.keys(COLUMNS) })],
-    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthAi, GrowthFirstWeek },
+    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthAi, GrowthFirstWeek, GrowthComingBack },
     props: { me: { type: Object, required: true } },
     data: () => ({ period: 'today', showHow: false, growth: null, sources: null, funnel: null, failed: false, sortBy: 'day2', updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ zoneName, PERIODS, PERIOD_NAMES, METRIC_NAMES, FEW, TILES, STEPS, COLUMNS, SHORT, ARM_COLORS, formatNumber, pct, day, navigate, HOUR_MARGINS, COLUMN_MARGINS }),
@@ -100,6 +101,9 @@ export const OverviewSection = {
                     </p>
                 </div>
             </div>
+            <!-- Coming back first (Hillel, 2026-11-30: "it's critical we get people to continue to use the app over time"):
+                 its own weeks and days, whatever the period below. -->
+            <GrowthComingBack />
             <LoadFailed v-if="failed" :message="failed" @retry="load" />
             <p v-else-if="!growth" class="text-muted" role="status">{{ t('admin.loading') }}</p>
             <template v-else>

@@ -54,7 +54,7 @@ return [
         ...ChoirWait::appKinds(),
         // Ready by rehearsal (build plan brief A, docs/rehearsal-ready-plan.md): a part page's date picked, a plan made, a
         // practice day done, a ready check, the days added to a calendar.
-        'rr_page_pick', 'rr_plan_made', 'rr_day_done', 'rr_ready_check', 'rr_cal_add',
+        'rr_page_pick', 'rr_home_pick', 'rr_plan_made', 'rr_day_done', 'rr_ready_check', 'rr_cal_add',
         // Learning tracks to take away (brief C): the song sheet's Take it with you, and a track made, louder or without.
         'tracks_take', 'tracks_made:louder', 'tracks_made:without',
         // Game mode: the day's challenge seen and sung.
@@ -152,6 +152,10 @@ return [
         'home_today_stuck_shown', 'home_today_stuck_tap', 'home_today_daily_shown', 'home_today_daily_tap',
         // Today's one pick (UX review item 14, ret1's arm b, now everyone's): the next part of a song, and today's workout.
         'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
+        // Week one's returning days get the one pick (retention batch item 3): the lesson stopped in, the last song's next
+        // phrase, and the day's workout (w1, apart from the workout past week one).
+        'home_today_resume_shown', 'home_today_resume_tap', 'home_today_song_shown', 'home_today_song_tap',
+        'home_today_w1_workout_shown', 'home_today_w1_workout_tap',
         // Melody first: what the app suggested, and whether the singer changed it.
         'sug_melody', 'sug_part', 'sug_switch',
         // Lesson 1's ways round a first try (frontend, 2026-11-12; experiments mic2 and wall2), once a lesson run: mic2's

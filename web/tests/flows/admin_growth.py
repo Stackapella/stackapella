@@ -670,6 +670,53 @@ api.admin.growth.choirs = async (q) => { window.choirQueries.push(q.period); con
     f.run("document.querySelector('[data-growth-week]').scrollIntoView({ block: 'start' })")
     f.no_sideways("First week")
     f.shot("first-week")
+    coming_back(f)
+
+
+def coming_back(f):
+    """Coming back, at the top of Growth (Hillel, 2026-11-30; admin.growth.comingBack): with the mock's example, then with
+    ten weeks and eight weeks of days (tests/fixtures/coming-back.json). Each week's day 1, week 1, day 7, 14 and 30 as "x of
+    n", a percentage only where the server sent one, "not yet" where the window isn't over; returning singers a day as 56
+    columns and a table of the same numbers. Both modes, for the shots."""
+    f.wait("document.querySelector('[data-growth-coming-back] [data-coming-back-weeks] tbody tr')", what="Coming back with the mock's example")
+    weeks = f.js("(await (await fetch('/contract/examples/admin.growth.comingBack.200.json')).json()).data.cohorts.length")
+    assert f.js("document.querySelectorAll('[data-coming-back-weeks] tbody tr').length") == weeks, "a week missing"
+    assert f.js("document.querySelector('[data-growth-coming-back]').compareDocumentPosition(document.querySelector('[data-growth-week]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Coming back isn't above the rest of Growth"
+    open_growth(f, "const { api } = await import('/js/api.js'); const fx = await (await fetch('/tests/fixtures/coming-back.json')).json(); api.admin.growth.comingBack = async () => fx;")
+    f.wait("document.querySelectorAll('[data-coming-back-weeks] tbody tr').length === 10", what="ten first weeks")
+    fx = f.js("(await (await fetch('/tests/fixtures/coming-back.json')).json()).data")
+    newest, small = fx["cohorts"][0], fx["cohorts"][2]
+    # The table from 1024 px, a card a week below it (design rules): the checks read whichever shows.
+    box, key = ("[data-coming-back-cards]", "data-week-card") if f.size == "phone" else ("[data-coming-back-weeks]", "data-week")
+    assert f.js(f"getComputedStyle(document.querySelector('{box}')).display !== 'none'"), f"{box} not shown at {f.size}"
+    row = f"document.querySelector('[{key}=\"{newest['week']}\"]')"
+    assert f.js(f"{row}.querySelectorAll('[data-not-yet]').length") == 5, "a week still running: every window not yet"
+    assert t(f, "admin.growth.comingBack.notYet") in f.js(f"{row}.textContent")
+    tiny = f"document.querySelector('[{key}=\"{small['week']}\"] [data-cell=d1]')"
+    assert t(f, "admin.growth.comingBack.of", {"n": str(small["d1"]["n"]), "total": str(small["newDevices"])}) in f.js(f"{tiny}.textContent"), "x of n"
+    assert not f.js(f"!!{tiny}.querySelector('[data-rate]')"), "a percentage under the floor"
+    # The percentage follows the week's size: every cell of a week of the floor or more, none for a smaller week.
+    rated = [c for w in fx["cohorts"] if w["newDevices"] >= fx["floor"] for c in (w["d1"], w["w1"], w["d7"], w["d14"], w["d30"]) if c]
+    assert f.js(f"document.querySelectorAll('{box} [data-rate]').length") == len(rated), "a percentage on a small week, or one missing"
+    # The lead: the last full week's week 1 (Nov 16, 73 of 388); the week before is under the floor, so no up or down.
+    full = next(w for w in fx["cohorts"] if w["w1"])
+    rate = f"{round(full['w1']['n'] / full['newDevices'] * 1000) / 10:g}%"
+    week = f.js(f"(await import('/js/i18n.js')).formatDate('{full['week']}T12:00:00Z', {{ month: 'short', day: 'numeric', timeZone: 'UTC' }})")
+    assert f.js("document.querySelector('[data-coming-back-lead]').textContent.trim()") == t(f, "admin.growth.comingBack.lead", {"week": week, "rate": rate}), "the lead line"
+    assert f.js("document.querySelector('[data-coming-back-meaning]').textContent.trim()") == t(f, "admin.growth.comingBack.meaning"), "what each column means"
+    assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-column]').length") == 57, "56 days and today of columns"
+    assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-so-far]').length") == 1 and f.js("!!document.querySelector('[data-today-so-far]')"), "today not marked as so far"
+    assert not f.js("!!document.querySelector('[data-coming-back-chart] [data-chart-legend]')"), "a legend for one series"
+    f.run("document.querySelector('[data-coming-back-chart] [data-day]:last-of-type').dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }))")
+    f.wait("document.querySelector('[data-coming-back-chart] [data-chart-tip]')", what="the day's tip")
+    f.run(show("[data-growth-coming-back]"))
+    f.no_sideways("Coming back")
+    f.shot("coming-back")
+    light_shot(f, "coming-back", "[data-growth-coming-back]")
+    f.run("document.querySelector('[data-coming-back-chart] [data-chart-table-toggle]').click()")
+    f.wait("document.querySelectorAll('[data-coming-back-chart] [data-day-row]').length === 57", what="the chart's table")
+    f.run(show("[data-coming-back-chart]"))
+    f.shot("coming-back-table")
 
 
 if __name__ == "__main__":

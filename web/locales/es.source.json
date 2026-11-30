@@ -2746,7 +2746,11 @@
             "nextFits": "Next in {song}: the {part}, in your range.",
             "nextGo": "Sing it",
             "workout": "Today's workout: a few minutes on what you're working on.",
-            "workoutGo": "Start"
+            "workoutGo": "Start",
+            "resume": "Pick up where you stopped: {lesson}.",
+            "songNext": "Yesterday's song: {song}. Next up: phrase {n}.",
+            "songNextLast": "Last time's song: {song}. Next up: phrase {n}.",
+            "resumeMain": "Carry on where you stopped"
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
@@ -2765,10 +2769,10 @@
             "continueLesson": "Continue lesson",
             "unitProgress": "{done} of {total} lessons in this unit sung",
             "left": "{count, plural, one {1 lesson left in this unit} other {# lessons left in this unit}}",
-            "welcomeYesterday": "Welcome back. Yesterday: {note}, {stars, plural, one {1 star} other {# stars}}.",
-            "welcomeLast": "Welcome back. Last time: {note}, {stars, plural, one {1 star} other {# stars}}.",
-            "welcomeYesterdaySerious": "Welcome back. Yesterday: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
-            "welcomeLastSerious": "Welcome back. Last time: {note}, {lessons, plural, one {1 lesson} other {# lessons}}.",
+            "welcomeYesterday": "Welcome back. Yesterday: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
+            "welcomeLast": "Welcome back. Last time: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
+            "welcomeYesterdaySerious": "Welcome back. Yesterday: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
+            "welcomeLastSerious": "Welcome back. Last time: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
             "allDoneTitleSerious": "Sing any of them again",
             "welcomeChord": "Welcome back. Yesterday your {note} sat inside a chord. Today, find it in the chord again."
         },
@@ -6024,7 +6028,9 @@
             "daily": "Today's song is live. Beat the board?",
             "next": "Next stage in {song}: the {part}.",
             "nextFits": "Next stage in {song}: the {part}, right in your range.",
-            "workout": "Today's workout is ready. A few minutes to level up."
+            "workout": "Today's workout is ready. A few minutes to level up.",
+            "resume": "CONTINUE? From where you stopped: {lesson}.",
+            "songNext": "Next stage in {song}: phrase {n}."
         },
         "home": {
             "p1": "P1",
@@ -7132,6 +7138,10 @@
         "chordNow": "Your note in a chord: in tune {seconds} of 5 seconds."
     },
     "rehearse": {
+        "leadAsk": "Singing the {part} soon?",
+        "leadAskIt": "Singing it soon?",
+        "leadPick": "Pick the day",
+        "leadThen": "and you'll be ready by then.",
         "screen": "Ready by rehearsal",
         "title": "{part}, {song}",
         "ask": "When is the rehearsal?",

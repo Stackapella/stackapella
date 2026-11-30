@@ -216,7 +216,7 @@ export const SettingsView = {
                 </section>
 
                 <!-- AI voices: the AI switch, the choir email, the voice kept for an AI choir, and Lend your voice. -->
-                <section v-if="aiShown" id="ai" class=""scroll-mt-6 space-y-3" data-section data-group="ai" aria-labelledby="ai-heading">
+                <section v-if="aiShown" id="ai" class="scroll-mt-6 space-y-3" data-section data-group="ai" aria-labelledby="ai-heading">
                     <h2 id="ai-heading" class="t-section">{{ t('settings.nav.ai') }}</h2>
                 <!-- AI features (docs/ai-optional-plan.md, decision 3): one switch for every AI feature; off, real voices and the
                      practice voice only. Not asked yet counts as on. Off with AI choir songs kept: they're kept, and it says so. -->

@@ -64,7 +64,7 @@ for (const kind of [
     'choir_auto_started', 'choir_hold_listened', 'choir_hold_sang_again', 'choir_start_now', 'choir_stopped_after_claim', 'choir_email_opened',
     'choir_banner_closed', 'choir_banner_tap_queued', 'choir_banner_tap_tomorrow', 'choir_banner_tap_making', 'choir_banner_tap_slow', 'choir_banner_tap_ready', 'choir_banner_tap_failed',
     'st_start', 'st_done', 'st_practice', 'st_event:match', 'st_event:back', 'st_event:hold',
-    'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'rr_cal_add', 'rr_day_done', 'rr_page_pick',
+    'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'rr_cal_add', 'rr_day_done', 'rr_page_pick', 'rr_home_pick',
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
     // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
     'pack_made', 'pack_plus_shown', 'boot_reset', 'boot_mixed',
@@ -128,6 +128,9 @@ for (const kind of [
     'home_today_done_shown', 'home_today_done_song_tap', 'home_today_done_course_tap', 'home_today_daily_shown', 'home_today_daily_tap',
     // Today has one pick (the UX review's item 14): the next part of a song, and today's workout.
     'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
+    // Week one's returning days get the one pick (the retention batch's item 3): the lesson stopped in, the last song's next
+    // phrase, and the day's workout (w1, apart from the workout past week one).
+    'home_today_resume_shown', 'home_today_resume_tap', 'home_today_song_shown', 'home_today_song_tap', 'home_today_w1_workout_shown', 'home_today_w1_workout_tap',
     // Home's picks carrying a New or Carol season song (docs/retention-plan.md, idea 5): shown, and tapped.
     'home_new_shown', 'home_new_tap',
     // The mic (lesson 1.1's drop-off, 2026-11-12; js/mic-help.js, each once a page load): the why-sheet before the browser

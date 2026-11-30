@@ -2746,7 +2746,11 @@
             "nextFits": "Siguiente en {song}: {part}, en tu extensión.",
             "nextGo": "Cantar",
             "workout": "Entrenamiento de hoy: unos minutos en lo que estás trabajando.",
-            "workoutGo": "Empezar"
+            "workoutGo": "Empezar",
+            "resume": "Retoma donde lo dejaste: {lesson}.",
+            "songNext": "La canción de ayer: {song}. Ahora toca la frase {n}.",
+            "songNextLast": "La canción de la última vez: {song}. Ahora toca la frase {n}.",
+            "resumeMain": "Seguir donde lo dejaste"
         },
         "lead": {
             "title": "Aprende a cantar a voces, voz por voz.",
@@ -2765,10 +2769,10 @@
             "continueLesson": "Continuar lección",
             "unitProgress": "{done} de {total} lecciones de esta unidad cantadas",
             "left": "{count, plural, one {Queda 1 lección en esta unidad} other {Quedan # lecciones en esta unidad}}",
-            "welcomeYesterday": "Hola de nuevo. Ayer: {note}, {stars, plural, one {1 estrella} other {# estrellas}}.",
-            "welcomeLast": "Hola de nuevo. La última vez: {note}, {stars, plural, one {1 estrella} other {# estrellas}}.",
-            "welcomeYesterdaySerious": "Hola de nuevo. Ayer: {note}, {lessons, plural, one {1 lección} other {# lecciones}}.",
-            "welcomeLastSerious": "Hola de nuevo. La última vez: {note}, {lessons, plural, one {1 lección} other {# lecciones}}.",
+            "welcomeYesterday": "Hola de nuevo. Ayer: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
+            "welcomeLast": "Hola de nuevo. La última vez: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
+            "welcomeYesterdaySerious": "Hola de nuevo. Ayer: tu nota {note} y {lessons, plural, one {1 lección} other {# lecciones}}.",
+            "welcomeLastSerious": "Hola de nuevo. La última vez: tu nota {note} y {lessons, plural, one {1 lección} other {# lecciones}}.",
             "allDoneTitleSerious": "Canta otra vez la que quieras",
             "welcomeChord": "Hola de nuevo. Ayer tu {note} sonó dentro de un acorde. Hoy, vuelve a encontrar esa nota en el acorde."
         },
@@ -6024,7 +6028,9 @@
             "daily": "La canción de hoy está en marcha. ¿Llegas a lo más alto?",
             "next": "Siguiente fase en {song}: {part}.",
             "nextFits": "Siguiente fase en {song}: {part}, justo en tu extensión.",
-            "workout": "El entrenamiento de hoy está listo. Unos minutos para subir de nivel."
+            "workout": "El entrenamiento de hoy está listo. Unos minutos para subir de nivel.",
+            "resume": "¿CONTINUAR? Desde donde lo dejaste: {lesson}.",
+            "songNext": "Siguiente fase en {song}: frase {n}."
         },
         "home": {
             "p1": "P1",
@@ -7132,6 +7138,10 @@
         "chordNow": "Tu nota en un acorde: afinada {seconds} de 5 segundos."
     },
     "rehearse": {
+        "leadAsk": "¿Vas a cantar la voz de {part} pronto?",
+        "leadAskIt": "¿Vas a cantarla pronto?",
+        "leadPick": "Elige el día",
+        "leadThen": "y llegarás a punto.",
         "screen": "A punto para el ensayo",
         "title": "{part}, {song}",
         "ask": "¿Cuándo es el ensayo?",
