@@ -95,6 +95,11 @@ export const ShareResult = {
             // Today's challenge on its day: stackapella.com/today, one address that leads to the day's part (the server's
             // redirect, tagged today); after its day, the part's own page.
             if (this.daily) return this.daily.date === utcDay() ? new URL('/today', base).href : new URL(`/songs/${this.daily.templateId}/${this.daily.partKey}?ref=${shareRef('daily')}`, base).href;
+            // Day 7's how far you've come: lesson 1 in the app, tagged week (next-features item 6).
+            if (this.milestone?.kind === 'week') {
+                const first = learning.course?.units?.[0]?.lessons?.[0]?.id ?? '1-comfortable';
+                return new URL(`/learn/${first}?ref=week`, location.origin).href;
+            }
             const slug = this.courseSlug;
             if (slug && !this.note) {
                 const lessonId = this.milestone ? this.milestone.lessonId : this.entry?.lesson?.id;
@@ -119,7 +124,7 @@ export const ShareResult = {
             return game() ? t('results.share.text', { stars: this.result.stars, lesson: this.lessonTitle }) : t('results.share.textSerious', { percent: Math.round(this.result.percent), lesson: this.lessonTitle });
         },
         file() {
-            const name = this.daily ? `today-${this.daily.date}` : this.milestone ? `${this.milestone.kind}-${this.milestone.lessonId ?? 'course'}` : this.entry.lesson.id;
+            const name = this.daily ? `today-${this.daily.date}` : this.milestone ? `${this.milestone.kind}-${this.milestone.lessonId ?? (this.milestone.kind === 'week' ? 'first' : 'course')}` : this.entry.lesson.id;
             return this.blob ? new File([this.blob], `stackapella-${name}-${this.size}.png`, { type: 'image/png' }) : null;
         },
         canShareFiles() {
@@ -157,6 +162,7 @@ export const ShareResult = {
         counted(method) {
             count('result_shared');
             if (this.note) count('share_note');
+            if (this.milestone?.kind === 'week') count('wk_share_sent');
             if (this.daily) countShare('daily', method);
         },
         /** A card that went out with a name: counted (the funnel), and a guest's name kept for next time. */

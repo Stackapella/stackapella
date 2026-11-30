@@ -3,6 +3,7 @@
 // logo's stacked parts. The course band carries its unit's colour in the path, the ring and a soft
 // glow, never as a stripe down an edge (Hillel's rule).
 
+import { defineAsyncComponent } from 'vue';
 import { formatList, localized, t, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
@@ -19,7 +20,6 @@ import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { Icon } from './icon.js';
 import { courseSummary, courseVisible, guestOpen } from '../courses.js';
-import { CourseWall } from './course-wall.js';
 import { CourseCard } from './course-card.js';
 import { coverShape } from '../song-shape.js';
 import { game, sk } from '../skin.js';
@@ -29,6 +29,11 @@ import { daysSinceArrival, funnelRecord } from '../funnel.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
+import { lazyView } from '../lazy.js';
+
+// The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
+// song page prefetches).
+const CourseWall = defineAsyncComponent(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
 
 const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
 

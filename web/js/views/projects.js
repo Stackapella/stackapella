@@ -22,7 +22,6 @@ import { aiPartsOf, creditsFor, loadCatalogue, recordingFor } from '../stores/ca
 import { AiVoiceLabel } from '../ai-voices.js';
 import { choirOf, loadOwnChoir, madeChoirFor, ownChoirOn } from '../own-choir-state.js';
 import { ChoirPanel, choirPanelShown } from '../components/choir-panel.js';
-import { JoinedChoirs } from '../components/joined-choirs.js';
 import { guideKey, keepAhead } from '../recorded-guides.js';
 import { defineAsyncComponent, markRaw, toRaw } from 'vue';
 import { createProject, deleteProject, loadProjects, projects, saveProject, shownTitle, startFromTemplate } from '../stores/projects.js';
@@ -43,11 +42,10 @@ import { game } from '../skin.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { InstallCard } from '../components/install.js';
 import { signUpFor } from '../components/account-wall.js';
-import { FirstWeek, RemindAsk } from '../components/session-wrap.js';
 import { BETA_STATUS } from '../beta-status.js';
 import { Notice, StatusChip } from '../components/form.js';
 import { Modal } from '../components/ui.js';
-import { ThemeSwitch } from '../components/appearance.js';
+import { ThemeSwitch } from '../components/theme-switch.js';
 import { local, session as tabStorage } from '../storage.js';
 import { workoutPicked } from '../home-today.js';
 import { homeToday } from '../home-today-store.js';
@@ -103,6 +101,12 @@ const SEASON_WORDS = { carols: tk('home.songs.news.carols') };
 
 // A song's sheet (components/dialogs.js, with Sing's voice capture): loaded when a song is first opened, not with Home.
 const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) => m.TemplateDialog));
+// Home's parts that only some singers see (the first week's card, the reminders' ask, the choirs joined): each loaded when
+// first drawn, so they aren't on the first screen's list nor in what a song page prefetches (site_integration's budget).
+const wrapPart = (name) => defineAsyncComponent(lazyView(() => import('../components/session-wrap.js').then((m) => m[name])));
+const FirstWeek = wrapPart('FirstWeek');
+const RemindAsk = wrapPart('RemindAsk');
+const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs)));
 const TemplateDialog = defineAsyncComponent(dialogLoader);
 // Ready by rehearsal's line (components/rehearsal-plans.js): loaded only for someone with a plan, so a first visit carries none of it.
 const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsal-plans.js').then((m) => m.RehearsalPlans));
@@ -1028,12 +1032,12 @@ export const ProjectsView = {
                 engine.updatePart(`preview:${part.key}`, { volume: 1, pan: 0, audible: singing.has(part.key), offsetSeconds: 0 });
             }
         },
-        /** How many sing it, "2 to 4" (or "4 singers"): the card's short footer (Hillel). */
+        /** How many parts, "2 to 4 parts" (or "4 parts"): the card's short footer (Hillel; the glossary says parts, 2026-11-29). */
         singerCount(template) {
             const options = singerOptions(template);
             return options.length > 1 ? t('projects.singersRange', { low: options[0], high: options.at(-1) }) : t('projects.singerCount', { count: options[0] });
         },
-        /** "For 2 to 4 singers": the footer said in full, for a screen reader. */
+        /** "In 2 to 4 parts": the footer said in full, for a screen reader. */
         singerText(template) {
             const options = singerOptions(template);
             const range = options.length > 1 ? t('projects.singerRange', { low: options[0], high: options.at(-1) }) : formatNumber(options[0]);

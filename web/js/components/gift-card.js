@@ -12,17 +12,9 @@ import { session as tabStorage } from '../storage.js';
 import { Field } from './form.js';
 import { toast } from './ui.js';
 
-/** The song sheet's way in (Start, then the gift waits in Share), kept for the tab: a song id, never a name. */
-export const GIFT_INTENT = 'stackapella.giftFor';
+import { GIFT_INTENT, giftKind, giftsOn } from '../gift-kind.js';
 
-/** Whether Send it to someone is on here. */
-export const giftsOn = () => !!account.config?.gifts;
-
-/** A song's gift kind (birthday, carol or hanukkah) when the server offers it here, else null. */
-export function giftKind(templateId) {
-    if (!giftsOn() || !templateId) return null;
-    return (account.config?.giftSongs ?? []).find((song) => song.id === templateId)?.kind ?? null;
-}
+export { GIFT_INTENT, giftKind, giftsOn };
 
 const CARD_LINE = { birthday: tk('gift.card.birthday'), carol: tk('gift.card.carol'), hanukkah: tk('gift.card.hanukkah') };
 const GREETING = { birthday: tk('gift.greet.birthday'), carol: tk('gift.greet.carol'), hanukkah: tk('gift.greet.hanukkah') };

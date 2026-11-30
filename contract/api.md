@@ -2750,7 +2750,13 @@ own nor sing on, or one in the bin, answers `404`. **Request:** none.
 
 The plan, and what counts toward it. `storage.projects` is each project (outside the bin) with
 takes they recorded, largest first: `bytes` its current takes, `binBytes` its older takes in the
-bin (which don't count, and `bin.purgeTakes` clears). **Request:** none.
+bin (which don't count, and `bin.purgeTakes` clears). `allowances` (since 2026-11-29, UX review ★5, Settings' Free plan
+list) is each free allowance and how much is used, in one place: `tracks` ({ freeSong }, tracks.claim's first song),
+`mixes` and `songs` ({ used, limit }: mixes.claim's 3, projects.save's song_limit of 5; `songs` null until that limit
+lands), `choir` ({ freeLeft, free }, the
+AI choir's free songs; null while own choir isn't on for them), `privateSongs` ({ used, limit }, private or unlisted
+arrangements kept, the free plan's 1) and `storage` ({ usedBytes, limitBytes }). Each `limit` is null with Plus.
+**Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

@@ -7,7 +7,8 @@ import { GameModeSwitch, ThemeSwitch } from '../components/appearance.js';
 import { lazyComponent, setGlobal } from '../game/modules.js';
 import { api, ApiError } from '../api.js';
 import { langCookie } from '../public/lang-menu.js';
-import { loadCatalogue } from '../stores/catalogue.js';
+import { catalogue, loadCatalogue } from '../stores/catalogue.js';
+import { songTitle } from '../song-titles.js';
 import { chooseLanguage, coverage, formatDate, formatWait, locale, t, tk } from '../i18n.js';
 import { chooseNaming, naming, NAMINGS, namingSample, nameNote, noteNames } from '../note-names.js';
 import { RangeDialog } from '../components/dialogs.js';
@@ -367,8 +368,19 @@ export const SettingsView = {
                                     <a v-if="config?.schools && account.me.plan !== 'plus' && !selfHosted()" href="/class" class="link mt-1 inline-flex min-h-6 items-center text-sm" data-have-code @click.prevent="navigate('/class')">{{ t('school.settings.haveCode') }}</a></div>
                                 <a v-if="!selfHosted() && !schoolUntil" href="/plus?from=settings" class="btn-sm shrink-0" :class="account.me.plan === 'plus' ? 'btn-secondary' : 'btn-primary'" @click.prevent="navigate('/plus?from=settings')">{{ account.me.plan === 'plus' ? t('plus.manage') : t('settings.plan.seePlus') }}</a>
                             </div>
+                            <!-- What's free (UX review ★5): one compact list of what the free plan has used and left, each row its own
+                                 allowance (usage.show's allowances); Plus sheets link here. Storage stays the meter below. -->
+                            <div v-if="freeRows.length" class="space-y-2" data-free-plan>
+                                <h4 class="t-section">{{ t('settings.free.title') }}</h4>
+                                <dl class="divide-y divide-line">
+                                    <div v-for="row in freeRows" :key="row.key" class="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2 text-sm" :data-free-row="row.key">
+                                        <dt class="font-semibold text-cream">{{ row.label }}</dt>
+                                        <dd class="tabular-nums text-muted">{{ row.value }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
                             <div v-if="usage" class="grid gap-5 sm:grid-cols-2">
-                                <div v-if="usage.projects.limit !== null" class="space-y-2">
+                                <div v-if="usage.projects.limit !== null && !freeRows.length" class="space-y-2">
                                     <p data-ui="facts" class="flex justify-between text-sm"><span class="font-semibold text-cream">{{ t('settings.plan.songs') }}</span><span class="tabular-nums text-muted">{{ t('settings.plan.ofLimit', { used: usage.projects.used, limit: usage.projects.limit }) }}</span></p>
                                     <div class="flex gap-1" aria-hidden="true"><span v-for="i in usage.projects.limit" :key="i" class="h-1.5 flex-1 rounded-full" :class="i <= usage.projects.used ? 'bg-good' : 'bg-raised'"></span></div>
                                     <p class="t-hint">{{ songsLeftLine }}</p>
@@ -380,7 +392,7 @@ export const SettingsView = {
                                 </div>
                             </div>
                             <a v-else href="/storage" class="btn-go" @click.prevent="navigate('/storage')">{{ t('cloud.meter.see') }}</a>
-                            <SyncStatus />
+                            <SyncStatus :quiet-start="freeRows.length > 0" />
                         </div>
                     </section>
 
@@ -508,6 +520,27 @@ export const SettingsView = {
             return st?.limitBytes ? Math.min(100, Math.round((st.usedBytes / st.limitBytes) * 100)) : 0;
         },
         /** "One more before you hit the limit." */
+        /**
+         * The free plan's allowances as rows (usage.show's allowances; each limit null with Plus, so a Plus account has none):
+         * learning tracks' free song, mixes, your songs, the AI choir's free song (only while it's on for them), and private
+         * arrangements.
+         */
+        freeRows() {
+            const a = this.usage?.allowances;
+            if (!a || account.me?.plan === 'plus' || selfHosted()) return [];
+            // "1 of 3 used" (the UX check): says used, never left to be guessed.
+            const of = (x) => t('settings.free.used', { used: x.used, limit: x.limit });
+            const rows = [];
+            if (a.tracks) {
+                const song = a.tracks.freeSong ? songTitle(catalogue.list.find((s) => s.id === a.tracks.freeSong) ?? { id: a.tracks.freeSong, title: a.tracks.freeSong }) : null;
+                rows.push({ key: 'tracks', label: t('settings.free.tracks'), value: song ? t('settings.free.tracksSong', { song }) : t('settings.free.tracksNone') });
+            }
+            if (a.mixes?.limit != null) rows.push({ key: 'mixes', label: t('settings.free.mixes'), value: of(a.mixes) });
+            if (a.songs?.limit != null) rows.push({ key: 'songs', label: t('settings.free.songs'), value: of(a.songs) });
+            if (a.choir) rows.push({ key: 'choir', label: t('settings.free.choir'), value: a.choir.freeLeft > 0 ? t('settings.free.choirLeft', { count: a.choir.freeLeft }) : t('settings.free.choirUsed') });
+            if (a.privateSongs?.limit != null) rows.push({ key: 'private', label: t('settings.free.private'), value: of(a.privateSongs) });
+            return rows;
+        },
         songsLeftLine() {
             const projects = this.usage?.projects;
             if (!projects || projects.limit === null) return '';
@@ -542,7 +575,13 @@ export const SettingsView = {
         this.reset({ keepEdits: true }); // anything typed while it loaded stays
         if (!account.me) deviceSummary().then((s) => (this.hereSongs = s.songs), (error) => console.warn('What is on this device not counted', error));
         if (account.me) this.loadExport();
-        if (account.me) api.usage.show().then(({ data }) => (this.usage = data), (error) => console.warn('Storage not loaded', error));
+        if (account.me) api.usage.show().then(({ data }) => {
+            this.usage = data;
+            // The free song's title, for What's free (the catalogue may not be loaded on a first visit to Settings).
+            if (data.allowances?.tracks?.freeSong && !catalogue.loaded) loadCatalogue().catch((error) => console.info('The songs were not listed', error?.message ?? error));
+            // A Plus sheet's What's free (/settings#plan): the plan section in view once it's drawn.
+            if (location.hash === '#plan') this.$nextTick(() => document.getElementById('plan')?.scrollIntoView({ block: 'start' }));
+        }, (error) => console.warn('Storage not loaded', error));
         if (account.me) api.notices.list().then(({ data }) => (this.notices = data.length), (error) => console.warn('Notices not loaded', error));
     },
     // (One watch and one unmounted: a second of each used to replace the first, so an account

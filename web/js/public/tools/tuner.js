@@ -49,7 +49,7 @@ export const WORDS = [
     'referenceLabel', 'reference', 'lower', 'higher', 'transposition', 'concert', 'inKey',
     'instrumentLabel', 'chromatic', 'guitar', 'bass4', 'bass5', 'ukulele', 'violin', 'viola', 'cello', 'mandolin', 'banjo',
     'strings', 'stringHint', 'tuningLabel', 'standard', 'dropD', 'halfDown', 'dropC', 'dadgad', 'openG', 'openD', 'openE',
-    'dStandard', 'dropCs', 'dropB', 'openC', 'openA', 'hearNote', 'tapToHear', 'voiceLowHint',
+    'dStandard', 'dropCs', 'dropB', 'openC', 'openA', 'lowG', 'ukeD', 'baritone', 'hearNote', 'tapToHear', 'voiceLowHint',
     'naming', 'letters', 'fixedDo', 'german', 'sensitivity', 'sensitivityLow', 'sensitivityHigh', 'zone', 'zoneValue',
     'settingsTitle', 'reset', 'referenceHint', 'soundingPitch', 'writtenPitch', 'sensLow', 'sensMedium', 'sensHigh', 'zoneStrict', 'zoneForgiving', 'zoneShort',
     'micLabel',
@@ -68,8 +68,16 @@ export const GUITAR_TUNINGS = {
     dadgad: [38, 45, 50, 55, 57, 62], openG: [38, 43, 50, 55, 59, 62], openD: [38, 45, 50, 54, 57, 62], openE: [40, 47, 52, 56, 59, 64],
     openC: [36, 43, 48, 55, 60, 64], openA: [40, 45, 52, 57, 61, 64],
 };
+// A ukulele's, in playing order (the string nearest your chin first), as every strong ukulele tuner offers them
+// (marketing's read of page one, 2026-11-29): standard G4 C4 E4 A4 with its high G, low G (G3), D tuning a whole step
+// up with its high A (A4 D4 F♯4 B4), and the baritone's D3 G3 B3 E4, a guitar's top four.
+export const UKULELE_TUNINGS = {
+    standard: [67, 60, 64, 69], lowG: [55, 60, 64, 69], ukeD: [69, 62, 66, 71], baritone: [50, 55, 59, 64],
+};
+// The instruments with a choice of tuning, each with its own list (the key a picker shows and saves).
+const TUNINGS = { guitar: GUITAR_TUNINGS, ukulele: UKULELE_TUNINGS };
 export const INSTRUMENTS = {
-    chromatic: null, guitar: 'guitar', bass4: [28, 33, 38, 43], bass5: [23, 28, 33, 38, 43], ukulele: [67, 60, 64, 69],
+    chromatic: null, guitar: 'guitar', bass4: [28, 33, 38, 43], bass5: [23, 28, 33, 38, 43], ukulele: 'ukulele',
     violin: [55, 62, 69, 76], viola: [48, 55, 62, 69], cello: [36, 43, 50, 57], mandolin: [55, 62, 69, 76], banjo: [67, 50, 55, 59, 62],
 };
 // How low and high the tracker looks: a voice from a bass's low notes to a soprano's C6; an instrument
@@ -89,7 +97,7 @@ const VALID = {
     reference: (v) => Number.isFinite(v) && v >= REFERENCE.low && v <= REFERENCE.high,
     transposition: (v) => typeof v === 'string' && v in TRANSPOSITIONS,
     instrument: (v) => typeof v === 'string' && v in INSTRUMENTS,
-    tuning: (v) => typeof v === 'string' && v in GUITAR_TUNINGS,
+    tuning: (v) => typeof v === 'string' && Object.values(TUNINGS).some((list) => v in list),
     naming: (v) => ['letters', 'fixed-do', 'german'].includes(v),
     quietDb: (v) => Number.isFinite(v) && v >= SENSITIVITY.min && v <= SENSITIVITY.max,
     zone: (v) => v === null || (Number.isFinite(v) && v >= ZONE.min && v <= ZONE.max),
@@ -105,11 +113,16 @@ export function presetOf({ mode = null, instrument = null, tuning = null } = {})
     return values;
 }
 
-/** An instrument's open strings (concert MIDI), or null for chromatic. */
+/** An instrument's tunings ({ key: strings }), or null when it has only the one. */
+export function tuningsOf(instrument) {
+    return TUNINGS[instrument] ?? null;
+}
+
+/** An instrument's open strings (concert MIDI), or null for chromatic; a tuning it doesn't have means its standard. */
 export function stringsOf(instrument, tuning = 'standard') {
-    const strings = INSTRUMENTS[instrument];
-    if (strings === 'guitar') return GUITAR_TUNINGS[tuning] ?? GUITAR_TUNINGS.standard;
-    return strings ?? null;
+    const list = tuningsOf(instrument);
+    if (list) return list[tuning] ?? list.standard;
+    return INSTRUMENTS[instrument] ?? null;
 }
 
 // The hero: the note, its sharp or flat and octave, the neighbours either side.
@@ -157,8 +170,8 @@ const READOUT = `
 const EXTRA = `
 <div class="grid gap-2 text-start" data-ui="tuner-strings" hidden>
   <span class="text-xs font-bold tracking-[0.12em] text-muted uppercase" data-strings-label></span>
-  <!-- A guitar's tuning, picked right here on the first screen (the tools review: every rival shows it); the same as Settings'. -->
-  <label class="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-muted uppercase" data-tuning-quick-field hidden><span data-w="guitar"></span><span aria-hidden="true">·</span>
+  <!-- A guitar's or a ukulele's tuning, picked right here on the first screen (the tools review: every rival shows it); the same as Settings'. -->
+  <label class="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-muted uppercase" data-tuning-quick-field hidden><span data-tuning-quick-name></span><span aria-hidden="true">·</span>
     <select class="input min-h-11 w-auto py-1 text-sm font-semibold normal-case tracking-normal" data-tuning-quick data-ui="tuner-tuning-quick" aria-label=""></select></label>
   <div class="grid gap-1.5" role="group" data-strings></div>
   <p class="text-xs text-muted" data-string-hint></p>
@@ -311,8 +324,14 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         changed({ restart: settings.mode !== was, keep: true });
     });
     $('[data-instrument]').append(...Object.keys(INSTRUMENTS).map((key) => new Option(w(key), key)));
-    $('[data-tuning]').append(...Object.keys(GUITAR_TUNINGS).map((key) => new Option(w(key), key)));
-    $('[data-tuning-quick]').append(...Object.keys(GUITAR_TUNINGS).map((key) => new Option(w(key), key)));
+    // The tuning pickers list the instrument's own tunings, refilled when the instrument changes.
+    let tuningsFor = null;
+    const fillTunings = () => {
+        if (tuningsFor === settings.instrument) return;
+        tuningsFor = settings.instrument;
+        const keys = Object.keys(tuningsOf(settings.instrument) ?? {});
+        for (const picker of [$('[data-tuning]'), $('[data-tuning-quick]')]) picker.replaceChildren(...keys.map((key) => new Option(w(key), key)));
+    };
     $('[data-tuning-quick]').setAttribute('aria-label', w('tuningLabel'));
 
     const zoneOf = () => settings.zone ?? TUNER.tolerance[settings.mode];
@@ -328,9 +347,12 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         namings.set(settings.naming);
         $('[data-transposition-side]').textContent = w(settings.transposition === 'C' ? 'soundingPitch' : 'writtenPitch');
         $('[data-instrument]').value = settings.instrument;
-        $('[data-tuning]').value = settings.tuning;
-        $('[data-tuning-quick]').value = settings.tuning;
-        $('[data-tuning-field]').hidden = settings.instrument !== 'guitar';
+        fillTunings();
+        const tunings = tuningsOf(settings.instrument);
+        const tuning = tunings && settings.tuning in tunings ? settings.tuning : 'standard';
+        $('[data-tuning]').value = tuning;
+        $('[data-tuning-quick]').value = tuning;
+        $('[data-tuning-field]').hidden = !tunings;
         // The strings the instrument is tuned to, small under its tuning (E A D G B E).
         $('[data-tuning-strings]').textContent = (stringsOf(settings.instrument, settings.tuning) ?? []).map((m) => named(m).name).join(' ');
         const sens = $('[data-sensitivity]');
@@ -359,9 +381,11 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         // The strings, for a stringed instrument: each named as the player reads it.
         const list = strings();
         $('[data-ui=tuner-strings]').hidden = !list;
-        $('[data-strings-label]').textContent = settings.instrument === 'guitar' ? '' : w(settings.instrument);
-        $('[data-strings-label]').hidden = settings.instrument === 'guitar';
-        $('[data-tuning-quick-field]').hidden = settings.instrument !== 'guitar';
+        // An instrument with tunings names itself beside its tuning picker; the others over their strings.
+        $('[data-strings-label]').textContent = tunings ? '' : w(settings.instrument);
+        $('[data-strings-label]').hidden = !!tunings;
+        $('[data-tuning-quick-field]').hidden = !tunings;
+        $('[data-tuning-quick-name]').textContent = w(tunings ? settings.instrument : 'guitar');
         if (`${list}` !== tunedFor) {
             tuned.clear();
             tunedFor = `${list}`;

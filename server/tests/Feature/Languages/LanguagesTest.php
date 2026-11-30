@@ -602,7 +602,7 @@ final class LanguagesTest extends TestCase
         // No Spanish story yet: its kind of song stays a chip (with a story, it's in the story's At a glance).
         $this->assertStringContainsString('<li>Himno</li>', $song);
         $this->assertStringContainsString('himno popular estadounidense (1829)', $song);
-        $this->assertStringContainsString('Aprende la voz de soprano', $song);
+        $this->assertStringContainsString('Aprende: soprano', $song);
         // Each part's range on its Find your part card, in Spanish note names.
         $this->assertMatchesRegularExpression('/class="s-sg-range"[^>]*>[^<]*Do\d/u', $song);
         $this->assertDoesNotMatchRegularExpression('/class="s-sg-range"[^>]*>[^<]*\bC\d/u', $song);

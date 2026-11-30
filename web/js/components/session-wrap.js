@@ -8,7 +8,11 @@
 // course hub, where a tap sets it, so the wrap gained nothing in length. "Not now" is a real answer, kept in the ask ledger
 // (js/asks.js): every ask waits 14 days, and after three Not nows they stop.
 
-import { SkillLine } from './skill-line.js';
+import { chordChange, SkillLine } from './skill-line.js';
+import { CHORD_SECONDS } from '../chord-again.js';
+import { inFirstWeek } from './voice-care.js';
+import { PART_COLORS } from '../theme.js';
+import { paint } from '../colors.js';
 import { defineAsyncComponent } from 'vue';
 import { dayOneNote, forgetDayOne } from '../day-one-note.js';
 import { navigate } from '../router.js';
@@ -197,6 +201,8 @@ export const RemindAsk = {
 };
 
 const WEEK_SEEN = 'stackapella.firstWeekSeen'; // the first week's card, put away
+const SHARE_SEEN = 'stackapella.weekShareShown'; // the day wk_share_shown was last counted
+const SHARE_POINTS = 20; // day 7's share: today beats day one by this many points of the chord
 
 /**
  * Your first week (docs/onboarding-review.md, step 11): on Home from the seventh day of the device's
@@ -212,7 +218,7 @@ const WEEK_SEEN = 'stackapella.firstWeekSeen'; // the first week's card, put awa
  */
 export const FirstWeek = {
     // Day one beside today (docs/first-week-plan.md change 4): loaded only when day one's note is kept.
-    components: { SkillLine, WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)) },
+    components: { SkillLine, ShareResult: defineAsyncComponent(() => import('./share-result.js').then((m) => m.ShareResult)), WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)) },
     props: { songs: { type: Boolean, default: false } }, // a song recorded on this device
     data: () => ({ seen: local.get(WEEK_SEEN) === '1', dayOne: null }),
     setup: () => ({ learning, sk }),
@@ -229,6 +235,11 @@ export const FirstWeek = {
             <SkillLine class="mt-4" />
             <!-- Day one beside today, while day one's 2 seconds are kept on this device (never sent). -->
             <WeekThenNow v-if="dayOne" class="mt-4" :kept="dayOne" />
+            <!-- Day 7, how far you've come (docs/next-features-2026-11-29.md item 6): today 20 points or more over day one,
+                 in tune inside the chord. A numbers-only card; day one's note never leaves the device. -->
+            <div v-if="weekShare" class="mt-4 border-t border-line pt-4" data-week-share>
+                <ShareResult :label="t('wrap.week.shareOffer')" :milestone="weekShare" :color="shareColor" />
+            </div>
             <div v-if="keep" class="mt-4 space-y-3 border-t border-line pt-4" data-first-week-keep>
                 <p class="text-cream">{{ keepLine }}</p>
                 <div class="flex flex-wrap items-center gap-3">
@@ -271,6 +282,20 @@ export const FirstWeek = {
         shown() {
             return !!this.facts && ((this.days >= 6 && this.days <= 9) || !!this.arm);
         },
+        /**
+         * Day 7's share: from the seventh day, when the newest chord result beats day one by SHARE_POINTS or more of the
+         * chord (in tune for 4.1 of 5 seconds is 82). The card's numbers alone, linked to lesson 1 with ref=week.
+         */
+        weekShare() {
+            if (!this.shown || this.days < 6) return null;
+            const change = chordChange(learning.progress?.chordAgain ?? [], inFirstWeek());
+            if (!change) return null;
+            const then = Math.round((change.first / CHORD_SECONDS) * 100);
+            const now = Math.round((change.seconds / CHORD_SECONDS) * 100);
+            if (now - then < SHARE_POINTS) return null;
+            return { kind: 'week', title: t('wrap.week.shareTitle'), headline: t('wrap.week.shareHeadline'), line: t('wrap.week.shareLine', { then, now }), text: t('wrap.week.shareText', { then, now }), lessonId: null };
+        },
+        shareColor: () => paint(PART_COLORS[0]),
         keep() {
             return this.arm === 'b';
         },
@@ -290,6 +315,16 @@ export const FirstWeek = {
         },
     },
     watch: {
+        // The offer seen: counted once a day (wk_share_shown).
+        weekShare: {
+            immediate: true,
+            handler(share) {
+                const today = new Date().toDateString();
+                if (!share || local.get(SHARE_SEEN) === today) return;
+                local.set(SHARE_SEEN, today);
+                count('wk_share_shown');
+            },
+        },
         keep: {
             handler(keep) {
                 if (!keep) return;

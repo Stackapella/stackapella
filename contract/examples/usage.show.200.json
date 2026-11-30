@@ -21,6 +21,28 @@
                     "binBytes": 0
                 }
             ]
+        },
+        "allowances": {
+            "tracks": {
+                "freeSong": "silent-night"
+            },
+            "mixes": {
+                "used": 1,
+                "limit": 3
+            },
+            "songs": null,
+            "choir": {
+                "freeLeft": 0,
+                "free": 1
+            },
+            "privateSongs": {
+                "used": 1,
+                "limit": 1
+            },
+            "storage": {
+                "usedBytes": 38211000,
+                "limitBytes": 1073741824
+            }
         }
     }
 }

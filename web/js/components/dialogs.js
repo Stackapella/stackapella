@@ -8,7 +8,8 @@ import { styleOf } from '../band-style.js';
 import { Switch } from './controls.js';
 import { formatBytes } from './cloud.js';
 import { midiName, rankParts } from '../dsp.js';
-import { VoiceCapture } from './voice-capture.js';
+import { defineAsyncComponent } from 'vue';
+import { lazyView } from '../lazy.js';
 import { LevelMeter } from './level-meter.js';
 import { micDb } from '../mic-check.js';
 import { formatList, formatNumber, t, tk } from '../i18n.js';
@@ -21,7 +22,7 @@ import { Modal } from './ui.js';
 const RANGE_HOLD_SECONDS = 1; // a note held this long counts toward the range
 import { learning, loadSongCourses, setRange } from '../stores/learning.js';
 import { account } from '../stores/account.js';
-import { GIFT_INTENT, giftKind } from './gift-card.js';
+import { GIFT_INTENT, giftKind } from '../gift-kind.js';
 import { session as tabStorage } from '../storage.js';
 import { songCourseVisible } from '../courses.js';
 import { navigate } from '../router.js';
@@ -36,6 +37,10 @@ import { pastFirstWeek, voiceAskOpen, voicelessParts } from '../be-the-voice.js'
 import { AiVoiceLabel, voiceCredit } from '../ai-voices.js';
 import { madeChoirFor, ownChoirOn, savedVoice } from '../own-choir-state.js';
 import { versionsOf } from '../song-versions.js';
+
+// The range check's hands-free capture, loaded when the range dialog opens (it's off Home's first screen and the pages
+// that prefetch it).
+const VoiceCapture = defineAsyncComponent(lazyView(() => import('./voice-capture.js').then((m) => m.VoiceCapture)));
 
 // A song's pace in words for a new singer (no BPM: the design rules' first-week words).
 const TEMPO = { slow: tk('templates.tempo.slow'), steady: tk('templates.tempo.steady'), lively: tk('templates.tempo.lively') };

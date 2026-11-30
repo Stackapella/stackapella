@@ -12,7 +12,8 @@
             "required": [
                 "plan",
                 "projects",
-                "storage"
+                "storage",
+                "allowances"
             ],
             "properties": {
                 "plan": {
@@ -85,6 +86,140 @@
                                         "type": "integer",
                                         "description": "Its older takes in the bin (they don't count)."
                                     }
+                                }
+                            }
+                        }
+                    }
+                },
+                "allowances": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "tracks",
+                        "mixes",
+                        "songs",
+                        "choir",
+                        "privateSongs",
+                        "storage"
+                    ],
+                    "description": "What the free plan gives and how much is used (UX review ★5, Settings' Free plan list), in one place. Each limit is null with Plus.",
+                    "properties": {
+                        "tracks": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "freeSong"
+                            ],
+                            "properties": {
+                                "freeSong": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "The library song whose practice tracks they took free (tracks.claim); null until then."
+                                }
+                            }
+                        },
+                        "mixes": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "used",
+                                "limit"
+                            ],
+                            "description": "Own songs whose mix they downloaded free (mixes.claim), of the free plan's 3.",
+                            "properties": {
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Null with Plus (no limit)."
+                                }
+                            }
+                        },
+                        "songs": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "used",
+                                "limit"
+                            ],
+                            "description": "Their own songs, of the free plan's 5 (projects.save's song_limit): never practice, course keeps, joined songs or the bin. Null until song_limit lands (docs/plus-sales-plan.md 7.7): the app hides the row.",
+                            "properties": {
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Null with Plus (no limit)."
+                                }
+                            }
+                        },
+                        "choir": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "freeLeft",
+                                "free"
+                            ],
+                            "description": "The AI choir's free songs: left and given (ownChoir.show's quota). Null while own choir isn't on for them.",
+                            "properties": {
+                                "freeLeft": {
+                                    "type": "integer"
+                                },
+                                "free": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "privateSongs": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "used",
+                                "limit"
+                            ],
+                            "description": "Their own private or unlisted arrangements kept on the server, of the free plan's 1.",
+                            "properties": {
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Null with Plus (no limit)."
+                                }
+                            }
+                        },
+                        "storage": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "usedBytes",
+                                "limitBytes"
+                            ],
+                            "description": "As storage's usedBytes and limitBytes.",
+                            "properties": {
+                                "usedBytes": {
+                                    "type": "integer"
+                                },
+                                "limitBytes": {
+                                    "type": "integer"
                                 }
                             }
                         }

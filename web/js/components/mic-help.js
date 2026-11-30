@@ -38,9 +38,9 @@ export const MicHelpHost = {
             <div class="space-y-5" data-mic-help :data-cause="advice.cause" :data-state="state">
                 <!-- A refusal as a choice (mic2's arm b): no error, a way on without the mic, the steps one tap away. -->
                 <template v-if="refusedGently">
-                    <p class="text-cream" data-mic-refused>{{ t('mic2.refused.body') }}</p>
+                    <p class="text-cream" data-mic-refused>{{ earInstead ? t('ear.refusedBody') : t('mic2.refused.body') }}</p>
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <button type="button" class="btn-primary max-sm:w-full max-sm:justify-center" data-mic-refused-listen @click="listenInstead">{{ t('mic2.later.listen') }}</button>
+                        <button type="button" class="btn-primary max-sm:w-full max-sm:justify-center" data-mic-refused-listen :data-mic-refused-ear="earInstead ? '' : null" @click="listenInstead">{{ earInstead ? t('ear.refused') : t('mic2.later.listen') }}</button>
                         <button type="button" class="btn-secondary max-sm:w-full max-sm:justify-center" data-mic-refused-how @click="showHow = true">{{ t('mic2.refused.how') }}</button>
                     </div>
                 </template>
@@ -118,6 +118,8 @@ export const MicHelpHost = {
             return DRAWINGS[this.platform] ?? null;
         },
         /** The header carries the state: what's wrong, then checking, then hearing you. */
+        /** ear1's b: the refusal's way on is Train your ear, not Listen through it. */
+        earInstead: () => !!micHelp.gentle?.ear,
         /** A refusal on a screen that treats it as a choice, before Show me how. */
         refusedGently() {
             return !!micHelp.gentle && this.advice.cause === 'blocked' && !this.showHow && this.state !== 'hearing' && !micHelp.trying;

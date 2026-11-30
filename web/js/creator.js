@@ -9,7 +9,7 @@ import { beatsPerBar } from './theme.js';
 
 export const MELODY_KEY = 'soprano';
 /** Who wrote the song, as the file's licence keeps it (someone else's stays private). */
-export const LICENCE = { mine: 'written by the creator', traditional: 'traditional or public domain', other: 'by someone else: kept private' };
+export { LICENCE } from './licence.js';
 const EPSILON = 1e-6;
 
 /** A new, empty template: a device template's id is a UUID (its link too), and it starts at version 1. */

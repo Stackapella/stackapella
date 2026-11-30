@@ -16,7 +16,10 @@ function prefetch() {
         console.info('App prefetch list unreadable', error?.message ?? error);
         return;
     }
+    // What the page has fetched already (its own player imports some of the same modules) is in the cache: not asked twice.
+    const have = new Set(performance.getEntriesByType('resource').map((entry) => entry.name));
     for (const href of urls) {
+        if (have.has(new URL(href, location.href).href)) continue;
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = href;

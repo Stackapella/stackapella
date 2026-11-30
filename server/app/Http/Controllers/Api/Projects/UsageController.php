@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Projects;
 use App\Actions\Projects\PurgeFromBin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Usage\Allowances;
 use App\Support\Usage\Bin;
 use App\Support\Usage\Plans;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -18,9 +19,11 @@ use Illuminate\Http\Response;
  */
 final class UsageController extends Controller
 {
-    public function show(Plans $plans, #[CurrentUser] User $user): JsonResponse
+    public function show(Plans $plans, Allowances $allowances, #[CurrentUser] User $user): JsonResponse
     {
         $usage = $plans->usage($user);
+        // Settings' Free plan list (UX review ★5): each allowance and how much of it is used, in one place.
+        $usage['allowances'] = $allowances->of($user, $usage);
         // The storage screen's rows: each song's current and older takes (only here, not in every
         // answer that carries the usage).
         $usage['storage']['projects'] = $plans->bytesByProject($user);

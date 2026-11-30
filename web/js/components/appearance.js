@@ -14,28 +14,15 @@ import { enhance } from '../game-toggle.js';
 import { ACCENT_COLOURS, ACCENT_NAMES, SURFACES } from '../accent-colours.js';
 import { Icon } from './icon.js';
 import { Modal } from './ui.js';
+import { FAMILY_WORDS, GAME_FAMILY_WORDS, MODE_ICONS, familyWords } from './theme-switch.js';
+
+export { ThemeSwitch } from './theme-switch.js';
 
 const MODES = ['light', 'dark', 'system'];
 const MODE_WORDS = { light: tk('appearance.mode.light'), dark: tk('appearance.mode.dark'), system: tk('appearance.mode.auto') };
-const MODE_ICONS = { light: 'sun', dark: 'moon', system: 'device' };
-// Each colour's name in each mode (Hillel: "Light, Midnight" sounded wrong): the ids stay.
-const FAMILY_WORDS = {
-    stage: { dark: tk('appearance.colour.stage.dark'), light: tk('appearance.colour.stage.light') },
-    warm: { dark: tk('appearance.colour.warm.dark'), light: tk('appearance.colour.warm.light') },
-    midnight: { dark: tk('appearance.colour.midnight.dark'), light: tk('appearance.colour.midnight.light') },
-    graphite: { dark: tk('appearance.colour.graphite.dark'), light: tk('appearance.colour.graphite.light') },
-};
-/** The colour themes' names in the skin showing. */
-const familyWords = () => (game() ? GAME_FAMILY_WORDS : FAMILY_WORDS);
 const familySays = () => (game() ? GAME_FAMILY_SAYS : FAMILY_SAYS);
 // Game mode's arcade versions of the themes (the arcade-tokens theme sets in input.css): their names, and the
 // colours their previews show (screen, panel, frame).
-const GAME_FAMILY_WORDS = {
-    stage: { dark: tk('appearance.arcade.stage.dark'), light: tk('appearance.arcade.stage.light') },
-    warm: { dark: tk('appearance.arcade.warm.dark'), light: tk('appearance.arcade.warm.light') },
-    midnight: { dark: tk('appearance.arcade.midnight.dark'), light: tk('appearance.arcade.midnight.light') },
-    graphite: { dark: tk('appearance.arcade.graphite.dark'), light: tk('appearance.arcade.graphite.light') },
-};
 const GAME_FAMILY_SAYS = {
     stage: { dark: tk('appearance.arcade.stage.darkSays'), light: tk('appearance.arcade.stage.lightSays') },
     warm: { dark: tk('appearance.arcade.warm.darkSays'), light: tk('appearance.arcade.warm.lightSays') },
@@ -64,7 +51,6 @@ const ACCENT_WORDS = {
     violet: tk('appearance.accent.violet'),
     rose: tk('appearance.accent.rose'),
 };
-const MODE_KEYS = { light: 'appearance.mode.light', dark: 'appearance.mode.dark', system: 'appearance.mode.auto' };
 
 /** The look in a line, for Settings: "Dark · Stage theme · Teal accent". */
 export function appearanceSummary() {
@@ -312,60 +298,3 @@ export const ThemePanel = {
     },
 };
 
-/** Settings' "How it looks": the same panel, inline. */
-/**
- * At the top of the home: one Theme button (the mode's icon, and its name from a tablet up) opening the
- * panel, under the button from a tablet up, as a sheet on a phone. It closes on Done, Escape or a
- * click outside, never on a choice.
- */
-export const ThemeSwitch = {
-    components: { Icon, Modal, ThemePanel },
-    data: () => ({ open: false, phone: window.matchMedia('(max-width: 767px)').matches }),
-    setup: () => ({ MODE_ICONS, MODE_KEYS, FAMILY_WORDS, familyWords }),
-    template: `
-        <div ref="root" class="relative">
-            <button ref="button" type="button" class="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full glass-bubble px-3 text-sm font-semibold text-cream transition hover:bg-raised" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" :aria-label="t('appearance.button', { colour: t(familyWords()[colour][shown]), mode: t(MODE_KEYS[mode]) })" @click="open = !open">
-                <Icon :name="MODE_ICONS[mode]" :size="16" />
-                <span>{{ t('appearance.theme') }}</span>
-            </button>
-            <Modal v-if="open && phone" :title="t('appearance.title')" @close="close">
-                <p class="t-hint -mt-3 mb-4">{{ t('appearance.instant') }}</p>
-                <ThemePanel @done="close" />
-            </Modal>
-            <section v-else-if="open" ref="panel" role="dialog" :aria-labelledby="'appearance-title-' + $.uid" class="absolute end-0 top-full z-40 mt-2 w-[44rem] max-w-[calc(100vw-2rem)] rounded-3xl border border-edge bg-panel p-6 shadow-2xl" data-theme-menu data-ui="stage">
-                <header class="mb-4 flex items-baseline justify-between gap-3">
-                    <h2 :id="'appearance-title-' + $.uid" class="text-lg font-semibold text-cream">{{ t('appearance.title') }}</h2>
-                    <span class="t-hint">{{ t('appearance.instant') }}</span>
-                </header>
-                <ThemePanel wide @done="close" />
-            </section>
-        </div>`,
-    computed: {
-        mode: () => modeChosen(),
-        colour: () => (appearance.version, shownColour()),
-        shown: () => (appearance.version, shownMode()),
-    },
-    watch: {
-        open(open) {
-            if (!open || this.phone) return;
-            // The chosen mode gets focus, so arrow keys work straight away.
-            this.$nextTick(() => this.$refs.panel?.querySelector('[role=radio][tabindex="0"]')?.focus());
-        },
-    },
-    mounted() {
-        this.onOutside = (event) => this.open && !this.phone && !this.$refs.root.contains(event.target) && this.close({ focus: false });
-        this.onKey = (event) => event.key === 'Escape' && this.open && !this.phone && this.close();
-        document.addEventListener('pointerdown', this.onOutside);
-        document.addEventListener('keydown', this.onKey);
-    },
-    unmounted() {
-        document.removeEventListener('pointerdown', this.onOutside);
-        document.removeEventListener('keydown', this.onKey);
-    },
-    methods: {
-        close({ focus = true } = {}) {
-            this.open = false;
-            if (focus) this.$nextTick(() => this.$refs.button?.focus());
-        },
-    },
-};

@@ -22,7 +22,7 @@ from flow import once_more_if_chrome_dies  # noqa: E402
 
 # The landing (as everyone and as a mudeo singer), a page of each kind, and the pages other agents
 # share the frame with. SitePagesTest renders every one of the rest.
-PAGES = ["/", "/tools", "/tools/embed", "/tools/tuner", "/tools/metronome", "/tools/vocal-range-test", "/tools/pitch-pipe", "/tools/tuning-forks", "/tools/drone", "/tools/chord-transposer", "/tools/four-part-harmony", "/tools/pitch-matching", "/tools/note-frequency-chart", "/tools/tap-tempo", "/tools/mic-test", "/tools/vocal-key-finder", "/tools/chord-ear-training", "/tools/interval-ear-training", "/tools/audio-latency-test", "/tools/just-intonation-tuner", "/?ref=mudeo", "/how-it-works", "/courses", "/courses/other-languages", "/courses/barbershop", "/courses/yodeling", "/courses/counterpoint", "/courses/vibrato", "/courses/breath-and-stamina", "/courses/perfect-your-pitch", "/courses/ear-training", "/courses/folk-and-early-music", "/courses/pop-and-country", "/courses/improvising-harmony", "/courses/sight-singing", "/courses/range-and-registers", "/courses/a-cappella-bass", "/courses/musical-theatre", "/courses/scat", "/courses/gospel-runs", "/courses/diction", "/courses/belting", "/features", "/features/course", "/features/choirs", "/compare", "/compare/howli", "/compare/cyberbass-and-choralia", "/features/learn-a-part", "/features/gallery", "/for/choir-directors", "/for/a-cappella", "/for/worship-teams", "/for/voice-teachers", "/for/coaches", "/for/friends-and-family", "/about", "/press", "/whats-new", "/guides", "/guides/how-to-sing-harmony", "/guides/satb-explained", "/guides/singing-in-tune", "/guides/practise-a-choir-part", "/guides/hold-your-part", "/guides/practise-intonation-with-a-drone", "/legal/privacy", "/songs", "/songs/amazing-grace", "/songs/amazing-grace/alto", "/songs/god-rest-ye/soprano", "/songs/christmas-carols", "/songs/hymns", "/songs/spirituals", "/songs/sea-shanties", "/songs/rounds", "/pricing", "/help", "/help/mic", "/help/getting-started"]
+PAGES = ["/", "/tools", "/tools/embed", "/tools/tuner", "/tools/metronome", "/tools/vocal-range-test", "/tools/pitch-pipe", "/tools/tuning-forks", "/tools/drone", "/tools/chord-transposer", "/tools/four-part-harmony", "/tools/pitch-matching", "/tools/note-frequency-chart", "/tools/tap-tempo", "/tools/mic-test", "/tools/vocal-key-finder", "/tools/chord-ear-training", "/tools/interval-ear-training", "/tools/audio-latency-test", "/tools/just-intonation-tuner", "/?ref=mudeo", "/how-it-works", "/courses", "/courses/other-languages", "/courses/barbershop", "/courses/yodeling", "/courses/counterpoint", "/courses/vibrato", "/courses/breath-and-stamina", "/courses/perfect-your-pitch", "/courses/ear-training", "/courses/folk-and-early-music", "/courses/pop-and-country", "/courses/improvising-harmony", "/courses/sight-singing", "/courses/range-and-registers", "/courses/a-cappella-bass", "/courses/musical-theatre", "/courses/scat", "/courses/gospel-runs", "/courses/diction", "/courses/belting", "/features", "/features/course", "/features/choirs", "/compare", "/compare/howli", "/compare/cyberbass-and-choralia", "/features/learn-a-part", "/features/gallery", "/for/choir-directors", "/for/a-cappella", "/for/worship-teams", "/for/voice-teachers", "/for/coaches", "/for/friends-and-family", "/about", "/press", "/whats-new", "/guides", "/guides/how-to-sing-harmony", "/guides/satb-explained", "/guides/singing-in-tune", "/guides/practise-a-choir-part", "/guides/hold-your-part", "/guides/practise-intonation-with-a-drone", "/legal/privacy", "/songs", "/songs/amazing-grace", "/songs/amazing-grace/alto", "/songs/silent-night", "/es/songs/silent-night", "/songs/god-rest-ye/soprano", "/songs/christmas-carols", "/songs/hymns", "/songs/spirituals", "/songs/sea-shanties", "/songs/rounds", "/pricing", "/help", "/help/mic", "/help/getting-started"]
 # The speed budget (the coordinator's site speed pass, 2026-11-02; measured on a slowed phone by
 # tests/flows/site_speed_integration.py): nothing from another site holds back the first paint (the
 # fonts' stylesheet had blocked a course page for 7 s); images far below the fold load lazily, and videos
@@ -47,7 +47,11 @@ SPEED = """(async () => {
   // The app's first screen, prefetched while the visitor reads (<link rel=prefetch>, js/public/app-prefetch.js): idle-time and
   // low priority, so never the page's own weight or requests; it has its own budget, which names the biggest files.
   const prefetched = new Set([...document.querySelectorAll('link[rel=prefetch]')].map((l) => l.href));
-  const fetched = res.filter((r) => prefetched.has(r.name));
+  // Each file once: the page's own player imports some of the same modules (synth, theory, dsp), and the browser lists
+  // a URL once per way it was asked for (the page's import, the prefetch), though it's fetched once and cached.
+  const byName = new Map();
+  for (const r of res) if (prefetched.has(r.name) && !(byName.get(r.name)?.decodedBodySize >= r.decodedBodySize)) byName.set(r.name, r);
+  const fetched = [...byName.values()];
   const ahead = fetched.reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
   if (ahead > PREFETCH_KB) bad.push(`the app prefetch is ${Math.round(ahead)} KB (budget PREFETCH_KB): ${[...fetched].sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 4).map((r) => `${r.name.replace(location.origin, '')} ${Math.round(r.decodedBodySize / 1024)} KB`).join(', ')}`);
   const own = res.filter((r) => r.name.startsWith(location.origin) && !prefetched.has(r.name));
@@ -177,8 +181,9 @@ def main():
                                 found.append(f"{where}: below AA: {low}")
                         if width == 390 and (skin, theme) == LOOKS[0]:
                             # The app prefetch starts at idle: weigh the page once its prefetches have all arrived, so the
-                            # budgets read the same every run (it ran 650 KB over or under by when the check happened).
-                            settle = time.time() + 12
+                            # budgets read the same every run (it ran 650 KB over or under by when the check happened). Up to 30 s:
+                            # with 12, a busy machine weighed a half-arrived list and a page over budget passed (2026-11-30).
+                            settle = time.time() + 30
                             while time.time() < settle and not chrome.evaluate(PREFETCH_DONE):
                                 time.sleep(0.25)
                             for problem in chrome.evaluate(SPEED):

@@ -2464,6 +2464,7 @@ select:disabled {
 .s-ver-note { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.45; opacity: .86; }
 .s-spart-side .s-ver { margin-top: 0; }
 .s-sg-scored .s-sg-actions { margin-top: 12px; max-width: 460px; }
+.s-sg-scored > * { min-width: 0; }
 .s-sg-scored .s-sg-actions > .btn-primary { flex: 1 1 240px; justify-content: center; }
 .s-sg-scored .s-sg-note { margin-top: 12px; font-size: 14px; }
 .s-score { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border-radius: 24px; background: var(--tl); color: #faf5ee; box-shadow: 0 24px 48px -28px rgb(0 0 0 / .45); }
@@ -2659,6 +2660,8 @@ select:disabled {
 .s-end h2 { font-size: clamp(26px, 6vw, 38px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
 .s-end p { color: var(--color-muted); margin-top: 8px; font-size: 16px; }
 .s-end .btn-primary { justify-self: start; white-space: normal; text-align: center; }
+/* On a narrow phone the card and its button give the words a little more room, so Learn the soprano part stays on one line. */
+@media (max-width: 399px) { .s-end { padding-inline: 18px; } .s-end .btn-lg { padding-inline: 18px; } }
 .s-stackbig { display: grid; gap: 6px; width: 96px; }
 .s-stackbig b { height: 10px; border-radius: 9px; background: var(--c); justify-self: left; }
 @media (min-width: 900px) {
@@ -3766,7 +3769,7 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 /* About Stackapella below a tool or the hub (site/tools/_about; docs/tools/below-the-fold.md): the page's one accent
    block. One real screen (the help shot of the alto being recorded): on a phone cropped in CSS to its note lane (y 340
    to 980 of 1688, x 32 to 748 of 780; percent margins follow the width), on desktop its top in a phone frame. */
-.s-about-panel { display: grid; grid-template-areas: "by" "h" "lede" "vis" "ben" "cta" "proof"; padding: 26px 20px 24px; border-radius: var(--k-r-feature); background: var(--color-raised); overflow: hidden; }
+.s-about-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "by" "h" "lede" "vis" "ben" "cta" "proof"; padding: 26px 20px 24px; border-radius: var(--k-r-feature); background: var(--color-raised); overflow: hidden; }
 .s-about-by { grid-area: by; display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; }
 .s-about h2 { grid-area: h; margin-top: 16px; font-size: 29px; line-height: 1.14; font-weight: 850; letter-spacing: -.015em; text-wrap: balance; }
 .s-about h2.s-about-result { font-size: 21px; line-height: 1.3; letter-spacing: 0; }
@@ -3791,6 +3794,9 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-about-cta { grid-area: cta; display: grid; gap: 6px; margin-top: 28px; }
 .s-about-cta .btn-primary { min-height: 54px; font-size: 17px; }
 .s-about-cta .s-lk { justify-self: center; padding-block: 12px; margin-block: 0; }
+/* On a phone the panel's one column is the screen's (above: minmax), so a long try-out label is a size down to stay on
+   one line; one that still can't fit (two Spanish ones at 320px) wraps on balanced lines rather than being cut off. */
+@media (max-width: 899px) { .s-about-cta .btn-primary { font-size: 15px; padding-inline: 18px; max-width: 100%; white-space: normal; text-wrap: balance; text-align: center; } }
 .s-about-proof { grid-area: proof; display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-edge); font-size: 14.5px; color: var(--color-muted); }
 .s-about-proof li { display: inline-flex; align-items: center; gap: 6px; }
 .s-about-proof svg { color: var(--color-good); flex: none; }
@@ -4035,6 +4041,10 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-final h2 { max-width: 20ch; margin-inline: auto; }
 .s-final-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
 .s-final .s-final-btns .btn-primary { margin-top: 0; }
+/* A safety net, never the plan: a button's label fits on one line (design rules), but if a long one (Spanish runs long:
+   /es/for/coaches at 320, the live sweep, 2026-11-30) ever doesn't, it wraps, balanced, within the row instead of
+   pushing a narrow phone sideways. */
+.s-final-btns .btn-lg { max-width: 100%; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.25; padding-block: 0.625rem; }
 @media (prefers-reduced-motion: reduce) { .s-faq-btn { transition: none; } }
 .s-reel { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 28px; overflow: hidden; border: 1px solid var(--color-line); background: var(--color-panel); }
 .s-reel-v, .s-reel-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .45s; }
@@ -14614,7 +14624,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .s-set-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 20px; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-panel); color: var(--color-cream); text-decoration: none; }
 .s-set-item:hover { border-color: var(--color-cream); }
 .s-set-item-text { display: grid; gap: 2px; min-width: 0; } .s-set-item-text b { font-size: 18px; font-weight: 750; } .s-set-item-text span { color: var(--color-muted); }
-.s-set-group-card { display: grid; justify-items: start; gap: 12px; max-width: 720px; padding: 28px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); }
+.s-set-group-card { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; max-width: 720px; padding: 28px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-panel); }
+/* The button never sets the card's width, and its label never wraps (design-rules: a button's label never wraps): on a
+   narrow phone the card and its button are a little tighter, so the Spanish label fits at 320px. */
+@media (max-width: 399px) { .s-set-group-card { padding: 22px 20px; } .s-set-group-card .btn-lg { padding-inline: 20px; font-size: 15px; } }
 .s-set-group-card p { margin: 0; color: var(--color-muted); }
 .s-set-tools { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
 .s-set-paper h1 { font-size: 30px; font-weight: 800; }
@@ -16366,6 +16379,17 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-xhead h3::before { background: linear-gradient(to top, color-mix(in srgb, var(--tb) 30%, rgb(8 6 10 / .7)) 0 calc(100% - 50px), color-mix(in srgb, var(--tb) 25%, rgb(8 6 10 / .42)) calc(100% - 50px) calc(100% - 26px), rgb(8 6 10 / .18) calc(100% - 26px) 100%); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-xcard .s-xhead h3 { text-shadow: 3px 3px 0 rgb(0 0 0 / .6); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-fpic-credit, .s-sh-pic-song) { border-radius: var(--arc-radius); }
+/* The pixel type is wide: where a band's picture carries a credit (CC BY), the song's name sits under it, not beside it;
+   on a narrow phone the name's pill is a little tighter, so a long title stays whole. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-pic-wrap:has(.s-fpic-credit) .s-sh-pic-song { top: 58px; }
+@media (min-width: 900px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-pic-wrap:has(.s-fpic-credit) .s-sh-pic-song { top: 42px; } }
+@media (max-width: 359px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-pic-song { inset-inline-start: 12px; padding-inline: 8px; font-size: 12px; } }
+/* The song page in the pixel type: Learn the part has the hero's width (on a phone its own row), so its words sit on one
+   line where there's room; a part's name keeps its width and the range beside it wraps under itself. */
+:root[data-skin='game'][data-gs] body.s-arcade .s-sg-scored .s-sg-actions { max-width: none; }
+@media (max-width: 640px) { :root[data-skin='game'][data-gs] body.s-arcade .s-sg-scored .s-sg-actions > .btn-primary { flex-basis: 100%; } }
+:root[data-skin='game'][data-gs] body.s-arcade .s-sg-how-facts { grid-template-columns: auto minmax(min-content, 1fr) auto; }
+:root[data-skin='game'][data-gs] body.s-arcade .s-sg-how-facts .s-sg-range { text-align: end; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-pic-wrap { inset: var(--arc-frame) var(--arc-frame) auto; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-sh-try-score .s-score { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-xbar, .s-xbar i) { border-radius: 0; }
@@ -16673,6 +16697,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    the directory's tiles, its desktop panel and the link cards (warm-ups, song parts, reference pages) square with a 2 px frame, a 2 px offset shadow on hover (none under
    reduced motion). Body text keeps the reading face. */
 :root[data-skin='game'][data-gs] body.s-arcade .s-about-panel { border-radius: 0; border: var(--arc-frame) solid var(--color-accent); background: var(--arc-panel); box-shadow: var(--arc-shadow-lg); }
+/* The try-out's button over How Stackapella works on a wide screen too, so the pixel type's label has the column's width
+   and sits on one line instead of two squeezed beside the link. */
+@media (min-width: 900px) { :root[data-skin='game'][data-gs] body.s-arcade .s-about-cta { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; } :root[data-skin='game'][data-gs] body.s-arcade .s-about-cta .s-lk { justify-self: start; } }
 :root[data-skin='game'][data-gs] body.s-arcade :is(.s-about h2, .s-tdir h2) { font-size: 18px; font-size-adjust: none; line-height: 1.5; --arc-ex: none; }
 :root[data-skin='game'][data-gs] body.s-arcade .s-about h2.s-about-result { font-size: 16px; }
 :root[data-skin='game'][data-gs] body.s-arcade :is(.s-about-shot, .s-about-shot img, .s-about-stack, .s-about .s-who-ic, .s-tdir .s-who-ic, .s-tool-cards .s-who-ic, .s-tdir-grp h3 i, .s-tdir-all, .s-tfeat, .s-tdir-grp a) { border-radius: 0; }

@@ -48,12 +48,12 @@ const utc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 const escape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
 /**
- * One calendar entry for tomorrow (`when`: 'morning' or 'evening', or `{ hour, minute }`, the wrap's "at about this time"),
- * on the device's own clock, holding the lesson's link.
+ * One calendar entry for tomorrow (`when`: 'morning' or 'evening', or `{ hour, minute }`, the wrap's "at about this time";
+ * `{ day: 0, ... }` for today), on the device's own clock, holding the lesson's link.
  */
 export function calendarEntry(id, when, now = new Date()) {
     const at = typeof when === 'object' && when ? when : { hour: when === 'evening' ? EVENING : MORNING, minute: 0 };
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, at.hour, at.minute);
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (at.day ?? 1), at.hour, at.minute);
     const end = new Date(start.getTime() + ENTRY_MINUTES * 60000);
     const entry = findLesson(id);
     const title = localized(entry?.lesson.title) || '';
@@ -67,11 +67,28 @@ export function calendarEntry(id, when, now = new Date()) {
     ].join('\r\n');
 }
 
+/**
+ * "Sing it tonight" (Train your ear's end): this evening at 7 on the device's clock; from 6:30 an hour or so on, at the
+ * next half hour; from 9:30, tomorrow evening at 7 (`day` 1). Pure but for `now`.
+ */
+export function tonightAt(now = new Date()) {
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    if (minutes < EVENING * 60 - 30) return { day: 0, hour: EVENING, minute: 0 };
+    if (minutes >= 21 * 60 + 30) return { day: 1, hour: EVENING, minute: 0 };
+    const at = Math.ceil((minutes + 60) / 30) * 30;
+    return { day: 0, hour: Math.floor(at / 60), minute: at % 60 };
+}
+
+/** Sing it tonight's calendar entry (tonightAt's time), as a file the device's calendar opens; ear_cal is counted by the caller. */
+export function addTonight(id, now = new Date()) {
+    addTomorrow(id, tonightAt(now), null, 'stackapella-tonight.ics');
+}
+
 /** "Add tomorrow to my calendar": the entry, saved as a file the device's calendar opens. */
-export function addTomorrow(id, when, counted = 'back_cal_tap') {
+export function addTomorrow(id, when, counted = 'back_cal_tap', file = 'stackapella-tomorrow.ics') {
     if (counted) count(counted); // the wrap counts its own (cal_tomorrow_tap)
     const url = URL.createObjectURL(new Blob([calendarEntry(id, when)], { type: 'text/calendar' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'stackapella-tomorrow.ics' });
+    const a = Object.assign(document.createElement('a'), { href: url, download: file });
     document.body.append(a);
     a.click();
     a.remove();

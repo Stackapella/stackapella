@@ -27,6 +27,8 @@ export const TrackSheet = {
                 <!-- Get Plus with its price beside it (a priceless button reads as the expensive unknown: the coordinator). -->
                 <button type="button" class="btn-primary w-full justify-center" data-plus-go data-track-plus @click="plus">{{ plusLine }}</button>
                 <p class="text-center"><button type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-track-play @click="$emit('close')">{{ t('tracks.sheet.play') }}</button></p>
+                <!-- What's free (UX review ★5): the free plan's list in Settings. -->
+                <p class="text-center"><a href="/settings#plan" class="link-quiet inline-flex min-h-11 items-center text-sm" data-whats-free @click.prevent="whatsFree">{{ t('plus.whatsFree') }}</a></p>
             </div>
         </Modal>`,
     computed: {
@@ -43,6 +45,10 @@ export const TrackSheet = {
         loadPrices().catch((error) => console.info('The prices were not read', error?.message ?? error));
     },
     methods: {
+        whatsFree() {
+            this.$emit('close');
+            navigate('/settings#plan');
+        },
         plus() {
             count('plus_sheet_tap');
             count(this.from === 'pack' ? 'plus_sheet_tap:pack' : 'plus_sheet_tap:track');

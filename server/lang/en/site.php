@@ -773,7 +773,7 @@ return [
         // picker, tagged for-choirs-set.
         'set' => [
             'title' => 'Make one link for your concert',
-            'body' => 'Pick the songs you\'re rehearsing and the parts your singers need, and get one link to send them. Free, with no account, for you or your singers.',
+            'body' => 'Pick the songs you\'re rehearsing and the parts your singers need, and get one link to send them. Free, with no account, for you or your singers. Later, run it as a choir group and its songs come with it.',
             'make' => 'Make the link',
             'steps' => [
                 'Pick the songs you\'re rehearsing, and the whole song or each part your singers need.',
@@ -2997,6 +2997,10 @@ return [
                     'dropB' => 'Drop B',
                     'openC' => 'Open C',
                     'openA' => 'Open A',
+                    // A ukulele's tunings (UKULELE_TUNINGS), in the same picker.
+                    'lowG' => 'Low G',
+                    'ukeD' => 'D tuning',
+                    'baritone' => 'Baritone',
                     // The note is a button (the tools review, 2026-11-14), and Voice's hint toward Instrument for a low string.
                     'hearNote' => 'Hear :note',
                     'tapToHear' => 'Tap the note to hear it',
@@ -5239,13 +5243,13 @@ return [
             'ukulele-tuner' => [
                 'name' => 'Ukulele tuner',
                 'summary' => 'Tune a ukulele to G, C, E, A by needle or by ear.',
-                'tag' => 'Standard G C E A tuning',
+                'tag' => 'G C E A, low G, D and baritone',
                 'related' => ['Not on a ukulele? The tuner does every instrument', 'tuner'],
-                'eyebrow' => 'Standard tuning G C E A · tap a string to hear it',
+                'eyebrow' => 'Standard G C E A · low G, D tuning and baritone too',
                 'title' => 'Free Online Ukulele Tuner With Mic',
                 'description' => 'A free ukulele tuner that listens through your mic: pluck a string and see how sharp or flat it is, or tap G, C, E or A to hear it. No account, no ads.',
                 'headline' => 'Ukulele tuner',
-                'lead' => 'Pluck one string at a time and see which note it is, and how many cents sharp or flat. Tap a string to hear its note and tune by ear. Standard tuning, G C E A, for soprano, concert and tenor ukuleles.',
+                'lead' => 'Pluck one string at a time and see which note it is, and how many cents sharp or flat. Tap a string to hear its note and tune by ear. Standard tuning, G C E A, for soprano, concert and tenor ukuleles, with low G, D tuning and baritone under Tuning.',
                 'how' => [
                     'Tap Listen and allow the microphone. Pluck one string gently and let it ring: the tuner names the note and shows how far off it is.',
                     'Turn that string\'s peg until the needle sits in the middle and it says In tune, then the next string. Tap a string to hear its note, if you\'d rather tune by ear.',
@@ -5267,6 +5271,20 @@ return [
                         ],
                     ],
                     [
+                        'heading' => 'Other ukulele tunings',
+                        'body' => [
+                            'Pick these under Tuning, and the strings follow. Low G is standard with the G an octave down, for a fuller sound. D tuning is every string a whole step up, the A high, as many older songbooks are written. A baritone ukulele is bigger and tuned like a guitar\'s top four strings.',
+                        ],
+                        'table' => [
+                            'head' => ['Tuning', 'Strings, in playing order', 'Hz at A440'],
+                            'rows' => [
+                                ['Low G', 'G3 C4 E4 A4', '196.00, 261.63, 329.63, 440.00'],
+                                ['D tuning', 'A4 D4 F♯4 B4', '440.00, 293.66, 369.99, 493.88'],
+                                ['Baritone', 'D3 G3 B3 E4', '146.83, 196.00, 246.94, 329.63'],
+                            ],
+                        ],
+                    ],
+                    [
                         'heading' => 'Tips for tuning a ukulele',
                         'body' => [
                             'Tune up to the note: if a string is sharp, go a little below and come back up, so it holds. Pluck gently, near the middle of the string; a hard pluck starts sharp. New strings stretch for days, so a new ukulele drifts flat quickly: tune it, play a while, and tune again.',
@@ -5276,9 +5294,9 @@ return [
                 'faq' => [
                     ['What are the notes of a ukulele?', 'In standard tuning, G, C, E and A, from the string nearest your chin to the one nearest the floor. The G is high, above middle C, which is called re-entrant tuning.'],
                     ['How do I tune a ukulele without a tuner?', 'Tune one string to a reference, then the rest to it. Tap the A here and tune your A string until there is no wobble between them; then the E string at the 5th fret should match the open A, the C string at the 4th fret the open E, and the G string at the 2nd fret the open A.'],
-                    ['Does it work for soprano, concert and tenor ukuleles?', 'Yes: all three use the same G C E A tuning. A baritone ukulele is tuned D G B E, like a guitar\'s top four strings, so pick Guitar in Settings and tune those four.'],
-                    ['What about low G tuning?', 'Low G tunes the G string an octave down, to G3 (196.00 Hz), for a fuller sound. The string targets here are high G, so pick Chromatic in Settings and tune that string to G3.'],
-                    ['What is D tuning on a ukulele?', 'A D F♯ B, every string a whole step above standard, with the A high like the G in standard tuning: A4, D4, F♯4, B4. Many older songbooks are written for it. Pick Chromatic in Settings and tune each string to those notes.'],
+                    ['Does it work for soprano, concert and tenor ukuleles?', 'Yes: all three use the same G C E A tuning. A baritone ukulele is tuned D G B E, like a guitar\'s top four strings: pick Baritone under Tuning.'],
+                    ['What about low G tuning?', 'Low G tunes the G string an octave down, to G3 (196.00 Hz), for a fuller, lower sound. Pick Low G under Tuning and the G string\'s target moves down.'],
+                    ['What is D tuning on a ukulele?', 'A D F♯ B, every string a whole step above standard, with the A high like the G in standard tuning: A4, D4, F♯4, B4. Many older songbooks are written for it. Pick D tuning under Tuning.'],
                     ['Why isn\'t the tuner hearing my ukulele?', 'First check the browser may use the microphone: if it\'s blocked, the tuner shows how to allow it. Then pluck one string at a time, a little harder, with the phone or laptop close to the ukulele\'s sound hole, in a quieter room.'],
                     ['Why does my ukulele keep going out of tune?', 'New strings stretch a lot for their first week or so; keep retuning and they settle. Changes in temperature and humidity move the tuning too.'],
                     ['Is my playing recorded?', 'No. The microphone opens only when you tap Listen, the pitch is worked out on this device, and nothing is recorded, kept or sent.'],

@@ -85,6 +85,12 @@ return [
         // I already sing (docs/feature-ideas.md item 3): the quiet link beside lesson 1's start shown and tapped, the check
         // passed or not, and a pass from a part page (offered that part's song course).
         'ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part',
+        // Tomorrow's two phrases (docs/next-features-2026-11-29.md item 4), and the day 7 share (item 6): each at most once
+        // a day, from the device.
+        'tp_shown', 'tp_open', 'wk_share_shown', 'wk_share_sent',
+        // Can't sing right now? Train your ear (docs/feature-ideas.md item 5, experiment ear1): the panel opened, each of its
+        // three rounds answered, all three, and Sing it tonight's calendar entry tapped; each at most once a lesson run.
+        'ear_shown', 'ear_round:1', 'ear_round:2', 'ear_round:3', 'ear_done', 'ear_cal',
         // The next part of your song: offered, opened, sung; and a song reaching n parts sung (parts_n:2 to 8).
         'np_shown', 'np_open', 'np_done',
         'parts_n:2', 'parts_n:3', 'parts_n:4', 'parts_n:5', 'parts_n:6', 'parts_n:7', 'parts_n:8',
@@ -348,6 +354,8 @@ return [
         'handout', 'set',
         // Send it to someone: the card's link to the harmony.
         'gift',
+        // The day 7 share's link (docs/next-features-2026-11-29.md item 6).
+        'week',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],

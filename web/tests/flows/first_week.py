@@ -16,6 +16,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from first_week_real import VIEW, dismiss_title, finish_scored, lesson_open, walk_steps  # noqa: E402
 from help_shots import AUDIO, SESSION, clear_projects, sung_takes  # noqa: E402
+from first_week_a11y import check  # noqa: E402
+
+SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()"
+TODAY = "(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()"
 
 CATCH = """window.saved = []; const real = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function () { if (this.download) window.saved.push(this.download); else real.call(this); };"""
@@ -87,6 +91,38 @@ def journey(f):
     f.wait("document.querySelector('[data-week-then-now] [data-week-then-now-play]')", what="Hear day one beside today")
     f.run("document.querySelector('[data-first-week]').scrollIntoView({ block: 'center' })")
     f.shot("day-seven")
+    # Day 7, how far you've come: no offer until today beats day one by 20 points; then a numbers-only card, linked to
+    # lesson 1 with ref=week, counted shown and sent.
+    assert not f.js("!!document.querySelector('[data-week-share]')"), "a share with no result today"
+    f.run(f"const {{ keepChordAgain }} = await import('/js/stores/learning.js'); await keepChordAgain({{ date: {TODAY}, inTuneSeconds: 3.0, centsOff: 30 }});")
+    f.js("new Promise((r) => setTimeout(r, 400))")
+    assert not f.js("!!document.querySelector('[data-week-share]')"), "a share for 8 points"
+    f.run(f"const {{ keepChordAgain }} = await import('/js/stores/learning.js'); await keepChordAgain({{ date: {TODAY}, inTuneSeconds: 4.1, centsOff: 18 }});")
+    f.wait("document.querySelector('[data-week-share] button')", what="Share how far you've come")
+    assert f.js("document.querySelector('[data-week-share] button').textContent.trim()") == t(f, "wrap.week.shareOffer")
+    f.run("document.querySelector('[data-week-share] button').click()")
+    f.wait("document.querySelector('[data-share-result] img')", timeout=20, what="the week's card")
+    link = f.js("document.querySelector('[data-share-result]').dataset.shareLink")
+    assert link.endswith("/learn/1-comfortable?ref=week"), link
+    alt = f.js("document.querySelector('[data-share-result] img').alt")
+    assert t(f, "wrap.week.shareLine", {"then": 52, "now": 82}) in alt, alt
+    f.shot("week-share")
+    failures = []
+    f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        check(f, "week-share", failures)  # its Escape closes the sheet
+    finally:
+        f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
+    assert not failures, "\n".join(failures)
+    f.run(CATCH + " navigator.canShare = () => false;")  # a computer's way: the card downloaded
+    f.run("document.querySelector('[data-week-share] button').click()")
+    f.wait("document.querySelector('[data-share-result] img') && !document.querySelector('[data-share-result] button.btn-primary').disabled", timeout=20, what="the week's card again")
+    f.run("document.querySelector('[data-share-result] button.btn-primary').click()")
+    f.wait("window.saved.length >= 1", what="the card made")
+    sent = f.js(SENT)
+    assert "wk_share_shown" in sent and "wk_share_sent" in sent, sent
+    f.press("Escape")
+    f.wait("!document.querySelector('[data-share-result]')", what="the share closed")
     # Got it puts the card away, and day one's note with it.
     f.run("document.querySelector('[data-first-week-done]')?.click()")
     f.wait("(async () => !(await (await import('/js/db.js')).get('meta', 'dayOneNote')))()", what="day one's note deleted")

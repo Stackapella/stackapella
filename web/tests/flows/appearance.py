@@ -45,7 +45,9 @@ def radio(f, label, scope="[role=dialog]"):
 
 def theme_card(f, family, scope="[role=dialog]"):
     """A theme card by its family (its words now carry a description too, and Sky is also an accent)."""
-    f.run(f"document.querySelector('{scope} [role=radio][data-value={family}]').click()")
+    card = f"document.querySelector('{scope} [role=radio][data-value={family}]')"
+    f.wait(card, what=f"the {family} theme card")  # the panel loads when first opened (components/theme-switch.js)
+    f.run(f"{card}.click()")
 
 
 def journey(f):

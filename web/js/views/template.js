@@ -13,7 +13,7 @@ import { api } from '../api.js';
 import { midiName, suggestPart } from '../dsp.js';
 import { t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
-import { exportFile, LICENCE } from '../creator.js';
+import { LICENCE } from '../licence.js';
 import { playTemplate } from '../creator-audio.js';
 import { lengthBeats, partsFor, singerOptions, templatePartName, validateTemplate } from '../templates.js';
 import { formatTime, keyLabel } from '../theme.js';
@@ -25,7 +25,6 @@ import { account } from '../stores/account.js';
 import { confirmAction, UNDO_SECONDS } from '../components/confirm.js';
 import { paint } from '../colors.js';
 import { PART_COLORS } from '../theme.js';
-import { downloadFile } from '../components/create/save.js';
 import { Field } from '../components/form.js';
 import { Icon } from '../components/icon.js';
 import { ShareIdea } from '../components/share-idea.js';
@@ -421,7 +420,9 @@ export const TemplateView = {
             // Closing the share sheet rejects too: nothing to say.
             navigator.share({ title: this.template.title, url: this.link }).catch((error) => console.info('Not shared', error.name));
         },
-        exportIt() {
+        /** The song as a file: the creator's writer and the download loaded on the tap (they're off Home's first screen). */
+        async exportIt() {
+            const [{ exportFile }, { downloadFile }] = await Promise.all([import('../creator.js'), import('../components/create/save.js')]);
             const { blob, name } = exportFile(this.template);
             downloadFile(blob, name);
         },

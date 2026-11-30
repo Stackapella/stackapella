@@ -963,10 +963,10 @@
         "open": "Open {title}",
         "edited": "edited {when}",
         "couldNotStart": "That song couldn't start just now. Try again in a moment.",
-        "forSingers": "For {range} singers",
+        "forSingers": "In {range} parts",
         "singerRange": "{low} to {high}",
-        "singersRange": "{low} to {high} singers",
-        "singerCount": "{count, plural, one {# singer} other {# singers}}",
+        "singersRange": "{low} to {high} parts",
+        "singerCount": "{count, plural, one {# part} other {# parts}}",
         "betaParts": "Your beta parts"
     },
     "form": {
@@ -2024,6 +2024,19 @@
             "ofLimit": "{used} of {limit}",
             "songsLeft": "{count, plural, =0 {You're at the limit: delete one to start another.} one {One more before you hit the limit.} other {# more before you hit the limit.}}",
             "included": "Everything is included on this server."
+        },
+        "free": {
+            "title": "What's free",
+            "used": "{used} of {limit} used",
+            "tracks": "Learning tracks",
+            "tracksSong": "{song}, your free song",
+            "tracksNone": "Your first song's, when you take them",
+            "mixes": "Mixes",
+            "songs": "Your songs",
+            "choir": "AI choir",
+            "choirLeft": "{count, plural, one {# free song left} other {# free songs left}}",
+            "choirUsed": "Free song used",
+            "private": "Private arrangements"
         },
         "contactHint": "A question, a problem or an idea: we read every message.",
         "devices": {
@@ -3375,6 +3388,7 @@
         "currency": "Pay in",
         "taxIncluded": "Tax is included.",
         "subscribe": "Get Plus",
+        "whatsFree": "What's free",
         "launchPrice": "Launch price: it stays the same for as long as you stay subscribed.",
         "compare": "Free and Plus, side by side",
         "what": "What you get",
@@ -5039,6 +5053,49 @@
             "how": "Show me how to turn it on"
         }
     },
+    "ear": {
+        "title": "Train your ear",
+        "progress": "Round {n} of 3",
+        "play": "Play the round",
+        "playFirst": "Play it first, then tap your answer.",
+        "again": "Hear it again",
+        "next": "Next round",
+        "finish": "Done",
+        "first": "The first",
+        "second": "The second",
+        "lane": {
+            "top": "Top voice",
+            "second": "Second from the top",
+            "middle": "Middle voice",
+            "third": "Third from the top",
+            "bottom": "Bottom voice"
+        },
+        "r1": {
+            "q": "Two chords. Which voice moved?",
+            "yes": "Yes: the bottom voice stepped down, and the chord turned darker.",
+            "no": "It was the bottom voice: it stepped down, and the chord turned darker."
+        },
+        "r2": {
+            "q": "Two chords. Which one rings?",
+            "yes": "Yes: in the second, every voice is in tune, so it rings. In the first, the middle voice is a little sharp, so it beats.",
+            "no": "The second rings. In the first, the middle voice is a little sharp, so the chord beats: listen for the wobble."
+        },
+        "r3": {
+            "q": "Four voices, then one drops out. Which one?",
+            "yes": "Yes: the second from the top. In a choir that's the alto. That's the alto's place, where a harmony singer sits.",
+            "no": "It was the second from the top: in a choir, the alto. That's the alto's place, where a harmony singer sits."
+        },
+        "end": {
+            "title": "Sing it tonight",
+            "titleLate": "Sing it tomorrow evening",
+            "lead": "You heard a chord move, ring and open a gap. When you can sing, find your own note and hear the chord build round it.",
+            "calendar": "Add tonight to my calendar",
+            "calendarLate": "Add tomorrow evening to my calendar",
+            "added": "Open the file to add it to your calendar."
+        },
+        "refused": "Train your ear instead",
+        "refusedBody": "You can train your ear now, no mic needed, and turn the mic on whenever you like."
+    },
     "micHelp": {
         "sendDiagnostics": "Send diagnostics",
         "tryAgain": "Try again",
@@ -6023,6 +6080,11 @@
             "keepLevel": "level {level}",
             "keepLessons": "{count, plural, one {1 lesson} other {# lessons}}",
             "keepSongs": "your songs",
+            "shareOffer": "Share how far you've come",
+            "shareTitle": "My first week",
+            "shareHeadline": "In tune inside a chord",
+            "shareLine": "Day one {then}% · today {now}%",
+            "shareText": "A week of singing: {then}% in tune inside a chord on day one, {now}% today. Find your own note:",
             "thenNow": {
                 "start": "Hear day one beside today",
                 "dayOne": "Day one: your note in its chord.",

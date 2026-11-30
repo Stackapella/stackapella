@@ -67,9 +67,11 @@ export const PlusMoment = {
                     <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="$emit('close')">{{ t('common.notNow') }}</button>
                     <button v-if="!selfHosted()" type="button" class="btn-primary w-full sm:w-auto" data-plus-go @click="go">{{ t('plus.subscribe') }}</button>
                 </div>
+                <!-- What's free (UX review ★5): the free plan's list in Settings, quietly, for an account. -->
+                <p v-if="account.me && !selfHosted()" class="text-center sm:text-end"><a href="/settings#plan" class="link-quiet inline-flex min-h-11 items-center text-sm" data-whats-free @click.prevent="whatsFree">{{ t('plus.whatsFree') }}</a></p>
             </div>
         </Modal>`,
-    setup: () => ({ selfHosted }),
+    setup: () => ({ selfHosted, account }),
     computed: {
         /** What Plus costs, when asked for (`price`). */
         priceLine() {
@@ -86,6 +88,10 @@ export const PlusMoment = {
         if (this.price && account.me && !plan.billing) loadBilling().catch(unread);
     },
     methods: {
+        whatsFree() {
+            this.$emit('close');
+            navigate('/settings#plan');
+        },
         go() {
             count('plus_sheet_tap');
             count(`plus_sheet_tap:${this.from}`);

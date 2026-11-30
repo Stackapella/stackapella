@@ -69,6 +69,8 @@ for (const kind of [
 // The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,
 // day one beside day seven and its calendar entry, the first harmony line offered, opened and sung.
 for (const kind of ['chord_again_shown', 'chord_again_done', 'chord_again_up', 'skill_up_shown', 'week_then_now_shown', 'week_then_now_played', 'week_cal_add', 'h1_shown:chord', 'h1_shown:home', 'h1_open', 'h1_done']) KINDS.add(kind);
+// Day 7, how far you've come (docs/next-features-2026-11-29.md item 6): the offer on the first week's card, and the card sent.
+for (const kind of ['wk_share_shown', 'wk_share_sent']) KINDS.add(kind);
 // Hear yourself as a choir (track B; js/own-choir.js): its parts heard, Learn your part, and a real take replacing one.
 for (const kind of ['own_choir_heard', 'own_choir_sing', 'own_choir_replaced', 'own_choir_download', 'own_choir_shared']) KINDS.add(kind);
 for (const kind of ['gallery_add', 'gallery_cancel']) KINDS.add(kind);
@@ -133,6 +135,8 @@ for (const kind of [
     // Experiment mic2's arm b (docs/improvement-log.md row 11), once a lesson run: Hear it first played; Can't sing right
     // now? opened, Listen through it chosen (and heard to its end), and its way back later (the share sheet, a calendar).
     'l1_hear', 'l1_later_shown', 'l1_listen', 'l1_listen_heard', 'l1_later_link', 'l1_later_cal',
+    // Train your ear (experiment ear1, arm b; components/ear-rounds.js): the panel, each round answered, all three, and Sing it tonight's calendar entry.
+    'ear_shown', 'ear_round:1', 'ear_round:2', 'ear_round:3', 'ear_done', 'ear_cal',
 ]) KINDS.add(kind);
 // Kinds with a detail, `<prefix>:<id>`: a Plus course's lessons by course, the free course by lesson.
 // The server keeps only ids the courses have.

@@ -67,6 +67,7 @@ import { slowed } from '../home-today.js';
 import { BOSS_PASS, bossBeaten, bossOpen, bossPercent, bossResult, challengeOf } from '../boss.js';
 import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { HearFirst } from '../components/hear-first.js';
+import { EarRounds } from '../components/ear-rounds.js';
 import { keptWithheldList, mayFallBack, notHereLine } from '../withheld.js';
 
 const CONFIG_WAIT_MS = 1500; // the most a first visit's lesson waits for the withheld list
@@ -105,7 +106,7 @@ function celebrateAt(stars, el) {
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
-    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
+    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, EarRounds, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
@@ -357,7 +358,13 @@ export const LearnView = {
                     <!-- mic2's arm b: Can't sing right now? Listen through it (the chord with the practice voice in your place), or
                          a way back later (the wall's own: the share sheet, else one calendar entry for tomorrow). -->
                     <!-- No box round it (the 2026-11-23 language: never a box inside a box, and Listen through it is its own card). -->
-                    <div v-if="mic2b && cantSing && !done" class="flex flex-col gap-3 border-t border-line pt-4" data-cant-sing>
+                    <!-- ear1's arm b (mic2's follow-up, docs/feature-ideas.md item 5): Can't sing right now? opens Train your ear, three
+                         listening rounds and Sing it tonight, in place of the reading on of mic2's b. -->
+                    <div v-if="ear1b && cantSing && !done" class="flex flex-col gap-3 border-t border-line pt-4" data-cant-sing>
+                        <p class="t-section">{{ t('ear.title') }}</p>
+                        <EarRounds :color="color" :lesson-id="entry.lesson.id" />
+                    </div>
+                    <div v-else-if="mic2b && cantSing && !done" class="flex flex-col gap-3 border-t border-line pt-4" data-cant-sing>
                         <p class="t-section">{{ t('mic2.later.title') }}</p>
                         <HearFirst v-if="listening" filled :color="color" @heard="countOnce('l1_listen_heard')" />
                         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -386,14 +393,17 @@ export const LearnView = {
                         <!-- A sung step (Hillel, as the warm-up): what's left to do beside the way on, which lights up once it's done. -->
                         <div v-else class="ms-auto flex items-center gap-3 max-sm:flex-1 max-sm:justify-end">
                             <span v-if="sungStep && !canGoOn" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
-                            <button type="button" class="btn-primary max-sm:grow" :class="askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : ''" :disabled="!canGoOn" data-go-on @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
+                            <!-- Train your ear open (the UX check, 2026-11-29): its rounds and Sing it tonight lead, so the mic's ask drops to a quiet link. -->
+                            <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : '']" :disabled="!canGoOn" data-go-on @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
                         </div>
                         <!-- Before the mic: what comes back once you sing (the consultant's UX review, item 5c): finding your note,
                              the note itself, big, and where it sits; any other step, the notes lighting up and how close you were. -->
-                        <p v-if="askMic && !inApp" class="order-first basis-full text-sm text-cream sm:text-end" data-mic-next>{{ current.kind === 'home' || entry.lesson.findsHome ? t('course.mic.nextNote') : t('course.mic.nextNotes') }}</p>
+                        <p v-if="askMic && !inApp && !earOpen" class="order-first basis-full text-sm text-cream sm:text-end" data-mic-next>{{ current.kind === 'home' || entry.lesson.findsHome ? t('course.mic.nextNote') : t('course.mic.nextNotes') }}</p>
                         <!-- Before the browser asks for the mic: why we listen, in one line (docs/onboarding-review.md, step 2). -->
                         <p v-if="askMic && mic2b" class="flex basis-full items-start justify-center gap-2 text-cream sm:justify-end" data-mic-why><Icon name="lock" :size="18" class="mt-0.5 shrink-0 text-accent-strong" />{{ t('mic2.privacy') }}</p>
                         <p v-else-if="askMic" class="basis-full text-center text-xs text-muted sm:text-end" data-mic-why>{{ t('course.mic.why') }}</p>
+                        <!-- ear1's b, where mic2's b doesn't already say it: Can't sing right now? beside the mic ask and finding your note. -->
+                        <p v-if="earLink" class="flex basis-full justify-center sm:justify-end"><button type="button" class="link inline-flex min-h-11 items-center text-sm" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button></p>
                     </div>
                     </div>
                 </section>
@@ -423,7 +433,7 @@ export const LearnView = {
         },
         /** An experiment's arm of this lesson (its `variants`, js/experiments.js), drawn as it opens. */
         /** The lesson still loading (its data, its experiment's arm, the mic's arm, the withheld list). */
-        loadingBlock: (vm) => !learning.loaded || !vm.variant.ready || !vm.mic2.ready || vm.waitingForWithheld || (!vm.entry && !learning.coursesLoaded && !vm.songLooked),
+        loadingBlock: (vm) => !learning.loaded || !vm.variant.ready || !vm.mic2.ready || !vm.ear1.ready || vm.waitingForWithheld || (!vm.entry && !learning.coursesLoaded && !vm.songLooked),
         variant: (vm) => lessonFor(vm.found?.lesson),
         /** The lesson as this device sees it: its variant's steps for an arm it's in, else as written. */
         entry: (vm) => (vm.found && vm.variant.lesson !== vm.found.lesson ? { ...vm.found, lesson: vm.variant.lesson } : vm.found),
@@ -508,6 +518,18 @@ export const LearnView = {
          */
         waitingForWithheld: (vm) => !account.config && !keptWithheldList() && !vm.configWaited && mayFallBack(rawLesson(vm.id)),
         mic2b: (vm) => vm.mic2.arm === 'b',
+        /**
+         * Experiment ear1 (mic2's follow-up; docs/feature-ideas.md item 5): arm b's Can't sing right now? and a mic refusal open
+         * Train your ear. Drawn as lesson 1 shows, like mic2; an app's own browser stays out.
+         */
+        ear1: (vm) => (vm.lessonOne && !vm.inApp ? experiment('ear1') : { arm: null, ready: true }),
+        ear1b: (vm) => vm.ear1.arm === 'b',
+        /** Train your ear is open (ear1's b, after Can't sing right now?): it's the one call, the mic's ask a quiet link. */
+        earOpen: (vm) => vm.ear1b && vm.cantSing && !vm.done,
+        /** ear1's b: Can't sing right now? in the foot, where the mic is asked and while finding your note (mic2's b has its own). */
+        earLink: (vm) => vm.ear1b && !vm.mic2b && !vm.cantSing && !vm.done && (vm.askMic || (vm.current?.kind === 'home' && !vm.canGoOn)),
+        /** What a mic refusal offers in place of a bare Skip: Train your ear (ear1's b), Listen through it (mic2's b), or nothing. */
+        gentleWay: (vm) => (vm.ear1b ? 'ear' : vm.mic2b ? 'listen' : null),
         /** Arm b's first screen: Hear it first in place of the reading. */
         hearFirst: (vm) => vm.mic2b && vm.step === 0 && vm.current?.kind === 'learn' && !vm.done,
         /** Arm b: Skip on finding your note only once the mic failed, nothing was heard, or 20 s passed with no note. */
@@ -777,18 +799,19 @@ export const LearnView = {
             if (song?.template) loadSongCourse({ template: song.template }).catch((error) => console.info('The song course for the offer did not load', error?.message ?? error));
             if (now && !before && this.noteDone && this.friendNote) count('note_friend_found');
         },
-        // mic2's arm b: a refusal is a choice (the mic help opens on "No problem", Listen through it), and Skip shows once
-        // the mic has failed.
-        mic2b: {
+        // mic2's arm b and ear1's: a refusal is a choice (the mic help opens on "No problem", with Listen through it or Train
+        // your ear), and Skip shows once the mic has failed.
+        gentleWay: {
             immediate: true,
-            handler(on) {
-                if (on) micHelp.gentle = { listen: () => this.listenThrough() };
+            handler(way) {
+                if (way === 'ear') micHelp.gentle = { ear: true, listen: () => this.openCantSing() };
+                else if (way) micHelp.gentle = { listen: () => this.listenThrough() };
                 else if (this.gentleSet) micHelp.gentle = null;
-                this.gentleSet = on;
+                this.gentleSet = !!way;
             },
         },
         micHelpOpen(open) {
-            if (open && this.mic2b) this.micFailed = true;
+            if (open && (this.mic2b || this.ear1b)) this.micFailed = true;
         },
         homeWaiting: {
             immediate: true,
@@ -963,7 +986,12 @@ export const LearnView = {
         /** Can't sing right now?: its two ways, shown in place. */
         openCantSing() {
             this.cantSing = true;
-            this.countOnce('l1_later_shown');
+            if (!this.ear1b) this.countOnce('l1_later_shown'); // Train your ear counts its own (ear_shown)
+            // Opened from the pinned foot: the panel is up the page, so it's brought into view and its Play focused.
+            else this.$nextTick(() => {
+                document.querySelector('[data-cant-sing]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                this.focusWhenShown('[data-ear-play]');
+            });
         },
         /** Listen through it: the chord with the practice voice in your place (from the link, or a refusal). */
         listenThrough() {

@@ -963,10 +963,10 @@
         "open": "Abrir {title}",
         "edited": "editada {when}",
         "couldNotStart": "Esa canción no se pudo iniciar. Vuelve a intentarlo en un momento.",
-        "forSingers": "Para {range} cantantes",
+        "forSingers": "A {range} voces",
         "singerRange": "{low} a {high}",
-        "singersRange": "De {low} a {high} cantantes",
-        "singerCount": "{count, plural, one {# cantante} other {# cantantes}}",
+        "singersRange": "De {low} a {high} voces",
+        "singerCount": "{count, plural, one {# voz} other {# voces}}",
         "betaParts": "Tus voces de la beta"
     },
     "form": {
@@ -2024,6 +2024,19 @@
             "ofLimit": "{used} de {limit}",
             "songsLeft": "{count, plural, =0 {Has llegado al límite: elimina una para empezar otra.} one {Te queda una antes del límite.} other {Te quedan # antes del límite.}}",
             "included": "Todo está incluido en este servidor."
+        },
+        "free": {
+            "title": "Lo que es gratis",
+            "used": "{used} de {limit} en uso",
+            "tracks": "Pistas de estudio",
+            "tracksSong": "{song}, tu canción gratis",
+            "tracksNone": "Las de tu primera canción, cuando te las lleves",
+            "mixes": "Mezclas",
+            "songs": "Tus canciones",
+            "choir": "Coro de IA",
+            "choirLeft": "{count, plural, one {Te queda # canción gratis} other {Te quedan # canciones gratis}}",
+            "choirUsed": "Canción gratis usada",
+            "private": "Arreglos privados"
         },
         "contactHint": "Una pregunta, un problema o una idea: leemos todos los mensajes.",
         "devices": {
@@ -3375,6 +3388,7 @@
         "currency": "Pagar en",
         "taxIncluded": "Impuestos incluidos.",
         "subscribe": "Hazte Plus",
+        "whatsFree": "Qué es gratis",
         "launchPrice": "Precio de lanzamiento: se mantiene mientras sigas con la suscripción.",
         "compare": "Gratis y Plus, frente a frente",
         "what": "Qué incluye",
@@ -5039,6 +5053,49 @@
             "how": "Muéstrame cómo activarlo"
         }
     },
+    "ear": {
+        "title": "Entrena el oído",
+        "progress": "Ronda {n} de 3",
+        "play": "Reproducir la ronda",
+        "playFirst": "Escúchala primero y luego toca tu respuesta.",
+        "again": "Escucharla otra vez",
+        "next": "Siguiente ronda",
+        "finish": "Listo",
+        "first": "El primero",
+        "second": "El segundo",
+        "lane": {
+            "top": "Voz de arriba",
+            "second": "Segunda desde arriba",
+            "middle": "Voz del medio",
+            "third": "Tercera desde arriba",
+            "bottom": "Voz de abajo"
+        },
+        "r1": {
+            "q": "Dos acordes. ¿Qué voz se movió?",
+            "yes": "Sí: la voz de abajo bajó un paso y el acorde se oscureció.",
+            "no": "Fue la voz de abajo: bajó un paso y el acorde se oscureció."
+        },
+        "r2": {
+            "q": "Dos acordes. ¿Cuál suena limpio?",
+            "yes": "Sí: en el segundo todas las voces están afinadas, así que suena limpio. En el primero, la voz del medio está un poco alta, así que vibra.",
+            "no": "El segundo suena limpio. En el primero, la voz del medio está un poco alta, así que el acorde vibra: escucha esa ondulación."
+        },
+        "r3": {
+            "q": "Cuatro voces y luego una se calla. ¿Cuál?",
+            "yes": "Sí: la segunda desde arriba. En un coro es la contralto. Ese es el lugar de la contralto, donde canta quien hace la armonía.",
+            "no": "Fue la segunda desde arriba: en un coro, la contralto. Ese es el lugar de la contralto, donde canta quien hace la armonía."
+        },
+        "end": {
+            "title": "Cántalo esta noche",
+            "titleLate": "Cántalo mañana por la tarde",
+            "lead": "Has oído un acorde moverse, sonar limpio y abrir un hueco. Cuando puedas cantar, encuentra tu nota y oye el acorde formarse a su alrededor.",
+            "calendar": "Añadir esta noche a mi calendario",
+            "calendarLate": "Añadir mañana por la tarde a mi calendario",
+            "added": "Abre el archivo para añadirlo a tu calendario."
+        },
+        "refused": "Entrena el oído en su lugar",
+        "refusedBody": "Puedes entrenar el oído ahora, sin micrófono, y activar el micrófono cuando quieras."
+    },
     "micHelp": {
         "sendDiagnostics": "Enviar diagnóstico",
         "tryAgain": "Reintentar",
@@ -6023,6 +6080,11 @@
             "keepLevel": "nivel {level}",
             "keepLessons": "{count, plural, one {1 lección} other {# lecciones}}",
             "keepSongs": "tus canciones",
+            "shareOffer": "Comparte cuánto has avanzado",
+            "shareTitle": "Mi primera semana",
+            "shareHeadline": "Afinación dentro de un acorde",
+            "shareLine": "Día uno {then}% · hoy {now}%",
+            "shareText": "Una semana cantando: afinación dentro de un acorde del {then}% el día uno y del {now}% hoy. Encuentra tu propia nota:",
             "thenNow": {
                 "start": "Escuchar el primer día junto a hoy",
                 "dayOne": "El primer día: tu nota en su acorde.",

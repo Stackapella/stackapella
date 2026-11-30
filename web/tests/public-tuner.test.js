@@ -1,7 +1,8 @@
 // The free tuner's card (js/public/tools/tuner.js): the mic opened with the right reach for Voice or
 // Instrument, "In tune" in words after half a second, a refused mic said in a word, transposition and
 // strings, settings kept on the device; and the app's tracker reaching an instrument's low and high notes.
-import { mountTuner, stringsOf, WARM, WORDS } from '/js/public/tools/tuner.js';
+import { mountTuner, stringsOf, tuningsOf, UKULELE_TUNINGS, WARM, WORDS } from '/js/public/tools/tuner.js';
+import { pitchName } from '/js/notes.js';
 import { WARM as RANGE_WARM } from '/js/public/tools/vocal-range-test.js';
 import { assert, test } from './harness.js';
 
@@ -85,6 +86,47 @@ test('tuner card: a B♭ instrument reads concert A as B, a guitar\'s strings fo
     again.el.remove();
     localStorage.removeItem(STORE);
     assert(stringsOf('guitar', 'dropD')[0] === 38 && stringsOf('guitar', 'openG').join() === '38,43,50,55,59,62' && stringsOf('chromatic') === null, 'tunings');
+});
+
+test('tuner: a ukulele\'s four tunings, each string the right note and Hz, picked under Tuning like a guitar\'s', async () => {
+    // Checked against the usual reference (A4 = 440 Hz, equal temperament), strings in playing order.
+    const REFERENCE = {
+        standard: [['G4', 392.0], ['C4', 261.63], ['E4', 329.63], ['A4', 440.0]],
+        lowG: [['G3', 196.0], ['C4', 261.63], ['E4', 329.63], ['A4', 440.0]],
+        ukeD: [['A4', 440.0], ['D4', 293.66], ['F♯4', 369.99], ['B4', 493.88]],
+        baritone: [['D3', 146.83], ['G3', 196.0], ['B3', 246.94], ['E4', 329.63]],
+    };
+    assert(Object.keys(UKULELE_TUNINGS).join() === Object.keys(REFERENCE).join(), 'standard, low G, D and baritone, in that order');
+    for (const [key, strings] of Object.entries(REFERENCE)) {
+        const got = stringsOf('ukulele', key).map((m) => {
+            const { name, octave } = pitchName(m);
+            return [`${name}${octave}`, Math.round(440 * 2 ** ((m - 69) / 12) * 100) / 100];
+        });
+        assert(JSON.stringify(got) === JSON.stringify(strings), `${key}: ${JSON.stringify(got)}`);
+    }
+    assert(stringsOf('ukulele', 'dropD').join() === UKULELE_TUNINGS.standard.join(), 'a guitar\'s tuning on a ukulele means its standard');
+    assert(tuningsOf('violin') === null && tuningsOf('ukulele') === UKULELE_TUNINGS, 'only a guitar and a ukulele have a choice');
+
+    localStorage.removeItem(STORE);
+    const { el, tuner } = mount();
+    const instrument = el.querySelector('[data-instrument]');
+    instrument.value = 'ukulele';
+    instrument.dispatchEvent(new Event('change'));
+    const picker = el.querySelector('[data-tuning]');
+    assert(!el.querySelector('[data-tuning-field]').hidden && [...picker.options].map((o) => o.value).join() === 'standard,lowG,ukeD,baritone', 'the ukulele\'s own tunings');
+    assert(el.querySelector('[data-tuning-quick-name]').textContent === '[ukulele]', 'the first screen names the ukulele beside its tuning');
+    picker.value = 'lowG';
+    picker.dispatchEvent(new Event('change'));
+    assert(el.querySelector('[data-string]').dataset.string === '55' && el.querySelector('[data-tuning-quick]').value === 'lowG', 'low G: the G string a G3, and the first screen follows');
+    instrument.value = 'guitar';
+    instrument.dispatchEvent(new Event('change'));
+    assert([...picker.options].map((o) => o.value).includes('dropD') && el.querySelectorAll('[data-string]').length === 6, 'back on a guitar, its own tunings');
+    instrument.value = 'violin';
+    instrument.dispatchEvent(new Event('change'));
+    assert(el.querySelector('[data-tuning-field]').hidden && el.querySelector('[data-tuning-quick-field]').hidden, 'a violin has no tuning picker');
+    tuner.stop();
+    el.remove();
+    localStorage.removeItem(STORE);
 });
 
 test('tuner: the app\'s tracker reads an instrument\'s high note, a bass\'s E1 and B0 with the longer window', async () => {

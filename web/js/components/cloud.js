@@ -133,6 +133,8 @@ export const StorageMeter = {
 
 /** Whether everything is in the account: waiting changes, offline, or a reason takes wait. */
 export const SyncStatus = {
+    // quietStart: no "Checking your account." where it would read as the card above still loading (What's free, the UX check).
+    props: { quietStart: Boolean },
     setup: () => ({ cloud }),
     template: `<p class="text-sm" :class="tone" role="status">{{ text }}</p>`,
     computed: {
@@ -143,7 +145,8 @@ export const SyncStatus = {
             if (cloud.waiting === 'project_read_only') return t('cloud.status.readOnly');
             if (cloud.waiting === 'shared_paused') return t('cloud.status.paused');
             if (cloud.pending) return t('cloud.status.pending', { count: cloud.pending });
-            return cloud.lastSynced ? t('cloud.status.saved') : t('cloud.status.starting');
+            if (cloud.lastSynced) return t('cloud.status.saved');
+            return this.quietStart ? '' : t('cloud.status.starting');
         },
         tone() {
             return cloud.waiting ? 'text-warn' : 'text-muted';
