@@ -44,8 +44,10 @@ interface BillingGateway
      * the days to pay, its invoice sent to the billing email with the PO on it.
      *
      * @param  array<string, string>  $metadata
+     * @param  array{country?: string, postal_code?: string, line1?: string, city?: string}  $address  the billing
+     *                                                                                                 organisation's, for Stripe Tax and the invoice: set on the customer only when it has none
      */
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void;
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void;
 
     /** A card plan moved to another price (Choir 25 to 60), prorated by Stripe. */
     public function swapChoirPlan(Subscription $subscription, string $price): void;

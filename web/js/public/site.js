@@ -23,8 +23,7 @@ for (const button of document.querySelectorAll('[data-theme-toggle]')) {
 // the same stored choice as the app's. The design agent's toggle (game-toggle.js) owns aria-checked,
 // its own moment and follows outside changes; the page changes skin when it says so. Switching plays
 // the hero's moment too (input.css, data-switching): the screen leaving powers down, the other boots
-// up, and a second press mid-way starts the new one at once. The four voices stop when the game
-// comes on (the cabinet takes over, js/public/cabinet.js).
+// up, and a second press mid-way starts the new one at once.
 let switching = 0;
 mountGameToggles(document, {
     set(on) {

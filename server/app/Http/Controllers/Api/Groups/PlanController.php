@@ -31,7 +31,7 @@ final class PlanController extends Controller
     public function invoice(PlanInvoiceRequest $request, string $group, ManagePlan $plans, GroupView $view, #[CurrentUser] User $user): JsonResponse
     {
         $po = $request->validated('po');
-        $invoiced = $plans->invoice($user, $group, (string) $request->validated('plan'), (string) $request->validated('currency'), Withdrawal::country($request), $request->boolean('startNowConsent'), (string) $request->validated('billingEmail'), is_string($po) ? $po : null);
+        $invoiced = $plans->invoice($user, $group, (string) $request->validated('plan'), (string) $request->validated('currency'), Withdrawal::country($request), $request->boolean('startNowConsent'), (string) $request->validated('billingEmail'), is_string($po) ? $po : null, $request->address(), is_string($org = $request->validated('organisation')) && trim($org) !== '' ? trim($org) : null);
 
         return response()->json(['data' => $view->of($invoiced->loadMissing('director'), $user)]);
     }

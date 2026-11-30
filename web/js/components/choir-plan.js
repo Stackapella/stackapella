@@ -16,6 +16,8 @@ import { Field } from './form.js';
 import { Modal, toast } from './ui.js';
 import { navigate } from '../router.js';
 import { contactPath } from '../feedback.js';
+import { game } from '../skin.js';
+import { POSTAL_REQUIRED, countries, likelyCountry } from '../countries.js';
 
 /** The plans a director can choose here (larger and founding are set by hand). */
 export const PLANS = ['choir_25', 'choir_60'];
@@ -72,8 +74,9 @@ function counted(kind, surface) {
 export const PlanSheet = {
     components: { Field, Modal },
     props: { group: { type: Object, required: true }, surface: { type: String, default: null }, pushed: Boolean },
+    setup: () => ({ game }),
     emits: ['close', 'updated'],
-    data: () => ({ account, sent: false, chosen: null, step: 'choose', consent: false, busy: false, error: null, po: '', billingEmail: '', errors: {} }),
+    data: () => ({ account, sent: false, chosen: null, step: 'choose', consent: false, busy: false, error: null, po: '', organisation: '', billingEmail: '', country: '', postalCode: '', line1: '', city: '', errors: {} }),
     template: `
         <Modal sheet :title="title" :lead="lead" @close="close">
             <div class="space-y-5" data-plan-sheet :data-plan-surface="surface || null">
@@ -81,8 +84,9 @@ export const PlanSheet = {
                 <div v-if="prices.length" class="grid gap-2 sm:grid-cols-2" role="radiogroup" :aria-label="t('groups.plan.choose')">
                     <button v-for="p in prices" :key="p.plan" type="button" role="radio" class="flex min-h-[72px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-3 text-start transition-colors disabled:opacity-50"
                         :class="chosen === p.plan ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="chosen === p.plan ? 'true' : 'false'" :disabled="tooSmall(p)" :data-plan-option="p.plan" @click="chosen = p.plan">
-                        <span class="flex items-baseline justify-between gap-3"><span class="text-[17px] font-semibold text-cream">{{ planName(p.plan) }}</span><span class="tabular-nums text-cream" data-plan-price>{{ t('groups.plan.perYear', { price: money(p.cents, p.currency) }) }}</span></span>
-                        <span class="text-sm text-muted">{{ tooSmall(p) ? t('groups.plan.tooSmall', { count: group.plan?.used ?? 0 }) : t('groups.plan.upTo', { count: p.singers }) }}</span>
+                        <!-- The name, then its price and size under it, so nothing wraps inside a card on a desktop (the UX check). -->
+                        <span class="text-[17px] font-semibold text-cream">{{ planName(p.plan) }}</span>
+                        <span class="text-sm text-muted"><span class="tabular-nums text-cream" data-plan-price>{{ t('groups.plan.perYear', { price: money(p.cents, p.currency) }) }}</span> · {{ tooSmall(p) ? t('groups.plan.tooSmall', { count: group.plan?.used ?? 0 }) : t('groups.plan.upTo', { count: p.singers }) }}</span>
                     </button>
                 </div>
                 <p v-else class="text-muted" role="status">{{ t('create.loading') }}</p>
@@ -102,13 +106,40 @@ export const PlanSheet = {
                     <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
                         <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" data-plan-billing-email />
                     </Field>
+                    <!-- The billing organisation's address, for Stripe Tax and printed on the invoice (Hillel's A, 2026-11-30): the
+                         country from the browser's region or the plan's currency, a postal code required in the US and Canada. -->
+                    <div class="grid gap-4 sm:grid-cols-2" data-plan-address>
+                        <Field :label="t('groups.plan.organisation')" :help="t('groups.plan.organisationHelp')" :error="errors.organisation" class="sm:col-span-2" v-slot="f">
+                            <input :id="f.id" v-model="organisation" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" data-plan-organisation />
+                        </Field>
+                        <!-- Game mode's wider type clips a country in half a row (the UX check): there it takes the whole row, with
+                             the postal code beside the town and the street after them, in that order for the keyboard too. -->
+                        <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" :class="game() ? 'sm:col-span-2' : ''" v-slot="f">
+                            <select :id="f.id" v-model="country" class="input" required autocomplete="country" :aria-describedby="f.describedby" data-plan-country>
+                                <option value="" disabled>{{ t('groups.plan.countryPick') }}</option>
+                                <option v-for="c in countryList" :key="c.code" :value="c.code">{{ c.name }}</option>
+                            </select>
+                        </Field>
+                        <Field :label="t('groups.plan.postalCode')" :help="postalRequired ? t('groups.plan.postalHelp') : null" :required="postalRequired" :error="errors.postalCode" v-slot="f">
+                            <input :id="f.id" v-model="postalCode" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" data-plan-postal />
+                        </Field>
+                        <Field v-if="!game()" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
+                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" data-plan-line1 />
+                        </Field>
+                        <Field :label="t('groups.plan.city')" :error="errors.city" v-slot="f">
+                            <input :id="f.id" v-model="city" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" data-plan-city />
+                        </Field>
+                        <Field v-if="game()" class="sm:col-span-2" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
+                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" data-plan-line1 />
+                        </Field>
+                    </div>
                     <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
                         <input :id="f.id" v-model="po" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" data-plan-po />
                     </Field>
                     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
                     <div class="flex flex-wrap items-center justify-end gap-3">
                         <button type="button" class="btn-secondary" @click="step = 'choose'">{{ t('common.back') }}</button>
-                        <button type="submit" class="btn-primary" :disabled="!ready || !billingEmail.trim()" :aria-disabled="busy ? 'true' : null" data-plan-invoice-send>{{ t('groups.plan.invoiceSend') }}</button>
+                        <button type="submit" class="btn-primary" :disabled="!ready || !billingEmail.trim() || !country || (postalRequired && !postalCode.trim())" :aria-disabled="busy ? 'true' : null" data-plan-invoice-send>{{ t('groups.plan.invoiceSend') }}</button>
                     </div>
                 </form>
                 <template v-else>
@@ -125,6 +156,12 @@ export const PlanSheet = {
             </div>
         </Modal>`,
     computed: {
+        /** Every country, named in the page's language (js/countries.js). */
+        countryList: () => countries(),
+        /** A postal code is required for the US and Canada (groups.plan.invoice). */
+        postalRequired() {
+            return POSTAL_REQUIRED.includes(this.country);
+        },
         prices: () => choirPrices(),
         consentNeeded: () => !!plan.prices?.startNowConsent,
         /** Their email isn't confirmed yet: the server would refuse to pay (email_unverified). */
@@ -166,6 +203,21 @@ export const PlanSheet = {
         po() {
             if (this.errors.po) this.errors = { ...this.errors, po: null };
         },
+        country() {
+            if (this.errors.country || this.errors.postalCode) this.errors = { ...this.errors, country: null, postalCode: null };
+        },
+        postalCode() {
+            if (this.errors.postalCode) this.errors = { ...this.errors, postalCode: null };
+        },
+        organisation() {
+            if (this.errors.organisation) this.errors = { ...this.errors, organisation: null };
+        },
+        line1() {
+            if (this.errors.line1) this.errors = { ...this.errors, line1: null };
+        },
+        city() {
+            if (this.errors.city) this.errors = { ...this.errors, city: null };
+        },
     },
     methods: {
         planName,
@@ -181,8 +233,9 @@ export const PlanSheet = {
         },
         fail(error) {
             if (error?.code === 'validation_failed') {
-                this.errors = { billingEmail: error.errors?.billingEmail?.[0], po: error.errors?.po?.[0] };
-                this.error = error.errors?.startNowConsent?.[0] ?? error.errors?.plan?.[0] ?? (this.errors.billingEmail || this.errors.po ? null : refusal(error));
+                const e = error.errors ?? {};
+                this.errors = { billingEmail: e.billingEmail?.[0], po: e.po?.[0], organisation: e.organisation?.[0], country: e['billingAddress.country']?.[0], postalCode: e['billingAddress.postalCode']?.[0], line1: e['billingAddress.line1']?.[0], city: e['billingAddress.city']?.[0] };
+                this.error = e.startNowConsent?.[0] ?? e.plan?.[0] ?? e.billingAddress?.[0] ?? (Object.values(this.errors).some(Boolean) ? null : refusal(error));
             } else if (error?.code === 'plan_active') this.$emit('updated', null);
             else if (error?.code === 'email_unverified' && account.me) account.me = { ...account.me, emailVerified: false };
             else this.error = refusal(error);
@@ -222,7 +275,13 @@ export const PlanSheet = {
         openInvoice() {
             counted('plan_offer_tap', this.surface);
             this.error = null;
+            if (!this.country) this.country = likelyCountry(this.price()?.currency);
             this.step = 'invoice';
+        },
+        /** The invoice's address as groups.plan.invoice takes it: a country, and the rest or null. */
+        address() {
+            const or = (value) => value.trim() || null;
+            return { country: this.country, postalCode: or(this.postalCode), line1: or(this.line1), city: or(this.city) };
         },
         async invoice() {
             if (this.busy) return;
@@ -230,7 +289,7 @@ export const PlanSheet = {
             this.error = null;
             this.errors = {};
             try {
-                const { data } = await api.groups.plan.invoice(this.group.id, { plan: this.chosen, currency: this.price().currency, po: this.po.trim() || null, billingEmail: this.billingEmail.trim(), startNowConsent: this.consentNeeded ? this.consent : false });
+                const { data } = await api.groups.plan.invoice(this.group.id, { plan: this.chosen, currency: this.price().currency, po: this.po.trim() || null, organisation: this.organisation.trim() || null, billingEmail: this.billingEmail.trim(), billingAddress: this.address(), startNowConsent: this.consentNeeded ? this.consent : false });
                 this.$emit('updated', data);
                 toast(t('groups.plan.invoiced', { email: this.billingEmail.trim() }));
                 this.$emit('close');

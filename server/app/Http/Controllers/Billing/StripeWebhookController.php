@@ -9,6 +9,7 @@ use App\Actions\Books\Books;
 use App\Actions\Books\Ledger;
 use App\Actions\Coaching\Engagements;
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Groups\SendChoirInvoiceMail;
 use App\Models\Engagement;
 use App\Models\StripeEvent;
 use App\Models\User;
@@ -121,7 +122,8 @@ final class StripeWebhookController extends WebhookController
         $response = parent::handleCustomerSubscriptionCreated($payload) ?? $this->successMethod();
 
         if (($group = self::choirGroup($payload)) !== null) {
-            app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload));
+            app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload),
+                ($payload['data']['object']['collection_method'] ?? null) === 'send_invoice');
 
             return $response;
         }
@@ -228,6 +230,19 @@ final class StripeWebhookController extends WebhookController
 
         if ($user !== null) {
             app(BillingEvents::class)->paymentFailed($user, (array) $payload['data']['object']);
+        }
+
+        return $this->successMethod();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleInvoiceFinalized(array $payload): Response
+    {
+        // An invoiced choir plan's invoice: its link to the billing contact the director gave (once an invoice).
+        if (($choir = self::choirInvoiceGroup($payload)) !== null) {
+            app(SendChoirInvoiceMail::class)->handle($choir, (array) ($payload['data']['object'] ?? []));
         }
 
         return $this->successMethod();

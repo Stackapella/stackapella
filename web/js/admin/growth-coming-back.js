@@ -20,6 +20,20 @@ const COLUMN_WORDS = {
 const LEAD = { up: tk('admin.growth.comingBack.leadUp'), down: tk('admin.growth.comingBack.leadDown'), same: tk('admin.growth.comingBack.leadSame') };
 const NEW_WORDS = { n: tk('admin.growth.comingBack.newN'), soFar: tk('admin.growth.comingBack.newSoFar') };
 
+// Coming back by how far day one got (byStep; retention batch 2026-11-30, item 1): each return's column, the steps as rows.
+export const STEP_RETURNS = ['d1', 'w1', 'd7', 'd14'];
+// What the lead says each step was: "after keeping a song take".
+const AFTER_WORDS = {
+    none: tk('admin.growth.comingBack.steps.after.none'), note: tk('admin.growth.comingBack.steps.after.note'),
+    lesson1: tk('admin.growth.comingBack.steps.after.lesson1'), lesson3: tk('admin.growth.comingBack.steps.after.lesson3'),
+    take: tk('admin.growth.comingBack.steps.after.take'), harmony: tk('admin.growth.comingBack.steps.after.harmony'),
+};
+const STEP_WORDS = {
+    none: tk('admin.growth.comingBack.steps.step.none'), note: tk('admin.growth.comingBack.steps.step.note'),
+    lesson1: tk('admin.growth.comingBack.steps.step.lesson1'), lesson3: tk('admin.growth.comingBack.steps.step.lesson3'),
+    take: tk('admin.growth.comingBack.steps.step.take'), harmony: tk('admin.growth.comingBack.steps.step.harmony'),
+};
+
 const H = 200; // the plot's height in px
 const M = { top: 14, right: 10, bottom: 24, left: 40 };
 
@@ -161,8 +175,115 @@ export const ComingBackChart = {
     },
 };
 
+/**
+ * Coming back by how far day one got: a row a day-one step (no note sung to harmony), a column a return (day 1, week 1,
+ * days 7 and 14). It leads with the answer in words (week 1's two highest steps and its lowest, where the server gives a
+ * percentage); each cell leads with its percentage, lightly shaded by it (one ink, no colours) so the climb shows, then
+ * "x of n" small; week 1 stands out. The app and browser split shows under each count only when asked (one toggle). Each
+ * return counts its own 28 arrival days, said under it. Cards below 1024 px. (The UX review, 2026-11-30.)
+ */
+export const ComingBackSteps = {
+    props: { steps: { type: Object, required: true } },
+    data: () => ({ split: false }),
+    setup: () => ({ STEP_RETURNS, STEP_WORDS, COLUMN_WORDS, day, pct, formatNumber }),
+    template: `
+        <section class="space-y-3" aria-labelledby="growth-steps-h" data-coming-back-steps>
+            <div class="space-y-1">
+                <h3 id="growth-steps-h" class="font-semibold text-cream">{{ t('admin.growth.comingBack.steps.title') }}</h3>
+                <p class="t-hint">{{ t('admin.growth.comingBack.steps.sub') }}</p>
+                <p class="t-hint" data-steps-meaning>{{ t('admin.growth.comingBack.steps.meaning') }}</p>
+            </div>
+            <p v-if="lead" class="text-base font-semibold text-cream" data-steps-lead>{{ lead }}</p>
+            <label class="inline-flex min-h-11 items-center gap-2 text-sm text-cream">
+                <input v-model="split" type="checkbox" class="checkbox" data-steps-split-toggle>
+                <span>{{ t('admin.growth.comingBack.steps.splitToggle') }}</span>
+            </label>
+            <ul class="space-y-3 lg:hidden" :aria-label="t('admin.growth.comingBack.steps.title')" data-steps-cards>
+                <li v-for="s in rows" :key="s" class="rounded-2xl border border-edge p-4" :data-step-card="s">
+                    <p class="font-semibold text-cream">{{ t(STEP_WORDS[s]) }}</p>
+                    <dl class="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                        <div v-for="r in STEP_RETURNS" :key="r" class="min-w-0 rounded-lg px-2 py-1.5" :style="shade(cell(r, s))" :data-cell="r">
+                            <dt class="text-xs" :class="r === 'w1' ? 'font-semibold text-cream' : 'text-muted'">{{ t(COLUMN_WORDS[r]) }}</dt>
+                            <template v-if="cell(r, s)">
+                                <dd class="tabular-nums text-cream"><span v-if="cell(r, s).rate !== null" class="me-1.5 text-base font-semibold" data-rate>{{ pct(cell(r, s).rate) }}</span><span class="text-xs text-muted" data-count>{{ countWords(cell(r, s)) }}</span></dd>
+                                <dd v-if="split" class="text-xs tabular-nums text-muted" data-split>{{ splitWords(cell(r, s)) }}</dd>
+                            </template>
+                            <dd v-else class="text-subtle" data-not-yet>{{ t('admin.growth.comingBack.notYet') }}</dd>
+                        </div>
+                    </dl>
+                </li>
+            </ul>
+            <div class="hidden overflow-x-auto rounded-2xl border border-edge lg:block" data-steps-table>
+                <table class="w-full text-sm">
+                    <caption class="sr-only">{{ t('admin.growth.comingBack.steps.title') }}</caption>
+                    <thead class="text-xs"><tr class="border-b border-line">
+                        <th scope="col" class="px-4 py-2.5 text-start font-semibold text-muted">{{ t('admin.growth.comingBack.steps.col') }}</th>
+                        <th v-for="r in STEP_RETURNS" :key="r" scope="col" class="px-3 py-2.5 text-end" :class="r === 'w1' ? 'font-bold text-cream' : 'font-semibold text-muted'" :data-col="r">{{ t(COLUMN_WORDS[r]) }}</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-line tabular-nums">
+                        <tr v-for="s in rows" :key="s" :data-step="s">
+                            <th scope="row" class="px-4 py-2.5 text-start font-normal text-cream">{{ t(STEP_WORDS[s]) }}</th>
+                            <td v-for="r in STEP_RETURNS" :key="r" class="px-3 py-2.5 text-end" :class="r === 'w1' ? 'border-x border-line' : ''" :style="shade(cell(r, s))" :data-cell="r">
+                                <template v-if="cell(r, s)">
+                                    <span class="block whitespace-nowrap"><span v-if="cell(r, s).rate !== null" class="me-1.5 font-semibold text-cream" :class="r === 'w1' ? 'text-lg' : 'text-base'" data-rate>{{ pct(cell(r, s).rate) }}</span><span class="text-xs text-muted" data-count>{{ countWords(cell(r, s)) }}</span></span>
+                                    <span v-if="split" class="block text-xs text-muted" data-split>{{ splitWords(cell(r, s)) }}</span>
+                                </template>
+                                <span v-else class="text-subtle" data-not-yet>{{ t('admin.growth.comingBack.notYet') }}</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="t-hint" data-steps-windows>{{ windows }}</p>
+        </section>`,
+    computed: {
+        /** The steps in the server's order (none to harmony), from whichever return carries them. */
+        rows() {
+            const first = STEP_RETURNS.map((r) => this.steps[r]).find((w) => w?.steps?.length);
+            return (first?.steps ?? []).map((s) => s.step).filter((s) => STEP_WORDS[s]);
+        },
+        /** The highest percentage among the cells that have one, for the shading's scale. */
+        top() {
+            return Math.max(0.0001, ...STEP_RETURNS.flatMap((r) => (this.steps[r]?.steps ?? []).map((x) => x.rate ?? 0)));
+        },
+        /** "Week 1: 31% came back after keeping a song take, 29% after lesson 3, 3% after no note sung." */
+        lead() {
+            const rated = (this.steps.w1?.steps ?? []).filter((x) => x.rate !== null && AFTER_WORDS[x.step]).sort((a, b) => b.rate - a.rate);
+            if (!rated.length) return '';
+            const whole = (x) => `${formatNumber(Math.round(x.rate * 100))}%`;
+            const after = (x) => t(AFTER_WORDS[x.step]);
+            const [a, b] = rated;
+            const low = rated.length > 2 ? rated.at(-1) : null;
+            if (low) return t('admin.growth.comingBack.steps.lead3', { a: whole(a), aAfter: after(a), b: whole(b), bAfter: after(b), c: whole(low), cAfter: after(low) });
+            if (b) return t('admin.growth.comingBack.steps.lead2', { a: whole(a), aAfter: after(a), b: whole(b), bAfter: after(b) });
+            return t('admin.growth.comingBack.steps.lead1', { a: whole(a), aAfter: after(a) });
+        },
+        /** Each return's own arrival days: "Arrival days counted: Day 1, Nov 1 to Nov 28; Week 1, …". */
+        windows() {
+            const parts = STEP_RETURNS.filter((r) => this.steps[r]).map((r) => t('admin.growth.comingBack.steps.window', { what: t(COLUMN_WORDS[r]), from: day(this.steps[r].from), to: day(this.steps[r].to) }));
+            return t('admin.growth.comingBack.steps.windows', { list: parts.join('; ') });
+        },
+    },
+    methods: {
+        cell(r, s) {
+            return this.steps[r]?.steps?.find((x) => x.step === s) ?? null;
+        },
+        countWords(c) {
+            return t('admin.growth.comingBack.of', { n: formatNumber(c.n), total: formatNumber(c.newDevices) });
+        },
+        splitWords(c) {
+            return t('admin.growth.comingBack.steps.split', { app: formatNumber(c.app), browser: formatNumber(c.browser) });
+        },
+        /** A cell's light shade, one ink by its percentage (up to 16% at the table's highest); none without a percentage. */
+        shade(c) {
+            if (!c || c.rate === null) return null;
+            return { backgroundColor: `color-mix(in srgb, var(--color-cream) ${Math.round((c.rate / this.top) * 16)}%, transparent)` };
+        },
+    },
+};
+
 export const GrowthComingBack = {
-    components: { LoadFailed, ComingBackChart },
+    components: { LoadFailed, ComingBackChart, ComingBackSteps },
     data: () => ({ report: null, failed: false }),
     setup: () => ({ BACK_COLUMNS, COLUMN_WORDS, NEW_WORDS, day, pct, formatNumber }),
     template: `
@@ -219,6 +340,7 @@ export const GrowthComingBack = {
                     </table>
                 </div>
                 <p class="t-hint" data-coming-back-notes>{{ t('admin.growth.comingBack.notes', { floor: formatNumber(report.floor) }) }}</p>
+                <ComingBackSteps v-if="report.byStep" :steps="report.byStep" />
                 <ComingBackChart :daily="report.daily" :sang="report.sangBackLive" :to="report.to" />
             </template>
             <p v-else class="text-muted" role="status">{{ t('admin.loading') }}</p>

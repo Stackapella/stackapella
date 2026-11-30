@@ -160,3 +160,39 @@ test('db: a connection found closing is opened again and the read goes through; 
     assert((await db.get('meta', 'note')) === 'kept', 'fine again once the connection is');
     db.useDatabase('stackapella-test');
 });
+
+test('db: a put or a delete resolves once its transaction has committed, and rejects when it aborts', async () => {
+    await fresh('stackapella-test-commit');
+    const real = IDBDatabase.prototype.transaction;
+    const order = [];
+    IDBDatabase.prototype.transaction = function (...args) {
+        const transaction = real.apply(this, args);
+        if (args[1] === 'readwrite') transaction.addEventListener('complete', () => order.push('committed'));
+        return transaction;
+    };
+    try {
+        await db.put('meta', 'kept', 'note');
+        order.push('resolved');
+        await db.remove('meta', 'note');
+        order.push('resolved');
+    } finally {
+        IDBDatabase.prototype.transaction = real;
+    }
+    assert(order.join() === 'committed,resolved,committed,resolved', `the promise came before the commit: ${order.join()}`);
+    // A transaction that aborts after the put was accepted (a commit that fails): rejected, never "saved".
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args);
+        this.transaction.abort();
+        return request;
+    };
+    let error = null;
+    try {
+        error = await db.put('meta', 'lost', 'note').then(() => null, (e) => e);
+    } finally {
+        IDBObjectStore.prototype.put = put;
+    }
+    assert(error?.name === 'AbortError', `an aborted save resolved (${error?.name ?? 'no error'})`);
+    assert((await db.get('meta', 'note')) === undefined, 'nothing kept from the aborted save');
+    db.useDatabase('stackapella-test');
+});

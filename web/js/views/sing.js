@@ -1859,9 +1859,11 @@ export const SingView = {
             sessionStore.selectPhrase(index);
             // A phrase loops until you turn Loop off; after that it plays once, and Loop stays off.
             const phrase = this.phraseList[index];
-            if (this.practice.loopChosen && !this.practice.loop) await sessionStore.playFrom(phrase.startSeconds, { to: phrase.endSeconds });
+            if (!phrase) console.info('Play phrase: no such phrase'); // each way that plays nothing says why (console only)
+            else if (this.practice.loopChosen && !this.practice.loop) await sessionStore.playFrom(phrase.startSeconds, { to: phrase.endSeconds });
             else if (!this.practice.loop) await sessionStore.toggleLoop();
             else if (!this.playing) await sessionStore.togglePlay();
+            else console.info('Play phrase: already playing');
         },
         async repeatPhrase(index) {
             // On your own: back to your own mode first (Hear it or Guide back on may have left another).

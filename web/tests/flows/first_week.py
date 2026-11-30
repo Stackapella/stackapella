@@ -38,6 +38,7 @@ def day(f, n, chord=None):
         const kept = (await db.get('learning', 'progress')) ?? emptyProgress();
         const chord = {json.dumps(chord)} === null ? [] : [{{ date: iso(start), inTuneSeconds: {json.dumps(chord)}, centsOff: 40 }}];
         await db.put('learning', {{ ...kept, startedAt: start.getTime(), home: 57, chordAgain: chord }}, 'progress');
+        await db.get('learning', 'progress'); // db.put resolves before its transaction commits: a read after it waits for that, so the reload that follows keeps it
         const funnel = JSON.parse(localStorage.getItem('stackapella.funnel') || '{{}}');
         localStorage.setItem('stackapella.funnel', JSON.stringify({{ ...funnel, arrived: iso(start), firsts: {{ ...(funnel.firsts ?? {{}}), f_chord: true }} }}));
         localStorage.removeItem('stackapella.chordAgainSkip'); localStorage.removeItem('stackapella.h1Offered');""")
@@ -86,6 +87,7 @@ def journey(f):
     f.run("""const db = await import('/js/db.js'); const sr = 48000; const samples = new Float32Array(sr * 2);
         for (let i = 0; i < samples.length; i++) samples[i] = 0.2 * Math.sin(2 * Math.PI * 220 * i / sr);
         await db.put('meta', { samples, sampleRate: sr, note: 57, at: Date.now() - 6 * 86400000 }, 'dayOneNote');
+        await db.get('meta', 'dayOneNote'); // committed before the reload (the 2 seconds are ~380 KB; a loaded Mac's reload dropped them)
         localStorage.removeItem('stackapella.firstWeekSeen');""")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-first-week]')")
     f.wait("document.querySelector('[data-week-then-now] [data-week-then-now-play]')", what="Hear day one beside today")

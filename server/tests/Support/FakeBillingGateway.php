@@ -74,9 +74,9 @@ final class FakeBillingGateway implements BillingGateway
         return ['id' => $id, 'url' => 'https://checkout.stripe.com/c/pay/'.$id];
     }
 
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void
     {
-        $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata');
+        $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata', 'address', 'organisation');
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
         // As Cashier does once Stripe answers: the subscription's row, active, its invoice open.
         $subscription = $user->subscriptions()->create(['type' => $type, 'stripe_id' => 'sub_inv_'.(count($this->choirInvoices)), 'stripe_status' => 'active', 'stripe_price' => $price, 'quantity' => 1]);

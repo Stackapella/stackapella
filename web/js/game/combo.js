@@ -1,5 +1,5 @@
-// The combo's rules and the pop-ups' queue (docs/game-feel-plan.md, slice 1), pure, so the app's views (through
-// game/popups.js) and a public page's lane (the landing's demo, js/public/cabinet.js) count the same way.
+// The combo's rules and the pop-ups' queue (docs/game-feel-plan.md, slice 1), pure, so the app's views count the
+// same way (through game/popups.js).
 
 export const POPUP_SECONDS = 1.2;
 export const QUIET_START = 2; // seconds into a take before the first

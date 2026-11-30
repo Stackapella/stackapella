@@ -122,7 +122,7 @@ final class SetPagesTest extends TestCase
         $this->on();
 
         $html = (string) $this->get(self::SITE.'/set')->assertOk()->getContent();
-        $this->assertStringContainsString('<p class="s-set-group-who">'.e(__('site.sets.group_who')).' Teaching a class? <a href="/for/music-teachers" class="s-lk" data-set-class>See the class licence</a></p>', $html);
+        $this->assertStringContainsString('<p class="s-set-group-who">'.e(__('site.sets.group_who')).' Teaching a class? <a href="/for/music-teachers" class="s-lk" data-set-class>See the class license</a></p>', $html);
         $this->assertStringContainsString('For singers 18 and over.', (string) __('site.sets.group_who'));
         $this->assertSame(1, substr_count($html, '18 and over'), 'said once');
 

@@ -70,7 +70,7 @@ final class ChoirSeatsCopyTest extends TestCase
         $this->get('/')->assertOk()->assertSee($pointer);
         $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertDontSee('A free year for every member');
         $this->get('/for')->assertOk()->assertSee('one plan for every choir and class, by invoice')->assertDontSee('a free year of Plus for every member');
-        $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it first');
+        $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it.')->assertSee('contact us for a class license (about $99 a class a year, by purchase order)')->assertDontSee('a class licence covers up to 60 students for a year');
         $this->get('/features/choirs')->assertOk()->assertSee('Free to try, then one plan')->assertDontSee('Free for everyone');
         $this->get('/help/plus-and-billing')->assertOk()->assertSee('A choir group runs on its own choir plan.')->assertDontSee('and start choir groups');
         $this->get('/help/groups')->assertOk()->assertSee('for a larger choir, ask us');

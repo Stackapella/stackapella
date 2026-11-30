@@ -262,7 +262,7 @@ def strip(f):
 
 def game_switch(f):
     """The top line's Game mode switch is the site's own: it turns the skin, the choice is kept, and game mode turned on is
-    the arcade home, whose switch brings the calm home back.
+    this page in its game dress, at its own address, whose switch brings the calm home back.
     On a phone it's in Language and appearance's menu, as on every page (Hillel, 2026-11-16: "combine the two buttons")."""
     f.run("window.scrollTo(0, 0)")
     phone = f.js("innerWidth < 900")
@@ -277,22 +277,19 @@ def game_switch(f):
     assert "Game mode" in f.js(f"{switch}.textContent"), "it has its name"
     box = f.js(f"(() => {{ const r = {switch}.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.left >= 0 && r.right <= innerWidth]; }})()")
     assert box[0] >= 44 and box[1] >= 40 and box[2], f"big enough to press, inside the top line: {box}"
-    # Game mode turned on is the arcade home (Hillel, 2026-11-24; ArcadeHandoff, flows/arcade_home.py): the switch takes
-    # the page there, still in game mode with the switch on, and its switch brings the calm home back. The home's own game
-    # dress, for a visitor who hasn't chosen, is in_game's. The run's pinned skin is lifted first, so the switch's own
-    # choice decides each page from here (it's calm again when the switch goes off).
+    # Game mode turned on is a look on this page (Hillel, 2026-11-30: "i expect to stay on the same page"): the home puts on
+    # its game dress at its own address, the switch says on, and off brings the calm home back. The run's pinned skin is
+    # lifted first, so the switch's own choice decides from here.
     if f.skin_pin:
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     f.run(f"{switch}.click()")
-    f.wait("location.pathname === '/arcade' && document.readyState === 'complete'", timeout=15, what="game mode on: the arcade home")
-    assert f.js("document.documentElement.dataset.skin") == "game", "the arcade is in game mode"
-    back = "([...document.querySelectorAll('[data-game-toggle]')].find((t) => t.getClientRects().length) ?? document.querySelector('[data-game-toggle]'))"
-    assert f.js(f"{back}.getAttribute('aria-checked')") == "true", "its switch says on"
-    f.no_sideways("the arcade")
-    f.run(f"{back}.click()")
-    f.wait("location.pathname === '/' && document.readyState === 'complete' && document.documentElement.dataset.skin === 'serious'", timeout=15, what="game mode off: the calm home again")
-    f.wait(READY, timeout=20, what="the home's script again")
-
+    f.wait("document.documentElement.dataset.skin === 'game' && !!document.querySelector('link[data-game-css]')?.sheet", timeout=15, what="game mode on: the home's game dress")
+    time.sleep(1)
+    assert f.js("location.pathname") == "/", f"game mode on stays on the home: {f.js('location.pathname')}"
+    assert f.js(f"{switch}.getAttribute('aria-checked')") == "true", "its switch says on"
+    f.no_sideways("the home in game mode")
+    f.run(f"{switch}.click()")
+    f.wait("location.pathname === '/' && document.documentElement.dataset.skin === 'serious'", timeout=15, what="game mode off: the calm home again")
 
 def recorded_only(base, size):
     """Only the recorded voices sing: a press waits for their download and shows how far it is, a second press cancels,

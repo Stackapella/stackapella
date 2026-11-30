@@ -1092,11 +1092,13 @@ export async function toggleLoop() {
 
 /** Hear a phrase, then sing it back against the other parts (your guide muted). */
 export async function listenThenRepeat() {
+    // Each way out says why (console only, nothing about the singer): a press that played nothing can be traced (sing, 2026-11-30).
     const focus = session.focusPart;
-    if (!focus || session.recording) return;
-    if (!(await ready())) return;
+    if (!focus) return console.info('Listen then repeat: no part in focus');
+    if (session.recording) return console.info('Listen then repeat: recording');
+    if (!(await ready())) return console.info('Listen then repeat: the song closed while getting ready');
     const list = session.practice.phrase === null ? session.phraseList.filter((p) => p.endSeconds > session.position + 0.05) : [session.phraseList[session.practice.phrase]];
-    if (!list.length) return;
+    if (!list[0]) return console.info('Listen then repeat: no phrase from here');
     engine.play({
         bpm: session.tempo,
         beatsPerBar: beatsPerBar(session.project.timeSignature),

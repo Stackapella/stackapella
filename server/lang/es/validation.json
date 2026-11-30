@@ -226,5 +226,7 @@
     "message": "mensaje",
     "title": "título",
     "handle": "nombre de usuario",
-    "Say why it is rejected.": "Di por qué se rechaza."
+    "Say why it is rejected.": "Di por qué se rechaza.",
+    "Choose the country of the address the invoice goes to.": "Elige el país de la dirección a la que va la factura.",
+    "Enter the postal code: an invoice to the US or Canada needs one.": "Escribe el código postal: una factura a Estados Unidos o Canadá lo necesita."
 }

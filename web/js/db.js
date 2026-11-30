@@ -185,12 +185,26 @@ export async function get(storeName, key) {
     return done((await store(storeName)).get(key));
 }
 
+/**
+ * A write's promise, kept until its transaction has committed, not just until the request succeeded: a take saved and the
+ * page closed at once could otherwise be lost, and a commit that fails (a full disk, Safari's quota) would look saved.
+ * Rejects when the request fails or the transaction aborts.
+ */
+function committed(request) {
+    return new Promise((resolve, reject) => {
+        const transaction = request.transaction;
+        request.onerror = () => reject(request.error);
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error ?? request.error ?? new DOMException('The save did not finish', 'AbortError'));
+    });
+}
+
 export async function put(storeName, value, key) {
-    return done((await store(storeName, 'readwrite')).put(value, key));
+    return committed((await store(storeName, 'readwrite')).put(value, key));
 }
 
 export async function remove(storeName, key) {
-    return done((await store(storeName, 'readwrite')).delete(key));
+    return committed((await store(storeName, 'readwrite')).delete(key));
 }
 
 /**

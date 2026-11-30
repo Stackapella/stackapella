@@ -153,5 +153,20 @@
     "Choir groups, and friends invited to sing on your songs. Everyone you invite joins free.": "Grupos de coro, y amigos invitados a cantar en tus canciones. Quien invites se une gratis.",
     "Friends invited to sing on your songs. They join free.": "Amigos invitados a cantar en tus canciones. Se unen gratis.",
     "Your AI choir: :minutes minutes of singing a month, in a voice like yours.": "Tu coro con IA: :minutes minutos de canto al mes, con una voz como la tuya.",
-    ":storage for your recordings.": ":storage para tus grabaciones."
+    ":storage for your recordings.": ":storage para tus grabaciones.",
+    "An invoice for :choir": "Una factura para :choir",
+    "It's for :plan: a year of practice for the whole choir, up to :singers singers, where each singer learns their part at home before rehearsal.": "Es por :plan: un año de práctica para todo el coro, hasta :singers cantantes, en el que cada cantante aprende su voz en casa antes del ensayo.",
+    "Amount: :amount": "Importe: :amount",
+    "Due: :due": "Vencimiento: :due",
+    "View and pay the invoice": "Ver y pagar la factura",
+    "You can pay by card or bank transfer, and download the invoice as a PDF, on that page.": "En esa página puedes pagar con tarjeta o por transferencia bancaria, y descargar la factura en PDF.",
+    "Choir 25": "Coro 25",
+    "Choir 60": "Coro 60",
+    "Invoice for :choir from Stackapella": "Factura para :choir de Stackapella",
+    ":requester asked us to send you this invoice for the :choir plan on Stackapella.": ":requester nos pidió que te enviáramos esta factura del plan de :choir en Stackapella.",
+    "The choir asked us to send you this invoice for the :choir plan on Stackapella.": "El coro nos pidió que te enviáramos esta factura del plan de :choir en Stackapella.",
+    ":requester gave this address for :choir invoices": ":requester dio esta dirección para las facturas de :choir",
+    "this address was given for :choir invoices": "se dio esta dirección para las facturas de :choir",
+    ":requester asked us to send this invoice to :organisation, for the :choir plan on Stackapella.": ":requester nos pidió que enviáramos esta factura a :organisation, por el plan de :choir en Stackapella.",
+    "The choir asked us to send this invoice to :organisation, for the :choir plan on Stackapella.": "El coro nos pidió que enviáramos esta factura a :organisation, por el plan de :choir en Stackapella."
 }

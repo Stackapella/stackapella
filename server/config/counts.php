@@ -8,6 +8,7 @@ use App\Support\Feedback\FeedbackCounts;
 use App\Support\OwnChoir\ChoirCounts;
 use App\Support\OwnChoir\ChoirWait;
 use App\Support\Pages\SongCollections;
+use App\Support\Stats\ReturnTails;
 
 /*
 |--------------------------------------------------------------------------
@@ -169,6 +170,9 @@ return [
         // Coming back (Hillel, 2026-11-30): a device that sings (a take, or a scored note) on a day after its first, once a
         // UTC day, by the device's own first day as back_d1 is. No ID: the singers who came back, counted.
         'sang_back',
+        // What day one held (docs/retention-batch-2026-11-30.md item 1): back_d1/w1/d7/d14:<step>.<how> beside the plain
+        // returns, and f_step:<step>, day one reaching at least that step (App\Support\Stats\ReturnTails).
+        ...ReturnTails::kinds(),
         // The first week (docs/first-week-plan.md): your chord again, the skill line's change, day one beside today and its
         // calendar entry, and the first harmony line offered, opened and sung.
         ...FirstWeekGrowth::KINDS,

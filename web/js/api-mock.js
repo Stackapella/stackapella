@@ -187,6 +187,10 @@ async function mockPlan(operation, params, body) {
     }
     if (operation === 'groups.plan.invoice') {
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body?.billingEmail ?? '')) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { billingEmail: ['Enter the email the invoice goes to.'] } }); // i18n-ignore: the server's words
+        // The billing organisation's address (groups.plan.invoice): a country, and a postal code in the US and Canada.
+        const address = body?.billingAddress ?? {};
+        if (!/^[A-Z]{2}$/.test(address.country ?? '')) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { 'billingAddress.country': ['Choose the country of the address the invoice goes to.'] } }); // i18n-ignore: the server's own message
+        if (['US', 'CA'].includes(address.country) && !(address.postalCode ?? '').trim()) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { 'billingAddress.postalCode': ['Enter the postal code: an invoice to the US or Canada needs one.'] } }); // i18n-ignore: the server's own message
         const next = { ...state, state: 'invoiced', plan: body.plan };
         keepPlan(next);
         return respond(200, await planGroup(next));

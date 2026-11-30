@@ -123,6 +123,24 @@ return [
             'note' => 'Nothing is deleted. Your singers still see the group, its songs and their part; practising and recording in it wait until a plan starts.',
             'because' => 'you run a choir group on Stackapella',
         ],
+        // A choir plan's invoice, to the billing contact the director gave (Hillel's pick A, 2026-11-30; ai-marketing's
+        // words, OK'd by Hillel 2026-11-30, with no possessive on a choir's name).
+        'choir_invoice' => [
+            'subject' => 'Invoice for :choir from Stackapella',
+            'title' => 'An invoice for :choir',
+            'body' => ':requester asked us to send you this invoice for the :choir plan on Stackapella.',
+            'body_choir' => 'The choir asked us to send you this invoice for the :choir plan on Stackapella.',
+            'body_org' => ':requester asked us to send this invoice to :organisation, for the :choir plan on Stackapella.',
+            'body_org_choir' => 'The choir asked us to send this invoice to :organisation, for the :choir plan on Stackapella.',
+            'what' => 'It\'s for :plan: a year of practice for the whole choir, up to :singers singers, where each singer learns their part at home before rehearsal.',
+            'amount' => 'Amount: :amount',
+            'due' => 'Due: :due',
+            'button' => 'View and pay the invoice',
+            'how' => 'You can pay by card or bank transfer, and download the invoice as a PDF, on that page.',
+            'because' => ':requester gave this address for :choir invoices',
+            'because_choir' => 'this address was given for :choir invoices',
+            'plans' => ['choir_25' => 'Choir 25', 'choir_60' => 'Choir 60'],
+        ],
         'class_codes_ready' => [
             'subject' => 'Your Stackapella class codes work now',
             'title' => 'Your class codes work now',

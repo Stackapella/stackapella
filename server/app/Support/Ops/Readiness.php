@@ -233,6 +233,11 @@ final class Readiness
         $stripe = (string) config('cashier.secret') !== '';
         $checks[] = Check::when($stripe, 'payments', 'stripe', 'Stripe', 'Keys set.', 'No Stripe keys: Plus and coaching can\'t be bought.', 'Set STRIPE_KEY and STRIPE_SECRET (Needs Hillel item 22).', $production ? Check::FAIL : Check::WARN);
         $checks[] = Check::when(! $stripe || (string) config('cashier.webhook.secret') !== '', 'payments', 'stripe_webhook', 'Stripe webhook', 'Its secret is set.', 'Stripe has keys but no webhook secret: production refuses every event.', 'Set STRIPE_WEBHOOK_SECRET.');
+        // The choir plans' prices, read from Stripe against config (only with keys; it never writes).
+        if ($stripe) {
+            $checks[] = app(ChoirPrices::class)->check();
+        }
+
         $checks[] = Check::when(! $stripe || (string) config('services.stripe_connect.webhook_secret') !== '', 'payments', 'connect_webhook', 'Stripe Connect webhook', 'Its secret is set.', 'No Connect webhook secret: coaches can\'t finish onboarding.', 'Set STRIPE_CONNECT_WEBHOOK_SECRET (item 30).', Check::WARN);
 
         // Integrations.

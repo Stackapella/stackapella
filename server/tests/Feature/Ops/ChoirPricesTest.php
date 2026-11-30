@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ops;
+
+use App\Support\Ops\Check;
+use App\Support\Ops\ChoirPrices;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
+use Tests\TestCase;
+
+/** The doctor's choir price check (docs/choir-plans-go-live.md): reads Stripe, names the plan and the field. */
+final class ChoirPricesTest extends TestCase
+{
+    /** @var \ArrayObject<int, array{method: string, url: string}> */
+    private \ArrayObject $sent;
+
+    /** @var \ArrayObject<string, array<string, mixed>> */
+    private \ArrayObject $prices;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['cashier.secret' => 'sk_test_recorded', 'billing.choir.plans.choir_25.price' => 'price_25', 'billing.choir.plans.choir_60.price' => 'price_60']);
+        $this->sent = new \ArrayObject;
+        $this->prices = new \ArrayObject;
+        ApiRequestor::setHttpClient(new class($this->sent, $this->prices) implements ClientInterface
+        {
+            /**
+             * @param  \ArrayObject<int, array{method: string, url: string}>  $sent
+             * @param  \ArrayObject<string, array<string, mixed>>  $prices
+             */
+            public function __construct(private readonly \ArrayObject $sent, private readonly \ArrayObject $prices) {}
+
+            /**
+             * @param  array<int|string, mixed>  $headers
+             * @param  array<string, mixed>  $params
+             * @return array{0: string, 1: int, 2: array<string, string>}
+             */
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                $this->sent->append(['method' => (string) $method, 'url' => (string) $absUrl]);
+                $id = basename((string) parse_url((string) $absUrl, PHP_URL_PATH));
+
+                return isset($this->prices[$id])
+                    ? [(string) json_encode($this->prices[$id]), 200, []]
+                    : [(string) json_encode(['error' => ['type' => 'invalid_request_error', 'message' => "No such price: '{$id}'"]]), 404, []];
+            }
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        ApiRequestor::setHttpClient(CurlClient::instance());
+        parent::tearDown();
+    }
+
+    /**
+     * @param  array{unit_amount: int, tax_behavior: string}|null  $eur
+     * @param  array{unit_amount: int, tax_behavior: string}|null  $gbp
+     * @return array<string, mixed>
+     */
+    private static function price(string $id, int $usd, ?array $eur, ?array $gbp, string $interval = 'year'): array
+    {
+        return ['id' => $id, 'object' => 'price', 'active' => true, 'currency' => 'usd', 'unit_amount' => $usd, 'tax_behavior' => 'exclusive', 'recurring' => ['interval' => $interval],
+            'currency_options' => array_filter(['usd' => ['unit_amount' => $usd, 'tax_behavior' => 'exclusive'], 'eur' => $eur, 'gbp' => $gbp])];
+    }
+
+    public function test_both_prices_as_config_says_pass_and_it_only_reads(): void
+    {
+        $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+
+        $check = app(ChoirPrices::class)->check();
+
+        $this->assertSame(Check::PASS, $check->status, $check->message);
+        $this->assertSame(['get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
+    }
+
+    public function test_a_wrong_price_names_the_plan_and_the_field_and_never_a_key(): void
+    {
+        $this->prices['price_25'] = self::price('price_25', 15900, ['unit_amount' => 14900, 'tax_behavior' => 'exclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive'], 'month');
+        $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], null);
+
+        $check = app(ChoirPrices::class)->check();
+
+        $this->assertSame(Check::FAIL, $check->status);
+        $this->assertSame('choir_25: not yearly; choir_25: USD 14900 expected, it is 15900; choir_25: EUR tax behaviour inclusive expected; choir_60: GBP option 21900 expected, none set.', $check->message);
+        $this->assertStringNotContainsString('sk_test', $check->message.$check->fix);
+    }
+
+    public function test_a_missing_price_or_none_set_says_so(): void
+    {
+        $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
+        $this->assertSame('choir_60: Stripe can\'t find its price.', app(ChoirPrices::class)->check()->message);
+
+        config(['billing.choir.plans.choir_60.price' => '']);
+        $unset = app(ChoirPrices::class)->check();
+        $this->assertSame([Check::WARN, 'Not set: choir_60. Choir plans can\'t be bought (choir_seats stays off until they are).'], [$unset->status, $unset->message]);
+    }
+}

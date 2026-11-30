@@ -111,6 +111,9 @@ for (const kind of [
     'home_choir_way', // Home's Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11)
     // Coming back (docs/retention-plan.md, section 8): days 1, 7, 14 and 30 since this device arrived, and once in days 1 to 6.
     'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1', 'sang_back',
+    // Their tails (retention item 1): day one's furthest step and how the return was opened; and day one's steps, reached at least.
+    ...['back_d1', 'back_w1', 'back_d7', 'back_d14'].flatMap((back) => ['none', 'note', 'lesson1', 'lesson3', 'take', 'harmony'].flatMap((step) => [`${back}:${step}.app`, `${back}:${step}.browser`])),
+    ...['note', 'lesson1', 'lesson3', 'take', 'harmony'].map((step) => `f_step:${step}`),
     // A choir group's path, each a device's first (js/funnel.js first): the start sheet shown, a group made, its link first
     // sent, an invite accepted, a director's first part given, a member's first take on a group's song.
     'grp_start', 'grp_made', 'grp_link', 'grp_joined', 'grp_assigned', 'grp_sang',
@@ -413,7 +416,9 @@ export function countReturn(at = Date.now()) {
     if (!arrived) return;
     const local = new Date(at - new Date(at).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const days = Math.round((Date.parse(local) - Date.parse(arrived)) / 86400000);
+    const tail = returnTail();
     if ([1, 7, 14, 30].includes(days)) count(`back_d${days}`);
+    if (tail && [1, 7, 14].includes(days)) count(`back_d${days}:${tail}`);
     if (days >= 1 && days <= 6) {
         try {
             if (localStorage.getItem(RETURNED) === '1') return;
@@ -423,6 +428,7 @@ export function countReturn(at = Date.now()) {
             return; // without the flag it would count on every day of the week
         }
         count('back_w1');
+        if (tail) count(`back_w1:${tail}`);
     }
 }
 
@@ -449,4 +455,21 @@ export function sangBack(at = Date.now()) {
         return; // without the day it would count on every take
     }
     count('sang_back');
+}
+
+/**
+ * A return's tail (docs/retention-batch-2026-11-30.md item 1): day one's furthest step, as the funnel kept it, and how this
+ * return was opened, the installed app or a browser ("lesson3.app"), or null on a device that arrived before day one was
+ * kept. Two categories: never an ID, a time or anything that links one day to another.
+ */
+export function returnTail() {
+    let dayOne = null;
+    try {
+        dayOne = JSON.parse(localStorage.getItem('stackapella.funnel') || 'null')?.dayOne ?? null;
+    } catch (error) {
+        console.info('Day one was unreadable', error?.message ?? error);
+    }
+    if (!['none', 'note', 'lesson1', 'lesson3', 'take', 'harmony'].includes(dayOne)) return null;
+    const app = globalThis.matchMedia?.('(display-mode: standalone)').matches || globalThis.navigator?.standalone === true;
+    return `${dayOne}.${app ? 'app' : 'browser'}`;
 }

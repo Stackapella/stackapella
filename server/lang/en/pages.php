@@ -1046,7 +1046,7 @@ return [
         'plans_price' => 'Choir 25, up to 25 singers: :choir25_price a year. Choir 60, up to 60: :choir60_price a year. Larger choirs: ask us.',
         // Under the Plus cards while choir_seats is on: choir groups are their own plans, not Plus.
         'plans_choirs_pointer' => 'Running a choir? Choir plans from :choir25_price a year.',
-        'plans_free' => 'Free for the whole choir until 14 days after its first rehearsal, and for at least 30 days, with no card. Pay by card, invoice or purchase order.',
+        'plans_free' => 'Free for the whole choir until 14 days after its first rehearsal, for at least 30 days and at most 60, with no card. Pay by card, invoice or purchase order.',
         'compare_short' => 'The difference, in short',
         'compare_all' => 'See every detail',
         'courses_browse' => 'Browse all courses',

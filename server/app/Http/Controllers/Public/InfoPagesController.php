@@ -9,6 +9,7 @@ use App\Actions\Counts\RecordCounts;
 use App\Http\Controllers\Controller;
 use App\Support\Admin\StaffDevice;
 use App\Support\Http\Hosts;
+use App\Support\Languages\SiteLanguages;
 use App\Support\Pages\Landing;
 use App\Support\Pages\LandingStage;
 use App\Support\Pages\MudeoArrival;
@@ -135,30 +136,13 @@ final class InfoPagesController extends Controller
     }
 
     /**
-     * The home in game mode (Hillel, 2026-11-24: "on the main home page when you enable game mode switch to the view we
-     * used to show with the in-app game experience"): the arcade home of 2026-11-16 (6eb40cce9), the app's own Sing lane
-     * in its cabinet first, then its sections with today's facts, no AI pitch (the home's rule). A quiet page: out of
-     * search, its canonical the home, reached by game mode turned on (App\Support\Site\ArcadeHandoff), which also
-     * sends anyone without that choice back to the home.
+     * The arcade home's old address (/arcade, /es/arcade), for good to its language's home, its query kept (a ?ref still
+     * counts). Game mode is a look, never a page of its own (Hillel, 2026-11-30: "i notice enabling game mode taekes me to
+     * an /arcade URL, i expect to stay on the same page"): the home puts on its own game dress (css/landing-game.css).
      */
-    public function arcade(Request $request): Response
+    public function arcadeMoved(Request $request): RedirectResponse
     {
-        $price = Prices::of(Prices::currency($request));
-        $plans = Landing::plans();
-
-        return response()->view('pages.arcade', [
-            'title' => __('pages.landing.title'),
-            'meta' => $this->meta(__('pages.landing.title'), __('pages.landing.description'), '/'),
-            'links' => Landing::links(Landing::ref($request->query('ref'))),
-            'hero' => Landing::hero(),
-            'way' => Landing::onTheWay(),
-            'who' => SitePages::who(),
-            'stories' => array_values((array) config('pages.stories')),
-            'price' => $price,
-            'plans' => $plans,
-            'faq' => Landing::faq($plans['freeSongs'], $price, OpenSource::on()),
-            'funnel' => ['counts' => config('counts.enabled') === true, 'experiment' => app(Funnel::class)->current()],
-        ], 200, [...$this->headers(varies: true), 'X-Robots-Tag' => 'noindex']);
+        return new RedirectResponse(Landing::withQuery($request, SiteLanguages::path(app()->getLocale(), '/')), 301);
     }
 
     public function pricing(Request $request): Response

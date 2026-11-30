@@ -103,7 +103,7 @@ final class SchoolController extends Controller
     private static function teacherView(User $teacher, ?SchoolTeacher $record, int $taken): array
     {
         return ['id' => $teacher->sqid(), 'name' => $teacher->name, 'email' => $teacher->email, 'approved' => $record?->approved_at !== null,
-            'seatAllowance' => $record->seat_allowance ?? SchoolTeacher::ALLOWANCE, 'seatsTaken' => $taken];
+            'seatAllowance' => $record->seat_allowance ?? SchoolTeacher::defaultAllowance(), 'seatsTaken' => $taken];
     }
 
     /**

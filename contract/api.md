@@ -4306,10 +4306,15 @@ It returns to `/groups/<id>?plan=bought` (poll groups.show until `plan.status` i
 
 #### `groups.plan.invoice`
 
-The director pays a plan by invoice or purchase order: Stripe sends the invoice to `billingEmail` with 30 days to pay,
-and the group is active from the request (`plan.invoiced` true until it's paid; overdue, the group pauses).
-**Request:** `{ "plan": "choir_25" | "choir_60", "currency": "usd" | "eur" | "gbp", "po": "<up to 64>" | null,
-"billingEmail": "<email>", "startNowConsent": true }`. Its refusals are checkout's.
+The director pays a plan by invoice or purchase order, with 30 days to pay, and the group is active from the request
+(`plan.invoiced` true until it's paid; overdue, the group pauses). Stripe's invoice goes to the director; the server
+sends `billingEmail` one email of its own with the invoice's link when Stripe issues it (the director's own email is
+never changed). **Request:** `{ "plan": "choir_25" | "choir_60", "currency": "usd" | "eur" | "gbp", "po": "<up to 64>" |
+null, "billingEmail": "<email>", "billingAddress": { "country": "<ISO 3166 two letters, capitals>", "postalCode": "<up to
+20>" | null, "line1": "<up to 200>" | null, "city": "<up to 100>" | null }, "organisation": "<up to 100>" | null, "startNowConsent": true }`. `billingAddress`
+is the billing organisation's, for Stripe Tax and the invoice: `postalCode` is required for `US` and `CA`. It's set on
+the director's Stripe customer only when that has no address yet. `organisation` (optional: the choir, church or school billed) is printed on
+the invoice and named in the server's email; the director's Stripe customer is never renamed. Its refusals are checkout's.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -7298,7 +7303,11 @@ arrivals) only when the arrivals reach `floor`, `admin.growth.firstWeek`'s. `dai
 devices that opened the app having first come on an earlier day (its `app_day` less its arrivals), and `sangBack`
 those that sang (`sang_back`, 0 until the app sends it; `sangBackLive` once it has). The device works out its day in
 its own zone, so a cohort's edge can slip a day; a device that clears its storage arrives again as new. A device isn't
-a person; nothing links one day to another. Team devices left out as now.
+a person; nothing links one day to another. Team devices left out as now. `byStep` (docs/retention-batch-2026-11-30.md
+item 1): for `d1`, `w1`, `d7` and `d14`, the last 28 arrival days whose window has passed (`from`, `to`), and for each
+day-one step (none, note, lesson1, lesson3, take, harmony: how far the arrival day got) its `newDevices` (`f_step:<step>`
+less the next step's; none is the arrivals less `f_step:note`), `n` back (the tailed `back_*:<step>.<how>`), split `app`
+and `browser` by how the return was opened, and `rate` once `newDevices` reaches `floor`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

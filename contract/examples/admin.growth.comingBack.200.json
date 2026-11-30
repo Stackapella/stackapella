@@ -76,6 +76,224 @@
                 "sangBack": 0,
                 "soFar": true
             }
-        ]
+        ],
+        "byStep": {
+            "d1": {
+                "from": "2026-11-01",
+                "to": "2026-11-28",
+                "steps": [
+                    {
+                        "step": "none",
+                        "newDevices": 900,
+                        "n": 20,
+                        "app": 8,
+                        "browser": 12,
+                        "rate": 0.022
+                    },
+                    {
+                        "step": "note",
+                        "newDevices": 300,
+                        "n": 22,
+                        "app": 9,
+                        "browser": 13,
+                        "rate": 0.073
+                    },
+                    {
+                        "step": "lesson1",
+                        "newDevices": 180,
+                        "n": 25,
+                        "app": 10,
+                        "browser": 15,
+                        "rate": 0.139
+                    },
+                    {
+                        "step": "lesson3",
+                        "newDevices": 90,
+                        "n": 18,
+                        "app": 7,
+                        "browser": 11,
+                        "rate": 0.2
+                    },
+                    {
+                        "step": "take",
+                        "newDevices": 40,
+                        "n": 9,
+                        "app": 4,
+                        "browser": 5,
+                        "rate": 0.225
+                    },
+                    {
+                        "step": "harmony",
+                        "newDevices": 12,
+                        "n": 4,
+                        "app": 2,
+                        "browser": 2,
+                        "rate": null
+                    }
+                ]
+            },
+            "w1": {
+                "from": "2026-10-27",
+                "to": "2026-11-23",
+                "steps": [
+                    {
+                        "step": "none",
+                        "newDevices": 936,
+                        "n": 31,
+                        "app": 12,
+                        "browser": 19,
+                        "rate": 0.033
+                    },
+                    {
+                        "step": "note",
+                        "newDevices": 312,
+                        "n": 34,
+                        "app": 14,
+                        "browser": 20,
+                        "rate": 0.109
+                    },
+                    {
+                        "step": "lesson1",
+                        "newDevices": 187,
+                        "n": 38,
+                        "app": 15,
+                        "browser": 23,
+                        "rate": 0.203
+                    },
+                    {
+                        "step": "lesson3",
+                        "newDevices": 94,
+                        "n": 27,
+                        "app": 11,
+                        "browser": 16,
+                        "rate": 0.287
+                    },
+                    {
+                        "step": "take",
+                        "newDevices": 42,
+                        "n": 13,
+                        "app": 5,
+                        "browser": 8,
+                        "rate": 0.31
+                    },
+                    {
+                        "step": "harmony",
+                        "newDevices": 12,
+                        "n": 6,
+                        "app": 2,
+                        "browser": 4,
+                        "rate": null
+                    }
+                ]
+            },
+            "d7": {
+                "from": "2026-10-26",
+                "to": "2026-11-22",
+                "steps": [
+                    {
+                        "step": "none",
+                        "newDevices": 963,
+                        "n": 8,
+                        "app": 3,
+                        "browser": 5,
+                        "rate": 0.008
+                    },
+                    {
+                        "step": "note",
+                        "newDevices": 321,
+                        "n": 9,
+                        "app": 4,
+                        "browser": 5,
+                        "rate": 0.028
+                    },
+                    {
+                        "step": "lesson1",
+                        "newDevices": 193,
+                        "n": 12,
+                        "app": 5,
+                        "browser": 7,
+                        "rate": 0.062
+                    },
+                    {
+                        "step": "lesson3",
+                        "newDevices": 96,
+                        "n": 10,
+                        "app": 4,
+                        "browser": 6,
+                        "rate": 0.104
+                    },
+                    {
+                        "step": "take",
+                        "newDevices": 43,
+                        "n": 6,
+                        "app": 2,
+                        "browser": 4,
+                        "rate": 0.14
+                    },
+                    {
+                        "step": "harmony",
+                        "newDevices": 13,
+                        "n": 3,
+                        "app": 1,
+                        "browser": 2,
+                        "rate": null
+                    }
+                ]
+            },
+            "d14": {
+                "from": "2026-10-19",
+                "to": "2026-11-15",
+                "steps": [
+                    {
+                        "step": "none",
+                        "newDevices": 837,
+                        "n": 4,
+                        "app": 2,
+                        "browser": 2,
+                        "rate": 0.005
+                    },
+                    {
+                        "step": "note",
+                        "newDevices": 279,
+                        "n": 5,
+                        "app": 2,
+                        "browser": 3,
+                        "rate": 0.018
+                    },
+                    {
+                        "step": "lesson1",
+                        "newDevices": 167,
+                        "n": 7,
+                        "app": 3,
+                        "browser": 4,
+                        "rate": 0.042
+                    },
+                    {
+                        "step": "lesson3",
+                        "newDevices": 84,
+                        "n": 6,
+                        "app": 2,
+                        "browser": 4,
+                        "rate": 0.071
+                    },
+                    {
+                        "step": "take",
+                        "newDevices": 37,
+                        "n": 4,
+                        "app": 2,
+                        "browser": 2,
+                        "rate": 0.108
+                    },
+                    {
+                        "step": "harmony",
+                        "newDevices": 11,
+                        "n": 2,
+                        "app": 1,
+                        "browser": 1,
+                        "rate": null
+                    }
+                ]
+            }
+        }
     }
 }

@@ -119,6 +119,13 @@ test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once i
         assert(JSON.stringify(await kinds()) === '["back_d7"]', 'day 7');
         countReturn(day(30));
         assert(JSON.stringify(await kinds()) === '["back_d30"]', 'day 30');
+        // With day one kept (retention item 1): each return also carries its tail, day one's step and how it was opened.
+        localStorage.removeItem('stackapella.returned');
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01', dayOne: 'lesson3' }));
+        countReturn(day(1));
+        assert(JSON.stringify((await kinds()).sort()) === '["back_d1","back_d1:lesson3.browser","back_w1","back_w1:lesson3.browser"]', 'day 1 with its tail');
+        countReturn(day(30));
+        assert(JSON.stringify(await kinds()) === '["back_d30"]', 'day 30 has no tail');
         localStorage.removeItem('stackapella.funnel');
         countReturn(day(7));
         assert((await kinds()).length === 0, 'no arrival day kept: nothing');

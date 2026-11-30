@@ -59,7 +59,7 @@ def journey(f):
     f.wait("document.querySelector('[role=dialog]')", what="project settings")
     check(f, "settings")
     close_dialog(f)
-    f.js("document.querySelector('footer button.glass-record').click()")
+    f.js("document.querySelector('footer button[data-record]').click()")
     f.wait("document.querySelector('[role=dialog]')", what="the headphones question")
     check(f, "headphones")
     close_dialog(f)

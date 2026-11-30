@@ -46,9 +46,12 @@ final class CheckoutCustomerAddressTest extends TestCase
             public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
             {
                 $this->sent->append(['method' => (string) $method, 'url' => (string) $absUrl, 'params' => $params]);
-                $body = str_contains((string) $absUrl, '/checkout/sessions')
-                    ? ['id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1']
-                    : ['id' => 'cus_test_1', 'object' => 'customer'];
+                $body = match (true) {
+                    str_contains((string) $absUrl, '/checkout/sessions') => ['id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1'],
+                    str_contains((string) $absUrl, '/subscriptions') => ['id' => 'sub_test_1', 'object' => 'subscription', 'status' => 'active', 'customer' => 'cus_test_1', 'latest_invoice' => null, 'trial_end' => null, 'ended_at' => null, 'current_period_end' => null,
+                        'items' => ['object' => 'list', 'data' => [['id' => 'si_test_1', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_choir_60', 'object' => 'price', 'product' => 'prod_choir']]]]],
+                    default => ['id' => 'cus_test_1', 'object' => 'customer', 'address' => null],
+                };
 
                 return [(string) json_encode($body), 200, []];
             }
@@ -96,5 +99,25 @@ final class CheckoutCustomerAddressTest extends TestCase
         app(StripeGateway::class)->choirCheckout($user, 'choir_1', 'price_choir_25', 'usd', 'https://app.example.com/ok', 'https://app.example.com/no', ['group' => 'g1'], 'Renews yearly.');
 
         $this->assertSame(['address' => 'auto', 'name' => 'auto'], $this->checkoutSession()['customer_update'] ?? null);
+    }
+
+    public function test_an_invoiced_choir_plan_carries_its_type_so_the_webhooks_find_the_choir(): void
+    {
+        $user = User::factory()->create();
+
+        app(StripeGateway::class)->choirInvoice($user, 'choir_7', 'price_choir_60', 'usd', 'office@choir.example.com', 'PO-1', 30, ['group' => 'g1', 'kind' => 'choir_plan', 'plan' => 'choir_60'], ['country' => 'US', 'postal_code' => '02139'], "St Paul's Church");
+
+        $created = [];
+
+        foreach ($this->sent as $request) {
+            if ($request['method'] === 'post' && str_ends_with($request['url'], '/v1/subscriptions')) {
+                $created[] = $request['params'];
+            }
+        }
+
+        $this->assertCount(1, $created);
+        $metadata = (array) ($created[0]['metadata'] ?? []);
+        $this->assertSame(['choir_7', 'choir_7', 'office@choir.example.com', "St Paul's Church"], [$metadata['type'] ?? null, $metadata['name'] ?? null, $metadata['billing_email'] ?? null, $metadata['organisation'] ?? null]);
+        $this->assertSame('send_invoice', $created[0]['collection_method'] ?? null);
     }
 }

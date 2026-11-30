@@ -1700,7 +1700,7 @@ return [
         // (ai-design), which drops the first sentence as its director is signed in. :link is the class licence's page.
         'group_who' => 'You\'ll make a free account; your singers make their own. For singers 18 and over.',
         'group_class' => 'Teaching a class?',
-        'group_class_link' => 'See the class licence',
+        'group_class_link' => 'See the class license',
         'group_button' => 'Start a choir group',
         'not_found_title' => 'This link isn\'t working',
         'not_found_line' => 'It may have been mistyped, or it\'s expired. Ask your director for a new one, or find the song in the library.',
@@ -1747,7 +1747,7 @@ return [
             'replace' => ['heading' => 'A real singer replaces it', 'body' => 'When a real take of the part is published, it becomes the part\'s voice and the AI voice leaves that song at once. Until then the part stays on the list of parts wanted, and an AI part is never counted among the real voices.'],
             'whose' => ['heading' => 'Whose voice it is', 'body' => 'An AI voice may be learned from a short recording of a real singer, only with their written permission for exactly this. If they wish, it is named after them on every part it sings; otherwise it is simply marked "AI voice". The recording it learns from is never published. Parts are made on our GPU provider\'s servers, which keep what they process encrypted for at most 7 days, then delete it.'],
             // `body` while own_choir is off, `choir` while it's on (Hillel, 2026-11-20, through the coordinator).
-            'yours' => ['heading' => 'Your voice stays yours', 'body' => 'Nothing you sing in the app becomes an AI voice, unless you accept our AI voice licence.', 'choir' => 'Nothing you sing becomes an AI voice unless you choose to: by accepting our AI voice licence, or by hearing yourself as a choir. For your choir, a short reference of your voice is kept privately in your account, only for your own songs, until you delete it, and at most 12 months after you last use it.'],
+            'yours' => ['heading' => 'Your voice stays yours', 'body' => 'Nothing you sing in the app becomes an AI voice, unless you accept our AI voice license.', 'choir' => 'Nothing you sing becomes an AI voice unless you choose to: by accepting our AI voice license, or by hearing yourself as a choir. For your choir, a short reference of your voice is kept privately in your account, only for your own songs, until you delete it, and at most 12 months after you last use it.'],
         ],
         'remove' => [
             'kick' => 'Removal on request',
@@ -7419,7 +7419,7 @@ return [
             ['The songs and the course, shared too', 'The course, the song arrangements, the singing guides and help are under CC BY-SA 4.0: use and adapt them, credited "Stackapella (https://stackapella.com)", and share what you make the same way.'],
             ['Not the voices or the name', 'The singers\' recorded voices (the guide voices and the course clips) and the Stackapella name and logo stay ours, under their own terms and the trademark policy.'],
         ],
-        'content_licence' => 'Content licence (CC BY-SA 4.0)',
+        'content_licence' => 'Content license (CC BY-SA 4.0)',
         'trademark' => 'The trademark policy',
         'code_title' => 'How it works, in the code',
         'code_lead' => 'The parts that make harmony line up, if you want to read them.',
@@ -7431,7 +7431,7 @@ return [
         ],
         'quiet_title' => 'Quiet by design',
         'quiet' => [
-            'No third-party analytics or tracking, and no licence check. Your install sends nothing to us.',
+            'No third-party analytics or tracking, and no license check. Your install sends nothing to us.',
             'A fresh install calls out to no one on its own: even the check of Cloudflare\'s addresses runs only behind Cloudflare. Its pages load Vue (and lamejs, for an MP3 export) from jsDelivr, pinned to exact versions with integrity hashes; its fonts are its own files.',
             'Check any of this yourself: it\'s all in the code.',
         ],
@@ -7441,15 +7441,15 @@ return [
             'Tailwind runs as its standalone binary, and Vue compiles its templates in the browser.',
             'The cost is a little speed on first load; the gain is a web app anyone can read, change and serve as files.',
         ],
-        'licence_title' => 'The licence in plain words',
+        'licence_title' => 'The license in plain words',
         'licence' => [
             'The Attribution Assurance License is approved by the Open Source Initiative.',
-            'It asks one thing: keep the licence\'s credit, with stackapella.com, where people can see it. Every copy keeps it in its footer.',
+            'It asks one thing: keep the license\'s credit, with stackapella.com, where people can see it. Every copy keeps it in its footer.',
             'It doesn\'t let you use the Stackapella name to promote your own version.',
         ],
-        'licence_link' => 'Read the licence',
+        'licence_link' => 'Read the license',
         'involved_title' => 'Get involved',
-        'involved' => 'Report a bug or ask for something on GitHub, and read the contributing guide before a pull request: what you send is under the same licence, and the songs, the course and the guides take no pull requests. Found a security problem? Write to us privately, as the security policy says.',
+        'involved' => 'Report a bug or ask for something on GitHub, and read the contributing guide before a pull request: what you send is under the same license, and the songs, the course and the guides take no pull requests. Found a security problem? Write to us privately, as the security policy says.',
         'issues' => 'Issues on GitHub',
         'contributing' => 'How to contribute',
         'security' => 'The security policy',
@@ -7490,10 +7490,10 @@ return [
         ],
         'unlocked_title' => 'What SELF_HOSTED=true changes',
         'unlocked' => [
-            'Everything is unlocked: every account has every Plus feature, with no plans and no licence key. The limits are yours to set in server/config/usage.php.',
+            'Everything is unlocked: every account has every Plus feature, with no plans and no license key. The limits are yours to set in server/config/usage.php.',
             'Your own legal pages: your terms, privacy policy and the rest, as Markdown files in server/resources/legal/local/en/, or another folder with SELF_HOSTED_LEGAL_PATH. Until you write one, its page says it isn\'t written yet. Stackapella\'s own are never shown.',
             'Your own addresses: SITE_CONTACT_EMAIL, SITE_FOUNDER, SITE_FOUNDER_URL, SITE_X_URL and SITE_BLUESKY_URL (none hides a link), SECURITY_CONTACT for security.txt, and the mail settings for what you send from.',
-            'The credit the licence asks for, with stackapella.com, stays in every page\'s footer.',
+            'The credit the license asks for, with stackapella.com, stays in every page\'s footer.',
             'The admin, with each network feature (the gallery, leagues, a virtual choir and more) a switch you turn on.',
         ],
         'missing_title' => 'What isn\'t included',
@@ -7510,7 +7510,7 @@ return [
         'missing_choir' => 'Hear yourself as a choir and the AI voices, switched on. They sing on a GPU: the worker is in voices/, built for Modal, and runs only on a GPU account of your own with its tokens set. Our AI guides and anyone\'s voice reference stay with stackapella.com.',
         'connects_title' => 'What a fresh install connects to',
         'connects' => [
-            'Nothing reported to us, no third-party analytics and no licence check.',
+            'Nothing reported to us, no third-party analytics and no license check.',
             'Your server contacts your storage and mail provider, and each optional service only once its keys are set. Practice reminders go through the browsers\' own push services, only for people who turn them on.',
             'The weekly check of Cloudflare\'s published addresses runs only behind Cloudflare: BEHIND_CLOUDFLARE, off by default on a self-hosted install.',
             'Your users\' browsers load Vue (and lamejs, when exporting an MP3) from jsDelivr, each pinned to an exact version with an integrity hash; the fonts are your install\'s own files.',
@@ -8594,7 +8594,7 @@ return [
                 'lead' => 'CyberBass and Choralia are free websites of practice tracks for choral works, with your own part brought forward. Stackapella teaches the parts of shorter songs by ear and listens as you sing.',
                 'them_for' => [
                     'Choir singers learning a major choral work, like a requiem.',
-                    'Free practice tracks, with no account (Choralia\'s licence asks users for a donation).',
+                    'Free practice tracks, with no account (Choralia\'s license asks users for a donation).',
                     'Your part louder, or on its own with a click (Choralia).',
                 ],
                 'us_for' => [
@@ -8620,7 +8620,7 @@ return [
                             [2, 3],
                         ],
                         [
-                            'Free. Its licence asks for a donation, often 5 to 50 euros a work',
+                            'Free. Its license asks for a donation, often 5 to 50 euros a work',
                             [5, 6],
                         ],
                     ],
@@ -8670,7 +8670,7 @@ return [
                             [2],
                         ],
                         [
-                            'Not stated. Choirs may share the files under its licence',
+                            'Not stated. Choirs may share the files under its license',
                             [6],
                         ],
                     ],

@@ -7,6 +7,7 @@ namespace App\Actions\Growth;
 use App\Actions\Counts\Funnel;
 use App\Support\Stats\GrowthStart;
 use App\Support\Stats\ReportDay;
+use App\Support\Stats\ReturnTails;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +26,9 @@ final class ComingBack
     public const WEEKS = 10;
 
     public const DAYS = 56;
+
+    /** The arrival days byStep reads. */
+    public const STEP_DAYS = 28;
 
     /** @var array<string, array<string, int>> kind, then day, then its total */
     private array $byDay = [];
@@ -70,6 +74,7 @@ final class ComingBack
             'sangBackLive' => array_sum(array_column($daily, 'sangBack')) > 0,
             'cohorts' => $cohorts,
             'daily' => $daily,
+            'byStep' => $this->byStep($last),
         ];
     }
 
@@ -97,6 +102,37 @@ final class ComingBack
         return ['returning' => $sang ? $this->sum(['sang_back'], $on, $on) : $this->returning($on), 'sang' => $sang, 'back' => $back];
     }
 
+    /**
+     * What day one held (docs/retention-batch-2026-11-30.md item 1): for each tailed return, over the last STEP_DAYS
+     * arrival days whose window has passed, each day-one step's devices and how many came back, by how they opened it.
+     * A step's devices are f_step:X less the next step's (none: the arrivals less f_step:note).
+     *
+     * @return array<string, array{from: string, to: string, steps: list<array{step: string, newDevices: int, n: int, app: int, browser: int, rate: float|null}>}>
+     */
+    private function byStep(Carbon $last): array
+    {
+        $out = [];
+
+        foreach (ReturnTails::BACK as $kind => $after) {
+            $end = $last->copy()->subDays($kind === 'back_w1' ? 6 : $after);
+            $start = $end->copy()->subDays(self::STEP_DAYS - 1);
+            $reached = fn (string $step): int => $step === 'none' ? $this->sum(Funnel::ARRIVALS, $start, $end) : $this->sum(['f_step:'.$step], $start, $end);
+            $steps = [];
+
+            foreach (ReturnTails::STEPS as $i => $step) {
+                $next = ReturnTails::STEPS[$i + 1] ?? null;
+                $of = max(0, $reached($step) - ($next === null ? 0 : $reached($next)));
+                $app = $this->sum(["{$kind}:{$step}.app"], $start->copy()->addDays($after), $end->copy()->addDays($after));
+                $browser = $this->sum(["{$kind}:{$step}.browser"], $start->copy()->addDays($after), $end->copy()->addDays($after));
+                $steps[] = ['step' => $step, 'newDevices' => $of, 'n' => $app + $browser, 'app' => $app, 'browser' => $browser, ...array_intersect_key($this->cell($app + $browser, $of), ['rate' => true])];
+            }
+
+            $out[substr($kind, 5)] = ['from' => $start->toDateString(), 'to' => $end->toDateString(), 'steps' => $steps];
+        }
+
+        return $out;
+    }
+
     public static function floor(): int
     {
         return (int) config('counts.dropoffs.floor', 30);
@@ -122,7 +158,7 @@ final class ComingBack
     {
         $this->byDay = [];
         $rows = app(GrowthStart::class)->counts()->whereBetween('day', [$from->toDateString(), $to->toDateString()])
-            ->whereIn('kind', [...array_column(self::BACK, 0), ...Funnel::ARRIVALS, 'app_day', 'sang_back'])
+            ->whereIn('kind', [...array_column(self::BACK, 0), ...Funnel::ARRIVALS, 'app_day', 'sang_back', ...ReturnTails::kinds()])
             ->selectRaw('day, kind, sum(count) as n')->groupBy('day', 'kind')->get();
 
         foreach ($rows as $row) {

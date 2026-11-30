@@ -368,12 +368,16 @@ final class ChoirPlans
         }
     }
 
-    /** After Stripe's word on a plan subscription: read again, and a plan's first payment counted by its plan. */
-    public function subscriptionChanged(int $groupId, bool $started, ?string $status, ?string $price): void
+    /**
+     * After Stripe's word on a plan subscription: read again, and a plan's first payment counted by its plan. An
+     * invoiced plan is active from the request, before anyone has paid: it counts when its invoice is paid
+     * (invoicePaid, director path fix 8).
+     */
+    public function subscriptionChanged(int $groupId, bool $started, ?string $status, ?string $price, bool $invoiced = false): void
     {
         $this->forget($groupId);
 
-        if ($started && in_array($status, ['active', 'trialing'], true)) {
+        if ($started && ! $invoiced && in_array($status, ['active', 'trialing'], true)) {
             app(RecordCounts::class)->server('choir_paid:'.(self::planOfPrice($price) ?? 'choir_25'), true, null);
         }
     }
@@ -381,8 +385,15 @@ final class ChoirPlans
     /** An invoiced plan's invoice is paid: it no longer pauses. */
     public function invoicePaid(int $groupId): void
     {
-        Group::query()->whereKey($groupId)->whereNotNull('invoice_due_at')->update(['invoice_due_at' => null]);
+        $cleared = Group::query()->whereKey($groupId)->whereNotNull('invoice_due_at')->update(['invoice_due_at' => null]);
         $this->forget($groupId);
+
+        // The invoiced plan's first payment (a card plan counted at its start; a later year's invoice clears nothing).
+        $group = $cleared > 0 ? Group::query()->find($groupId) : null;
+
+        if ($group !== null) {
+            app(RecordCounts::class)->server('choir_paid:'.($this->plan($group) ?? 'choir_25'), true, null);
+        }
     }
 
     public function forget(?int $groupId = null): void

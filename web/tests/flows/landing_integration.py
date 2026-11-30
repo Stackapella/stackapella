@@ -1,8 +1,8 @@
 """The landing's player (pages/landing.blade.php, js/public/mixer.js), on the real server's home page: Play sings the
 song on the audio clock and the words light up in turn; a lane pressed mid-song is heard alone without stopping the
 song, and pressed again brings all four back; Stop ends it and puts it back at its start. Language and appearance flips light
-and dark and is kept, the visitor still on the home; game mode turned on goes to /arcade, where light and dark flip
-and are kept, and turned off comes back. The recorded voices are stubbed as landing_page.py stubs them (this machine's database has none);
+and dark and is kept, the visitor still on the home; game mode turned on keeps the visitor on the home in its game dress (a look
+change never moves you: Hillel, 2026-11-30), where light and dark flip and are kept, and turned off comes back to calm. The recorded voices are stubbed as landing_page.py stubs them (this machine's database has none);
 the whole page is landing_page.py's. Needs the server's page:
 `python3 -I tests/flows/landing_integration.py http://127.0.0.1:8000`.
 """
@@ -17,13 +17,8 @@ from landing_page import FLIP, READY, STATE, VOICES  # noqa: E402
 PAGE = "document.getElementById('lnf')"
 THEME = "document.documentElement.dataset.theme"
 HERE = "location.pathname + location.search"
-# The Game mode switch on show (the header's pill or the menu's row), as arcade_home.py presses it.
+# The Game mode switch on show (the top line's pill or the menu's row), as home_game_look.py presses it.
 TOGGLE = "([...document.querySelectorAll('[data-game-toggle]')].find((t) => t.getClientRects().length) ?? document.querySelector('[data-game-toggle]'))"
-# Light or dark from the site header's Language and appearance (on /arcade, which has no home top line): the other look.
-LOOK_FLIP = """(() => { const menu = [...document.querySelectorAll('[data-look-menu]')].find((m) => m.getClientRects().length) ?? document.querySelector('[data-look-menu]');
-    menu.open = true; const light = (document.documentElement.dataset.theme ?? '').endsWith('-light');
-    menu.querySelector(`[data-look-mode=${light ? 'dark' : 'light'}]`).click(); menu.open = false; })()"""
-
 
 def landed(f, path, what):
     f.wait(f"{HERE} === {path!r} && document.readyState === 'complete'", timeout=15, what=what)
@@ -75,9 +70,9 @@ def journey(f):
     f.run(FLIP)
     f.wait(f"{THEME} === {was!r}", timeout=5, what="the first look again")
 
-    # Game mode, chosen: its home is /arcade (App\Support\Site\ArcadeHandoff), so its checks are there. The switch turned on
-    # hands the visitor over; light and dark flip there, in game mode, kept on the next page, and the home hands over
-    # again; the switch off brings them back. A calm run (FLOW_SKINS=serious) lifts its pin to follow the switch.
+    # Game mode, chosen: the switch turned on keeps the visitor on the home in its game dress (Hillel, 2026-11-30: "i expect
+    # to stay on the same page"); light and dark flip there, in game mode, kept on the next page and back on the home; the
+    # switch off brings calm back, still on the home. A calm run (FLOW_SKINS=serious) lifts its pin to follow the switch.
     if f.skin_pin:
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     if f.js(f"{TOGGLE}.getAttribute('aria-checked')") == "true":
@@ -85,24 +80,26 @@ def journey(f):
         f.wait("document.documentElement.dataset.skin === 'serious'", timeout=10, what="game mode off, calm")
         assert f.js(HERE) == "/", f"game mode off stays on the home: {f.js(HERE)}"
     f.run(f"{TOGGLE}.click()")
-    landed(f, "/arcade", "game mode on goes to /arcade")
-    assert f.js("document.documentElement.dataset.skin") == "game" and f.js("!!document.querySelector('[data-cabinet]')"), "the arcade, in game mode"
+    f.wait("document.documentElement.dataset.skin === 'game' && !!document.querySelector('link[data-game-css]')?.sheet", timeout=15, what="game mode on: the home's game dress")
+    time.sleep(1)
+    assert f.js(HERE) == "/", f"game mode on stays on the home: {f.js(HERE)}"
     game_was = f.js(THEME)
-    f.run(LOOK_FLIP)
-    f.wait(f"{THEME} !== {game_was!r}", timeout=5, what="the arcade's other look")
+    f.run(FLIP)
+    f.wait(f"{THEME} !== {game_was!r}", timeout=5, what="game mode's other look")
     time.sleep(0.8)
     game_now = f.js(THEME)
-    assert f.js(HERE) == "/arcade" and f.js("document.documentElement.dataset.skin") == "game", f"light or dark on /arcade stays there, in game mode: {f.js(HERE)}"
-    assert game_was.endswith("-light") != game_now.endswith("-light"), f"the arcade flips light and dark: {game_was} then {game_now}"
+    assert f.js(HERE) == "/" and f.js("document.documentElement.dataset.skin") == "game", f"light or dark in game mode stays on the home, in game mode: {f.js(HERE)}"
+    assert game_was.endswith("-light") != game_now.endswith("-light"), f"game mode flips light and dark: {game_was} then {game_now}"
     f.go("/pricing", "document.querySelector('main')")
     assert f.js(THEME) == game_now, "game mode's light or dark is kept on the next page"
-    f.go("/", "document.readyState === 'complete'")
-    landed(f, "/arcade", "in game mode the home hands over to /arcade")
-    assert f.js(THEME) == game_now, "and /arcade shows it"
-    f.no_sideways("the arcade")
-    f.shot("arcade")
+    f.go("/", READY)
+    assert f.js(HERE) == "/" and f.js(THEME) == game_now and f.js("document.documentElement.dataset.skin") == "game", "and the home shows it, at its own address"
+    f.no_sideways("the home in game mode")
+    f.shot("home-game")
     f.run(f"{TOGGLE}.click()")
-    landed(f, "/", "game mode off on /arcade goes to the home")
+    f.wait("document.documentElement.dataset.skin === 'serious'", timeout=10, what="game mode off: calm again")
+    assert f.js(HERE) == "/", f"game mode off stays on the home: {f.js(HERE)}"
+
 
 if __name__ == "__main__":
     run("landing_integration", journey)

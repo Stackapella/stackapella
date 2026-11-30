@@ -50,18 +50,25 @@ final class ManagePlan
         });
     }
 
-    /** groups.plan.invoice: the plan by invoice or PO, active from now. */
-    public function invoice(User $user, string $sqid, string $plan, string $currency, ?string $country, bool $startNowConsent, string $billingEmail, ?string $po): Group
+    /**
+     * groups.plan.invoice: the plan by invoice or PO, active from now.
+     *
+     * @param  array{country?: string, postal_code?: string, line1?: string, city?: string}  $address
+     */
+    public function invoice(User $user, string $sqid, string $plan, string $currency, ?string $country, bool $startNowConsent, string $billingEmail, ?string $po, array $address = [], ?string $organisation = null): Group
     {
-        $group = $this->ready($user, $sqid, $plan, $country, $startNowConsent);
+        // Counted as a checkout start (and its refusals by why) like the card path, so both read alike (fix 8).
+        return CheckoutCounts::counted($plan, function () use ($user, $sqid, $plan, $currency, $country, $startNowConsent, $billingEmail, $po, $address, $organisation): Group {
+            $group = $this->ready($user, $sqid, $plan, $country, $startNowConsent);
 
-        $this->gateway->choirInvoice($user, ChoirPlans::type($group), $this->price($plan), $this->currency($user, $currency), $billingEmail, $po, self::INVOICE_DAYS,
-            ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan]);
-        $group->forceFill(['invoice_due_at' => now()->addDays(self::INVOICE_DAYS)])->save();
-        $this->plans->forget($group->id);
-        app(RecordCounts::class)->server('choir_invoice_requested', true, null);
+            $this->gateway->choirInvoice($user, ChoirPlans::type($group), $this->price($plan), $this->currency($user, $currency), $billingEmail, $po, self::INVOICE_DAYS,
+                ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan], $address, $organisation);
+            $group->forceFill(['invoice_due_at' => now()->addDays(self::INVOICE_DAYS)])->save();
+            $this->plans->forget($group->id);
+            app(RecordCounts::class)->server('choir_invoice_requested', true, null);
 
-        return $group;
+            return $group;
+        });
     }
 
     /** groups.plan.update: Choir 25 to 60 on a card plan. */

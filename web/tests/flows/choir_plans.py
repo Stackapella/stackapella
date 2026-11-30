@@ -140,18 +140,34 @@ def journey(f):
     f.wait("!document.querySelector('[data-plan-invoice]').disabled", what="a plan picked")
     press(f, "[data-plan-invoice]")
     f.wait("document.querySelector('[data-plan-invoice-form]')", what="the invoice form")
+    # The billing organisation's address (Hillel's A, 2026-11-30): the country is filled in for them, and a US address
+    # can't be sent without its postal code.
+    assert f.js("document.querySelector('[data-plan-country]').value") != "", "no country filled in"
+    f.run("const c = document.querySelector('[data-plan-country]'); c.value = 'US'; c.dispatchEvent(new Event('change'));")
+    f.wait("document.querySelector('[data-plan-invoice-send]').disabled", what="no postal code, no send")
+    # The postal code's need is said where it's asked (the UX check).
+    assert t(f, "groups.plan.postalHelp") in f.js("document.querySelector('[data-plan-postal]').closest('div').parentElement.textContent"), "the US postal code's hint"
+    typed(f, "[data-plan-organisation]", "St Mary's Choir")
+    typed(f, "[data-plan-postal]", "02139")
+    typed(f, "[data-plan-line1]", "1 Choir Lane")
+    typed(f, "[data-plan-city]", "Cambridge")
     typed(f, "[data-plan-billing-email]", "not-an-email")
+    f.wait("!document.querySelector('[data-plan-invoice-send]').disabled", what="the address complete")
     press(f, "[data-plan-invoice-send]")
     f.wait("document.querySelector('[data-plan-invoice-form] .field-error, [data-plan-invoice-form] [role=alert]')", what="the email's own error")
     typed(f, "[data-plan-billing-email]", "office@example.com")
     typed(f, "[data-plan-po]", "PO-4471")
     # The email's error goes once it's changed (the UX check, 2026-11-29).
     assert not f.js("!!document.querySelector('[data-plan-invoice-form] .field-error')"), "the email's error under a good email"
+    f.run("globalThis.mockBodies = [];")
     shot(f, "invoice")
     sent = f.js(SENT)
     assert "plan_offer_shown:trial_end" in sent and "plan_offer_tap:trial_end" in sent, sent
     press(f, "[data-plan-invoice-send]")
     f.wait("document.querySelector('[data-plan-invoiced]')", what="invoiced")
+    body = f.js("JSON.parse(JSON.stringify((globalThis.mockBodies ?? []).find((b) => b.operation === 'groups.plan.invoice')?.body ?? null))")
+    assert body and body["billingAddress"] == {"country": "US", "postalCode": "02139", "line1": "1 Choir Lane", "city": "Cambridge"}, body
+    assert body["organisation"] == "St Mary's Choir", body
     f.wait_text(t(f, "groups.plan.invoiced", {"email": "office@example.com"}))
     assert not f.js("!!document.querySelector('[data-plan-up], [data-plan-billing]')"), "an invoiced plan changes through Contact us"
     f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")

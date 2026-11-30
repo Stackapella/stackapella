@@ -177,8 +177,9 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/set/{code}/print', [SetPagesController::class, 'print'])->where('code', '[A-Za-z0-9]{8}')->middleware(['nexus', 'throttle:public-pages'])->name('sets.print');
             Route::get('/your-choir', [SitePagesController::class, 'yourChoirMoved'])->middleware(['nexus', 'throttle:public-pages'])->name('your-choir.moved');
             Route::get('/ai-singing', [SitePagesController::class, 'yourChoirMoved'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-singing.moved');
-            // The home in game mode, the arcade (InfoPagesController::arcade): game mode turned on goes there from the home.
-            Route::get('/arcade', [InfoPagesController::class, 'arcade'])->middleware(['nexus', 'throttle:public-pages'])->name('arcade.page');
+            // The arcade home's old address: game mode is a look on the page you're on, never a page of its own (Hillel,
+            // 2026-11-30), so /arcade (and /es/arcade) goes to the home for good, its query kept.
+            Route::get('/arcade', [InfoPagesController::class, 'arcadeMoved'])->middleware(['nexus', 'throttle:public-pages'])->name('arcade.moved');
             Route::get('/how-it-works', [SitePagesController::class, 'howItWorks'])->middleware(['nexus', 'throttle:public-pages'])->name('how.page');
             Route::get('/press', [SitePagesController::class, 'press'])->middleware(['nexus', 'throttle:public-pages'])->name('press.page');
             // Open source (docs/open-source-plan.md, 5.2 and 5.3): there only with the open_source flag on.

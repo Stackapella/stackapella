@@ -1140,7 +1140,7 @@ export const api = {
         // group, active at once), and Choir 25 to 60 on a card plan.
         plan: {
             checkout: (id, { plan, currency, startNowConsent = false }) => call('groups.plan.checkout', { params: { id }, body: { plan, currency, startNowConsent } }),
-            invoice: (id, { plan, currency, po = null, billingEmail, startNowConsent = false }) => call('groups.plan.invoice', { params: { id }, body: { plan, currency, po, billingEmail, startNowConsent } }),
+            invoice: (id, { plan, currency, po = null, organisation = null, billingEmail, billingAddress, startNowConsent = false }) => call('groups.plan.invoice', { params: { id }, body: { plan, currency, po, organisation, billingEmail, billingAddress, startNowConsent } }),
             update: (id, { plan }) => call('groups.plan.update', { params: { id }, body: { plan } }),
         },
         delete: (id) => call('groups.delete', { params: { id } }),

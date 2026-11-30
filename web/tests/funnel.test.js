@@ -142,3 +142,30 @@ test('experiments: an arm just drawn goes alone with only that arm, the rest of 
         assert(bodies.some((b) => b.events.some((e) => e.kind === 'app_open') && !b.events.some((e) => e.kind === 'exp_enrol')), 'the rest apart');
     });
 });
+
+test('funnel: day one keeps its furthest step, and each step reached on it counts once with any it went past', async () => {
+    await sending(async (sent) => {
+        arrive({ at: Date.now() });
+        assert(funnelRecord().dayOne === 'none', 'a new arrival starts at none');
+        first('f_lesson1'); // straight to lesson 1: note is passed on the way
+        let n = kinds(await sent());
+        assert(n['f_step:note'] === 1 && n['f_step:lesson1'] === 1 && !n['f_step:lesson3'], JSON.stringify(n));
+        assert(funnelRecord().dayOne === 'lesson1', funnelRecord().dayOne);
+        first('f_note'); // behind it already: nothing more
+        first('f_harmony');
+        n = kinds(await sent());
+        assert(!n['f_step:note'] && n['f_step:lesson3'] === 1 && n['f_step:take'] === 1 && n['f_step:harmony'] === 1, JSON.stringify(n));
+        assert(funnelRecord().dayOne === 'harmony', 'the furthest is kept');
+        // A later day: day one is what it was.
+        local.remove('stackapella.funnel');
+        arrive({ at: Date.now() - 2 * DAY });
+        first('f_take');
+        n = kinds(await sent());
+        assert(!Object.keys(n).some((k) => k.startsWith('f_step:')) && funnelRecord().dayOne === 'none', `after day one: ${JSON.stringify(n)}`);
+        // A device that arrived before day one was kept: no step, and no tail later (null).
+        local.set('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: new Date().toISOString().slice(0, 10) }));
+        first('f_note');
+        n = kinds(await sent());
+        assert(!n['f_step:note'] && funnelRecord().dayOne === null, `an older device: ${JSON.stringify(n)}`);
+    });
+});

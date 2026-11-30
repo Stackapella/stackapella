@@ -180,6 +180,29 @@ final class SchoolOfferTest extends TestCase
         $this->postJson('/api/school/classes', ['name' => 'B', 'seats' => 20])->assertCreated();
     }
 
+    public function test_with_choir_plans_on_a_new_teacher_gets_the_5_seat_try_and_an_existing_one_keeps_theirs(): void
+    {
+        $this->open();
+        $before = $this->teacher();
+        $admin = $this->actingAsAdmin();
+        // Before choir plans: the free class codes' 300, kept once approved.
+        $this->patchJson('/api/admin/school/teachers/'.$before->sqid(), ['approved' => true])->assertJsonPath('data.seatAllowance', 300);
+
+        app(Flags::class)->set('choir_seats', 'on', null, 'test');
+        $new = $this->teacher();
+        // With them: a new teacher's try is 5 seats (Hillel, 2026-11-28, decision 3); the one approved before keeps 300.
+        $this->patchJson('/api/admin/school/teachers/'.$new->sqid(), ['approved' => true])->assertJsonPath('data.seatAllowance', 5);
+        $this->patchJson('/api/admin/school/teachers/'.$before->sqid(), ['approved' => true])->assertJsonPath('data.seatAllowance', 300);
+
+        $this->actingAs($new);
+        $this->postJson('/api/school/classes', ['name' => 'Try', 'seats' => 6])->assertStatus(409)->assertJsonPath('code', 'school_seat_allowance');
+        $this->postJson('/api/school/classes', ['name' => 'Try', 'seats' => 5])->assertCreated();
+
+        // Staff raise it to 60 after a paid licence.
+        $this->actingAsAdmin($admin);
+        $this->patchJson('/api/admin/school/teachers/'.$new->sqid(), ['seatAllowance' => 60, 'reason' => 'Class licence paid'])->assertJsonPath('data.seatAllowance', 60);
+    }
+
     public function test_a_teacher_hears_once_that_their_codes_work(): void
     {
         Mail::fake();

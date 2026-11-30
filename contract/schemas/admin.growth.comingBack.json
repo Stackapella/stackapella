@@ -16,7 +16,8 @@
                 "floor",
                 "sangBackLive",
                 "cohorts",
-                "daily"
+                "daily",
+                "byStep"
             ],
             "properties": {
                 "timezone": {
@@ -96,6 +97,30 @@
                             }
                         }
                     }
+                },
+                "byStep": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "d1",
+                        "w1",
+                        "d7",
+                        "d14"
+                    ],
+                    "properties": {
+                        "d1": {
+                            "$ref": "#/$defs/window"
+                        },
+                        "w1": {
+                            "$ref": "#/$defs/window"
+                        },
+                        "d7": {
+                            "$ref": "#/$defs/window"
+                        },
+                        "d14": {
+                            "$ref": "#/$defs/window"
+                        }
+                    }
                 }
             }
         }
@@ -120,6 +145,71 @@
                         "number",
                         "null"
                     ]
+                }
+            }
+        },
+        "step": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "step",
+                "newDevices",
+                "n",
+                "app",
+                "browser",
+                "rate"
+            ],
+            "properties": {
+                "step": {
+                    "enum": [
+                        "none",
+                        "note",
+                        "lesson1",
+                        "lesson3",
+                        "take",
+                        "harmony"
+                    ]
+                },
+                "newDevices": {
+                    "type": "integer"
+                },
+                "n": {
+                    "type": "integer"
+                },
+                "app": {
+                    "type": "integer"
+                },
+                "browser": {
+                    "type": "integer"
+                },
+                "rate": {
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "from",
+                "to",
+                "steps"
+            ],
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/step"
+                    }
                 }
             }
         }

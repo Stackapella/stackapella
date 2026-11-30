@@ -1,6 +1,6 @@
 {{-- The end of every set page (SetPagesController): Run this as a choir group, the way into the app's choir groups.
      Who it's for, up front (docs/director-path-v2.md, fix 14): the director makes a free account, the singers their own,
-     18 and over; a teacher is pointed to the class licence, in the page's language. --}}
+     18 and over; a teacher is pointed to the class license, in the page's language. --}}
 <section class="s-wrap s-sec s-set-group" aria-labelledby="set-group-h">
     <div class="s-set-group-card">
         <h2 id="set-group-h" class="s-title">{{ __('site.sets.group_title') }}</h2>

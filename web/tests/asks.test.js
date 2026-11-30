@@ -1,6 +1,6 @@
 // The ask ledger (js/asks.js, docs/account-nudges-plan.md section 3): one ask a day, an account ask
 // at most weekly, Not now puts them all away for 14 days, three stop them, the loss card monthly.
-import { askAllowed, askDue, dayGap, fromOldKeys, wallDown, wallShowing, wallUp, withNotNow, withSeen } from '/js/asks.js';
+import { askAllowed, askDue, dayGap, fromOldKeys, lazyWall, wallDown, wallShowing, wallUp, withNotNow, withSeen } from '/js/asks.js';
 import { assert, test } from './harness.js';
 
 const DAY = 86400000;
@@ -89,4 +89,15 @@ test('asks: one account ask at a time, so while a wall is up no other account as
     assert(wallShowing() && !askDue('acct_risk'), 'one wall still up');
     wallDown('wall-b');
     assert(!wallShowing(), 'no wall: the caps decide again');
+});
+
+test('asks: a wall loaded when it shows is up from the render that puts it there, before its module arrives', async () => {
+    const { createApp } = await import('vue');
+    const Wall = lazyWall(() => new Promise(() => {})); // a module still on its way
+    const el = document.createElement('div');
+    const app = createApp(Wall, { class: 'mt-4' });
+    app.mount(el);
+    assert(wallShowing() && !askDue('acct_risk') && !askDue('acct_songs'), 'the loss card shows beside a wall still loading');
+    app.unmount();
+    assert(!wallShowing(), 'still up once gone');
 });

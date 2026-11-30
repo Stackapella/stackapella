@@ -6,6 +6,7 @@ namespace Tests\Feature\Ops;
 
 use App\Models\User;
 use App\Support\Stats\DigestTables;
+use App\Support\Stats\ReturnTails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -93,5 +94,41 @@ final class ComingBackTest extends TestCase
         // Once the app sends sang_back, the row counts singers who sang.
         $this->counted('2026-11-23', 'sang_back', 12);
         $this->assertSame(['Returning singers', '12', '0'], array_slice(DigestTables::comingBack('2026-11-23')['rows'][0], 0, 3));
+    }
+
+    public function test_each_return_splits_by_what_day_one_held_against_the_devices_whose_day_one_ended_there(): void
+    {
+        // Arrivals on 20 November (inside d1's 28 days to the 22nd): 100, of whom 60 sang a note, 40 finished lesson 1,
+        // 10 lesson 3, none further.
+        $this->counted('2026-11-20', 'f_arrive', 100);
+        $this->counted('2026-11-20', 'f_step:note', 60);
+        $this->counted('2026-11-20', 'f_step:lesson1', 40);
+        $this->counted('2026-11-20', 'f_step:lesson3', 10);
+        // Back the next day: 3 who never sang, 12 whose day one ended at lesson 1 (8 in the app, 4 in a browser).
+        $this->counted('2026-11-21', 'back_d1:none.browser', 3);
+        $this->counted('2026-11-21', 'back_d1:lesson1.app', 8);
+        $this->counted('2026-11-21', 'back_d1:lesson1.browser', 4);
+
+        $this->actingAsAdmin();
+        $shown = $this->getJson('/api/admin/growth/coming-back');
+        $this->assertMatchesContract($shown, 'admin.growth.comingBack', 200);
+        $d1 = collect((array) $shown->json('data.byStep.d1.steps'))->keyBy('step');
+        $this->assertSame(['2026-10-26', '2026-11-22'], [$shown->json('data.byStep.d1.from'), $shown->json('data.byStep.d1.to')]);
+        // None: 100 arrivals less 60 who sang. Lesson 1: 40 less the 10 who went on. 30 or more each, so a rate.
+        $this->assertSame(['step' => 'none', 'newDevices' => 40, 'n' => 3, 'app' => 0, 'browser' => 3, 'rate' => 0.075], $d1['none']);
+        $this->assertSame(['step' => 'lesson1', 'newDevices' => 30, 'n' => 12, 'app' => 8, 'browser' => 4, 'rate' => 0.4], $d1['lesson1']);
+        // Note's 20 and lesson 3's 10 are under the floor: counts, no rate.
+        $this->assertSame([20, null], [$d1['note']['newDevices'], $d1['note']['rate']]);
+        $this->assertSame([10, null], [$d1['lesson3']['newDevices'], $d1['lesson3']['rate']]);
+        $this->assertSame([0, 0], [$d1['harmony']['newDevices'], $d1['harmony']['n']]);
+    }
+
+    public function test_the_apps_return_tails_and_day_one_steps_are_kept(): void
+    {
+        config(['counts.enabled' => true]);
+        $this->postJson('/api/counts', ['events' => [['kind' => 'back_d1:lesson3.app'], ['kind' => 'f_step:take'], ['kind' => 'back_d14:none.browser']], 'signedIn' => false])->assertNoContent();
+
+        $this->assertEqualsCanonicalizing(['back_d1:lesson3.app', 'f_step:take', 'back_d14:none.browser'], DB::table('usage_counts')->pluck('kind')->all());
+        $this->assertCount(53, ReturnTails::kinds());
     }
 }

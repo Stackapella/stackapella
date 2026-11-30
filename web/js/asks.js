@@ -1,7 +1,7 @@
 // The ask ledger's rules live in js/ask-ledger.js (no Vue, so the site's pages read them too); here the app adds the
 // walls on screen, which hold every other account ask while one is up, and askDue, the check every ask makes.
 
-import { reactive } from 'vue';
+import { defineAsyncComponent, h, reactive } from 'vue';
 import { askAllowed, isAccountAsk, readLedger } from './ask-ledger.js';
 
 export * from './ask-ledger.js';
@@ -17,6 +17,31 @@ export function wallUp(id) {
 /** That wall is gone. */
 export function wallDown(id) {
     walls.delete(id);
+}
+
+let lazyWalls = 0;
+
+/**
+ * An account wall loaded when it shows (`load`, lazy.js lazyView's loader): up from the moment it's put on the page, not
+ * once its module arrives, so an account ask lower down (the Safari loss card) doesn't show, and keep the day's ask and
+ * start its month, in the gap before the wall's own created() runs. Its props and class pass through.
+ */
+export function lazyWall(load) {
+    const Wall = defineAsyncComponent(load);
+    return {
+        name: 'LazyWall',
+        inheritAttrs: false,
+        data: () => ({ wallId: `lazy-wall-${++lazyWalls}` }),
+        created() {
+            wallUp(this.wallId);
+        },
+        unmounted() {
+            wallDown(this.wallId);
+        },
+        render() {
+            return h(Wall, this.$attrs);
+        },
+    };
 }
 
 /** Whether a wall is on screen now. */

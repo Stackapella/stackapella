@@ -25,7 +25,7 @@ def journey(f):
     parts = f.js("document.querySelectorAll('[aria-label^=\"Mute \"]').length")
     f.js(f"{AUDIO}.engine.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.js("document.querySelector('footer button.glass-record').click()")
+    f.js("document.querySelector('footer button[data-record]').click()")
     f.wait_text(t(f, "headphones.title"))
     # The mic is already open while the person reads the headphones question (setup, not count-in).
     f.wait(f"{AUDIO}.audio.mic !== null", what="the mic opened during setup")

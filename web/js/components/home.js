@@ -3,7 +3,6 @@
 // logo's stacked parts. The course band carries its unit's colour in the path, the ring and a soft
 // glow, never as a stripe down an edge (Hillel's rule).
 
-import { defineAsyncComponent } from 'vue';
 import { formatList, localized, t, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
@@ -31,10 +30,12 @@ import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
 import { lazyView } from '../lazy.js';
+import { lazyWall } from '../asks.js';
 
 // The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
 // song page prefetches).
-const CourseWall = defineAsyncComponent(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
+// It's up (js/asks.js lazyWall) from the render that puts it here, so the Safari loss card waits for it rather than using the day.
+const CourseWall = lazyWall(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
 
 const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
 

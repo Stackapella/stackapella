@@ -19,15 +19,25 @@ const LANDING_VARIANT = 'stackapella.landingVariant'; // ?v= from the landing's 
 export const ASKS = ['install', 'account', 'name', 'share', 'goal', 'remind', 'nudge', 'calendar', 'acct_week', 'acct_songs', 'acct_unit', 'acct_risk', 'acct_settings', 'acct_course', 'acct_course_home', 'acct_course_lesson', 'acct_course_map', 'acct_course_page', 'acct_phrase'];
 const DAY = 86400000;
 
-/** What this device has kept: { firsts: { kind: true }, variant: 'onb1-b' | null, arrived: 'YYYY-MM-DD' | null, free: bool }. */
+/**
+ * Day one's furthest step (docs/retention-batch-2026-11-30.md item 1), in order: what the return counts carry as their
+ * tail (back_d1:lesson3.app), so a return can be read by what the first day held. One word on the device, never a time.
+ */
+export const DAY_ONE_STEPS = ['none', 'note', 'lesson1', 'lesson3', 'take', 'harmony'];
+const STEP_OF = { f_note: 'note', f_lesson1: 'lesson1', f_lesson3: 'lesson3', f_take: 'take', f_harmony: 'harmony' };
+
+/**
+ * What this device has kept: { firsts: { kind: true }, variant: 'onb1-b' | null, arrived: 'YYYY-MM-DD' | null, free: bool,
+ * dayOne: a DAY_ONE_STEPS word, or null on a device that arrived before it was kept }.
+ */
 function kept() {
     try {
         const k = JSON.parse(local.get(KEY) || 'null');
-        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free };
+        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free, dayOne: DAY_ONE_STEPS.includes(k.dayOne) ? k.dayOne : null };
     } catch (error) {
         console.info('The funnel record was unreadable; starting again', error?.message ?? error);
     }
-    return { firsts: {}, variant: null, arrived: null, free: false };
+    return { firsts: {}, variant: null, arrived: null, free: false, dayOne: null };
 }
 
 function keep(record) {
@@ -50,10 +60,26 @@ export function first(kind) {
         const record = kept();
         if (record.firsts[kind]) return;
         record.firsts[kind] = true;
+        raiseDayOne(record, kind);
         keep(record);
         count(kind);
     });
     return true;
+}
+
+/**
+ * On the arrival day only, a first that goes further than day one had: the step kept, and f_step:<step> counted for it
+ * and for any it went past ("reached at least"), once a device each, so every arrival counts, returners or not. The
+ * Coming back view reads a day one that ended at a step as that step's count less the next one's.
+ */
+function raiseDayOne(record, kind, at = Date.now()) {
+    const step = STEP_OF[kind];
+    if (!step || record.dayOne === null || record.arrived !== today(at)) return;
+    const from = DAY_ONE_STEPS.indexOf(record.dayOne);
+    const to = DAY_ONE_STEPS.indexOf(step);
+    if (to <= from) return;
+    for (const passed of DAY_ONE_STEPS.slice(from + 1, to + 1)) count(`f_step:${passed}`);
+    record.dayOne = step;
 }
 
 /** An ask (install, account, name, share, goal, remind) was shown: counted the first time. */
@@ -84,6 +110,7 @@ export function arrive({ experiment = null, query = new URLSearchParams(location
     const record = kept();
     if (!record.arrived) {
         record.arrived = today(at);
+        record.dayOne = 'none'; // day one's furthest step, raised as it goes (raiseDayOne)
         if (experiment?.enrol && Array.isArray(experiment.arms) && experiment.arms.length) {
             // The landing's Start already drew this visitor's arm (and promised what it shows): kept.
             const drawn = experiment.arms.map((arm) => `${experiment.id}-${arm}`);

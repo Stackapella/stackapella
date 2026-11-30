@@ -70,7 +70,7 @@ final class SchoolCodes
             // One at a time per teacher, so two quick taps can't pass the limits together.
             User::query()->whereKey($teacher->id)->lockForUpdate()->first();
             // A teacher waits for Admin's approval before their codes work (Hillel, 2026-11-01).
-            $record = SchoolTeacher::query()->firstOrCreate(['user_id' => $teacher->id], ['seat_allowance' => SchoolTeacher::ALLOWANCE]);
+            $record = SchoolTeacher::query()->firstOrCreate(['user_id' => $teacher->id], ['seat_allowance' => SchoolTeacher::defaultAllowance()]);
             $open = SchoolClass::query()->where('teacher_id', $teacher->id)->whereNull('closed_at')->where('expires_at', '>', now())->get(['id', 'seats']);
 
             if ($open->count() >= self::OPEN_CODES || $open->sum('seats') + $seats > self::OPEN_SEATS) {
@@ -181,7 +181,7 @@ final class SchoolCodes
                     throw new Refusal(409, 'school_too_many_codes');
                 }
 
-                $allowance = SchoolTeacher::query()->where('user_id', $class->teacher_id)->value('seat_allowance') ?? SchoolTeacher::ALLOWANCE;
+                $allowance = SchoolTeacher::query()->where('user_id', $class->teacher_id)->value('seat_allowance') ?? SchoolTeacher::defaultAllowance();
 
                 if ($class->closed_at === null && self::seatsTaken((int) $class->teacher_id) - $class->allowanceTaken() + $seats > (int) $allowance) {
                     throw new Refusal(409, 'school_seat_allowance');
@@ -293,7 +293,7 @@ final class SchoolCodes
      */
     public function teacher(User $teacher, User $admin, ?bool $approved, ?int $allowance, ?string $reason): SchoolTeacher
     {
-        $record = SchoolTeacher::query()->firstOrCreate(['user_id' => $teacher->id], ['seat_allowance' => SchoolTeacher::ALLOWANCE]);
+        $record = SchoolTeacher::query()->firstOrCreate(['user_id' => $teacher->id], ['seat_allowance' => SchoolTeacher::defaultAllowance()]);
         $before = ['approved' => $record->approved_at !== null, 'seatAllowance' => $record->seat_allowance];
 
         if ($approved !== null) {

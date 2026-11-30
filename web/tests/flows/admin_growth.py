@@ -704,6 +704,33 @@ def coming_back(f):
     week = f.js(f"(await import('/js/i18n.js')).formatDate('{full['week']}T12:00:00Z', {{ month: 'short', day: 'numeric', timeZone: 'UTC' }})")
     assert f.js("document.querySelector('[data-coming-back-lead]').textContent.trim()") == t(f, "admin.growth.comingBack.lead", {"week": week, "rate": rate}), "the lead line"
     assert f.js("document.querySelector('[data-coming-back-meaning]').textContent.trim()") == t(f, "admin.growth.comingBack.meaning"), "what each column means"
+    # Coming back by how far day one got (byStep): a row a step, none to harmony, a column a return; "x of n", the server's
+    # percentage only where it sent one, and the app and browser split; each return's own arrival days said under it.
+    sbox = "[data-steps-cards]" if f.size == "phone" else "[data-steps-table]"
+    srow = "data-step-card" if f.size == "phone" else "data-step"
+    steps = fx["byStep"]
+    order = [x["step"] for x in steps["d1"]["steps"]]
+    assert f.js(f"[...document.querySelectorAll('{sbox} [{srow}]')].map((r) => r.getAttribute('{srow}'))") == order, "the steps' rows"
+    rated = sum(1 for r in ("d1", "w1", "d7", "d14") for x in steps[r]["steps"] if x["rate"] is not None)
+    assert f.js(f"document.querySelectorAll('{sbox} [data-rate]').length") == rated, "a step's percentage the server didn't send"
+    first = steps["d1"]["steps"][0]
+    cell = f"document.querySelector('{sbox} [{srow}=\"{first['step']}\"] [data-cell=d1]')"
+    assert t(f, "admin.growth.comingBack.of", {"n": str(first["n"]), "total": str(first["newDevices"])}) in f.js(f"{cell}.textContent"), "x of n for a step"
+    # The answer first: week 1's two highest steps and its lowest, among those with a percentage.
+    w1 = sorted([x for x in steps["w1"]["steps"] if x["rate"] is not None], key=lambda x: -x["rate"])
+    whole = lambda x: f"{round(x['rate'] * 100)}%"
+    after = lambda x: t(f, f"admin.growth.comingBack.steps.after.{x['step']}")
+    lead = t(f, "admin.growth.comingBack.steps.lead3", {"a": whole(w1[0]), "aAfter": after(w1[0]), "b": whole(w1[1]), "bAfter": after(w1[1]), "c": whole(w1[-1]), "cAfter": after(w1[-1])})
+    assert f.js("document.querySelector('[data-steps-lead]').textContent.trim()") == lead, f.js("document.querySelector('[data-steps-lead]').textContent")
+    # The app and browser split only when asked for.
+    assert not f.js(f"!!document.querySelector('{sbox} [data-split]')"), "the split shown before it's asked for"
+    f.run("document.querySelector('[data-steps-split-toggle]').click()")
+    f.wait(f"!!document.querySelector('{sbox} [data-split]')", what="the app and browser split")
+    assert t(f, "admin.growth.comingBack.steps.split", {"app": str(first["app"]), "browser": str(first["browser"])}) in f.js(f"{cell}.textContent"), "the app and browser split"
+    f.run(show("[data-coming-back-steps]"))
+    f.shot("coming-back-steps-split")
+    f.run("document.querySelector('[data-steps-split-toggle]').click()")
+    assert "Day 14" in f.js("document.querySelector('[data-steps-windows]').textContent"), "each return's arrival days"
     assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-column]').length") == 57, "56 days and today of columns"
     assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-so-far]').length") == 1 and f.js("!!document.querySelector('[data-today-so-far]')"), "today not marked as so far"
     assert not f.js("!!document.querySelector('[data-coming-back-chart] [data-chart-legend]')"), "a legend for one series"

@@ -295,6 +295,9 @@ return [
         'taken' => 'That handle is taken.',
     ],
     'adult' => 'You need to be 18 or over to sing in the beta.',
+    // A choir plan's invoice: the billing organisation's address (groups.plan.invoice, Hillel's pick A, 2026-11-30).
+    'billing_country' => 'Choose the country of the address the invoice goes to.',
+    'billing_postal_code' => 'Enter the postal code: an invoice to the US or Canada needs one.',
 
     'cursor' => 'That page of the list has moved on. Start again from the first page.',
 

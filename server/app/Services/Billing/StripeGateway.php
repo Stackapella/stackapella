@@ -72,12 +72,25 @@ final class StripeGateway implements BillingGateway
         return ['id' => (string) $session->id, 'url' => (string) $session->url];
     }
 
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void
     {
-        $user->createOrGetStripeCustomer();
-        // The invoice goes to the billing email, with the PO number on it (the customer's own invoice settings).
-        $user->updateStripeCustomer(['email' => $billingEmail, 'invoice_settings' => ['custom_fields' => $po !== null && $po !== '' ? [['name' => 'PO number', 'value' => mb_substr($po, 0, 30)]] : '']]);
-        $user->newSubscription($type, $price)->withMetadata($metadata)->create(null, [], [
+        $customer = $user->createOrGetStripeCustomer();
+        // Stripe Tax needs the customer's location to make the subscription: the billing organisation's, only when the
+        // customer has no address of its own yet (a card bought later saves its own through Checkout).
+        $keepAddress = $customer->address !== null || $address === [] ? [] : ['address' => $address];
+        // The PO number on the invoice (the customer's own invoice settings). The director's Stripe email stays theirs:
+        // Stripe's invoice goes to them, and the billing email gets ours with its link (SendChoirInvoiceMail, on
+        // invoice.finalized, reading it from the subscription's metadata, which Stripe copies onto each invoice).
+        // Its type in the metadata too, as Cashier's Checkout adds it and a direct create doesn't: the webhooks find the
+        // choir by it (the test-mode run, 2026-11-30, found invoiced plans unread without it).
+        // The organisation billed (the choir, church or school) beside it, when given: Stripe has no invoice-level fields at
+        // a subscription's start, so both are the customer's; the customer's own name is never changed.
+        $fields = array_values(array_filter([
+            $po !== null && $po !== '' ? ['name' => 'PO number', 'value' => mb_substr($po, 0, 30)] : null,
+            $organisation !== null && $organisation !== '' ? ['name' => 'Organisation', 'value' => mb_substr($organisation, 0, 140)] : null,
+        ]));
+        $user->updateStripeCustomer([...$keepAddress, 'invoice_settings' => ['custom_fields' => $fields === [] ? '' : $fields]]);
+        $user->newSubscription($type, $price)->withMetadata(array_filter([...$metadata, 'billing_email' => $billingEmail, 'organisation' => $organisation, 'type' => $type, 'name' => $type], static fn (?string $v): bool => $v !== null && $v !== ''))->create(null, [], [
             'collection_method' => 'send_invoice',
             'days_until_due' => $daysUntilDue,
             'currency' => $currency,

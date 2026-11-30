@@ -398,6 +398,7 @@ const SHELL = [
     '/js/home-today.js',
     '/js/home-today-store.js',
     '/js/left-off.js',
+    '/js/countries.js',
     '/js/views/course.js',
     '/js/components/version.js',
     '/js/components/page.js',
