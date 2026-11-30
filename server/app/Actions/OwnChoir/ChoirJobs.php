@@ -91,6 +91,12 @@ final class ChoirJobs
                     OwnChoirVoice::query()->whereKey($request->own_choir_voice_id)->update(['last_used_at' => now()]);
                 }
 
+                // A new clip from a singer with a saved voice: the job carries both, to rank the new voice against it.
+                if (! $request->from_voice) {
+                    $saved = OwnChoirVoice::query()->where('user_id', $request->user_id)->where('status', 'ready')->orderByDesc('id')->value('id');
+                    $request->forceFill(['against_voice_id' => $saved])->save();
+                }
+
                 return $request;
             });
 
@@ -163,7 +169,7 @@ final class ChoirJobs
     }
 
     /**
-     * @param  array{sampleRate: int, frames: int, bytes: int, sha256: string, meta: array<string, mixed>, octave?: int|null, sungRange?: list<int>|null}  $reference
+     * @param  array{sampleRate: int, frames: int, bytes: int, sha256: string, meta: array<string, mixed>, octave?: int|null, sungRange?: list<int>|null, voiceScore?: array{fit: float|int, noiseBelowDb: float|int, seconds: float|int}|null}  $reference
      * @return array{voice: OwnChoirVoice, put: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}}
      */
     private function newReference(OwnChoirRequest $request, array $reference): array
@@ -187,6 +193,13 @@ final class ChoirJobs
             $voice->forceFill(['sung_low' => (int) $range[0], 'sung_high' => (int) $range[1]]);
         }
 
+        // Its score (2026-11-29): the stretch's numbers, to rank it against the saved voice when it's in.
+        $score = $reference['voiceScore'] ?? null;
+
+        if (is_array($score)) {
+            $voice->forceFill(['fit' => round((float) $score['fit'], 3), 'noise_below_db' => round((float) $score['noiseBelowDb'], 1), 'score_seconds' => round((float) $score['seconds'], 1)]);
+        }
+
         $voice->forceFill(['octave' => $reference['octave'] ?? null])->save();
         $request->forceFill(['own_choir_voice_id' => $voice->id])->save();
 
@@ -202,6 +215,8 @@ final class ChoirJobs
     /**
      * The reference is in: checked (size, hash, a 16-bit mono WAV of its frames) and kept as their voice, replacing the
      * one before; only while its song is still being made and the voice wasn't deleted meanwhile, else nothing is kept.
+     * A saved voice the job was ranked against that outranks it stays (2026-11-29): the new one is held for the singer's
+     * choice (ownChoir.voice.useNew), and the song is made from the saved one (voice_kept).
      */
     public function completeReference(OwnChoirVoice $voice, Ffmpeg $ffmpeg): OwnChoirVoice
     {
@@ -238,9 +253,18 @@ final class ChoirJobs
                 return [$received];
             }
 
-            $old = OwnChoirVoice::query()->where('user_id', $voice->user_id)->whereKeyNot($voice->id)->lockForUpdate()->get();
+            $against = $job->against_voice_id === null ? null : OwnChoirVoice::query()->whereKey($job->against_voice_id)->where('user_id', $voice->user_id)->where('status', 'ready')->lockForUpdate()->first();
+            $held = $against !== null && $against->outranks($locked);
+            // Replaced: every other voice of theirs (a held one too); held: only an older held one.
+            $old = OwnChoirVoice::query()->where('user_id', $voice->user_id)->whereKeyNot($voice->id)
+                ->when($held, static fn ($query) => $query->where('status', OwnChoirVoice::HELD))->lockForUpdate()->get();
             OwnChoirVoice::query()->whereKey($old->modelKeys())->delete();
-            $locked->forceFill(['status' => 'ready', 'reference_key' => $received, 'saved_at' => now(), 'last_used_at' => now()])->save();
+            $locked->forceFill(['status' => $held ? OwnChoirVoice::HELD : 'ready', 'reference_key' => $received, 'saved_at' => now(), 'last_used_at' => now()])->save();
+
+            if ($held) {
+                $job->forceFill(['own_choir_voice_id' => $against->id, 'voice_kept' => true])->save();
+                $against->forceFill(['last_used_at' => now()])->save();
+            }
 
             return array_values($old->flatMap(static fn (OwnChoirVoice $v): array => $v->files())->all());
         });
@@ -317,7 +341,20 @@ final class ChoirJobs
      */
     public function finish(OwnChoirRequest $request, string $claim, ?string $failed, ?float $gpuSeconds = null, array $report = []): OwnChoirRequest
     {
+        // A new clip that couldn't be used, the song made from the saved voice instead (2026-11-29): only on a job that
+        // carried one.
+        $unusable = $failed === null && is_array($report['clipUnusable'] ?? null) ? $report['clipUnusable'] : null;
+
+        if ($unusable !== null && ($request->from_voice || $request->against_voice_id === null)) {
+            throw ValidationException::withMessages(['clipUnusable' => __('validation.choir_clip_unusable_kept')]);
+        }
+
         $done = $this->finishJob($request, $claim, $failed, $gpuSeconds);
+
+        if ($unusable !== null && $done->status === OwnChoirStatus::Ready) {
+            $done->forceFill(['voice_kept' => true, 'clip_detail' => $unusable['detail'] ?? null, 'own_choir_voice_id' => $request->against_voice_id,
+                'failure_numbers' => ($unusable['detailNumbers'] ?? []) === [] ? null : array_map(static fn (array $n): array => ['name' => (string) $n['name'], 'value' => (float) $n['value']], (array) $unusable['detailNumbers'])])->save();
+        }
 
         // Why its clip couldn't be used, for its singer alone (Hillel, 2026-11-23).
         if ($failed === 'clip_unusable' && $done->status === OwnChoirStatus::Failed && ($report['detail'] ?? null) !== null) {
@@ -370,7 +407,15 @@ final class ChoirJobs
         });
 
         // The clip that made their voice is kept with it, as AAC, for them to compare (Hillel, 2026-11-23); else it goes.
-        $voice = $request->from_voice ? null : OwnChoirVoice::query()->whereKey($request->own_choir_voice_id ?? 0)->where('user_id', $request->user_id)->where('status', 'ready')->value('id');
+        // A voice held for their choice keeps its clip the same way; an unusable clip (the song made from the saved voice)
+        // goes.
+        // Read as the finish left them, straight from the row: a refresh() would reload the loaded relations again.
+        $made = OwnChoirRequest::query()->toBase()->where('id', $request->id)->first(['voice_kept', 'own_choir_voice_id']);
+        $voice = match (true) {
+            $request->from_voice => null,
+            (bool) ($made->voice_kept ?? false) => OwnChoirVoice::query()->where('user_id', $request->user_id)->where('status', OwnChoirVoice::HELD)->orderByDesc('id')->value('id'),
+            default => OwnChoirVoice::query()->whereKey((int) ($made->own_choir_voice_id ?? 0))->where('user_id', $request->user_id)->where('status', 'ready')->value('id'),
+        };
 
         if ($clip !== null && $voice !== null) {
             KeepVoiceClip::dispatch((int) $voice, $clip);

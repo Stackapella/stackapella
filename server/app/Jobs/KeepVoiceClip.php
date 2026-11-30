@@ -32,7 +32,7 @@ final class KeepVoiceClip implements ShouldQueue
         $out = tempnam(sys_get_temp_dir(), 'clip').'.m4a';
 
         try {
-            if ($disk->exists($this->wavKey) && OwnChoirVoice::query()->whereKey($this->voiceId)->where('status', 'ready')->exists()) {
+            if ($disk->exists($this->wavKey) && OwnChoirVoice::query()->whereKey($this->voiceId)->whereIn('status', ['ready', OwnChoirVoice::HELD])->exists()) {
                 file_put_contents($in, (string) $disk->get($this->wavKey));
                 $ffmpeg->encodeMix($in, $out, 1);
                 $key = 'choir/voices/'.Str::lower(Str::random(32)).'.m4a';
@@ -40,7 +40,7 @@ final class KeepVoiceClip implements ShouldQueue
 
                 // Kept only if the voice is still there: else the copy goes too.
                 $old = DB::transaction(function () use ($key): ?string {
-                    $voice = OwnChoirVoice::query()->whereKey($this->voiceId)->where('status', 'ready')->lockForUpdate()->first();
+                    $voice = OwnChoirVoice::query()->whereKey($this->voiceId)->whereIn('status', ['ready', OwnChoirVoice::HELD])->lockForUpdate()->first();
 
                     if ($voice === null) {
                         return $key;

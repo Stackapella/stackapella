@@ -256,6 +256,7 @@ return [
     'choir_part' => 'That part isn\'t in this job.',
     'choir_meta' => 'The meta is at most 64 KB.',
     'track_song' => 'That song\'s learning tracks can\'t be taken away.',
+    'choir_clip_unusable_kept' => 'Only a job that carried a saved voice can be made from it.',
     'choir_clip' => 'A clip is 5 to 35 seconds, a 16-bit mono WAV of the frames sent.',
     'choir_guided_notes' => 'The held notes rise, each 1 to 12 semitones above the last.',
     'ai_review_choose' => 'Choose the parts, or a song.',

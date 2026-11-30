@@ -6336,6 +6336,10 @@
             "notice": "Your AI choir is ready: {song}, sung in a voice like yours",
             "button": "Listen",
             "lowVoice": "Arranged for a low voice: the tune and alto sit an octave down.",
+            "keptClearer": "Your earlier recording made a clearer voice, so this song uses it.",
+            "keptUnusable": "We couldn't use your new recording, so this song uses your earlier voice.",
+            "useNew": "Use the new one for my next songs",
+            "usedNew": "Your next songs will use your new recording.",
             "onOo": "Sung on “oo”: the AI voices can only sing English words for now."
         },
         "failed": {

@@ -64,7 +64,7 @@ export const PartSelect = {
     emits: ['choose'],
     data() {
         const at = Math.max(0, this.parts.findIndex((p) => p.slot.id === this.suggested));
-        return { cursor: at, locking: null, blinking: !still(), first: null }; // first: a first song (null until read)
+        return { cursor: at, locking: null, lockedId: null, blinking: !still(), first: null }; // first: a first song (null until read); lockedId: the part being chosen
     },
     setup: () => ({ midiName, LEAP_WORDS, CELLS, leapWord, cellsOf }),
     // Each portrait carries its own numbers (the coordinator, after Hillel's "reskin" note): no stats
@@ -105,6 +105,24 @@ export const PartSelect = {
             return { notes: Math.max(0, ...this.stats.map((s) => s.notes)), leapShare: Math.max(0, ...this.stats.map((s) => s.leapShare)) };
         },
     },
+    watch: {
+        /**
+         * The parts changed while one flashed (Sentry JAVASCRIPT-H: re-rendered or fewer): the lock follows its part by id,
+         * and lets go if that part is gone, so nothing is chosen that isn't on screen.
+         */
+        parts(now) {
+            if (this.locking === null) return;
+            const at = now.findIndex((p) => p.slot?.id === this.lockedId);
+            if (at >= 0) {
+                this.locking = at;
+                this.cursor = at;
+                return;
+            }
+            this.locked?.stop();
+            this.locking = null;
+            this.lockedId = null;
+        },
+    },
     created() {
         firstSong(session.project?.id).then((first) => (this.first = first)).catch((error) => {
             console.error('Could not tell a first song', error);
@@ -140,13 +158,16 @@ export const PartSelect = {
         },
         /** The portrait flashes once, then the part is chosen; reduced motion chooses at once. */
         lock(i) {
-            if (this.locking !== null) return;
+            // The part's id is taken now: the parts may change before the flash ends (Sentry JAVASCRIPT-H).
+            const id = this.parts[i]?.slot?.id;
+            if (this.locking !== null || !id) return;
             this.cursor = i;
             this.locking = i;
+            this.lockedId = id;
             cue('select');
             this.locked = run(still() ? 0 : 280, () => {});
             this.locked.done.then(() => {
-                if (!this.left) this.$emit('choose', this.parts[i].slot.id);
+                if (!this.left && this.lockedId === id) this.$emit('choose', id);
             });
         },
     },

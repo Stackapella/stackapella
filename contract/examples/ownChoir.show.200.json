@@ -17,7 +17,8 @@
                 "frames": 1488000,
                 "offsetFrames": 24000,
                 "clipTranspose": 0
-            }
+            },
+            "held": null
         },
         "termsVersion": 2,
         "quota": {
@@ -203,7 +204,9 @@
                     "frames": 768000,
                     "offsetFrames": 24000
                 },
-                "canUseRecordingAsLead": true
+                "canUseRecordingAsLead": true,
+                "voiceKept": null,
+                "clipDetail": null
             },
             {
                 "id": "Rq4Ag2",
@@ -279,7 +282,9 @@
                 },
                 "remake": null,
                 "leadTake": null,
-                "canUseRecordingAsLead": false
+                "canUseRecordingAsLead": false,
+                "voiceKept": null,
+                "clipDetail": null
             }
         ],
         "joined": [],

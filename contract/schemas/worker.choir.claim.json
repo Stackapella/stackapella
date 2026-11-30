@@ -120,7 +120,7 @@
                             "description": "false: sung with no headphones, nothing playing, the tempo kept by eye; align phrase by phrase."
                         }
                     },
-                    "description": "A new clip to prepare (exactly one of clip and reference)."
+                    "description": "A new clip to prepare (with or without reference)."
                 },
                 "reference": {
                     "type": [
@@ -134,7 +134,8 @@
                         "sampleRate",
                         "frames",
                         "sha256",
-                        "meta"
+                        "meta",
+                        "voiceScore"
                     ],
                     "properties": {
                         "id": {
@@ -157,9 +158,33 @@
                         "meta": {
                             "type": "object",
                             "description": "The renderer's own metadata, as it sent it."
+                        },
+                        "voiceScore": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "fit",
+                                "noiseBelowDb",
+                                "seconds"
+                            ],
+                            "description": "The numbers of the stretch the voice was cut from, as sent with worker.choir.references.create; null for a voice made before scores (2026-11-29), which a new take always outranks.",
+                            "properties": {
+                                "fit": {
+                                    "type": "number"
+                                },
+                                "noiseBelowDb": {
+                                    "type": "number"
+                                },
+                                "seconds": {
+                                    "type": "number"
+                                }
+                            }
                         }
                     },
-                    "description": "The singer's saved voice, prepared before (exactly one of clip and reference)."
+                    "description": "The singer's saved voice, prepared before: alone, or with a new `clip` (since 2026-11-29) to rank against it."
                 },
                 "parts": {
                     "type": "array",

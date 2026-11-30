@@ -56,7 +56,8 @@
                         "lastUsedAt",
                         "expiresAt",
                         "wordless",
-                        "clipListen"
+                        "clipListen",
+                        "held"
                     ],
                     "properties": {
                         "savedAt": {
@@ -118,6 +119,23 @@
                                 },
                                 "clipTranspose": {
                                     "type": "integer"
+                                }
+                            }
+                        },
+                        "held": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "createdAt"
+                            ],
+                            "description": "A newer voice held for their choice (ownChoir.voice.useNew), when it ranked below the saved one; null otherwise.",
+                            "properties": {
+                                "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
                                 }
                             }
                         }

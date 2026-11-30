@@ -372,6 +372,29 @@ final class OwnChoirRequests
     }
 
     /**
+     * ownChoir.voice.useNew (2026-11-29): the voice held for their choice becomes their saved one, the earlier one
+     * deleted as a new voice replaces it; songs already made keep their parts.
+     */
+    public function useNewVoice(User $user, ?string $ip = null): void
+    {
+        $files = DB::transaction(function () use ($user): array {
+            $held = OwnChoirVoice::query()->where('user_id', $user->id)->where('status', OwnChoirVoice::HELD)->orderByDesc('id')->lockForUpdate()->first();
+
+            if ($held === null) {
+                throw new Refusal(409, 'no_held_voice');
+            }
+
+            $old = OwnChoirVoice::query()->where('user_id', $user->id)->whereKeyNot($held->id)->lockForUpdate()->get();
+            OwnChoirVoice::query()->whereKey($old->modelKeys())->delete();
+            $held->forceFill(['status' => 'ready', 'saved_at' => now(), 'last_used_at' => now()])->save();
+
+            return array_values($old->flatMap(static fn (OwnChoirVoice $v): array => $v->files())->all());
+        });
+        Storage::disk('private')->delete($files);
+        AuditLog::record('own_choir.voice_use_new', $user, $user, ip: $ip);
+    }
+
+    /**
      * Every voice of theirs, files and all, read under their locks (completeReference takes them too, so a reference
      * arriving meanwhile is never kept); a song waiting on one fails `reference_gone`, its clip and parts gone.
      */

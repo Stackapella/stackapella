@@ -58,7 +58,8 @@
                         "lastUsedAt",
                         "expiresAt",
                         "wordless",
-                        "clipListen"
+                        "clipListen",
+                        "held"
                     ],
                     "properties": {
                         "savedAt": {
@@ -120,6 +121,23 @@
                                 },
                                 "clipTranspose": {
                                     "type": "integer"
+                                }
+                            }
+                        },
+                        "held": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "createdAt"
+                            ],
+                            "description": "A newer voice held for their choice (ownChoir.voice.useNew), when it ranked below the saved one; null otherwise.",
+                            "properties": {
+                                "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
                                 }
                             }
                         }
@@ -299,7 +317,9 @@
                 "leadTake",
                 "canUseRecordingAsLead",
                 "gallery",
-                "galleryCan"
+                "galleryCan",
+                "voiceKept",
+                "clipDetail"
             ],
             "properties": {
                 "id": {
@@ -702,6 +722,26 @@
                         null
                     ],
                     "description": "Why it can't be added now; null when it can (the owner's alone; null for others too)."
+                },
+                "voiceKept": {
+                    "enum": [
+                        "earlier",
+                        null
+                    ],
+                    "description": "earlier: the song was made from their saved voice, not this take's (it ranked lower, held as voice.held, or couldn't be used: clipDetail); null otherwise."
+                },
+                "clipDetail": {
+                    "enum": [
+                        "length",
+                        "quiet",
+                        "loud",
+                        "noisy",
+                        "edge",
+                        "short",
+                        "notes",
+                        null
+                    ],
+                    "description": "With voiceKept earlier: why this take's clip couldn't be used (as failureDetail); null when it was usable."
                 }
             }
         },

@@ -67,6 +67,7 @@ export const OPERATIONS = {
     'ownChoir.requests.delete': ['DELETE', '/api/own-choir/requests/{id}'],
     'ownChoir.delete': ['DELETE', '/api/own-choir'],
     'ownChoir.voice.delete': ['DELETE', '/api/own-choir/voice'],
+    'ownChoir.voice.useNew': ['POST', '/api/own-choir/voice/use-new'],
     'beta.aiLicence.accept': ['POST', '/api/beta/ai-licence'],
     'beta.aiLicence.update': ['PATCH', '/api/beta/ai-licence'],
     'beta.aiLicence.withdraw': ['POST', '/api/beta/ai-licence/withdraw'],
@@ -1271,6 +1272,7 @@ export const api = {
         },
         voice: {
             delete: () => call('ownChoir.voice.delete'), // the voice kept for their next songs; songs made stay
+            useNew: () => call('ownChoir.voice.useNew'), // the re-recording held for their choice becomes their voice
         },
         requests: {
             create: (clip) => call('ownChoir.requests.create', { body: clip }),

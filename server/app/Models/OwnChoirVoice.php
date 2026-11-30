@@ -32,6 +32,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $octave the octave the tune was sung in (−12, 0 or 12), as the worker heard it
  * @property int|null $sung_low the lowest note actually sung (MIDI), the octave applied
  * @property int|null $sung_high the highest
+ * @property string|null $fit the share of the stretch it was cut from on the written notes, 0 to 1 (its score)
+ * @property string|null $noise_below_db how far that stretch's rests sit below the singing
+ * @property string|null $score_seconds that stretch's length
  * @property Carbon|null $saved_at
  * @property Carbon|null $last_used_at
  * @property Carbon|null $created_at
@@ -71,6 +74,39 @@ final class OwnChoirVoice extends Model
     public function files(): array
     {
         return array_values(array_filter([$this->upload_key, (string) $this->reference_key, (string) $this->clip_key]));
+    }
+
+    /** A held voice: a re-recording that ranked below the saved one, kept for the singer's choice (ownChoir.voice.useNew). */
+    public const HELD = 'held';
+
+    /**
+     * Its score as the worker sent it, or null for a voice made before scores.
+     *
+     * @return array{fit: float, noiseBelowDb: float, seconds: float}|null
+     */
+    public function score(): ?array
+    {
+        return $this->fit === null ? null : ['fit' => (float) $this->fit, 'noiseBelowDb' => (float) $this->noise_below_db, 'seconds' => (float) $this->score_seconds];
+    }
+
+    /**
+     * Whether this (saved) voice ranks above a new one: higher fit first (within 0.02 counts as equal), then quieter
+     * rests (within 2 dB counts as equal). A tie, or either voice unscored (one made before scores), goes to the new one.
+     */
+    public function outranks(self $new): bool
+    {
+        $saved = $this->score();
+        $fresh = $new->score();
+
+        if ($saved === null || $fresh === null) {
+            return false;
+        }
+
+        if (abs($saved['fit'] - $fresh['fit']) > 0.02) {
+            return $saved['fit'] > $fresh['fit'];
+        }
+
+        return $saved['noiseBelowDb'] - $fresh['noiseBelowDb'] > 2.0;
     }
 
     /** When it's deleted if not used again. */

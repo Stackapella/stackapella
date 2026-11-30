@@ -115,6 +115,14 @@ final class OwnChoirController extends Controller
         return response()->noContent();
     }
 
+    /** ownChoir.voice.useNew: the re-recording held for their choice becomes their voice. */
+    public function useNewVoice(Request $request, OwnChoirRequests $choir, #[CurrentUser] User $user): Response
+    {
+        $choir->useNewVoice($user, $request->ip());
+
+        return response()->noContent();
+    }
+
     public function forget(Request $request, OwnChoirRequests $choir, #[CurrentUser] User $user): Response
     {
         $choir->forget($user, $request->ip());

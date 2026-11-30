@@ -770,6 +770,12 @@ async function stateful(operation, params, body, cases, query = {}) {
                 choir.voice ??= { savedAt: now, lastUsedAt: now, expiresAt: now };
             }
             for (const r of choir.requests) dress(r);
+            // A re-recording that ranked below the saved voice (mockVoiceKept, this tab): `held` keeps the new one for their
+            // choice; a failure detail (`quiet`, `noisy`...) is a new take that couldn't be used. The newest ready song used the earlier.
+            const kept = tabStorage.get('stackapella.mockVoiceKept');
+            const newest = choir.requests.find((r) => r.status === 'ready');
+            for (const r of choir.requests) Object.assign(r, { voiceKept: kept && r === newest ? 'earlier' : null, clipDetail: kept && kept !== 'held' && r === newest ? kept : null });
+            if (choir.voice) choir.voice.held = kept === 'held' && !choir.heldUsed ? (choir.voice.held ?? { createdAt: now }) : null;
             // Their own 30 seconds, kept with the saved voice once a song made from it is ready (a short-lived link).
             // As the contract has it: the song the clip was sung to (the newest ready choir's), its rate and length.
             const sungTo = choir.requests.find((r) => r.status === 'ready');
@@ -780,6 +786,12 @@ async function stateful(operation, params, body, cases, query = {}) {
             if (body?.version !== choir.termsVersion) return caseFor('agreement_changed');
             choir.consent = { version: body.version, acceptedAt: now };
             return save(respond(200, { data: choir }));
+        }
+        if (operation === 'ownChoir.voice.useNew') {
+            if (!choir.voice?.held) return caseFor('no_held_voice');
+            choir.voice = { ...choir.voice, held: null, savedAt: now };
+            choir.heldUsed = true;
+            return save(respond(204, null));
         }
         if (operation === 'ownChoir.voice.delete') {
             if (!choir.voice) return caseFor('not_found');

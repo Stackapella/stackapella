@@ -162,6 +162,8 @@
         },
         "remake": null,
         "leadTake": null,
-        "canUseRecordingAsLead": false
+        "canUseRecordingAsLead": false,
+        "voiceKept": null,
+        "clipDetail": null
     }
 }

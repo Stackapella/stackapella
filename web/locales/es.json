@@ -6336,6 +6336,10 @@
             "notice": "Tu coro con IA está listo: {song}, cantada con una voz como la tuya",
             "button": "Escuchar",
             "lowVoice": "Arreglada para una voz grave: la melodía y la contralto suenan una octava más abajo.",
+            "keptClearer": "Tu grabación anterior dio una voz más clara, así que esta canción la usa.",
+            "keptUnusable": "No pudimos usar tu nueva grabación, así que esta canción usa tu voz anterior.",
+            "useNew": "Usar la nueva en mis próximas canciones",
+            "usedNew": "Tus próximas canciones usarán tu nueva grabación.",
             "onOo": "Cantada con “uu”: por ahora, las voces de IA solo cantan letras en inglés."
         },
         "failed": {

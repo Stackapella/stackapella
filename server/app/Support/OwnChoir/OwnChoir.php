@@ -412,6 +412,9 @@ final class OwnChoir
                 'expiresAt' => $voice->expiresAt()->utc()->toIso8601ZuluString(),
                 'wordless' => $voice->wordless,
                 // Their original clip, to compare before and after (2026-11-23): theirs alone, a short-lived link.
+                // A newer voice held for their choice (ownChoir.voice.useNew), when it ranked below this one.
+                'held' => ($held = OwnChoirVoice::query()->where('user_id', $user->id)->where('status', OwnChoirVoice::HELD)->orderByDesc('id')->first(['id', 'created_at'])) === null
+                    ? null : ['createdAt' => $held->created_at?->utc()->toIso8601ZuluString()],
                 'clipListen' => $voice->clip_key === null ? null : [
                     'url' => Storage::disk('private')->temporaryUrl($voice->clip_key, now()->addHour()),
                     'expiresAt' => now()->addHour()->utc()->toIso8601ZuluString(),
@@ -525,6 +528,9 @@ final class OwnChoir
             'failure' => $request->failure,
             // Why its clip couldn't be used, for its singer alone (2026-11-23).
             'failureDetail' => $viewer->id === $request->user_id ? $request->failure_detail : null,
+            // Made from their saved voice, not this take's (2026-11-29): it ranked lower (held), or couldn't be used (why).
+            'voiceKept' => $viewer->id === $request->user_id && $request->voice_kept ? 'earlier' : null,
+            'clipDetail' => $viewer->id === $request->user_id && $request->voice_kept ? $request->clip_detail : null,
             // A failed song: whether it counted toward their songs or minutes (false: given back).
             'counted' => self::countedAgainst($request),
             // The choir wait (2026-11-24): held after the take, when the renderer took it, its place, how long, slow.

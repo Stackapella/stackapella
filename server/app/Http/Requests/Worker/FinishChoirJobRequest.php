@@ -50,6 +50,13 @@ final class FinishChoirJobRequest extends FormRequest
             'detailNumbers.*' => ['array:name,value'],
             'detailNumbers.*.name' => ['required', 'string', 'regex:/^[A-Za-z][A-Za-z0-9_]{0,31}$/', 'distinct'],
             'detailNumbers.*.value' => ['required', 'numeric', 'between:-1000000000,1000000000'],
+            // A new clip that couldn't be used, the song made from the saved voice (2026-11-29): with failed null only.
+            'clipUnusable' => ['sometimes', 'nullable', 'prohibited_unless:failed,null', 'array:detail,detailNumbers'],
+            'clipUnusable.detail' => ['sometimes', 'nullable', 'in:length,quiet,loud,noisy,edge,short,notes'],
+            'clipUnusable.detailNumbers' => ['sometimes', 'nullable', 'array', 'list', 'max:16'],
+            'clipUnusable.detailNumbers.*' => ['array:name,value'],
+            'clipUnusable.detailNumbers.*.name' => ['required', 'string', 'regex:/^[A-Za-z][A-Za-z0-9_]{0,31}$/', 'distinct'],
+            'clipUnusable.detailNumbers.*.value' => ['required', 'numeric', 'between:-1000000000,1000000000'],
         ];
     }
 
@@ -64,6 +71,12 @@ final class FinishChoirJobRequest extends FormRequest
 
                 if (is_array($numbers) && strlen((string) json_encode($numbers)) > 2048) {
                     $validator->errors()->add('detailNumbers', 'At most 2 KB.');
+                }
+
+                $kept = $validator->getData()['clipUnusable']['detailNumbers'] ?? null;
+
+                if (is_array($kept) && strlen((string) json_encode($kept)) > 2048) {
+                    $validator->errors()->add('clipUnusable.detailNumbers', 'At most 2 KB.');
                 }
             },
         ];

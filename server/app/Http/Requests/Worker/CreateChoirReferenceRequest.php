@@ -48,6 +48,11 @@ final class CreateChoirReferenceRequest extends FormRequest
             'octave' => ['sometimes', 'nullable', 'integer', 'in:-12,0,12'],
             'sungRange' => ['sometimes', 'nullable', 'array', 'size:2'],
             'sungRange.*' => ['integer', 'between:20,110'],
+            // The stretch's numbers (2026-11-29), to rank the voice against the saved one.
+            'voiceScore' => ['sometimes', 'nullable', 'array:fit,noiseBelowDb,seconds'],
+            'voiceScore.fit' => ['required_with:voiceScore', 'numeric', 'between:0,1'],
+            'voiceScore.noiseBelowDb' => ['required_with:voiceScore', 'numeric', 'between:0,120'],
+            'voiceScore.seconds' => ['required_with:voiceScore', 'numeric', 'between:0,60'],
             'meta' => ['required', 'array', function (string $attribute, mixed $value, Closure $fail): void {
                 if (strlen((string) json_encode($value)) > (int) config('own_choir.meta_bytes')) {
                     $fail(__('validation.choir_meta'));

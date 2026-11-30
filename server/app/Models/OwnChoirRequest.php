@@ -79,7 +79,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read User $user
  * @property-read TemplateVersion|null $templateVersion
+ * @property int|null $against_voice_id the saved voice a new clip's voice was ranked against (the claim's `reference`)
+ * @property bool $voice_kept its song was made from that earlier voice, not this take's (ranked lower, or unusable)
+ * @property string|null $clip_detail with voice_kept: why this take's clip couldn't be used
  * @property-read OwnChoirVoice|null $voice
+ * @property-read OwnChoirVoice|null $againstVoice
  * @property-read Collection<int, OwnChoirPart> $parts
  */
 #[UseFactory(OwnChoirRequestFactory::class)]
@@ -125,6 +129,7 @@ final class OwnChoirRequest extends Model
             'auto' => 'boolean',
             'email_sent_at' => 'datetime',
             'failure_numbers' => 'array',
+            'voice_kept' => 'boolean',
             'gate_numbers' => 'array',
             'key_shift' => 'integer',
             'held_for_minutes' => 'boolean',
@@ -174,6 +179,12 @@ final class OwnChoirRequest extends Model
     public function voice(): BelongsTo
     {
         return $this->belongsTo(OwnChoirVoice::class, 'own_choir_voice_id');
+    }
+
+    /** @return BelongsTo<OwnChoirVoice, $this> */
+    public function againstVoice(): BelongsTo
+    {
+        return $this->belongsTo(OwnChoirVoice::class, 'against_voice_id');
     }
 
     /**

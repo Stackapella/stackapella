@@ -67,13 +67,15 @@ final class ChoirJobResource extends JsonResource
                 // false: sung with no headphones, the tempo kept by eye: align phrase by phrase.
                 'guide' => $job->guide,
             ],
-            'reference' => $job->from_voice && $job->voice !== null ? [
-                'id' => $job->voice->sqid(),
-                'url' => Storage::disk('private')->temporaryUrl((string) $job->voice->reference_key, now()->addMinutes(30)),
-                'sampleRate' => $job->voice->sample_rate,
-                'frames' => $job->voice->frames,
-                'sha256' => $job->voice->sha256,
-                'meta' => (object) $job->voice->meta,
+            // Their saved voice: alone (a song from it), or beside a new clip to rank the new voice against (2026-11-29).
+            'reference' => ($saved = $job->from_voice ? $job->voice : ($job->againstVoice?->status === 'ready' ? $job->againstVoice : null)) !== null ? [
+                'id' => $saved->sqid(),
+                'url' => Storage::disk('private')->temporaryUrl((string) $saved->reference_key, now()->addMinutes(30)),
+                'sampleRate' => $saved->sample_rate,
+                'frames' => $saved->frames,
+                'sha256' => $saved->sha256,
+                'meta' => (object) $saved->meta,
+                'voiceScore' => $saved->score(),
             ] : null,
             // Every part, or a friend's only (choir together): the worker renders exactly these.
             'parts' => array_values($this->resource->only_parts ?? array_column(array_filter((array) ($version->data['parts'] ?? []), 'is_array'), 'key')),

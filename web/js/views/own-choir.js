@@ -358,6 +358,15 @@ export const OwnChoirView = {
          * The model sings English: a song with words in another language is said once, never blocked (ai-modal's finding).
          * Not when the song carries a sung respelling (Hillel approved them for Hebrew and Yiddish): the AI sings its real words.
          */
+        /** This song was made from their earlier voice (`voiceKept`): the clearer one kept, or the new take unusable and why. */
+        keptLine() {
+            if (this.request?.voiceKept !== 'earlier') return null;
+            const detail = this.request.clipDetail;
+            if (detail) return `${t('ownChoir.ready.keptUnusable')} ${t(FAILURE_DETAILS[detail] ?? FAILURES.clip_unusable)}`;
+            return this.heldVoice ? t('ownChoir.ready.keptClearer') : null;
+        },
+        /** The re-recording held for their choice (ownChoir.show's `voice.held`), until they take it or sing again. */
+        heldVoice: () => !!savedVoice()?.held,
         notEnglish() {
             const language = this.template?.language ?? 'en';
             const respelled = Object.keys(this.template?.sungRespelling ?? {}).length > 0;
@@ -495,9 +504,16 @@ export const OwnChoirView = {
                     <!-- Hillel's Choir Result design (2026-11-24): the title and the line under it, then the player card (play or stop
                          with its progress and times; Download and Share side by side). -->
                     <header class="space-y-2.5">
-                        <h1 class="t-title text-cream">{{ t('ownChoir.listen.title', { song }) }} <span class="chip-tag align-middle" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></h1>
+                        <h1 tabindex="-1" class="t-title text-cream outline-none" data-choir-ready-title>{{ t('ownChoir.listen.title', { song }) }} <span class="chip-tag align-middle" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></h1>
                         <!-- A low voice's arrangement (the server's, from their range): said once, quietly. -->
                         <p v-if="request.voicing === 'low'" class="t-lead" data-choir-low-voice>{{ t('ownChoir.ready.lowVoice') }}</p>
+                        <!-- A re-recording that made a weaker voice is never silently thrown away (2026-11-29, with ai-backend and
+                             ai-modal): this song used the earlier voice, said once, and the new one is theirs to take for later
+                             songs. A new take that couldn't be used says why, with nothing to choose. -->
+                        <div v-if="keptLine" class="flex flex-col items-start" data-choir-voice-kept :data-choir-voice-kept-why="request.clipDetail || 'clearer'">
+                            <p class="t-hint">{{ keptLine }}</p>
+                            <button v-if="heldVoice" type="button" class="link inline-flex min-h-11 items-center text-sm" :aria-disabled="busy ? 'true' : null" data-choir-use-new @click="useNew">{{ t('ownChoir.ready.useNew') }}</button>
+                        </div>
                         <!-- The AI label once: the H1 says "in a voice like yours"; this line only when friends' voices join (it names whose). -->
                         <p v-if="together && (request.members ?? []).length" class="t-hint" data-choir-label>{{ panelLabel }}</p>
                         <!-- Words not in English: the AI parts are sung on "oo" (ai-modal, via Hillel), from the song's language. -->
@@ -1084,6 +1100,27 @@ export const OwnChoirView = {
             }
         },
         /** A failure's way on, counted by which (anonymous: sing, retry, earlier or back), then taken. */
+        /** Use the new one: the held re-recording becomes their saved voice for the next songs; this song keeps its parts. */
+        async useNew() {
+            if (this.busy) return;
+            this.busy = true;
+            try {
+                await api.ownChoir.voice.useNew();
+                toast(t('ownChoir.ready.usedNew'));
+            } catch (error) {
+                if (error?.code !== 'no_held_voice') {
+                    console.warn('The new voice was not taken', error);
+                    toast(t(error?.code === 'offline' ? 'common.offline' : 'common.didntWork'), { tone: 'error' });
+                }
+            } finally {
+                this.busy = false;
+                await loadOwnChoir({ force: true });
+                // The line and its button are gone once it's taken: focus back on the song's title, not lost to the page.
+                this.$nextTick(() => {
+                    if (!document.querySelector('[data-choir-use-new]')) document.querySelector('[data-choir-ready-title]')?.focus();
+                });
+            }
+        },
         act(action, then) {
             count(`choir_failure_action_${action}`);
             return then();

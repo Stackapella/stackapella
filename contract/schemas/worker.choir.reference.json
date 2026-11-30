@@ -31,8 +31,16 @@
                     "enum": [
                         "uploading",
                         "ready",
+                        "held",
                         "failed"
                     ]
+                },
+                "voiceUsed": {
+                    "enum": [
+                        "new",
+                        "saved"
+                    ],
+                    "description": "worker.choir.references.complete only: the voice to render this job's song from (saved: the new one is held for the singer's choice)."
                 }
             }
         }

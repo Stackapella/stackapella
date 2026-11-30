@@ -58,8 +58,9 @@ final class PruneOwnChoir extends Command
 
         // Kept voices unused for own_choir.voice_months, and references never sent within the hour: deleted.
         $voices = 0;
-        OwnChoirVoice::query()->where(fn ($query) => $query->where('status', 'ready')->whereRaw('coalesce(last_used_at, saved_at) < ?', [now()->subMonths((int) config('own_choir.voice_months'))])
-            ->orWhere(fn ($stuck) => $stuck->where('status', '!=', 'ready')->where('created_at', '<', now()->subHour())))
+        // A held voice (a re-recording kept for their choice) lasts as a saved one does.
+        OwnChoirVoice::query()->where(fn ($query) => $query->whereIn('status', ['ready', OwnChoirVoice::HELD])->whereRaw('coalesce(last_used_at, saved_at) < ?', [now()->subMonths((int) config('own_choir.voice_months'))])
+            ->orWhere(fn ($stuck) => $stuck->whereNotIn('status', ['ready', OwnChoirVoice::HELD])->where('created_at', '<', now()->subHour())))
             ->chunkById(200, function ($old) use (&$voices): void {
                 foreach ($old as $voice) {
                     /** @var OwnChoirVoice $voice */

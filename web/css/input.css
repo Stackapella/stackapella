@@ -16666,14 +16666,15 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The header's nav (marketing's header-nav: Songs, Courses, Tools, Pricing) in the HUD's pixel caps, the page you're on
    underlined in the accent as well as lit (state never by colour alone), and the phone menu a square framed panel on
    the hard shadow. The pixel caps are wider: from 900 px the row ran 31 px into the page's margin (Spanish too), so
-   game mode keeps the phone header (the menu, no nav row) until 960, and Open the app never shrinks to clip its words. */
+   game mode keeps the phone header (the menu, no nav row) until 1024 (960 until 2026-11-30, when the longer nav ran 9 px
+   over at 960), and Open the app never shrinks to clip its words. */
 :root[data-skin='game'][data-gs] body.s-arcade .s-nav a { border-radius: 0; font-family: var(--a-hud); font-size: 11px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; text-decoration-thickness: 3px; text-underline-offset: 9px; font-size-adjust: var(--arc-ex, none); }
 :root[data-skin='game'][data-gs] body.s-arcade .s-nav a[aria-current='page'] { text-decoration-color: var(--color-accent); }
 :root[data-skin='game'][data-gs] body.s-arcade .s-menu-panel { border-radius: 0; border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade .s-menu-panel :is(a, button) { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade .s-top > .btn-primary { flex: none; }
 @media (max-width: 359.98px) { :root[data-skin='game'][data-gs] body.s-arcade .s-top > .btn-primary { padding-inline: 8px; font-size: 0.9em; } }
-@media (min-width: 900px) and (max-width: 959.98px) {
+@media (min-width: 900px) and (max-width: 1023.98px) {
     :root[data-skin='game'][data-gs] body.s-arcade .s-nav { display: none; }
     :root[data-skin='game'][data-gs] body.s-arcade .s-top > .s-menu { display: block; }
 }
@@ -16683,6 +16684,11 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     :root[data-skin='game'][data-gs]:not(:lang(en)) body.s-arcade .s-nav { display: none; }
     :root[data-skin='game'][data-gs]:not(:lang(en)) body.s-arcade .s-top > .s-menu { display: block; }
 }
+/* Words in a language with another script (Cyrillic, Greek, Hebrew, Arabic, on a lang attribute): the pixel face and Bungee
+   have Latin letters only, so the game skin sets them in the body face, Figtree, then the device's own (ai-choir-page's
+   game_tools_site, 2026-11-30: Shchedryk's words on /courses/other-languages). !important, as a face without the letters
+   is never right whatever a page's own rule says. Japanese keeps its own kana face. */
+:root[data-skin='game'] [lang]:is(:lang(uk), :lang(ru), :lang(be), :lang(bg), :lang(sr), :lang(mk), :lang(el), :lang(he), :lang(yi), :lang(ar), :lang(fa)) { font-family: 'Figtree', system-ui, sans-serif !important; font-size-adjust: none !important; }
 /* A guide's own pieces (the Hanukkah guide, 2026-11-12: its song's mixer and numbered steps), on a calm page that keeps its
    reading type: the mixer is played, so it takes the arcade frame in the accent on the hard shadow, its rows, play
    block and You tag square (the part gems stay round); each step's number a square block in the HUD face. */

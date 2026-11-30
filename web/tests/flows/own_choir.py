@@ -11,10 +11,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import clear_projects, t  # noqa: E402
+from first_week_a11y import check  # noqa: E402
 
 SESSION = "(await import('/js/stores/session.js')).session"
 LABEL = "AI voice made from your singing"
 
+
+
+def checked(f, screen, failures):
+    """first_week_a11y's check under prefers-reduced-motion, as new_screens_a11y runs it; then motion as before."""
+    f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        check(f, screen, failures)
+    finally:
+        f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
 
 def tab(f, on):
     f.run(f"sessionStorage.setItem('stackapella.mockOwnChoir', '{'1' if on else '0'}'); sessionStorage.setItem('stackapella.mockChoirState', 'fresh'); sessionStorage.removeItem('stackapella.mockChoir');")
@@ -220,6 +230,31 @@ def journey(f):
     f.wait("document.querySelector('[data-choir-low-voice]')", what="the low-voice line")
     f.shot("ready-low-voice")
     f.run("sessionStorage.removeItem('stackapella.mockChoirLow'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
+    # A re-recording that made a weaker voice is never silently thrown away (mockVoiceKept): this song used the earlier
+    # voice, said once, and the new one is a tap away for the next songs.
+    assert not f.js("document.querySelector('[data-choir-voice-kept]')"), "a kept-voice line on a song made from its own take"
+    f.run("sessionStorage.setItem('stackapella.mockVoiceKept', 'held'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
+    f.wait("document.querySelector('[data-choir-use-new]')", what="the earlier voice kept, the new one offered")
+    assert f.js("document.querySelector('[data-choir-voice-kept] p').textContent.trim()") == t(f, "ownChoir.ready.keptClearer")
+    assert f.js("document.querySelector('[data-choir-use-new]').textContent.trim()") == t(f, "ownChoir.ready.useNew")
+    f.shot("ready-voice-kept")
+    failures = []  # accessibility (first_week_a11y's check: names, AA contrast in every theme, focus, 44 px, reduced motion, reflow)
+    checked(f, "own-choir-voice-kept", failures)
+    assert not failures, "\n".join(failures)
+    f.run("document.querySelector('[data-choir-use-new]').focus(); document.querySelector('[data-choir-use-new]').click()")
+    f.wait("!document.querySelector('[data-choir-voice-kept]')", what="the new one taken, the line gone")
+    f.wait("document.activeElement?.matches('[data-choir-ready-title]')", what="focus on the song's title, the line gone")
+    assert f.js("(async () => (await import('/js/own-choir.js')).ownChoir.data.voice.held)()") is None, "the held voice is still held"
+    f.wait(f"document.querySelector('[data-toasts]')?.textContent.includes({json.dumps(t(f, 'ownChoir.ready.usedNew'))})", what="the toast saying the next songs use it")
+    f.run("(await import('/js/components/ui.js')).toasts.list = []")
+    # A new take that couldn't be used: this song from the earlier voice, why, and nothing to choose.
+    f.run("sessionStorage.setItem('stackapella.mockVoiceKept', 'quiet'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
+    f.wait("document.querySelector('[data-choir-voice-kept-why=quiet]')", what="the unusable take's line")
+    line = f.js("document.querySelector('[data-choir-voice-kept] p').textContent.trim()")
+    assert line == f"{t(f, 'ownChoir.ready.keptUnusable')} {t(f, 'ownChoir.failed.detail.quiet')}", line
+    assert not f.js("document.querySelector('[data-choir-use-new]')"), "nothing to choose for an unusable take"
+    f.shot("ready-voice-unusable")
+    f.run("sessionStorage.removeItem('stackapella.mockVoiceKept'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
     assert f.js("!!document.querySelector('[data-choir-share]')"), "Share beside Download"
     assert not f.js("document.querySelector('[data-choir-stop]')"), "no Stop on a ready song"
     # The finished track plays here, every part on the engine; a second press stops it.

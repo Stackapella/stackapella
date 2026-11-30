@@ -537,6 +537,7 @@ Route::middleware('auth')->prefix('own-choir')->name('ownChoir.')->group(functio
     Route::get('/requests/{song}/download', [OwnChoirApi::class, 'download'])->middleware('throttle:take-links')->name('requests.download');
     Route::delete('/requests/{song}', [OwnChoirApi::class, 'destroy'])->name('requests.delete');
     Route::delete('/voice', [OwnChoirApi::class, 'deleteVoice'])->name('voice.delete');
+    Route::post('/voice/use-new', [OwnChoirApi::class, 'useNewVoice'])->name('voice.useNew');
 });
 
 Route::prefix('beta')->name('beta.')->group(function (): void {

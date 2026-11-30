@@ -254,6 +254,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `ownChoir.gallery.show` | `GET /api/own-choir/gallery/{id}` | Anyone (signed out too) | Choir gallery |
 | `ownChoir.delete` | `DELETE /api/own-choir` | Anyone signed in | Own choir |
 | `ownChoir.voice.delete` | `DELETE /api/own-choir/voice` | Anyone signed in | Own choir |
+| `ownChoir.voice.useNew` | `POST /api/own-choir/voice/use-new` | Anyone signed in | Own choir |
 | `admin.beta.feedback.list` | `GET /api/admin/beta/feedback` | An admin or editor | M2 |
 | `admin.beta.feedback.read` | `POST /api/admin/beta/feedback/{id}/read` | An admin or editor | M2 |
 | `auth.config` | `GET /api/auth/config` | Anyone | M3 |
@@ -8530,13 +8531,30 @@ place back. **Request:** none.
 
 #### `ownChoir.voice.delete`
 
-Their saved voice deleted at once; the songs already made stay. A song being made from it fails `reference_gone`.
-**Request:** none.
+Their saved voice deleted at once, and a held one with it; the songs already made stay. A song being made from it fails
+`reference_gone`. **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 204 | | | |
 | 404 | `not_found` | `error.json` | `ownChoir.voice.delete.not_found.json` |
+
+#### `ownChoir.voice.useNew`
+
+**A re-recording is never silently thrown away** (since 2026-11-29, with ai-design and ai-modal): a new take whose voice
+ranks below the saved one (`voiceScore`: higher `fit` first, within 0.02 counting as equal, then quieter rests, within
+2 dB counting as equal; a tie, or a saved voice with no score, goes to the new take) leaves the saved voice in place
+and holds the new one (`voice.held`), and the song that came with it is made from the better, the saved one
+(`voiceKept: "earlier"` on that request). An unusable new take on a singer with a saved voice makes the song from the
+saved voice too (`voiceKept: "earlier"`, with `clipDetail` saying why, the same values as `failureDetail`). This makes
+the held voice their saved one, deleting the earlier one; songs already made keep their parts, and later songs (and a
+Plus remake) use it. The held voice lives until this, the next take's voice, or `ownChoir.voice.delete`. **Request:**
+none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 204 | | | |
+| 409 | `no_held_voice` | `error.json` | `ownChoir.voice.useNew.no_held_voice.json` |
 
 #### `ownChoir.delete`
 
@@ -8609,9 +8627,12 @@ guides are never carried over). `meta.voices` as in `worker.ai.needs`: every AI 
 
 #### `worker.choir.claim`
 
-The next queued song in a singer's voice (track B), or `204` when none waits. It carries exactly one of `clip` (a new
-clip: prepare a reference from it and send it with `worker.choir.references.create`) or `reference` (their saved voice,
-prepared before, with your own `meta`). `claim` is this claim's token: every call on the job sends it (`"claim":
+The next queued song in a singer's voice (track B), or `204` when none waits. It carries a `clip` (a new
+clip: prepare a reference from it and send it with `worker.choir.references.create`) or a `reference` (their saved voice,
+prepared before, with your own `meta`), or both (since 2026-11-29): a new clip from a singer with a saved voice, whose
+`reference.voiceScore` (null for a voice made before scores) lets `worker.choir.references.complete` rank them. With
+both, render from the one complete's `voiceUsed` names (fetch the saved one only on `saved`); and if the clip is
+unusable, send no reference, render from the saved voice, and finish with `failed: null` and `clipUnusable`. `claim` is this claim's token: every call on the job sends it (`"claim":
 "<token>"`), and one with a missing or stale token is `409 job_not_claimed` (another worker may have it now). A claim lasts 20 minutes; a job not
 finished by then goes back to the queue, at most twice, then fails (`render_failed`). The clip's link lasts 30 minutes;
 delete everything you held once you post `finish`. `own`: the singer's own song (no gates re-render: finish
@@ -8665,7 +8686,9 @@ claims are summed). The server deletes the clip at once either way
 (optional, since 2026-11-23): the measures behind its `detail`, for Admin > Choir to tune the checks, as
 `[{ "name": "snrDb", "value": 8.5 }]`: at most 16, each `name` a short identifier (a letter, then letters, digits or
 `_`, 32 at most, each once) and `value` a finite number; 2 KB at most in all. Numbers only, never audio or text from the
-take. Sent with any other `failed`, or malformed: `422`.
+take. Sent with any other `failed`, or malformed: `422`. `clipUnusable` (since 2026-11-29: `{ "detail": "quiet",
+"detailNumbers": [...] }`, the same values and rules) with `failed: null`, only on a job that also carried a saved
+reference, when its new clip couldn't be used and the song was made from the saved voice; `422` on any other job.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -8706,7 +8729,9 @@ On a job with a `clip` (`409 no_clip` otherwise): send the reference prepared fr
 24000, "frames": 480000, "bytes": 960044, "sha256": "<64 hex>", "meta": { ... }, "octave": -12, "sungRange": [48, 65] }`:
 a 16-bit mono WAV; `meta` your own JSON, at most 64 KB, given back with the reference on later jobs; `octave` (optional:
 −12, 0 or 12) the semitones the clip was sung from the written tune; `sungRange` (optional: `[low, high]`, MIDI 20 to
-110, the octave applied) the notes actually sung in the stretch the voice was cut from. Both are kept with the voice:
+110, the octave applied) the notes actually sung in the stretch the voice was cut from; `voiceScore` (optional, since
+2026-11-29: `{ "fit": 0.86, "noiseBelowDb": 31.5, "seconds": 18.2 }`) that stretch's numbers, `fit` 0 to 1 (its share of
+time on the written notes), `noiseBelowDb` 0 to 120 (how far its rests sit below the singing), `seconds` 0 to 60. All are kept with the voice:
 its range for a choir with friends, and a check on the octave the app measured. Optional, for the singer and the anonymous counts (2026-11-23): `detail`
 with `failed: "clip_unusable"`, one of `length`, `quiet`, `loud`, `noisy`, `notes`, `edge`, `short` (the most fixable
 first); `level`, the take's singing level, `quiet` (under −35 dBFS), `ok` or `loud` (over −6 dBFS or clipped);
@@ -8727,8 +8752,10 @@ notes as made, the same shape. Counted as numbers per day; the numbers are kept 
 
 #### `worker.choir.references.complete`
 
-The PUT is done: size, SHA-256 and format checked, and it becomes the singer's saved voice, replacing the old one.
-**Request:** none.
+The PUT is done: size, SHA-256 and format checked, and it becomes the singer's saved voice, replacing the old one,
+unless the job also carried a saved reference that ranks above it (`ownChoir.voice.useNew` says how): then it's held
+for the singer's choice and the saved voice stays. `voiceUsed`: `new` or `saved`, the one to render this job's song
+from. **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

@@ -18,6 +18,7 @@ import { CELLS, cellsOf, leapWord, partStats } from '/js/game/part-select.js';
 import { addXp, DAILY_XP_CAP, dayOf, emptyProgress, starsFor, xpFor } from '/js/course.js';
 import { engine } from '/js/audio.js';
 import { click } from '/js/dsp.js';
+import { PartSelect } from '/js/game/part-select.js';
 import { assert, test } from './harness.js';
 
 async function inSkin(skin, body) {
@@ -482,4 +483,29 @@ test('game: the combo rules are one source, in the app and on a public page', as
     const queue = pure.makePopupQueue();
     queue.clear(0);
     assert(queue.offer({ kind: 'combo', count: 10 }, 3) && queue.now?.kind === 'combo', 'a plain queue for a page without Vue');
+});
+
+test('game part select: a part chosen while the parts change is chosen by its id, or not at all once it is gone (Sentry JAVASCRIPT-H)', async () => {
+    const vm = (ids) => ({ parts: ids.map((id) => ({ slot: { id } })), cursor: 0, locking: null, lockedId: null, left: false, chosen: [], $emit(name, id) { this.chosen.push(id); } });
+    const lock = (v, i) => PartSelect.methods.lock.call(v, i);
+    const changed = (v, ids) => { v.parts = ids.map((id) => ({ slot: { id } })); PartSelect.watch.parts.call(v, v.parts); };
+    // Fewer parts mid-flash, the locked one gone: nothing chosen, the lock let go.
+    const gone = vm(['s', 'a', 't']);
+    lock(gone, 2);
+    changed(gone, ['s', 'a']);
+    await gone.locked.done;
+    await Promise.resolve();
+    assert(gone.chosen.length === 0 && gone.locking === null && gone.lockedId === null, `chose ${gone.chosen} after its part went`);
+    // Re-rendered in another order: the same part, followed to its new place, is the one chosen.
+    const moved = vm(['s', 'a', 't']);
+    lock(moved, 1);
+    changed(moved, ['a', 's', 't']);
+    assert(moved.locking === 0, 'the lock follows its part');
+    await moved.locked.done;
+    await Promise.resolve();
+    assert(moved.chosen.length === 1 && moved.chosen[0] === 'a', `chose ${moved.chosen}`);
+    // A place with no part: nothing locks.
+    const none = vm(['s']);
+    lock(none, 3);
+    assert(none.locking === null && !none.locked, 'a lock on no part');
 });

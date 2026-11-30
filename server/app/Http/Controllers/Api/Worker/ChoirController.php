@@ -64,7 +64,10 @@ final class ChoirController extends Controller
     {
         $job = OwnChoirRequest::query()->where('own_choir_voice_id', $reference->id)->orderByDesc('id')->value('id');
 
-        return response()->json(['data' => self::reference($jobs->completeReference($reference, $ffmpeg), is_int($job) ? $job : 0)]);
+        $done = $jobs->completeReference($reference, $ffmpeg);
+
+        // Which voice to render this job's song from (2026-11-29): the saved one when the new one was held.
+        return response()->json(['data' => [...self::reference($done, is_int($job) ? $job : 0), 'voiceUsed' => $done->status === OwnChoirVoice::HELD ? 'saved' : 'new']]);
     }
 
     public function completePart(OwnChoirPart $part, ChoirJobs $jobs): JsonResponse
@@ -77,7 +80,7 @@ final class ChoirController extends Controller
         $failed = $request->validated('failed');
         $gpu = $request->validated('gpuSeconds');
         /** @var array{detail?: string|null, level?: string|null, partTries?: list<array{partKey: string, tries: int}>|null, gateFailures?: list<array{partKey: string, reason?: string|null, cents?: list<float|int>|null}>|null, partWorst?: list<array{partKey: string, cents: list<float|int>}>|null, detailNumbers?: list<array{name: string, value: float|int|string}>|null} $report */
-        $report = $request->safe()->only(['detail', 'level', 'partTries', 'gateFailures', 'detailNumbers', 'partWorst']);
+        $report = $request->safe()->only(['detail', 'level', 'partTries', 'gateFailures', 'detailNumbers', 'partWorst', 'clipUnusable']);
         $done = $jobs->finish($job->load('templateVersion'), (string) $request->validated('claim'), is_string($failed) ? $failed : null, is_numeric($gpu) ? (float) $gpu : null, $report);
 
         return response()->json(['data' => ['id' => $done->sqid(), 'status' => $done->status->value, 'failure' => $done->failure]]);

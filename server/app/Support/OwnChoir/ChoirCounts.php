@@ -69,14 +69,15 @@ final class ChoirCounts
 
         if (! $job->from_voice && $job->clip_template_version_id !== null) {
             $song = self::SONGS[(string) $job->clipTemplateVersion?->template?->slug] ?? null;
-            $unusable = $job->status === OwnChoirStatus::Failed && $job->failure === 'clip_unusable';
+            // An unusable clip counts the same whether the song failed or was made from the saved voice (clip_detail).
+            $unusable = ($job->status === OwnChoirStatus::Failed && $job->failure === 'clip_unusable') || $job->clip_detail !== null;
 
             if ($song !== null && ($unusable || $job->status === OwnChoirStatus::Ready || $job->remake)) {
                 $count($unusable ? "choir_clip_fail_{$song}" : "choir_clip_ok_{$song}");
             }
 
             if ($unusable) {
-                $count('choir_clip_'.(in_array($job->failure_detail, self::REASONS, true) ? $job->failure_detail : 'other'));
+                $count('choir_clip_'.(in_array($job->failure_detail ?? $job->clip_detail, self::REASONS, true) ? $job->failure_detail ?? $job->clip_detail : 'other'));
             }
 
             $count($job->guide ? 'choir_guide_on' : 'choir_guide_off');

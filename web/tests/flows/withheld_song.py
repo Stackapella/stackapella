@@ -55,8 +55,12 @@ def sheet_withheld(f):
     it, Edit, Take it with you or Learn it step by step, each of which failed with "The song didn't load"."""
     f.expected_errors.append("451")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    f.run("sessionStorage.setItem('stackapella.mockWithheld', JSON.stringify(['silent-night'])); sessionStorage.setItem('stackapella.scenario', 'templates.show:not_available_here')")
-    f.go("/?song=silent-night", "document.querySelector('[role=dialog] [data-song-not-here]')")
+    f.run("sessionStorage.setItem('stackapella.mockWithheld', JSON.stringify(['silent-night']))")
+    # The scenario rides in the sheet's own URL, never set in sessionStorage from the page before: that page's address
+    # carries scenario= (empty), and each of its late API calls (js/api-mode.js reads the address every time) set it back
+    # to none, so now and then templates.show answered with the song and the not-here line never came (the flake,
+    # 2026-11-30).
+    f.go("/?api=mock&scenario=templates.show%3Anot_available_here&as=member&song=silent-night", "document.querySelector('[role=dialog] [data-song-not-here]')")
     left = f.js("[...document.querySelectorAll('[role=dialog] [data-song-start], [role=dialog] [data-song-play], [role=dialog] [data-song-edit], [role=dialog] [data-song-take], [role=dialog] [data-song-course], [role=dialog] [data-song-singers], [role=dialog] [data-song-choir], [role=dialog] [data-be-the-voice-go]')].map((el) => Object.keys(el.dataset)[0])")
     assert not left, f"a withheld song's sheet still offers {left}"
     assert f.js("document.querySelector('[role=dialog] [data-song-not-here]').textContent.trim().length > 0"), "no not-here line"
