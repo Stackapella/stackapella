@@ -518,11 +518,16 @@ export const ExportDialog = {
             <form class="space-y-5" data-export @submit.prevent="send">
                 <fieldset class="space-y-2">
                     <legend class="mb-2 text-sm font-semibold text-muted">{{ t('export.what') }}</legend>
-                    <label v-for="choice in whats" :key="choice.value" class="radio-card items-center p-3.5">
-                        <input v-model="what" type="radio" name="what" :value="choice.value" class="radio" />
-                        <span class="min-w-0 flex-1"><span class="block font-semibold text-cream">{{ choice.name }}</span><span class="block text-sm text-muted">{{ choice.hint }}</span></span>
-                        <span v-if="choice.plus && !plus" class="chip-accent shrink-0">{{ t('home.plus') }}</span>
-                    </label>
+                    <template v-for="choice in whats" :key="choice.value">
+                        <label class="radio-card items-center p-3.5">
+                            <input v-model="what" type="radio" name="what" :value="choice.value" class="radio" />
+                            <span class="min-w-0 flex-1"><span class="block font-semibold text-cream">{{ choice.name }}</span><span class="block text-sm text-muted">{{ choice.hint }}</span></span>
+                            <span v-if="choice.plus && !plus" class="chip-accent shrink-0">{{ t('home.plus') }}</span>
+                        </label>
+                        <!-- Play it locked (the UX review's ★4): under the learning track, the same song played with the phone
+                             locked, no file (behind practice_set; its first song free, then Plus). -->
+                        <p v-if="choice.value === 'track' && playLocked" class="ps-3.5 text-sm" data-export-away><button type="button" class="link tap-44" @click="openAway">{{ t('export.playLocked') }}</button></p>
+                    </template>
                     <div v-if="what === 'track'" class="space-y-3 rounded-2xl border border-line p-3.5">
                         <label :class="label">{{ t('export.trackPart') }}
                             <select v-model="partId" :class="field"><option v-for="p in parts" :key="p.id" :value="p.id">{{ p.name }}</option></select>
@@ -645,6 +650,10 @@ export const ExportDialog = {
             return this.what === 'sheet' && this.sheetFormat === 'print';
         },
         /** A library song's practice track, your part louder or without it: MP3 with a free account (brief C). */
+        /** Play it locked: a library song, with Practise away on (practice_set), never a choir made from your voice. */
+        playLocked() {
+            return this.library && !!this.templateId && !this.choirLocked && !!account.config?.practiceSet;
+        },
         freeTrack() {
             return this.library && !this.choirLocked && ((this.what === 'track' && ['louder', 'without'].includes(this.kind)) || this.what === 'pack');
         },
@@ -739,7 +748,7 @@ export const ExportDialog = {
             } catch (error) {
                 if (error?.code === 'free_song_used') {
                     if (account.config && error.body?.tracks) account.config.tracks = error.body.tracks;
-                    this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack' });
+                    this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack', request: this.request() });
                 } else this.claimError = error?.code === 'offline' ? t('tracks.offline') : t('common.didntWork');
                 return;
             } finally {
@@ -762,13 +771,18 @@ export const ExportDialog = {
                 if (error?.code === 'plus_required') {
                     const mixes = error.body?.mixes ?? (this.mixes ? { ...this.mixes, used: this.mixes.limit } : null);
                     if (account.config && mixes) account.config.mixes = mixes;
-                    this.$emit('upgrade', 'mix_download');
+                    this.$emit('upgrade', 'mix_download', this.request());
                 } else this.claimError = error?.code === 'offline' ? t('export.mixOffline') : t('common.didntWork');
                 return;
             } finally {
                 this.claimingNow = false;
             }
             this.make();
+        },
+        /** Practise away with this song: added to the list, the player open (its part asked there, once). */
+        openAway() {
+            this.$emit('close');
+            navigate('/away?song=' + encodeURIComponent(this.templateId));
         },
         send() {
             // Remembered for next time (and Hear it polished plays the same room).
@@ -778,11 +792,11 @@ export const ExportDialog = {
                 return;
             }
             if (this.locked && this.freeTrack) {
-                this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack' });
+                this.$emit('track', { templateId: this.templateId, pack: this.what === 'pack', request: this.request() });
                 return;
             }
             if (this.locked) {
-                this.$emit('upgrade', this.choirLocked ? 'choir_download' : this.what === 'stems' ? 'stems' : 'mix_download');
+                this.$emit('upgrade', this.choirLocked ? 'choir_download' : this.what === 'stems' ? 'stems' : 'mix_download', this.request());
                 return;
             }
             if (this.claiming) {
@@ -797,12 +811,16 @@ export const ExportDialog = {
         },
         /** The file, its gates passed. `mix`: one of the counted downloads (mix_download:<format>). */
         make() {
-            if (this.what === 'sheet') {
-                this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.sheetFormat, sheet: { partKey: this.sheetPart || null } });
-                return;
-            }
+            this.$emit('export', this.request());
+        },
+        /**
+         * What this export asks for, as make() sends it: also what a Plus wall hands on (docs/next-batch-2026-11-30.md item 2),
+         * so the same file is made once Plus is on, with no second tap.
+         */
+        request() {
+            if (this.what === 'sheet') return { name: this.name.trim() || t('export.defaultName'), format: this.sheetFormat, sheet: { partKey: this.sheetPart || null } };
             const track = this.what === 'track' && this.partId ? { partId: this.partId, kind: this.kind, click: this.clicks } : null;
-            this.$emit('export', { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track, pack: this.what === 'pack', mix: this.mixCounted });
+            return { name: this.name.trim() || t('export.defaultName'), format: this.what === 'stems' ? 'stems' : this.format, chords: this.chords, room: this.polish ? this.room : null, track, pack: this.what === 'pack', mix: this.mixCounted };
         },
     },
 };
@@ -1096,6 +1114,8 @@ export const TemplateDialog = {
                                 <Icon :name="way.icon" :size="18" class="song-more-icon" />
                                 <span class="min-w-0"><span class="song-more-name">{{ way.name }}</span><span :id="'way-' + way.key + '-' + $.uid" class="song-more-line">{{ way.line }}</span></span>
                             </button>
+                            <!-- A row's second way, under its line (a button can't hold a link): Take it with you's Play it locked. -->
+                            <button v-if="way.extra" type="button" class="link tap-44 song-more-extra" v-bind="way.extra.attrs" @click="way.extra.go">{{ way.extra.text }}</button>
                         </li>
                     </ul>
                 </section>
@@ -1267,7 +1287,7 @@ export const TemplateDialog = {
             if (this.locked || this.withheld) return [];
             const ways = [];
             if (this.hasCourse) ways.push({ key: 'learn', icon: 'arrow', name: t('songCourse.open'), line: t('songCourse.line'), label: null, attrs: { 'data-song-course': '' }, go: this.learnIt });
-            if (this.library && !this.taste) ways.push({ key: 'take', icon: 'download', name: t('templates.more.take'), line: [t('templates.more.takeLine'), tracksSold() && !isPlus() ? t('templates.more.takePlus') : ''].filter(Boolean).join(' '), label: null, attrs: { 'data-song-take': '' }, go: () => this.$emit('take') });
+            if (this.library && !this.taste) ways.push({ key: 'take', icon: 'download', name: t('templates.more.take'), line: [t('templates.more.takeLine'), tracksSold() && !isPlus() ? t('templates.more.takePlus') : ''].filter(Boolean).join(' '), label: null, attrs: { 'data-song-take': '' }, go: () => this.$emit('take'), extra: account.config?.practiceSet ? { text: t('templates.more.takeLocked'), attrs: { 'data-song-away': '' }, go: this.playLocked } : null });
             // Send it to someone (behind gifts): a birthday song, a carol or a Hanukkah song, sung for someone; it starts the
             // song, and Share opens on the card once it's sung.
             if (this.gift && !this.taste) ways.push({ key: 'gift', icon: 'sparkle', name: t('gift.offer'), line: t('gift.offerLine'), label: null, attrs: { 'data-song-gift-go': '' }, go: this.sendGift });
@@ -1291,6 +1311,11 @@ export const TemplateDialog = {
         sendGift() {
             tabStorage.set(GIFT_INTENT, this.template.id);
             this.$emit('start');
+        },
+        /** Play it locked (the UX review's ★4, inside Take it with you): the sheet closes and the song is added to the list. */
+        playLocked() {
+            this.$emit('close');
+            navigate('/away?song=' + encodeURIComponent(this.template.id));
         },
         /** Learn it step by step: the sheet closes (its preview stops) and the song's course opens. */
         learnIt() {

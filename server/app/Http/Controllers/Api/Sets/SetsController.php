@@ -22,7 +22,7 @@ final class SetsController extends Controller
     {
         /** @var list<array{song: string, part: string|null}> $items */
         $items = $request->validated('items');
-        $set = $create->handle($items, RightsHere::country($request), (string) $request->validated('locale', 'en'), $request->user() !== null);
+        $set = $create->handle($items, RightsHere::country($request), (string) $request->validated('locale', 'en'), $request->user() !== null, is_string($ref = $request->validated('ref')) ? $ref : null);
 
         return (new SetResource($set))->response()->setStatusCode(201);
     }

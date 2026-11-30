@@ -172,8 +172,21 @@ final class BillingEvents
      */
     public function paid(User $user, array $invoice): void
     {
-        if ((int) ($invoice['amount_paid'] ?? 0) > 0 && $user->plus_paid_at === null) {
+        if ((int) ($invoice['amount_paid'] ?? 0) <= 0) {
+            return;
+        }
+
+        $first = $user->plus_paid_at === null;
+
+        if ($first) {
             $user->forceFill(['plus_paid_at' => now()])->save();
+            // Welcome to Plus, once an account: its first payment only.
+            app(PlusWelcome::class)->send($user);
+        }
+
+        // A sale, to the admins: the account's first payment, or a fresh subscription after one ended; never a renewal.
+        if ($first || ($invoice['billing_reason'] ?? null) === 'subscription_create') {
+            app(SaleEmail::class)->send($user, $invoice);
         }
     }
 

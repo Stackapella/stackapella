@@ -14,7 +14,7 @@
                 <tr>
                     @foreach ($row as $i => $cell)
                         @php($tone = $i === ($table['toneColumn'] ?? -1) ? ($table['tones'][$r] ?? null) : null)
-                        <td class="{{ $tone !== null ? 'sa-'.$tone : 'sa-text' }} sa-rule" align="{{ in_array($i, $table['numbers'], true) ? 'right' : 'left' }}" style="padding:6px 0 6px {{ $i === 0 ? '0' : '8px' }};border-bottom:1px solid #efe8e0;color:{{ ['good' => '#17703f', 'bad' => '#b42318', 'flat' => '#6f6459'][$tone] ?? '#211a15' }};{{ $tone !== null && $tone !== 'flat' ? 'font-weight:600;' : '' }}text-align:{{ in_array($i, $table['numbers'], true) ? 'right' : 'left' }};{{ in_array($i, $table['numbers'], true) ? 'white-space:nowrap;font-variant-numeric:tabular-nums;' : 'word-break:break-word;' }}">{{ $cell }}</td>
+                        <td class="{{ $tone !== null ? 'sa-'.$tone : 'sa-text' }} sa-rule" align="{{ in_array($i, $table['numbers'], true) ? 'right' : 'left' }}" style="padding:6px 0 6px {{ $i === 0 ? '0' : '8px' }};border-bottom:1px solid #efe8e0;color:{{ ['good' => '#17703f', 'bad' => '#b42318', 'flat' => '#6f6459'][$tone] ?? '#211a15' }};{{ $tone !== null && $tone !== 'flat' ? 'font-weight:600;' : '' }}text-align:{{ in_array($i, $table['numbers'], true) ? 'right' : 'left' }};{{ in_array($i, $table['numbers'], true) ? (($table['wrap'] ?? false) ? '' : 'white-space:nowrap;').'font-variant-numeric:tabular-nums;' : 'overflow-wrap:anywhere;'.($table['numbers'] === [] && $i === 0 ? 'width:40%;' : '') }}">{{ $cell }}</td>
                     @endforeach
                 </tr>
             @endforeach

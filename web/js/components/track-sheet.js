@@ -18,6 +18,7 @@ export const TrackSheet = {
         next: { type: String, default: '' }, // where Plus comes back to
         // Where it opened: a learning track, or every part's at once (the pack, next-features item 1), counted by it.
         from: { type: String, default: 'track', validator: (v) => ['track', 'pack'].includes(v) },
+        action: { type: Object, default: null }, // what to finish once Plus is on (plus-moment.js keepNext), or null
     },
     emits: ['close'],
     template: `
@@ -52,7 +53,7 @@ export const TrackSheet = {
         plus() {
             count('plus_sheet_tap');
             count(this.from === 'pack' ? 'plus_sheet_tap:pack' : 'plus_sheet_tap:track');
-            if (this.next) keepNext(this.next, this.from);
+            if (this.next) keepNext(this.next, this.from, this.action);
             navigate(this.from === 'pack' ? '/plus?from=pack' : '/plus?from=track');
         },
     },

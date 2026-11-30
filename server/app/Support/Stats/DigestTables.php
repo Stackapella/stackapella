@@ -7,6 +7,7 @@ namespace App\Support\Stats;
 use App\Actions\Counts\Funnel;
 use App\Actions\Counts\Growth;
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Growth\ComingBack;
 use App\Enums\SecurityEventType;
 use App\Models\Harmony;
 use App\Models\SecurityEvent;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  *
  * A table is `{title, head, rows, numbers}`: `head` and each row are lists of cells, `numbers` the columns that are numbers.
  *
- * @phpstan-type Table array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int}
+ * @phpstan-type Table array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int, wrap?: bool}
  */
 final class DigestTables
 {
@@ -39,7 +40,7 @@ final class DigestTables
      */
     public static function of(string $day): array
     {
-        return [self::yesterday($day), self::sources($day)];
+        return [self::yesterday($day), self::comingBack($day), self::sources($day)];
     }
 
     /**
@@ -68,6 +69,41 @@ final class DigestTables
             'numbers' => [1, 2, 3],
             'tones' => $tones,
             'toneColumn' => 3,
+        ];
+    }
+
+    /**
+     * Coming back (Hillel, 2026-11-30): yesterday's returning devices (singers, once sang_back has data), and the day 1,
+     * 7 and 14 returns whose window closed yesterday, each "x of n (y%)", against a week before. Its change is in
+     * devices back, coloured by BETTER's rule (more is good).
+     *
+     * @return Table
+     */
+    public static function comingBack(string $day): array
+    {
+        $now = app(ComingBack::class)->day($day);
+        $then = app(ComingBack::class)->day(self::weekBefore($day), $now['sang']);
+        $rows = [[(string) __('ops.digest.table.back.'.($now['sang'] ? 'singers' : 'devices')), (string) $now['returning'], (string) $then['returning'], self::change($now['returning'], $then['returning'])]];
+        $tones = [self::tone($now['returning'], $then['returning'])];
+
+        foreach (['d1' => 1, 'd7' => 7, 'd14' => 14] as $key => $n) {
+            [$a, $b] = [$now['back'][$key], $then['back'][$key]];
+            // The rate's change in points when both days reach the floor (Hillel, 2026-11-30), else the count's.
+            $points = $a['rate'] !== null && $b['rate'] !== null ? (int) round(($a['rate'] - $b['rate']) * 100) : null;
+            $rows[] = [(string) __('ops.digest.table.back.day', ['n' => $n]), self::backCell($a), self::backCell($b), $points === null ? self::change($a['n'], $b['n']) : self::points($points)];
+            $tones[] = $points === null ? self::tone($a['n'], $b['n']) : self::tone($points, 0);
+        }
+
+        return [
+            'title' => (string) __('ops.digest.table.back.title'),
+            'head' => [(string) __('ops.digest.table.measure'), (string) __('ops.digest.table.day'), (string) __('ops.digest.table.week'), (string) __('ops.digest.table.change')],
+            'rows' => $rows,
+            'numbers' => [1, 2, 3],
+            'note' => (string) __('ops.digest.table.back.note', ['floor' => ComingBack::floor()]),
+            'tones' => $tones,
+            'toneColumn' => 3,
+            // "38 of 412 (9%)" may break at its spaces on a phone.
+            'wrap' => true,
         ];
     }
 
@@ -223,6 +259,36 @@ final class DigestTables
         $pct = $then === 0 ? (string) __('ops.digest.table.new') : $sign.(string) round(abs($diff) / $then * 100).'%';
 
         return ($diff > 0 ? '▲' : '▼').' '.$sign.abs($diff).' ('.$pct.')';
+    }
+
+    /**
+     * "3 of 41", or "38 of 412 (9%)" once both reach the floor.
+     *
+     * @param  array{n: int, of: int, rate: float|null}  $cell
+     */
+    private static function backCell(array $cell): string
+    {
+        return (string) __('ops.digest.table.back.of', ['n' => $cell['n'], 'of' => $cell['of']]).($cell['rate'] !== null ? ' ('.round($cell['rate'] * 100).'%)' : '');
+    }
+
+    /** "▲ +1 pt", "▼ -3 pts" or "0 pts": a rate's change in percentage points. */
+    private static function points(int $points): string
+    {
+        if ($points === 0) {
+            return trans_choice('ops.digest.table.back.points', 0, ['n' => '0']);
+        }
+
+        return ($points > 0 ? '▲ +' : '▼ -').trans_choice('ops.digest.table.back.points', abs($points), ['n' => abs($points)]);
+    }
+
+    /** A change's colour for a "more is good" measure. */
+    private static function tone(int $now, int $then): string
+    {
+        return match ($now <=> $then) {
+            0 => 'flat',
+            1 => 'good',
+            default => 'bad',
+        };
     }
 
     private static function weekBefore(string $day): string

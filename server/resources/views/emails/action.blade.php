@@ -45,4 +45,7 @@
         </table>
         <p class="sa-text" style="margin:14px 0 0;font-size:14px;color:{{ $p['text'] }};">@if (! empty($note['lead']))<strong style="font-weight:700;">{{ $note['lead'] }}</strong> @endif{{ $note['text'] }}</p>
     @endif
+    @if (! empty($after))
+        <p class="sa-text" style="margin:14px 0 0;font-size:14px;color:{{ $p['text'] }};">{{ $after }}</p>
+    @endif
 @endsection

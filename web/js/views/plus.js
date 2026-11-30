@@ -20,7 +20,7 @@ import { ownChoirOn } from '../own-choir.js';
 import { checkout, guessCurrency, isPlus, loadBilling, loadPrices, plan, portal, tracksSold } from '../stores/plan.js';
 import { Notice } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
-import { keptNext, NEXT_KEY } from '../components/plus-moment.js';
+import { keptNext, NEXT_KEY, RESUME_KEY } from '../components/plus-moment.js';
 import { session } from '../storage.js';
 
 // The upgrade moments (contract/api.md billing.checkout's `moment`) and what each says first. Learning alone is free,
@@ -263,6 +263,14 @@ export const PlusView = {
         clearTimeout(this.recheck);
     },
     watch: {
+        // On Plus, with something the singer tapped waiting (a learning track, the pack, a mix, the stems: item 2): straight
+        // back to it, where it's made with no second tap. Anything else keeps its button.
+        onPlus: {
+            handler(now) {
+                if (now && this.next?.action) this.goNext();
+            },
+            immediate: true,
+        },
         // Confirming a Checkout: the plan is read again every few seconds until Stripe has told us.
         pending(now) {
             clearTimeout(this.recheck);
@@ -291,8 +299,10 @@ export const PlusView = {
     methods: {
         /** Back to what led here (a choir to start), once: the way back is forgotten as it's taken. */
         goNext() {
-            const { path } = this.next;
+            const { path, action, from } = this.next;
             session.remove(NEXT_KEY);
+            // What the singer tapped, finished where they tapped it (item 2): handed to that page, for this tab only.
+            if (action) session.set(RESUME_KEY, JSON.stringify({ ...action, from }));
             navigate(path);
         },
         priceOf(interval) {

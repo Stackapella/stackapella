@@ -173,6 +173,7 @@ final class ArchitectureTest extends TestCase
         'Mail/Account/NewSignIn.php' => 'the account, on a sign-in from a device it has not seen',
         'Mail/Account/ExportReady.php' => 'whoever asked for their data, when it is ready',
         'Mail/Account/RecoveredBySupport.php' => 'the old address, when support helped its owner back in',
+        'Mail/Account/PlusWelcomeMail.php' => 'a new Plus subscriber, once an account, on its first payment',
         'Mail/Account/TrialEnding.php' => 'a Plus subscriber, before their trial turns into a charge',
         'Mail/Account/ChoirTrialMail.php' => 'a choir director, twice a trial at most: when it starts, and a few days before it ends with a group still on it',
         'Mail/Account/PaymentFailed.php' => 'a Plus subscriber whose payment failed',

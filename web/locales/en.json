@@ -483,7 +483,7 @@
             "retake": "Retake",
             "voice": "Voice",
             "armed": "Armed for recording",
-            "addTrack": "Add track"
+            "addTrack": "Add part"
         },
         "setup": {
             "click": "Click",
@@ -612,7 +612,7 @@
         "baritone": "Baritone",
         "bass": "Bass",
         "default": {
-            "track": "Track {number}"
+            "track": "Part {number}"
         },
         "words": {
             "tune": "The tune",
@@ -714,6 +714,7 @@
         "packMaking": "Making {done} of {total}",
         "packLouder": "{part} louder",
         "packWithout": "Without {part}",
+        "playLocked": "Or play it locked, no file needed.",
         "trackHint": "One part louder, left out, in one ear or on its own, for learning it.",
         "trackPart": "The part to practise",
         "without": "Everything but this part",
@@ -801,7 +802,7 @@
         "rights": "I have the right to use this music for my own practice or my choir's.",
         "rightsFrom": "Rights: as {who} confirmed with the request.",
         "make": "Make the song",
-        "track": "Track {number}",
+        "track": "Part {number}",
         "unnamed": "A part with no name",
         "lineVoice": "{name}, voice {number}",
         "lineChannel": "{name}, channel {number}",
@@ -934,6 +935,7 @@
             "title": "More ways",
             "take": "Take it with you",
             "takeLine": "A learning track: your part louder over the others, as an MP3 to play anywhere.",
+            "takeLocked": "Or play it here with your phone locked.",
             "takePlus": "First song free with an account, then Plus.",
             "edit": "Edit a copy",
             "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is."
@@ -5192,7 +5194,10 @@
         "fitsYourRange": "{part} fits your range.",
         "fitsYourRangeLower": "{part} fits your range, sung an octave lower.",
         "fitsYourRangeHigher": "{part} fits your range, sung an octave higher.",
-        "closestPart": "None of the parts quite fits your range, even with the key moved. {part} is the closest. Change part from the top if you like."
+        "closestPart": "None of the parts quite fits your range, even with the key moved. {part} is the closest. Change part from the top if you like.",
+        "arrival": {
+            "sung": "Record your {part} with the other parts playing, then hear yourself in the harmony."
+        }
     },
     "auth": {
         "introPhrase": "The whole song, every part, with your progress kept. It's free, and the lessons need none.",
@@ -6955,6 +6960,28 @@
                 "text": "You've learned {song}. Plus adds your own AI choir songs, each part on its own, and more room for your songs.",
                 "tracks": "You've learned {song}. Take its practice tracks with you, and every song's, with Plus.",
                 "titlePlus": "What Plus adds"
+            }
+        },
+        "resumed": {
+            "track": "You're on Plus. Making your learning track of {song}.",
+            "pack": "You're on Plus. Making every part's learning tracks of {song}.",
+            "mixDownload": "You're on Plus. Your mix of {song} is downloading.",
+            "stems": "You're on Plus. Making each part on its own, in a ZIP.",
+            "choirDownload": "You're on Plus. Your AI choir of {song} is downloading.",
+            "failed": "You're on Plus, but {what} didn't start.",
+            "what": {
+                "track": "your learning track",
+                "pack": "the learning tracks",
+                "mixDownload": "your mix",
+                "stems": "the ZIP of each part on its own",
+                "choirDownload": "your AI choir"
+            },
+            "again": {
+                "track": "Make it",
+                "pack": "Make them",
+                "mixDownload": "Download it",
+                "stems": "Make it",
+                "choirDownload": "Download it"
             }
         }
     },
@@ -10643,17 +10670,19 @@
         }
     },
     "practiseAway": {
-        "title": "Practise away",
+        "title": "Play it locked",
         "lead": "Your songs in one file that keeps playing with your phone locked, in the background, or offline once it's made.",
-        "empty": "Nothing here yet. Open a song's sheet and tap Practise away to add it.",
+        "empty": "Nothing here yet. Add the songs you want to play with your phone locked.",
+        "addSong": "Add a song",
+        "addIt": "Add it",
+        "most": "Up to {count} songs.",
         "offline": "You're offline. Making a new set needs a connection the first time; once made, it plays offline.",
         "free": {
-            "title": "Your first song is free",
-            "text": "Practise {song} away free. Every other song comes with Plus.",
-            "go": "Practise {song} away"
+            "text": "Your first song is free: play {song} with your phone locked. Every other song comes with Plus.",
+            "go": "Play {song} locked"
         },
         "plus": {
-            "title": "Practise away with Plus",
+            "title": "Play it locked with Plus",
             "text": "Your first song was free. With Plus, every song plays on with your phone locked, in the background and offline.",
             "go": "See Plus"
         },
@@ -10661,7 +10690,6 @@
         "list": "Your list",
         "withPlus": "With Plus",
         "unlock": "Plus",
-        "remove": "Remove {song}",
-        "add": "Add a song from its sheet: Practise away. Up to 12 songs."
+        "remove": "Remove {song}"
     }
 }

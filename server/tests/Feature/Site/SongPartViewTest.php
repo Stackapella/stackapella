@@ -60,6 +60,12 @@ final class SongPartViewTest extends TestCase
         $this->assertStringContainsString('ref=part-fit', $player['fit']['app']);
         $this->assertContains('part-fit', (array) config('counts.sources'));
         $this->assertSame('This part sits high for you.', $player['words']['fitHigh']);
+        // Hear yourself with the other parts (next batch 2026-11-30, item 1): after a Sing it run, the app's way in tagged
+        // part-sung, the line's words, and the run's end counted ps_end.
+        $this->assertStringEndsWith('/?song=amazing-grace&part=alto&ref=part-sung', $player['sungApp']);
+        $this->assertContains('part-sung', (array) config('counts.sources'));
+        $this->assertContains('ps_end', (array) config('counts.kinds'));
+        $this->assertSame('Now hear yourself with the other parts.', $player['words']['sungNext']);
         // The page's own way into the app, which the fit retags (song-part-page.js), never a second link.
         $this->assertStringContainsString('data-part-start>', $html);
         $this->assertArrayNotHasKey('fitApp', $player['words']);

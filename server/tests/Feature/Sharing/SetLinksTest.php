@@ -47,6 +47,21 @@ final class SetLinksTest extends TestCase
         $this->assertMatchesContract($this->getJson('/api/sets/Xk4pQ9tB'), 'sets.show', 404);
     }
 
+    public function test_a_set_made_from_a_part_pages_line_is_counted_by_that_ref_never_stored_with_it(): void
+    {
+        $this->on();
+        config(['counts.enabled' => true]);
+
+        $this->postJson('/api/sets', ['items' => [['song' => 'silent-night', 'part' => 'alto']], 'ref' => 'part-page-set'])->assertCreated();
+        // A ref that isn't one of ours is grouped as any other source.
+        $this->postJson('/api/sets', ['items' => [['song' => 'it-is-well', 'part' => null]], 'ref' => 'somebody-else'])->assertCreated();
+        $this->postJson('/api/sets', ['items' => [['song' => 'silent-night', 'part' => null]]])->assertCreated();
+        $this->postJson('/api/sets', ['items' => [['song' => 'silent-night', 'part' => 'tenor']], 'ref' => 'Not A Tag!'])->assertUnprocessable();
+
+        $this->assertSame(['' => 1, 'other' => 1, 'part-page-set' => 1], DB::table('usage_counts')->where('kind', 'set_made')->orderBy('source')->pluck('count', 'source')->map(static fn (mixed $n): int => (int) $n)->all());
+        $this->assertStringNotContainsString('part-page-set', (string) json_encode(DB::table('set_links')->get()));
+    }
+
     public function test_a_guest_makes_a_set_of_open_songs_and_the_same_list_is_the_same_code(): void
     {
         $this->on();

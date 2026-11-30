@@ -19,7 +19,7 @@ final class OpsAlert extends Notification implements ShouldQueue
 
     /**
      * @param  list<string>  $lines
-     * @param  list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int}>  $tables  shown before the lines (the digest's)
+     * @param  list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int, wrap?: bool}>  $tables  shown before the lines (the digest's)
      */
     public function __construct(public string $subject, public string $title, public array $lines, public array $tables = []) {}
 

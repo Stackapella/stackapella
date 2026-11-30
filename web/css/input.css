@@ -1656,6 +1656,8 @@ select:disabled {
 .song-more-icon { flex: none; margin-top: 2px; color: var(--color-muted); }
 .song-more-name { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .song-more-line { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--color-muted); }
+/* A row's second way, under its line and lined up with its words (the icon's 18 px and the row's 12 px gap). */
+.song-more-extra { display: inline-flex; align-items: center; margin-inline-start: 30px; margin-top: -6px; font-size: 13.5px; line-height: 1.45; }
 .song-credits { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.5; color: var(--color-subtle); }
 .song-foot { position: sticky; z-index: 2; bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); margin: 20px -1.5rem calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); padding: 14px 1.5rem max(1.25rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: var(--color-panel); }
 .song-foot-go { display: flex; gap: 10px; }

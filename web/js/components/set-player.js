@@ -31,6 +31,7 @@ export const SetPlayer = {
         lockArtist: { type: Function, default: null }, // (song, partName) => the lock screen's second line
         playCount: { type: String, default: 'set_play' }, // counted once a set, at its first play
         repeatCount: { type: String, default: 'set_repeat' },
+        list: { type: Boolean, default: true }, // the set's songs under the player; off where the page keeps its own list (Play it locked)
     },
     emits: ['kind', 'index'],
     data: () => ({ at: 0, playing: false, started: false, paused: false, repeat: null }),
@@ -266,7 +267,7 @@ export const SetPlayer = {
                 <Segmented :model-value="kind" :options="soundOptions" :label="t('practiceSet.sound.label')" full class="[&_.seg-option]:min-h-11" data-set-sound @update:model-value="(k) => k !== kind && $emit('kind', k)" />
             </div>
 
-            <section class="space-y-3" aria-labelledby="set-songs">
+            <section v-if="list" class="space-y-3" aria-labelledby="set-songs">
                 <h2 id="set-songs" class="t-section">{{ t('practiceSet.songs') }}</h2>
                 <ol class="card divide-y divide-line overflow-hidden p-0">
                     <li v-for="(song, i) in songs" :key="song.templateId">

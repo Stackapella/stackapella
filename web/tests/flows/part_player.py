@@ -152,6 +152,21 @@ def journey(f):
         f.run(f"{PLAY}.click()")
         f.wait(f"!{P}.playing()", what="paused")
 
+    # Hear yourself with the other parts (next batch 2026-11-30, item 1): a Sing it run sung to its end adds one line after
+    # the fit's, and the app's way in already there now counts as hearing yourself (part-sung), never a second link.
+    f.go("/tests/part-player-demo.html?sing=in", P)
+    f.run("localStorage.removeItem('stackapella.tools.range')")
+    f.wait(f"{P}.duration() > 10", what="loaded")
+    mode(f, "sing")
+    play_for(f, 0.5, "singing along")
+    f.wait("document.querySelector('[data-part-sung]')", timeout=f.js(f"{P}.duration()") + 30, what="the line after the run's end")
+    said = f.js("document.querySelector('[data-ui=part-status]').textContent.trim()")
+    assert said.endswith("Now hear yourself with the other parts.") and said.index("sits well") < said.index("Now hear"), said
+    assert "ref=part-sung" in f.js("document.querySelector('[data-ui=part-open]').href"), "Open in the app, tagged part-sung"
+    assert not f.js("!!document.querySelector('[data-ui=part-status] a[href*=\"app.stackapella\"]')"), "an app link in the status line"
+    f.no_sideways("the sung line")
+    f.shot("sung-end")
+
     # A blocked mic never stops the music: the others play on, and the lane itself says why (not a line under it).
     f.go("/tests/part-player-demo.html?sing=denied", P)
     f.wait(f"{P}.duration() > 10", what="loaded")

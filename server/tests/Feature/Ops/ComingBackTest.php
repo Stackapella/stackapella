@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ops;
+
+use App\Models\User;
+use App\Support\Stats\DigestTables;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/** Coming back (Hillel, 2026-11-30): Admin > Growth's panel (admin.growth.comingBack) and the digest's table. */
+final class ComingBackTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A Tuesday: yesterday is Monday 2026-11-23, the newest first week's only day so far.
+        $this->travelTo(Carbon::parse('2026-11-24 12:00:00', 'UTC'));
+    }
+
+    private function counted(string $day, string $kind, int $n): void
+    {
+        DB::table('usage_counts')->insert(['day' => $day, 'kind' => $kind, 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => '', 'count' => $n]);
+    }
+
+    public function test_each_first_weeks_returns_show_once_their_window_has_passed_with_a_rate_only_at_the_floor(): void
+    {
+        // The week of 9 November: 60 new devices; 33 back on exactly day 1, 5 on day 7.
+        $this->counted('2026-11-10', 'f_arrive', 40);
+        $this->counted('2026-11-12', 'f_arrive_start', 20);
+        $this->counted('2026-11-11', 'back_d1', 31);
+        $this->counted('2026-11-13', 'back_d1', 2);
+        $this->counted('2026-11-17', 'back_d7', 5);
+        // Yesterday: 50 opened the app, 20 of them new.
+        $this->counted('2026-11-23', 'app_day', 50);
+        $this->counted('2026-11-23', 'f_arrive', 20);
+
+        $this->actingAs(User::factory()->create());
+        $this->getJson('/api/admin/growth/coming-back')->assertForbidden();
+
+        $this->actingAsAdmin();
+        $shown = $this->getJson('/api/admin/growth/coming-back');
+        $this->assertMatchesContract($shown, 'admin.growth.comingBack', 200);
+        $cohorts = collect((array) $shown->json('data.cohorts'))->keyBy('week');
+
+        $this->assertSame(['2026-11-23', '2026-11-16', '2026-11-09'], array_slice(array_column((array) $shown->json('data.cohorts'), 'week'), 0, 3));
+        $nov9 = $cohorts['2026-11-09'];
+        $this->assertSame(60, $nov9['newDevices']);
+        // 33 of 60: the week reaches the floor of 30, so a rate.
+        $this->assertSame(['n' => 33, 'rate' => 0.55], $nov9['d1']);
+        // 5 on day 7: a small count, but the week is big enough for its rate too.
+        $this->assertSame(['n' => 5, 'rate' => 0.083], $nov9['d7']);
+        // Day 14's window (to 29 November) hasn't passed: null, never a falsely low 0.
+        $this->assertNull($nov9['d14']);
+        // This week's day 1 waits for Sunday's arrivals' next day.
+        $this->assertNull($cohorts['2026-11-23']['d1']);
+
+        $daily = collect((array) $shown->json('data.daily'));
+        // 56 whole days, then today so far.
+        $this->assertCount(57, $daily);
+        $this->assertSame(['day' => '2026-11-23', 'returning' => 30, 'sangBack' => 0, 'soFar' => false], $daily[55]);
+        $this->assertSame(['day' => '2026-11-24', 'soFar' => true], ['day' => $daily->last()['day'], 'soFar' => $daily->last()['soFar']]);
+        $this->assertFalse($shown->json('data.sangBackLive'));
+    }
+
+    public function test_the_digest_says_who_came_back_against_a_week_before_and_switches_to_singers_with_sang_back(): void
+    {
+        $this->counted('2026-11-16', 'app_day', 30);
+        $this->counted('2026-11-16', 'f_arrive', 10);
+        $this->counted('2026-11-22', 'f_arrive', 40);
+        $this->counted('2026-11-23', 'back_d1', 31);
+        $this->counted('2026-11-23', 'app_day', 50);
+        $this->counted('2026-11-23', 'f_arrive', 20);
+
+        $table = DigestTables::comingBack('2026-11-23');
+        $this->assertSame('Coming back', $table['title']);
+        // 30 returning yesterday against 20 a week before: up, green.
+        $this->assertSame(['Returning devices', '30', '20', '▲ +10 (+50%)'], $table['rows'][0]);
+        $this->assertSame('good', $table['tones'][0] ?? null);
+        // 31 of the day before's 40 back on exactly day 1, both at the floor: with its %.
+        $this->assertSame(['Back on day 1', '31 of 40 (78%)', '0 of 0', '▲ +31 (new)'], $table['rows'][1]);
+
+        // A week before reaching the floor too: the change is the rate's, in points (78% against 60%).
+        $this->counted('2026-11-15', 'f_arrive', 50);
+        $this->counted('2026-11-16', 'back_d1', 30);
+        $this->assertSame(['Back on day 1', '31 of 40 (78%)', '30 of 50 (60%)', '▲ +18 pts'], DigestTables::comingBack('2026-11-23')['rows'][1]);
+
+        // Once the app sends sang_back, the row counts singers who sang.
+        $this->counted('2026-11-23', 'sang_back', 12);
+        $this->assertSame(['Returning singers', '12', '0'], array_slice(DigestTables::comingBack('2026-11-23')['rows'][0], 0, 3));
+    }
+}

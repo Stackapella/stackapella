@@ -758,7 +758,7 @@ return [
             'roles' => ['soprano' => 'The tune', 'alto' => 'Just under the tune', 'tenor' => 'Fills the chord', 'bass' => 'Holds the roots'],
         ],
         'steps_title' => 'Four voices, four steps to your own harmony.',
-        'steps_lead' => 'Each voice teaches you something. Sing the part that suits you, then stack more.',
+        'steps_lead' => 'Each part teaches you something. Sing the part that suits you, then stack more.',
         'steps_kick' => 'How it works',
         // The stepper's four radios, said to a screen reader (the 2026-11-15 redesign).
         'steps_pick' => 'The four steps',

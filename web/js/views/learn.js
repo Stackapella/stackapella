@@ -45,7 +45,7 @@ import { FactCard } from '../components/fact-card.js';
 import { daysInARow, easyRange, endLine, HEARD, lessonMinutes, levelWord, noteLine, resultLine, unitPath } from '../results.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
-import { count, countFor } from '../usage.js';
+import { count, countFor, sangBack } from '../usage.js';
 import { claimShare, streakMilestone } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
 import { courseLessons, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
@@ -1190,6 +1190,7 @@ export const LearnView = {
         scored(result) {
             this.result = result;
             if (result.percent !== null) this.takesOn = { ...this.takesOn, [this.step]: (this.takesOn[this.step] ?? 0) + 1 }; // this visit's takes, for `retries`
+            if (result.percent !== null) sangBack(); // a note scored: sung today (once a day, after the first day)
             this.tip = result.tips?.[0] ?? null;
             // Kept for a later step of this visit (its take beneath it, its result to compare).
             const { take = null, ...rest } = result;

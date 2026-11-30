@@ -89,7 +89,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seco
  * micNote, micDenied, micMissing, micUnsupported, score (":hit of :total notes lit"), open, unavailable, view, viewLane, viewSheet.
  * `listen` stands in for the mic (the flows). Returns the lane's handle.
  */
-export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', words = {}, listen = null, fit = null } = {}) {
+export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', words = {}, listen = null, fit = null, sungApp = '' } = {}) {
     el.dataset.ui = 'part-player';
     // One panel (Hillel's part page redesign, 2026-11-10: "it makes better use of space"): a header row first, so focus
     // goes in the order it's seen (Play and the time at the left, the modes at the right, the real voice's choice beside
@@ -173,8 +173,12 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
     };
     // Is this part for me? (the part pages' `fit`): once said, its line stays in the status line, in every mode.
     let fitLine = null;
+    // Hear yourself with the other parts (next batch 2026-11-30, item 1): once a Sing it run that heard singing ends, after
+    // the fit's line when there is one; it stays, as the fit's does.
+    let sungLine = null;
     const hint = () => {
-        if (fitLine) status.innerHTML = fitLine;
+        const lines = [fitLine, sungLine].filter(Boolean);
+        if (lines.length) status.innerHTML = lines.join(' ');
         else say(mode === 'sing' ? words.micNote : '');
     };
     /** Singing along: the mic's trouble on the lane, and how many notes you've lit beside the time. */
@@ -334,6 +338,23 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         countFit('pf_shown');
         countFit(answer.verdict === 'well' ? 'pf_fits' : answer.other ? 'pf_other' : 'pf_off');
     }
+    // A Sing it run that heard singing, to its end: the line, and the page's way into the app tagged part-sung (the
+    // player's own Open in the app, and the page's, song-part-page.js, on this event). Counted ps_end, nothing else.
+    let heardSinging = false;
+    lane.on('sung', ({ midi }) => {
+        if (mode === 'sing' && Number.isFinite(midi)) heardSinging = true;
+    });
+    lane.on('ended', () => {
+        if (mode !== 'sing' || !heardSinging || micProblem || !sungApp || !words.sungNext) return;
+        heardSinging = false;
+        if (!sungLine) {
+            sungLine = `<span data-part-sung>${attr(words.sungNext)}</span>`;
+            hint();
+        }
+        if (!open.hidden) open.href = sungApp;
+        el.dispatchEvent(new CustomEvent('part-sung', { detail: { app: sungApp } }));
+        countFit('ps_end');
+    });
     lane.on('note', ({ hit }) => {
         passed++;
         if (hit) lit++;

@@ -56,7 +56,7 @@ import { leftProject, loadShared } from '../stores/cloud.js';
 import { lazyView } from '../lazy.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
-import { learnGroupSong, myGroupParts } from '../group-songs.js';
+import { learnGroupSong, myGroupParts, ownCopy } from '../group-songs.js';
 import { daysUntil, rehearsalDates } from '../rehearsal.js';
 import { confirmAction, deleteSong, UNDO_SECONDS } from '../components/confirm.js';
 import { CardMenu } from '../components/card-menu.js';
@@ -816,7 +816,7 @@ export const ProjectsView = {
             const part = query.get('part');
             if (part && song.parts?.some((p) => p.key === part)) this.linkedPart = { song: song.id, part };
             // From a part page: kept, so a pass of "I already sing" can offer that part's song course (js/already-sing.js).
-            if (part && query.get('ref') === 'part-page') keepArrivalPart(song.id, part);
+            if (part && ['part-page', 'part-sung'].includes(query.get('ref'))) keepArrivalPart(song.id, part);
             // The site's "Try it with <song>" (/your-choir: ?choir=1): straight to that song's Hear yourself as a choir when it's
             // on for this account; otherwise the song's sheet, as any song link.
             if (query.get('choir') === '1' && account.me) {
@@ -845,6 +845,12 @@ export const ProjectsView = {
             }
             if (take === 'louder' || take === 'without') {
                 this.takeFromLink(song, take, this.linkedPart?.part ?? '');
+                return;
+            }
+            // A part page's Learn after its Sing it (ref=part-sung, docs/next-batch-2026-11-30.md item 1): straight to that
+            // part's Record with the other parts playing, the thing the page promised ("hear yourself with the other parts").
+            if (query.get('ref') === 'part-sung' && this.linkedPart?.part) {
+                this.singFromLink(song, this.linkedPart.part);
                 return;
             }
             // Once the account is known: a Plus member must never see the song as locked.
@@ -883,6 +889,22 @@ export const ProjectsView = {
             return fits.sort((a, b) => Math.abs((a.range.low + a.range.high) / 2 - middle) - Math.abs((b.range.low + b.range.high) / 2 - middle))[0] ?? null;
         },
         /** The site's Take it with you: the song started, and the studio's export open on that part's practice track. */
+        /**
+         * Hear yourself with the other parts (item 1): the singer's own copy of the song, or a new one, opened in Sing on the
+         * part, the whole song with the others playing (?arrival=sung). A song this visit can't open (a guest's song that
+         * needs an account) shows its sheet, as any song link, with its account wall.
+         */
+        async singFromLink(song, part) {
+            try {
+                if (!projects.loaded) await loadProjects();
+                const kept = ownCopy(song.id);
+                const project = kept ?? (await startFromTemplate(await loadTemplate(song.id), { focusKey: part }));
+                navigate(`/p/${encodeURIComponent(project.id)}/sing?part=${encodeURIComponent(part)}&arrival=sung`);
+            } catch (error) {
+                console.info('The song to sing did not open; its sheet instead', error?.message ?? error);
+                this.infoSong(song);
+            }
+        },
         async takeFromLink(song, take, part) {
             try {
                 const tpl = await loadTemplate(song.id);

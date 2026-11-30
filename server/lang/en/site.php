@@ -920,7 +920,7 @@ return [
                     ],
                     [
                         'heading' => 'When your director uses Stackapella',
-                        'body' => 'In a choir group, your director shares the songs and tells you your part. You join free, and the group\'s songs are open to you while you\'re in it. Your director sees only whether you\'ve started or recorded your part. Choir groups are for singers 18 and over.',
+                        'body' => 'In a choir group, your director shares the songs and tells you your part. You join free, and the group\'s songs are open to you while you\'re in it. Your director sees only whether you\'ve started or recorded your part. Choir groups are for singers 18 and over. Director not using it yet? On any song\'s part page, send them one link with every part of it.',
                     ],
                 ],
                 'features' => ['learn-a-part', 'real-voices', 'choirs', 'course', 'share'],
@@ -2746,6 +2746,8 @@ return [
             'fitHigh' => 'This part sits high for you.',
             'fitLow' => 'This part sits low for you.',
             'fitOther' => 'The :part may suit you better.',
+            // After a Sing it run that heard singing (next batch 2026-11-30, item 1), after the fit's line when there is one.
+            'sungNext' => 'Now hear yourself with the other parts.',
         ],
     ],
     'tools' => [

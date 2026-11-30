@@ -75,6 +75,9 @@ return [
         // Is this part for me? inside a part page's Sing it (docs/next-features-2026-11-29.md, feature 2): its line shown, then it
         // sits well, or not with a better part linked, or not with none.
         'pf_shown', 'pf_fits', 'pf_other', 'pf_off',
+        // A part page's Sing it run that heard singing reached its end (next batch 2026-11-30, item 1): the status line then
+        // offers hearing yourself with the other parts, its arrivals tagged part-sung.
+        'ps_end',
         // Sheet music: a song made from an imported score (exports are exp_sheet, MusicXML or MIDI).
         'sheet_import',
         // People using the app (docs/admin-analytics-plan.md): each device once a UTC day, ISO week
@@ -103,6 +106,10 @@ return [
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack', 'plus_sheet_tap:away',
         // Practise away started (Plus or the free song).
         'away_play',
+        'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
+        'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
+        // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
+        'plus_resumed:track', 'plus_resumed:pack', 'plus_resumed:mix_download', 'plus_resumed:stems', 'plus_resumed:choir_download',
         // An own song's mix made as a file, by its format (mixes.claim first, unless Plus).
         'mix_download:wav', 'mix_download:mp3',
         'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared',
@@ -119,6 +126,8 @@ return [
         // The take review knows what you came for (docs/ux-coherence-2026-11-29.md item 10): its Keep it primary shown, and
         // tapped, by why the part came (a rehearsal plan, a choir group, a part page).
         'came_shown:plan', 'came_shown:group', 'came_shown:page', 'came_keep:plan', 'came_keep:group', 'came_keep:page',
+        // A part page's Sing it, then the app (docs/next-batch-2026-11-30.md item 1): a take recorded from that arrival.
+        'ps_take',
         // Plus extras.
         'sharpen_up', 'then_now', 'keep_song', 'fact_source',
         // Hum a tune.
@@ -153,6 +162,9 @@ return [
         // The improvement loop (docs/retention-plan.md, section 8): a device back on exactly day 1, 7, 14 or 30
         // after it first arrived, and once on any of days 1 to 6 (back_w1).
         'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1',
+        // Coming back (Hillel, 2026-11-30): a device that sings (a take, or a scored note) on a day after its first, once a
+        // UTC day, by the device's own first day as back_d1 is. No ID: the singers who came back, counted.
+        'sang_back',
         // The first week (docs/first-week-plan.md): your chord again, the skill line's change, day one beside today and its
         // calendar entry, and the first harmony line offered, opened and sung.
         ...FirstWeekGrowth::KINDS,
@@ -353,11 +365,13 @@ return [
     // New embedding sites a day kept by name before the rest are counted as embed-other.
     'new_embed_hosts_a_day' => 5,
 
-    'sources' => ['choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
+    'sources' => ['plus-welcome', 'choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
+        // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).
+        'part-sung',
         // A director's handout: its set link and its part pages' QR codes; and the set's page, its links to each part
         // (director path fix 12).
         'handout', 'set',

@@ -34,6 +34,8 @@ for (const surface of ['set', 'group_new', 'trial_rehearsal', 'trial_end']) for 
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
 // Practise away (views/practise-away.js): the set started (Plus, or the free song). The server counts away_free_used.
 KINDS.add('away_play');
+// Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
+for (const surface of ['track', 'pack', 'mix_download', 'stems', 'choir_download']) KINDS.add(`plus_resumed:${surface}`);
 // The next part of your song (js/next-part.js): its line shown (a day), tapped and sung; and a song reaching n parts sung.
 for (const kind of ['np_shown', 'np_open', 'np_done', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `parts_n:${n}`)]) KINDS.add(kind);
 // Hold the notes (components/guided-notes.js, behind guided_capture): the way chosen, the routine's steps, and the send.
@@ -81,6 +83,8 @@ for (const kind of ['song_piece_shown', 'song_piece_done', 'song_piece_skipped']
 for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part']) KINDS.add(kind);
 // The take review's Keep it, for a part that came with the song (docs/ux-coherence-2026-11-29.md item 10): shown and tapped.
 for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', 'came_keep']) KINDS.add(`${kind}:${why}`);
+// A part page's Sing it, then the app: a take recorded from that arrival (docs/next-batch-2026-11-30.md item 1).
+KINDS.add('ps_take');
 // The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
 for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie
@@ -106,7 +110,7 @@ for (const kind of [
     'sheet_my_voice', // the song sheet's My voice chosen (the sheet's UX review, 2026-11-29)
     'home_choir_way', // Home's Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11)
     // Coming back (docs/retention-plan.md, section 8): days 1, 7, 14 and 30 since this device arrived, and once in days 1 to 6.
-    'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1',
+    'back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1', 'sang_back',
     // A choir group's path, each a device's first (js/funnel.js first): the start sheet shown, a group made, its link first
     // sent, an invite accepted, a director's first part given, a member's first take on a group's song.
     'grp_start', 'grp_made', 'grp_link', 'grp_joined', 'grp_assigned', 'grp_sang',
@@ -389,6 +393,7 @@ function reach(at) {
 }
 
 const RETURNED = 'stackapella.returned'; // '1' once back_w1 has gone: nothing else
+const SANG_BACK = 'stackapella.sangBack'; // the last local day sang_back went ('YYYY-MM-DD'): nothing else
 
 /**
  * Coming back, beside the day's app_day: back_d1, back_d7, back_d14 or back_d30 on exactly that day since this device
@@ -416,4 +421,29 @@ export function countReturn(at = Date.now()) {
         }
         count('back_w1');
     }
+}
+
+/**
+ * Coming back as a singer (Hillel's "Coming back", ai-backend's sang_back): once a local day, when this device sings (a
+ * take kept, or a lesson's note scored) on a day after its own first day, the same stored first day back_dN use. A daily
+ * total only, with no ID: the returning singers beside the returning devices.
+ */
+export function sangBack(at = Date.now()) {
+    let arrived = null;
+    try {
+        arrived = JSON.parse(localStorage.getItem('stackapella.funnel') || 'null')?.arrived ?? null;
+    } catch (error) {
+        console.info('The arrival day was unreadable', error?.message ?? error);
+    }
+    if (!arrived) return;
+    const local = new Date(at - new Date(at).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (Math.round((Date.parse(local) - Date.parse(arrived)) / 86400000) < 1) return;
+    try {
+        if (localStorage.getItem(SANG_BACK) === local) return;
+        localStorage.setItem(SANG_BACK, local);
+    } catch (error) {
+        console.info('The day sung was not kept', error?.message ?? error);
+        return; // without the day it would count on every take
+    }
+    count('sang_back');
 }

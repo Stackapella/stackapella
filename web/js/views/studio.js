@@ -1,6 +1,6 @@
 import { toRaw, toRefs } from 'vue';
 import { TrackSheet } from '../components/track-sheet.js';
-import { PlusMoment } from '../components/plus-moment.js';
+import { clearResume, keptResume, PlusMoment } from '../components/plus-moment.js';
 import { aiMark } from '../ai-mark.js';
 import { downloadParts, ownChoir } from '../own-choir.js';
 import { loadChoirFull } from '../own-choir-player.js';
@@ -53,7 +53,7 @@ import { fileNames, zip } from '../zip.js';
 import { prefs } from '../stores/prefs.js';
 import { heardSpan } from '../trim.js';
 import { LockedBanner } from '../components/cloud.js';
-import { lockReason } from '../stores/plan.js';
+import { isPlus, lockReason } from '../stores/plan.js';
 import { count } from '../usage.js';
 import { noteSound } from '../sound-log.js';
 
@@ -78,6 +78,10 @@ const PAN_SIDE = { left: tk('studio.row.panLeft'), right: tk('studio.row.panRigh
 
 // The Plus sheet for a locked export, by its surface (docs/plus-sales-plan.md, section 6: a tap on it always shows it).
 const PLUS_TITLES = { mix_download: tk('plus.sheet.mixDownload'), stems: tk('plus.sheet.stems'), choir_download: tk('plus.sheet.choirDownload') };
+// Plus finishing what was tapped (item 2): what's said as it's made, by the wall it came from, and its name if it can't be.
+const RESUMED = { track: tk('plus.resumed.track'), pack: tk('plus.resumed.pack'), mix_download: tk('plus.resumed.mixDownload'), stems: tk('plus.resumed.stems'), choir_download: tk('plus.resumed.choirDownload') };
+const RESUMED_WHAT = { track: tk('plus.resumed.what.track'), pack: tk('plus.resumed.what.pack'), mix_download: tk('plus.resumed.what.mixDownload'), stems: tk('plus.resumed.what.stems'), choir_download: tk('plus.resumed.what.choirDownload') };
+const RESUMED_AGAIN = { track: tk('plus.resumed.again.track'), pack: tk('plus.resumed.again.pack'), mix_download: tk('plus.resumed.again.mixDownload'), stems: tk('plus.resumed.again.stems'), choir_download: tk('plus.resumed.again.choirDownload') };
 const PLUS_TEXTS = { mix_download: tk('plus.moment.mixDownload'), stems: tk('plus.moment.stems'), choir_download: tk('plus.moment.choirDownload') };
 
 export const StudioView = {
@@ -89,6 +93,7 @@ export const StudioView = {
         pickedOnce: local.get(PICKED_ONCE) === '1',
         trackFor: null, // a library song's id whose learning tracks the track sheet offers (tracks_plus)
         plusFor: null, // the Plus sheet's surface for a locked export: mix_download, stems or choir_download
+        plusRequest: null, // the export a Plus wall stopped (ExportDialog request()), finished once Plus is on
         pageScroll: PAGE_SCROLL.matches, // phones and short screens: the page scrolls as one (docs/studio-words-plan.md, the banner room section)
         dockHeight: 0, // the docked transport's height, the page's bottom padding
         recordsFromStart: true, // the studio always records from 0:00, Hillel's ask (record-setup.js)
@@ -382,12 +387,12 @@ export const StudioView = {
                 @close="closeReport" @again="recordAgain" @loop="loopFromReport" @hear="hearAsLearners" @send="sendTake" />
             <TellUs v-if="dialog === 'tell'" :context="tellContext" @close="dialog = null" />
             <MicDialog v-if="dialog === 'mic'" @close="dialog = null" @timing="openAudioDialog('timing')" />
-            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :template-id="librarySong ? project.template.id : null" :project-id="project.id" @track="trackFor = $event.templateId; trackFrom = $event.pack ? 'pack' : 'track'; dialog = null" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" :progress="packProgress" @close="dialog = null" @export="exportMix" @upgrade="plusFor = $event; dialog = null" />
+            <ExportDialog v-if="dialog === 'export'" :library="librarySong" :template-id="librarySong ? project.template.id : null" :project-id="project.id" @track="trackFor = $event.templateId; trackFrom = $event.pack ? 'pack' : 'track'; plusRequest = $event.request ?? null; dialog = null" :start="exportStart" @account="takeAccount" :title="shownTitle(project)" :seconds="contentLength" :parts="exportParts" :default-name="exportName" :sample-rate="engine.sampleRate" @unmute="(id) => update(parts.find((p) => p.id === id), { muted: false })" :credits="voiceCredits" :credits-line="creditsLine" :choir-locked="choirLocked" :has-chords="!!project.template?.chords?.length" :score-parts="scoreParts" :busy="exporting" :progress="packProgress" @close="dialog = null" @export="exportMix" @upgrade="(surface, request) => { plusFor = surface; plusRequest = request ?? null; dialog = null; }" />
             <!-- A tap on something locked always shows its sheet (docs/plus-sales-plan.md, section 6), never only a jump to /plus:
                  a learning track's own sheet (tracks_plus), else the Plus sheet for that export. -->
-            <TrackSheet v-if="trackFor" :template-id="trackFor" :from="trackFrom" :next="here" @close="trackFor = null" />
+            <TrackSheet v-if="trackFor" :template-id="trackFor" :from="trackFrom" :next="here" :action="plusAction" @close="trackFor = null" />
             <!-- A mix past the free 3 (docs/plus-sales-plan.md 7.4): Get Plus, or share a link instead (always free). -->
-            <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mix_download)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mix_download)" :from="plusFor" :next="here" price :other="plusFor === 'mix_download' ? t('export.shareInstead') : ''" @other="plusFor = null; dialog = 'share'" @close="plusFor = null" />
+            <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mix_download)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mix_download)" :from="plusFor" :next="here" :action="plusAction" price :other="plusFor === 'mix_download' ? t('export.shareInstead') : ''" @other="plusFor = null; dialog = 'share'" @close="plusFor = null" />
             <PartDialog v-if="dialog === 'part' && dialogPart" :breaths="sessionStore.canSoftenBreaths(dialogPart)" :theirs="sessionStore.mine(dialogPart) ? null : (dialogPart.createdBy?.name ?? project.shared?.owner?.name ?? '')" :part="dialogPart" :shown-name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :voice="guideVoices[dialogPart.id] ?? null" :recording="recording" @voice="chooseVoice(dialogPart, $event)" :slot="!!dialogPart.templatePartKey" :recorded="hasTake(dialogPart)" @close="dialog = null" @update="update(dialogPart, $event)" @rerecord="rerecord(dialogPart)" @delete="removePart(dialogPart)" @clear="clearTakeOf(dialogPart)" @practise="dialog = null; singPart(dialogPart)" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; singPart(dialogPart)" @trim="openTrim(dialogPart)" :harmonise="!project.template && !project.beta && !project.shared" @harmonise="harmonise(dialogPart)" />
             <TrimSheet v-if="dialog === 'trim' && dialogPart" :part="dialogPart" :name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :beat-seconds="60 / (project.bpm || 90)" :playing="playing" :can-line-up="parts.filter(hasTake).length > 1"
                 @trim="trim(dialogPart, $event)" @play-start="hearEdge(dialogPart, 'start')" @play-end="hearEdge(dialogPart, 'end')" @play-trimmed="hearTrimmed(dialogPart)" @stop="stopPlayback" @line-up="lineUp" @close="closeTrim(dialogPart)" />
@@ -633,6 +638,10 @@ export const StudioView = {
         here() {
             return `/p/${this.id}`;
         },
+        /** The export a Plus wall stopped, to finish once Plus is on (item 2), or null. */
+        plusAction() {
+            return this.plusRequest ? { kind: 'export', projectId: this.id, request: this.plusRequest, song: shownTitle(this.project) } : null;
+        },
         librarySong() {
             const id = this.project?.template?.id;
             return !!id && !this.project.beta && !this.choirRequest && !mine.list.some((m) => m.id === id) && !mine.drafts.some((m) => m.id === id);
@@ -753,6 +762,7 @@ export const StudioView = {
             this.exportStart = { what: 'track', kind: take, partId: part?.id ?? null };
             this.dialog = 'export';
         }
+        this.finishFromPlus();
         if (this.project?.beta) loadBar(); // the bar a take must meet, as it is today
         // Opened from My parts' Practise phrase N: that phrase looped, once.
         if (this.project?.beta?.loopOnOpen) {
@@ -1562,7 +1572,31 @@ export const StudioView = {
             const named = fileNames(files.map((f) => f.name));
             return zip(files.map((f, i) => ({ ...f, name: named[i] })));
         },
-        async exportMix({ name, format = 'wav', chords = false, room = null, track = null, sheet = null, mix = false, pack = false }) {
+        /**
+         * Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout on Plus, the export its wall
+         * stopped is made now, with "You're on Plus. Making your learning track of …" and no second tap; if it can't be, a
+         * line says so. Once, for this song only; anything else waiting is left for its own page.
+         */
+        async finishFromPlus() {
+            const action = keptResume();
+            if (action?.kind !== 'export' || action.projectId !== this.id) return;
+            clearResume();
+            if (!isPlus() || !action.request) return;
+            const surface = RESUMED[action.from] ? action.from : 'mix_download';
+            count(`plus_resumed:${surface}`);
+            toast(t(RESUMED[surface], { song: action.song ?? shownTitle(this.project) }), { seconds: 8 });
+            if (!(await this.exportMix(action.request, { resumed: true }))) this.resumeFailed(surface, action.request);
+        },
+        /** It didn't start: said, with the way to try again in the toast itself ("Download it"), never behind a menu. */
+        resumeFailed(surface, request) {
+            toast(t('plus.resumed.failed', { what: t(RESUMED_WHAT[surface]) }), {
+                tone: 'error',
+                seconds: 20,
+                actions: [{ label: t(RESUMED_AGAIN[surface]), run: async () => (await this.exportMix(request, { resumed: true })) || this.resumeFailed(surface, request) }],
+            });
+        },
+        /** The file asked for; true once it's made. `resumed`: Plus finishing it (item 2), which says its own failure. */
+        async exportMix({ name, format = 'wav', chords = false, room = null, track = null, sheet = null, mix = false, pack = false }, { resumed = false } = {}) {
             if (pack) {
                 this.exporting = true;
                 try {
@@ -1577,9 +1611,11 @@ export const StudioView = {
                     count('export_done');
                     count('pack_made');
                     this.dialog = null;
+                    return true;
                 } catch (error) {
                     console.error('The learning tracks were not made', error);
-                    toast(t('studio.exportFailed'), { tone: 'error' });
+                    if (!resumed) toast(t('studio.exportFailed'), { tone: 'error' });
+                    return false;
                 } finally {
                     this.exporting = false;
                     this.packProgress = null;
@@ -1636,9 +1672,11 @@ export const StudioView = {
                 if (track && this.librarySong && ['louder', 'without'].includes(track.kind)) count(`tracks_made:${track.kind}`); // brief C's take-away tracks
                 if (mix) count(`mix_download:${format}`); // a counted download, Plus or one of the free 3 (docs/plus-sales-plan.md 7.5)
                 this.dialog = null;
+                return true;
             } catch (error) {
                 console.error('Export failed', error);
-                toast(t('studio.exportFailed'), { tone: 'error' });
+                if (!resumed) toast(t('studio.exportFailed'), { tone: 'error' });
+                return false;
             } finally {
                 this.exporting = false;
             }

@@ -615,6 +615,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.growth.show` | `GET /api/admin/growth` | An admin, or a growth viewer | L |
 | `admin.growth.choirs` | `GET /api/admin/growth/choirs` | An admin, or a growth viewer | L |
 | `admin.growth.firstWeek` | `GET /api/admin/growth/first-week` | An admin, or a growth viewer | L |
+| `admin.growth.comingBack` | `GET /api/admin/growth/coming-back` | An admin, or a growth viewer | Coming back |
 | `admin.growth.export` | `GET /api/admin/growth/export` | An admin, or a growth viewer | L |
 | `admin.growth.ai` | `GET /api/admin/growth/ai` | An admin, or a growth viewer | L |
 | `admin.sources.show` | `GET /api/admin/sources` | An admin, or a growth viewer | L |
@@ -666,7 +667,7 @@ sends the person to `/admin/sign-in?intended=<the admin page they were on>`.
 - **`role`** is `admin`, `editor` or `viewer`. An editor works the queues; money, bans, deletes, settings and
   switches are the admin's (`docs/operations-plan.md`, "A moderator role").
 - **A growth viewer** (`viewer`; Hillel, 2026-11-23: an advisor who reads the numbers) sees only anonymous totals:
-  `admin.me`, `admin.growth.show`, `admin.growth.choirs`, `admin.growth.ai`, `admin.growth.firstWeek`, `admin.growth.export`, `admin.reach.show`,
+  `admin.me`, `admin.growth.show`, `admin.growth.choirs`, `admin.growth.ai`, `admin.growth.firstWeek`, `admin.growth.comingBack`, `admin.growth.export`, `admin.reach.show`,
   `admin.funnel.show`, `admin.dropoffs.show` and `admin.sources.show` (not `admin.counts.show`, whose countries aren't folded). Every other
   admin operation answers a viewer `403 not_admin`, the server's own allow-list, so
   never a person's account, email, group, request, refund, setting or any action. A viewer signs in as an admin does
@@ -6989,11 +6990,13 @@ public site's handout prints. Nothing about the choir is kept: only the code, th
 no title, no account, no address). Anyone may make one, signed in or not; no session or cookie is needed, and the public
 site posts it cross-host as JSON (CORS allows its origin, without credentials). Limited to 10 an hour per network. A set
 nobody opens for a year may be pruned.
-**Request:** `{ "items": [ { "song": "<template slug>", "part": "<part key>" | null } ], "locale": "en" | "es" }`: 1 to
+**Request:** `{ "items": [ { "song": "<template slug>", "part": "<part key>" | null } ], "locale": "en" | "es", "ref": "<a-z0-9- up to 40>" | null }`: 1 to
 20 items, no song and part twice. Each song must be one a set may hold where the requester is: official, open (live,
 reviewed, public domain) and not withheld there, the same list the site's picker offers; a part must be one of the
 song's current parts. `locale` (default `en`) only picks the language of the URLs that come back and is never stored.
-The same items in the same order give back the same code. A new set is counted (`set_made`, a server count, with no song).
+The same items in the same order give back the same code. A new set is counted (`set_made`, a server count, with no song),
+with `ref` (the picker's page's own `?ref=`, as `part-page-set` from a part page's set line) as its source when it's one
+of ours (`counts.sources`), grouped as any other source otherwise; `ref` is never stored with the set.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -7281,6 +7284,25 @@ rate null while either side is; no person, never per country. Team devices left 
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 | | `admin.growth.ai.json` | `admin.growth.ai.200.json` |
+
+#### `admin.growth.comingBack`
+
+Admin > Growth's "Coming back" panel (Hillel, 2026-11-30), from the anonymous daily counts only, to `to` (yesterday in
+the report timezone). `cohorts`: the last 10 first weeks, newest first, Monday to Sunday: `week` its Monday,
+`newDevices` its arrivals (`f_arrive` and `f_arrive_start`; so far, for this week), and for each return a cell
+`{n, rate}`: `d1`, `d7`, `d14` and `d30` are devices back **on exactly** day 1, 7, 14 or 30 after their first day
+(`back_d1` ... `back_d30`, read on the days that follow the week's arrivals), and `w1` back on any of days 1 to 6
+(`back_w1`, read against the day before's arrivals, as `admin.growth.firstWeek`). A cell is null until the whole
+week's window has passed, never a low count from days still to come. `n` always shows; `rate` (`n` over the week's
+arrivals) only when the arrivals reach `floor`, `admin.growth.firstWeek`'s. `daily`: the last 56 days and today so far (`soFar` true, its count still rising), `returning` a day's
+devices that opened the app having first come on an earlier day (its `app_day` less its arrivals), and `sangBack`
+those that sang (`sang_back`, 0 until the app sends it; `sangBackLive` once it has). The device works out its day in
+its own zone, so a cohort's edge can slip a day; a device that clears its storage arrives again as new. A device isn't
+a person; nothing links one day to another. Team devices left out as now.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.growth.comingBack.json` | `admin.growth.comingBack.200.json` |
 
 #### `admin.growth.firstWeek`
 

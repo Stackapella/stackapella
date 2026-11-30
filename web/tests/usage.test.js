@@ -1,6 +1,6 @@
 // Usage counts (js/usage.js): only the allowlisted moments, added up into one batch with whether
 // someone was signed in and nothing else; none sent while the server hasn't turned counting on.
-import { addTried, count, countBreadth, countReturn, countShare, send, shareRef, tried } from '/js/usage.js';
+import { addTried, count, countBreadth, countReturn, countShare, sangBack, send, shareRef, tried } from '/js/usage.js';
 import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
 
@@ -247,5 +247,47 @@ test('usage: a day is marked as counted only once someone interacted, so an unto
         useHuman(true);
         if (before === null) localStorage.removeItem('stackapella.reach');
         else localStorage.setItem('stackapella.reach', before);
+    }
+});
+
+test('usage counts: sang_back once a day a device sings, from the day after its first day', async () => {
+    const sent = [];
+    const beacon = navigator.sendBeacon;
+    const had = { config: account.config, me: account.me, funnel: localStorage.getItem('stackapella.funnel'), sang: localStorage.getItem('stackapella.sangBack') };
+    navigator.sendBeacon = (url, blob) => {
+        sent.push({ url, blob });
+        return true;
+    };
+    const kinds = async () => {
+        send();
+        const batch = sent.pop();
+        return batch ? JSON.parse(await batch.blob.text()).events.map((e) => e.kind) : [];
+    };
+    try {
+        account.config = { usageCounts: true };
+        account.me = null;
+        localStorage.removeItem('stackapella.sangBack');
+        const day = (n, hour = 12) => new Date(2026, 10, 1 + n, hour).getTime(); // local, n days after 1 November
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
+        await kinds(); // what other tests left waiting goes first, so each read below is this test's alone
+        const sang = async () => (await kinds()).filter((k) => k === 'sang_back').length;
+        sangBack(day(0));
+        assert((await sang()) === 0, 'the first day: not coming back');
+        sangBack(day(2, 9));
+        sangBack(day(2, 21));
+        assert((await sang()) === 1, 'day 2: once, however many takes');
+        sangBack(day(3));
+        assert((await sang()) === 1, 'day 3: once again');
+        localStorage.removeItem('stackapella.funnel');
+        sangBack(day(9));
+        assert((await sang()) === 0, 'no arrival day kept: nothing');
+    } finally {
+        navigator.sendBeacon = beacon;
+        account.config = had.config;
+        account.me = had.me;
+        if (had.funnel === null) localStorage.removeItem('stackapella.funnel');
+        else localStorage.setItem('stackapella.funnel', had.funnel);
+        if (had.sang === null) localStorage.removeItem('stackapella.sangBack');
+        else localStorage.setItem('stackapella.sangBack', had.sang);
     }
 });

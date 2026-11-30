@@ -40,7 +40,7 @@ import { trackPeaks } from '../share.js';
 import { compress, DEFAULT_ROOM, impulseResponse, levelGains, limit, polishRender, ROOMS, spread } from '../polish.js';
 import { prefs } from './prefs.js';
 import { local, session as tabStorage } from '../storage.js';
-import { count, tried } from '../usage.js';
+import { count, sangBack, tried } from '../usage.js';
 import { countAiHeard, isAi } from '../ai-voices.js';
 import { choirVoices, countChoir, joinFor, loadOwnChoir } from '../own-choir.js';
 import { keptIn } from '../unit-song.js';
@@ -1500,6 +1500,7 @@ export async function finishRecording({ interrupted = false } = {}) {
         const next = (target.templatePartKey && nextSlot(session.parts, session.project.template, target.id, rangeFit())) || null;
         const everyPart = !!target.templatePartKey && session.progress.done === session.progress.total;
         if (first) recorded(everyPart);
+        sangBack(); // a take kept: sung today, on a day after the first (once a day)
         if (session.focusPart?.id === target.id) session.practice.mode = 'listen';
         syncMix();
         session.position = recordFrom;
@@ -1510,6 +1511,7 @@ export async function finishRecording({ interrupted = false } = {}) {
     recorded(false);
     await storeTake(part, fields, take.samples);
     session.position = recordFrom;
+    sangBack();
     return { kind: 'new', part, undo: () => dropPart(part), ...about };
 }
 

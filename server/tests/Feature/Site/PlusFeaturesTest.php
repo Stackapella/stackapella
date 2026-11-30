@@ -20,7 +20,7 @@ final class PlusFeaturesTest extends TestCase
     public function test_with_nothing_switched_on_plus_is_storage_stems_and_private_arrangements(): void
     {
         $this->assertSame(['mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds every mix to download, more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame('Plus adds every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
         $this->assertSame(['Room for every take.', '50 GB for your recordings.'], PlusFeatures::items()[1]);
     }
 
@@ -31,7 +31,7 @@ final class PlusFeaturesTest extends TestCase
         config(['own_choir.plus_minutes' => 60]);
 
         $this->assertSame(['choir', 'together', 'mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds about 15 songs a month in a voice like yours, singing together, every mix to download, more storage, each voice as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame('Plus adds about 15 songs a month in a voice like yours, singing together, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
         $this->assertSame('Every part of a song sung by AI in a voice like yours: 60 minutes a month, about 15 songs, each one yours to download.', PlusFeatures::items()[0][1]);
 
         // With choir seats on, a group starts free: Plus leads with a singer's own work and singing together comes last.
@@ -66,7 +66,7 @@ final class PlusFeaturesTest extends TestCase
     public function test_a_surfaces_own_words_fill_from_the_list(): void
     {
         $this->assertSame(
-            ['Plus adds every mix to download, more storage, each voice as its own file and private arrangements.', 'every mix to download, more storage, each voice as its own file and private arrangements', '15', '60'],
+            ['Plus adds every mix to download, more storage, each part as its own file and private arrangements.', 'every mix to download, more storage, each part as its own file and private arrangements', '15', '60'],
             array_values(PlusFeatures::replacements()),
         );
     }

@@ -460,7 +460,7 @@
             "retake": "Regrabar",
             "voice": "Opciones",
             "armed": "Preparada para grabar",
-            "addTrack": "Añadir pista"
+            "addTrack": "Añadir voz"
         },
         "setup": {
             "click": "Clic",
@@ -589,7 +589,7 @@
         "baritone": "Barítono",
         "bass": "Bajo",
         "default": {
-            "track": "Pista {number}"
+            "track": "Voz {number}"
         },
         "words": {
             "tune": "La melodía",
@@ -691,6 +691,7 @@
         "packMaking": "Preparando {done} de {total}",
         "packLouder": "{part} más fuerte",
         "packWithout": "Sin {part}",
+        "playLocked": "O escúchala con el móvil bloqueado, sin archivo.",
         "trackHint": "Para aprender una voz: más fuerte, fuera de la mezcla, en un oído o sola.",
         "trackPart": "La voz a practicar",
         "without": "Todo menos esta voz",
@@ -777,7 +778,7 @@
         "private": "La canción sigue siendo privada: solo para ti y los grupos de coro a los que la añadas.",
         "rights": "Tengo derecho a usar esta música para mi práctica o la de mi coro.",
         "make": "Crear la canción",
-        "track": "Pista {number}",
+        "track": "Voz {number}",
         "unnamed": "Una voz sin nombre",
         "lineVoice": "{name}, voz {number}",
         "lineChannel": "{name}, canal {number}",
@@ -911,6 +912,7 @@
             "title": "Más opciones",
             "take": "Llévatela contigo",
             "takeLine": "Una pista de estudio: tu voz más fuerte sobre las demás, en MP3 para escucharla donde quieras.",
+            "takeLocked": "O escúchala aquí con el móvil bloqueado.",
             "takePlus": "Tu primera canción es gratis con una cuenta; después, con Plus.",
             "edit": "Editar una copia",
             "editLine": "Abre tu propia copia en el creador para cambiar sus notas y voces. La canción de la biblioteca no cambia."
@@ -1737,7 +1739,10 @@
         "fitsYourRange": "{part} encaja en tu extensión.",
         "fitsYourRangeLower": "{part} encaja en tu extensión, una octava más grave.",
         "fitsYourRangeHigher": "{part} encaja en tu extensión, una octava más aguda.",
-        "closestPart": "Ninguna voz encaja del todo en tu extensión, ni cambiando la tonalidad. La más cercana es {part}. Si quieres, cambia de voz desde arriba."
+        "closestPart": "Ninguna voz encaja del todo en tu extensión, ni cambiando la tonalidad. La más cercana es {part}. Si quieres, cambia de voz desde arriba.",
+        "arrival": {
+            "sung": "Graba tu voz de {part} con las demás voces sonando y luego óyete en la armonía."
+        }
     },
     "auth": {
         "introPhrase": "La canción entera, todas las voces, con tu progreso guardado. Es gratis, y las lecciones no la piden.",
@@ -3500,6 +3505,28 @@
                 "text": "Ya aprendiste {song}. Plus añade tus propias canciones de coro con IA, cada voz por separado y más espacio para tus canciones.",
                 "tracks": "Ya aprendiste {song}. Llévate sus pistas de estudio, y las de todas las canciones, con Plus.",
                 "titlePlus": "Lo que añade Plus"
+            }
+        },
+        "resumed": {
+            "track": "Tienes Plus. Estamos haciendo tu pista de estudio de {song}.",
+            "pack": "Tienes Plus. Estamos haciendo las pistas de estudio de todas las voces de {song}.",
+            "mixDownload": "Tienes Plus. Tu mezcla de {song} se está descargando.",
+            "stems": "Tienes Plus. Estamos haciendo cada voz por separado, en un ZIP.",
+            "choirDownload": "Tienes Plus. Tu coro con IA de {song} se está descargando.",
+            "failed": "Tienes Plus, pero no pudimos empezar {what}.",
+            "what": {
+                "track": "tu pista de estudio",
+                "pack": "las pistas de estudio",
+                "mixDownload": "tu mezcla",
+                "stems": "el ZIP de cada voz por separado",
+                "choirDownload": "tu coro con IA"
+            },
+            "again": {
+                "track": "Hacerla",
+                "pack": "Hacerlas",
+                "mixDownload": "Descargarla",
+                "stems": "Hacerlo",
+                "choirDownload": "Descargarlo"
             }
         }
     },
@@ -7211,17 +7238,19 @@
         }
     },
     "practiseAway": {
-        "title": "Practicar fuera",
+        "title": "Escúchala con el móvil bloqueado",
         "lead": "Tus canciones en un archivo que sigue sonando con el móvil bloqueado, en segundo plano o sin conexión una vez hecho.",
-        "empty": "Aún no hay nada. Abre la ficha de una canción y toca Practicar fuera para añadirla.",
+        "empty": "Aún no hay nada. Añade las canciones que quieras escuchar con el móvil bloqueado.",
+        "addSong": "Añadir una canción",
+        "addIt": "Añadirla",
+        "most": "Hasta {count} canciones.",
         "offline": "Estás sin conexión. Hacer un repertorio nuevo necesita conexión la primera vez; una vez hecho, suena sin conexión.",
         "free": {
-            "title": "Tu primera canción es gratis",
-            "text": "Practica {song} fuera gratis. Todas las demás vienen con Plus.",
-            "go": "Practicar {song} fuera"
+            "text": "Tu primera canción es gratis: escucha {song} con el móvil bloqueado. Todas las demás vienen con Plus.",
+            "go": "Escuchar {song} con el móvil bloqueado"
         },
         "plus": {
-            "title": "Practicar fuera con Plus",
+            "title": "Escúchala con el móvil bloqueado, con Plus",
             "text": "Tu primera canción fue gratis. Con Plus, todas suenan con el móvil bloqueado, en segundo plano y sin conexión.",
             "go": "Ver Plus"
         },
@@ -7229,7 +7258,6 @@
         "list": "Tu lista",
         "withPlus": "Con Plus",
         "unlock": "Plus",
-        "remove": "Quitar {song}",
-        "add": "Añade una canción desde su ficha: Practicar fuera. Hasta 12 canciones."
+        "remove": "Quitar {song}"
     }
 }

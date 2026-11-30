@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Admin\ChoirLiveController as AdminChoirLive;
 use App\Http\Controllers\Api\Admin\CoachDirectoryController as AdminCoachDirectory;
 use App\Http\Controllers\Api\Admin\CoachingController as AdminCoaching;
 use App\Http\Controllers\Api\Admin\CodeWatchController as AdminCodeWatch;
+use App\Http\Controllers\Api\Admin\ComingBackController as AdminComingBack;
 use App\Http\Controllers\Api\Admin\CorrectionsController as AdminCorrections;
 use App\Http\Controllers\Api\Admin\DiagnosticsController as AdminDiagnostics;
 use App\Http\Controllers\Api\Admin\DisputesController;
@@ -720,6 +721,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::get('/growth', [AdminGrowth::class, 'overview'])->name('growth.show');
         Route::get('/growth/choirs', AdminChoirGrowth::class)->name('growth.choirs');
         Route::get('/growth/first-week', AdminFirstWeekGrowth::class)->name('growth.firstWeek');
+        Route::get('/growth/coming-back', AdminComingBack::class)->name('growth.comingBack');
         Route::get('/growth/export', AdminGrowthExport::class)->name('growth.export');
         Route::get('/growth/ai', AdminAiChoiceGrowth::class)->name('growth.ai');
         Route::get('/sources', [AdminGrowth::class, 'sources'])->name('sources.show');

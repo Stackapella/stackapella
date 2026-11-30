@@ -1,0 +1,81 @@
+{
+    "data": {
+        "timezone": "Europe/London",
+        "to": "2026-11-29",
+        "floor": 30,
+        "sangBackLive": false,
+        "cohorts": [
+            {
+                "week": "2026-11-23",
+                "newDevices": 412,
+                "d1": {
+                    "n": 38,
+                    "rate": 0.092
+                },
+                "w1": null,
+                "d7": null,
+                "d14": null,
+                "d30": null
+            },
+            {
+                "week": "2026-11-16",
+                "newDevices": 388,
+                "d1": {
+                    "n": 31,
+                    "rate": 0.08
+                },
+                "w1": {
+                    "n": 57,
+                    "rate": 0.147
+                },
+                "d7": {
+                    "n": 12,
+                    "rate": 0.031
+                },
+                "d14": null,
+                "d30": null
+            },
+            {
+                "week": "2026-11-09",
+                "newDevices": 21,
+                "d1": {
+                    "n": 2,
+                    "rate": null
+                },
+                "w1": {
+                    "n": 4,
+                    "rate": null
+                },
+                "d7": {
+                    "n": 1,
+                    "rate": null
+                },
+                "d14": {
+                    "n": 0,
+                    "rate": null
+                },
+                "d30": null
+            }
+        ],
+        "daily": [
+            {
+                "day": "2026-11-28",
+                "returning": 41,
+                "sangBack": 0,
+                "soFar": false
+            },
+            {
+                "day": "2026-11-29",
+                "returning": 47,
+                "sangBack": 0,
+                "soFar": false
+            },
+            {
+                "day": "2026-11-30",
+                "returning": 12,
+                "sangBack": 0,
+                "soFar": true
+            }
+        ]
+    }
+}

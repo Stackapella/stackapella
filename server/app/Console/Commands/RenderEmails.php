@@ -17,6 +17,7 @@ use App\Mail\Account\NewSignIn;
 use App\Mail\Account\NoticeDecided;
 use App\Mail\Account\NoticeIssued;
 use App\Mail\Account\PaymentFailed;
+use App\Mail\Account\PlusWelcomeMail;
 use App\Mail\Account\RecoveredBySupport;
 use App\Mail\Account\ResetPassword;
 use App\Mail\Account\SignInLinkMail;
@@ -170,6 +171,10 @@ final class RenderEmails extends Command
                 [$t('measures.shared'), '9', '12', '▼ -3 (-25%)'], [$t('measures.arrivals'), '186', '201', '▼ -15 (-7%)'], [$t('measures.first_note'), '61', '58', '▲ +3 (+5%)'],
                 [$t('measures.lesson1'), '23', '23', '0'], [$t('measures.day2'), '17', '15', '▲ +2 (+13%)'],
             ], 'tones' => ['good', 'good', 'good', 'bad', 'bad', 'good', 'flat', 'good'], 'toneColumn' => 3],
+            ['title' => $t('back.title'), 'head' => [$t('measure'), $t('day'), $t('week'), $t('change')], 'numbers' => [1, 2, 3], 'rows' => [
+                [$t('back.devices'), '47', '41', '▲ +6 (+15%)'], [(string) __('ops.digest.table.back.day', ['n' => 1]), '38 of 412 (9%)', '31 of 388 (8%)', '▲ +1 pt'],
+                [(string) __('ops.digest.table.back.day', ['n' => 7]), '12 of 351', '14 of 340', '▼ -2 (-14%)'], [(string) __('ops.digest.table.back.day', ['n' => 14]), '6 of 290', '6 of 301', '0'],
+            ], 'note' => (string) __('ops.digest.table.back.note', ['floor' => 30]), 'tones' => ['good', 'good', 'bad', 'flat'], 'toneColumn' => 3, 'wrap' => true],
             ['title' => $t('sources'), 'head' => [$t('source'), $t('arrived'), $t('signed_up'), $t('week_source')], 'numbers' => [1, 2, 3], 'rows' => [
                 [$t('no_ref'), '97', '6', '110 / 5'], ['reddit-choir', '31', '4', '0 / 0'], [(string) __('ops.digest.tool_source', ['name' => 'tuner']), '24', '1', '19 / 0'],
                 ['song-amazing-grace', '12', '2', '9 / 1'], ['o-st-marks-singers', '7', '1', '0 / 0'], [trans_choice('ops.digest.table.small_outreach', 3, ['count' => 3]), '5', '0', ''],
@@ -199,6 +204,7 @@ final class RenderEmails extends Command
             ['recovered-by-support', 'Support moved the account to a new address', 'The old address', fn () => $this->mail(new RecoveredBySupport('ana.new@example.com'))],
             ['export-ready', 'Download my data is ready', 'Whoever asked', fn () => $this->mail(new ExportReady(Hosts::appLink('/account/export'), '3 November'))],
             ['class-codes-ready', 'Admin approves a teacher (once)', 'The teacher', fn () => $this->mail(new ClassCodesReady('Ana Ruiz'))],
+            ['plus-welcome', 'Welcome to Plus, on an account\'s first payment (the AI choir line only when they chose AI)', 'The account', fn () => $this->mail(new PlusWelcomeMail('Ana', ['tracks', 'mixes', 'private', 'stems', 'together', 'choir', 'storage'], ['storage' => '50 GB', 'minutes' => 60]))],
             ['trial-ending', 'Three days before a Plus trial ends', 'A Plus subscriber on a trial', fn () => $this->mail(new TrialEnding('1 November'))],
             ['choir-trial-started', 'A director\'s choir trial starts (once a director)', 'The director', fn () => $this->mail(new ChoirTrialMail('started', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027'))],
             ['choir-trial-ending', 'Three days before a director\'s choir trial ends, a group still on it (once)', 'The director', fn () => $this->mail(new ChoirTrialMail('ending', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027', true, ['choir25' => '$149', 'choir60' => '$249']))],
@@ -215,8 +221,36 @@ final class RenderEmails extends Command
             ['second-factor-reset', 'A second factor was reset', 'The admins', fn () => $this->notify(new SecondFactorReset($admin))],
             ['ops-alert', 'Hourly, when something is over its line', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.alerts.subject', ['count' => 1]), __('ops.alerts.title'), ['The queue has 340 jobs waiting (its line is 200).']))],
             ['ops-digest', 'Every morning', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), $digest, $tables))],
-            ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.all_clear')], [[...$tables[0], 'rows' => array_map(static fn (array $row): array => [$row[0], '0', '0', '0'], $tables[0]['rows']), 'tones' => array_fill(0, count($tables[0]['rows']), 'flat')], [...$tables[1], 'rows' => [[$t('no_arrivals'), '', '', '']]]]))],
+            ['plus-sale', 'A Plus sale (an account\'s first payment, or a fresh subscription)', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.sale.subject', ['name' => 'Ana Ruiz', 'plan' => __('ops.sale.plans.year')]), __('ops.sale.title'), [__('ops.sale.kept')], self::saleTables()))],
+            ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.all_clear')], [[...$tables[0], 'rows' => array_map(static fn (array $row): array => [$row[0], '0', '0', '0'], $tables[0]['rows']), 'tones' => array_fill(0, count($tables[0]['rows']), 'flat')], [...$tables[2], 'rows' => [[$t('no_arrivals'), '', '', '']]]]))],
             ['ops-readiness', 'When a launch readiness check changes', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.readiness.subject', ['count' => 1]), __('ops.readiness.title'), ['FAIL Backups: the last backup is 30 hours old.']))],
         ];
+    }
+
+    /**
+     * The sale email's sample tables, fake.
+     *
+     * @return list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>}>
+     */
+    private static function saleTables(): array
+    {
+        $tables = [];
+
+        foreach ([
+            'who' => [['name', 'Ana Ruiz'], ['email', 'ana@example.com'], ['country', 'IE'], ['locale', 'en'], ['age', '12 days (since Nov 18, 2026)'], ['method', 'Google']],
+            'sale' => [['plan', 'Plus yearly'], ['paid', '$39.99'], ['trial', 'Yes'], ['stripe', 'https://dashboard.stripe.com/customers/cus_example']],
+            'from' => [['moment', 'track'], ['ref', 'reddit-choir'], ['heard', 'My choir director']],
+            'use' => [['songs', '4'], ['takes', '37'], ['lessons', '11'], ['courses', '2'], ['choirs', '1 made, 0 joined'], ['groups', '0 led, 1 as a singer'], ['tracks', 'silent-night'], ['mixes', '1'], ['practice', '42 min last week, 310 in all'], ['last', 'Nov 29, 2026 (take)']],
+        ] as $title => $rows) {
+            $cells = [];
+
+            foreach ($rows as [$key, $value]) {
+                $cells[] = [(string) __('ops.sale.rows.'.$key), $value];
+            }
+
+            $tables[] = ['title' => (string) __('ops.sale.'.$title), 'head' => [(string) __('ops.sale.field'), (string) __('ops.sale.value')], 'rows' => $cells, 'numbers' => []];
+        }
+
+        return $tables;
     }
 }

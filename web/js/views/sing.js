@@ -117,7 +117,7 @@ export const SingView = {
     components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ cameCountedFor: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    data: () => ({ arrivalSung: null, cameCountedFor: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -175,6 +175,9 @@ export const SingView = {
                     <p class="min-w-0 flex-1 text-sm text-cream">{{ t('nextPart.intro', { part: nextIntro.name, count: nextIntro.sung }) }}</p>
                     <button type="button" class="btn-secondary btn-sm" :disabled="playing" data-next-hear @click="hearItFirst(nextIntro.keep, 0)">{{ t('course.h1.hear') }}</button>
                 </div>
+
+                <!-- From a part page's Sing it (ref=part-sung): what this screen is for, once, until the first take. -->
+                <p v-if="arrivalSung && !h1 && !nextIntro && !recording && !recorded" class="mx-4 mt-2 text-sm text-cream md:mx-6" data-arrival-sung>{{ t('sing.arrival.sung', { part: arrivalSung.name }) }}</p>
 
                 <div class="flex min-h-0 flex-1 flex-col md:flex-row">
                     <Coach v-if="way === 'parts' && !recording" :starting="starting" class="min-h-0 flex-1 md:w-96 md:flex-none md:shrink-0 md:border-e md:border-line" :class="overlay ? 'hidden md:flex' : ''" :part-name="partName" :color="paint(focusPart.color)" :step="coach.step"
@@ -472,6 +475,9 @@ export const SingView = {
             if (!this.recording || this.countIn !== null) return null;
             const latency = (latencyNow()) / (engine.sampleRate || 48000);
             const now = this.position - latency;
+            // Said once the first phrase sung is over (the UX check: a zero in the first seconds discourages).
+            const first = this.phraseList.find((p) => p.endBeat * this.beatSeconds > this.recordFrom + 1e-6);
+            if (first && now < first.endBeat * this.beatSeconds) return null;
             const sung = this.notes.filter((n) => n.beat * this.beatSeconds >= this.recordFrom - 1e-6 && (n.beat + n.length) * this.beatSeconds <= now);
             return sung.length ? Math.round((100 * sung.filter((n) => this.voice.lit.has(n.beat)).length) / sung.length) : null;
         },
@@ -968,7 +974,10 @@ export const SingView = {
         this.h1 = query.get('h1') === '1';
         // The next part of your song (js/next-part.js): Sing opened on the part Home named, with its intro.
         const nextFor = query.get('next') === '1' && account.config?.nextPart ? wantedPart : null;
-        if (back || wantedPart || wantedPhrase !== null || readyFor) {
+        // A part page's Learn after its Sing it (ref=part-sung, Home's singFromLink): the whole song with the others playing.
+        const sungArrival = query.get('arrival') === 'sung';
+        if (back || wantedPart || wantedPhrase !== null || readyFor || sungArrival) {
+            query.delete('arrival');
             query.delete('voice');
             query.delete('part');
             query.delete('phrase');
@@ -990,6 +999,12 @@ export const SingView = {
             // Over your own kept parts: the ones with your takes play, the new part's guide with them.
             const sung = session.parts.filter((p) => p.templatePartKey && p.id !== wanted.id && hasTake(p) && sessionStore.mine(p)).map((p) => p.templatePartKey);
             if (sung.length) this.nextIntro = { part: nextFor, name: this.nameOf(wanted), sung: sung.length, keep: [...sung, nextFor] };
+        }
+        if (wanted && sungArrival) {
+            this.choose({ way: 'whole', slotId: wanted.id });
+            // Sing along: the others playing, your guide with you, ready to record (Listen would only play it to them).
+            if (this.practice?.mode !== 'own') sessionStore.setMode('singAlong');
+            this.arrivalSung = { name: this.nameOf(wanted) };
         }
         if (wanted && /^\d{4}-\d{2}-\d{2}$/.test(readyFor ?? '')) {
             this.choose({ way: 'whole', slotId: wanted.id });
@@ -1942,6 +1957,11 @@ export const SingView = {
             if (outcome.interrupted) toast(t('studio.takeKept', { time: formatTime(outcome.upTo) }), { seconds: 12 });
             this.lined = null;
             this.recorded = outcome;
+            // A take from a part page's Sing it arrival (item 1's measure), counted once, anonymous.
+            if (this.arrivalSung && !this.arrivalSung.counted) {
+                this.arrivalSung = { ...this.arrivalSung, counted: true };
+                count('ps_take');
+            }
             if (outcome.kind === 'slot' && sessionStore.templatePart(outcome.part)) this.scoreRecorded(outcome.part, outcome.previousScore);
             else if (outcome.part) sessionStore.updatePart(outcome.part, { scoring: null }); // nothing to work out: it goes up now
         },

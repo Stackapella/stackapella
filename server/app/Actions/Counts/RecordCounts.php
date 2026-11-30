@@ -403,7 +403,11 @@ final class RecordCounts
      * One of the server's own kinds (config counts.server_kinds), added to today's count: a number
      * and nothing else.
      */
-    public function server(string $kind, bool $signedIn, ?string $country): void
+    /**
+     * `$ref`: the page's ?ref= tag a server count may carry as its source (self::source(): ours as written, any other
+     * grouped), as a set made from a part page's line (part-page-set); none for most.
+     */
+    public function server(string $kind, bool $signedIn, ?string $country, ?string $ref = null): void
     {
         $opened = str_starts_with($kind, 'so:') && in_array(substr($kind, 3), (array) config('counts.shared_pages'), true);
 
@@ -411,8 +415,9 @@ final class RecordCounts
             return;
         }
 
-        DB::statement('insert into usage_counts (day, kind, audience, country, count) values (?, ?, ?, ?, 1) on duplicate key update count = count + 1', [ReportDay::today(), $kind, $signedIn ? 'account' : 'guest', $country ?? '']);
-        self::hourly($signedIn ? 'account' : 'guest', [[$kind, '', 1]]);
+        $source = self::source($ref);
+        DB::statement('insert into usage_counts (day, kind, audience, country, source, count) values (?, ?, ?, ?, ?, 1) on duplicate key update count = count + 1', [ReportDay::today(), $kind, $signedIn ? 'account' : 'guest', $country ?? '', $source]);
+        self::hourly($signedIn ? 'account' : 'guest', [[$kind, $source, 1]]);
     }
 
     /**

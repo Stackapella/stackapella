@@ -33,6 +33,8 @@ final class CreateSetRequest extends FormRequest
             'items.*.song' => ['required', 'string', 'regex:/^[a-z0-9-]{1,80}$/'],
             'items.*.part' => ['present', 'nullable', 'string', 'regex:/^[a-z0-9-]{1,40}$/'],
             'locale' => ['sometimes', 'string', 'in:'.implode(',', SetSongs::LOCALES)],
+            // The picker's page's ?ref= (part-page-set from a part page's line): set_made's source, never stored.
+            'ref' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9-]{1,40}$/'],
         ];
     }
 

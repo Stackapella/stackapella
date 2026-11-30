@@ -16,6 +16,11 @@ try {
         if (!event.detail?.app) return;
         for (const link of document.querySelectorAll('[data-part-start]')) link.href = event.detail.app;
     });
+    // A Sing it run sung to its end: the same button now counts as hearing yourself with the other parts (ref=part-sung).
+    el?.addEventListener('part-sung', (event) => {
+        if (!event.detail?.app) return;
+        for (const link of document.querySelectorAll('[data-part-start]')) link.href = event.detail.app;
+    });
     // Take your part with you and its play-through line (tracks_plus: rendered only while it's on, and only then loaded).
     const take = document.querySelector('[data-pp-take]');
     if (take) {

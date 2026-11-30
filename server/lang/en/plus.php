@@ -9,12 +9,12 @@ declare(strict_types=1);
 return [
     'items' => [
         // Only while tracks_plus is on (taking a part away is Plus): first, the plainest reason to pay.
-        'tracks' => ['Take your part with you.', 'Your part louder, or the song without it, for every song in the library, as MP3 or WAV.'],
+        'tracks' => ['Learning tracks for every song.', 'Your part louder, or the song without it, for every song in the library, as MP3 or WAV.'],
         'choir' => ['Your own AI choir.', 'Every part of a song sung by AI in a voice like yours: :minutes minutes a month, about :songs songs, each one yours to download.'],
         'together' => ['Start choir groups.', 'Invite friends to your songs, and give each singer in a group a part. Everyone you invite joins free.'],
         'mixes' => ['Keep every mix.', 'Download the mix of any song you make, as MP3 or WAV. Your first 3 are free.'],
         'storage' => ['Room for every take.', ':storage for your recordings.'],
-        'stems' => ['Every part as its own file.', 'Each voice as its own audio file.'],
+        'stems' => ['Every part as its own file.', 'Each part as its own audio file.'],
         'private' => ['Unlimited private arrangements.', 'Shared by link or with your choir.'],
     ],
     // With choir_seats on, a choir group runs on its own yearly plan (seats.php's words), so singing together isn't Plus's
@@ -28,7 +28,7 @@ return [
         'together' => 'singing together',
         'mixes' => 'every mix to download',
         'storage' => 'more storage',
-        'stems' => 'each voice as its own file',
+        'stems' => 'each part as its own file',
         'private' => 'private arrangements',
     ],
     'sentence' => 'Plus adds :list.',

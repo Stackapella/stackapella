@@ -7,6 +7,7 @@
 import { markRaw } from 'vue';
 import { api } from '../api.js';
 import { AppScreen } from '../components/page.js';
+import { Modal } from '../components/ui.js';
 import { AccountWall } from '../components/account-wall.js';
 import { Icon } from '../components/icon.js';
 import { PlusMoment } from '../components/plus-moment.js';
@@ -16,7 +17,7 @@ import { navigate } from '../router.js';
 import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
 import { isPlus, loadBilling } from '../stores/plan.js';
 import { local } from '../storage.js';
-import { loadTemplate, templatePartName } from '../templates.js';
+import { listTemplates, loadTemplate, templatePartName } from '../templates.js';
 import { songTitle } from '../song-titles.js';
 import { count } from '../usage.js';
 import { estimateMb, isFresh, setSignature, timeline } from '../practice-set.js';
@@ -55,8 +56,9 @@ export function awayAccess(list, { plus, freeSong }) {
 }
 
 export const PractiseAwayView = {
-    components: { AccountWall, AppScreen, Icon, PlusMoment, SetPlayer },
-    data: () => ({ list: [], titles: {}, templates: {}, phase: 'loading', failed: null, progress: 0, url: null, starts: [], total: 0, startAt: 0, lastIndex: 0, kind: 'louder', songs: [], confirmed: false, sizeMb: 0, plusFor: null, claiming: false, picking: null }),
+    components: { AccountWall, AppScreen, Icon, Modal, PlusMoment, SetPlayer },
+    setup: () => ({ MOST_SONGS }),
+    data: () => ({ list: [], titles: {}, templates: {}, phase: 'loading', failed: null, progress: 0, url: null, starts: [], total: 0, startAt: 0, lastIndex: 0, kind: 'louder', songs: [], confirmed: false, sizeMb: 0, plusFor: null, claiming: false, picking: null, adding: false, library: [], pick: '' }),
     computed: {
         signedIn: () => !!account.me,
         access() {
@@ -105,6 +107,13 @@ export const PractiseAwayView = {
         },
     },
     methods: {
+        /** A song's part under its title (the one list: the UX check, 2026-11-30), as the player says it; else none yet. */
+        partLine(entry) {
+            const song = this.songs.find((x) => x.templateId === entry.templateId);
+            const part = song?.template?.parts?.find((p) => p.key === song.partKey);
+            if (part) return t('groups.yourPart', { part: templatePartName(part) });
+            return song ? t('practiceSet.allParts') : '';
+        },
         t,
         title(id) {
             return this.titles[id] ?? id;
@@ -147,6 +156,19 @@ export const PractiseAwayView = {
             this.list = this.list.map((s) => (s.templateId === id ? { ...s, partKey: key } : s));
             keepList(this.list);
             this.picking = null;
+            this.start();
+        },
+        /** Add a song (item 16): the library's songs, those on the list already greyed. */
+        async openAdd() {
+            this.pick = '';
+            this.adding = true;
+            this.library = (await listTemplates().catch(() => [])).map((s) => ({ id: s.id, title: songTitle(s) }));
+        },
+        addPicked() {
+            if (!this.pick) return;
+            this.list = withSong(this.list, this.pick);
+            keepList(this.list);
+            this.adding = false;
             this.start();
         },
         remove(id) {
@@ -252,14 +274,18 @@ export const PractiseAwayView = {
                 <p class="t-lead">{{ t('practiseAway.lead') }}</p>
                 <AccountWall v-if="phase === 'wall'" reason="songs" next="/away" />
                 <p v-if="phase === 'loading'" class="text-muted" role="status">{{ t('create.loading') }}</p>
-                <p v-if="phase === 'empty'" class="text-muted" data-away-empty>{{ t('practiseAway.empty') }}</p>
+                <!-- Nothing yet (the UX review's item 16): Add a song, here, from the library (the group's Share a song's picker). -->
+                <div v-if="phase === 'empty'" class="space-y-3" data-away-empty>
+                    <p class="text-muted">{{ t('practiseAway.empty') }}</p>
+                    <button type="button" class="btn-primary" data-away-add @click="openAdd"><Icon name="plus" :size="16" /> {{ t('practiseAway.addSong') }}</button>
+                </div>
                 <p v-if="phase === 'failed'" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
                 <button v-if="phase === 'failed' && list.length" type="button" class="btn-secondary" data-away-retry @click="gather">{{ t('common.tryAgain') }}</button>
 
                 <!-- The first song free (the learning tracks' free song): offered, never taken without the tap. -->
                 <section v-if="phase === 'claim'" class="card space-y-4 p-5" aria-labelledby="away-free" data-away-claim>
-                    <h2 id="away-free" tabindex="-1" class="t-section outline-none">{{ t('practiseAway.free.title') }}</h2>
-                    <p class="text-cream">{{ t('practiseAway.free.text', { song: title(access.claim) }) }}</p>
+                    <!-- The line itself says the first song is free, so no eyebrow repeats it (the UX check, 2026-11-29). -->
+                    <p id="away-free" tabindex="-1" class="text-cream outline-none">{{ t('practiseAway.free.text', { song: title(access.claim) }) }}</p>
                     <button type="button" class="btn-primary min-h-12 justify-center" :aria-disabled="claiming ? 'true' : null" data-away-claim-go @click="claim">{{ t('practiseAway.free.go', { song: title(access.claim) }) }}</button>
                 </section>
                 <!-- Nothing open without Plus (the free song went to another): the Plus sheet's words in place. -->
@@ -289,23 +315,40 @@ export const PractiseAwayView = {
                 </section>
 
                 <SetPlayer v-if="phase === 'ready' && songs.length" :songs="songs" :url="url" :starts="starts" :total="total" :start-at="startAt" :kind="kind"
-                    :album="t('practiseAway.title')" :lock-artist="(song, part) => (part ? t('groups.yourPart', { part }) : '')" play-count="away_play"
+                    :album="t('practiseAway.title')" :lock-artist="(song, part) => (part ? t('groups.yourPart', { part }) : '')" play-count="away_play" :list="false"
                     @kind="setKind" @index="lastIndex = $event" />
 
-                <!-- The list: each song, Plus's locked ones marked and opening the sheet; Remove; how to add more. -->
+                <!-- The one list (the player keeps none of its own here): each song with its part, Plus's locked ones marked and
+                     opening the sheet; Remove; how to add more. -->
                 <section v-if="list.length && phase !== 'wall' && phase !== 'loading'" class="space-y-3" aria-labelledby="away-list" data-away-list>
                     <h2 id="away-list" tabindex="-1" class="t-section outline-none">{{ t('practiseAway.list') }}</h2>
                     <ul class="card divide-y divide-line overflow-hidden p-0">
                         <li v-for="s in list" :key="s.templateId" class="flex min-h-14 items-center gap-3 px-4 py-2" :data-away-song="s.templateId">
                             <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-cream" translate="no">{{ title(s.templateId) }}</span>
-                                <span v-if="access.locked.includes(s.templateId)" class="block text-sm text-muted">{{ t('practiseAway.withPlus') }}</span></span>
+                                <span v-if="access.locked.includes(s.templateId)" class="block text-sm text-muted">{{ t('practiseAway.withPlus') }}</span>
+                                <span v-else-if="partLine(s)" class="block text-sm text-muted" data-away-part>{{ partLine(s) }}</span></span>
                             <button v-if="access.locked.includes(s.templateId)" type="button" class="btn-secondary btn-sm gap-1.5" :data-away-locked="s.templateId" @click="locked(s.templateId)"><Icon name="lock" :size="14" />{{ t('practiseAway.unlock') }}</button>
                             <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-cream" :aria-label="t('practiseAway.remove', { song: title(s.templateId) })" :data-away-remove="s.templateId" @click="remove(s.templateId)"><Icon name="close" :size="18" /></button>
                         </li>
                     </ul>
-                    <p class="t-hint">{{ t('practiseAway.add') }}</p>
+                    <p class="flex flex-wrap items-center gap-x-3 text-sm text-muted"><button v-if="list.length < MOST_SONGS" type="button" class="link tap-44 font-semibold" data-away-add @click="openAdd">{{ t('practiseAway.addSong') }}</button><span>{{ t('practiseAway.most', { count: MOST_SONGS }) }}</span></p>
                 </section>
 
+                <!-- Which song: the library, as the group's Share a song asks it. -->
+                <Modal v-if="adding" :title="t('practiseAway.addSong')" @close="adding = false">
+                    <form class="space-y-4" data-away-picker @submit.prevent="addPicked">
+                        <label class="block text-sm text-muted">{{ t('groups.whichSong') }}
+                            <select v-model="pick" class="input mt-1" required data-away-pick-song>
+                                <option value="" disabled>{{ t('groups.pickSong') }}</option>
+                                <option v-for="s in library" :key="s.id" :value="s.id" :disabled="list.some((x) => x.templateId === s.id)" translate="no">{{ s.title }}</option>
+                            </select>
+                        </label>
+                        <div class="flex justify-end gap-3">
+                            <button type="button" class="btn-secondary" @click="adding = false">{{ t('common.cancel') }}</button>
+                            <button type="submit" class="btn-primary" :disabled="!pick">{{ t('practiseAway.addIt') }}</button>
+                        </div>
+                    </form>
+                </Modal>
                 <PlusMoment v-if="plusFor" :title="t('practiseAway.plus.title')" :text="t('practiseAway.plus.text')" from="away" next="/away" price @close="plusFor = null" />
             </div>
         </AppScreen>`,

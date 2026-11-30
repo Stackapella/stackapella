@@ -68,6 +68,29 @@ return [
             'soon' => 'This link works for 24 hours.',
             'because' => 'this address was given as the new email of a Stackapella account',
         ],
+        // Welcome to Plus, to the buyer (Hillel, 2026-11-30; ai-marketing's words, OK'd by Hillel). Its list is only what the
+        // account has now (App\Actions\Billing\PlusWelcome).
+        'plus_welcome' => [
+            'subject' => 'Welcome to Stackapella Plus',
+            'title' => 'Welcome to Plus, :name',
+            'title_noname' => 'Welcome to Plus',
+            'body' => 'Thank you for joining Plus. Here\'s what it adds, from today:',
+            'button' => 'Open Stackapella',
+            'note_lead' => 'Your plan, your way.',
+            'note' => 'To change or cancel it, open Settings, then Manage your plan under Plan and storage. It takes a moment, online.',
+            'help' => 'Questions, ideas or anything not working? Just reply to this email; a real person reads every one.',
+            'because' => 'you joined Plus on Stackapella',
+            'item' => [
+                'tracks' => 'Learning tracks of every song in the library, to take with you: your part louder, or the song without it, and every part\'s in one ZIP.',
+                'mixes' => 'Every mix of your own songs to download, as MP3 or WAV.',
+                'private' => 'As many private arrangements as you like.',
+                'stems' => 'Each part on its own, as its own file.',
+                'together' => 'Choir groups, and friends invited to sing on your songs. Everyone you invite joins free.',
+                'together_seats' => 'Friends invited to sing on your songs. They join free.',
+                'choir' => 'Your AI choir: :minutes minutes of singing a month, in a voice like yours.',
+                'storage' => ':storage for your recordings.',
+            ],
+        ],
         'trial_ending' => [
             'subject' => 'Your Stackapella Plus trial ends soon',
             'title' => 'Your trial ends soon',

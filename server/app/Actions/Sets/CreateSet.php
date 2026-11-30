@@ -25,7 +25,7 @@ final class CreateSet
      * @param  list<array{song: string, part?: string|null}>  $items
      * @return array<string, mixed> sets.set's data
      */
-    public function handle(array $items, string $country, string $locale, bool $signedIn): array
+    public function handle(array $items, string $country, string $locale, bool $signedIn, ?string $ref = null): array
     {
         if (! $this->flags->on('set_links')) {
             throw new Refusal(404, 'not_found');
@@ -63,7 +63,8 @@ final class CreateSet
         if ($set === null) {
             try {
                 $set = SetLink::query()->create(['code' => Str::random(8), 'items' => $clean, 'items_hash' => $hash]);
-                $this->counts->server('set_made', $signedIn, $country === '' ? null : $country);
+                // Counted by the page it came from (its ?ref=, a part page's set line's part-page-set), never by who.
+                $this->counts->server('set_made', $signedIn, $country === '' ? null : $country, $ref);
             } catch (UniqueConstraintViolationException) {
                 // The same list made at the same moment (or, once in a long while, a code taken): the one that's there.
                 $set = SetLink::query()->where('items_hash', $hash)->firstOrFail();

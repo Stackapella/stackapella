@@ -1,0 +1,127 @@
+{
+    "$id": "admin.growth.comingBack.json",
+    "title": "Admin > Growth's Coming back: each first week's returns, and returning devices a day",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "timezone",
+                "to",
+                "floor",
+                "sangBackLive",
+                "cohorts",
+                "daily"
+            ],
+            "properties": {
+                "timezone": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "sangBackLive": {
+                    "type": "boolean"
+                },
+                "cohorts": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "week",
+                            "newDevices",
+                            "d1",
+                            "w1",
+                            "d7",
+                            "d14",
+                            "d30"
+                        ],
+                        "properties": {
+                            "week": {
+                                "type": "string"
+                            },
+                            "newDevices": {
+                                "type": "integer"
+                            },
+                            "d1": {
+                                "$ref": "#/$defs/cell"
+                            },
+                            "w1": {
+                                "$ref": "#/$defs/cell"
+                            },
+                            "d7": {
+                                "$ref": "#/$defs/cell"
+                            },
+                            "d14": {
+                                "$ref": "#/$defs/cell"
+                            },
+                            "d30": {
+                                "$ref": "#/$defs/cell"
+                            }
+                        }
+                    }
+                },
+                "daily": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "day",
+                            "returning",
+                            "sangBack",
+                            "soFar"
+                        ],
+                        "properties": {
+                            "day": {
+                                "type": "string"
+                            },
+                            "returning": {
+                                "type": "integer"
+                            },
+                            "sangBack": {
+                                "type": "integer"
+                            },
+                            "soFar": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "cell": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+                "n",
+                "rate"
+            ],
+            "properties": {
+                "n": {
+                    "type": "integer"
+                },
+                "rate": {
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                }
+            }
+        }
+    }
+}

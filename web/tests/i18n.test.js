@@ -62,9 +62,9 @@ test('i18n: part names are keys; a renamed part keeps its own name', () => {
     same(slotName({ templatePartKey: 'alto', name: 'Alto' }, template), 'Alto');
     same(slotName({ templatePartKey: 'alto', name: 'Low line' }, template), 'Low line');
     same(slotName({ name: 'Beatbox' }, null), 'Beatbox');
-    // Hillel: a new track is "Track 1", never Melody or Harmony.
-    same(defaultPartName(0), 'Track 1');
-    same(defaultPartName(9), 'Track 10');
+    // Hillel: a new part is numbered, never Melody or Harmony; "Part 1" since the glossary (2026-11-30), once "Track 1".
+    same(defaultPartName(0), 'Part 1');
+    same(defaultPartName(9), 'Part 10');
     same(keyLabel('Em'), 'E minor');
     same(keyLabel('G'), 'G');
 });

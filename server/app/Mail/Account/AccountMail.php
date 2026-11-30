@@ -119,6 +119,12 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
         return null;
     }
 
+    /** A line after the note, last before the footer (the Plus welcome's offer of help), or none. */
+    protected function after(): ?string
+    {
+        return null;
+    }
+
     /**
      * Whether it opens with "Hi :name," on a line of its own.
      */
@@ -160,6 +166,7 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
             'soon' => $this->soon(),
             'next' => $this->next(),
             'note' => $this->note(),
+            'after' => $this->after(),
             'sentTo' => $this->recipient(),
             'because' => $this->because(),
             'postal' => (string) config('mail.mudeo.postal_address'),

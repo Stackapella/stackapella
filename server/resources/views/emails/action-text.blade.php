@@ -23,6 +23,10 @@
 {!! trim(($note['lead'] ?? '').' '.$note['text']) !!}
 
 @endif
+@if (! empty($after))
+{!! $after !!}
+
+@endif
 ---
 {!! ! empty($sentTo) ? __('emails.sent_to', ['email' => $sentTo, 'because' => $because ?? __('emails.because.default')]) : __('emails.sent_you', ['because' => $because ?? __('emails.because.default')]) !!}
 @if (! empty($postal))
