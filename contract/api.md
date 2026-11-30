@@ -384,9 +384,9 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `groups.tracks.scores.complete` | `POST /api/groups/{id}/tracks/scores/{scoreId}/complete` | The director | L |
 | `groups.songs.delete` | `DELETE /api/groups/{id}/songs/{templateId}` | The director | M7 |
 | `groups.assignments.update` | `PUT /api/groups/{id}/songs/{templateId}/assignments` | The director | M7 |
-| `groups.seats.checkout` | `POST /api/groups/{id}/seats/checkout` | The director | L |
-| `groups.seats.update` | `PUT /api/groups/{id}/seats` | The director | L |
-| `groups.seats.move` | `POST /api/groups/{id}/seats/move` | The director | L |
+| `groups.plan.checkout` | `POST /api/groups/{id}/plan/checkout` | The director | Choir plans |
+| `groups.plan.invoice` | `POST /api/groups/{id}/plan/invoice` | The director | Choir plans |
+| `groups.plan.update` | `PATCH /api/groups/{id}/plan` | The director | Choir plans |
 | `coach.application.show` | `GET /api/coach/application` | Anyone signed in | M8 |
 | `coach.application.create` | `POST /api/coach/application` | Anyone signed in, verified | M8 |
 | `coach.profile.show` | `GET /api/coach/profile` | An approved coach | M8 |
@@ -620,8 +620,8 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.sources.show` | `GET /api/admin/sources` | An admin, or a growth viewer | L |
 | `admin.active.show` | `GET /api/admin/active` | An admin | L |
 | `admin.groups.list` | `GET /api/admin/groups` | An admin | L |
-| `admin.groups.seats.show` | `GET /api/admin/groups/{id}/seats` | An admin | Choir seats |
-| `admin.groups.seats.update` | `POST /api/admin/groups/{id}/seats` | An admin, in sudo | Choir seats |
+| `admin.groups.plan.show` | `GET /api/admin/groups/{id}/plan` | An admin | Choir plans |
+| `admin.groups.plan.update` | `POST /api/admin/groups/{id}/plan` | An admin, in sudo | Choir plans |
 | `admin.reach.show` | `GET /api/admin/reach` | An admin, or a growth viewer | L |
 | `admin.revenue.show` | `GET /api/admin/revenue` | An admin | L |
 | `admin.live.show` | `GET /api/admin/live` | An admin | L |
@@ -2933,11 +2933,10 @@ a choir group they sing in whose plan is in its trial or paid (`tracks.songs`), 
 says which (`{ freeSong, songs }`, null for a guest and while the switch is off). The app claims before it makes the
 file; offline, or the claim refused, it makes none. Counts: `tracks_claimed` (a free song taken).
 
-**A choir's own song needs a seat** (Hillel, 2026-11-18; behind the `choir_seats` switch; "Choir groups",
-"Choir seats" below): `templates.show` of a group's own song through the group (`grant` `group`, or
-`project` for one reached only through it), `projects.save` naming it and `takes.create` on a project from
-it answer `403 plus_required` with `reason: "seat_needed"` for a member without a seat in the group. Our
-library songs never need one.
+**A paused choir's own song** (since 2026-11-28; behind the `choir_seats` switch; "Choir plans" below):
+`templates.show` of a group's own song through the group (`grant` `group`, or `project` for one reached only
+through it), `projects.save` naming it and `takes.create` on a project from it answer `403 plus_required` with
+`reason: "plan_paused"` for a member whose every group with it is paused. Our library songs never do.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -2984,8 +2983,9 @@ made.
 
 #### `billing.prices`
 
-Plus's prices and the trial, for anyone (the pricing page, signed out). `seats` is a choir's seat price
-(docs/choir-seats-plan.md): each currency's amount a seat a year, `min` seats a pack, and `trialDays`. `startNowConsent` is true
+Plus's prices and the trial, for anyone (the pricing page, signed out). `choir` is the flat choir plans'
+prices (since 2026-11-28): each plan's singers and each currency's yearly amount. `seats` is the old seat price, kept
+for the pricing page until its words move to the plans. `startNowConsent` is true
 for a visitor in the EU, EEA or UK: the upgrade sheet then asks, before Checkout, for consent to
 start Plus at once, which affects their 14-day right of withdrawal. Since 2026-11-26 the words are the server's, one
 source for Plus and a choir's seats: `startNowWords` `{ version, text }` in the request's language whenever
@@ -4031,33 +4031,14 @@ Plus, and everyone invited joins free): members join by the group's link, the di
   from this. For the director, each song's `sinceRehearsal` counts the assigned members who began it
   and who recorded their part since the previous rehearsal's day began (UTC): numbers only, null
   for a member or before a first rehearsal.
-- **Choir seats** (Hillel, 2026-11-18; behind the `choir_seats` switch, `auth.config`'s `choirSeats`;
-  docs/choir-seats-plan.md). Every member of a choir group needs a seat for what the group does: the
-  group's own songs (a person's template shared with it), practice and takes on them, and the director's
-  view of their progress. The director buys the seats for the choir (`groups.seats.checkout`: yearly, per
-  seat, from 10; `billing.prices`' `seats`), paid from the start (no choir trial since 2026-11-21: `trialDays`
-  is 0 and `seats.status` is never `free_trial`). Seats fill in join order up to the number bought;
-  the director moves one (`groups.seats.move`) and buys more or fewer (`groups.seats.update`, or the
-  billing portal). A seat covers singing with the group, not Hear yourself as a choir's AI songs (those need the
-  singer's own Plus, or their one free song). A seat is Plus: a member with their own Plus (or a class or organization code's) is
-  seated without using one, and a seated singer has every Plus extra (`billing.show`'s `source:
-  "choir"`). The director is seated while the seats are paid for, without using one.
-  - While it's on: anyone may start a group (`groups.create` asks for no Plus), a group never pauses for
-    its director's Plus (`readOnly` stays false; `groups.join` never answers `shared_paused`), and the
-    director's own Plus covers nobody else.
-  - `seat` (`seated` or `needed`) on `groups.list`, `groups.show` and each of its songs says whether the
-    caller may practise and record in the group. Unseated, a member still sees the group, its songs and
-    their part, but `templates.show` of the group's own song, `projects.save` naming it and
-    `takes.create` on a project from it answer `403 plus_required` with `reason: "seat_needed"`: the
-    app shows "Ask your director to add your seat", with nothing to buy, never an error. Our library
-    songs stay free to learn alone, the group's too.
-  - The director sees each member's `seat` (`own`, `seated`, `needed`) and the seat panel (`seats`:
-    `status`, `bought`, `used`, `min`, `trialEndsAt`, `endsAt`). An unseated member's assignments show
-    the director no progress (`status: "none"`), and the since-rehearsal counts leave them out.
-  - When the seats lapse, the unseated can't practise or record in the group, and nothing is deleted:
-    every take is kept, and the same singers are seated again when the seats return.
-  - With the switch off, nothing changes: `seat` follows the director's Plus as `readOnly` does, and
-    `seats` is null.
+- **Choir plans** (since 2026-11-28; behind the `choir_seats` switch, `auth.config`'s `choirSeats`; "Choir plans"
+  below; docs/plus-sales-plan.md section 1). They replaced per-singer seats. A choir is on its director's trial, on a
+  plan (Choir 25 or 60, by card or invoice; a larger or founding plan set by staff), or paused. `plan` on
+  `groups.show` (all of it for the director, `status` for a member) and `planStatus` on `groups.list` say which. While
+  it's on: anyone may start a group (`groups.create` asks for no Plus), a group never pauses for its director's Plus
+  (`readOnly` stays false), and the director's own Plus covers nobody else. A plan's singers get the group's features
+  only; the director of a paid plan gets Plus (`billing.show`'s `source: "choir"`). With the switch off, nothing
+  changes: `readOnly` follows the director's Plus, and `plan` is null.
 
 #### `groups.list`
 
@@ -4151,6 +4132,7 @@ Join, signed in, with `{ "adult": true }` the first time. Already a member: the 
 | 404 | `not_found` | `error.json` | `groups.join.not_found.json` |
 | 403 | `adult_required` | `error.json` | `groups.join.adult_required.json` |
 | 403 | `shared_paused` | `error.json` | `groups.join.shared_paused.json` |
+| 409 | `choir_full` | `error.json` | `groups.join.choir_full.json` |
 
 #### `groups.members.delete`
 
@@ -4271,63 +4253,79 @@ one part of a song.
 | 404 | `not_found` | `error.json` | `groups.assignments.update.not_found.json` |
 | 403 | `plus_required` | `error.json` | `groups.assignments.update.plus_required.json` |
 
-#### `groups.seats.checkout`
+#### Choir plans (since 2026-11-28; docs/plus-sales-plan.md section 1)
 
-The director buys the group's seats (choir seats, docs/choir-seats-plan.md): Stripe Checkout for the
-"Choir seats" price, yearly, `seats` of it, on the director's account, with Stripe Tax as Plus. A group's
-first pack is paid from the start since 2026-11-21 (no choir trial, `billing.choir.trial_days` 0; set above 0, a first
-pack's days free for the whole choir come back, a group that had seats before getting no second trial). Stripe's page says the seats, what they renew
-at each year and how to cancel. Back from Checkout, the app opens `/groups/<id>?seats=bought` (or
-`?seats=cancelled`); the seats appear when Stripe's webhook arrives. **Request:** `{ "seats": 12,
-"currency": "usd", "startNowConsent": true }`: `seats` from 10 to a group's most members (60);
-`currency` `usd`, `eur` or `gbp` (a returning customer keeps their first currency); `startNowConsent` as
-`billing.checkout`'s. Off (`423 paused`) while the `choir_seats` switch is off or before the price is set
-up; `409 seats_active` while the group's seats are paid for (`groups.seats.update` instead). Limited
-(`checkout`).
+Flat choir plans replace per-singer seats, behind the same release switch, `choir_seats` (auth.config `choirSeats`):
+Choir 25 (up to 25 singers) and Choir 60 (up to 60), yearly, by card or by invoice or purchase order; a larger choir's
+plan, and the founding season's, are set by hand. groups.show's `plan` says where a group stands (the director sees all
+of it, a member only `status`), groups.list's `planStatus` the same status, and billing.prices's `choir` the prices.
 
-| Status | Code | Schema | Example |
-|---|---|---|---|
-| 201 |  | `billing.redirect.json` | `groups.seats.checkout.201.json` |
-| 403 | `director_only` | `error.json` | `groups.seats.checkout.director_only.json` |
-| 404 | `not_found` | `error.json` | `groups.seats.checkout.not_found.json` |
-| 403 | `email_unverified` | `error.json` | `groups.seats.checkout.email_unverified.json` |
-| 409 | `seats_active` | `error.json` | `groups.seats.checkout.seats_active.json` |
-| 422 | `validation_failed` | `error.json` | `groups.seats.checkout.validation_failed.json` |
-| 423 | `paused` | `error.json` | `groups.seats.checkout.paused.json` |
-| 429 | `rate_limited` | `error.json` | `groups.seats.checkout.rate_limited.json` |
+**The trial** (the coordinator's decision, 2026-11-28): one free trial per director, the whole choir in, no card. It
+starts when the director's first group is made (or, for a group made before, the day `choir_seats` goes on) and runs 30
+days; the first rehearsal date set during it fixes its end at that date + 14 days, at most 60 days from its start, and
+later date changes don't move it. A later group of the same director joins the running trial and ends with it; once
+it's over, a new group starts `paused` and its plan says `trialUsedWith` (the first group's name). At the trial's end
+without a plan the group pauses: members see it, its songs and their part, but can't practise or record in it ("Ask
+your director about the choir's plan", nothing for them to buy); nothing is deleted. `offer` says which plan sheet is
+due: `trial_rehearsal` from the day after the rehearsal, `trial_end` in the last 3 days.
 
-#### `groups.seats.update`
+**The backstop while paused:** the same three operations seats refused answer `403 plus_required` with `reason:
+"plan_paused"` (in place of `seat_needed`): `templates.show` of the group's own song through the group (`grant`
+`group`, or `project` for one reached only through it), `projects.save` naming it, and `takes.create` on a project
+from it. Library songs, the group's assigned ones included, stay free to learn alone and are never refused. The app
+shows the paused words from `plan.status` first. The seat fields (`seat` on groups.list, groups.show, each song and each
+member, and `seats`) went with the seats; `plan.status` replaced them.
 
-More or fewer seats on a pack that's paid for (Stripe prorates); the billing portal can do the same.
-Fewer than are taken drops the seats given last; more fill in join order. **Request:** `{ "seats": 20 }`
-(10 to 60). `409 no_subscription` without paid seats (`groups.seats.checkout` first). Limited (`seats`, 20
-an hour).
+**Over the limit:** joining a choir whose plan is full is `409 choir_full` on groups.join (the member's words: "This
+choir is full: ask your director"; the director's own: "Your choir's plan holds 25 singers").
 
-| Status | Code | Schema | Example |
-|---|---|---|---|
-| 200 |  | `groups.show.json` | `groups.seats.update.200.json` |
-| 403 | `director_only` | `error.json` | `groups.seats.update.director_only.json` |
-| 404 | `not_found` | `error.json` | `groups.seats.update.not_found.json` |
-| 409 | `no_subscription` | `error.json` | `groups.seats.update.no_subscription.json` |
-| 422 | `validation_failed` | `error.json` | `groups.seats.update.validation_failed.json` |
-| 429 | `rate_limited` | `error.json` | `groups.seats.update.rate_limited.json` |
+**Counts** (server): `checkout_started:choir_25|choir_60` and `checkout_refused:choir_25|choir_60` (through the
+checkout funnel, as Plus's), `choir_trial_started`, `choir_paid:<plan>` and `choir_invoice_requested`. The app's:
+`plan_offer_shown:<set|group_new|trial_rehearsal|trial_end>` and `plan_offer_tap:<same>`.
 
-#### `groups.seats.move`
+#### `groups.plan.checkout`
 
-The director moves a seat from one member to another. **Request:** `{ "from": "<memberId>", "to":
-"<memberId>" }`: `from` holds one of the group's seats (else `422` on `from`); `to` is a member with no
-seat and no Plus of their own (else `422` on `to`). `409 no_subscription` without paid seats (in the free
-days everyone is seated already). At most 3 moves a group in 30 days, each logged (`429 rate_limited`, `retryAfter`
-until the oldest move is 30 days old).
+The director pays a plan by card: Stripe Checkout, yearly, in the currency (a customer's first Checkout's currency
+wins, as with Plus). **Request:** `{ "plan": "choir_25" | "choir_60", "currency": "usd" | "eur" | "gbp",
+"startNowConsent": true }` (the EU, EEA and UK start-now consent, billing.prices's `startNowWords`, required there).
+It returns to `/groups/<id>?plan=bought` (poll groups.show until `plan.status` is `active`) or `?plan=cancelled`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
-| 200 |  | `groups.show.json` | `groups.seats.move.200.json` |
-| 403 | `director_only` | `error.json` | `groups.seats.move.director_only.json` |
-| 404 | `not_found` | `error.json` | `groups.seats.move.not_found.json` |
-| 409 | `no_subscription` | `error.json` | `groups.seats.move.no_subscription.json` |
-| 422 | `validation_failed` | `error.json` | `groups.seats.move.validation_failed.json` |
-| 429 | `rate_limited` | `error.json` | `groups.seats.move.rate_limited.json` |
+| 201 |  | `groups.plan.checkout.json` | `groups.plan.checkout.201.json` |
+| 403 | `director_only` | `error.json` | `groups.plan.checkout.director_only.json` |
+| 403 | `email_unverified` | `error.json` | `groups.plan.checkout.email_unverified.json` |
+| 404 | `not_found` | `error.json` | `groups.plan.checkout.not_found.json` |
+| 409 | `plan_active` | `error.json` | `groups.plan.checkout.plan_active.json` |
+| 409 | `too_many_singers` | `error.json` | `groups.plan.checkout.too_many_singers.json` |
+| 422 | `validation_failed` | `error.json` | `groups.plan.checkout.validation_failed.json` |
+| 423 | `paused` | `error.json` | `groups.plan.checkout.paused.json` |
+
+#### `groups.plan.invoice`
+
+The director pays a plan by invoice or purchase order: Stripe sends the invoice to `billingEmail` with 30 days to pay,
+and the group is active from the request (`plan.invoiced` true until it's paid; overdue, the group pauses).
+**Request:** `{ "plan": "choir_25" | "choir_60", "currency": "usd" | "eur" | "gbp", "po": "<up to 64>" | null,
+"billingEmail": "<email>", "startNowConsent": true }`. Its refusals are checkout's.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `groups.show.json` | `groups.plan.invoice.200.json` |
+| 409 | `plan_active` | `error.json` | `groups.plan.invoice.plan_active.json` |
+| 409 | `too_many_singers` | `error.json` | `groups.plan.invoice.too_many_singers.json` |
+| 422 | `validation_failed` | `error.json` | `groups.plan.invoice.validation_failed.json` |
+| 423 | `paused` | `error.json` | `groups.plan.invoice.paused.json` |
+
+#### `groups.plan.update`
+
+Choir 25 to Choir 60 on a card plan, prorated by Stripe. **Request:** `{ "plan": "choir_60" }`. An invoiced plan, or a
+step down, goes through Contact us.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `groups.show.json` | `groups.plan.update.200.json` |
+| 409 | `no_plan` | `error.json` | `groups.plan.update.no_plan.json` |
+| 422 | `validation_failed` | `error.json` | `groups.plan.update.validation_failed.json` |
 
 ### Coaching, without the directory (M8)
 
@@ -7376,30 +7374,30 @@ from the anonymous daily counts only (`counts.create`; `guest` or `account` is t
 
 | 200 | | `admin.reach.show.json` | `admin.reach.show.200.json` |
 
-#### `admin.groups.seats.show`
+#### `admin.groups.plan.show`
 
-A choir's seats, for staff (since 2026-11-26, docs/choir-seats-plan.md): its status as the director's panel says,
-`bought`, `used` and `min`, when the pack started, the director's seat moves in the last 30 days (`movesLeft`, and
-`nextMoveAt` once none are), the pack's page in Stripe's dashboard (its renewal date is there), and every member as a
-seat holder (`since`), seated by their own Plus (`own`) or `unseated`. **Request:** none.
-
-| Status | Code | Schema | Example |
-|---|---|---|---|
-| 200 | | `admin.groups.seats.show.json` | `admin.groups.seats.show.200.json` |
-| 404 | `not_found` | `error.json` | `admin.groups.seats.show.not_found.json` |
-
-#### `admin.groups.seats.update`
-
-**Request:** `{ "action": "move", "from": "<member id>", "to": "<member id>", "reason": "..." }` gives a seat to
-another member without the director's monthly limit (staff's moves aren't counted against it), or `{ "action":
-"sync", "reason": "..." }` fills the seats again from what Stripe says. In sudo, audited with the reason; answers as
-`admin.groups.seats.show`.
+A choir's plan, for staff (since 2026-11-28; docs/plus-sales-plan.md section 1): the group and its director, its
+`plan` as the director sees it, a plan set by hand (`override`: `plan`, `limit`, `until`), the director's trial
+(`startedAt`, `endsAt`, `rehearsalOn`, `firstGroup`), an invoiced plan's `invoiceDueAt`, when the subscription started,
+and its page in Stripe's dashboard. **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
-| 200 | | `admin.groups.seats.update.json` | `admin.groups.seats.update.200.json` |
-| 404 | `not_found` | `error.json` | `admin.groups.seats.update.not_found.json` |
-| 422 | `validation_failed` | `error.json` | `admin.groups.seats.update.validation_failed.json` |
+| 200 | | `admin.groups.plan.show.json` | `admin.groups.plan.show.200.json` |
+| 404 | `not_found` | `error.json` | `admin.groups.plan.show.not_found.json` |
+
+#### `admin.groups.plan.update`
+
+**Request:** `{ "plan": "larger", "limit": 120, "reason": "..." }` sets a larger choir's plan (its singers),
+`{ "plan": "founding", "until": "2027-06-30T23:59:59Z", "reason": "..." }` the founding season's (Choir 60's
+singers unless `limit` says), and `{ "plan": "none", "reason": "..." }` ends one set by hand. In sudo, audited with
+the reason; answers as `admin.groups.plan.show`.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.groups.plan.show.json` | `admin.groups.plan.update.200.json` |
+| 404 | `not_found` | `error.json` | `admin.groups.plan.update.not_found.json` |
+| 422 | `validation_failed` | `error.json` | `admin.groups.plan.update.validation_failed.json` |
 
 #### `admin.revenue.show`
 
@@ -7419,8 +7417,9 @@ currency with nothing in it is left out.
   `unpriced` at its end (now, for this month), `new` (subscriptions whose first payment came that
   month: a trial converting, or a store purchase) and `lost` (paid ones that ended that month).
   Past months are worked out from each subscription's start, trial end and end.
-- `seats` (since 2026-11-26): choir seats beside Plus: `choirs` (packs paid and valid), `bought`, `used`, and `arr`, what
-  they bill a year at the per-seat price by the currency of the director's first Checkout.
+- `seats` (since 2026-11-26; choir plans since 2026-11-28, in the same shape): `choirs` (plans paid and valid by card
+  or invoice), `bought` (the singers they hold), `used` (the singers in those groups), and `arr`, what they bill a
+  year at each plan's price by the currency of the director's first Checkout.
 - `oneOff`: coaching (`kind` `coaching`: reviews, lessons, packages) and pack sales (`packs`) by
   `month` and `currency`: `payments` (sales), `gross` (what singers paid, refunds taken off) and
   `ours` (our commission). A coach's backfilled sales are theirs, never counted.

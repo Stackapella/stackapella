@@ -71,6 +71,7 @@ def journey(f):
         new_version(f)
         missing_file(f)
         boot_counts(f)
+        mixed_builds(f)
         kill_switch(f)
     finally:
         for probe in PROBES + [LATE]:
@@ -248,6 +249,43 @@ def boot_counts(f):
     assert counted(f).count("boot_reset") == 1 and counted(f).count("boot_failed") == 1, f"counted {counted(f)}"
     f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": untouched})
     f.as_person()
+    f.wait("!!navigator.serviceWorker.controller", timeout=60, what="a worker in charge again")
+
+
+KEPT = "(async () => { for (const key of await caches.keys()) if (key.startsWith('stackapella-') && await (await caches.open(key)).match('/js/router.js')) return true; return false; })()"
+
+
+def poison(f, path, source):
+    """Every kept build holds `source` as `path`: a file of another build beside this one's (as an old worker kept one)."""
+    f.run(f"""for (const key of await caches.keys()) if (key.startsWith('stackapella-'))
+        await (await caches.open(key)).put({json.dumps(path)}, new Response({json.dumps(source)}, {{ headers: {{ 'Content-Type': 'text/javascript' }} }}));""")
+
+
+def mixed_builds(f):
+    """Two builds' modules meeting (Sentry JAVASCRIPT-G, 2026-11-29: an iPhone ran a new dialogs.js beside an old
+    stores/plan.js, "Importing binding name 'tracksSold' is not found", and stayed broken across its own reload): the page
+    takes itself whole from the network, once, by itself, whether it happens as the app starts or in a view opened later."""
+    f.expected_errors += ["NOT_IN_THIS_BUILD", "/api/counts"]  # the planted imports, as they fail; the mock server has no counts
+    f.wait(KEPT, timeout=60, what="a kept build holding the app's files")
+    # As the app starts: its router names an export its storage module (another build's) doesn't have.
+    router = f.js("fetch('/js/router.js').then((r) => r.text())")
+    poison(f, "/js/router.js", "import { NOT_IN_THIS_BUILD } from '/js/storage.js';\n" + router)
+    f.run("sessionStorage.removeItem('stackapella.mixedRecovered')")
+    f.go("/?api=mock&scenario=", "document.body")
+    f.wait("!!window.stackapellaStarted && !!document.querySelector('header') && !!sessionStorage.getItem('stackapella.mixedRecovered')", timeout=40, what="the app started whole after its modules mixed")
+    assert not f.js("!!document.querySelector('[data-boot-failed]')"), "the boot screen instead of the recovery"
+    clean = "(async () => { for (const key of await caches.keys()) { const hit = await (await caches.open(key)).match(PATH); if (hit && (await hit.text()).includes('NOT_IN_THIS_BUILD')) return false; } return true; })()"
+    f.wait(clean.replace("PATH", "'/js/router.js'"), what="the mixed copy gone")
+    # In a view opened later: the page holds deploy-probe.js; the build's copy of a view's module names an export it lacks.
+    f.wait("!!navigator.serviceWorker.controller", timeout=60, what="a worker in charge again")
+    f.wait(KEPT, timeout=60, what="the new worker's kept build")
+    assert versions(f) == "2,2", versions(f)
+    poison(f, "/js/deploy-probe-late.js", "import { NOT_IN_THIS_BUILD } from '/js/deploy-probe.js';\nexport const VERSION = 3;\n")
+    f.run("sessionStorage.removeItem('stackapella.mixedRecovered'); window.stackapellaStarted = false;")
+    f.run("(await import('/js/lazy.js')).lazyView(() => import('/js/deploy-probe-late.js'))()")
+    f.wait("!!window.stackapellaStarted && !!sessionStorage.getItem('stackapella.mixedRecovered')", timeout=40, what="the page whole again after a view's modules mixed")
+    f.wait(clean.replace("PATH", "'/js/deploy-probe-late.js'"), what="the view's mixed copy gone")
+    assert f.js("import('/js/deploy-probe-late.js').then((m) => m.VERSION)") == 2, "the view's module isn't the server's"
     f.wait("!!navigator.serviceWorker.controller", timeout=60, what="a worker in charge again")
 
 

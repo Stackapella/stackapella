@@ -77,6 +77,29 @@ return [
             'note' => 'Cancel before then: it takes a moment, online.',
             'because' => 'you started a Plus trial on Stackapella',
         ],
+        // The choir trial's two emails to the director (docs/director-path-v2.md fix 9; ai-marketing's words, approved by
+        // Hillel 2026-11-29).
+        'choir_trial_started' => [
+            'subject' => 'Your choir group is free until :date',
+            'title' => 'Your choir is free to start',
+            'body' => '*:choir* is free for the whole choir until *:date*, with no card. Share its link, give each singer their part, and see who has started before rehearsal.',
+            'rehearsal' => 'That\'s two weeks after your first rehearsal.',
+            'no_rehearsal' => 'Set your first rehearsal in the group and it runs until two weeks after it, up to 60 days.',
+            'button' => 'Open your group',
+            'note_lead' => 'Your singers never pay.',
+            'note' => 'Before the date, we\'ll send you one reminder with the plans. Nothing else.',
+            'because' => 'you started a choir group on Stackapella',
+        ],
+        'choir_trial_ending' => [
+            'subject' => 'Keep your choir going after :date',
+            'title' => 'Keep your choir going',
+            'body' => '*:choir* is free until *:date*. To keep practising together, pick one yearly plan for the whole choir: Choir 25 is :choir25_price for up to 25 singers, and Choir 60 is :choir60_price for up to 60. Pay by card, or by invoice or purchase order.',
+            'button' => 'See the plans',
+            'larger' => 'More than 60 singers? Reply to this email.',
+            'note_lead' => 'Not ready yet?',
+            'note' => 'Nothing is deleted. Your singers still see the group, its songs and their part; practising and recording in it wait until a plan starts.',
+            'because' => 'you run a choir group on Stackapella',
+        ],
         'class_codes_ready' => [
             'subject' => 'Your Stackapella class codes work now',
             'title' => 'Your class codes work now',

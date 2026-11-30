@@ -7,9 +7,10 @@ namespace App\Support\Admin;
 use App\Models\CheckoutSession;
 use App\Models\CoachingPayment;
 use App\Models\Engagement;
-use App\Models\GroupSeat;
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\StoreSubscription;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Stats\ReportDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -212,35 +213,46 @@ final class Revenue
     }
 
     /**
-     * Choir seats (docs/choir-seats-plan.md), beside Plus: packs paid and valid, their seats bought and taken, and what
-     * they bill a year at the per-seat price, by the currency of the director's first Checkout (a pack whose currency
-     * isn't known is left out of `arr`).
+     * Choir plans (docs/plus-sales-plan.md section 1), beside Plus: the plans paid and valid by card or invoice, the
+     * singers they hold and have, and what they bill a year at each plan's price, by the currency of the director's
+     * first Checkout (a plan whose currency isn't known is left out of `arr`). The shape is the seats' it replaced:
+     * `bought` is the singers the plans hold, `used` the singers in those groups. Plans staff set by hand (founding and
+     * larger, invoiced from Stripe's dashboard: docs/director-path-v2.md fix 16) count in `choirs`, `bought` and `used`
+     * too, and by kind in `byHand`; they have no price of ours, so `arr` leaves them out.
      *
-     * @return array{choirs: int, bought: int, used: int, arr: list<array{currency: string, cents: int}>}
+     * @return array{choirs: int, bought: int, used: int, arr: list<array{currency: string, cents: int}>, byHand: array{founding: int, larger: int}}
      */
     private function seats(): array
     {
-        $packs = DB::table('subscriptions')->where('type', 'like', ChoirSeats::PREFIX.'%')->whereIn('stripe_status', ['active', 'trialing', 'past_due'])
-            ->where(static fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->get(['user_id', 'type', 'quantity']);
-        $currencies = CheckoutSession::query()->whereNotNull('completed_at')->whereIn('user_id', $packs->pluck('user_id'))->orderBy('id')->get(['user_id', 'currency'])
+        $paid = DB::table('subscriptions')->where('type', 'like', ChoirPlans::PREFIX.'%')->whereIn('stripe_status', ['active', 'trialing', 'past_due'])
+            ->where(static fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->get(['user_id', 'type', 'stripe_price']);
+        $currencies = CheckoutSession::query()->whereNotNull('completed_at')->whereIn('user_id', $paid->pluck('user_id'))->orderBy('id')->get(['user_id', 'currency'])
             ->unique('user_id')->pluck('currency', 'user_id');
-        $groups = $packs->map(static fn (object $pack): ?int => ChoirSeats::groupIdOf((string) $pack->type))->filter()->values()->all();
+        $groups = $paid->map(static fn (object $plan): ?int => ChoirPlans::groupIdOf((string) $plan->type))->filter()->values()->all();
         $arr = [];
+        $singers = 0;
 
-        foreach ($packs as $pack) {
-            $currency = $currencies->get($pack->user_id);
-            $seat = is_string($currency) ? (int) config("billing.choir.amounts.{$currency}.seat") : 0;
+        foreach ($paid as $row) {
+            $plan = ChoirPlans::planOfPrice(is_string($row->stripe_price) ? $row->stripe_price : null);
+            $currency = $currencies->get($row->user_id);
+            $singers += $plan !== null ? ChoirPlans::singers($plan) : 0;
+            $cents = is_string($currency) && $plan !== null ? (int) config("billing.choir.plan_amounts.{$currency}.{$plan}") : 0;
 
-            if ($seat > 0) {
-                $arr[$currency] = ($arr[$currency] ?? 0) + $seat * (int) $pack->quantity;
+            if ($cents > 0) {
+                $arr[$currency] = ($arr[$currency] ?? 0) + $cents;
             }
         }
 
+        $byHand = Group::query()->whereIn('plan_override', ChoirPlans::OVERRIDES)->whereNotIn('id', $groups)
+            ->where(static fn ($q) => $q->whereNull('plan_until')->orWhere('plan_until', '>', now()))->get(['id', 'plan_override', 'plan_limit']);
+        $groups = [...$groups, ...$byHand->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()];
+
         return [
-            'choirs' => $packs->count(),
-            'bought' => (int) $packs->sum('quantity'),
-            'used' => $groups === [] ? 0 : GroupSeat::query()->whereIn('group_id', $groups)->count(),
+            'choirs' => $paid->count() + $byHand->count(),
+            'bought' => $singers + (int) $byHand->sum(static fn (Group $group): int => max(1, (int) $group->plan_limit)),
+            'used' => $groups === [] ? 0 : GroupMember::query()->whereIn('group_id', $groups)->where('role', GroupMember::MEMBER)->count(),
             'arr' => self::money($arr),
+            'byHand' => ['founding' => $byHand->where('plan_override', 'founding')->count(), 'larger' => $byHand->where('plan_override', 'larger')->count()],
         ];
     }
 

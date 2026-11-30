@@ -1,0 +1,235 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "group",
+                "plan",
+                "override",
+                "trial",
+                "invoiceDueAt",
+                "startedAt",
+                "stripeUrl"
+            ],
+            "properties": {
+                "group": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "id",
+                        "name",
+                        "director"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "string"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "director": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "name"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "plan": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "status"
+                    ],
+                    "description": "The choir's plan as its director sees it (groups.show's plan), or { status: off } alone while the choir_seats switch is off.",
+                    "properties": {
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "trial",
+                                "active",
+                                "past_due",
+                                "paused",
+                                "canceled",
+                                "off"
+                            ],
+                            "description": "trial: the director's free trial, the whole choir in; active (an invoiced plan too, while its invoice is unpaid and not overdue); past_due: Stripe retrying a card (still active); paused: no plan (the trial ended, or a later group after it): members see the group but can't practise or record, nothing is deleted; canceled: paid up to endsAt, not renewing."
+                        },
+                        "plan": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "choir_25",
+                                "choir_60",
+                                "larger",
+                                "founding",
+                                null
+                            ]
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "The most singers it holds: 25, 60, a larger plan's number, or 60 in a trial."
+                        },
+                        "used": {
+                            "type": "integer",
+                            "description": "The group's singers (the director isn't counted)."
+                        },
+                        "trialEndsAt": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        },
+                        "rehearsalAt": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "The rehearsal the trial's end was counted from (its date + 14 days); null when it's the 30-day default. YYYY-MM-DD."
+                        },
+                        "trialUsedWith": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "A paused group whose director's trial ended with another group: that group's name, for \"Your free trial was used with ...\"; null otherwise."
+                        },
+                        "endsAt": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        },
+                        "invoiced": {
+                            "type": "boolean",
+                            "description": "Paid by invoice or purchase order, the invoice not paid yet (still active until it's overdue)."
+                        },
+                        "offer": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "trial_rehearsal",
+                                "trial_end",
+                                null
+                            ],
+                            "description": "The plan sheet due now: trial_rehearsal from the day after rehearsalAt, trial_end in the trial's last 3 days; null once paid. The words read trialEndsAt and rehearsalAt."
+                        }
+                    }
+                },
+                "override": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "plan",
+                        "limit",
+                        "until"
+                    ],
+                    "properties": {
+                        "plan": {
+                            "type": "string",
+                            "enum": [
+                                "larger",
+                                "founding"
+                            ]
+                        },
+                        "limit": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "until": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                },
+                "trial": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "startedAt",
+                        "endsAt",
+                        "rehearsalOn",
+                        "firstGroup"
+                    ],
+                    "properties": {
+                        "startedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "endsAt": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "rehearsalOn": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "YYYY-MM-DD."
+                        },
+                        "firstGroup": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "invoiceDueAt": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "format": "date-time"
+                },
+                "startedAt": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "format": "date-time"
+                },
+                "stripeUrl": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "format": "uri"
+                }
+            }
+        }
+    }
+}

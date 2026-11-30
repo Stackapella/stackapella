@@ -215,7 +215,11 @@
                     "currency": "usd",
                     "cents": 36000
                 }
-            ]
+            ],
+            "byHand": {
+                "founding": 1,
+                "larger": 0
+            }
         }
     }
 }

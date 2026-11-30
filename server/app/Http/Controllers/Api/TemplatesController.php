@@ -20,7 +20,7 @@ use App\Models\TemplateRecording;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Support\AiVoices\AiGuides;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Rights\RightsHere;
 use App\Support\Templates\Catalogue;
 use App\Support\Templates\FirstPhrase;
@@ -204,7 +204,7 @@ final class TemplatesController extends Controller
         // A choir's own song, reached through the group: every member needs a seat (choir_seats, Hillel 2026-11-18).
         // Unseated, the app shows "Ask your director to add your seat", with nothing to buy.
         if ($user !== null && in_array($grant, ['group', 'project'], true)) {
-            app(ChoirSeats::class)->ensureSeatFor($user, $song);
+            app(ChoirPlans::class)->ensurePlanFor($user, $song);
         }
 
         $number = $request->validated('version');

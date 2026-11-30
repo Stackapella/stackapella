@@ -18,7 +18,7 @@
                     "members",
                     "songs",
                     "readOnly",
-                    "seat"
+                    "planStatus"
                 ],
                 "properties": {
                     "id": {
@@ -60,13 +60,20 @@
                         "type": "boolean",
                         "description": "The director's Plus has ended: no new songs, members or assignments."
                     },
-                    "seat": {
-                        "type": "string",
-                        "enum": [
-                            "seated",
-                            "needed"
+                    "planStatus": {
+                        "type": [
+                            "string",
+                            "null"
                         ],
-                        "description": "The viewer's own seat (choir seats, docs/choir-seats-plan.md): `seated` may practise and record in the group; `needed` may not (the app shows \"Ask your director to add your seat\", nothing to buy). With the choir_seats switch off, the leader's Plus decides, as readOnly does."
+                        "enum": [
+                            "trial",
+                            "active",
+                            "past_due",
+                            "paused",
+                            "canceled",
+                            null
+                        ],
+                        "description": "The group's plan status (groups.show's plan.status); null while choir_seats is off."
                     }
                 }
             }

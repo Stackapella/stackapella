@@ -50,25 +50,25 @@ def journey(f):
     f.no_sideways("the choir groups")
     f.shot("choir-groups")
 
-    # A group's seats for staff (admin.groups.seats.show): the pack, who holds the seats, the director's moves; a staff
-    # move in sudo with a reason, not counted against the director's 3 in 30 days.
-    f.run(f"{row(f, 'Gp4rQs')}.querySelector('[data-admin-seats-open]').click()")
-    f.wait("document.querySelector('[data-admin-seats-status=active]')", what="the group's seats")
-    sheet = f.js("document.querySelector('[data-admin-seats]').innerText")
-    assert t(f, "admin.choirGroups.seats.used", {"used": "11", "bought": "12"}) in sheet, sheet
-    for name in ("Ada Lovelace", "Alan Turing", "Mary Somerville"):
-        assert name in sheet, f"{name} in the seats"
-    assert f.js("document.querySelector('[data-admin-seats-stripe]').target") == "_blank"
-    f.shot("seats")
-    f.run("window.mockCalls = []; document.querySelector('[data-admin-seats-move]').click()")
+    # A group's plan for staff (admin.groups.plan.show): where it stands, the director's one trial, and a larger choir's
+    # plan set by hand in sudo with a reason.
+    f.run(f"{row(f, 'Gp4rQs')}.querySelector('[data-admin-plan-open]').click()")
+    f.wait("document.querySelector('[data-admin-plan-status]')", what="the group's plan")
+    sheet = f.js("document.querySelector('[data-admin-plan]').innerText")
+    assert "Thursday Singers" in f.js("document.querySelector('[data-admin-plan-trial]').innerText"), sheet
+    assert f.js("document.querySelector('[data-admin-plan-status]').dataset.adminPlanStatus") == "trial"
+    f.shot("plan")
+    f.run("window.mockCalls = []; document.querySelector('[data-admin-plan-set]').click()")
     last = "[...document.querySelectorAll('[role=dialog]')].at(-1)"
-    f.wait(f"{last}?.querySelector('[data-admin-seats-from]')", what="the move sheet")
-    f.run(f"const r = {last}.querySelector('textarea'); r.value = 'The director asked by email'; r.dispatchEvent(new Event('input'));")
+    f.wait(f"{last}?.querySelector('[data-admin-plan-limit]')", what="the plan set by hand")
+    f.run(f"const r = {last}.querySelector('textarea'); r.value = 'A 120-voice chorus asked by email'; r.dispatchEvent(new Event('input'));")
+    f.shot("plan-set")
     f.run(f"{last}.querySelector('button[type=submit]').click()")
-    f.wait("window.mockCalls.includes('admin.groups.seats.update')", what="the seat moved")
-    f.wait_text(t(f, "admin.choirGroups.seats.moved"))
+    f.wait("window.mockCalls.includes('admin.groups.plan.update')", what="the plan set")
+    f.wait_text(t(f, "admin.choirGroups.plan.saved"))
+    f.wait("document.querySelector('[data-admin-plan-override]')", what="the plan set by hand, said")
     f.press("Escape")
-    f.wait("!document.querySelector('[data-admin-seats]')", what="the seats closed")
+    f.wait("!document.querySelector('[data-admin-plan]')", what="the plan closed")
 
     # No groups yet: said plainly.
     f.go("/admin/people?api=mock&as=admin", "document.querySelector('h1')")

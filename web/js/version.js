@@ -6,8 +6,23 @@
 
 import { reactive } from 'vue';
 
-/** `loaded`: the build this page started with; `now`: the server's; `ready`: a newer one is there. */
-export const version = reactive({ loaded: null, now: null, builtAt: null, ready: false });
+/** The build a worker serves (its sw.js?build=), or null: none, or the local server's 'dev'. Pure, for the tests. */
+export function workerBuild(controller) {
+    try {
+        const build = controller ? new URL(controller.scriptURL).searchParams.get('build') : null;
+        return build && build !== 'dev' ? build : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * `loaded`: the build this page's files are, which is its worker's as the page started (Sentry JAVASCRIPT-G, 2026-11-29:
+ * a page an old build's worker served had taken the server's newer build as its own, so its views were imported from the
+ * new build beside its old modules), or the server's first answer for a page the network served; `now`: the server's;
+ * `ready`: a newer one is there.
+ */
+export const version = reactive({ loaded: workerBuild(globalThis.navigator?.serviceWorker?.controller), now: null, builtAt: null, ready: false });
 
 const EVERY_MS = 5 * 60 * 1000;
 const AT_MOST_MS = 30 * 1000;
@@ -50,6 +65,12 @@ export function watchVersion() {
     if (started) return;
     started = true;
     checkVersion({ now: true });
+    // Another build's worker took this page over (another tab asked it to): what the page imports from now on would be
+    // that build's, beside this one's modules in memory, so it counts as old and a view opened next reloads instead.
+    navigator.serviceWorker?.addEventListener('controllerchange', () => {
+        const build = workerBuild(navigator.serviceWorker.controller);
+        if (build && version.loaded && build !== version.loaded) version.ready = true;
+    });
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkVersion());
     window.addEventListener('focus', () => checkVersion());
     setInterval(() => document.visibilityState === 'visible' && checkVersion(), EVERY_MS);

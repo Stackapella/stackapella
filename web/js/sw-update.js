@@ -92,6 +92,11 @@ function takeOver(worker, ms = SWITCH_MS) {
  * build's worker starting (its script, COMING_MS at most).
  */
 export async function reloadIntoNew({ reload = () => location.reload(), registration, build = null } = {}) {
+    // The server's build already serves this page (its worker took over, another tab asked): a plain reload is that build.
+    if (build && servedBuild() === build) {
+        reload();
+        return;
+    }
     registration ??= await navigator.serviceWorker?.getRegistration().catch(() => null);
     // One still installing is the newest (sw.js then ends its install at once rather than wait on the precache); else the
     // waiting one, if it's the server's build: an older one would land the reload between and ask again.

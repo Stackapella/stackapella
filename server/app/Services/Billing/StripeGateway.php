@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Models\User;
-use Carbon\CarbonInterface;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Subscription;
 
@@ -14,6 +13,9 @@ use Laravel\Cashier\Subscription;
  */
 final class StripeGateway implements BillingGateway
 {
+    /** What a Checkout session saves onto the customer from what's entered there (Stripe Tax reads the address). */
+    public const CUSTOMER_UPDATE = ['address' => 'auto', 'name' => 'auto'];
+
     public function checkout(User $user, string $price, string $currency, ?int $trialDays, bool $collectCard, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?string $receiptNote = null): array
     {
         // On every invoice and receipt from now on (Stripe shows the customer's invoice fields there).
@@ -33,6 +35,9 @@ final class StripeGateway implements BillingGateway
             'cancel_url' => $cancelUrl,
             'currency' => $currency,
             'metadata' => $metadata,
+            // Stripe Tax needs the customer's address, and Cashier always hands Checkout an existing customer: save the
+            // address and name entered in Checkout onto it (a customer with none could never pay: Sentry PHP-LARAVEL-9).
+            'customer_update' => self::CUSTOMER_UPDATE,
             // The no-card trial (trust level 2) takes the card only when it's time to pay, and
             // ends (rather than running on unpaid) if no card arrives by then.
             'payment_method_collection' => $collectCard ? 'always' : 'if_required',
@@ -48,21 +53,16 @@ final class StripeGateway implements BillingGateway
         return ['id' => (string) $session->id, 'url' => (string) $session->url];
     }
 
-    public function seatsCheckout(User $user, string $type, string $price, int $seats, string $currency, ?CarbonInterface $trialEnd, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
     {
-        $builder = $user->newSubscription($type, $price)->quantity($seats, $price)->withMetadata($metadata);
-
-        if ($trialEnd !== null) {
-            $builder->trialUntil($trialEnd);
-        }
-
-        $checkout = $builder->checkout(array_filter([
+        $checkout = $user->newSubscription($type, $price)->withMetadata($metadata)->checkout(array_filter([
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
             'currency' => $currency,
             'metadata' => $metadata,
+            'customer_update' => self::CUSTOMER_UPDATE,
             'payment_method_collection' => 'always',
-            // That it renews, at what, and how to cancel (and the trial's end), above the button.
+            // That it renews, at what, and how to cancel, above the button.
             'custom_text' => ['submit' => ['message' => mb_substr($terms, 0, 1200)]],
             'consent_collection' => config('billing.terms_checkbox') === true ? ['terms_of_service' => 'required'] : null,
         ]));
@@ -72,9 +72,21 @@ final class StripeGateway implements BillingGateway
         return ['id' => (string) $session->id, 'url' => (string) $session->url];
     }
 
-    public function updateSeats(Subscription $subscription, int $seats): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void
     {
-        $subscription->updateQuantity($seats);
+        $user->createOrGetStripeCustomer();
+        // The invoice goes to the billing email, with the PO number on it (the customer's own invoice settings).
+        $user->updateStripeCustomer(['email' => $billingEmail, 'invoice_settings' => ['custom_fields' => $po !== null && $po !== '' ? [['name' => 'PO number', 'value' => mb_substr($po, 0, 30)]] : '']]);
+        $user->newSubscription($type, $price)->withMetadata($metadata)->create(null, [], [
+            'collection_method' => 'send_invoice',
+            'days_until_due' => $daysUntilDue,
+            'currency' => $currency,
+        ]);
+    }
+
+    public function swapChoirPlan(Subscription $subscription, string $price): void
+    {
+        $subscription->swap($price);
     }
 
     public function portalUrl(User $user, string $returnUrl): string

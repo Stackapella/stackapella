@@ -30,7 +30,21 @@ export function siteHomeUrl(lang = 'en') {
  * the site's own host, or this one's when one host serves both. `lang` is the app's language.
  */
 export function siteHelpUrl(slug, lang = 'en') {
+    return sitePageUrl(`/help/${slug}`, lang);
+}
+
+/**
+ * A page on the public site (`path` from its root, e.g. /for/music-teachers), in the app's language where the site has
+ * it (Spanish under /es): the site's own host, or this one's when one host serves both.
+ */
+export function sitePageUrl(path, lang = 'en') {
     const site = publicSiteUrl();
     const base = site.startsWith('/') ? location.origin : site.replace(/\/$/, '');
-    return `${base}${lang === 'es' ? '/es' : ''}/help/${slug}`;
+    return `${base}${lang === 'es' ? '/es' : ''}${path}`;
+}
+
+/** Where a link to the site opens: a new tab in a browser; the same window in the installed app, so it doesn't jump out of it. */
+export function siteLinkTarget() {
+    const installed = globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+    return installed ? '_self' : '_blank';
 }

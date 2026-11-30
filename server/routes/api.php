@@ -39,8 +39,8 @@ use App\Http\Controllers\Api\Admin\FlagsController;
 use App\Http\Controllers\Api\Admin\FunnelController as AdminFunnel;
 use App\Http\Controllers\Api\Admin\GalleryController as AdminGallery;
 use App\Http\Controllers\Api\Admin\GiveSongController;
+use App\Http\Controllers\Api\Admin\GroupPlanController as AdminGroupPlan;
 use App\Http\Controllers\Api\Admin\GroupsController as AdminGroups;
-use App\Http\Controllers\Api\Admin\GroupSeatsController as AdminGroupSeats;
 use App\Http\Controllers\Api\Admin\GrowthController as AdminGrowth;
 use App\Http\Controllers\Api\Admin\GrowthExportController as AdminGrowthExport;
 use App\Http\Controllers\Api\Admin\IdeasController as AdminIdeas;
@@ -95,8 +95,8 @@ use App\Http\Controllers\Api\Gallery\ConsentsController as GalleryConsents;
 use App\Http\Controllers\Api\Gallery\GalleryController as GalleryApi;
 use App\Http\Controllers\Api\Gallery\OpenPartsController as OpenPartsApi;
 use App\Http\Controllers\Api\Groups\GroupsController;
+use App\Http\Controllers\Api\Groups\PlanController as GroupPlan;
 use App\Http\Controllers\Api\Groups\RehearsalsController;
-use App\Http\Controllers\Api\Groups\SeatsController;
 use App\Http\Controllers\Api\Ideas\IdeasController as IdeasApi;
 use App\Http\Controllers\Api\Leagues\LeaguesController as LeaguesApi;
 use App\Http\Controllers\Api\Library\LibraryController as LibraryApi;
@@ -322,10 +322,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/groups/{group}/tracks/scores', [GroupsController::class, 'startScore'])->middleware(['throttle:track-scores', 'paused:uploads'])->name('groups.tracks.scores.create');
     Route::post('/groups/{group}/tracks/scores/{score}/complete', [GroupsController::class, 'completeScore'])->middleware('paused:uploads')->name('groups.tracks.scores.complete');
     Route::put('/groups/{group}/songs/{template}/assignments', [GroupsController::class, 'assign'])->name('groups.assignments.update');
-    // Choir seats (docs/choir-seats-plan.md): the leader buys, changes and moves the group's seats.
-    Route::post('/groups/{group}/seats/checkout', [SeatsController::class, 'checkout'])->middleware(['throttle:checkout', 'paused:checkout'])->name('groups.seats.checkout');
-    Route::put('/groups/{group}/seats', [SeatsController::class, 'update'])->middleware('throttle:seats')->name('groups.seats.update');
-    Route::post('/groups/{group}/seats/move', [SeatsController::class, 'move'])->name('groups.seats.move');
+    // A choir's plan (docs/plus-sales-plan.md section 1): the director pays by card or invoice, or moves up to Choir 60.
+    Route::post('/groups/{group}/plan/checkout', [GroupPlan::class, 'checkout'])->middleware(['throttle:checkout', 'paused:checkout'])->name('groups.plan.checkout');
+    Route::post('/groups/{group}/plan/invoice', [GroupPlan::class, 'invoice'])->middleware(['throttle:checkout', 'paused:checkout'])->name('groups.plan.invoice');
+    Route::patch('/groups/{group}/plan', [GroupPlan::class, 'update'])->middleware('throttle:checkout')->name('groups.plan.update');
     Route::post('/choir/{token}', [GroupsController::class, 'join'])->middleware(['age', 'throttle:invite-links'])->name('groups.join');
 });
 Route::get('/choir/{token}', [GroupsController::class, 'joinShow'])->middleware('throttle:invite-links')->name('groups.join.show');
@@ -648,9 +648,9 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::delete('/blocklist/{block}', [BlocklistController::class, 'destroy'])->middleware('sudo')->name('blocklist.delete');
         Route::get('/security-events', SecurityEventsController::class)->name('securityEvents.list');
         Route::get('/groups', [AdminGroups::class, 'index'])->name('groups.list');
-        // A choir's seats: staff see them; moving one or filling them again from Stripe is in sudo, with a reason.
-        Route::get('/groups/{group}/seats', [AdminGroupSeats::class, 'show'])->name('groups.seats.show');
-        Route::post('/groups/{group}/seats', [AdminGroupSeats::class, 'update'])->middleware('sudo')->name('groups.seats.update');
+        // A choir's plan: staff see it; a larger or founding plan is set by hand in sudo, with a reason.
+        Route::get('/groups/{group}/plan', [AdminGroupPlan::class, 'show'])->name('groups.plan.show');
+        Route::post('/groups/{group}/plan', [AdminGroupPlan::class, 'update'])->middleware('sudo')->name('groups.plan.update');
         Route::get('/audit', AuditController::class)->name('audit.list');
         Route::get('/billing/disputes', DisputesController::class)->name('billing.disputes.list');
         Route::get('/reports', [AdminReports::class, 'index'])->name('reports.list');

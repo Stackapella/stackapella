@@ -22,7 +22,7 @@ const never = () => new Promise(() => {}); // the page is going: nothing renders
 /** A loader for defineAsyncComponent: the view, from the same version as the page, or a reload. Its `prefetch()` imports it ahead. */
 // The reload goes into the new build (its waiting worker first): a plain reload would be served the old build again, and
 // this view's open would reload again, for good (sw.js serves a page its own build's files: js/sw-update.js).
-export function lazyView(load, { reload = () => reloadIntoNew(), check = checkVersion, state = version, path = () => location.pathname, words = allWords } = {}) {
+export function lazyView(load, { reload = () => reloadIntoNew({ build: version.now }), check = checkVersion, state = version, path = () => location.pathname, words = allWords } = {}) {
     let view = null; // once imported, opened or fetched ahead
     const loader = async () => {
         if (view) return view;
@@ -36,6 +36,8 @@ export function lazyView(load, { reload = () => reloadIntoNew(), check = checkVe
             tabStorage.remove(RELOADED);
             return view;
         } catch (error) {
+            // Two builds' modules met (an export the old one lacks): boot-watch.js takes the page whole from the network, once.
+            if (globalThis.stackapellaRecoverMixed?.(error?.message)) return never();
             if (tabStorage.get(RELOADED) === path()) throw error; // reloaded once already: say so
             console.warn('A view did not load: reloading as one version', error);
             tabStorage.set(RELOADED, path());

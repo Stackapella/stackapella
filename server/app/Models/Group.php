@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $link_created_at
  * @property Carbon|null $rehearsal_on the next rehearsal as the director set it (a plain date)
  * @property bool $rehearsal_weekly
+ * @property string|null $plan_override larger or founding, set by hand (docs/plus-sales-plan.md)
+ * @property int|null $plan_limit its singers
+ * @property Carbon|null $plan_until its end, or null
+ * @property Carbon|null $invoice_due_at an invoiced plan's open invoice's due date
  * @property int|null $es_connection_id
  * @property string|null $es_schedule
  * @property string|null $es_schedule_name
@@ -59,6 +63,8 @@ final class Group extends Model
             'link_created_at' => 'datetime',
             'rehearsal_on' => 'date',
             'rehearsal_weekly' => 'boolean',
+            'plan_until' => 'datetime',
+            'invoice_due_at' => 'datetime',
             'link_token' => 'encrypted',
         ];
     }

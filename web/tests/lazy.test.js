@@ -52,3 +52,18 @@ test('lazy: nothing is fetched ahead once a newer version is waiting', async () 
     await load.prefetch();
     assert(imports === 0, 'the next open reloads instead');
 });
+
+test('lazy: modules from two builds meeting (an export the old one lacks) hand the page to boot-watch\'s recovery, no plain reload', async () => {
+    tabStorage.remove('stackapella.reloadedFor');
+    const before = globalThis.stackapellaRecoverMixed;
+    let said = null;
+    globalThis.stackapellaRecoverMixed = (message) => ((said = message), true);
+    try {
+        let reloads = 0;
+        const load = lazyView(async () => { throw new SyntaxError("Importing binding name 'tracksSold' is not found."); }, { reload: () => reloads++, check: async () => {}, state: { ready: false } });
+        assert((await quickly(load())) === 'pending' && reloads === 0 && said?.includes('tracksSold'), 'recovered whole, not reloaded as it was');
+    } finally {
+        globalThis.stackapellaRecoverMixed = before;
+        tabStorage.remove('stackapella.reloadedFor');
+    }
+});

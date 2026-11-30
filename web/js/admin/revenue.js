@@ -69,12 +69,14 @@ export const RevenueSection = {
                         <p v-for="a in report.arr" :key="a.currency" class="mt-2 text-3xl font-bold tabular-nums text-cream sm:text-4xl" :data-currency="a.currency">{{ money(a.cents, a.currency) }}</p>
                         <p class="mt-auto pt-4 text-sm text-muted">{{ t('admin.revenue.arrHow') }}</p>
                     </li>
-                    <!-- Choir seats (docs/choir-seats-plan.md), beside Plus: the packs paid for, seats used of bought, and their
-                         yearly value by currency; Plus's numbers above leave them out. -->
+                    <!-- Choir plans (docs/plus-sales-plan.md; the report's seats field), beside Plus: the choirs on a plan, singers in
+                         them of what the plans hold, and their yearly value by currency; Plus's numbers above leave them out.
+                         Plans staff set by hand (founding, larger) are counted, not priced (director path fix 16). -->
                     <li v-if="report.seats?.choirs" class="card flex flex-col p-4 sm:col-span-2 sm:p-5" data-tile="seats">
-                        <p class="text-sm text-muted">{{ t('admin.revenue.seats', { count: report.seats.choirs }) }}</p>
+                        <p class="text-sm text-muted">{{ t('admin.revenue.choirPlans', { count: report.seats.choirs }) }}</p>
                         <p v-for="a in report.seats.arr" :key="a.currency" class="mt-2 text-3xl font-bold tabular-nums text-cream sm:text-4xl" :data-currency="a.currency">{{ money(a.cents, a.currency) }}</p>
-                        <p class="mt-auto pt-4 text-sm text-muted">{{ t('admin.revenue.seatsUsed', { used: formatNumber(report.seats.used), bought: formatNumber(report.seats.bought) }) }}</p>
+                        <p class="mt-auto pt-4 text-sm text-muted">{{ t('admin.revenue.choirPlansUsed', { used: formatNumber(report.seats.used), bought: formatNumber(report.seats.bought) }) }}</p>
+                        <p v-if="byHand" class="text-sm text-muted" data-tile-by-hand>{{ t('admin.revenue.choirPlansByHand', { founding: formatNumber(report.seats.byHand.founding), larger: formatNumber(report.seats.byHand.larger) }) }}</p>
                     </li>
                 </ul>
 
@@ -172,6 +174,11 @@ export const RevenueSection = {
             </template>
         </section>`,
     computed: {
+        /** Choir plans staff set by hand, any: the tile says how many. */
+        byHand() {
+            const by = this.report?.seats?.byHand;
+            return !!by && (by.founding ?? 0) + (by.larger ?? 0) > 0;
+        },
         /** Newest first. */
         churnRows() {
             return [...(this.churn?.months ?? [])].reverse();

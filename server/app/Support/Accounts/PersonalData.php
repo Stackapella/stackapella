@@ -109,6 +109,7 @@ final class PersonalData
         'group_members.user_id' => ['choir-groups.json', null],
         'group_seats.user_id' => [null, "Which choir seat they hold: the choir's own billing, shown in the group's view (seat), and gone with the account."],
         'groups.director_id' => ['choir-groups.json', null],
+        'choir_trials.user_id' => [null, "When their choir trial started and ends (one per director): the choir's own billing, shown on the group's plan, and gone with the account."],
         'handle_holds.user_id' => [null, 'A handle they gave up, held from reuse for a while.'],
         'harmonies.user_id' => ['shared-harmonies.json', null],
         'harmony_consents.user_id' => ['records/gallery-consents.json', null],

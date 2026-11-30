@@ -8,7 +8,7 @@ use App\Models\Group;
 use App\Models\GroupSong;
 use App\Models\User;
 use App\Support\Flags;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 
 /**
  * Which library songs' practice tracks an account may take away (Hillel, 2026-11-28; docs/plus-sales-plan.md section 2;
@@ -38,21 +38,21 @@ final class TrackAccess
 
     /**
      * The library songs of their choir groups whose plan is in its trial or paid (a choir's own songs have no practice
-     * tracks to take away); none while choir_seats is off. Until the flat plans land, a group counts while the singer is
-     * seated in it (ChoirSeats); the plans' landing reads the group's plan instead.
+     * tracks to take away); none while choir_seats is off. A group counts while its plan isn't paused (ChoirPlans: its
+     * director's trial, or a plan paid or set by hand).
      *
      * @return list<string>
      */
     public static function groupSongs(User $user): array
     {
-        $seats = app(ChoirSeats::class);
+        $plans = app(ChoirPlans::class);
 
-        if (! $seats->on()) {
+        if (! $plans->on()) {
             return [];
         }
 
         $groups = Group::query()->whereHas('members', fn ($query) => $query->where('user_id', $user->id))->get()
-            ->filter(fn (Group $group): bool => $seats->seated($user, $group));
+            ->filter(fn (Group $group): bool => $plans->status($group) !== 'paused');
 
         if ($groups->isEmpty()) {
             return [];

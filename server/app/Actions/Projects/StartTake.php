@@ -13,7 +13,7 @@ use App\Models\SyncTombstone;
 use App\Models\Take;
 use App\Models\Template;
 use App\Models\User;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Storage\Uploads;
 use App\Support\Sync\SyncSeq;
 use App\Support\Trust\TrustLevel;
@@ -33,7 +33,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartTake
 {
-    public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirSeats $seats) {}
+    public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirPlans $choirPlans) {}
 
     /**
      * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null}  $data
@@ -97,10 +97,10 @@ final class StartTake
 
         $this->plans->ensureEditable($owner, $part->project);
 
-        // A choir's own song, sung through the group: a seat (choir_seats, Hillel 2026-11-18). Before the private
+        // A choir's own song, sung through the group: its plan (choir_seats; docs/plus-sales-plan.md). Before the private
         // arrangements' rule, which leaves choir groups to this one.
-        if (($template = $this->seats->on() ? $this->groupSong($part->project) : null) !== null) {
-            $this->seats->ensureSeatFor($user, $template);
+        if (($template = $this->choirPlans->on() ? $this->groupSong($part->project) : null) !== null) {
+            $this->choirPlans->ensurePlanFor($user, $template);
         }
 
         // A shared private arrangement: every person's own Plus, the owner's too, and nobody's covers anyone else's

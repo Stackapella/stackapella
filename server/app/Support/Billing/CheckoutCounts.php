@@ -15,9 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class CheckoutCounts
 {
-    public const KIND = ['plus', 'seats'];
+    public const KIND = ['plus', 'choir_25', 'choir_60'];
 
-    public const REFUSED = ['paused', 'email_unverified', 'already_plus', 'consent', 'trial_used', 'checkout_pending', 'seats_active', 'invalid'];
+    public const REFUSED = ['paused', 'email_unverified', 'already_plus', 'consent', 'trial_used', 'checkout_pending', 'plan_active', 'too_many_singers', 'invalid'];
 
     /**
      * Run a checkout, counting how it went.
@@ -33,10 +33,12 @@ final class CheckoutCounts
             $url = $checkout();
         } catch (Refusal $e) {
             self::count('checkout_refused:'.(in_array($e->refusalCode, self::REFUSED, true) ? $e->refusalCode : 'invalid'));
+            self::count('checkout_refused:'.(in_array($kind, self::KIND, true) ? $kind : 'plus'));
 
             throw $e;
         } catch (ValidationException $e) {
             self::count('checkout_refused:'.(array_key_exists('startNowConsent', $e->errors()) ? 'consent' : 'invalid'));
+            self::count('checkout_refused:'.(in_array($kind, self::KIND, true) ? $kind : 'plus'));
 
             throw $e;
         }
@@ -51,7 +53,7 @@ final class CheckoutCounts
      */
     public static function serverKinds(): array
     {
-        return [...array_map(static fn (string $k): string => 'checkout_started:'.$k, self::KIND), ...array_map(static fn (string $r): string => 'checkout_refused:'.$r, self::REFUSED)];
+        return [...array_map(static fn (string $k): string => 'checkout_started:'.$k, self::KIND), ...array_map(static fn (string $r): string => 'checkout_refused:'.$r, [...self::REFUSED, ...self::KIND])];
     }
 
     private static function count(string $kind): void

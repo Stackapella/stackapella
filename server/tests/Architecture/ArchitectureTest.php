@@ -174,6 +174,7 @@ final class ArchitectureTest extends TestCase
         'Mail/Account/ExportReady.php' => 'whoever asked for their data, when it is ready',
         'Mail/Account/RecoveredBySupport.php' => 'the old address, when support helped its owner back in',
         'Mail/Account/TrialEnding.php' => 'a Plus subscriber, before their trial turns into a charge',
+        'Mail/Account/ChoirTrialMail.php' => 'a choir director, twice a trial at most: when it starts, and a few days before it ends with a group still on it',
         'Mail/Account/PaymentFailed.php' => 'a Plus subscriber whose payment failed',
         'Mail/Account/ClassCodesReady.php' => 'a teacher, once, when Admin first approves them',
         'Mail/Outreach/OutreachEmail.php' => "an organization's published address, one email per press of Send by Hillel (5 a day at most, one follow-up), never a user or a list",

@@ -5,8 +5,8 @@
 
 /** Where the form was opened from (support.create's `moment`). */
 export const MOMENTS = ['settings', 'help', 'error', 'choir_ask', 'mic', 'own_choir', 'boot', 'site_404'];
-/** The chips' topics as a link may preselect them (contact.js's TOPICS). */
-export const TOPIC_IDS = ['recording', 'broken', 'idea', 'account', 'other'];
+/** The chips' topics as a link may preselect them (contact.js's TOPICS); choir_plan shows only when a link starts on it. */
+export const TOPIC_IDS = ['recording', 'broken', 'idea', 'account', 'other', 'choir_plan'];
 /** What's off, from the choir ask (support.create's context.choirIssue). */
 export const CHOIR_ISSUES = ['voice', 'timing', 'notes', 'other'];
 

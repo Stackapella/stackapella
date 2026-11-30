@@ -174,10 +174,10 @@ export const OPERATIONS = {
     'groups.join.show': ['GET', '/api/choir/{token}'],
     'groups.join': ['POST', '/api/choir/{token}'],
     'groups.members.delete': ['DELETE', '/api/groups/{id}/members/{memberId}'],
-    // Choir seats (docs/choir-seats-plan.md, behind choir_seats): the director buys, resizes and moves them.
-    'groups.seats.checkout': ['POST', '/api/groups/{id}/seats/checkout'],
-    'groups.seats.update': ['PUT', '/api/groups/{id}/seats'],
-    'groups.seats.move': ['POST', '/api/groups/{id}/seats/move'],
+    // Choir plans (docs/plus-sales-plan.md, behind choir_seats): card, invoice, Choir 25 to 60.
+    'groups.plan.checkout': ['POST', '/api/groups/{id}/plan/checkout'],
+    'groups.plan.invoice': ['POST', '/api/groups/{id}/plan/invoice'],
+    'groups.plan.update': ['PATCH', '/api/groups/{id}/plan'],
     'groups.songs.create': ['POST', '/api/groups/{id}/songs'],
     'groups.tracks.create': ['POST', '/api/groups/{id}/tracks'],
     'groups.tracks.list': ['GET', '/api/groups/{id}/tracks'],
@@ -268,9 +268,9 @@ export const OPERATIONS = {
     'admin.sources.show': ['GET', '/api/admin/sources'],
     'admin.active.show': ['GET', '/api/admin/active'],
     'admin.groups.list': ['GET', '/api/admin/groups'],
-    // Choir seats for staff (docs/choir-seats-plan.md): a group's seats, and moving or syncing them in sudo with a reason.
-    'admin.groups.seats.show': ['GET', '/api/admin/groups/{id}/seats'],
-    'admin.groups.seats.update': ['POST', '/api/admin/groups/{id}/seats'],
+    // Choir plans for staff (docs/plus-sales-plan.md): a group's plan, and a larger or founding plan set by hand in sudo.
+    'admin.groups.plan.show': ['GET', '/api/admin/groups/{id}/plan'],
+    'admin.groups.plan.update': ['POST', '/api/admin/groups/{id}/plan'],
     'admin.reach.show': ['GET', '/api/admin/reach'],
     'admin.revenue.show': ['GET', '/api/admin/revenue'],
     'admin.corrections.list': ['GET', '/api/admin/corrections'],
@@ -980,10 +980,10 @@ export const api = {
         active: { show: () => call('admin.active.show') },
         groups: {
             list: () => call('admin.groups.list'),
-            seats: {
-                show: (id) => call('admin.groups.seats.show', { params: { id } }),
-                // { action: 'move', from, to, reason } (no monthly limit for staff), or { action: 'sync', reason }.
-                update: (id, body) => call('admin.groups.seats.update', { params: { id }, body }),
+            plan: {
+                show: (id) => call('admin.groups.plan.show', { params: { id } }),
+                // { plan: 'larger' | 'founding' | 'none', limit, until, reason }, in sudo.
+                update: (id, body) => call('admin.groups.plan.update', { params: { id }, body }),
             },
         },
         reach: { show: () => call('admin.reach.show') },
@@ -1135,12 +1135,12 @@ export const api = {
         set: (code) => call('sets.show', { params: { code }, query: { for: 'group' } }),
         show: (id) => call('groups.show', { params: { id } }),
         update: (id, fields) => call('groups.update', { params: { id }, body: fields }),
-        seats: {
-            // Stripe Checkout for the pack (yearly, from 10): answers { url }, as billing.checkout does.
-            checkout: (id, { seats, currency, startNowConsent = false }) => call('groups.seats.checkout', { params: { id }, body: { seats, currency, startNowConsent } }),
-            update: (id, { seats }) => call('groups.seats.update', { params: { id }, body: { seats } }),
-            // At most 3 moves a group in 30 days (429 rate_limited with retryAfter).
-            move: (id, { from, to }) => call('groups.seats.move', { params: { id }, body: { from, to } }),
+        // Choir plans (contract/api.md "Choir plans"): Stripe Checkout by card ({ url }), an invoice or purchase order (the
+        // group, active at once), and Choir 25 to 60 on a card plan.
+        plan: {
+            checkout: (id, { plan, currency, startNowConsent = false }) => call('groups.plan.checkout', { params: { id }, body: { plan, currency, startNowConsent } }),
+            invoice: (id, { plan, currency, po = null, billingEmail, startNowConsent = false }) => call('groups.plan.invoice', { params: { id }, body: { plan, currency, po, billingEmail, startNowConsent } }),
+            update: (id, { plan }) => call('groups.plan.update', { params: { id }, body: { plan } }),
         },
         delete: (id) => call('groups.delete', { params: { id } }),
         link: {

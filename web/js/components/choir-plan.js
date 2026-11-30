@@ -1,0 +1,384 @@
+// Choir plans, the app's side (docs/plus-sales-plan.md sections 1 and 5; contract/api.md "Choir plans"; behind
+// `choir_seats`, auth.config's `choirSeats`). They replace per-singer seats: Choir 25 and Choir 60, yearly, by card or by
+// invoice or purchase order, after a free trial for the whole choir (one a director: the coordinator, 2026-11-28) that
+// ends two weeks after its first rehearsal. Here: the director's plan card on the group page, the plan sheet (the two
+// plans, then card or invoice), the trial's two sheets the server says are due (`plan.offer`), and the line before
+// Start a group. Members never see a price: a paused choir says only "ask your director".
+
+import { api } from '../api.js';
+import { count } from '../usage.js';
+import { formatDate, formatNumber, t, tk } from '../i18n.js';
+import { account } from '../stores/account.js';
+import { guessCurrency, loadPrices, plan, portal, stripe } from '../stores/plan.js';
+import { local } from '../storage.js';
+import { confirmAction } from './confirm.js';
+import { Field } from './form.js';
+import { Modal, toast } from './ui.js';
+import { navigate } from '../router.js';
+import { contactPath } from '../feedback.js';
+
+/** The plans a director can choose here (larger and founding are set by hand). */
+export const PLANS = ['choir_25', 'choir_60'];
+const PLAN_NAMES = { choir_25: tk('groups.plan.name.choir_25'), choir_60: tk('groups.plan.name.choir_60'), larger: tk('groups.plan.name.larger'), founding: tk('groups.plan.name.founding') };
+/** The surfaces a plan sheet is counted by (plan_offer_shown:<surface>, plan_offer_tap:<surface>). */
+export const SURFACES = ['set', 'group_new', 'trial_rehearsal', 'trial_end'];
+const PAID = ['active', 'past_due', 'canceled'];
+const REFUSED = {
+    email_unverified: tk('groups.plan.refused.emailUnverified'),
+    paused: tk('groups.plan.refused.paused'),
+    too_many_singers: tk('groups.plan.refused.tooMany'),
+    director_only: tk('groups.refused.directorOnly'),
+    not_found: tk('groups.refused.notFound'),
+    rate_limited: tk('groups.plan.refused.rateLimited'),
+    offline: tk('common.offline'),
+};
+const refusal = (error) => t(REFUSED[error?.code] ?? tk('groups.refused.other'));
+
+/** Whether choir plans are on here. */
+export const plansOn = () => !!account.config?.choirSeats;
+
+/** "$149", or "€12.50": whole amounts without the cents. */
+export const money = (cents, currency) => formatNumber(cents / 100, { style: 'currency', currency: currency.toUpperCase(), ...(cents % 100 ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) });
+
+/** Each plan with its price in the person's currency (a subscriber's own, else the region's): `[{ plan, singers, cents, currency }]`. */
+export function choirPrices(prices = plan.prices) {
+    const currency = plan.billing?.subscription?.currency ?? guessCurrency();
+    return (prices?.choir?.plans ?? []).filter((p) => PLANS.includes(p.plan) && p.prices?.length).map((p) => {
+        const price = p.prices.find((x) => x.currency === currency) ?? p.prices.find((x) => x.currency === 'usd') ?? p.prices[0];
+        return { plan: p.plan, singers: p.singers, cents: price.amountCents, currency: price.currency };
+    });
+}
+
+/** "Choir 25 ($149 a year) or Choir 60 ($249 a year)", or '' before the prices load. */
+export function plansLine(prices = plan.prices) {
+    const [small, big] = choirPrices(prices);
+    return small && big ? t('groups.plan.both', { small: planName(small.plan), smallPrice: money(small.cents, small.currency), big: planName(big.plan), bigPrice: money(big.cents, big.currency) }) : '';
+}
+
+export const planName = (key) => (PLAN_NAMES[key] ? t(PLAN_NAMES[key]) : '');
+/** A plan date (an ISO day or time) as "12 December", in the person's language. */
+export const day = (iso) => (iso ? formatDate(iso.length === 10 ? `${iso}T12:00:00Z` : iso, { day: 'numeric', month: 'long', ...(iso.length === 10 ? { timeZone: 'UTC' } : {}) }) : '');
+
+/** A count by surface, only for the plan's four surfaces. */
+function counted(kind, surface) {
+    if (SURFACES.includes(surface)) count(`${kind}:${surface}`);
+}
+
+/**
+ * The plan sheet: the two plans, chosen as two cards, then card (Stripe) or invoice (a PO and a billing email). `surface`
+ * says where it was opened (and what it's counted as); `group` is groups.show's. The trial's sheets lead with their own
+ * line (after the rehearsal; three days before the end), a paused choir's with what it means; Not now on a pushed one.
+ */
+export const PlanSheet = {
+    components: { Field, Modal },
+    props: { group: { type: Object, required: true }, surface: { type: String, default: null }, pushed: Boolean },
+    emits: ['close', 'updated'],
+    data: () => ({ account, sent: false, chosen: null, step: 'choose', consent: false, busy: false, error: null, po: '', billingEmail: '', errors: {} }),
+    template: `
+        <Modal sheet :title="title" :lead="lead" @close="close">
+            <div class="space-y-5" data-plan-sheet :data-plan-surface="surface || null">
+                <!-- The two plans, as two cards in one radio group; Choir 25 says why it can't be chosen when the choir is bigger. -->
+                <div v-if="prices.length" class="grid gap-2 sm:grid-cols-2" role="radiogroup" :aria-label="t('groups.plan.choose')">
+                    <button v-for="p in prices" :key="p.plan" type="button" role="radio" class="flex min-h-[72px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-3 text-start transition-colors disabled:opacity-50"
+                        :class="chosen === p.plan ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="chosen === p.plan ? 'true' : 'false'" :disabled="tooSmall(p)" :data-plan-option="p.plan" @click="chosen = p.plan">
+                        <span class="flex items-baseline justify-between gap-3"><span class="text-[17px] font-semibold text-cream">{{ planName(p.plan) }}</span><span class="tabular-nums text-cream" data-plan-price>{{ t('groups.plan.perYear', { price: money(p.cents, p.currency) }) }}</span></span>
+                        <span class="text-sm text-muted">{{ tooSmall(p) ? t('groups.plan.tooSmall', { count: group.plan?.used ?? 0 }) : t('groups.plan.upTo', { count: p.singers }) }}</span>
+                    </button>
+                </div>
+                <p v-else class="text-muted" role="status">{{ t('create.loading') }}</p>
+                <!-- In the EU, EEA and UK, consent to start at once (the server's versioned words), for card and invoice alike. -->
+                <label v-if="consentNeeded" class="check-row" data-plan-consent><input v-model="consent" type="checkbox" class="checkbox" /><span class="text-sm">{{ consentWords }}</span></label>
+                <!-- An unconfirmed email can't pay (email_unverified): said before the buttons, with the link sent again. -->
+                <div v-if="unconfirmed" class="space-y-3" data-plan-confirm>
+                    <p class="font-semibold text-cream">{{ t('groups.plan.confirmTitle') }}</p>
+                    <p class="text-sm text-muted" role="status">{{ sent ? t('groups.plan.confirmSent', { email: account.me?.email ?? '' }) : t('groups.plan.confirmBody', { email: account.me?.email ?? '' }) }}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-x-5">
+                        <button type="button" :class="sent ? 'btn-secondary' : 'btn-primary'" :aria-disabled="busy ? 'true' : null" :aria-busy="busy ? 'true' : null" data-plan-confirm-send @click="resend">{{ t('groups.plan.confirmSend') }}</button>
+                        <button v-if="pushed" type="button" class="link inline-flex min-h-11 items-center text-sm text-muted" data-plan-not-now @click="close">{{ t('common.notNow') }}</button>
+                    </div>
+                </div>
+                <form v-else-if="step === 'invoice'" class="space-y-4" novalidate data-plan-invoice-form @submit.prevent="invoice">
+                    <p class="text-sm text-muted">{{ t('groups.plan.invoiceHint') }}</p>
+                    <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
+                        <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" data-plan-billing-email />
+                    </Field>
+                    <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
+                        <input :id="f.id" v-model="po" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" data-plan-po />
+                    </Field>
+                    <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+                    <div class="flex flex-wrap items-center justify-end gap-3">
+                        <button type="button" class="btn-secondary" @click="step = 'choose'">{{ t('common.back') }}</button>
+                        <button type="submit" class="btn-primary" :disabled="!ready || !billingEmail.trim()" :aria-disabled="busy ? 'true' : null" data-plan-invoice-send>{{ t('groups.plan.invoiceSend') }}</button>
+                    </div>
+                </form>
+                <template v-else>
+                    <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+                    <div class="space-y-2">
+                        <button type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-plan-card @click="card">{{ t('groups.plan.card') }}</button>
+                        <div class="flex flex-wrap items-center justify-between gap-x-5">
+                            <button type="button" class="link inline-flex min-h-11 items-center text-sm" :disabled="!chosen" data-plan-invoice @click="openInvoice">{{ t('groups.plan.invoice') }}</button>
+                            <button v-if="pushed" type="button" class="link inline-flex min-h-11 items-center text-sm text-muted" data-plan-not-now @click="close">{{ t('common.notNow') }}</button>
+                        </div>
+                    </div>
+                    <p class="t-hint" data-plan-larger>{{ t('groups.plan.larger') }} <a :href="contactHref" class="link" data-plan-larger-link @click.prevent="writeToUs">{{ t('groups.plan.largerLink') }}</a></p>
+                </template>
+            </div>
+        </Modal>`,
+    computed: {
+        prices: () => choirPrices(),
+        consentNeeded: () => !!plan.prices?.startNowConsent,
+        /** Their email isn't confirmed yet: the server would refuse to pay (email_unverified). */
+        unconfirmed: () => account.me?.emailVerified === false,
+        contactHref: () => contactPath({ from: location.pathname, topic: 'choir_plan' }),
+        consentWords: () => plan.prices?.startNowWords?.text || t('plus.startNow'),
+        ready() {
+            return !!this.chosen && (!this.consentNeeded || this.consent);
+        },
+        p() {
+            return this.group.plan ?? {};
+        },
+        title() {
+            if (this.p.status === 'paused') return t('groups.plan.pausedTitle');
+            if (this.surface === 'trial_end') return t('groups.plan.endTitle', { date: day(this.p.trialEndsAt) });
+            if (this.surface === 'trial_rehearsal') return t('groups.plan.keepTitle');
+            return t('groups.plan.chooseTitle');
+        },
+        lead() {
+            if (this.p.status === 'paused') return this.p.trialUsedWith ? t('groups.plan.usedWith', { name: this.p.trialUsedWith }) : t('groups.plan.pausedLead');
+            // Two weeks after the rehearsal only when that set the end (`rehearsalAt`); the 30 days won, the date alone.
+            if (this.surface === 'trial_rehearsal' && this.p.rehearsalAt) return t('groups.plan.keepLead', { date: day(this.p.trialEndsAt), rehearsal: day(this.p.rehearsalAt) });
+            if (this.surface === 'trial_end') return t('groups.plan.endLead');
+            return this.p.status === 'trial' && this.p.trialEndsAt ? t('groups.plan.trialUntil', { date: day(this.p.trialEndsAt) }) : '';
+        },
+    },
+    async created() {
+        counted('plan_offer_shown', this.surface);
+        this.billingEmail = account.me?.email ?? '';
+        await loadPrices().catch((error) => console.warn('The choir plan prices did not load', error));
+        // The plan that fits: Choir 25 while the choir does, else Choir 60.
+        this.chosen = (this.prices.find((p) => !this.tooSmall(p)) ?? this.prices.at(-1))?.plan ?? null;
+    },
+    watch: {
+        // A field's own error goes once it's changed (the UX check, 2026-11-29: the email's error stayed under a good email).
+        billingEmail() {
+            if (this.errors.billingEmail) this.errors = { ...this.errors, billingEmail: null };
+        },
+        po() {
+            if (this.errors.po) this.errors = { ...this.errors, po: null };
+        },
+    },
+    methods: {
+        planName,
+        money,
+        tooSmall(p) {
+            return (this.group.plan?.used ?? 0) > p.singers;
+        },
+        close() {
+            this.$emit('close');
+        },
+        price() {
+            return this.prices.find((p) => p.plan === this.chosen);
+        },
+        fail(error) {
+            if (error?.code === 'validation_failed') {
+                this.errors = { billingEmail: error.errors?.billingEmail?.[0], po: error.errors?.po?.[0] };
+                this.error = error.errors?.startNowConsent?.[0] ?? error.errors?.plan?.[0] ?? (this.errors.billingEmail || this.errors.po ? null : refusal(error));
+            } else if (error?.code === 'plan_active') this.$emit('updated', null);
+            else if (error?.code === 'email_unverified' && account.me) account.me = { ...account.me, emailVerified: false };
+            else this.error = refusal(error);
+        },
+        async card() {
+            counted('plan_offer_tap', this.surface);
+            this.busy = true;
+            this.error = null;
+            try {
+                const { data } = await api.groups.plan.checkout(this.group.id, { plan: this.chosen, currency: this.price().currency, startNowConsent: this.consentNeeded ? this.consent : false });
+                stripe.open(data.url);
+            } catch (error) {
+                this.fail(error);
+            } finally {
+                this.busy = false;
+            }
+        },
+        /** More than 60 singers: Contact us, on the choir plan topic. */
+        writeToUs() {
+            this.$emit('close');
+            navigate(this.contactHref);
+        },
+        /** The confirmation link, sent again to their address. */
+        async resend() {
+            if (this.busy) return; // aria-disabled, not disabled, so focus stays on it
+            this.busy = true;
+            try {
+                await api.auth.verification.resend({ email: account.me.email });
+                this.sent = true;
+            } catch (error) {
+                console.warn('The confirmation email was not sent', error);
+                toast(error?.code === 'rate_limited' ? t('auth.error.wait') : t('common.didntWork'), { tone: 'error' });
+            } finally {
+                this.busy = false;
+            }
+        },
+        openInvoice() {
+            counted('plan_offer_tap', this.surface);
+            this.error = null;
+            this.step = 'invoice';
+        },
+        async invoice() {
+            if (this.busy) return;
+            this.busy = true;
+            this.error = null;
+            this.errors = {};
+            try {
+                const { data } = await api.groups.plan.invoice(this.group.id, { plan: this.chosen, currency: this.price().currency, po: this.po.trim() || null, billingEmail: this.billingEmail.trim(), startNowConsent: this.consentNeeded ? this.consent : false });
+                this.$emit('updated', data);
+                toast(t('groups.plan.invoiced', { email: this.billingEmail.trim() }));
+                this.$emit('close');
+            } catch (error) {
+                this.fail(error);
+            } finally {
+                this.busy = false;
+            }
+        },
+    },
+};
+
+/**
+ * Whether a trial sheet the server says is due may show now: once each per group on this device. They're billing
+ * notices about the director's own choir, not a pushed Plus offer, so Plus's daily ask cap doesn't hold them back
+ * (docs/director-path-v2.md fix 10).
+ */
+export function offerDue(group) {
+    const offer = group?.role === 'director' ? group.plan?.offer : null;
+    if (!offer || !SURFACES.includes(offer)) return null;
+    return local.get(`stackapella.planOffer.${group.id}.${offer}`) === '1' ? null : offer;
+}
+
+/** A trial sheet shown: not again for that group and offer on this device. */
+export const offerShown = (group, offer) => local.set(`stackapella.planOffer.${group.id}.${offer}`, '1');
+
+/**
+ * The director's plan card (the group page, above Singers): where the choir stands, and one way on. `group` is
+ * groups.show's; `updated` gives back a group the server answered with.
+ */
+export const PlanPanel = {
+    components: { PlanSheet },
+    props: { group: { type: Object, required: true } },
+    emits: ['updated', 'reload', 'rehearsal'],
+    data: () => ({ choosing: false, settingUp: false, moving: false }),
+    template: `
+        <section class="space-y-3" aria-labelledby="group-plan" data-plan :data-plan-status="status">
+            <h2 id="group-plan" class="t-section">{{ t('groups.plan.title') }}</h2>
+            <div class="card space-y-4 p-5">
+                <p v-if="settingUp" class="text-cream" role="status" data-plan-setting-up>{{ t('groups.plan.settingUp') }}</p>
+                <!-- The trial: the whole choir free until its end, said with why that date; the plans, quietly. -->
+                <template v-else-if="status === 'trial'">
+                    <div class="space-y-1">
+                        <p class="font-semibold text-cream" data-plan-trial>{{ t('groups.plan.trialUntil', { date: day(p.trialEndsAt) }) }}</p>
+                        <p class="text-sm text-muted">{{ p.rehearsalAt ? t('groups.plan.trialWhy', { rehearsal: day(p.rehearsalAt) }) : t('groups.plan.trialNoRehearsal') }}</p>
+                    </div>
+                    <p class="text-sm text-muted tabular-nums" data-plan-used>{{ t('groups.plan.singers', { count: p.used ?? 0 }) }}</p>
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <button type="button" class="btn-secondary btn-sm" data-plan-choose @click="choosing = true">{{ t('groups.plan.chooseButton') }}</button>
+                        <button v-if="!p.rehearsalAt && !group.rehearsal" type="button" class="link inline-flex min-h-11 items-center text-sm" data-plan-set-rehearsal @click="$emit('rehearsal')">{{ t('groups.plan.setRehearsal') }}</button>
+                    </div>
+                </template>
+                <!-- Paused: what it means for the singers, why (a trial used with another group), and the plans. -->
+                <template v-else-if="status === 'paused'">
+                    <div class="space-y-1">
+                        <p class="font-semibold text-cream" data-plan-paused>{{ t('groups.plan.pausedTitle') }}</p>
+                        <p class="text-sm text-muted">{{ p.trialUsedWith ? t('groups.plan.usedWith', { name: p.trialUsedWith }) : t('groups.plan.pausedLead') }}</p>
+                    </div>
+                    <button type="button" class="btn-primary btn-sm" data-plan-choose @click="choosing = true">{{ t('groups.plan.chooseButton') }}</button>
+                </template>
+                <!-- A plan: which, how full, and its state. -->
+                <template v-else>
+                    <div class="space-y-2">
+                        <p class="flex flex-wrap items-baseline justify-between gap-x-3 text-cream"><span class="font-semibold" data-plan-name>{{ planName(p.plan) }}</span><span class="text-sm tabular-nums text-muted" data-plan-used>{{ t('groups.plan.used', { used: p.used ?? 0, limit: p.limit ?? 0 }) }}</span></p>
+                        <div class="h-2 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full" :class="full ? 'bg-warn' : 'bg-good'" :style="{ width: Math.min(100, ((p.used ?? 0) / Math.max(1, p.limit ?? 1)) * 100) + '%' }"></div></div>
+                        <p v-if="full" class="text-sm text-warn" data-plan-full>{{ t('groups.plan.fullDirector', { count: p.limit }) }}</p>
+                    </div>
+                    <p v-if="p.invoiced" class="text-sm text-cream" data-plan-invoiced>{{ t('groups.plan.invoicedLine') }}</p>
+                    <p v-if="status === 'past_due'" class="alert-inline text-sm" style="--alert-c: var(--color-warn)" role="status" data-plan-past-due><span>{{ t('groups.plan.pastDue') }}</span></p>
+                    <p v-else-if="status === 'canceled'" class="text-sm text-cream" data-plan-canceled>{{ t('groups.plan.canceled', { date: day(p.endsAt) }) }}</p>
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <button v-if="status === 'past_due'" type="button" class="btn-secondary btn-sm" data-plan-portal @click="openPortal">{{ t('groups.plan.updatePayment') }}</button>
+                        <button v-else-if="status === 'canceled'" type="button" class="btn-secondary btn-sm" data-plan-portal @click="openPortal">{{ t('groups.plan.keep') }}</button>
+                        <button v-else-if="p.plan === 'choir_25' && !p.invoiced" type="button" class="btn-secondary btn-sm" :aria-disabled="moving ? 'true' : null" data-plan-up @click="moveUp">{{ t('groups.plan.moveUp') }}</button>
+                        <button v-if="!p.invoiced && status !== 'past_due' && status !== 'canceled'" type="button" class="link inline-flex min-h-11 items-center text-sm" data-plan-billing @click="openPortal">{{ t('groups.plan.billing') }}</button>
+                    </div>
+                </template>
+            </div>
+            <PlanSheet v-if="choosing" :group="group" :surface="p.offer ?? null" @close="choosing = false" @updated="updated" />
+        </section>`,
+    computed: {
+        p() {
+            return this.group.plan ?? { status: 'trial' };
+        },
+        status() {
+            return this.p.status;
+        },
+        full() {
+            return PAID.includes(this.status) && (this.p.used ?? 0) >= (this.p.limit ?? Infinity);
+        },
+    },
+    async created() {
+        const back = new URLSearchParams(location.search).get('plan');
+        if (back) history.replaceState(history.state, '', location.pathname);
+        // The trial's ending email (?plan=1&ref=trial-email) opens the plans' sheet, unless a plan is already on.
+        if (back === '1' && !PAID.includes(this.status)) this.choosing = true;
+        if (back === 'bought' && !PAID.includes(this.status)) await this.waitForPlan();
+    },
+    methods: {
+        day,
+        planName,
+        updated(group) {
+            if (group) this.$emit('updated', group);
+            else this.$emit('reload');
+        },
+        /** Back from Checkout: the plan appears once Stripe's webhook lands, so the group is read again a few times. */
+        async waitForPlan() {
+            this.settingUp = true;
+            try {
+                for (let i = 0; i < 6; i++) {
+                    await new Promise((r) => setTimeout(r, i ? 2000 : 800));
+                    const { data } = await api.groups.show(this.group.id);
+                    this.$emit('updated', data);
+                    if (PAID.includes(data.plan?.status)) {
+                        toast(t('groups.plan.ready'));
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.warn('The choir plan did not load after Checkout', error);
+            } finally {
+                this.settingUp = false;
+            }
+        },
+        /** Choir 25 to 60 on a card plan: said with its price and Stripe's proration, then done. */
+        async moveUp() {
+            if (this.moving) return;
+            await loadPrices().catch((error) => console.warn('The choir plan prices did not load', error));
+            const big = choirPrices().find((p) => p.plan === 'choir_60');
+            const yes = await confirmAction({ title: t('groups.plan.moveUpTitle'), body: big ? t('groups.plan.moveUpBody', { price: money(big.cents, big.currency) }) : null, action: t('groups.plan.moveUpAction'), destructive: false });
+            if (!yes) return;
+            this.moving = true;
+            try {
+                this.$emit('updated', (await api.groups.plan.update(this.group.id, { plan: 'choir_60' })).data);
+                toast(t('groups.plan.movedUp'));
+            } catch (error) {
+                if (error?.code === 'no_plan') this.$emit('reload');
+                toast(refusal(error), { tone: 'error' });
+            } finally {
+                this.moving = false;
+            }
+        },
+        async openPortal() {
+            try {
+                await portal();
+            } catch (error) {
+                toast(refusal(error), { tone: 'error' });
+            }
+        },
+    },
+};

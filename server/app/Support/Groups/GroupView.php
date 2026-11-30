@@ -13,7 +13,6 @@ use App\Models\Part;
 use App\Models\Project;
 use App\Models\Take;
 use App\Models\User;
-use App\Support\Usage\Plans;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,14 +22,12 @@ use Illuminate\Support\Facades\Storage;
  * the song; `recorded`: that project's part for the assigned key has a ready take), never their
  * recordings. A member sees only themselves.
  *
- * Choir seats (docs/choir-seats-plan.md): `seat` says whether the viewer may practise and record in the group, on the
- * group and each of its songs; the director sees each member's (`own` Plus, `seated`, `needed`) and the seat panel
- * (`seats`). With the choir_seats switch on, an unseated member's progress isn't shown to the director: seeing who
- * practised is part of what the seats pay for.
+ * Choir plans (docs/plus-sales-plan.md section 1): `plan` says where the choir's plan stands, all of it for the
+ * director and its status for a member (ChoirPlans::view).
  */
 final class GroupView
 {
-    public function __construct(private readonly ManageGroups $groups, private readonly Plans $plans) {}
+    public function __construct(private readonly ManageGroups $groups) {}
 
     /**
      * @return array<string, mixed>
@@ -39,14 +36,10 @@ final class GroupView
     {
         $directing = $group->director_id === $viewer->id;
         $songs = GroupSong::query()->with('template')->where('group_id', $group->id)->orderBy('id')->get();
-        // Each member's seat is worked out first: a free seat may go to someone now.
-        $seated = $this->plans->seatedIn($viewer, $group);
         $members = GroupMember::query()->with('user.subscriptions')->where('group_id', $group->id)->orderByRaw("role = 'director' desc")->orderBy('id')->get();
         $shown = $directing ? $members : $members->where('user_id', $viewer->id)->values();
-        $states = $this->seats()->on() ? $this->seats()->states($group, $shown) : $shown->mapWithKeys(fn (GroupMember $member): array => [$member->user_id => $this->plans->seatedIn($member->user, $group) ? 'seated' : 'needed'])->all();
         $assignments = GroupAssignment::query()->whereIn('group_song_id', $songs->pluck('id'))->whereIn('user_id', $shown->pluck('user_id'))->get();
-        // Seats on, the director doesn't see an unseated member's progress (their assignment stays, as `none`).
-        $counted = $this->seats()->on() ? $assignments->filter(fn (GroupAssignment $a): bool => ($states[$a->user_id] ?? 'needed') !== 'needed') : $assignments;
+        $counted = $assignments;
         $progress = $this->progress($counted, $songs);
         $rehearsal = RehearsalDates::of($group->rehearsal_on, $group->rehearsal_weekly, now());
         // The director's count since the last rehearsal (from the start of that day, UTC): numbers only.
@@ -59,10 +52,9 @@ final class GroupView
             'director' => ['id' => $group->director->sqid(), 'name' => $group->director->name],
             'readOnly' => $this->groups->readOnly($group),
             'memberCount' => $members->count(),
-            // The viewer's own: may they practise and record in the group (choir seats; off, the leader's Plus decides).
-            'seat' => $seated ? 'seated' : 'needed',
-            // The director's seat panel while choir seats are on; null for a member, or while the switch is off.
-            'seats' => $directing && $this->seats()->on() ? $this->seats()->panel($group) : null,
+            // The choir's plan (docs/plus-sales-plan.md): all of it for the director, its status for a member; null while
+            // the choir_seats switch is off.
+            'plan' => $this->choirPlans()->view($group, $directing),
             'songs' => $songs->map(fn (GroupSong $song): array => [
                 'templateId' => $song->template->slug,
                 'title' => $song->template->title,
@@ -70,8 +62,10 @@ final class GroupView
                 'own' => $song->template->owner_id !== null,
                 'sharedAt' => $song->created_at?->utc()->toIso8601ZuluString(),
                 'sinceRehearsal' => $since !== null ? self::since($counted->where('group_song_id', $song->id), $progress, $since) : null,
-                // A library song (or one open by its link) stays free to learn alone: only the choir's own songs need a seat.
-                'seat' => $seated || ! self::needsSeat($song, $viewer) ? 'seated' : 'needed',
+                // Whether the server refuses this viewer the song now (director path fix 11): the app pauses only what
+                // the server pauses (a private own song, every group they reach it through paused); never the director's
+                // or a library song.
+                'paused' => $this->choirPlans()->needsPlanFor($viewer, $song->template),
             ])->all(),
             'members' => $shown->map(fn (GroupMember $member): array => [
                 'id' => $member->user->sqid(),
@@ -79,7 +73,6 @@ final class GroupView
                 'avatarUrl' => $member->user->avatar_key !== null ? Storage::disk('media')->url($member->user->avatar_key) : null,
                 'role' => $member->role,
                 'joinedAt' => $member->created_at?->utc()->toIso8601ZuluString(),
-                'seat' => $states[$member->user_id] ?? 'needed',
                 'assignments' => $assignments->where('user_id', $member->user_id)->map(fn (GroupAssignment $a): array => [
                     'templateId' => $songs->firstWhere('id', $a->group_song_id)?->template->slug,
                     'partKey' => $a->part_key,
@@ -150,17 +143,9 @@ final class GroupView
         return $result;
     }
 
-    /** Choir seats, as this request works them out (scoped: this class may outlive a request in its controller). */
-    private function seats(): ChoirSeats
+    /** Choir plans, as this request works them out (scoped: this class may outlive a request in its controller). */
+    private function choirPlans(): ChoirPlans
     {
-        return app(ChoirSeats::class);
-    }
-
-    /** Whether the song is one of the choir's own (a person's template not public, not on a link, not the viewer's). */
-    private static function needsSeat(GroupSong $song, User $viewer): bool
-    {
-        $template = $song->template;
-
-        return $template->owner_id !== null && $template->owner_id !== $viewer->id && ! $template->isPublic() && $template->visibility !== 'unlisted';
+        return app(ChoirPlans::class);
     }
 }

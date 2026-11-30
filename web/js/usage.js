@@ -28,8 +28,8 @@ for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv
 KINDS.add('ai_heard');
 // Practise the set (docs/practice-playlist-plan.md): a set started, and Repeat my part used.
 for (const kind of ['set_play', 'set_repeat']) KINDS.add(kind);
-// Choir seats (docs/choir-seats-plan.md): the director's seats offer shown and tapped, and an unseated singer shown the ask.
-for (const kind of ['seats_offer_shown', 'seats_offer_tap', 'seat_ask_shown']) KINDS.add(kind);
+// Choir plans (docs/plus-sales-plan.md, "The counts"): a plan sheet shown and its plan tapped, by where it showed.
+for (const surface of ['set', 'group_new', 'trial_rehearsal', 'trial_end']) for (const kind of ['plan_offer_shown', 'plan_offer_tap']) KINDS.add(`${kind}:${surface}`);
 // The Plus sheet (components/plus-moment.js): shown, and Get Plus tapped. The server counts the checkouts started and refused.
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
 // The next part of your song (js/next-part.js): its line shown (a day), tapped and sung; and a song reaching n parts sung.
@@ -63,7 +63,7 @@ for (const kind of [
     'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'rr_cal_add', 'rr_day_done', 'rr_page_pick',
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
     // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
-    'pack_made', 'pack_plus_shown', 'boot_reset',
+    'pack_made', 'pack_plus_shown', 'boot_reset', 'boot_mixed',
     'challenge_accepted', 'leaderboard_viewed',
 ]) KINDS.add(kind);
 // The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,

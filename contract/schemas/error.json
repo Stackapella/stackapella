@@ -37,6 +37,7 @@
                 "limit",
                 "private_shared",
                 "seat_needed",
+                "plan_paused",
                 "not_ready",
                 "not_library",
                 "together",

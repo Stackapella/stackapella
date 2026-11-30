@@ -36,6 +36,8 @@ const TOPICS = {
     idea: { word: tk('contact.topic.idea'), placeholder: tk('contact.placeholder.idea'), category: 'idea', details: false },
     account: { word: tk('contact.topic.account'), placeholder: tk('contact.placeholder.account'), category: 'account', details: false },
     other: { word: tk('contact.topic.other'), placeholder: tk('contact.placeholder.other'), category: 'other', details: false },
+    // A choir of more than 60 (the plan sheet's link): a chip only when a link starts on it, sent as payments.
+    choir_plan: { word: tk('contact.topic.choirPlan'), placeholder: tk('contact.placeholder.choirPlan'), category: 'payments', details: false, linkOnly: true },
 };
 // What's off, from the choir ask (support.create's context.choirIssue).
 const ISSUES = { voice: tk('contact.choirIssue.voice'), timing: tk('contact.choirIssue.timing'), notes: tk('contact.choirIssue.notes'), other: tk('contact.choirIssue.other') };
@@ -96,7 +98,7 @@ export const ContactView = {
                         <div v-else-if="!q.diagnostics" class="space-y-2" data-topics>
                             <p id="contact-topic" class="text-sm font-semibold text-cream">{{ t('contact.about') }} <span v-if="fresh" class="font-normal text-muted">{{ t('form.optional') }}</span></p>
                             <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="contact-topic">
-                                <button v-for="(about, id) in TOPICS" :key="id" type="button" role="radio" :aria-checked="shownTopic === id ? 'true' : 'false'" class="filter-chip min-h-11" :data-topic="id" @click="choose(id)">{{ t(about.word) }}</button>
+                                <button v-for="(about, id) in chips" :key="id" type="button" role="radio" :aria-checked="shownTopic === id ? 'true' : 'false'" class="filter-chip min-h-11" :data-topic="id" @click="choose(id)">{{ t(about.word) }}</button>
                             </div>
                         </div>
                         <Field :label="t('contact.message')" :error="errors?.message" required v-slot="f">
@@ -162,6 +164,10 @@ export const ContactView = {
         /** Where Back goes: `from` when it's an app path here (feedback2, and always for Send diagnostics), else Settings. */
         backTo() {
             return this.fresh || this.q.diagnostics ? this.q.back : '/settings';
+        },
+        /** The chips: every topic, and a link-only one (choir_plan) only when the link started on it. */
+        chips() {
+            return Object.fromEntries(Object.entries(TOPICS).filter(([id, about]) => !about.linkOnly || this.q.topic === id));
         },
         /** The topic shown chosen: none until one is (feedback2), else Recording or sound as before. */
         shownTopic() {

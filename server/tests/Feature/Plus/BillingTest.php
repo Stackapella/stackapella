@@ -9,6 +9,7 @@ use App\Mail\Account\TrialEnding;
 use App\Models\BillingDispute;
 use App\Models\CheckoutSession;
 use App\Models\User;
+use App\Support\Billing\CheckoutCounts;
 use App\Support\Flags;
 use App\Support\Trust\TrustLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,7 +76,10 @@ final class BillingTest extends TestCase
         $counts = DB::table('usage_counts')->where('kind', 'like', 'checkout\\_%')->groupBy('kind')->selectRaw('kind, sum(count) as total')->pluck('total', 'kind')->map(static fn (mixed $n): int => (int) $n)->sortKeys()->all();
         $this->assertSame(3, $counts['checkout_started:plus'] ?? 0);
         $this->assertSame(1, $counts['checkout_refused:email_unverified'] ?? 0);
-        $this->assertSame(2, array_sum(array_filter($counts, static fn (string $kind): bool => str_starts_with($kind, 'checkout_refused:'), ARRAY_FILTER_USE_KEY)));
+        // Each refusal is counted twice: by its reason, and by what was being bought (checkout_refused:plus).
+        $reasons = array_filter($counts, static fn (string $kind): bool => str_starts_with($kind, 'checkout_refused:') && ! in_array(substr($kind, 17), CheckoutCounts::KIND, true), ARRAY_FILTER_USE_KEY);
+        $this->assertSame(2, array_sum($reasons));
+        $this->assertSame(2, $counts['checkout_refused:plus'] ?? 0);
     }
 
     public function test_checkout_without_a_trial_field_starts_paid(): void

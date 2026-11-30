@@ -150,6 +150,13 @@ Schedule::command('app:leagues:weekly')
     ->withoutOverlapping(60)
     ->runInBackground();
 
+// The choir trial's two emails to the director, each once (docs/director-path-v2.md fix 9).
+Schedule::command('app:choir-trials:mail')
+    ->onOneServer()
+    ->name('choir-trials-mail')
+    ->hourlyAt(17)
+    ->withoutOverlapping(30);
+
 Schedule::command('app:choirs:mix')
     ->onOneServer()
     ->name('choirs-mix')

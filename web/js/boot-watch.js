@@ -31,6 +31,40 @@
         try { if (navigator.sendBeacon) navigator.sendBeacon('/api/counts', new Blob([JSON.stringify({ events: [{ kind: kind }], signedIn: false })], { type: 'application/json' })); } catch (error) { if (window.console) console.info('Not counted', kind); }
     }
 
+    // Online, the app's worker and its kept copies go first, so the reload comes whole from the network: sw.js serves a page
+    // its build's kept files, and a broken copy would only load again (the PWA update pass, 2026-11-14). Offline they
+    // stay, for the app to open without a connection.
+    function fromTheNetwork() {
+        if (!navigator.onLine || !navigator.serviceWorker || !window.caches) { location.reload(); return; }
+        navigator.serviceWorker.getRegistrations()
+            .then(function (all) { return Promise.all(all.filter(function (r) { var w = r.active || r.waiting || r.installing; return w && w.scriptURL.indexOf('/sw.js') !== -1; }).map(function (r) { return r.unregister(); })); })
+            .then(function () { return caches.keys(); })
+            .then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('stackapella-') === 0; }).map(function (k) { return caches.delete(k); })); })
+            .then(function () { location.reload(); }, function () { location.reload(); });
+    }
+
+    // Two builds' modules met (Sentry JAVASCRIPT-G, 2026-11-29: a new dialogs.js beside an old stores/plan.js, "Importing
+    // binding name 'tracksSold' is not found"): an import names something its module doesn't export. Only the network's
+    // one whole build mends that, so the page goes there at once, by itself, once a tab (a second time in ten minutes
+    // shows the screen below instead, with Reload). Safari, Chrome and Firefox each word it their own way.
+    var MIXED = /Importing binding name|does not provide an export named|import not found|ambiguous indirect export/i;
+    var RECOVERED = 'stackapella.mixedRecovered';
+    function recoverMixed(message) {
+        if (!MIXED.test(String(message || ''))) return false;
+        try {
+            var last = Number(sessionStorage.getItem(RECOVERED) || 0);
+            if (Date.now() - last < 10 * 60 * 1000) return false;
+            sessionStorage.setItem(RECOVERED, String(Date.now()));
+        } catch (error) {
+            return false; // no tab storage: nothing to stop a loop, so the screen's Reload is the way
+        }
+        count('boot_mixed', true);
+        fromTheNetwork();
+        return true;
+    }
+    window.stackapellaRecoverMixed = recoverMixed; // js/lazy.js, for a view imported later
+    window.addEventListener('error', function (event) { recoverMixed(event && (event.message || (event.error && event.error.message))); });
+
     function check() {
         if (window.stackapellaStarted || document.querySelector('[data-boot-failed]')) return;
         // At once, while the page is seen: the person this failed for is the one most likely to leave untouched, so
@@ -57,15 +91,7 @@
         var reset = false;
         button.onclick = function () {
             if (!reset) { reset = true; count('boot_reset'); }
-            // Online, the app's worker and its kept copies go first, so the reload comes whole from the network: sw.js serves
-            // a page its build's kept files, and a broken copy would only load again (the PWA update pass, 2026-11-14).
-            // Offline they stay, for the app to open without a connection.
-            if (!navigator.onLine || !navigator.serviceWorker || !window.caches) { location.reload(); return; }
-            navigator.serviceWorker.getRegistrations()
-                .then(function (all) { return Promise.all(all.filter(function (r) { var w = r.active || r.waiting || r.installing; return w && w.scriptURL.indexOf('/sw.js') !== -1; }).map(function (r) { return r.unregister(); })); })
-                .then(function () { return caches.keys(); })
-                .then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('stackapella-') === 0; }).map(function (k) { return caches.delete(k); })); })
-                .then(function () { location.reload(); }, function () { location.reload(); });
+            fromTheNetwork();
         };
         // The way to us when Reload doesn't fix it (docs/feedback-plan.md): an email, with the build in its subject, and the
         // site's help. A link only, so a mail app or the help opens; nothing is sent from here.

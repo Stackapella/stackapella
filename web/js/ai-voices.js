@@ -13,7 +13,7 @@ import { account } from './stores/account.js';
 import { aiOn, aiUse } from './ai-choice.js';
 import { voiceAskOpen } from './be-the-voice.js';
 import { formatList, locale, t } from './i18n.js';
-import { publicSiteUrl } from './hosts.js';
+import { publicSiteUrl, siteLinkTarget } from './hosts.js';
 import { count } from './usage.js';
 import { Icon } from './components/icon.js';
 
@@ -63,8 +63,7 @@ export function aboutUrl() {
 
 /** Where About opens: a new tab in a browser; the same window in the installed app, so it doesn't jump out of it. */
 export function aboutTarget() {
-    const installed = globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
-    return installed ? '_self' : '_blank';
+    return siteLinkTarget();
 }
 
 /** Whether Be the voice may sit beside the label in this project: the call is open, and not inside a lesson or a beta part. */

@@ -66,6 +66,52 @@
                     "taxInclusive": true
                 }
             ]
+        },
+        "choir": {
+            "plans": [
+                {
+                    "plan": "choir_25",
+                    "singers": 25,
+                    "prices": [
+                        {
+                            "currency": "usd",
+                            "amountCents": 14900,
+                            "taxInclusive": false
+                        },
+                        {
+                            "currency": "eur",
+                            "amountCents": 14900,
+                            "taxInclusive": true
+                        },
+                        {
+                            "currency": "gbp",
+                            "amountCents": 12900,
+                            "taxInclusive": true
+                        }
+                    ]
+                },
+                {
+                    "plan": "choir_60",
+                    "singers": 60,
+                    "prices": [
+                        {
+                            "currency": "usd",
+                            "amountCents": 24900,
+                            "taxInclusive": false
+                        },
+                        {
+                            "currency": "eur",
+                            "amountCents": 24900,
+                            "taxInclusive": true
+                        },
+                        {
+                            "currency": "gbp",
+                            "amountCents": 21900,
+                            "taxInclusive": true
+                        }
+                    ]
+                }
+            ]
         }
     }
 }

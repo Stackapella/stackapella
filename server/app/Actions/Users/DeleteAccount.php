@@ -49,7 +49,7 @@ use App\Models\User;
 use App\Services\Auth\ProviderTokens;
 use App\Services\Billing\BillingGateway;
 use App\Support\Accounts\Sessions;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Sync\SyncSeq;
 use App\Support\Trust\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -126,12 +126,12 @@ final class DeleteAccount
             $this->gateway->cancelNow($subscription->stripe_id);
         }
 
-        // The seats of the choirs they lead stop billing too (their groups go with the account).
+        // The plans of the choirs they lead stop billing too (their groups go with the account).
         foreach (Group::query()->where('director_id', $user->id)->get() as $group) {
-            $seats = app(ChoirSeats::class)->cancellable($group);
+            $plan = app(ChoirPlans::class)->cancellable($group);
 
-            if ($seats !== null) {
-                $this->gateway->cancelNow($seats->stripe_id);
+            if ($plan !== null) {
+                $this->gateway->cancelNow($plan->stripe_id);
             }
         }
 

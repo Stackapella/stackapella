@@ -1,0 +1,9 @@
+{
+    "message": "Unprocessable Content.",
+    "code": "validation_failed",
+    "errors": {
+        "limit": [
+            "The limit field is required when plan is larger."
+        ]
+    }
+}

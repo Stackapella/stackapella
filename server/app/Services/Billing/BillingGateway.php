@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Models\User;
-use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription;
 
 /**
@@ -32,16 +31,24 @@ interface BillingGateway
     public function refundSubscription(User $user, string $subscriptionId, string $idempotencyKey): void;
 
     /**
-     * A Checkout session for a choir's seats (docs/choir-seats-plan.md): the "Choir seats" price, `$seats` of it, as the
-     * subscription `$type` on the leader's account, its trial (if any) ending at `$trialEnd`.
+     * Checkout for a choir's plan (docs/plus-sales-plan.md section 1): one yearly subscription of the plan's price,
+     * Cashier type `choir_<group id>` on the director's account, paid from the start.
      *
      * @param  array<string, string>  $metadata
      * @return array{id: string, url: string}
      */
-    public function seatsCheckout(User $user, string $type, string $price, int $seats, string $currency, ?CarbonInterface $trialEnd, string $successUrl, string $cancelUrl, array $metadata, string $terms): array;
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array;
 
-    /** A choir's seats made more or fewer (Stripe prorates), kept on the subscription's row too. */
-    public function updateSeats(Subscription $subscription, int $seats): void;
+    /**
+     * A choir's plan paid by invoice or purchase order: the subscription made at once with Stripe's send_invoice and
+     * the days to pay, its invoice sent to the billing email with the PO on it.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void;
+
+    /** A card plan moved to another price (Choir 25 to 60), prorated by Stripe. */
+    public function swapChoirPlan(Subscription $subscription, string $price): void;
 
     public function portalUrl(User $user, string $returnUrl): string;
 

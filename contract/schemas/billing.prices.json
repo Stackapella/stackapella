@@ -14,7 +14,8 @@
                 "trial",
                 "startNowConsent",
                 "seats",
-                "startNowWords"
+                "startNowWords",
+                "choir"
             ],
             "properties": {
                 "prices": {
@@ -155,6 +156,70 @@
                         }
                     },
                     "description": "The consent's words to show by the tick box, in the request's language, at the version Checkout records; null when no consent is asked."
+                },
+                "choir": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "plans"
+                    ],
+                    "description": "The flat choir plans (docs/plus-sales-plan.md section 1), yearly, by card or invoice; must match Stripe's.",
+                    "properties": {
+                        "plans": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "plan",
+                                    "singers",
+                                    "prices"
+                                ],
+                                "properties": {
+                                    "plan": {
+                                        "type": "string",
+                                        "enum": [
+                                            "choir_25",
+                                            "choir_60"
+                                        ]
+                                    },
+                                    "singers": {
+                                        "type": "integer"
+                                    },
+                                    "prices": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                                "currency",
+                                                "amountCents",
+                                                "taxInclusive"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "usd",
+                                                        "eur",
+                                                        "gbp"
+                                                    ]
+                                                },
+                                                "amountCents": {
+                                                    "type": "integer",
+                                                    "description": "A seat, a year."
+                                                },
+                                                "taxInclusive": {
+                                                    "type": "boolean",
+                                                    "description": "The amount includes tax (EUR, GBP), or tax is added at Checkout (USD)."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -13,7 +13,7 @@ use App\Models\Engagement;
 use App\Models\StripeEvent;
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Laravel\Cashier\Http\Controllers\WebhookController;
@@ -22,9 +22,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Stripe's webhook for Plus (/webhooks/stripe; its own secret, apart from Connect's later): Cashier
- * keeps its subscription records (and checks the signature), then BillingEvents does the rest. A choir's seats
- * (docs/choir-seats-plan.md: the subscription type `choir_<group id>`) are not Plus: Cashier keeps their records, their
- * quantity too, and ChoirSeats fills the seats; nothing of Plus's (its trial rules, notices, emails) touches them.
+ * keeps its subscription records (and checks the signature), then BillingEvents does the rest. A choir's plan
+ * (docs/plus-sales-plan.md: the subscription type `choir_<group id>`) is not Plus: Cashier keeps its records and
+ * ChoirPlans reads them; an invoiced plan's paid invoice clears its due date; nothing of Plus's (its trial rules,
+ * notices, emails) touches them.
  */
 final class StripeWebhookController extends WebhookController
 {
@@ -120,7 +121,7 @@ final class StripeWebhookController extends WebhookController
         $response = parent::handleCustomerSubscriptionCreated($payload) ?? $this->successMethod();
 
         if (($group = self::choirGroup($payload)) !== null) {
-            app(ChoirSeats::class)->subscriptionChanged($group, $new, self::status($payload), self::quantity($payload));
+            app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload));
 
             return $response;
         }
@@ -152,7 +153,7 @@ final class StripeWebhookController extends WebhookController
         $response = parent::handleCustomerSubscriptionUpdated($payload) ?? $this->successMethod();
 
         if (($group = self::choirGroup($payload)) !== null) {
-            app(ChoirSeats::class)->subscriptionChanged($group, false, self::status($payload), self::quantity($payload));
+            app(ChoirPlans::class)->subscriptionChanged($group, false, self::status($payload), self::price($payload));
 
             return $response;
         }
@@ -219,7 +220,7 @@ final class StripeWebhookController extends WebhookController
     protected function handleInvoicePaymentFailed(array $payload): Response
     {
         // A package's failed month: Stripe retries, and ends the subscription if it never pays.
-        if (self::coachingInvoice($payload) || self::choirInvoice($payload) || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
+        if (self::coachingInvoice($payload) || self::choirInvoiceGroup($payload) !== null || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
             return $this->successMethod();
         }
 
@@ -252,13 +253,15 @@ final class StripeWebhookController extends WebhookController
         if ($user !== null) {
             $invoice = (array) $payload['data']['object'];
 
-            // A choir's seats: never Plus's first payment.
-            if (! self::choirInvoice($payload)) {
+            // A choir's plan: never Plus's first payment. Paid by invoice, it's no longer due.
+            if (($choir = self::choirInvoiceGroup($payload)) !== null) {
+                app(ChoirPlans::class)->invoicePaid($choir);
+            } else {
                 app(BillingEvents::class)->paid($user, $invoice);
             }
 
-            // Stackapella's own books (when Hillel has connected Invoice Ninja): a choir's seats under their own words.
-            app(Books::class)->plusPaid($user, $invoice, self::choirInvoice($payload));
+            // Stackapella's own books (when Hillel has connected Invoice Ninja): a choir's plan under its own words.
+            app(Books::class)->plusPaid($user, $invoice, $choir !== null);
         }
 
         return $this->successMethod();
@@ -401,25 +404,28 @@ final class StripeWebhookController extends WebhookController
     {
         $metadata = (array) ($payload['data']['object']['metadata'] ?? []);
 
-        return ChoirSeats::groupIdOf(is_string($metadata['type'] ?? null) ? $metadata['type'] : (is_string($metadata['name'] ?? null) ? $metadata['name'] : null));
+        return ChoirPlans::groupIdOf(is_string($metadata['type'] ?? null) ? $metadata['type'] : (is_string($metadata['name'] ?? null) ? $metadata['name'] : null));
     }
 
     /**
-     * An invoice for a choir's seats, by its subscription's metadata (in Stripe's older and newer shapes, or on its lines).
+     * The group an invoice for a choir's plan is for, by its subscription's metadata (in Stripe's older and newer shapes,
+     * or on its lines), or null for any other invoice.
      *
      * @param  array<string, mixed>  $payload
      */
-    private static function choirInvoice(array $payload): bool
+    private static function choirInvoiceGroup(array $payload): ?int
     {
         $invoice = (array) ($payload['data']['object'] ?? []);
 
         foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null, $invoice['lines']['data'][0]['metadata'] ?? null] as $found) {
-            if (is_array($found) && ChoirSeats::groupIdOf(is_string($found['type'] ?? null) ? $found['type'] : null) !== null) {
-                return true;
+            $group = is_array($found) ? ChoirPlans::groupIdOf(is_string($found['type'] ?? null) ? $found['type'] : null) : null;
+
+            if ($group !== null) {
+                return $group;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -437,9 +443,11 @@ final class StripeWebhookController extends WebhookController
      *
      * @param  array<string, mixed>  $payload
      */
-    private static function quantity(array $payload): int
+    private static function price(array $payload): ?string
     {
-        return (int) ($payload['data']['object']['items']['data'][0]['quantity'] ?? $payload['data']['object']['quantity'] ?? 0);
+        $price = $payload['data']['object']['items']['data'][0]['price']['id'] ?? $payload['data']['object']['plan']['id'] ?? null;
+
+        return is_string($price) ? $price : null;
     }
 
     /**

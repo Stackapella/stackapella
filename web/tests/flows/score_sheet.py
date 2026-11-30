@@ -95,8 +95,10 @@ def journey(f):
     # here: in English and in Spanish.
     for lang, line in (("en", "isn't available where you are yet"), ("es", "no está disponible donde estás")):
         f.go(f"/?api=mock&scenario=&as=signedOut&lang={lang}", "document.querySelector('#app header')")
-        f.run("sessionStorage.setItem('stackapella.mockWithheld', JSON.stringify(['silent-night'])); sessionStorage.setItem('stackapella.scenario', 'templates.show:not_available_here')")
-        f.go(f"/t/silent-night/sheet?get=pdf&ref=song-page&lang={lang}", SETTLED)
+        f.run("sessionStorage.setItem('stackapella.mockWithheld', JSON.stringify(['silent-night']))")
+        # The scenario in the sheet's own address: the page before has scenario= (empty) in its own, and each of its late
+        # API calls (js/api-mode.js reads the address every time) would set a scenario put in sessionStorage back to none.
+        f.go(f"/t/silent-night/sheet?get=pdf&ref=song-page&lang={lang}&api=mock&scenario=templates.show%3Anot_available_here&as=signedOut", SETTLED)
         f.run(CATCH)
         assert f.js(STATE) == "withheld", f"a guest on a withheld song ({lang}): {f.js(STATE)}, the list {f.js('(await import(\'/js/stores/account.js\')).account.config?.withheldSongs ?? null')}"
         said = f.js("document.querySelector('[data-score-withheld]').textContent")

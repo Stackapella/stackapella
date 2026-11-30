@@ -130,6 +130,8 @@ def journey(f):
     f.wait(f"window.mockBodies.some((b) => b.operation === 'groups.songs.create' && b.body?.templateId === '{sid}')", what="the song shared")
     # No group yet: Start a group opens at once, and the new group gets the song.
     f.go(f"/groups?api=mock&as=member&start=1&share={sid}", "document.querySelector('[role=dialog] input')")
+    # Who groups are for, said before the form, choir plans or not (director path fix 14).
+    assert f.js("document.querySelector('[role=dialog] [data-group-age-link]')?.getAttribute('href') ?? ''").endswith("/for/music-teachers")
     f.type("[role=dialog] input:not([type=checkbox])", "Riverside Chorus")
     f.run("document.querySelector('[role=dialog] input[type=checkbox]').click()")
     f.run("window.mockBodies = [];")

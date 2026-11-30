@@ -1,0 +1,38 @@
+{
+    "data": {
+        "group": {
+            "id": "a1B2c3D4e5F6",
+            "name": "Thursday Singers",
+            "director": {
+                "id": "z9Y8x7W6v5U4",
+                "name": "Ana Ruiz"
+            }
+        },
+        "plan": {
+            "status": "active",
+            "plan": "larger",
+            "limit": 120,
+            "used": 88,
+            "trialEndsAt": null,
+            "rehearsalAt": null,
+            "trialUsedWith": null,
+            "endsAt": null,
+            "invoiced": false,
+            "offer": null
+        },
+        "override": {
+            "plan": "larger",
+            "limit": 120,
+            "until": null
+        },
+        "trial": {
+            "startedAt": "2026-11-28T10:00:00Z",
+            "endsAt": "2026-12-28T10:00:00Z",
+            "rehearsalOn": null,
+            "firstGroup": "Thursday Singers"
+        },
+        "invoiceDueAt": null,
+        "startedAt": null,
+        "stripeUrl": null
+    }
+}

@@ -32,6 +32,8 @@ final class BillingController extends Controller
             'trial' => $state->trial($user instanceof User ? $user : null),
             // A choir's seats: the price a seat a year, from how many, and the whole choir's free days.
             'seats' => BillingState::seats(),
+            // The flat choir plans that replace the seats (docs/plus-sales-plan.md section 1).
+            'choir' => BillingState::choir(),
             // Ask for the consent to start at once (the EU, EEA and UK withdrawal right).
             // By the visitor's network, or the account's latest country (a VPN or travel), the same rule Checkout uses.
             'startNowConsent' => $consent,

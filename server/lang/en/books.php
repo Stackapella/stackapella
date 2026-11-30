@@ -11,7 +11,8 @@ return [
         'package' => 'Monthly coaching (:month): :title, for :singer',
         'pack' => 'Exercise pack: :title, for :singer',
         'plus' => 'Stackapella Plus',
-        'seats' => 'Stackapella choir seats',
+        // A choir's plan (Choir 25 or 60, since 2026-11-28; the key is the seats' it replaced).
+        'seats' => 'Stackapella choir plan',
         'plus_year' => 'Stackapella Plus, :months months',
         'commission' => 'Commission on coaching sales, :month',
         'commission_sale' => ':description (:amount)',

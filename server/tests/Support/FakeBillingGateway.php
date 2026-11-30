@@ -6,7 +6,6 @@ namespace Tests\Support;
 
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
-use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription;
 
 /**
@@ -58,26 +57,37 @@ final class FakeBillingGateway implements BillingGateway
     }
 
     /** @var list<array<string, mixed>> */
-    public array $seatCheckouts = [];
+    public array $choirCheckouts = [];
 
-    /** @var list<array{0: string, 1: int}> */
-    public array $seatUpdates = [];
+    /** @var list<array<string, mixed>> */
+    public array $choirInvoices = [];
 
-    public function seatsCheckout(User $user, string $type, string $price, int $seats, string $currency, ?CarbonInterface $trialEnd, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
+    /** @var list<array{0: string, 1: string}> */
+    public array $choirSwaps = [];
+
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
     {
-        $id = 'cs_seats_'.(count($this->seatCheckouts) + 1);
-        $this->seatCheckouts[] = compact('type', 'price', 'seats', 'currency', 'trialEnd', 'successUrl', 'cancelUrl', 'metadata', 'terms') + ['id' => $id];
+        $id = 'cs_choir_'.(count($this->choirCheckouts) + 1);
+        $this->choirCheckouts[] = compact('type', 'price', 'currency', 'successUrl', 'cancelUrl', 'metadata', 'terms') + ['id' => $id];
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
 
         return ['id' => $id, 'url' => 'https://checkout.stripe.com/c/pay/'.$id];
     }
 
-    public function updateSeats(Subscription $subscription, int $seats): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata): void
     {
-        $this->seatUpdates[] = [$subscription->stripe_id, $seats];
-        // As Cashier does after Stripe answers: the row keeps the new quantity.
-        $subscription->forceFill(['quantity' => $seats])->save();
-        $subscription->items()->update(['quantity' => $seats]);
+        $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata');
+        $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
+        // As Cashier does once Stripe answers: the subscription's row, active, its invoice open.
+        $subscription = $user->subscriptions()->create(['type' => $type, 'stripe_id' => 'sub_inv_'.(count($this->choirInvoices)), 'stripe_status' => 'active', 'stripe_price' => $price, 'quantity' => 1]);
+        $subscription->items()->create(['stripe_id' => 'si_inv_'.count($this->choirInvoices), 'stripe_product' => 'prod_choir', 'stripe_price' => $price, 'quantity' => 1]);
+    }
+
+    public function swapChoirPlan(Subscription $subscription, string $price): void
+    {
+        $this->choirSwaps[] = [$subscription->stripe_id, $price];
+        $subscription->forceFill(['stripe_price' => $price])->save();
+        $subscription->items()->update(['stripe_price' => $price]);
     }
 
     public function portalUrl(User $user, string $returnUrl): string

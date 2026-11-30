@@ -298,7 +298,7 @@ const SHELL = [
     '/js/views/join.js',
     '/js/views/early.js',
     '/js/views/groups.js',
-    '/js/components/choir-seats.js',
+    '/js/components/choir-plan.js',
     '/js/views/practice-set.js',
     '/js/practice-set.js',
     '/js/practice-set-render.js',
@@ -648,11 +648,16 @@ function fresh(request) {
     return new Request(request, { cache: 'no-cache' });
 }
 
-/** Answers from the network, and keeps a copy (the worker stays alive until it's kept). */
+/**
+ * Answers from the network, and keeps a copy (the worker stays alive until it's kept). Not while a newer build's worker
+ * is installing or waiting: the server then runs that build, so its file isn't this build's, and kept here it would be
+ * served beside this build's own for good (Sentry JAVASCRIPT-G, 2026-11-29: a new dialogs.js beside an old plan.js).
+ */
 async function fetchAndKeep(event, request, key = request) {
     const sameOrigin = new URL(request.url).origin === self.location.origin;
     const response = await fetch(sameOrigin ? fresh(request) : request);
-    if (response.ok) {
+    const outdated = sameOrigin && !!(self.registration.installing || self.registration.waiting);
+    if (response.ok && !outdated) {
         const copy = response.clone();
         const keeping =
             key === '/index.html'

@@ -135,66 +135,67 @@ function listed(json, query) {
     return { ...json, data: query.cursor ? [] : data, meta: { ...json.meta, nextCursor: query.cursor ? null : json.meta.nextCursor } };
 }
 
-// Choir seats in the mock (contract/api.md, "Choir seats"): the example group, `extra` singers more, and its seats kept for
-// the tab (stackapella.mockSeats): `holders` hold the seats in join order, `moves` are when seats moved (3 in 30 days),
-// `pending` polls answer as before Stripe's webhook.
+// Choir plans in the mock (contract/api.md, "Choir plans"): the example group, `extra` singers more, and where its plan
+// stands kept for the tab (stackapella.mockPlan): `state` is trial (no rehearsal set yet: its 30 days), rehearsal (the day after it: offer trial_rehearsal),
+// ending (the last 3 days: offer trial_end), paused, usedWith (paused, the trial used with another group), active,
+// invoiced, past_due or canceled; `plan` the paid one; `pending` polls answer as before Stripe's webhook.
 const SEAT_SINGERS = ['Ari Moss', 'Bea Lund', 'Cal Reyes', 'Dee Hart', 'Eli Park', 'Fay Quinn', 'Gus Vale', 'Hana Ito', 'Ivo Brandt', 'Jo Marsh', 'Kai Doyle', 'Lea Frost', 'Max Ortiz', 'Nia Cole']; // i18n-ignore: made-up singers' names
-const SEATS_KEY = 'stackapella.mockSeats';
-const PAID = ['trialing', 'active', 'past_due', 'canceled'];
-const seatsKept = () => ({ status: 'none', bought: 0, extra: 0, holders: [], moves: [], pending: 0, ...JSON.parse(tabStorage.get(SEATS_KEY) || '{}') });
-const keepSeats = (state) => tabStorage.set(SEATS_KEY, JSON.stringify(state));
+const PLAN_KEY = 'stackapella.mockPlan';
+const PLAN_PAID = ['active', 'invoiced', 'past_due', 'canceled'];
+const planKept = () => ({ state: 'trial', plan: null, extra: 0, pending: 0, ...JSON.parse(tabStorage.get(PLAN_KEY) || '{}') });
+const keepPlan = (state) => tabStorage.set(PLAN_KEY, JSON.stringify(state));
+const daysOn = (days) => new Date(Date.now() + days * 86400000).toISOString().replace(/\.\d+Z$/, 'Z');
 
-async function seatsGroup(state) {
+/** The plan as groups.show says it, for the director (everything) or a member ({ status } alone). */
+function planOf(state, used, director = true) {
+    const paid = PLAN_PAID.includes(state.state);
+    const status = { invoiced: 'active', usedWith: 'paused', rehearsal: 'trial', ending: 'trial' }[state.state] ?? state.state;
+    if (!director) return { status };
+    const trial = { trial: [30, null, null], rehearsal: [13, -1, 'trial_rehearsal'], ending: [2, -12, 'trial_end'], paused: [-1, -15, null] }[state.state];
+    const limit = paid ? (state.plan === 'choir_60' ? 60 : 25) : 60;
+    return { status, plan: paid ? state.plan ?? 'choir_25' : null, limit, used, trialEndsAt: trial ? daysOn(trial[0]) : null, rehearsalAt: trial && trial[1] !== null ? daysOn(trial[1]).slice(0, 10) : null, trialUsedWith: state.state === 'usedWith' ? 'Thursday Singers' : null, endsAt: state.state === 'canceled' ? daysOn(300) : null, invoiced: state.state === 'invoiced', offer: trial?.[2] ?? null }; // i18n-ignore: an example group's name
+}
+
+async function planGroup(state) {
     const json = await example('groups.show.200.json');
     const group = json.data;
-    const kim = group.members.find((m) => m.seat === 'needed');
+    const kim = group.members.find((m) => m.role !== 'director');
     const extra = SEAT_SINGERS.slice(0, state.extra).map((name, i) => ({ ...kim, id: `mSeat${i}`, name, joinedAt: `2026-11-0${(i % 9) + 1}T12:00:00Z`, assignments: [] }));
-    const paid = PAID.includes(state.status);
-    const members = [...group.members, ...extra].map((m) => (m.role === 'director' || m.seat === 'own' ? { ...m, seat: 'own' } : { ...m, seat: paid && state.holders.includes(m.id) ? 'seated' : 'needed' }));
-    const endsAt = state.status === 'canceled' ? new Date(Date.now() + 40 * 86400000).toISOString() : null;
-    json.data = { ...group, members, memberCount: members.length, seat: 'seated', seats: { status: state.status, bought: state.bought, used: paid ? state.holders.length : 0, min: 10, trialEndsAt: null, endsAt } };
+    const members = [...group.members, ...extra];
+    // The plain trial has no rehearsal set yet (its 30 days); the others keep the example's.
+    json.data = { ...group, members, memberCount: members.length, ...(state.state === 'trial' ? { rehearsal: null } : {}), plan: planOf(state, members.filter((m) => m.role !== 'director').length) };
     return json;
 }
 
-/** Seats filled in join order up to `bought` (more fill the next, fewer drop the last given). */
-async function fillSeats(state) {
-    const json = await seatsGroup({ ...state, status: 'active' });
-    const waiting = json.data.members.filter((m) => m.seat === 'needed').map((m) => m.id);
-    const holders = state.holders.slice(0, state.bought);
-    while (holders.length < state.bought && waiting.length) holders.push(waiting.shift());
-    return { ...state, holders };
-}
-
-async function mockSeats(operation, params, body) {
-    const state = seatsKept();
+async function mockPlan(operation, params, body) {
+    const state = planKept();
+    const used = async () => (await planGroup(state)).data.plan.used;
     if (operation === 'groups.show') {
         if (state.pending > 0) {
-            keepSeats({ ...state, pending: state.pending - 1 });
-            return respond(200, await seatsGroup({ ...state, status: 'none', bought: 0 }));
+            keepPlan({ ...state, pending: state.pending - 1 });
+            return respond(200, await planGroup({ ...state, state: 'trial' }));
         }
-        return respond(200, await seatsGroup(state));
+        return respond(200, await planGroup(state));
     }
-    if (operation === 'groups.seats.checkout') {
-        if (PAID.includes(state.status)) return respond(409, { message: 'seats_active', code: 'seats_active' });
-        if (!(body.seats >= 10 && body.seats <= 60)) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { seats: ['Choose 10 to 60 seats.'] } }); // i18n-ignore: the server's words
-        keepSeats(await fillSeats({ ...state, status: 'active', bought: body.seats, pending: 1 }));
-        return respond(201, { data: { url: `/groups/${params.id}?seats=bought` } });
+    const refuse = (status, code) => respond(status, { message: code, code });
+    const choosing = operation === 'groups.plan.checkout' || operation === 'groups.plan.invoice';
+    if (choosing && PLAN_PAID.includes(state.state)) return refuse(409, 'plan_active');
+    if (choosing && body?.plan === 'choir_25' && (await used()) > 25) return refuse(409, 'too_many_singers');
+    if (operation === 'groups.plan.checkout') {
+        keepPlan({ ...state, state: 'active', plan: body.plan, pending: 1 });
+        return respond(201, { data: { url: `/groups/${params.id}?plan=bought` } });
     }
-    if (operation === 'groups.seats.update') {
-        if (!PAID.includes(state.status)) return respond(409, { message: 'no_subscription', code: 'no_subscription' });
-        const next = await fillSeats({ ...state, bought: body.seats });
-        keepSeats(next);
-        return respond(200, await seatsGroup(next));
+    if (operation === 'groups.plan.invoice') {
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body?.billingEmail ?? '')) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { billingEmail: ['Enter the email the invoice goes to.'] } }); // i18n-ignore: the server's words
+        const next = { ...state, state: 'invoiced', plan: body.plan };
+        keepPlan(next);
+        return respond(200, await planGroup(next));
     }
-    if (operation === 'groups.seats.move') {
-        if (!PAID.includes(state.status)) return respond(409, { message: 'no_subscription', code: 'no_subscription' });
-        const month = 30 * 86400000;
-        const moves = state.moves.filter((at) => Date.now() - at < month);
-        if (moves.length >= 3) return respond(429, { message: 'Too Many Requests.', code: 'rate_limited', retryAfter: Math.ceil((moves[0] + month - Date.now()) / 1000) }); // i18n-ignore: the server's words
-        if (!state.holders.includes(body.from)) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { from: ['That singer holds no seat.'] } }); // i18n-ignore: the server's words
-        const next = { ...state, holders: state.holders.map((id) => (id === body.from ? body.to : id)), moves: [...moves, Date.now()] };
-        keepSeats(next);
-        return respond(200, await seatsGroup(next));
+    if (operation === 'groups.plan.update') {
+        if (state.state !== 'active') return refuse(409, 'no_plan');
+        const next = { ...state, plan: body.plan };
+        keepPlan(next);
+        return respond(200, await planGroup(next));
     }
     return null;
 }
@@ -272,8 +273,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         tabStorage.set('stackapella.mockTracks', JSON.stringify(now));
         return respond(200, { data: now });
     }
-    // The server refusing a group's song for want of a seat (stackapella.mockSeatRefused, its template id), for a flow.
-    if (operation === 'templates.show' && params?.id && tabStorage.get('stackapella.mockSeatRefused') === params.id) return respond(403, { message: 'Forbidden.', code: 'plus_required', reason: 'seat_needed' }); // i18n-ignore: the server's words
+    // The server refusing a paused choir's own song (stackapella.mockSeatRefused, its template id), for a flow.
+    if (operation === 'templates.show' && params?.id && tabStorage.get('stackapella.mockSeatRefused') === params.id) return respond(403, { message: 'Forbidden.', code: 'plus_required', reason: 'plan_paused' }); // i18n-ignore: the server's words
     const caseFor = async (code) => {
         const known = cases.find((c) => c.code === code);
         return respond(known?.status ?? 422, known?.example ? await example(known.example) : { message: code, code });
@@ -539,9 +540,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         }
         if (operation === 'billing.checkout' && body?.startNowConsent !== true) return respond(422, await example('billing.checkout.validation_failed.json'));
     }
-    // Choir seats for the director (`plus`), with the switch on for the tab: js/components/choir-seats.js's flow drives them.
+    // Choir plans for the director (`plus`), with the switch on for the tab: js/components/choir-plan.js's flow drives them.
     if (operation.startsWith('groups.') && tabStorage.get('stackapella.mockChoirSeats') === '1' && as === 'plus' && !scenarios().some((s) => s.startsWith(operation + ':'))) {
-        const answer = await mockSeats(operation, params, body);
+        const answer = await mockPlan(operation, params, body);
         if (answer) return answer;
     }
     // A choir group as one of its members sees it, for a tab that asks (`stackapella.mockChoirMember`, the
@@ -551,10 +552,10 @@ async function stateful(operation, params, body, cases, query = {}) {
         const json = await example(`${operation}.200.json`);
         const me = (await example('account.show.200.json')).data.id;
         json.data = { ...json.data, role: 'member', link: null, members: json.data.members.map((m) => (m.name === 'Kim Ode' ? { ...m, id: me } : m)) };
-        // Choir seats on, and no seat for this member (stackapella.mockMemberSeat 'needed'): the group's own song waits for it.
-        if (tabStorage.get('stackapella.mockChoirSeats') === '1' && tabStorage.get('stackapella.mockMemberSeat') === 'needed') {
-            json.data = { ...json.data, seat: 'needed', seats: null, songs: json.data.songs.map((s) => (s.templateId === 'amazing-grace' ? s : { ...s, seat: 'needed' })) };
-        }
+        // Choir plans on: a member sees only the plan's status (stackapella.mockPlan's state, paused holding the own songs).
+        if (tabStorage.get('stackapella.mockChoirSeats') === '1') json.data = { ...json.data, plan: planOf(planKept(), 0, false) };
+        // The server's `paused` for this member: the choir's own songs while it's paused (as private ones are), never the library's.
+        json.data = { ...json.data, songs: json.data.songs.map((s) => ({ ...s, paused: json.data.plan?.status === 'paused' && s.own })) };
         return respond(200, json);
     }
     if (operation.startsWith('beta.') && !['beta.invite.show', 'beta.agreement.show'].includes(operation)) {

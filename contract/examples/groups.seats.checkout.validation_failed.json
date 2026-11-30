@@ -1,9 +1,0 @@
-{
-    "message": "Unprocessable Content.",
-    "code": "validation_failed",
-    "errors": {
-        "seats": [
-            "The seats field must be at least 10."
-        ]
-    }
-}

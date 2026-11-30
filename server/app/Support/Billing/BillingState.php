@@ -7,6 +7,7 @@ namespace App\Support\Billing;
 use App\Models\CheckoutSession;
 use App\Models\StoreSubscription;
 use App\Models\User;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Trust\TrustLevel;
 use App\Support\Usage\Plans;
 use Illuminate\Support\Carbon;
@@ -50,6 +51,28 @@ final class BillingState
         }
 
         return ['min' => (int) config('billing.choir.min_seats'), 'trialDays' => (int) config('billing.choir.trial_days'), 'prices' => $prices];
+    }
+
+    /**
+     * The flat choir plans' yearly prices (docs/plus-sales-plan.md section 1) in each currency, as billing.prices says
+     * them: they must match Stripe's.
+     *
+     * @return array{plans: list<array{plan: string, singers: int, prices: list<array{currency: string, amountCents: int, taxInclusive: bool}>}>}
+     */
+    public static function choir(): array
+    {
+        $plans = [];
+
+        foreach (ChoirPlans::PLANS as $plan) {
+            $prices = [];
+
+            foreach ((array) config('billing.choir.plan_amounts') as $currency => $amounts) {
+                $prices[] = ['currency' => (string) $currency, 'amountCents' => (int) $amounts[$plan], 'taxInclusive' => (bool) $amounts['tax_inclusive']];
+            }
+            $plans[] = ['plan' => $plan, 'singers' => ChoirPlans::singers($plan), 'prices' => $prices];
+        }
+
+        return ['plans' => $plans];
     }
 
     /**
@@ -116,8 +139,8 @@ final class BillingState
             ($user->getAttributes()['coach_active_at'] ?? null) !== null => 'coach',
             is_string($paidUntil) && $paidUntil > now()->toDateTimeString() => 'invoice',
             $school => 'school',
-            // A choir seat (docs/choir-seats-plan.md): a seat is Plus.
-            $this->plans->ownPlan($user) === 'free' && $this->plans->fromSeat($user) => 'choir',
+            // Directing a choir on a paid plan (docs/plus-sales-plan.md): the director's Plus.
+            $this->plans->ownPlan($user) === 'free' && $this->plans->fromChoirPlan($user) => 'choir',
             default => 'demo',
         };
 

@@ -270,12 +270,13 @@
                         "choirs",
                         "bought",
                         "used",
-                        "arr"
+                        "arr",
+                        "byHand"
                     ],
                     "properties": {
                         "choirs": {
                             "type": "integer",
-                            "description": "Packs paid and valid."
+                            "description": "Choir plans paid and valid, by Stripe or set by hand (byHand)."
                         },
                         "bought": {
                             "type": "integer"
@@ -302,6 +303,23 @@
                                 }
                             },
                             "description": "Seats a year at the per-seat price, by the currency of the director's first Checkout; a pack whose currency isn't known is left out."
+                        },
+                        "byHand": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "founding",
+                                "larger"
+                            ],
+                            "description": "Plans staff set by hand and valid now (docs/director-path-v2.md fix 16), counted in choirs, bought and used too; arr leaves them out (no price of ours).",
+                            "properties": {
+                                "founding": {
+                                    "type": "integer"
+                                },
+                                "larger": {
+                                    "type": "integer"
+                                }
+                            }
                         }
                     }
                 }

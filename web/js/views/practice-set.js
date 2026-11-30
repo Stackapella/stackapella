@@ -146,8 +146,8 @@ export const PracticeSetView = {
             this.skipped = 0;
             const songs = [];
             for (const { song, assigned } of list) {
-                // A song that needs a seat the singer hasn't got isn't theirs to practise yet (it says so in a line).
-                if (song.seat !== 'seated') {
+                // A paused choir's own song (no plan after its trial) isn't theirs to practise yet (it says so in a line).
+                if (this.group.plan?.status === 'paused' && song.own) {
                     this.skipped++;
                     continue;
                 }

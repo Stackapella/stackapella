@@ -7,6 +7,8 @@ namespace Tests\Feature\Ops;
 use App\Models\CheckoutSession;
 use App\Models\CoachingPayment;
 use App\Models\Engagement;
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\Score;
 use App\Models\StoreSubscription;
 use App\Models\Take;
@@ -138,6 +140,20 @@ final class AdminAnalyticsTest extends TestCase
                 ['month' => '2026-10', 'kind' => 'coaching', 'currency' => 'usd', 'payments' => 1, 'gross' => 4000, 'ours' => 600],
                 ['month' => '2026-10', 'kind' => 'packs', 'currency' => 'gbp', 'payments' => 1, 'gross' => 1800, 'ours' => 270],
             ]);
+    }
+
+    public function test_revenue_counts_choir_plans_set_by_hand_without_pricing_them(): void
+    {
+        // The founding season and a larger choir, set by staff (docs/director-path-v2.md fix 16), and one that ran out.
+        $founding = Group::factory()->create(['plan_override' => 'founding', 'plan_limit' => 60, 'plan_until' => now()->addMonths(7)]);
+        Group::factory()->create(['plan_override' => 'larger', 'plan_limit' => 90, 'plan_until' => null]);
+        Group::factory()->create(['plan_override' => 'founding', 'plan_limit' => 60, 'plan_until' => now()->subDay()]);
+        GroupMember::factory()->create(['group_id' => $founding->id, 'role' => GroupMember::MEMBER]);
+
+        $this->actingAsAdmin();
+        $revenue = $this->getJson('/api/admin/revenue');
+        $this->assertMatchesContract($revenue, 'admin.revenue.show', 200);
+        $revenue->assertJsonPath('data.seats', ['choirs' => 2, 'bought' => 150, 'used' => 1, 'arr' => [], 'byHand' => ['founding' => 1, 'larger' => 1]]);
     }
 
     public function test_only_an_admin_reads_them(): void

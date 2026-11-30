@@ -79,6 +79,30 @@ final class Prices
     }
 
     /**
+     * The flat choir plans' yearly prices in a currency (config/billing.php's choir plan_amounts, which must match
+     * Stripe's), with each plan's singers; null where the currency has none.
+     *
+     * @return array{currency: string, choir25: string, choir60: string, choir25Singers: int, choir60Singers: int, taxIncluded: bool}|null
+     */
+    public static function choirPlans(string $currency): ?array
+    {
+        $amounts = config('billing.choir.plan_amounts.'.$currency);
+
+        if (! is_array($amounts) || ! is_int($amounts['choir_25'] ?? null) || ! is_int($amounts['choir_60'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'currency' => $currency,
+            'choir25' => self::format($amounts['choir_25'], $currency),
+            'choir60' => self::format($amounts['choir_60'], $currency),
+            'choir25Singers' => (int) config('billing.choir.plans.choir_25.singers'),
+            'choir60Singers' => (int) config('billing.choir.plans.choir_60.singers'),
+            'taxIncluded' => (bool) ($amounts['tax_inclusive'] ?? false),
+        ];
+    }
+
+    /**
      * @return array{currency: string, month: string, year: string, yearAsMonth: string, taxIncluded: bool}
      */
     public static function of(string $currency): array

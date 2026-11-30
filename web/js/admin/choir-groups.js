@@ -37,73 +37,70 @@ const WeekBars = {
     },
 };
 
-const SEAT_STATUS = {
-    none: { label: tk('admin.choirGroups.seats.status.none'), tone: 'muted' },
-    free_trial: { label: tk('admin.choirGroups.seats.status.trial'), tone: 'info' },
-    trialing: { label: tk('admin.choirGroups.seats.status.trial'), tone: 'info' },
-    active: { label: tk('admin.choirGroups.seats.status.active'), tone: 'good' },
-    past_due: { label: tk('admin.choirGroups.seats.status.pastDue'), tone: 'warn' },
-    canceled: { label: tk('admin.choirGroups.seats.status.canceled'), tone: 'warn' },
-    lapsed: { label: tk('admin.choirGroups.seats.status.lapsed'), tone: 'bad' },
+const PLAN_STATUS = {
+    trial: { label: tk('admin.choirGroups.plan.status.trial'), tone: 'info' },
+    active: { label: tk('admin.choirGroups.plan.status.active'), tone: 'good' },
+    past_due: { label: tk('admin.choirGroups.plan.status.pastDue'), tone: 'warn' },
+    canceled: { label: tk('admin.choirGroups.plan.status.canceled'), tone: 'warn' },
+    paused: { label: tk('admin.choirGroups.plan.status.paused'), tone: 'bad' },
+    off: { label: tk('admin.choirGroups.plan.status.off'), tone: 'muted' }, // choir plans switched off
 };
+const PLAN_NAMES = { choir_25: tk('admin.choirGroups.plan.name.choir_25'), choir_60: tk('admin.choirGroups.plan.name.choir_60'), larger: tk('admin.choirGroups.plan.name.larger'), founding: tk('admin.choirGroups.plan.name.founding') };
 
 /**
- * A group's choir seats for staff (admin.groups.seats.show): the pack's state, who holds the seats, who is seated by
- * their own Plus and who waits, the director's moves this month, and Stripe's page for the renewal date. Staff can move
- * a seat (not counted against the director's 3 in 30 days) or fill the seats again from Stripe, each in sudo with a reason.
+ * A group's choir plan for staff (admin.groups.plan.show; docs/plus-sales-plan.md section 1): where it stands, the
+ * director's one trial (from which group, its rehearsal, its end), an invoice's due date, and Stripe's page. Staff set a
+ * larger choir's plan or the founding season's by hand, or end one set by hand, in sudo with a reason.
  */
-const SeatsSheet = {
+const PlanSheet = {
     components: { ChangeSheet, Field, Modal, StatusChip },
     props: { group: { type: Object, required: true }, me: { type: Object, required: true } },
     emits: ['close'],
-    data: () => ({ seats: null, failed: false, acting: null, from: '', to: '', busy: false, errors: null }),
-    setup: () => ({ SEAT_STATUS, formatNumber }),
+    data: () => ({ info: null, failed: false, acting: null, plan: 'larger', limit: 120, until: '', busy: false, errors: null }),
+    setup: () => ({ PLAN_STATUS, PLAN_NAMES, formatNumber }),
     template: `
-        <Modal :title="t('admin.choirGroups.seats.title', { name: group.name })" @close="$emit('close')">
-            <div class="space-y-5" data-admin-seats>
-                <p v-if="failed" class="text-bad" role="alert">{{ t('admin.choirGroups.seats.failed') }}</p>
-                <p v-else-if="!seats" class="text-muted" role="status">{{ t('admin.loading') }}</p>
+        <Modal :title="t('admin.choirGroups.plan.title', { name: group.name })" @close="$emit('close')">
+            <div class="space-y-5" data-admin-plan>
+                <p v-if="failed" class="text-bad" role="alert">{{ t('admin.choirGroups.plan.failed') }}</p>
+                <p v-else-if="!info" class="text-muted" role="status">{{ t('admin.loading') }}</p>
                 <template v-else>
                     <div class="space-y-1">
-                        <p class="flex flex-wrap items-center gap-2"><StatusChip :tone="(SEAT_STATUS[seats.status] ?? SEAT_STATUS.none).tone" :label="t((SEAT_STATUS[seats.status] ?? SEAT_STATUS.none).label)" :data-admin-seats-status="seats.status" /><span class="font-semibold tabular-nums text-cream" data-admin-seats-used>{{ t('admin.choirGroups.seats.used', { used: formatNumber(seats.used), bought: formatNumber(seats.bought) }) }}</span></p>
-                        <p class="text-sm text-muted">{{ t('admin.choirGroups.seats.director', { name: seats.group.director?.name ?? '' }) }}<template v-if="seats.startedAt"> · {{ t('admin.choirGroups.seats.since', { date: day(seats.startedAt) }) }}</template><template v-if="seats.endsAt"> · {{ t('admin.choirGroups.seats.ends', { date: day(seats.endsAt) }) }}</template></p>
-                        <p class="text-sm text-muted" data-admin-seats-moves>{{ t('admin.choirGroups.seats.moves', { count: seats.movesThisMonth, left: seats.movesLeft }) }}<template v-if="seats.nextMoveAt">{{ ' ' + t('admin.choirGroups.seats.nextMove', { date: day(seats.nextMoveAt) }) }}</template></p>
-                        <a v-if="seats.stripeUrl" :href="seats.stripeUrl" target="_blank" rel="noopener noreferrer" class="link inline-flex min-h-11 items-center text-sm" data-admin-seats-stripe>{{ t('admin.choirGroups.seats.stripe') }}</a>
+                        <p class="flex flex-wrap items-center gap-2"><StatusChip :tone="(PLAN_STATUS[p.status] ?? PLAN_STATUS.trial).tone" :label="t((PLAN_STATUS[p.status] ?? PLAN_STATUS.trial).label)" :data-admin-plan-status="p.status" /><span v-if="PLAN_NAMES[p.plan]" class="font-semibold text-cream" data-admin-plan-name>{{ t(PLAN_NAMES[p.plan]) }}</span><span class="tabular-nums text-cream" data-admin-plan-used>{{ t('admin.choirGroups.plan.used', { used: formatNumber(p.used ?? 0), limit: formatNumber(p.limit ?? 0) }) }}</span></p>
+                        <p class="text-sm text-muted">{{ t('admin.choirGroups.plan.director', { name: info.group.director?.name ?? '' }) }}<template v-if="info.startedAt"> · {{ t('admin.choirGroups.plan.since', { date: day(info.startedAt) }) }}</template><template v-if="p.endsAt"> · {{ t('admin.choirGroups.plan.ends', { date: day(p.endsAt) }) }}</template></p>
+                        <p v-if="p.invoiced" class="text-sm text-cream" data-admin-plan-invoice>{{ info.invoiceDueAt ? t('admin.choirGroups.plan.invoiceDue', { date: day(info.invoiceDueAt) }) : t('admin.choirGroups.plan.invoiced') }}</p>
+                        <p v-if="info.override" class="text-sm text-cream" data-admin-plan-override>{{ info.override.until ? t('admin.choirGroups.plan.byHandUntil', { plan: t(PLAN_NAMES[info.override.plan]), limit: formatNumber(info.override.limit ?? 60), date: day(info.override.until) }) : t('admin.choirGroups.plan.byHand', { plan: t(PLAN_NAMES[info.override.plan]), limit: formatNumber(info.override.limit ?? 60) }) }}</p>
+                        <a v-if="info.stripeUrl" :href="info.stripeUrl" target="_blank" rel="noopener noreferrer" class="link inline-flex min-h-11 items-center text-sm" data-admin-plan-stripe>{{ t('admin.choirGroups.plan.stripe') }}</a>
                     </div>
-                    <div v-for="list in lists" :key="list.key" class="space-y-1.5" :data-admin-seats-list="list.key">
-                        <h3 class="eyebrow text-muted">{{ t(list.title, { count: list.people.length }) }}</h3>
-                        <ul v-if="list.people.length" class="divide-y divide-line rounded-xl border border-line text-sm">
-                            <li v-for="p in list.people" :key="p.id" class="flex items-center justify-between gap-3 px-3 py-2"><span class="min-w-0 truncate text-cream" translate="no">{{ p.name }}</span><span v-if="p.since" class="shrink-0 text-xs text-muted">{{ day(p.since) }}</span></li>
-                        </ul>
-                        <p v-else class="text-sm text-muted">{{ t('admin.choirGroups.seats.nobody') }}</p>
-                    </div>
+                    <!-- The director's one trial: from which group, counted from which rehearsal, to when. -->
+                    <dl v-if="info.trial" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-xl bg-raised p-3 text-sm" data-admin-plan-trial>
+                        <dt class="text-muted">{{ t('admin.choirGroups.plan.trialFrom') }}</dt><dd class="text-cream"><span translate="no">{{ info.trial.firstGroup ?? group.name }}</span>, {{ day(info.trial.startedAt) }}</dd>
+                        <dt class="text-muted">{{ t('admin.choirGroups.plan.trialRehearsal') }}</dt><dd class="text-cream">{{ info.trial.rehearsalOn ? day(info.trial.rehearsalOn + 'T12:00:00Z') : t('admin.choirGroups.plan.noRehearsal') }}</dd>
+                        <dt class="text-muted">{{ t('admin.choirGroups.plan.trialEnds') }}</dt><dd class="text-cream">{{ day(info.trial.endsAt) }}</dd>
+                    </dl>
                     <div class="flex flex-wrap justify-end gap-3">
-                        <button type="button" class="btn-secondary btn-sm" data-admin-seats-sync @click="acting = 'sync'">{{ t('admin.choirGroups.seats.sync') }}</button>
-                        <button v-if="seats.holders.length && seats.unseated.length" type="button" class="btn-secondary btn-sm" data-admin-seats-move @click="openMove">{{ t('admin.choirGroups.seats.move') }}</button>
+                        <button v-if="info.override" type="button" class="btn-secondary btn-sm" data-admin-plan-end @click="acting = 'none'">{{ t('admin.choirGroups.plan.end') }}</button>
+                        <button type="button" class="btn-secondary btn-sm" data-admin-plan-set @click="openSet">{{ t('admin.choirGroups.plan.set') }}</button>
                     </div>
                 </template>
             </div>
         </Modal>
-        <ChangeSheet v-if="acting" :title="acting === 'move' ? t('admin.choirGroups.seats.moveTitle') : t('admin.choirGroups.seats.syncTitle')" :me="me" :busy="busy" :errors="errors" :fields="['from', 'to']" :confirm-label="acting === 'move' ? t('admin.choirGroups.seats.moveGo') : t('admin.choirGroups.seats.syncGo')" @close="acting = null; errors = null" @confirm="act">
-            <template v-if="acting === 'move'">
-                <Field :label="t('admin.choirGroups.seats.from')" :error="errors?.from" required v-slot="f">
-                    <select :id="f.id" v-model="from" class="input" required data-admin-seats-from><option v-for="p in seats.holders" :key="p.id" :value="p.id" translate="no">{{ p.name }}</option></select>
+        <ChangeSheet v-if="acting" :title="acting === 'none' ? t('admin.choirGroups.plan.endTitle') : t('admin.choirGroups.plan.setTitle')" :me="me" :busy="busy" :errors="errors" :fields="['plan', 'limit', 'until']" :confirm-label="acting === 'none' ? t('admin.choirGroups.plan.endGo') : t('admin.choirGroups.plan.setGo')" @close="acting = null; errors = null" @confirm="act">
+            <template v-if="acting === 'set'">
+                <Field :label="t('admin.choirGroups.plan.which')" :error="errors?.plan" required v-slot="f">
+                    <select :id="f.id" v-model="plan" class="input" required data-admin-plan-which><option value="larger">{{ t(PLAN_NAMES.larger) }}</option><option value="founding">{{ t(PLAN_NAMES.founding) }}</option></select>
                 </Field>
-                <Field :label="t('admin.choirGroups.seats.to')" :error="errors?.to" required v-slot="f">
-                    <select :id="f.id" v-model="to" class="input" required data-admin-seats-to><option v-for="p in seats.unseated" :key="p.id" :value="p.id" translate="no">{{ p.name }}</option></select>
+                <Field :label="t('admin.choirGroups.plan.limit')" :help="plan === 'founding' ? t('admin.choirGroups.plan.limitFounding') : ''" :error="errors?.limit" :required="plan === 'larger'" v-slot="f">
+                    <input :id="f.id" v-model.number="limit" type="number" min="1" class="input w-32" :aria-describedby="f.describedby" data-admin-plan-limit />
                 </Field>
-                <p class="text-sm text-muted">{{ t('admin.choirGroups.seats.moveHint') }}</p>
+                <Field :label="t('admin.choirGroups.plan.until')" :help="t('admin.choirGroups.plan.untilHelp')" :error="errors?.until" v-slot="f">
+                    <input :id="f.id" v-model="until" type="date" class="input w-44" :aria-describedby="f.describedby" data-admin-plan-until />
+                </Field>
             </template>
-            <p v-else class="text-sm text-muted">{{ t('admin.choirGroups.seats.syncHint') }}</p>
+            <p v-else class="text-sm text-muted">{{ t('admin.choirGroups.plan.endHint') }}</p>
         </ChangeSheet>`,
     computed: {
-        lists() {
-            const s = this.seats;
-            return [
-                { key: 'holders', title: tk('admin.choirGroups.seats.holders'), people: s.holders ?? [] },
-                { key: 'own', title: tk('admin.choirGroups.seats.own'), people: s.own ?? [] },
-                { key: 'unseated', title: tk('admin.choirGroups.seats.unseated'), people: s.unseated ?? [] },
-            ];
+        p() {
+            return this.info?.plan ?? {};
         },
     },
     created() {
@@ -113,24 +110,25 @@ const SeatsSheet = {
         day: (iso) => formatDate(iso, { dateStyle: 'medium' }),
         async load() {
             try {
-                this.seats = (await api.admin.groups.seats.show(this.group.id)).data;
+                this.info = (await api.admin.groups.plan.show(this.group.id)).data;
             } catch (error) {
-                console.warn('The group seats did not load', error);
+                console.warn('The group plan did not load', error);
                 this.failed = true;
             }
         },
-        openMove() {
-            this.from = this.seats.holders[0]?.id ?? '';
-            this.to = this.seats.unseated[0]?.id ?? '';
-            this.acting = 'move';
+        openSet() {
+            this.plan = this.info.override?.plan ?? 'larger';
+            this.limit = this.info.override?.limit ?? 120;
+            this.until = this.info.override?.until?.slice(0, 10) ?? '';
+            this.acting = 'set';
         },
         async act(reason) {
             this.busy = true;
             this.errors = null;
             try {
-                const body = this.acting === 'move' ? { action: 'move', from: this.from, to: this.to, reason } : { action: 'sync', reason };
-                this.seats = (await api.admin.groups.seats.update(this.group.id, body)).data;
-                toast(this.acting === 'move' ? t('admin.choirGroups.seats.moved') : t('admin.choirGroups.seats.synced'));
+                const body = this.acting === 'none' ? { plan: 'none', reason } : { plan: this.plan, limit: this.limit || null, until: this.until ? `${this.until}T23:59:59Z` : null, reason };
+                this.info = (await api.admin.groups.plan.update(this.group.id, body)).data;
+                toast(this.acting === 'none' ? t('admin.choirGroups.plan.ended') : t('admin.choirGroups.plan.saved'));
                 this.acting = null;
             } catch (error) {
                 const fields = errorsFrom(error);
@@ -147,9 +145,9 @@ const SeatsSheet = {
 };
 
 export const ChoirGroupsSection = {
-    components: { LoadFailed, SeatsSheet, StatusChip, WeekBars },
+    components: { LoadFailed, PlanSheet, StatusChip, WeekBars },
     props: { me: { type: Object, required: true } },
-    data: () => ({ report: null, failed: false, seatsOf: null }),
+    data: () => ({ report: null, failed: false, planOf: null }),
     setup: () => ({ formatNumber, zoneName }),
     template: `
         <section class="space-y-6" aria-labelledby="choir-groups-h" data-choir-groups>
@@ -178,7 +176,7 @@ export const ChoirGroupsSection = {
                         </thead>
                         <tbody class="divide-y divide-line">
                             <tr v-for="g in groups" :key="g.id" :data-group="g.id">
-                                <th scope="row" class="py-2.5 pe-2 text-start font-normal"><span class="flex flex-wrap items-center gap-x-2 font-semibold text-cream">{{ g.name }}<StatusChip v-if="paused(g)" tone="muted" :label="t('admin.choirGroups.paused')" data-paused /></span><span class="block text-xs text-muted">{{ t('admin.choirGroups.started', { date: formatDate(g.createdAt, { dateStyle: 'medium' }) }) }}</span><button type="button" class="link inline-flex min-h-11 items-center text-xs" :data-admin-seats-open="g.id" @click="seatsOf = g">{{ t('admin.choirGroups.seats.open') }}</button></th>
+                                <th scope="row" class="py-2.5 pe-2 text-start font-normal"><span class="flex flex-wrap items-center gap-x-2 font-semibold text-cream">{{ g.name }}<StatusChip v-if="paused(g)" tone="muted" :label="t('admin.choirGroups.paused')" data-paused /></span><span class="block text-xs text-muted">{{ t('admin.choirGroups.started', { date: formatDate(g.createdAt, { dateStyle: 'medium' }) }) }}</span><button type="button" class="link inline-flex min-h-11 items-center text-xs" :data-admin-plan-open="g.id" @click="planOf = g">{{ t('admin.choirGroups.plan.open') }}</button></th>
                                 <td class="px-2 py-2.5 text-cream">{{ g.director?.name ?? '' }}</td>
                                 <td class="px-2 py-2.5 text-end tabular-nums text-cream" data-col="members">{{ formatNumber(g.members) }}</td>
                                 <td class="px-2 py-2.5 text-end tabular-nums text-cream" data-col="songs">{{ formatNumber(g.songs) }}</td>
@@ -197,7 +195,7 @@ export const ChoirGroupsSection = {
                             <div class="min-w-0">
                                 <p class="flex flex-wrap items-center gap-x-2 font-semibold text-cream">{{ g.name }}<StatusChip v-if="paused(g)" tone="muted" :label="t('admin.choirGroups.paused')" data-paused /></p>
                                 <p class="text-sm text-muted">{{ g.director?.name ?? '' }} · {{ t('admin.choirGroups.started', { date: formatDate(g.createdAt, { dateStyle: 'medium' }) }) }}</p>
-                                <button type="button" class="link inline-flex min-h-11 items-center text-sm" :data-admin-seats-open="g.id" @click="seatsOf = g">{{ t('admin.choirGroups.seats.open') }}</button>
+                                <button type="button" class="link inline-flex min-h-11 items-center text-sm" :data-admin-plan-open="g.id" @click="planOf = g">{{ t('admin.choirGroups.plan.open') }}</button>
                             </div>
                             <WeekBars :group="g" />
                         </div>
@@ -212,7 +210,7 @@ export const ChoirGroupsSection = {
                 </ul>
                 <p class="text-xs text-muted">{{ t('admin.choirGroups.note') }}</p>
             </template>
-            <SeatsSheet v-if="seatsOf" :group="seatsOf" :me="me" @close="seatsOf = null" />
+            <PlanSheet v-if="planOf" :group="planOf" :me="me" @close="planOf = null" />
         </section>`,
     computed: {
         groups() {

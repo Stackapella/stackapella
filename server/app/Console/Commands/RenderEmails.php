@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Mail\Account\AccountMail;
 use App\Mail\Account\AlreadyHaveAnAccount;
 use App\Mail\Account\ChoirReadyMail;
+use App\Mail\Account\ChoirTrialMail;
 use App\Mail\Account\ClassCodesReady;
 use App\Mail\Account\ConfirmNewEmail;
 use App\Mail\Account\EmailChanging;
@@ -188,6 +189,8 @@ final class RenderEmails extends Command
             ['export-ready', 'Download my data is ready', 'Whoever asked', fn () => $this->mail(new ExportReady(Hosts::appLink('/account/export'), '3 November'))],
             ['class-codes-ready', 'Admin approves a teacher (once)', 'The teacher', fn () => $this->mail(new ClassCodesReady('Ana Ruiz'))],
             ['trial-ending', 'Three days before a Plus trial ends', 'A Plus subscriber on a trial', fn () => $this->mail(new TrialEnding('1 November'))],
+            ['choir-trial-started', 'A director\'s choir trial starts (once a director)', 'The director', fn () => $this->mail(new ChoirTrialMail('started', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027'))],
+            ['choir-trial-ending', 'Three days before a director\'s choir trial ends, a group still on it (once)', 'The director', fn () => $this->mail(new ChoirTrialMail('ending', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027', true, ['choir25' => '$149', 'choir60' => '$249']))],
             ['payment-failed', 'A Plus renewal payment failed', 'A Plus subscriber', fn () => $this->mail(new PaymentFailed)],
             ['notice-suspended', 'A suspended account\'s statement of reasons', 'A suspended person', fn () => $this->mail(new NoticeIssued(__('notices.kinds.account_suspended'), __('notices.rules.terms'), Hosts::appLink('/notice?token=abc'), 'Links to a spam site in every song title.'))],
             ['notice-decided', 'The answer to a review they asked for', 'Whoever asked for the review', fn () => $this->mail(new NoticeDecided(Notice::KEPT, 'The links were to a spam site.'))],

@@ -78,6 +78,17 @@ return [
     // with the same currency options as Plus), made in Stripe by Hillel: unset, the seats Checkout is simply off.
     // The amounts are what the app shows before Checkout, and must match Stripe's.
     'choir' => [
+        // The flat choir plans (Hillel, 2026-11-28, docs/plus-sales-plan.md section 1; they replace per-singer seats): a
+        // yearly Stripe price each, with Plus's currency options. What the app and site show must match Stripe's.
+        'plans' => [
+            'choir_25' => ['price' => env('STRIPE_PRICE_CHOIR_25'), 'singers' => 25],
+            'choir_60' => ['price' => env('STRIPE_PRICE_CHOIR_60'), 'singers' => 60],
+        ],
+        'plan_amounts' => [
+            'usd' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => false],
+            'eur' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => true],
+            'gbp' => ['choir_25' => 12900, 'choir_60' => 21900, 'tax_inclusive' => true],
+        ],
         'price' => env('STRIPE_PRICE_CHOIR'),
         'amounts' => [
             'usd' => ['seat' => 1500, 'tax_inclusive' => false],

@@ -11,7 +11,7 @@
             "members": 3,
             "songs": 2,
             "readOnly": false,
-            "seat": "seated"
+            "planStatus": null
         },
         {
             "id": "Gz7xWv",
@@ -24,7 +24,7 @@
             "members": 24,
             "songs": 5,
             "readOnly": false,
-            "seat": "seated"
+            "planStatus": null
         }
     ]
 }

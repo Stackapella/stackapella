@@ -16,6 +16,7 @@ import { formatDate, formatList, locale, t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { account, selfHosted } from '../stores/account.js';
 import { teams } from '../teams.js';
+import { siteLinkTarget, sitePageUrl } from '../hosts.js';
 import { isPlus } from '../stores/plan.js';
 import { PlusMoment } from '../components/plus-moment.js';
 import { PausedNote } from '../components/paused-note.js';
@@ -33,7 +34,7 @@ import { InviteAccept, InviteCard } from '../components/invite-card.js';
 import { askBirth } from '../components/birth.js';
 import { daysUntil, isoDate, rehearsalDates } from '../rehearsal.js';
 import { songTitle } from '../song-titles.js';
-import { GiveSeat, SEAT_TAGS, SeatsPanel, seatPriceLine, seatsOn } from '../components/choir-seats.js';
+import { day as planDay, offerDue, offerShown, PlanPanel, PlanSheet, plansLine, plansOn } from '../components/choir-plan.js';
 import { loadPrices } from '../stores/plan.js';
 
 const STATUS = {
@@ -76,6 +77,8 @@ const scoreRefusal = (error) => (SCORE_REFUSED[error?.code] ? t(SCORE_REFUSED[er
 /** A request's status line (groups.tracks.list). */
 const REQUEST_STATUS = { received: tk('groups.tracks.status.received'), delivered: tk('groups.tracks.status.delivered'), closed: tk('groups.tracks.status.closed') };
 const refusal = (error) => t(REFUSED[error?.code] ?? tk('groups.refused.other'));
+/** A paused choir's own song, refused by the server (plan_paused; seat_needed from a server before the choir plans). */
+const planPaused = (error) => error?.code === 'plus_required' && ['plan_paused', 'seat_needed'].includes(error.body?.reason);
 
 /** "Soprano or Bass", as the person's language lists alternatives. */
 const formatOr = (items) => new Intl.ListFormat(locale.lang, { type: 'disjunction' }).format(items);
@@ -112,7 +115,7 @@ const AdultCheck = {
 
 export const GroupsView = {
     components: { AccountWall, Frame, EmptyState, Field, Icon, Modal, AdultCheck, PlusMoment },
-    data: () => ({ refusedPlus: false, groups: null, failed: null, making: false, setCode: new URLSearchParams(location.search).get('set'), setSongs: null, wantStart: new URLSearchParams(location.search).get('start') === '1', shareAfter: new URLSearchParams(location.search).get('share'), here: location.pathname + location.search, name: '', adult: false, busy: false, error: null }),
+    data: () => ({ refusedPlus: false, groups: null, failed: null, making: false, setCode: new URLSearchParams(location.search).get('set'), setSongs: null, wantStart: new URLSearchParams(location.search).get('start') === '1', fromSet: new URLSearchParams(location.search).get('from') === 'set', shareAfter: new URLSearchParams(location.search).get('share'), here: location.pathname + location.search, name: '', adult: false, busy: false, error: null }),
     setup: () => ({ account, navigate, teams, formatList }),
     template: `
         <Frame :title="t('groups.title')">
@@ -149,14 +152,16 @@ export const GroupsView = {
                     <div class="flex justify-end"><button type="button" class="btn-secondary" @click="making = false">{{ t('common.close') }}</button></div>
                 </div>
                 <form v-else class="space-y-4" @submit.prevent="create">
-                    <p class="text-muted">{{ seatsLine ? t('groups.seats.startHint') : t('groups.startHint') }}</p>
-                    <!-- Choir seats (behind choir_seats): what the choir will pay, by the singer, said before it's made; nothing to buy yet. -->
-                    <p v-if="seatsLine" class="text-sm text-cream" data-seats-start>{{ seatsLine }}</p>
+                    <p class="text-muted">{{ planLine ? t('groups.plan.startHint') : t('groups.startHint') }}</p>
+                    <!-- Choir plans (behind choir_seats): the free trial and what follows it, said before it's made; nothing to buy yet. -->
+                    <p v-if="planLine" class="text-sm text-cream" data-plan-start>{{ planLine }} <span data-plan-one-trial>{{ t('groups.plan.oneTrial') }}</span></p>
                     <!-- From a director's set (docs/director-path-v2.md fix 3): the group starts with its songs, said before it's made. -->
                     <div v-if="setSongs?.length" class="rounded-2xl border border-line p-4" data-set-songs>
                         <p class="font-semibold text-cream">{{ t('groups.setStart', { n: setSongs.length }) }}</p>
                         <p class="mt-1 text-sm text-muted" translate="no">{{ formatList(setSongs.map((s) => s.title)) }}</p>
                     </div>
+                    <!-- A class goes to the class licence (director path fix 14). The age is the checkbox's below, so it's said once here (the UX check, 2026-11-30); the set page, with no checkbox, keeps its 18 and over line. -->
+                    <p class="text-sm text-muted" data-group-age>{{ t('groups.age') }} <a :href="classUrl" :target="siteTarget" rel="noopener" class="link" data-group-age-link>{{ t('groups.ageLink') }}</a>.</p>
                     <Field :label="t('groups.name')" required :error="error" v-slot="f">
                         <input :id="f.id" v-model="name" class="input" maxlength="80" required translate="no" :placeholder="t('groups.namePlaceholder')" />
                     </Field>
@@ -169,16 +174,19 @@ export const GroupsView = {
             </Modal>
         </Frame>`,
     computed: {
+        /** The class licence, on the site's page for music teachers (school offer and class codes), in the app's language. */
+        classUrl: () => sitePageUrl('/for/music-teachers', locale.lang),
+        siteTarget: () => siteLinkTarget(),
         /** Under 18 by the account's own birth date (given, and not an adult). */
         minor: () => !!account.me?.birthGiven && account.me?.isAdult === false,
-        /** Starting a group needs Plus (a school or partner code's Plus counts); the server's refusal says so too. With choir seats on, nobody does: the choir pays by the seat. */
+        /** Starting a group needs Plus (a school or partner code's Plus counts); the server's refusal says so too. With choir plans on, nobody does: the choir has its trial, then its plan. */
         needsPlus() {
-            return this.refusedPlus || (teams.on && !seatsOn() && !selfHosted() && !isPlus());
+            return this.refusedPlus || (teams.on && !plansOn() && !selfHosted() && !isPlus());
         },
-        /** Choir seats' line before Start a group: the price by the singer, once the prices are here. */
-        seatsLine() {
-            const price = seatsOn() ? seatPriceLine() : '';
-            return price ? t('groups.seats.startLine', { price }) : '';
+        /** The choir plans' line before Start a group: the trial, then the two plans, once the prices are here. */
+        planLine() {
+            const both = plansOn() ? plansLine() : '';
+            return both ? t('groups.plan.startLine', { plans: both }) : '';
         },
     },
     watch: {
@@ -187,9 +195,10 @@ export const GroupsView = {
             if (!open) return;
             first('grp_start');
             if (this.needsPlus) count('grp_plus_seen');
-            if (seatsOn()) {
-                count('seats_offer_shown');
-                loadPrices().catch((error) => console.warn('The seat price did not load', error));
+            if (plansOn()) {
+                // Counted by where it came from: a set link's "Run this as a choir group" (?from=set), or Start a group.
+                count(`plan_offer_shown:${this.fromSet ? 'set' : 'group_new'}`);
+                loadPrices().catch((error) => console.warn('The choir plan prices did not load', error));
             }
         },
         'account.me.id': {
@@ -254,10 +263,10 @@ export const GroupsView = {
 };
 
 export const GroupView = {
-    components: { Frame, Field, GiveSeat, Icon, Modal, PausedNote, SeatsPanel },
+    components: { Frame, Field, Icon, Modal, PausedNote, PlanPanel, PlanSheet },
     props: { id: { type: String, required: true } },
-    data: () => ({ giving: null, seatRefused: [], justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
-    setup: () => ({ account, seatsOn, SEAT_TAGS, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, PART_COLORS, songTitle }),
+    data: () => ({ offer: null, planRefused: [], justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
+    setup: () => ({ account, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, PART_COLORS, songTitle }),
     template: `
         <Frame :title="group?.name ?? t('groups.title')" back="/groups" title-is-content>
             <p v-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
@@ -269,8 +278,8 @@ export const GroupView = {
                 <!-- Invite singers sits by the count, not in the header, so a group's name keeps the width (a long one ran under it in the game skin). -->
                 <div class="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[900px]:col-span-2">
                     <p class="text-muted">{{ director ? t('groups.youDirectCount', { count: singers.length }) : t('groups.directedBy', { name: group.director.name }) + ' · ' + t('groups.memberCount', { count: group.memberCount }) }}</p>
-                    <!-- Choir seats: a member without one sees the group, its songs and their part, and one calm line; nothing to buy. -->
-                    <p v-if="seatAsk" class="basis-full text-cream" data-seat-ask>{{ t('groups.seats.ask', { name: group.director.name }) }}</p>
+                    <!-- A paused choir (no plan after its trial): a member sees the group, its songs and their part, and one calm line; nothing to buy. -->
+                    <p v-if="planAsk" class="basis-full text-cream" data-plan-ask>{{ t('groups.plan.ask', { name: group.director.name }) }}</p>
                     <p v-if="noPartYet && !paused" class="basis-full text-cream" data-no-part-yet>{{ t('groups.noPartYet', { name: group.director.name }) }}</p>
                     <button v-if="director && !paused && !justMade" type="button" class="btn-sm" :class="group.songs.length ? 'btn-primary' : 'btn-secondary'" :aria-expanded="inviting ? 'true' : 'false'" aria-controls="group-link" data-invite @click="invite">{{ t('groups.invite') }}</button>
                     <!-- The next rehearsal, when the director has set one (nothing at all otherwise): information, never a nag. -->
@@ -320,7 +329,7 @@ export const GroupView = {
                                 </div>
                                 <div class="grid gap-2 sm:flex sm:shrink-0" :class="director ? 'grid-cols-2' : ''">
                                     <!-- One primary: a member's next part to learn; Open is secondary everywhere else. -->
-                                    <span v-if="waitsForSeat(song)" class="order-last self-center text-sm font-semibold text-muted" data-seat-waiting>{{ t('groups.seats.tag.needed') }}</span>
+                                    <span v-if="waitsForPlan(song)" class="order-last self-center text-sm font-semibold text-muted" data-plan-waiting>{{ t('groups.plan.waiting') }}</span>
                                     <button v-else type="button" class="btn-sm order-last" :class="song.templateId === nextToLearn ? 'btn-primary' : 'btn-secondary'" :disabled="starting === song.templateId" @click="learn(song)">{{ myPart(song) ? t('groups.learnPart') : t('groups.openSong') }}</button>
                                     <button v-if="director" type="button" class="btn-sm" :class="anyAssigned(song) ? 'btn-secondary' : 'btn-secondary border-warn/60 text-warn'" :aria-expanded="editing === song.templateId ? 'true' : 'false'" @click="editing = editing === song.templateId ? null : song.templateId">{{ editing === song.templateId ? t('groups.doneAssigning') : t('groups.assign') }}</button>
                                 </div>
@@ -374,8 +383,8 @@ export const GroupView = {
                 <!-- At right: who's in it, and the group's own settings. -->
                 <div class="space-y-8">
 
-                <!-- Choir seats (behind choir_seats): the director's card, above who's in it. -->
-                <SeatsPanel v-if="seatsShown" :group="group" @updated="group = $event" @reload="load" />
+                <!-- The choir's plan (behind choir_seats): the director's card, above who's in it. -->
+                <PlanPanel v-if="planShown" :group="group" @updated="group = $event" @reload="load" @rehearsal="openRehearsal" />
 
                 <section class="space-y-3" aria-labelledby="group-singers">
                     <h2 id="group-singers" class="t-section">{{ t('groups.membersTitle') }}</h2>
@@ -386,11 +395,6 @@ export const GroupView = {
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-semibold text-cream"><span translate="no">{{ m.name }}</span><span v-if="m.id === account.me?.id" class="ms-1 font-normal text-muted">{{ t('together.you') }}</span></span>
                                 <span class="block text-sm text-subtle">{{ aboutMember(m) }}</span>
-                                <!-- Their seat, the director's view only; one who needs one can be given one from another singer. -->
-                                <span v-if="seatsShown && m.role !== 'director' && SEAT_TAGS[m.seat]" class="flex flex-wrap items-center gap-x-3 text-xs font-semibold" :data-seat-tag="m.seat">
-                                    <span :class="SEAT_TAGS[m.seat].tone">{{ t(SEAT_TAGS[m.seat].label) }}</span>
-                                    <button v-if="m.seat === 'needed' && seatsPaid" type="button" class="link inline-flex min-h-11 items-center text-sm font-normal" data-seat-give @click="giving = m">{{ t('groups.seats.give') }}</button>
-                                </span>
                             </span>
                             <span v-if="m.role === 'director'" class="chip-tag">{{ t('groups.director') }}</span>
                             <button v-else-if="director" type="button" class="btn-secondary btn-sm" @click="remove(m)">{{ t('together.remove') }}</button>
@@ -416,7 +420,8 @@ export const GroupView = {
                 </div>
             </div>
 
-            <GiveSeat v-if="giving" :group="group" :member="giving" @close="giving = null" @updated="group = $event" />
+            <!-- A trial sheet the server says is due (the day after the rehearsal; the last 3 days), pushed once, inside the ask's cap. -->
+            <PlanSheet v-if="offer && planShown" :group="group" :surface="offer" pushed @close="offer = null" @updated="($event && (group = $event)) || load()" />
             <Modal v-if="renaming" :title="t('groups.rename')" @close="renaming = false">
                 <form class="space-y-4" @submit.prevent="saveName">
                     <Field :label="t('groups.name')" required :error="renameError" v-slot="f">
@@ -431,6 +436,8 @@ export const GroupView = {
             <Modal v-if="settingRehearsal" :title="t('groups.rehearsal.title')" @close="settingRehearsal = false">
                 <form class="space-y-4" data-rehearsal-form @submit.prevent="saveRehearsal">
                     <p class="text-muted">{{ t('groups.rehearsal.hint') }}</p>
+                    <!-- In the choir's free trial, what the first rehearsal's date does to it (director path fix 5). -->
+                    <p v-if="trialLine" class="text-sm text-cream" data-rehearsal-trial>{{ trialLine }}</p>
                     <Field :label="t('groups.rehearsal.date')" required :error="rehearsalError" v-slot="f">
                         <input :id="f.id" v-model="rehearsalDate" type="date" class="input" :min="today()" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
                     </Field>
@@ -521,18 +528,14 @@ export const GroupView = {
         director() {
             return this.group?.role === 'director';
         },
-        /** Choir seats' card and tags: the director's, while the switch is on (the server sends seats only then). */
-        seatsShown() {
-            return this.director && seatsOn() && !!this.group?.seats;
+        /** The choir plan's card: the director's, while the switch is on (the server sends a plan only then). */
+        planShown() {
+            return this.director && plansOn() && !!this.group?.plan;
         },
-        /** A member without a seat for some of the group's songs (its own; library songs stay free to learn): the one calm line. */
-        seatAsk() {
+        /** A paused choir (its trial over, no plan), for a member: the one calm line. Library songs stay free to learn. */
+        planAsk() {
             if (this.director || !this.group) return false;
-            return this.seatRefused.length > 0 || (seatsOn() && this.group.songs.some((s) => s.seat === 'needed'));
-        },
-        /** Seats are paid for (a seat can be moved). */
-        seatsPaid() {
-            return ['trialing', 'active', 'past_due', 'canceled'].includes(this.group?.seats?.status);
+            return this.planRefused.length > 0 || (plansOn() && this.group.songs.some((s) => s.paused));
         },
         /** Read-only while its leader's Plus has ended (groups.show's readOnly: true). */
         paused() {
@@ -558,7 +561,16 @@ export const GroupView = {
         },
         /** Practise the set, when it's switched on here and a song is theirs to play. */
         setOn() {
-            return !!account.config?.practiceSet && (this.group?.songs ?? []).some((s) => s.seat === 'seated');
+            return !!account.config?.practiceSet && (this.group?.songs ?? []).some((s) => !this.waitsForPlan(s));
+        },
+        /**
+         * In the trial: the first rehearsal sets its end (at least 30 days); once one is set (rehearsalAt, or the
+         * group's date when the 30 days won and rehearsalAt is null), later dates don't move it, so the date it ends.
+         */
+        trialLine() {
+            const p = this.director && plansOn() ? this.group?.plan : null;
+            if (p?.status !== 'trial') return '';
+            return (p.rehearsalAt || this.group.rehearsal) && p.trialEndsAt ? t('groups.rehearsal.trialSet', { date: planDay(p.trialEndsAt) }) : t('groups.rehearsal.trial');
         },
         /** The next rehearsal here (rehearsal.js: the server's, rolled on by weeks on this device), or null. */
         rehearsalNext() {
@@ -577,7 +589,7 @@ export const GroupView = {
         /** A member's next song to learn: the first with a part of theirs not yet recorded (its Learn button is the page's primary). */
         nextToLearn() {
             if (this.director) return null;
-            return this.group?.songs.find((s) => this.myPart(s) && this.myPart(s).status !== 'recorded' && !this.waitsForSeat(s))?.templateId ?? null;
+            return this.group?.songs.find((s) => this.myPart(s) && this.myPart(s).status !== 'recorded' && !this.waitsForPlan(s))?.templateId ?? null;
         },
         /** What the request still needs before it can go (shown beside Send), or null. */
         tracksNeeds() {
@@ -609,10 +621,6 @@ export const GroupView = {
         }
     },
     watch: {
-        // An unseated member shown the ask: counted (anonymous, daily).
-        seatAsk(shown) {
-            if (shown) count('seat_ask_shown');
-        },
         // The director's import is loaded once it may show, so its link opens the file picker at once (a tap's own turn).
         canImport: {
             immediate: true,
@@ -632,6 +640,12 @@ export const GroupView = {
                 this.group = (await api.groups.show(this.id)).data;
                 this.loadParts();
                 this.loadRequests();
+                // A trial sheet the server says is due: once each on this device, inside the high-intent ask's cap.
+                const offer = plansOn() ? offerDue(this.group) : null;
+                if (offer && !this.offer) {
+                    offerShown(this.group, offer);
+                    this.offer = offer;
+                }
             } catch (error) {
                 this.failed = refusal(error);
             }
@@ -686,18 +700,21 @@ export const GroupView = {
         /** Each song's parts (for assigning), loaded as each song is. */
         async loadParts() {
             for (const song of this.group.songs) {
-                if (this.templates[song.templateId] || this.waitsForSeat(song)) continue; // a song waiting for a seat isn't the member's to open
+                if (this.templates[song.templateId] || this.waitsForPlan(song)) continue; // a paused choir's own song isn't the member's to open
                 try {
                     this.templates = { ...this.templates, [song.templateId]: await loadTemplate(song.templateId) };
                 } catch (error) {
-                    if (error?.code === 'plus_required' && error.body?.reason === 'seat_needed') this.seatRefused = [...this.seatRefused, song.templateId];
+                    if (planPaused(error)) this.planRefused = [...this.planRefused, song.templateId];
                     else console.warn('A group song did not load', song.templateId, error);
                 }
             }
         },
-        /** A song this member can't practise here until their seat is added. */
-        waitsForSeat(song) {
-            return !this.director && ((seatsOn() && song.seat === 'needed') || this.seatRefused.includes(song.templateId));
+        /**
+         * A song this member can't practise here while the choir is paused: what the server pauses (groups.show's
+         * `paused`: a private own song reached only through paused groups), never a library or public song.
+         */
+        waitsForPlan(song) {
+            return !this.director && ((plansOn() && !!song.paused) || this.planRefused.includes(song.templateId));
         },
         partsOf(song) {
             return this.templates[song.templateId]?.parts ?? [];
@@ -802,8 +819,8 @@ export const GroupView = {
                 const mine = this.myPart(song);
                 navigate(`/p/${await learnGroupSong({ templateId: song.templateId, partKey: mine?.partKey ?? null, status: mine?.status ?? 'none', template: this.templates[song.templateId] ?? null })}/sing`);
             } catch (error) {
-                // No seat (the server's word, though the page thought otherwise): the calm line, never an error.
-                if (error?.code === 'plus_required' && error.body?.reason === 'seat_needed') this.seatRefused = [...this.seatRefused, song.templateId];
+                // Paused (the server's word, though the page thought otherwise): the calm line, never an error.
+                if (planPaused(error)) this.planRefused = [...this.planRefused, song.templateId];
                 else {
                     console.error('The group song did not start', error);
                     toast(t('projects.couldNotStart'), { tone: 'error' });
@@ -1053,6 +1070,7 @@ export const ChoirJoinView = {
                     this.joining = false;
                     if (await askBirth()) return this.join();
                 } else if (error?.code === 'adult_required') this.tooYoung = true; // their birth date says under 18
+                else if (error?.code === 'choir_full') this.problem = t('groups.plan.full'); // the choir's plan is full: ask the director
                 else if (error?.code === 'shared_paused') {
                     this.paused = true; // paused since the page opened
                     count('grp_paused_seen');

@@ -15,7 +15,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
 use App\Support\Accounts\Age;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Ids;
 use App\Support\Usage\Plans;
 use Illuminate\Support\Facades\DB;
@@ -29,9 +29,9 @@ use Illuminate\Validation\ValidationException;
  * free). When the director's Plus ends the group pauses: everyone keeps what they have, nobody new joins and nothing
  * new is shared or assigned, until it's back.
  *
- * With the choir_seats switch on (docs/choir-seats-plan.md, Hillel 2026-11-18) the leader's Plus no longer covers the
- * members: anyone may start a group, every member needs a seat (ChoirSeats), and a group never pauses for its leader's
- * Plus; the seats decide, member by member.
+ * With the choir_seats switch on (flat choir plans, docs/plus-sales-plan.md section 1) the leader's Plus no longer
+ * covers the members: anyone may start a group, which is on its director's trial or a plan (ChoirPlans), and a group
+ * never pauses for its leader's Plus; the choir's plan decides.
  */
 final class ManageGroups
 {
@@ -46,8 +46,8 @@ final class ManageGroups
             Owned::lockAccount($user);
             $this->ensureAdult($user, $adult);
 
-            // With choir seats the choir pays by the seat, so starting the group itself asks for nothing.
-            if (! $this->seats()->on() && ! $this->plans->mayStartShared($user)) {
+            // With choir plans the choir pays by its plan (after its director's trial), so starting the group asks for nothing.
+            if (! $this->choirPlans()->on() && ! $this->plans->mayStartShared($user)) {
                 throw new Refusal(403, 'plus_required');
             }
 
@@ -98,8 +98,8 @@ final class ManageGroups
      */
     public function readOnly(Group $group): bool
     {
-        // With choir seats a group never pauses for its leader's Plus: each member's seat decides (`seat`).
-        if ($this->seats()->on()) {
+        // With choir plans a group never pauses for its leader's Plus: its plan decides (`plan`).
+        if ($this->choirPlans()->on()) {
             return false;
         }
 
@@ -142,14 +142,19 @@ final class ManageGroups
 
         $group->save();
 
+        // The first rehearsal date set in the director's trial fixes when it ends.
+        if (array_key_exists('rehearsal', $changes)) {
+            $this->choirPlans()->rehearsalSet($group);
+        }
+
         return $group;
     }
 
     public function delete(User $user, string $sqid): void
     {
         $group = $this->directed($user, $sqid);
-        // The group's seats stop billing with it (no refund made here; Hillel refunds by hand if asked).
-        $subscription = $this->seats()->cancellable($group);
+        // The group's plan stops billing with it (no refund made here; Hillel refunds by hand if asked).
+        $subscription = $this->choirPlans()->cancellable($group);
 
         if ($subscription !== null) {
             app(BillingGateway::class)->cancelNow($subscription->stripe_id);
@@ -203,14 +208,16 @@ final class ManageGroups
                 throw new Refusal(403, 'group_full');
             }
 
+            // The choir's plan holds so many singers (Choir 25, 60, or a larger plan's).
+            if ($this->choirPlans()->full($group)) {
+                throw new Refusal(409, 'choir_full');
+            }
+
             $member = new GroupMember(['role' => GroupMember::MEMBER]);
             $member->forceFill(['group_id' => $group->id, 'user_id' => $user->id])->save();
 
             return $group;
         });
-
-        // A free seat goes to the newest member (join order).
-        $this->seats()->sync($joined);
 
         return $joined;
     }
@@ -237,9 +244,6 @@ final class ManageGroups
                 $this->rotateLink($group);
             }
         });
-
-        // Their seat, if they held one, goes to the next member waiting for one.
-        $this->seats()->sync($group);
 
     }
 
@@ -324,9 +328,9 @@ final class ManageGroups
         $user->forceFill(['adult_confirmed_at' => now()])->save();
     }
 
-    /** Choir seats, as this request works them out (scoped: this class may outlive a request in its controller). */
-    private function seats(): ChoirSeats
+    /** Choir plans, as this request works them out (scoped: this class may outlive a request in its controller). */
+    private function choirPlans(): ChoirPlans
     {
-        return app(ChoirSeats::class);
+        return app(ChoirPlans::class);
     }
 }

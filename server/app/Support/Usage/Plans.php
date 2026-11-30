@@ -13,7 +13,7 @@ use App\Models\Template;
 use App\Models\TemplateRecording;
 use App\Models\User;
 use App\Support\Flags;
-use App\Support\Groups\ChoirSeats;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Sync\SyncSeq;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -31,35 +31,33 @@ final class Plans
     private array $readOnly = [];
 
     /**
-     * Their own Plus, or a choir seat (docs/choir-seats-plan.md: a seat is Plus, the singer gets every Plus extra too,
-     * while the choir_seats switch is on).
+     * Their own Plus, or directing a choir group on a paid plan (one Plus per paid plan, the director's: the coordinator,
+     * 2026-11-28). A plan's singers get the group's features only, never Plus (Hillel, docs/plus-sales-plan.md, Decided 1).
      *
      * @return 'free'|'plus'
      */
     public function plan(User $user): string
     {
-        return $this->ownPlan($user) === 'plus' || $this->fromSeat($user) ? 'plus' : 'free';
+        return $this->ownPlan($user) === 'plus' || $this->fromChoirPlan($user) ? 'plus' : 'free';
     }
 
-    /** Plus from a choir seat alone (their own Plus aside): the choir_seats switch on and a seat held now. */
-    public function fromSeat(User $user): bool
+    /** Plus from directing a choir group on a paid plan alone (their own Plus aside), while choir_seats is on. */
+    public function fromChoirPlan(User $user): bool
     {
-        $seats = app(ChoirSeats::class);
-
-        return $user->exists && $seats->on() && $seats->holdsAny($user);
+        return app(ChoirPlans::class)->directsPaid($user);
     }
 
     /**
-     * Whether the person may practise and record in the group: with the choir_seats switch on, their own Plus or a seat
-     * (ChoirSeats::seated; the leader's own Plus no longer covers anyone); off, today's rule, the leader's Plus
-     * (sharedOpen, plus_teams).
+     * Whether the person may practise and record in the group: with the choir_seats switch on, their own Plus or the
+     * choir on its trial or a plan (ChoirPlans::mayPractise); off, today's rule, the leader's Plus (sharedOpen,
+     * plus_teams).
      */
     public function seatedIn(User $user, Group $group): bool
     {
-        $seats = app(ChoirSeats::class);
+        $plans = app(ChoirPlans::class);
 
-        if ($seats->on()) {
-            return $seats->seated($user, $group);
+        if ($plans->on()) {
+            return $plans->mayPractise($user, $group);
         }
 
         $director = $group->relationLoaded('director') ? $group->director : $group->director()->first();

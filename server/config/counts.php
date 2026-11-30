@@ -213,10 +213,13 @@ return [
         // The app's health where Sentry can't see it (the coordinator, 2026-11-14): the "didn't start" screen shown
         // (js/boot-watch.js) and its Reset tapped, a cached file the service worker found broken and fetched again
         // (sw.js), and a song's render that wouldn't play so the voices played instead (js/public/mixer.js).
-        'boot_failed', 'boot_reset', 'sw_cache_broken', 'render_fallback',
+        'boot_failed', 'boot_reset', 'boot_mixed', 'sw_cache_broken', 'render_fallback',
         // Choir seats (docs/choir-seats-plan.md, the choir_seats switch): the director's seats offer shown and tapped, and
         // an unseated member shown "Ask your director to add your seat". A pack bought is the server's (seats_bought_*).
         'seats_offer_shown', 'seats_offer_tap', 'seat_ask_shown',
+        // Flat choir plans (docs/plus-sales-plan.md section 1): the plan sheet shown and tapped, by where it opened.
+        'plan_offer_shown:set', 'plan_offer_shown:group_new', 'plan_offer_shown:trial_rehearsal', 'plan_offer_shown:trial_end',
+        'plan_offer_tap:set', 'plan_offer_tap:group_new', 'plan_offer_tap:trial_rehearsal', 'plan_offer_tap:trial_end',
     ],
 
     // Kinds with a detail, "<prefix>:<id>", counted only when the id is a real one (a course in
@@ -319,9 +322,11 @@ return [
         'own_choir_voices_2', 'own_choir_voices_3', 'own_choir_voices_4', 'own_choir_friend_own',
         // An app start (auth.config) with a country and without one (XX, T1): geo_rights' unknown-country share.
         'cfg_country', 'cfg_no_country',
-        // A choir's seat pack bought (its first subscription started, trial or paid), by size only: 10 to 19, 20 to 49,
-        // 50 and up (App\Support\Groups\ChoirSeats::band). Never the group or who bought it.
+        // A choir's seat pack bought, by size (the seats before flat plans; kept for their history).
         'seats_bought_10', 'seats_bought_20', 'seats_bought_50',
+        // Flat choir plans: a director's trial started, a plan's first payment by plan, and a plan asked for by invoice.
+        // Never the group or who bought it.
+        'choir_trial_started', 'choir_paid:choir_25', 'choir_paid:choir_60', 'choir_paid:larger', 'choir_paid:founding', 'choir_invoice_requested',
         // The choir's outcomes over time (App\Support\OwnChoir\ChoirCounts; Hillel, 2026-11-23).
         ...ChoirCounts::kinds(),
         // The AI features choice by age band (docs/ai-optional-plan.md): at sign-up, the one-time card, a switch.
@@ -356,6 +361,8 @@ return [
         'gift',
         // The day 7 share's link (docs/next-features-2026-11-29.md item 6).
         'week',
+        // The choir trial's two emails to the director (docs/director-path-v2.md fix 9).
+        'trial-email',
         // Each share surface's tag (share-lesson was already one; never folded, as every share- tag).
         ...array_values(array_diff(array_map(static fn (string $surface): string => 'share-'.$surface, $shareSurfaces), ['share-lesson'])),
     ],
