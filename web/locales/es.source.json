@@ -2837,7 +2837,18 @@
             "whyRead": "sight-reading at your level"
         },
         "admin": "Admin",
-        "siteHome": "Stackapella website"
+        "siteHome": "Stackapella website",
+        "weekSong": {
+            "ask": "Pick a song to sing by next week",
+            "why": "Three in your range. A phrase a day, after your lesson.",
+            "option": "{title} · {part}",
+            "line": "Your song this week: {title} ({part}), phrase {n} of {total}.",
+            "lessonEnd": "Your song this week: {title}, phrase {n}.",
+            "lessonEndWhole": "Your song this week: sing it through, with the others.",
+            "lineStart": "Your song this week: {title} ({part}), phrase {n}.",
+            "lineWhole": "Your song this week: {title} ({part}), every phrase sung.",
+            "singPhrase": "Sing phrase {n}"
+        }
     },
     "confirm": {
         "dontAsk": "Don't ask again",
@@ -6088,7 +6099,8 @@
             "level": "Lv {level}",
             "pressStart": "Press start",
             "stage": "Stage {number} · {title}",
-            "weeks": "Weeks in a row x{count}"
+            "weeks": "Weeks in a row x{count}",
+            "weekSongBonus": "Bonus stage: phrase {n} of {title}."
         },
         "title": {
             "stage": "Stage {unit}-{lesson}",

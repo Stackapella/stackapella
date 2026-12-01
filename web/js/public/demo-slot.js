@@ -19,8 +19,14 @@ for (const slot of document.querySelectorAll('[data-demo-src]')) {
         try {
             const demo = await import(new URL(slot.dataset.demoSrc, location.href).href);
             await demo.mount(slot.querySelector('[data-demo-stage]'), { slot });
+            // The start is the row above the stage: it goes, and the page moves with it so the stage stays where it
+            // was under the finger and the eye, rather than jumping up by the start's height.
+            const stage = slot.querySelector('[data-demo-stage]');
+            const top = stage.getBoundingClientRect().top;
             slot.dataset.state = 'live';
             button.remove();
+            const moved = stage.getBoundingClientRect().top - top;
+            if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
             // The start had the focus: it goes to the demo's first control, not back to the top of the page.
             if (had) slot.querySelector('[data-demo-stage]').querySelector('button:not([disabled]), select, input, [tabindex="0"]')?.focus({ preventScroll: true });
         } catch (error) {

@@ -3,6 +3,7 @@
 // logo's stacked parts. The course band carries its unit's colour in the path, the ring and a soft
 // glow, never as a stripe down an edge (Hillel's rule).
 
+import { defineAsyncComponent } from 'vue';
 import { formatList, localized, t, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
@@ -25,12 +26,13 @@ import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
 import { stamped } from '../game/modules.js';
 import { daysSinceArrival, funnelRecord } from '../funnel.js';
+import { ASK as WEEK_SONG_ASK, weekSongAskDue, weekSongNow } from '../week-song.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
 import { lazyView } from '../lazy.js';
-import { lazyWall } from '../asks.js';
+import { askSeen, lazyWall } from '../asks.js';
 import { chordAgainDue } from '../chord-again.js';
 import { ChordAgain } from './lazy-lesson.js';
 
@@ -39,6 +41,8 @@ import { ChordAgain } from './lazy-lesson.js';
 // It's up (js/asks.js lazyWall) from the render that puts it here, so the Safari loss card waits for it rather than using the day.
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today, as views/learn.js keeps it: the day it was put off
 const CourseWall = lazyWall(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
+// One song for the week (retention item 4): its ask or its line, loaded only when one of them shows.
+const WeekSong = defineAsyncComponent(lazyView(() => import('./week-song.js').then((m) => m.WeekSong)));
 
 const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
 
@@ -176,7 +180,7 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  * next, with the unit's path and place still in it.
  */
 export const HomeLead = {
-    components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, TodayLine },
+    components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     props: { compact: { type: Boolean, default: false }, slim: Boolean },
@@ -231,7 +235,8 @@ export const HomeLead = {
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
                 <p v-if="welcome && !chordFirst" class="mb-4 font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <!-- Past the first week: Home's one suggestion for today (docs/home-returning-plan.md; the UX review's item 14). -->
-                <TodayLine :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <WeekSong v-if="weekSongShows" />
                 <!-- 42.png and Hillel's Home design: the unit as an eyebrow, its path of glass gems, the lesson's label and title, the unit's progress, Continue lesson. -->
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
@@ -274,7 +279,8 @@ export const HomeLead = {
             <template v-else-if="next">
                 <!-- Short, so your own work stays above the fold on a phone, but still the unit's progress (Hillel: "why don't I see course progress"). -->
                 <p v-if="welcome && !chordFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
-                <TodayLine :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <WeekSong v-if="weekSongShows" />
                 <div class="flex items-start justify-between gap-3">
                     <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
                     <a href="/learn" class="btn-go" @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
@@ -293,6 +299,9 @@ export const HomeLead = {
             </template>
         </section>`,
     created() {
+        // The week song's ask is due: it claims the day's one ask now, before the cards drawn after the lead (install,
+        // reminders) can, since its own part loads later with the library (the ask ledger: one ask a day).
+        if (this.weekSongAsking) askSeen(WEEK_SONG_ASK);
         loadLearning();
     },
     watch: {
@@ -331,6 +340,10 @@ export const HomeLead = {
         this.media.removeEventListener('change', this.onMedia);
     },
     computed: {
+        /** One song for the week (retention item 4): its ask, loaded only while it's due. The pick is the Today line's song. */
+        weekSongShows: () => !weekSongNow() && weekSongAskDue({ days: daysSinceArrival() }),
+        /** The week song's ask takes the card's top on the visit it shows: week one's Today pick waits (the UX look, 2026-12-01). */
+        weekSongAsking: () => !weekSongNow() && weekSongAskDue({ days: daysSinceArrival() }),
         ring: () => weekRing(learning.progress),
         /** Week one's Today pick is this card's lesson, stopped part-way (the retention batch's item 3): its button carries on there. */
         resuming() {

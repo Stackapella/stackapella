@@ -8,8 +8,10 @@
 import { whenHuman } from './automated.js';
 import { watch } from 'vue';
 import { local, session as tabStorage } from './storage.js';
-import { count } from './usage.js';
-import { account } from './stores/account.js';
+import { count, formFactor, openedAs } from './usage.js';
+import { account, deviceZone, loadAccount } from './stores/account.js';
+import { api } from './api.js';
+import { mockWanted } from './api-mode.js';
 
 const KEY = 'stackapella.funnel';
 const LANDING_VARIANT = 'stackapella.landingVariant'; // ?v= from the landing's Start, for the visit
@@ -18,6 +20,7 @@ const LANDING_VARIANT = 'stackapella.landingVariant'; // ?v= from the landing's 
 // course's page), beside acct_course's total, so the growth pull tells them apart (anonymous counts, no ids).
 export const ASKS = ['install', 'account', 'name', 'share', 'goal', 'remind', 'nudge', 'calendar', 'acct_week', 'acct_songs', 'acct_unit', 'acct_risk', 'acct_settings', 'acct_course', 'acct_course_home', 'acct_course_lesson', 'acct_course_map', 'acct_course_page', 'acct_phrase'];
 const DAY = 86400000;
+const ARRIVALS = ['f_arrive', 'f_arrive_start', 'f_arrive_installed'];
 
 /**
  * Day one's furthest step (docs/retention-batch-2026-11-30.md item 1), in order: what the return counts carry as their
@@ -28,16 +31,17 @@ const STEP_OF = { f_note: 'note', f_lesson1: 'lesson1', f_lesson3: 'lesson3', f_
 
 /**
  * What this device has kept: { firsts: { kind: true }, variant: 'onb1-b' | null, arrived: 'YYYY-MM-DD' | null, free: bool,
- * dayOne: a DAY_ONE_STEPS word, or null on a device that arrived before it was kept }.
+ * dayOne: a DAY_ONE_STEPS word, or null on a device that arrived before it was kept, accountDay: true when `arrived` is
+ * the signed-in account's earlier first day, taken from the server (shareFirstDay), not this device's own }.
  */
 function kept() {
     try {
         const k = JSON.parse(local.get(KEY) || 'null');
-        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free, dayOne: DAY_ONE_STEPS.includes(k.dayOne) ? k.dayOne : null };
+        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free, dayOne: DAY_ONE_STEPS.includes(k.dayOne) ? k.dayOne : null, accountDay: !!k.accountDay };
     } catch (error) {
         console.info('The funnel record was unreadable; starting again', error?.message ?? error);
     }
-    return { firsts: {}, variant: null, arrived: null, free: false, dayOne: null };
+    return { firsts: {}, variant: null, arrived: null, free: false, dayOne: null, accountDay: false };
 }
 
 function keep(record) {
@@ -53,7 +57,9 @@ export function variant() {
 
 /** Counts `kind` once on this device, ever (a funnel step, or an ask shown or said yes to). */
 export function first(kind) {
-    if (kept().firsts[kind]) return false;
+    const had = kept();
+    if (had.firsts[kind]) return false;
+    if (had.accountDay && kind.startsWith('f_')) return false; // an account's browser, not a new arrival: no funnel steps
     // Marked as it's counted, once a person has interacted with the page (js/automated.js): a page closed untouched
     // leaves its first to the next visit someone touches, rather than marking one that was never sent.
     whenHuman(() => {
@@ -63,6 +69,7 @@ export function first(kind) {
         raiseDayOne(record, kind);
         keep(record);
         count(kind);
+        if (ARRIVALS.includes(kind)) count(`${kind}:${formFactor()}`); // phone or desktop, nothing finer (decision 5)
     });
     return true;
 }
@@ -108,30 +115,92 @@ export function arrive({ experiment = null, query = new URLSearchParams(location
     const fromLanding = query.get('v');
     if (fromLanding && /^[a-z0-9]+-[a-z0-9]+$/.test(fromLanding)) tabStorage.set(LANDING_VARIANT, fromLanding);
     const record = kept();
+    // Signed in on this browser's first open (an account back on a new browser): its first day is the account's, so
+    // this is a return, not an arrival. The account is asked first; signed out, offline or new today, it arrives.
+    if (!record.arrived && account.me && !mockWanted()) {
+        const open = () => firstOpen(experiment, query, fromLanding, at);
+        loadAccount().then((me) => adoptFirstDay(me?.firstDay, at) || open(), open);
+        return;
+    }
     if (!record.arrived) {
-        record.arrived = today(at);
-        record.dayOne = 'none'; // day one's furthest step, raised as it goes (raiseDayOne)
-        if (experiment?.enrol && Array.isArray(experiment.arms) && experiment.arms.length) {
-            // The landing's Start already drew this visitor's arm (and promised what it shows): kept.
-            const drawn = experiment.arms.map((arm) => `${experiment.id}-${arm}`);
-            if (drawn.includes(fromLanding)) record.variant = fromLanding;
-            else {
-                const pick = new Uint32Array(1);
-                crypto.getRandomValues(pick);
-                record.variant = drawn[pick[0] % drawn.length];
-            }
-        }
-        keep(record);
-        first(query.get('from') === 'start' ? 'f_arrive_start' : 'f_arrive');
+        firstOpen(experiment, query, fromLanding, at);
         return;
     }
     const days = Math.round((Date.parse(today(at)) - Date.parse(record.arrived)) / DAY);
+    // Day one's note (js/day-one-note.js) goes on day 14 even if the first week's card is never opened: reading it deletes it.
+    if (days >= 14) import('./day-one-note.js').then((m) => m.dayOneNote(at)).catch((error) => console.warn('Day one\'s note was not checked', error));
     if (days === 1) first('f_day2');
     if (days >= 1 && days <= 6) first('f_week1');
     if (days === 6) first('f_day7'); // back on day 7: the experiments' longer return
     if (days >= 14 && days <= 20) first('f_day14'); // back in the third week: keep1's guardrail
-    // Day one's note (js/day-one-note.js) goes on day 14 even if the first week's card is never opened: reading it deletes it.
-    if (days >= 14) import('./day-one-note.js').then((m) => m.dayOneNote(at)).catch((error) => console.warn('Day one\'s note was not checked', error));
+}
+
+/** This device's first open: its arrival (f_arrive, or f_arrive_start from the landing's Start) and its experiment arm. */
+function firstOpen(experiment, query, fromLanding, at = Date.now()) {
+    const record = kept();
+    if (record.arrived) return; // the account's day was taken meanwhile
+    record.arrived = today(at);
+    record.dayOne = 'none'; // day one's furthest step, raised as it goes (raiseDayOne)
+    if (experiment?.enrol && Array.isArray(experiment.arms) && experiment.arms.length) {
+        // The landing's Start already drew this visitor's arm (and promised what it shows): kept.
+        const drawn = experiment.arms.map((arm) => `${experiment.id}-${arm}`);
+        if (drawn.includes(fromLanding)) record.variant = fromLanding;
+        else {
+            const pick = new Uint32Array(1);
+            crypto.getRandomValues(pick);
+            record.variant = drawn[pick[0] % drawn.length];
+        }
+    }
+    keep(record);
+    // The home-screen app opening with no record isn't a new person (an iPhone install starts its own storage): counted as
+    // an install's first open, which no arrival read adds (the coming back plan's change 5).
+    if (openedAs() === 'app') first('f_arrive_installed');
+    else first(query.get('from') === 'start' ? 'f_arrive_start' : 'f_arrive');
+}
+
+/**
+ * The signed-in account's first day, when it's before this device's (or this device has none yet): kept as this device's
+ * arrival, so its returns count from the day the person first came, on whichever browser. Day one's step stays this
+ * device's, and isn't the account's, so it goes with no tail. Whether it was taken.
+ */
+function adoptFirstDay(firstDay, at = Date.now()) {
+    if (typeof firstDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(firstDay) || firstDay >= today(at)) return false;
+    const record = kept();
+    if (record.arrived && record.arrived <= firstDay) return false;
+    record.arrived = firstDay;
+    record.accountDay = true;
+    keep(record);
+    return true;
+}
+
+let firstDaySent = null; // the account this page load told its first day and zone to
+
+/**
+ * Signed in: this device's first day and the account's agree on the earlier (ai-backend's users.first_day, 2026-12-01).
+ * An earlier account day is taken here; an earlier device day is sent up (account.update firstDay; the server keeps the
+ * earliest). The device's time zone goes with it when the account's differs (its emails' calendar links, in the singer's
+ * own time). Once a page load, after sign-up, any sign-in and each load. With the mock, nothing.
+ */
+export async function shareFirstDay(me = account.me, at = Date.now()) {
+    if (!me?.id || mockWanted()) return;
+    adoptFirstDay(me.firstDay, at);
+    const arrived = kept().arrived;
+    const fields = {};
+    if (arrived && !(typeof me.firstDay === 'string' && me.firstDay <= arrived)) fields.firstDay = arrived;
+    const zone = deviceZone();
+    if (zone && zone !== me.timezone) fields.timezone = zone;
+    if (!Object.keys(fields).length || firstDaySent === me.id) return;
+    firstDaySent = me.id;
+    try {
+        const answer = (await api.account.update(fields))?.data;
+        if (!adoptFirstDay(answer?.firstDay, at) && account.me?.id === me.id) {
+            if (fields.firstDay) account.me.firstDay = answer?.firstDay ?? fields.firstDay;
+            if (fields.timezone) account.me.timezone = answer?.timezone ?? fields.timezone;
+        }
+    } catch (error) {
+        firstDaySent = null;
+        console.info('The first day and zone were not shared with the account', error?.code ?? error?.message ?? error);
+    }
 }
 
 /**
@@ -174,3 +243,5 @@ export function funnelRecord() {
 
 // The account's plan as it's read (signed in, a refresh after checkout): f_plus when it turns Plus here.
 watch(() => account.me?.plan ?? null, planSeen);
+// Signed in or the account loaded: the first day shared with it (after sign-up or sign-in, and on each load).
+watch(() => [account.me?.id ?? null, account.me?.firstDay ?? null, account.me?.timezone ?? null], () => shareFirstDay(), { immediate: true });

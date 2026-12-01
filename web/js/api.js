@@ -1064,6 +1064,8 @@ export const api = {
     account: {
         show: () => call('account.show'),
         update: (fields) => call('account.update', { body: fields }),
+        // A return, counted once a day for the account wherever it signs in (ai-backend, 2026-12-01): { day, step, how, song }.
+        back: (body) => call('account.back.create', { body }),
         /** Agrees to the terms' `version` shown (409 terms_changed when a newer one came: current.version). */
         acceptTerms: (version) => call('account.terms.accept', { body: { version } }),
         handle: {

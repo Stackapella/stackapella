@@ -52,6 +52,9 @@ const paths = {
     split: '<rect x="3" y="9" width="7" height="6" rx="2" fill="currentColor"/><rect x="14" y="9" width="7" height="6" rx="2" fill="currentColor"/><path d="M12 5v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 2.5"/>',
     join: '<rect x="3" y="9" width="18" height="6" rx="2" fill="currentColor"/><path d="M8 5l4 3 4-3M8 19l4-3 4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     trash: '<path d="M5 7h14M10 7V5h4v2m-7.5 0 .8 12h7.4l.8-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    // Play along (docs/play-along-plan.md): a small-bodied guitar, which reads as a ukulele too, laid on the diagonal; an
+    // object only. Its body is two bouts meeting at the waist, a sound hole and a bridge, then the neck and headstock.
+    guitar: '<g transform="rotate(45 12 12) translate(12 12) scale(1.15) translate(-12 -12)"><path d="M9.5 13.5A3.2 3.2 0 1 1 14.5 13.5A4.3 4.3 0 1 1 9.5 13.5Z" fill="none" stroke="currentColor" stroke-width="1.56" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.15" fill="currentColor"/><path d="M10.5 18.7h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 8.6V4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><rect x="10.7" y="1.5" width="2.6" height="3" rx=".8" fill="currentColor"/></g>',
 };
 
 export const Icon = {

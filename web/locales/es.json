@@ -2837,7 +2837,18 @@
             "whyRead": "lectura a primera vista a tu nivel"
         },
         "admin": "Admin",
-        "siteHome": "Sitio web de Stackapella"
+        "siteHome": "Sitio web de Stackapella",
+        "weekSong": {
+            "ask": "Elige una canción para cantarla en una semana",
+            "why": "Tres en tu extensión. Una frase al día, después de tu lección.",
+            "option": "{title} · {part}",
+            "line": "Tu canción de la semana: {title} ({part}), frase {n} de {total}.",
+            "lessonEnd": "Tu canción de la semana: {title}, frase {n}.",
+            "lessonEndWhole": "Tu canción de la semana: cántala entera, con las demás voces.",
+            "lineStart": "Tu canción de la semana: {title} ({part}), frase {n}.",
+            "lineWhole": "Tu canción de la semana: {title} ({part}), todas las frases cantadas.",
+            "singPhrase": "Cantar la frase {n}"
+        }
     },
     "confirm": {
         "dontAsk": "No volver a preguntar",
@@ -6088,7 +6099,8 @@
             "level": "Nv {level}",
             "pressStart": "Empezar partida",
             "stage": "Fase {number} · {title}",
-            "weeks": "Semanas seguidas x{count}"
+            "weeks": "Semanas seguidas x{count}",
+            "weekSongBonus": "Fase extra: frase {n} de {title}."
         },
         "title": {
             "stage": "Fase {unit}-{lesson}",

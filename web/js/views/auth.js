@@ -12,7 +12,7 @@ import { CreditLine } from '../components/credit.js';
 import { api, ApiError } from '../api.js';
 import { formatWait, t, tk } from '../i18n.js';
 import { goBack, navigate, route } from '../router.js';
-import { account, lastMethod, linkToken, loadAuthConfig, providerSignIn, signedIn, signUpRef } from '../stores/account.js';
+import { account, deviceZone, lastMethod, linkToken, loadAuthConfig, providerSignIn, signedIn, signUpRef } from '../stores/account.js';
 import { local, session as tabStorage } from '../storage.js';
 import { doneLessons } from '../stores/learning.js';
 
@@ -419,6 +419,8 @@ export const AuthView = {
                     nickname: this.form.nickname,
                     turnstileToken: this.turnstile,
                     doneLessons: await doneLessons(),
+                    // The singer's own zone, so the emails' calendar links are in their time (ai-backend, 2026-12-01).
+                    ...(deviceZone() ? { timezone: deviceZone() } : {}),
                     // Where to go once verified, kept by the server with the link: the email may open in a new tab.
                     ...intendedField(this.next),
                     ...(this.invite ? { invite: this.invite } : {}),

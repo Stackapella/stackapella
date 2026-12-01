@@ -35,6 +35,7 @@ import { inFirstWeek } from './voice-care.js';
 import { isStuck, onePick, resumeAt, watchNext, weekOnePick } from '../home-today.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
 import { phraseAddress, phrasesWords } from '../two-phrases.js';
+import { openWeekSong, weekSongNow, weekSongWhole } from '../week-song.js';
 
 // Each case's line: serious mode's, then game mode's.
 const LINES = {
@@ -152,7 +153,7 @@ export const TodayLine = {
                 return weekOnePick({
                     stopped: !!this.stoppedIn,
                     phrases: !!homeToday.phrasesUp,
-                    song: !!this.songNext,
+                    song: !!(this.weekSong || this.songNext),
                     daily: daily && dailyOpen(),
                     dayDone: (learning.progress.practice?.[today] ?? 0) >= DAY_SECONDS,
                 });
@@ -179,6 +180,11 @@ export const TodayLine = {
             if (!entry || entry.course || entry.boss || entry.cooldown || learning.progress.lessons?.[id]?.stars) return null;
             return this.stopped.step < entry.lesson.steps.length ? { entry, step: this.stopped.step } : null;
         },
+        /**
+         * The week's song while its week lasts (js/week-song.js; ai-voice's order: the ask, the lesson stopped in, tomorrow's
+         * phrases, then this as the song case, before the last song part sung). Read once as the line is drawn.
+         */
+        weekSong: () => weekSongNow(),
         /** The last song part sung on an earlier day, while it's still here and had a phrase left: { project, key, next, yesterday }. */
         songNext() {
             const left = this.left;
@@ -214,6 +220,12 @@ export const TodayLine = {
         line() {
             if (this.kase === 'daily' && !game()) return t('home.today.dailySong', { title: this.dailySong.title, part: this.dailyPart });
             if (this.kase === 'resume') return sk('home.today.resume', 'game.today.resume', { lesson: localized(this.stoppedIn.entry.lesson.title) });
+            if (this.kase === 'song' && this.weekSong) {
+                const { title, partName: part, phrase = 0, total } = this.weekSong;
+                if (weekSongWhole(this.weekSong)) return t('home.weekSong.lineWhole', { title, part });
+                const n = phrase + 1;
+                return Number.isInteger(total) ? t('home.weekSong.line', { title, part, n: Math.min(n, total), total }) : t('home.weekSong.lineStart', { title, part, n });
+            }
             if (this.kase === 'song') {
                 const s = this.songNext;
                 const words = { song: shownTitle(s.project), n: s.next + 1 };
@@ -302,8 +314,12 @@ export const TodayLine = {
         },
         /** The last song's next phrase: Sing on that part, Coach on the phrase (as a rehearsal plan's Start opens it). */
         singNext() {
-            const s = this.songNext;
             this.tap();
+            if (this.weekSong) {
+                openWeekSong().catch((error) => console.warn('The song for the week did not open', error));
+                return;
+            }
+            const s = this.songNext;
             navigate(`/p/${encodeURIComponent(s.project.id)}/sing?part=${encodeURIComponent(s.key)}&phrase=${s.next}`);
         },
         tap(which = null) {

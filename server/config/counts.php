@@ -202,6 +202,9 @@ return [
         // Now 5 (ai-choir-page): the public site's own returns, by the device's local days: its first site day, and back on
         // exactly day 1 or 7 after it (read against site_first on the day it follows).
         'site_first', 'site_back_d1', 'site_back_d7',
+        // The landing's "Hear a chord from Amazing Grace" (ai-design, through ai-voice, 2026-12-01): pressed, and played to its
+        // end.
+        'landing_chord', 'landing_chord_done',
         // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
         'sheet_my_voice',
         // Home's quiet director line, Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11).
@@ -491,6 +494,18 @@ return [
             // when its screen is visible, so it isn't one of these.
             ['kinds' => ['app_open', 'open_game', 'open_serious', 'app_day', 'app_week', 'app_month', 'f_arrive', 'f_arrive_start', 'f_day2', 'f_week1', 'f_day7', 'f_day14', 'f_account', 'f_name', 'f_install', 'sv_*', 'site_visit'],
                 'note' => 'counted only once a person touches the page (a press, key, touch or wheel), never from a webdriver browser; these read lower from here (deploy 743b36b4, about 17:05 UTC); 15 November is the first whole day'],
+        ],
+        // Deploy 55168d21, live about 15:45 UTC (ai-voice).
+        '2026-12-01' => [
+            // ai-frontend's fa9639cd1: a return counts once per local day, not only when the UTC day changes, so the
+            // Americas' evening arrivals back the next day and Asia's late ones count (about 1 in 5 day-1 returns had not).
+            ['kinds' => ['back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1', 'back_d1:*', 'back_d7:*', 'back_d14:*', 'back_w1:*'],
+                'note' => 'a return counts on each local day, not only when the UTC day changes; returns read higher from here (deploy 55168d21, about 15:45 UTC); 2 December is the first whole day'],
+            // ai-design's Now 1 (fb173ebd5): lesson 1's end and the full course wall offer tomorrow in the calendar,
+            // counted as cal_tomorrow_shown/tap by place and cal_at by the time; only the compact wall still counts
+            // back_cal_tap.
+            ['kinds' => ['back_cal_tap', 'cal_tomorrow_shown:*', 'cal_tomorrow_tap:*', 'cal_at:*'],
+                'note' => 'the full wall\'s calendar counts cal_tomorrow_tap:wall and cal_at, so back_cal_tap reads lower (the compact wall only); cal_tomorrow_* and cal_at begin (deploy 55168d21, about 15:45 UTC); 2 December is the first whole day'],
         ],
     ],
 

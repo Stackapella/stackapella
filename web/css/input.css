@@ -10155,9 +10155,10 @@ main.cp-pt2 ~ [data-lesson-pages] { display: none; }
 }
 :is(.s-dir-steps, .s-dir-howto) .gem { --gem: var(--c); --gem-ink: var(--ct); }
 /* The director's view in the first screen is the page's picture: crisp, never under the demo's veil, with its start
-   as a button under the board and the frame fitted to the board (the coordinator's review, 2026-11-23). */
+   as a button above the board at the column's start, as every demo's start is above its stage (Hillel, 2026-12-01), and
+   the frame fitted to the board (the coordinator's review, 2026-11-23). */
 .s-dir-view .s-demo:not([data-state="live"]) .s-demo-stage::after { content: none; }
-.s-dir-view .s-demo-start { position: static; translate: none; margin-top: 16px; min-height: 52px; padding-inline-end: 22px; }
+.s-dir-view .s-demo-start { margin-inline: 0; min-height: 52px; padding-inline-end: 22px; }
 .s-dir-view .s-demo-start-icon { width: 38px; height: 38px; }
 .s-dir-view .s-demo:not([data-state="live"]) .s-gb-foot { display: none; }
 .s-dir-view .s-demo-caption { text-align: start; }
@@ -10170,7 +10171,9 @@ main.cp-pt2 ~ [data-lesson-pages] { display: none; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-dir-steps li, .s-dir-howto li) { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin="game"] body.s-arcade .s-gb-card { border: 2px solid #3be7ff; box-shadow: 6px 6px 0 #ff5fd2; }
 :root[data-skin="game"] body.s-arcade .s-gb-btn { border-color: #3be7ff; font: 400 11px/1.4 var(--a-hud); }
-.s-demo-start { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 26px 0 10px; border-radius: 99px; border: 0; background: #ffc66b; color: #1a1420; font: 800 18px/1.1 Figtree, system-ui, sans-serif; box-shadow: 0 18px 40px -14px rgb(0 0 0 / .7); cursor: pointer; white-space: nowrap; }
+/* The start is its own row above the stage, never over the preview (Hillel, 2026-12-01; docs/design-rules.md, "A demo's
+   start never covers its preview"): centred, as a cabinet's PRESS START over its screen. */
+.s-demo-start { position: relative; display: flex; width: fit-content; max-width: 100%; margin: 0 auto 16px; align-items: center; gap: 12px; min-height: 64px; padding: 0 26px 0 10px; border-radius: 99px; border: 0; background: #ffc66b; color: #1a1420; font: 800 18px/1.1 Figtree, system-ui, sans-serif; box-shadow: 0 18px 40px -14px rgb(0 0 0 / .7); cursor: pointer; white-space: nowrap; }
 .s-demo-start-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 99px; background: #1a1420; }
 .s-demo-start-icon::before { content: ""; margin-left: 4px; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent #ffc66b; }
 .s-demo-start-wait { display: none; }

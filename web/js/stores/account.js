@@ -70,6 +70,16 @@ export function selfHosted() {
     return !!account.config?.selfHosted;
 }
 
+/** This device's own time zone (an IANA name, "America/New_York"), or null: the account keeps it for its emails' calendar links. */
+export function deviceZone() {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+    } catch (error) {
+        console.info('The time zone was unreadable', error?.message ?? error);
+        return null;
+    }
+}
+
 /** After any sign-in: the account the server answered with. */
 export function signedIn(me, method = null) {
     account.me = me;

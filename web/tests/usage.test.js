@@ -113,18 +113,18 @@ test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once i
         const day = (n) => new Date(2026, 10, 1 + n, 12).getTime(); // noon, local, n days after 1 November
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
         countReturn(day(1));
-        assert(JSON.stringify((await kinds()).sort()) === '["back_d1","back_w1"]', 'day 1: back_d1 and the week\'s once');
+        assert(JSON.stringify((await kinds()).sort()) === '["back_d1","back_d1:desktop","back_w1","back_w1:desktop"]', 'day 1: back_d1 and the week\'s once');
         countReturn(day(3));
         assert((await kinds()).length === 0, 'day 3: the week was counted already');
         countReturn(day(7));
-        assert(JSON.stringify(await kinds()) === '["back_d7"]', 'day 7');
+        assert(JSON.stringify((await kinds()).sort()) === '["back_d7","back_d7:desktop"]', 'day 7, on a desktop');
         countReturn(day(30));
         assert(JSON.stringify(await kinds()) === '["back_d30"]', 'day 30');
         // With day one kept (retention item 1): each return also carries its tail, day one's step and how it was opened.
         localStorage.removeItem('stackapella.returned');
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01', dayOne: 'lesson3' }));
         countReturn(day(1));
-        assert(JSON.stringify((await kinds()).sort()) === '["back_d1","back_d1:lesson3.browser","back_w1","back_w1:lesson3.browser"]', 'day 1 with its tail');
+        assert(JSON.stringify((await kinds()).sort()) === '["back_d1","back_d1:desktop","back_d1:lesson3.browser","back_w1","back_w1:desktop","back_w1:lesson3.browser"]', 'day 1 with its tail');
         countReturn(day(30));
         assert(JSON.stringify(await kinds()) === '["back_d30"]', 'day 30 has no tail');
         localStorage.removeItem('stackapella.funnel');
@@ -132,7 +132,7 @@ test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once i
         assert((await kinds()).length === 0, 'no arrival day kept: nothing');
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
         countReturn(day(7));
-        assert(JSON.stringify(await kinds()) === '["back_d7"]', 'day 7 again, after the day 30 above');
+        assert(JSON.stringify((await kinds()).sort()) === '["back_d7","back_d7:desktop"]', 'day 7 again, after the day 30 above');
         countReturn(day(7) + 3600000);
         assert((await kinds()).length === 0, 'a second open the same local day: nothing');
     } finally {
@@ -276,11 +276,112 @@ test('usage counts: a return counts on the local day after arriving even when th
         account.me = null;
         // New York (UTC-5): arrived 1 November 9pm (2 November 02:00 UTC), back 2 November 6pm (23:00 UTC).
         let got = await open({ offset: 300, arrived: '2026-11-01', first: '2026-11-02T02:00:00Z', back: '2026-11-02T23:00:00Z' });
-        assert(JSON.stringify(got) === '["back_d1","back_w1"]', `New York, the next evening: ${got}`);
+        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_w1","back_w1:desktop"]', `New York, the next evening: ${got}`);
         // Tokyo (UTC+9): arrived 1 November 11pm (14:00 UTC), back 2 November 8am (1 November 23:00 UTC).
         got = await open({ offset: -540, arrived: '2026-11-01', first: '2026-11-01T14:00:00Z', back: '2026-11-01T23:00:00Z' });
-        assert(JSON.stringify(got) === '["back_d1","back_w1"]', `Tokyo, the next morning: ${got}`);
+        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_w1","back_w1:desktop"]', `Tokyo, the next morning: ${got}`);
     } finally {
+        navigator.sendBeacon = beacon;
+        account.config = had.config;
+        account.me = had.me;
+        keys.forEach((key, i) => (had.kept[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key, had.kept[i])));
+    }
+});
+
+test('usage counts: a week song picked adds back_d7:song and back_d14:song beside the step tail, by how the app was opened', async () => {
+    const sent = [];
+    const beacon = navigator.sendBeacon;
+    const keys = ['stackapella.funnel', 'stackapella.returned', 'stackapella.backDay', 'stackapella.weekSong'];
+    const had = { config: account.config, me: account.me, kept: keys.map((key) => localStorage.getItem(key)) };
+    navigator.sendBeacon = (url, blob) => {
+        sent.push(blob);
+        return true;
+    };
+    const kinds = async () => {
+        send();
+        const bodies = await Promise.all(sent.splice(0).map((blob) => blob.text()));
+        return bodies.flatMap((body) => JSON.parse(body).events.map((e) => e.kind)).sort();
+    };
+    try {
+        account.config = { usageCounts: true };
+        account.me = null;
+        for (const key of keys) localStorage.removeItem(key);
+        const day = (n) => new Date(2026, 10, 1 + n, 12).getTime();
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01', dayOne: 'lesson1' }));
+        countReturn(day(7));
+        assert(JSON.stringify(await kinds()) === '["back_d7","back_d7:desktop","back_d7:lesson1.browser"]', 'no song picked: no song tail');
+        localStorage.setItem('stackapella.weekSong', JSON.stringify({ song: 'amazing-grace', part: 'alto', picked: '2026-11-03', phrase: 0 }));
+        countReturn(day(14));
+        assert(JSON.stringify(await kinds()) === '["back_d14","back_d14:desktop","back_d14:lesson1.browser","back_d14:song.browser"]', 'day 14 with a song');
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
+        countReturn(day(7));
+        assert(JSON.stringify(await kinds()) === '["back_d7","back_d7:desktop","back_d7:song.browser"]', 'day 7 with a song and no day one kept');
+        countReturn(day(1));
+        assert(!(await kinds()).some((kind) => kind.includes(':song.')), 'day 1 never carries the song');
+    } finally {
+        navigator.sendBeacon = beacon;
+        account.config = had.config;
+        account.me = had.me;
+        keys.forEach((key, i) => (had.kept[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key, had.kept[i])));
+    }
+});
+
+test('usage counts: signed in, a return goes to the account once a local day (account.back.create), and counts here only when the account cannot be told', async () => {
+    const { useTransport } = await import('/js/api.js');
+    const { mockFetch } = await import('/js/api-mock.js');
+    const sent = [];
+    const posted = [];
+    let answer = 204;
+    const beacon = navigator.sendBeacon;
+    const keys = ['stackapella.funnel', 'stackapella.returned', 'stackapella.backDay', 'stackapella.weekSong'];
+    const had = { config: account.config, me: account.me, kept: keys.map((key) => localStorage.getItem(key)) };
+    navigator.sendBeacon = (url, blob) => {
+        sent.push(blob);
+        return true;
+    };
+    useTransport(async (input, init) => {
+        const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+        if (url.pathname === '/api/account/back') {
+            posted.push(JSON.parse(init.body));
+            if (answer === 'offline') throw new TypeError('Failed to fetch');
+            return new Response(answer === 204 ? null : JSON.stringify({ message: 'no', code: 'unauthenticated' }), { status: answer, headers: { 'Content-Type': 'application/json' } });
+        }
+        return mockFetch(input, init);
+    });
+    const kinds = async () => {
+        await new Promise((r) => setTimeout(r, 50));
+        send();
+        const bodies = await Promise.all(sent.splice(0).map((blob) => blob.text()));
+        return bodies.flatMap((body) => JSON.parse(body).events.map((e) => e.kind)).filter((kind) => kind.startsWith('back_')).sort();
+    };
+    try {
+        account.config = { usageCounts: true };
+        for (const key of keys) localStorage.removeItem(key);
+        const day = (n) => new Date(2026, 10, 1 + n, 12).getTime();
+        // This browser arrived on day 0 with day one's lesson 1; the account's first day is the same.
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01', dayOne: 'lesson1' }));
+        account.me = { id: 7, firstDay: '2026-11-01' };
+        countReturn(day(1));
+        assert(JSON.stringify(await kinds()) === '[]', 'signed in: nothing counted here');
+        assert(JSON.stringify(posted.at(-1)) === JSON.stringify({ day: '2026-11-02', step: 'lesson1', how: 'browser', song: false, form: 'desktop' }), `posted: ${JSON.stringify(posted)}`);
+        countReturn(day(1) + 3600000);
+        assert(posted.length === 1, 'once a local day');
+        // A browser that arrived later than the account: the account's day counts, with no tail (day one isn't this browser's).
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-08', dayOne: 'take' }));
+        localStorage.setItem('stackapella.weekSong', JSON.stringify({ song: 'amazing-grace', part: 'alto' }));
+        countReturn(day(7));
+        assert(JSON.stringify(posted.at(-1)) === JSON.stringify({ day: '2026-11-08', step: null, how: 'browser', song: true, form: 'desktop' }), `the account's day 7: ${JSON.stringify(posted.at(-1))}`);
+        // Signed out meanwhile (401): this browser counts its own return, from its own arrival (the next day is its day 1).
+        answer = 401;
+        countReturn(day(8));
+        assert(JSON.stringify(await kinds()) === '["back_d1","back_d1:desktop","back_d1:take.browser","back_w1","back_w1:desktop","back_w1:take.browser"]', '401: counted here as a guest');
+        // Past day 30 from the account's first day: nothing is asked.
+        answer = 204;
+        const before = posted.length;
+        countReturn(day(40));
+        assert(posted.length === before, 'past day 30: no post');
+    } finally {
+        useTransport(mockFetch);
         navigator.sendBeacon = beacon;
         account.config = had.config;
         account.me = had.me;

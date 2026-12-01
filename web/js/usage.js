@@ -8,7 +8,7 @@
 // says so (auth.config.usageCounts: a self-hosted install, unless its owner turned it on).
 
 import { whenHuman } from './automated.js';
-import { api, OPERATIONS } from './api.js';
+import { api, ApiError, OPERATIONS } from './api.js';
 import { mockWanted } from './api-mode.js';
 import { account, ref } from './stores/account.js';
 import { variant as funnelVariant } from './funnel.js';
@@ -17,7 +17,7 @@ import { enrolledVariants } from './experiments.js';
 // Sign-ups are counted by the server itself (every way in, web and apps), so the app never sends one.
 export const KINDS = new Set(['app_open', 'app_day', 'app_week', 'app_month', 'lesson_start', 'lesson_done', 'unit_done', 'song_created', 'take_recorded', 'share_created', 'harmonise_used', 'export_done', 'result_shared']);
 // The funnel's steps and asks (docs/onboarding-review.md, section 4), each counted once per device by js/funnel.js.
-const FUNNEL = ['f_day7', 'f_plus', 'f_arrive', 'f_arrive_start', 'f_mic', 'f_note', 'f_note_skip', 'f_lesson1', 'f_chord', 'f_lesson2', 'f_lesson3', 'f_unit1', 'f_goal', 'f_install', 'f_name', 'f_account', 'f_share', 'f_remind', 'f_take', 'f_harmony', 'f_day2', 'f_week1', 'f_goal_met', 'f_day14', 'f_course_lesson'];
+const FUNNEL = ['f_day7', 'f_plus', 'f_arrive', 'f_arrive_start', 'f_arrive_installed', 'f_mic', 'f_note', 'f_note_skip', 'f_lesson1', 'f_chord', 'f_lesson2', 'f_lesson3', 'f_unit1', 'f_goal', 'f_install', 'f_name', 'f_account', 'f_share', 'f_remind', 'f_take', 'f_harmony', 'f_day2', 'f_week1', 'f_goal_met', 'f_day14', 'f_course_lesson'];
 const NUDGES = ['acct_week', 'acct_songs', 'acct_unit', 'acct_risk', 'acct_settings', 'acct_course', 'acct_phrase']; // the account nudges' asks
 const ASKED = ['install', 'account', 'name', 'share', 'goal', 'remind', 'nudge', ...NUDGES].flatMap((ask) => [`ask_${ask}_shown`, `ask_${ask}_yes`]);
 for (const kind of [...FUNNEL, ...ASKED]) KINDS.add(kind);
@@ -89,6 +89,12 @@ for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', '
 KINDS.add('ps_take');
 // Learn it by heart (docs/by-heart-plan.md): the step begun, each pass sung through, and all three.
 for (const kind of ['bh_start', 'bh_pass:1', 'bh_pass:2', 'bh_pass:3', 'bh_done']) KINDS.add(kind);
+// One song for the week (retention item 4): the ask shown, a pick, its Not now, its line at a lesson's end and Sing it.
+for (const kind of ['week_song_shown', 'week_song_pick', 'week_song_not', 'week_song_end', 'week_song_sing']) KINDS.add(kind);
+// Its returns and their denominator (ai-backend's ReturnTails::songKinds): back on day 7 or 14 with a song picked, by how
+// the app was opened, and each pick by the day since arrival it was made on (so Admin lines picks up with arrival days).
+for (const back of ['back_d7', 'back_d14']) for (const how of ['app', 'browser']) KINDS.add(`${back}:song.${how}`);
+for (let k = 1; k <= 6; k++) KINDS.add(`week_song_pick:d${k}`);
 // The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
 for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie
@@ -118,6 +124,8 @@ for (const kind of [
     // Their tails (retention item 1): day one's furthest step and how the return was opened; and day one's steps, reached at least.
     ...['back_d1', 'back_w1', 'back_d7', 'back_d14'].flatMap((back) => ['none', 'note', 'lesson1', 'lesson3', 'take', 'harmony'].flatMap((step) => [`${back}:${step}.app`, `${back}:${step}.browser`])),
     ...['note', 'lesson1', 'lesson3', 'take', 'harmony'].map((step) => `f_step:${step}`),
+    // Phone or desktop (the coming back plan's decision 5): beside each arrival and the returns of days 1, 7 and 14 and week one.
+    ...['f_arrive', 'f_arrive_start', 'f_arrive_installed', 'back_d1', 'back_w1', 'back_d7', 'back_d14'].flatMap((kind) => [`${kind}:phone`, `${kind}:desktop`]),
     // A choir group's path, each a device's first (js/funnel.js first): the start sheet shown, a group made, its link first
     // sent, an invite accepted, a director's first part given, a member's first take on a group's song.
     'grp_start', 'grp_made', 'grp_link', 'grp_joined', 'grp_assigned', 'grp_sang',
@@ -415,18 +423,27 @@ const SANG_BACK = 'stackapella.sangBack'; // the last local day sang_back went (
  * (the Americas' evening arrivals back the next day, Asia's late ones back the next morning) was never counted. Daily
  * totals only, with no ID; read against the new devices of the matching earlier day. `offset`: minutes behind UTC, as
  * getTimezoneOffset gives (for the tests).
+ *
+ * Signed in, the return is the account's (ai-backend's account.back.create, 2026-12-01): counted from the account's first
+ * day, once a day whichever browser it comes back on, so a singer back on another browser isn't a new device that never
+ * returns. The server counts it; this device counts nothing itself, unless the account can't be told (signed out
+ * meanwhile, or offline), when it counts as a guest's.
  */
 export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOffset()) {
-    let arrived = null;
+    let funnel = null;
     try {
-        arrived = JSON.parse(localStorage.getItem('stackapella.funnel') || 'null')?.arrived ?? null;
+        funnel = JSON.parse(localStorage.getItem('stackapella.funnel') || 'null');
     } catch (error) {
         console.info('The arrival day was unreadable', error?.message ?? error);
     }
-    if (!arrived) return;
+    const arrived = funnel?.arrived ?? null;
+    const me = account.me && !mockWanted() ? account.me : null;
+    const first = me?.firstDay && (!arrived || me.firstDay < arrived) ? me.firstDay : arrived;
+    if (!first) return;
     const local = new Date(at - offset * 60000).toISOString().slice(0, 10);
-    const days = Math.round((Date.parse(local) - Date.parse(arrived)) / 86400000);
-    if (days < 1) return;
+    const since = (day) => Math.round((Date.parse(local) - Date.parse(day)) / 86400000);
+    const days = since(first);
+    if (days < 1 || days > 30) return;
     try {
         if (localStorage.getItem(BACK_DAY) === local) return;
         localStorage.setItem(BACK_DAY, local);
@@ -434,9 +451,28 @@ export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOf
         console.info('The return day was not kept', error?.message ?? error);
         return; // without the mark it would count on every open
     }
+    if (!me) {
+        countBack(days);
+        return;
+    }
+    // Day one's step is this device's: sent only when its arrival is the account's first day.
+    const step = arrived === first && !funnel?.accountDay ? returnTail()?.split('.')[0] ?? null : null;
+    api.account.back({ day: local, step, how: openedAs(), song: weekSongPicked(), form: formFactor() }).catch((error) => {
+        if (error instanceof ApiError && error.status !== 401 && error.code !== 'offline') {
+            console.info('The return was not counted', error.code ?? error);
+            return;
+        }
+        if (arrived && since(arrived) >= 1) countBack(since(arrived)); // no account to tell: this device's own return
+    });
+}
+
+/** A guest's return, `days` after this device arrived: back_dN with day one's tail, the week song's, and back_w1 once. */
+function countBack(days) {
     const tail = returnTail();
     if ([1, 7, 14, 30].includes(days)) count(`back_d${days}`);
+    if ([1, 7, 14].includes(days)) count(`back_d${days}:${formFactor()}`);
     if (tail && [1, 7, 14].includes(days)) count(`back_d${days}:${tail}`);
+    if ([7, 14].includes(days) && weekSongPicked()) count(`back_d${days}:song.${openedAs()}`);
     if (days >= 1 && days <= 6) {
         try {
             if (localStorage.getItem(RETURNED) === '1') return;
@@ -446,6 +482,7 @@ export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOf
             return; // without the flag it would count on every day of the week
         }
         count('back_w1');
+        count(`back_w1:${formFactor()}`);
         if (tail) count(`back_w1:${tail}`);
     }
 }
@@ -476,6 +513,31 @@ export function sangBack(at = Date.now()) {
 }
 
 /**
+ * Phone or desktop, nothing finer (Hillel, the coming back plan's decision 5: "phone or desktop only", two values, never a
+ * model, browser or version): a touch screen whose short side is under 600 CSS px is a phone; anything else (tablets
+ * included) is desktop. Sent beside arrivals and returns, so the iPhone's storage loss can be seen.
+ */
+export function formFactor() {
+    const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const short = Math.min(globalThis.screen?.width ?? 0, globalThis.screen?.height ?? 0);
+    return coarse && short > 0 && short < 600 ? 'phone' : 'desktop';
+}
+
+/** How this open came: the home-screen app or a browser tab (the second half of a return's tail). */
+export const openedAs = () => (globalThis.matchMedia?.('(display-mode: standalone)').matches || globalThis.navigator?.standalone === true ? 'app' : 'browser');
+
+/** Whether this device has picked a song for the week (js/week-song.js keeps it; read here so counts load without it). */
+function weekSongPicked() {
+    try {
+        const kept = JSON.parse(localStorage.getItem('stackapella.weekSong') || 'null');
+        return !!(kept?.song && kept.part);
+    } catch (error) {
+        console.info('The week song was unreadable', error?.message ?? error);
+        return false;
+    }
+}
+
+/**
  * A return's tail (docs/retention-batch-2026-11-30.md item 1): day one's furthest step, as the funnel kept it, and how this
  * return was opened, the installed app or a browser ("lesson3.app"), or null on a device that arrived before day one was
  * kept. Two categories: never an ID, a time or anything that links one day to another.
@@ -488,6 +550,5 @@ export function returnTail() {
         console.info('Day one was unreadable', error?.message ?? error);
     }
     if (!['none', 'note', 'lesson1', 'lesson3', 'take', 'harmony'].includes(dayOne)) return null;
-    const app = globalThis.matchMedia?.('(display-mode: standalone)').matches || globalThis.navigator?.standalone === true;
-    return `${dayOne}.${app ? 'app' : 'browser'}`;
+    return `${dayOne}.${openedAs()}`;
 }

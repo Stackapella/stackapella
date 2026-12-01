@@ -169,3 +169,65 @@ test('funnel: day one keeps its furthest step, and each step reached on it count
         assert(!n['f_step:note'] && funnelRecord().dayOne === null, `an older device: ${JSON.stringify(n)}`);
     });
 });
+
+test('funnel: signed in, an earlier account first day is taken here, an earlier device day is sent up, and an account\'s browser counts no funnel steps', () =>
+    sending(async (sentNow) => {
+        const { shareFirstDay } = await import('/js/funnel.js');
+        const { useTransport } = await import('/js/api.js');
+        const { mockFetch } = await import('/js/api-mock.js');
+        const patched = [];
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        useTransport(async (input, init) => {
+            const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+            if (url.pathname === '/api/account' && init?.method === 'PATCH') {
+                const body = JSON.parse(init.body);
+                patched.push(body);
+                return new Response(JSON.stringify({ data: { id: 9, firstDay: body.firstDay } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+            }
+            return mockFetch(input, init);
+        });
+        try {
+            const at = Date.parse('2026-11-20T12:00:00Z');
+            // This browser came first (the account was made later): its day goes up.
+            local.set('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-10', dayOne: 'note' }));
+            await shareFirstDay({ id: 9, firstDay: '2026-11-15', timezone: zone }, at);
+            assert(patched.length === 1 && JSON.stringify(patched[0]) === JSON.stringify({ firstDay: '2026-11-10' }), `sent up: ${JSON.stringify(patched)}`);
+            assert(funnelRecord().arrived === '2026-11-10' && !funnelRecord().accountDay, 'this browser\'s own day kept');
+            // The account came first (another browser): its day is taken here, nothing sent.
+            await shareFirstDay({ id: 10, firstDay: '2026-11-03', timezone: zone }, at);
+            assert(funnelRecord().arrived === '2026-11-03' && funnelRecord().accountDay, `taken: ${JSON.stringify(funnelRecord())}`);
+            assert(patched.length === 1, 'nothing sent when the account is earlier');
+            // That browser isn't a new arrival: no funnel steps.
+            assert(first('f_week1') === false && first('f_lesson1') === false, 'funnel steps counted on an account\'s browser');
+            assert(!(await sentNow()).some((b) => b.events.some((e) => e.kind.startsWith('f_'))), 'an f_ count went');
+            // An account day of today, or a bad one, is never taken.
+            local.set('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: null }));
+            await shareFirstDay({ id: 11, firstDay: '2026-11-20', timezone: zone }, at);
+            await shareFirstDay({ id: 12, firstDay: 'soon', timezone: zone }, at);
+            assert(funnelRecord().arrived === null, `not taken: ${JSON.stringify(funnelRecord())}`);
+            // The device's zone goes up when the account's differs, with nothing else to send.
+            local.set('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-03' }));
+            await shareFirstDay({ id: 13, firstDay: '2026-11-03', timezone: 'Etc/Unknown' }, at);
+            assert(JSON.stringify(patched.at(-1)) === JSON.stringify({ timezone: zone }), `the zone alone: ${JSON.stringify(patched.at(-1))}`);
+        } finally {
+            useTransport(mockFetch);
+        }
+    }));
+
+test('funnel: the home-screen app opening with no record counts f_arrive_installed, not an arrival; each arrival says phone or desktop', () =>
+    sending(async (sent) => {
+        const at = Date.parse('2026-11-02T12:00:00');
+        arrive({ query: new URLSearchParams(), at });
+        let n = kinds(await sent());
+        assert(n.f_arrive === 1 && n['f_arrive:desktop'] === 1 && !n['f_arrive:phone'], `a browser's arrival, on a desktop: ${JSON.stringify(n)}`);
+        local.remove('stackapella.funnel');
+        Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+        try {
+            arrive({ query: new URLSearchParams(), at });
+            n = kinds(await sent());
+            assert(n.f_arrive_installed === 1 && n['f_arrive_installed:desktop'] === 1 && !n.f_arrive && !n.f_arrive_start, `the installed app's first open: ${JSON.stringify(n)}`);
+            assert(funnelRecord().arrived === '2026-11-02', 'its returns count from its first open');
+        } finally {
+            delete navigator.standalone;
+        }
+    }));

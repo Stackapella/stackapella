@@ -300,5 +300,13 @@ final class GrowthDataTest extends TestCase
         $human = collect($breaks)->first(static fn (array $b): bool => $b['date'] === '2026-11-14' && str_contains($b['note'], 'touches the page'));
         $this->assertContains('sv_*', $human['kinds'] ?? []);
         $this->assertNotContains('boot_failed', $human['kinds'] ?? []);
+        // Deploy 55168d21 (2026-12-01): returns counted per local day read higher, and back_cal_tap lower beside
+        // the calendar's own counts. Each names its kinds, never all of them.
+        $december = collect($breaks)->where('date', '2026-12-01')->values()->all();
+        $this->assertCount(2, $december);
+        $this->assertContains('back_d1', (array) $december[0]['kinds']);
+        $this->assertContains('back_w1:*', (array) $december[0]['kinds']);
+        $this->assertSame('back_cal_tap', ((array) $december[1]['kinds'])[0]);
+        $this->assertStringContainsString('back_cal_tap reads lower', $december[1]['note']);
     }
 }

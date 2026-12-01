@@ -7,7 +7,7 @@ import { suggestTranspose } from './dsp.js';
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 
 /** The part of `song` that best suits `range` (in its key, or within a few semitones), or null. */
-function fittingPart(song, range) {
+export function fittingPart(song, range) {
     if (!range) return null;
     const ranked = song.parts.map((part) => ({ part, ...suggestTranspose(range, part.range) })).sort((a, b) => Number(b.fits) - Number(a.fits) || Math.abs(a.transpose) - Math.abs(b.transpose));
     return ranked[0]?.fits ? ranked[0].part : null;

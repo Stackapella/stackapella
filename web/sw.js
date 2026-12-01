@@ -308,6 +308,8 @@ const SHELL = [
     '/js/group-songs.js',
     '/js/rehearsal.js',
     '/js/share-moment.js',
+    '/js/week-song.js',
+    '/js/components/week-song.js',
     '/js/licence.js',
     '/js/components/together.js',
     '/js/components/tomorrow-calendar.js',
