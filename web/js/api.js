@@ -314,6 +314,7 @@ export const OPERATIONS = {
     'account.show': ['GET', '/api/account'],
     'account.update': ['PATCH', '/api/account'],
     'account.terms.accept': ['POST', '/api/account/terms'],
+    'account.back.create': ['POST', '/api/account/back'],
     'account.handle.check': ['GET', '/api/account/handle'],
     'account.email.update': ['POST', '/api/account/email'],
     'account.email.confirm': ['POST', '/api/account/email/confirm'],

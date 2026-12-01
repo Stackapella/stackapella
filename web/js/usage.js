@@ -64,7 +64,7 @@ for (const kind of [
     'choir_auto_started', 'choir_hold_listened', 'choir_hold_sang_again', 'choir_start_now', 'choir_stopped_after_claim', 'choir_email_opened',
     'choir_banner_closed', 'choir_banner_tap_queued', 'choir_banner_tap_tomorrow', 'choir_banner_tap_making', 'choir_banner_tap_slow', 'choir_banner_tap_ready', 'choir_banner_tap_failed',
     'st_start', 'st_done', 'st_practice', 'st_event:match', 'st_event:back', 'st_event:hold',
-    'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'rr_cal_add', 'rr_day_done', 'rr_page_pick', 'rr_home_pick',
+    'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'chord_once_more', 'rr_cal_add', 'rr_day_done', 'rr_page_pick', 'rr_home_pick',
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
     // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
     'pack_made', 'pack_plus_shown', 'boot_reset', 'boot_mixed',
@@ -72,9 +72,11 @@ for (const kind of [
 ]) KINDS.add(kind);
 // The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,
 // day one beside day seven and its calendar entry, the first harmony line offered, opened and sung.
-for (const kind of ['chord_again_shown', 'chord_again_done', 'chord_again_up', 'skill_up_shown', 'week_then_now_shown', 'week_then_now_played', 'week_cal_add', 'h1_shown:chord', 'h1_shown:home', 'h1_open', 'h1_done']) KINDS.add(kind);
+for (const kind of ['chord_again_shown', 'chord_again_shown:home', 'chord_again_done', 'chord_again_up', 'skill_up_shown', 'week_then_now_shown', 'week_then_now_played', 'week_cal_add', 'h1_shown:chord', 'h1_shown:home', 'h1_open', 'h1_done']) KINDS.add(kind);
 // Day 7, how far you've come (docs/next-features-2026-11-29.md item 6): the offer on the first week's card, and the card sent.
 for (const kind of ['wk_share_shown', 'wk_share_sent']) KINDS.add(kind);
+// Tomorrow's two phrases (docs/next-features-2026-11-29.md item 4): Home's line shown (a day) and opened.
+for (const kind of ['tp_shown', 'tp_open']) KINDS.add(kind);
 // Hear yourself as a choir (track B; js/own-choir.js): its parts heard, Learn your part, and a real take replacing one.
 for (const kind of ['own_choir_heard', 'own_choir_sing', 'own_choir_replaced', 'own_choir_download', 'own_choir_shared']) KINDS.add(kind);
 for (const kind of ['gallery_add', 'gallery_cancel']) KINDS.add(kind);
@@ -85,6 +87,8 @@ for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part'
 for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', 'came_keep']) KINDS.add(`${kind}:${why}`);
 // A part page's Sing it, then the app: a take recorded from that arrival (docs/next-batch-2026-11-30.md item 1).
 KINDS.add('ps_take');
+// Learn it by heart (docs/by-heart-plan.md): the step begun, each pass sung through, and all three.
+for (const kind of ['bh_start', 'bh_pass:1', 'bh_pass:2', 'bh_pass:3', 'bh_done']) KINDS.add(kind);
 // The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
 for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie
@@ -125,12 +129,14 @@ for (const kind of [
     'grp_link_shown', 'grp_link_sent',
     // The thread back (docs/retention-plan.md, idea 2): the wall's Send myself the link and Add tomorrow to my calendar.
     'back_link_tap', 'back_cal_tap',
+    // A way back for everyone (docs/coming-back-plan.md, Now 1): lesson 1's end and the wall, by place, and the time chosen.
+    'cal_tomorrow_shown:l1', 'cal_tomorrow_tap:l1', 'cal_tomorrow_shown:wall', 'cal_tomorrow_tap:wall', 'cal_at:morning', 'cal_at:evening',
     'school_redeemed',
     // Home's Today line (docs/home-returning-plan.md): each case shown, and its taps.
     'home_today_gap_shown', 'home_today_gap_tap', 'home_today_stuck_shown', 'home_today_stuck_tap',
     'home_today_done_shown', 'home_today_done_song_tap', 'home_today_done_course_tap', 'home_today_daily_shown', 'home_today_daily_tap',
     // Today has one pick (the UX review's item 14): the next part of a song, and today's workout.
-    'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
+    'home_today_phrases_shown', 'home_today_phrases_tap', 'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
     // Week one's returning days get the one pick (the retention batch's item 3): the lesson stopped in, the last song's next
     // phrase, and the day's workout (w1, apart from the workout past week one).
     'home_today_resume_shown', 'home_today_resume_tap', 'home_today_song_shown', 'home_today_song_tap', 'home_today_w1_workout_shown', 'home_today_w1_workout_tap',
@@ -369,12 +375,13 @@ export function periodKeys(at = Date.now()) {
 }
 
 /** Counts this device once in each new day, week and month (at app open). */
-export function countReach(at = Date.now()) {
+export function countReach(at = Date.now(), offset) {
     // Once a person has interacted with this page (js/automated.js): a day only an untouched page saw isn't marked.
-    whenHuman(() => reach(at));
+    whenHuman(() => reach(at, offset));
 }
 
-function reach(at) {
+function reach(at, offset) {
+    countReturn(at, offset); // in the device's local days, with its own daily mark: not gated on the UTC day below
     let kept = {};
     try {
         kept = JSON.parse(localStorage.getItem(REACH) || '{}') ?? {};
@@ -392,21 +399,24 @@ function reach(at) {
     }
     for (const kind of changed) count(kind);
     if (changed.includes('app_day')) {
-        countReturn(at);
         if (String(ref() ?? '').startsWith('tool-')) tried('tool', { at }); // arrived from a free tool
         countBreadth(at); // breadth, once a day (after the set is first filled in: js/tried-backfill.js)
     }
 }
 
 const RETURNED = 'stackapella.returned'; // '1' once back_w1 has gone: nothing else
+const BACK_DAY = 'stackapella.backDay'; // the last local day countReturn ran ('YYYY-MM-DD'): nothing else
 const SANG_BACK = 'stackapella.sangBack'; // the last local day sang_back went ('YYYY-MM-DD'): nothing else
 
 /**
- * Coming back, beside the day's app_day: back_d1, back_d7, back_d14 or back_d30 on exactly that day since this device
- * arrived (the funnel's own day, kept on the device), and back_w1 once on the first open in days 1 to 6. Daily totals
- * only, with no ID; read against the new devices of the matching earlier day.
+ * Coming back: back_d1, back_d7, back_d14 or back_d30 on exactly that day since this device arrived (the funnel's own
+ * day, kept on the device), and back_w1 once on the first open in days 1 to 6. Once per local day, as the funnel's
+ * f_day2 counts: until 2026-12-01 it ran only when the UTC day changed, so a return before the arrival's UTC day ended
+ * (the Americas' evening arrivals back the next day, Asia's late ones back the next morning) was never counted. Daily
+ * totals only, with no ID; read against the new devices of the matching earlier day. `offset`: minutes behind UTC, as
+ * getTimezoneOffset gives (for the tests).
  */
-export function countReturn(at = Date.now()) {
+export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOffset()) {
     let arrived = null;
     try {
         arrived = JSON.parse(localStorage.getItem('stackapella.funnel') || 'null')?.arrived ?? null;
@@ -414,8 +424,16 @@ export function countReturn(at = Date.now()) {
         console.info('The arrival day was unreadable', error?.message ?? error);
     }
     if (!arrived) return;
-    const local = new Date(at - new Date(at).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const local = new Date(at - offset * 60000).toISOString().slice(0, 10);
     const days = Math.round((Date.parse(local) - Date.parse(arrived)) / 86400000);
+    if (days < 1) return;
+    try {
+        if (localStorage.getItem(BACK_DAY) === local) return;
+        localStorage.setItem(BACK_DAY, local);
+    } catch (error) {
+        console.info('The return day was not kept', error?.message ?? error);
+        return; // without the mark it would count on every open
+    }
     const tail = returnTail();
     if ([1, 7, 14, 30].includes(days)) count(`back_d${days}`);
     if (tail && [1, 7, 14].includes(days)) count(`back_d${days}:${tail}`);

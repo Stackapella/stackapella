@@ -29,7 +29,7 @@ final class TakesController extends Controller
 {
     public function store(StartTakeRequest $request, StartTake $start, #[CurrentUser] User $user): JsonResponse
     {
-        /** @var array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null} $data */
+        /** @var array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool} $data */
         $data = $request->validated();
         $started = $start->handle($user, $data);
         $upload = $started['upload'];

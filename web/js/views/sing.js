@@ -15,7 +15,7 @@ import { screenLoading } from '../components/screen-loading.js';
 import { BACKING, DRONE, GUIDE_LEVELS, guideId, hasTake } from '../practice.js';
 import { RecordSetup } from '../record-setup.js';
 import { goBack, navigate } from '../router.js';
-import { clefFor, currentPhrase, direction, nextStep, nowText, partSaying, practised, progressOf, staffLayout, stepDone, timelineAt, toStep } from '../sing.js';
+import { clefFor, currentPhrase, direction, HEART_PASSES, heartDone, nextStep, nowText, partSaying, practised, progressOf, staffLayout, stepDone, timelineAt, toStep } from '../sing.js';
 import { scoreTake } from '../scoring.js';
 import { trackFrame, trackInWorker, VOICED_CLARITY } from '../pitchtrack.js';
 import * as sessionStore from '../stores/session.js';
@@ -54,7 +54,7 @@ import { joinSyllables } from '../components/practice.js';
 import { Chooser } from '../components/sing/chooser.js';
 import { Stage } from '../components/sing/stage.js';
 import { RecordingStage } from '../components/sing/recording.js';
-import { Coach, PhraseStage, StepDone } from '../components/sing/coach.js';
+import { Coach, HeartDone, PhraseStage, StepDone } from '../components/sing/coach.js';
 import { JustRecorded } from '../components/sing/recorded.js';
 import { IdeaVoice } from '../components/idea-voice.js';
 import { LineBar, ModeBar, SingHeader, Transport, TurnBand } from '../components/sing/frame.js';
@@ -82,6 +82,7 @@ import { lockReason } from '../stores/plan.js';
 import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { phraseBests, phraseReview, scoreSummary, sinceLast } from '../report.js';
+import { keepTomorrow, pickPhrases, tomorrowLine } from '../two-phrases.js';
 import { dayAfter, dayNow, daysLeft, livePlans, readyVerdict } from '../rehearsal-plan.js';
 import { arrivalPart } from '../already-sing.js';
 import { localDate } from '../rehearsal.js';
@@ -116,10 +117,10 @@ const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted 
 
 export const SingView = {
     mixins: [RecordSetup],
-    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
+    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ arrivalSung: null, cameCountedFor: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    data: () => ({ arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -185,7 +186,7 @@ export const SingView = {
                     <Coach v-if="way === 'parts' && !recording" :starting="starting" class="min-h-0 flex-1 md:w-96 md:flex-none md:shrink-0 md:border-e md:border-line" :class="overlay ? 'hidden md:flex' : ''" :part-name="partName" :color="paint(focusPart.color)" :step="coach.step"
                         :phrases="phraseRows" :counts="coach.phrases" :here="here" :playing="playing"
                         :music-key="keyMovable ? project.key || project.template.key : null" :can-lower="keyLowerable" :can-higher="keyRaisable" @lower="moveKey(-1)" @higher="moveKey(1)"
-                        @action="coachAction" @phrase="playPhrase" @repeat="repeatPhrase" @first-note="firstNote" @step="setStep" @other-part="dialog = 'part'" />
+                        :heart-passes="heartPasses" @action="coachAction" @phrase="playPhrase" @repeat="repeatPhrase" @first-note="firstNote" @step="setStep" @other-part="dialog = 'part'" />
                     <!-- The stage: words or staff, or the Notes lane -->
                     <div class="relative min-h-0 flex-1 flex-col overflow-y-auto text-cream" :class="way === 'parts' && !overlay && !recording ? 'hidden md:flex' : 'flex'" :data-stage-view="phraseStage ? 'phrase' : view">
                         <ResungCard v-if="resung" class="m-auto" :different="resung.different" :hearing="playing" :line="resungLine"
@@ -193,7 +194,7 @@ export const SingView = {
                         <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="recorded.next ? nameOf(recorded.next) : ''" :hearing="playing"
                             :nudge-ms="nudgeMsOf(recorded.part)" :lining="lining" :lined="lined" :can-resing="phraseRows.length > 1" :color="paint(recorded.part.color)" :stack="recordedStack"
                             :score="recorded.report?.score ?? null" :notes="reportNotes" :track="recorded.report?.track ?? null" :beat-seconds="fullBeatSeconds" :offset-seconds="recorded.part.offsetSeconds + (recorded.part.nudgeSeconds || 0)"
-                            :phrases="reportPhrases" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
+                            :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
                             @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="dialog = 'share'" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
                             <template #report>
                                 <!-- The part's leaderboard (components/boards.js): your best, or why it didn't count; never a lesson's song -->
@@ -213,6 +214,9 @@ export const SingView = {
                                 <p v-if="project.taste && guest" class="text-sm text-muted" data-taste-quiet>{{ t('sing.taste.quiet') }} <button type="button" class="link tap-44" @click="tasteSignUp">{{ t('sing.taste.makeAccount') }}</button></p>
                             </template>
                         </JustRecorded>
+                        <!-- By heart (docs/by-heart-plan.md): a pass sung through, its notes lit, then the next pass or once more. -->
+                        <HeartDone v-else-if="way === 'parts' && heartCard && !playing" :pass="heartCard.pass" :lit="heartCard.lit" :total="heartCard.total" :color="paint(focusPart.color)"
+                            @next="singHeart(heartCard.pass + 1)" @again="singHeart(heartCard.pass)" @record="heartCard = null; setStep('record')" />
                         <StepDone v-else-if="way === 'parts' && showDone" :step="coach.step" :part-name="partName" :color="paint(focusPart.color)" :phrases="phraseRows" :next="nextStep(coach.step)"
                             :invite="tasteInvite" :title="shownTitle(project)" @next="setStep(nextStep(coach.step))" @again="onceMore" @signup="tasteSignUp" @not-now="tasteNotNow" />
                         <PhraseStage v-else-if="phraseStage" v-bind="phraseStage" :names="pitchName" :color="paint(focusPart.color)" @first-note="firstNote" />
@@ -227,7 +231,7 @@ export const SingView = {
                                         <p v-if="combo >= 3" class="self-start rounded-full bg-raised px-3 py-1 text-sm font-semibold text-cream" data-combo>{{ t('course.combo', { count: combo }) }}</p>
                                         <PopupSlot v-if="effect('popups')" :queue="hud" />
                                     </div>
-                                    <Lane class="min-h-0 flex-1" :class="crt ? 'ge-crt' : ''" flat :per-bar="perBar" :notes="notes" :words="laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                    <Lane class="min-h-0 flex-1" :class="crt ? 'ge-crt' : ''" flat :per-bar="perBar" :notes="notes" :words="wordsHidden ? [] : laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
                                         :color="paint(focusPart.color)" :state="recording ? 'recording' : turn ? 'turn' : 'listen'" :note-name="laneName"
                                         :keyboard="prefs.keyboard" :chords="laneChords" :loop="laneLoop" :voice="turn ? voice.points : []" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="turn ? hintState.hint : null" :data-voice="turn ? voice.points.length : 0" :data-lit="voice.lit.size" />
                                 </div>
@@ -235,7 +239,7 @@ export const SingView = {
                         </template>
                         <Stage v-else :chips="staffChips" :line="currentLine" :next="nextLine" :position="position" :color="paint(focusPart.color)" :turn="turn" :recording="recording" :now-text="now.state === 'singing' ? nowLine : ''" :sings="sings" :coming-up="comingUp" :line-of="way === 'whole' && !recording ? lineOf : ''"  :start="firstNoteShown ? firstNoteInfo : null" @hear-note="firstNote"
                             :get-ready="getReady ? { beatsLeft: getReady.beatsLeft, beatsPerBar: getReady.beatsPerBar } : null"
-                            :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
+                            :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords && !wordsHidden" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
                             <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
                             <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
                             <div v-if="turn" class="h-32 w-full shrink-0"><Lane :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
@@ -401,6 +405,19 @@ export const SingView = {
             if (tabStorage.get(`stackapella.fromGroup.${this.project.id}`)) return { why: 'group', next: '' };
             const arrived = arrivalPart();
             return arrived?.song === song && arrived.part === key ? { why: 'page', next: '' } : null;
+        },
+        /**
+         * Tomorrow's two phrases (docs/next-features-2026-11-29.md item 4): a song's scored take, the one or two phrases sung
+         * least well, or null (a lesson, a choir clip, not a song's part, or it all went well).
+         */
+        tomorrowPick() {
+            const rec = this.recorded;
+            if (!rec?.report?.score || rec.report.score.status !== 'scored' || !rec.part?.templatePartKey) return null;
+            if (!this.project?.template?.id || this.project.course || this.clipTake || this.phraseList.length < 2) return null;
+            return pickPhrases(phraseReview(rec.report.score, this.reportNotes, this.reportPhrases), this.phraseList);
+        },
+        tomorrowWords() {
+            return tomorrowLine(this.tomorrowPick);
         },
         reportNotes() {
             const notes = this.recorded ? sessionStore.templatePart(this.recorded.part)?.guide.notes ?? [] : [];
@@ -676,6 +693,14 @@ export const SingView = {
         coach() {
             return progressOf(this.practice, this.focusPart?.templatePartKey);
         },
+        /** By heart's passes sung through for your part (0 to 3). */
+        heartPasses() {
+            return heartDone(this.coach);
+        },
+        /** By heart's last pass: no words anywhere (the lyric line, the lane's words), only the notes. */
+        wordsHidden() {
+            return this.heartRun?.pass === HEART_PASSES;
+        },
         /** The phrase you're on: the one chosen, else the first not yet practised in this step. */
         here() {
             const chosen = this.practice.phrase;
@@ -688,7 +713,7 @@ export const SingView = {
             return !!this.recorded || !!this.resung || (this.way === 'parts' && (this.phase === 'turn' || this.showDone));
         },
         showDone() {
-            return this.coach.step !== 'record' && stepDone(this.coach, this.phraseList.length) && this.celebrated !== `${this.focusPart.id}:${this.coach.step}` && !this.playing;
+            return this.coach.step !== 'record' && this.coach.step !== 'heart' && stepDone(this.coach, this.phraseList.length) && this.celebrated !== `${this.focusPart.id}:${this.coach.step}` && !this.playing;
         },
         /**
          * A guest's taste of a library song (Hillel, 2026-11-15: "Sing the first phrase, then ask"), its phrase sung along:
@@ -808,6 +833,12 @@ export const SingView = {
             this.cameCountedFor = this.recorded;
             count(`came_shown:${now.why}`);
         },
+        // A song's take scored: tomorrow's phrases kept on this device (or that part's dropped once it went well).
+        tomorrowPick(pick) {
+            const rec = this.recorded;
+            if (!rec?.report?.score || rec.report.score.status !== 'scored' || !this.project?.template?.id || this.project.course || this.clipTake) return;
+            keepTomorrow({ projectId: this.project.id, title: shownTitle(this.project), partKey: rec.part.templatePartKey, pick });
+        },
         // The ready check done (counted once a take); the plan follows its verdict (readyAt, or nearlyAt back to its days).
         readyReport(report) {
             if (!report || this.readyCountedFor === this.recorded) return;
@@ -879,6 +910,7 @@ export const SingView = {
         /** A phrase played through to its end counts once (each round of a loop too). */
         position(now, before) {
             this.hearVoice(now);
+            if (this.heartRun && now >= this.lengthSeconds - 0.3) this.heartRun.reachedEnd = true; // By heart: sung through
             // The ladder: once the turn's last note has passed, the round is judged (once).
             if (this.onLadder && this.phase === 'turn' && !this.rungJudged) {
                 const phrase = this.phraseList[this.practice.phrase];
@@ -950,6 +982,7 @@ export const SingView = {
         },
         playing(now) {
             this.keepAwake(now);
+            if (!now && this.heartRun) this.heartEnded();
             if (now) {
                 this.voice = voiceFollower(); // a new run: a fresh line, nothing lit
                 this.combo = 0;
@@ -1056,6 +1089,7 @@ export const SingView = {
     },
     beforeUnmount() {
         badgeHold.on = false;
+        if (this.practice?.heartPass) sessionStore.setPractice('heartPass', 0); // By heart's pass never outlives Sing
         clearInterval(this.choirPoll);
         clearInterval(this.choirTicker);
         if (this.choirSent) this.dropChoirTake(this.recorded?.part);
@@ -1886,6 +1920,8 @@ export const SingView = {
             this.practice.progress = { ...(this.practice.progress ?? {}), [key]: toStep(this.coach, step) };
             sessionStore.savePractice();
             this.celebrated = null;
+            this.heartCard = null;
+            if (this.practice.heartPass) sessionStore.setPractice('heartPass', 0);
             sessionStore.selectPhrase(null);
             if (step === 'listen') sessionStore.setMode('listen');
             else if (step === 'singAlong') sessionStore.setMode('singAlong');
@@ -1897,6 +1933,7 @@ export const SingView = {
             const step = this.coach.step;
             this.readied = null; // played now: from here the path goes on by itself
             if (step === 'record') this.recordPart();
+            else if (step === 'heart') this.singHeart(Math.min(HEART_PASSES, this.heartPasses + 1));
             else if (step === 'own') this.repeatPhrase(this.here);
             else this.playPhrase(this.here);
         },
@@ -1911,6 +1948,48 @@ export const SingView = {
             askNot('acct_phrase');
             this.tasteAsked = false;
             this.setStep(nextStep(this.coach.step));
+        },
+        /**
+         * A By heart pass (docs/by-heart-plan.md): the whole part with the other parts singing, your guide at Sing along's mode
+         * as the pass has it (practice.heartPass: quieter, first notes only, off), from the start. Pass 2's first notes are set
+         * on the audio clock (engine.gainWindows) once the play is placed.
+         */
+        async singHeart(pass) {
+            this.heartCard = null;
+            if (pass === 1 && !this.heartPasses) count('bh_start');
+            if (this.playing) await sessionStore.stopPlayback();
+            sessionStore.selectPhrase(null);
+            sessionStore.setMode('singAlong');
+            sessionStore.setPractice('heartPass', pass);
+            this.heartRun = { pass, reachedEnd: false };
+            this.say(t('sing.heart.pass', { n: pass, total: HEART_PASSES }) + '. ' + t(['sing.heart.hint1', 'sing.heart.hint2', 'sing.heart.hint3'][pass - 1]));
+            await sessionStore.playFrom(0);
+            if (pass === 2 && this.playing) engine.gainWindows(guideId(this.focusPart.id), this.firstNoteWindows());
+        },
+        /** Each phrase's first note of your part, in project seconds, a little either side (a recorded guide breathes in). */
+        firstNoteWindows() {
+            const margin = 0.06;
+            return this.phraseList
+                .map((p) => this.notes.find((n) => n.beat >= p.startBeat - 1e-6 && n.beat < p.endBeat - 1e-6))
+                .filter(Boolean)
+                .map((n) => ({ from: Math.max(0, n.beat * this.beatSeconds - margin), to: (n.beat + n.length) * this.beatSeconds + margin }));
+        },
+        /** A pass stopped: sung through to the end, it's kept and counted, and its card says how many notes lit. */
+        heartEnded() {
+            const run = this.heartRun;
+            this.heartRun = null;
+            sessionStore.setPractice('heartPass', 0);
+            if (!run.reachedEnd) return;
+            const total = this.notes.length;
+            const lit = this.notes.filter((n) => this.voice.lit.has(n.beat)).length;
+            count(`bh_pass:${run.pass}`);
+            if (run.pass === HEART_PASSES) count('bh_done');
+            const key = this.focusPart.templatePartKey;
+            const heart = { pass: Math.max(this.heartPasses, run.pass), ...(run.pass === HEART_PASSES ? { doneAt: Date.now() } : this.coach.heart?.doneAt ? { doneAt: this.coach.heart.doneAt } : {}) };
+            this.practice.progress = { ...(this.practice.progress ?? {}), [key]: { ...this.coach, heart } };
+            sessionStore.savePractice();
+            this.heartCard = { pass: run.pass, lit, total };
+            this.say(run.pass === HEART_PASSES ? t('sing.heart.done') : t('sing.heart.lit', { lit, total }));
         },
         onceMore() {
             this.celebrated = `${this.focusPart.id}:${this.coach.step}`;

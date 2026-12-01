@@ -36,7 +36,7 @@ final class StartTake
     public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirPlans $choirPlans) {}
 
     /**
-     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null}  $data
+     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
      * @return array{take: Take, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null}
      */
     public function handle(User $user, array $data): array
@@ -54,7 +54,7 @@ final class StartTake
     }
 
     /**
-     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null}  $data
+     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
      */
     private function start(User $user, array $data): Take
     {
@@ -137,6 +137,7 @@ final class StartTake
             'upload_bytes' => $data['bytes'],
             'sha256' => $data['sha256'],
         ]);
+        $played = (bool) ($data['played'] ?? false);
         $take->forceFill([
             'uuid' => $data['id'],
             // The project's account; who sang it is recorded_by.
@@ -153,10 +154,12 @@ final class StartTake
             // Random and immutable, never guessable from the person or the song.
             'upload_key' => 'uploads/takes/'.Str::lower(Str::random(32)).'.wav',
             'seq' => $this->seq->next($owner),
+            // Played and sung (docs/play-along-plan.md, item 7): marked for good, so its stars stay off everywhere.
+            'played' => $played,
         ])->save();
 
         // The take's report joins the score history under the take's own id (shown with Plus).
-        if (($data['scores'] ?? null) !== null) {
+        if (($data['scores'] ?? null) !== null && ! $played) {
             $project = $part->project;
             $score = new Score(['template_slug' => $project->template_slug, 'template_version' => $project->template_version, 'part_key' => $part->template_part_key, 'recorded_at' => now(), 'summary' => $data['scores']]);
             $score->forceFill(['uuid' => $take->uuid, 'user_id' => $user->id, 'take_uuid' => $take->uuid])->save();

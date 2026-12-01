@@ -282,6 +282,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `account.show` | `GET /api/account` | Anyone signed in | M3 |
 | `account.update` | `PATCH /api/account` | Anyone signed in | M3 |
 | `account.terms.accept` | `POST /api/account/terms` | Anyone signed in | L |
+| `account.back.create` | `POST /api/account/back` | Anyone signed in | L |
 | `account.handle.check` | `GET /api/account/handle` | Anyone signed in | M3 |
 | `account.email.update` | `POST /api/account/email` | Anyone signed in | M3 |
 | `account.email.confirm` | `POST /api/account/email/confirm` | Anyone with the link | M3 |
@@ -1821,7 +1822,8 @@ to hide it for good) the server treats an account as AI on unless `aiFeatures` i
 18. `songPieces` (since 2026-11-26, the `song_pieces` switch, docs/song-snippets-plan.md): off, the app reads each
 course without its `songPiece` steps. `practiceSet` (since 2026-11-26, the `practice_set` switch): Practise the set, for everyone once it's on, staff
 before. `nextPart` (since 2026-11-26, the `next_part` switch): the next part of your song, for everyone once
-it's on, staff before. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
+it's on, staff before. `playAlong` (since 2026-12-01, the `play_along` switch, docs/play-along-plan.md): Play along on
+guitar or ukulele, for everyone once it's on, staff before. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
 `singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards in game mode. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email
@@ -1848,6 +1850,8 @@ that. **`signupKey`** (optional, 20 to 128 characters): an app's own secret for 
 **Request:** `{ "name": "Ada", "email": "ada@example.com", "password": "...",
 "birthMonth": 5, "birthYear": 1990, "ref": "hn", "elapsedMs": 41250, "nickname": "",
 "invite": null, "turnstileToken": null }`:
+- `timezone` (optional, since 2026-12-01): the device's own IANA zone (`Intl`), kept as the account's, so the verify
+  email's "Add tomorrow to my calendar" is on the singer's clock (an unknown zone is `422`).
 - `aiFeatures` (optional, since 2026-11-23, docs/ai-optional-plan.md v2): `true` or `false`, the device's AI features
   choice when it holds one, with `aiFeaturesSource` (optional, `card`, `ai-singing` or, since 2026-11-26, `hide` with `aiFeatures: false`; else on is `ai-singing` and off
   `card`); left out, it's null (not chosen; read as on since 2026-11-26, never for someone under 18; every account made
@@ -2054,7 +2058,10 @@ unchosen.
 arrival carried into an account that hadn't chosen; or `hide`, since 2026-11-26: "Hide AI for good", only with
 `aiFeatures: false`, else `422`); only a change from `settings` is counted (`ai_switch`, by age band,
 never with who), `name` (1 to 80), `handle`, `bio` (up to 300), `tried` (breadth: features tried on this device, each with the day first used, `{ "record": "2026-11-11" }`,
-from config/counts.php `features`; merged with the account's, each keeping its earliest day, never taken away),
+from config/counts.php `features`; merged with the account's, each keeping its earliest day, never taken away), `play` (Play along's I play, since 2026-12-01: `{ "instrument": "guitar" | "ukulele" | "baritone",
+"leftHanded": false }`, or null for just singing; kept whole, a left-out `leftHanded` is false), `firstDay`
+(the device's own arrival day, `YYYY-MM-DD`, from 2026-01-01 to tomorrow: the account keeps the earliest its devices name;
+an account none has named yet reads the day it was made, and takes the first named within a day of that or before it),
 `locale` (`en`, `es` or `de`, the
 account's language: emails and pushes follow it, each sentence in English until it's translated; any of
 the three may be kept before its switch is on, so a draft can be checked), `timezone`, `xHandle`,
@@ -2101,6 +2108,34 @@ answers `409 terms_changed` with `current` (`{ "version": 3 }`).
 | 200 |  | `account.show.json` | `account.terms.accept.200.json` |
 | 409 | `terms_changed` | `error.json` | `account.terms.accept.terms_changed.json` |
 | 422 | `validation_failed` | `error.json` | `account.terms.accept.validation_failed.json` |
+
+#### `account.back.create`
+
+A signed-in device starting its day (ai-voice, 2026-12-01; the data read's point 2: an account back on another browser
+counted as a new device). Its return counts against the account's first day (`account.json` `firstDay`), once an
+account a day, in the same anonymous counts a guest's device sends: `back_d1`, `back_d7`, `back_d14` or `back_d30` on
+exactly that day after, `back_w1` on days 1 to 6 unless an earlier return already fell in them, the tail
+`back_*:<step>.<how>` for days 1, 7 and 14 and week 1 when `step` is sent, and `back_d7:song.<how>` or
+`back_d14:song.<how>` with `song`. Counted as the account audience, with no ID; the account keeps only the last day
+counted, never a list. Nothing on the first day, a second time the same day, or for an admin. A signed-in device
+counts no `back_*` itself. **Request:** `{ "day": "2026-12-01", "step": "lesson3" | null, "how": "app" | "browser",
+"song": true, "form": "phone" | "desktop" }`: `day` the device's own local day (within a day of the server's UTC date, else `422`), `step` (optional) day one's
+furthest step when this device's arrival is the account's first day (else null: no tail), `how` how it was opened,
+`song` (optional) a week song picked, `form` (optional; decision 5 of docs/coming-back-plan.md) phone or desktop, counted
+as `back_d1|w1|d7|d14:<form>` beside the rest.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 204 | | | |
+| 422 | `validation_failed` | `error.json` | `account.back.create.validation_failed.json` |
+
+**An email's calendar file** (docs/coming-back-plan.md, decision 2; a server page, not an API call): the verify email
+and a Google or Apple sign-up's one "Your next lesson" email carry "Add tomorrow to my calendar: Morning · Evening",
+each `GET /calendar/tomorrow.ics?at=morning|evening&lesson=<id>&tz=<zone>` on the app's host. `tz` is the zone the
+singer's device gave the account (`auth.register`'s `timezone`, `account.update`'s, or practice reminders'); an
+account with none gets no links. It answers the entry as a file (`text/calendar`): at 9:00 or 19:00 on the singer's own
+clock (a floating time) on the day after the tap in `tz`, with the lesson's link tagged `back-calendar`. Nothing is kept
+or counted; `back-calendar` arrivals are. A bad or missing `at`, `lesson` or `tz` is `422`.
 
 #### `account.handle.check`
 
@@ -2604,7 +2639,8 @@ Start sending a take. **Request:** `{ "id": "<uuid>", "partId": "<uuid>", "sampl
 "frames": 2304000, "offsetFrames": -960, "bytes": 4608044, "sha256": "<64 hex>", "scores": {...} }`:
 - `bytes` must be a 16-bit mono WAV of `frames` (44-byte header), at most 10 minutes; `offsetFrames`
   any integer, at `sampleRate`; `scores` (optional, at most 16 KB) is the score summary, kept for
-  the history;
+  the history; `played` (optional, since 2026-12-01, docs/play-along-plan.md) marks a take recorded while playing
+  guitar or ukulele: it has no stars, so its `scores` aren't kept, and `take.json` says `played` for good;
 - `403 email_unverified`: an unverified account's takes wait until it's verified;
 - `403 storage_limit`: it doesn't fit in the allowance, counting the part's current take as gone
   (so re-recording at the limit works);
@@ -7328,7 +7364,10 @@ a person; nothing links one day to another. Team devices left out as now. `bySte
 item 1): for `d1`, `w1`, `d7` and `d14`, the last 28 arrival days whose window has passed (`from`, `to`), and for each
 day-one step (none, note, lesson1, lesson3, take, harmony: how far the arrival day got) its `newDevices` (`f_step:<step>`
 less the next step's; none is the arrivals less `f_step:note`), `n` back (the tailed `back_*:<step>.<how>`), split `app`
-and `browser` by how the return was opened, and `rate` once `newDevices` reaches `floor`.
+and `browser` by how the return was opened, and `rate` once `newDevices` reaches `floor`. `d7` and `d14` end with a
+`song` row (docs/retention-batch-2026-11-30.md item 4) that overlaps the steps: `newDevices` the window's arrivals that
+picked a week song (`week_song_pick:d<k>`, each read k days after its arrival day), `n` those back with one
+(`back_d7:song.<how>`, `back_d14:song.<how>`).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

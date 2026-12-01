@@ -129,6 +129,9 @@ return [
         'came_shown:plan', 'came_shown:group', 'came_shown:page', 'came_keep:plan', 'came_keep:group', 'came_keep:page',
         // A part page's Sing it, then the app (docs/next-batch-2026-11-30.md item 1): a take recorded from that arrival.
         'ps_take',
+        // Learn it by heart (docs/next-features-2026-11-29.md feature 5): Sing's Coach By heart round begun, each of its
+        // three passes sung through, and all three.
+        'bh_start', 'bh_pass:1', 'bh_pass:2', 'bh_pass:3', 'bh_done',
         // Plus extras.
         'sharpen_up', 'then_now', 'keep_song', 'fact_source',
         // Hum a tune.
@@ -152,7 +155,7 @@ return [
         'home_today_gap_shown', 'home_today_gap_tap', 'home_today_done_shown', 'home_today_done_song_tap', 'home_today_done_course_tap',
         'home_today_stuck_shown', 'home_today_stuck_tap', 'home_today_daily_shown', 'home_today_daily_tap',
         // Today's one pick (UX review item 14, ret1's arm b, now everyone's): the next part of a song, and today's workout.
-        'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
+        'home_today_phrases_shown', 'home_today_phrases_tap', 'home_today_next_shown', 'home_today_next_tap', 'home_today_workout_shown', 'home_today_workout_tap',
         // Week one's returning days get the one pick (retention batch item 3): the lesson stopped in, the last song's next
         // phrase, and the day's workout (w1, apart from the workout past week one).
         'home_today_resume_shown', 'home_today_resume_tap', 'home_today_song_shown', 'home_today_song_tap',
@@ -171,13 +174,34 @@ return [
         // UTC day, by the device's own first day as back_d1 is. No ID: the singers who came back, counted.
         'sang_back',
         // What day one held (docs/retention-batch-2026-11-30.md item 1): back_d1/w1/d7/d14:<step>.<how> beside the plain
-        // returns, and f_step:<step>, day one reaching at least that step (App\Support\Stats\ReturnTails).
+        // returns, and f_step:<step>, day one reaching at least that step (App\Support\Stats\ReturnTails). And the week
+        // song's (item 4): back_d7/d14:song.<how> for a device that picked one, and week_song_pick:d<k>, the pick by its day 1 to 6.
         ...ReturnTails::kinds(),
+        // One song for the week (docs/retention-batch-2026-11-30.md item 4): the ask shown, a pick, Not now, its lesson-end
+        // line and Sing it.
+        'week_song_shown', 'week_song_pick', 'week_song_not', 'week_song_end', 'week_song_sing',
         // The first week (docs/first-week-plan.md): your chord again, the skill line's change, day one beside today and its
         // calendar entry, and the first harmony line offered, opened and sung.
         ...FirstWeekGrowth::KINDS,
         // The thread back: a lesson's "come back" link and calendar reminder tapped, and the nudge's Not now.
         'back_link_tap', 'back_cal_tap', 'ask_nudge_not', 'cal_tomorrow_shown', 'cal_tomorrow_tap',
+        // Coming back (docs/coming-back-plan.md, Hillel's yes of 2026-12-01). Now 1 (ai-design): the calendar line at lesson
+        // 1's end and on the guest wall, shown and an entry made, and the time chosen (Morning or Evening) beside either.
+        'cal_tomorrow_shown:l1', 'cal_tomorrow_tap:l1', 'cal_tomorrow_shown:wall', 'cal_tomorrow_tap:wall', 'cal_at:morning', 'cal_at:evening',
+        // Now 2 and 3 (ai-frontend): a returning guest's Home leading with the chord again, and lesson 1's chord played once more.
+        'chord_again_shown:home', 'chord_once_more',
+        // Now 5 (ai-frontend): the installed app's first open with no record, sent instead of f_arrive: an install, not a new
+        // person, so no arrival read adds it. Decision 5: phone or desktop (a coarse pointer and a short side under 600 px,
+        // else desktop), two values only and never a model, browser or version, beside the arrivals and the returns.
+        'f_arrive_installed',
+        ...array_merge(...array_map(static fn (string $kind): array => ["{$kind}:phone", "{$kind}:desktop"], ['f_arrive', 'f_arrive_start', 'f_arrive_installed', 'back_d1', 'back_w1', 'back_d7', 'back_d14'])),
+        // Play along (docs/play-along-plan.md, section 5): I play turned on by instrument and off, a song played along (once a
+        // device, song and day, after 30 seconds with chords shown), Easy chords, the capo and the key moved, a played take,
+        // a page-turner pedal, and back on day 7 after turning it on.
+        'pa_on:guitar', 'pa_on:ukulele', 'pa_on:baritone', 'pa_off', 'pa_song', 'pa_easy', 'pa_capo', 'pa_key', 'pa_take', 'pa_pedal', 'pa_d7',
+        // Now 5 (ai-choir-page): the public site's own returns, by the device's local days: its first site day, and back on
+        // exactly day 1 or 7 after it (read against site_first on the day it follows).
+        'site_first', 'site_back_d1', 'site_back_d7',
         // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
         'sheet_my_voice',
         // Home's quiet director line, Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11).
@@ -315,6 +339,8 @@ return [
     // a browser, and someone who came from it making a first song or finishing a lesson (Hillel,
     // 2026-10-29: "Anonymous totals").
     'server_kinds' => [
+        // A Google or Apple sign-up's one "Your next lesson" email, sent (docs/coming-back-plan.md, decision 1).
+        'welcome_sent:google', 'welcome_sent:apple',
         // The singing test: the device's score wasn't the server's (docs/singing-test-v1.md; the server's is kept).
         'st_mismatch',
         // Learning tracks: a first song's practice tracks taken free with an account (tracks.claim).
@@ -378,6 +404,8 @@ return [
     'sources' => ['plus-welcome', 'choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar',
+        // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, and the later chord pages.
+        'uke-tuner', 'guitar-tuner', 'chords-page',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
         // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).

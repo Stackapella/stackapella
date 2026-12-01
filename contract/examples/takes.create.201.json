@@ -9,6 +9,7 @@
         "offsetFrames": -960,
         "bytes": 4608044,
         "sha256": "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+        "played": false,
         "framesPerPeak": 512,
         "peaks8": null,
         "createdAt": "2026-10-26T17:58:00Z",

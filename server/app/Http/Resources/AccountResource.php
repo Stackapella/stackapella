@@ -46,6 +46,10 @@ final class AccountResource extends JsonResource
             'appearance' => $user->appearance !== null ? [...User::APPEARANCE_DEFAULT, ...$user->appearance] : null,
             // Breadth: the features they've tried and the day each was first used ({} when none).
             'tried' => (object) ($user->tried ?? []),
+            // The account's first day (Y-m-d): a signed-in device's returns count from it (account.back.create).
+            'firstDay' => $user->firstDay(),
+            // Play along's I play: { instrument, leftHanded }, or null for just singing.
+            'play' => isset($user->getAttributes()['play']) ? $user->play : null,
             // The gallery (N1): their public profile, and what it lets them do (never their level).
             'publicProfile' => $user->public_profile_at !== null,
             // Hide profile: others see "Anonymous", with no handle, picture or profile page.

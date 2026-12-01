@@ -39,6 +39,10 @@
             </tr>
         </table>
     @endif
+    @if (! empty($calendar))
+        {{-- "Add tomorrow to my calendar": Morning or Evening, each a calendar file (docs/coming-back-plan.md, decision 2). --}}
+        <p class="sa-text" style="margin:14px 0 0;font-size:14px;line-height:1.5;color:{{ $p['text'] }};">{{ $calendar['line'] }} @foreach ($calendar['links'] as $i => $link)@if ($i > 0) · @endif<a href="{{ $link['url'] }}" style="color:{{ $p['link'] }};font-weight:700;">{{ $link['label'] }}</a>@endforeach</p>
+    @endif
     @if (! empty($note))
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">
             <tr><td class="sa-rule" style="border-top:1px solid {{ $p['line'] }};font-size:0;line-height:0;">&nbsp;</td></tr>

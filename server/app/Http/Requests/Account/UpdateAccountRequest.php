@@ -79,6 +79,12 @@ final class UpdateAccountRequest extends FormRequest
             // Breadth: features tried on this device, each with the day first used; merged with the account's own.
             'tried' => ['sometimes', 'array', 'array:'.implode(',', (array) config('counts.features'))],
             'tried.*' => ['date_format:Y-m-d'],
+            // Play along's I play (docs/play-along-plan.md): an instrument and left-handed, or null for just singing.
+            'play' => ['sometimes', 'nullable', 'array:instrument,leftHanded'],
+            'play.instrument' => ['required_with:play', 'in:'.implode(',', User::PLAY_INSTRUMENTS)],
+            'play.leftHanded' => ['sometimes', 'boolean'],
+            // The device's own arrival day: the account keeps the earliest (a day in any zone may run one ahead of ours).
+            'firstDay' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2026-01-01', 'before_or_equal:'.now()->addDay()->toDateString()],
             'appearance' => ['sometimes', 'array:mode,colour,accent,customAccent,skin'],
             'appearance.mode' => ['sometimes', 'string', Rule::in(User::APPEARANCE_MODES)],
             'appearance.colour' => ['sometimes', 'nullable', 'string', Rule::in(User::APPEARANCE_COLOURS)],

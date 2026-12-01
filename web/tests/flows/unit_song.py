@@ -83,7 +83,7 @@ def journey(f):
     f.go("/learn/1-match", "document.querySelector('[data-needs-account] [data-wall-not-now]')")
     f.run("document.querySelector('[data-wall-not-now]').click()")  # the gentler ways open under Not now (the UX review)
     f.wait("document.querySelector('[data-needs-account] [data-wall-song]')", what="the song under Not now")
-    assert f.js("document.querySelectorAll('[data-wall-back] button').length") == 1, "the way back keeps its one link"
+    assert f.js("[...document.querySelectorAll('[data-wall-back] button')].every((b) => !b.className.includes('btn-'))"), "the way back keeps to text links"
     assert not f.js("document.querySelector('[data-wall-song] button').className.includes('btn-')"), "a text link, not a button"
     f.wait_text(t(f, "courses.wall.songFirst"))
     f.wait(f"{COUNTED}['us_shown:wall']", what="the wall's song counted shown")

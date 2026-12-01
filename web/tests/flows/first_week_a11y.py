@@ -191,7 +191,7 @@ def keyboard_sing(f, failures, song):
     f.wait("document.querySelector('[data-coach]')", what="the coach")
     time.sleep(0.6)
     on_heading(f, "keyboard sing: the coach", failures)
-    for n in range(3):
+    for n in range(4):  # Listen, Sing along, On your own, By heart, then Record (the ladder's five steps)
         if not tab_to(f, "/^\\S+:/.test((e.innerText || '').trim()) && e.closest('[data-coach]')"):
             failures.append(f"keyboard sing: the coach's Next {n + 1} never reached by Tab")
             return

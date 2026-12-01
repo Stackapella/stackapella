@@ -143,6 +143,17 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
         return null;
     }
 
+    /**
+     * "Add tomorrow to my calendar" under the next step, with its Morning and Evening links (docs/coming-back-plan.md,
+     * decision 2), or none.
+     *
+     * @return array{line: string, links: list<array{label: string, url: string}>}|null
+     */
+    protected function calendar(): ?array
+    {
+        return null;
+    }
+
     public function envelope(): Envelope
     {
         return new Envelope(subject: __('account.mail.'.$this->key().'.subject'));
@@ -165,6 +176,7 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
             'url' => $this->url(),
             'soon' => $this->soon(),
             'next' => $this->next(),
+            'calendar' => $this->calendar(),
             'note' => $this->note(),
             'after' => $this->after(),
             'sentTo' => $this->recipient(),

@@ -71,6 +71,8 @@ final class RegisterRequest extends FormRequest
             // A path in the app to open once verified (the lesson the sign-up came from): IntendedUrl::app checks it when the
             // link is made, so anything else becomes /.
             'intended' => ['sometimes', 'nullable', 'string', 'max:8000'],
+            // The device's own zone (Intl), so the verify email's calendar links are on the singer's clock.
+            'timezone' => ['sometimes', 'nullable', 'string', 'timezone:all'],
             'doneLessons' => ['sometimes', 'array', 'max:200'],
             'doneLessons.*' => ['string', 'max:80', 'regex:/^[A-Za-z0-9-]+$/'],
         ];

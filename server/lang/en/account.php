@@ -42,6 +42,26 @@ return [
             'note' => 'You can ignore this email. Without the link, the address is never confirmed.',
             'because' => 'this address was used to sign up for Stackapella',
         ],
+        // A Google or Apple sign-up's one "Your next lesson" (docs/coming-back-plan.md, decision 1, Hillel's yes of 2026-12-01).
+        'welcome' => [
+            'subject' => 'Your next lesson on Stackapella',
+            'title' => 'Your next lesson',
+            'body' => 'Your account is ready. Your next lesson: Lesson :n, :title.',
+            'body_plain' => 'Your account is ready. Your next lesson is waiting.',
+            'button' => 'Sing the next lesson',
+            'game' => ['title' => 'Ready for the next level?', 'button' => 'Press start'],
+            'note_lead' => 'Didn\'t sign up?',
+            'note' => 'You can ignore this email. We send it once.',
+            'because' => 'you made a Stackapella account',
+        ],
+        // "Add tomorrow to my calendar" in the verify and welcome emails (docs/coming-back-plan.md, decision 2), and the entry.
+        'calendar' => [
+            'line' => 'Add tomorrow to my calendar:',
+            'morning' => 'Morning',
+            'evening' => 'Evening',
+            'title' => 'Stackapella: your note in a chord, about a minute',
+            'text' => 'Your next lesson on Stackapella.',
+        ],
         'already' => [
             'subject' => 'You already have a Stackapella account',
             'title' => 'You already have an account',

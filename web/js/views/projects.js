@@ -10,6 +10,7 @@ import { aiOn } from '../ai-choice.js';
 import { offerRoom } from '../asks.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { nextPart } from '../next-part.js';
+import { tomorrowFor } from '../two-phrases.js';
 import { closeMic, engine, unlock } from '../audio.js';
 import { CreditLine } from '../components/credit.js';
 import { api } from '../api.js';
@@ -413,6 +414,15 @@ export const ProjectsView = {
         h1Shown() {
             return this.yourCards.some((c) => c.h1);
         },
+        /** Tomorrow's two phrases for the Today line (its pick in week one too): the newest song with some kept from an earlier day. */
+        phrasesUp() {
+            for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
+                if (p.course) continue;
+                const entry = tomorrowFor(p.id);
+                if (entry) return { projectId: p.id, title: shownTitle(p), entry };
+            }
+            return null;
+        },
         /**
          * The next part of your song (js/next-part.js; behind next_part): the newest song from a template with some of its parts
          * sung by you and some not, and the part to sing next, by your range at the song's key. Never a lesson's or the beta's,
@@ -760,6 +770,13 @@ export const ProjectsView = {
             immediate: true,
             handler(np) {
                 homeToday.nextUp = np;
+            },
+        },
+        // Tomorrow's phrases: the Today line's pick, in week one too, never a line on the song's card (the UX expert, 2026-12-01).
+        phrasesUp: {
+            immediate: true,
+            handler(up) {
+                homeToday.phrasesUp = up;
             },
         },
         'nextUp.projectId': {

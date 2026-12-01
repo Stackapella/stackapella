@@ -89,7 +89,9 @@ final class DigestTables
     {
         $now = app(ComingBack::class)->day($day);
         $then = app(ComingBack::class)->day(self::weekBefore($day), $now['sang']);
-        $rows = [[(string) __('ops.digest.table.back.'.($now['sang'] ? 'singers' : 'devices')), (string) $now['returning'], (string) $then['returning'], self::change($now['returning'], $then['returning'])]];
+        $since = $now['sang'] ? ComingBack::sangSince() : null;
+        $label = $since !== null ? (string) __('ops.digest.table.back.singers_since', ['since' => Carbon::parse($since)->isoFormat('MMM D')]) : (string) __('ops.digest.table.back.devices');
+        $rows = [[$label, (string) $now['returning'], (string) $then['returning'], self::change($now['returning'], $then['returning'])]];
         $tones = [self::tone($now['returning'], $then['returning'])];
 
         foreach (['d1' => 1, 'd7' => 7, 'd14' => 14] as $key => $n) {
@@ -102,7 +104,7 @@ final class DigestTables
 
         return [
             'title' => (string) __('ops.digest.table.back.title'),
-            'head' => [(string) __('ops.digest.table.measure'), (string) __('ops.digest.table.day'), (string) __('ops.digest.table.week'), (string) __('ops.digest.table.change')],
+            'head' => [(string) __('ops.digest.table.measure'), (string) __('ops.digest.table.back.now'), (string) __('ops.digest.table.back.then'), (string) __('ops.digest.table.change')],
             'rows' => $rows,
             'numbers' => [1, 2, 3],
             'note' => (string) __('ops.digest.table.back.note', ['floor' => ComingBack::floor()]),

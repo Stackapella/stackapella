@@ -1,0 +1,9 @@
+{
+    "message": "Unprocessable Content.",
+    "code": "validation_failed",
+    "errors": {
+        "day": [
+            "The day field must be a date before or equal to 2026-12-02."
+        ]
+    }
+}

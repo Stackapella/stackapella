@@ -1575,6 +1575,7 @@
             "set_links": "Set links and handouts",
             "practice_set": "Practice the set",
             "next_part": "The next part of your song",
+            "play_along": "Play along",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback",
             "song_offer": "Song pieces: the whole song",
@@ -1635,6 +1636,7 @@
             "set_links": "Directors make a short link and a handout for a set of open songs and parts; nothing about the choir is kept. Off: the set pages and their API answer not found.",
             "practice_set": "A choir group's songs as one set to practice, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
+            "play_along": "Guitar and ukulele players see chord shapes over the words in Sing (Settings, I play). Staff always have it. Off: no I play setting, no Play along on the song sheet, and ?play= links do nothing.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before.",
             "song_offer": "A lesson's end offers the whole song once its song piece is sung (needs Song pieces on too).",
@@ -3952,8 +3954,11 @@
                         "lesson1": "Lesson 1",
                         "lesson3": "Lesson 3",
                         "take": "A song take kept",
-                        "harmony": "Harmony"
-                    }
+                        "harmony": "Harmony",
+                        "song": "Picked a week song"
+                    },
+                    "notRead": "Not read",
+                    "songMeaning": "Picked a week song: new singers who chose a song for the week on their first return, whatever day one held, so they are also in a row above. Read on days 7 and 14."
                 },
                 "col": {
                     "week": "First week",
@@ -5016,19 +5021,22 @@
                 "listen": "Listen",
                 "singAlong": "Sing along",
                 "own": "On your own",
-                "record": "Record"
+                "record": "Record",
+                "heart": "By heart"
             },
             "hint": {
                 "listen": "Hear the {part} on its own, a phrase at a time, until the tune feels familiar.",
                 "singAlong": "Sing quietly with your guide, a phrase at a time. The others come in to help.",
                 "own": "Hear a phrase, then sing it back with the others while your guide is off.",
-                "record": "Ready? Record the {part} from the start, with the others singing."
+                "record": "Ready? Record the {part} from the start, with the others singing.",
+                "heart": "Sing the whole part three times with the others while your guide fades away."
             },
             "action": {
                 "listen": "Listen to phrase {number}",
                 "singAlong": "Sing along with phrase {number}",
                 "own": "Hear phrase {number}, then sing it",
-                "record": "Record the {part}"
+                "record": "Record the {part}",
+                "heart": "Sing pass {number}"
             },
             "otherPart": "Choose another part",
             "skipToRecord": "Skip to record",
@@ -5302,6 +5310,17 @@
         "closestPart": "None of the parts quite fits your range, even with the key moved. {part} is the closest. Change part from the top if you like.",
         "arrival": {
             "sung": "Record your {part} with the other parts playing, then hear yourself in the harmony."
+        },
+        "heart": {
+            "passes": "The three passes",
+            "pass": "Pass {n} of {total}",
+            "hint1": "The guide, quieter",
+            "hint2": "Just the first note of each line",
+            "hint3": "No guide and no words, just you and the other parts",
+            "lit": "You lit {lit} of {total} notes.",
+            "next": "Next pass",
+            "done": "You sang it by heart",
+            "fresh": "Record it while it's fresh"
         }
     },
     "auth": {
@@ -5770,6 +5789,9 @@
             "calendar": "Add tomorrow to my calendar",
             "morning": "Morning",
             "evening": "Evening",
+            "tomorrowLine": "Tomorrow: your note in the chord again. About a minute.",
+            "tomorrowAdded": "Open the file to add it to your calendar.",
+            "tomorrowTitle": "Stackapella: your note in a chord, about a minute",
             "songFirst": "Sing a song first",
             "calendarTitle": "Sing: {title}",
             "notNow": "Not now"
@@ -6141,7 +6163,7 @@
         "withGuideNote": "The guide sings with you this time. It isn't scored.",
         "mic": {
             "turnOn": "Turn on my mic",
-            "why": "We listen while you sing to show your notes. Nothing is recorded or sent unless you choose to save a take. Then tap Allow.",
+            "why": "We listen while you sing to show your notes. Your voice stays on this device unless you choose to save a take. Then tap Allow.",
             "inAppTitle": "Singing needs your mic",
             "inApp": "{app}'s browser usually can't share it. Open this page in {browser}: tap the menu (··· or the share button), then Open in browser. Or copy the link and paste it there.",
             "carryOn": "Carry on anyway",
@@ -6305,6 +6327,7 @@
         "next": "Next in {song}: the {part}.",
         "nextFits": "Next in {song}: the {part}, in your range.",
         "nextGo": "Sing it",
+        "phrases": "Go over {phrases} of {song} today, {minutes, plural, one {about # minute} other {about # minutes}}.",
         "workout": "Today's workout: a few minutes on what you're working on.",
         "workoutGo": "Start",
         "resume": "Pick up where you stopped: {lesson}.",
@@ -7285,7 +7308,7 @@
             "pickupTitle": "Does the tune start before the first beat?",
             "pickupHint": "That's fine. Each line gets a bar of lead-in, so a pickup like the \"A\" in \"A-mazing grace\" has room. The app finds it for you.",
             "mic": "Choose the mic",
-            "timing": "Check the timing for this mic",
+            "timing": "Check this mic's timing",
             "bpmValue": "{bpm} BPM",
             "unit": "BPM",
             "slower": "Slower",
@@ -8679,7 +8702,7 @@
         "title": "Hear it first",
         "tip": "When you're ready, hum any easy note on \"oo\". There's no wrong one.",
         "cantSing": "Can't sing right now?",
-        "privacy": "We only listen while you sing. Nothing is recorded.",
+        "privacy": "Your voice stays on this device and is never sent to us.",
         "play": "Play the chord",
         "playing": "Playing the chord",
         "playTitle": "Three voices, one chord",
@@ -8744,6 +8767,12 @@
         },
         "refused": "Train your ear instead",
         "refusedBody": "You can train your ear now, no mic needed, and turn the mic on whenever you like."
+    },
+    "twoPhrases": {
+        "phrase": "phrase {n}",
+        "phrases": "phrases {a} and {b}",
+        "tomorrow": "Tomorrow: {phrases}, {minutes, plural, one {about # minute} other {about # minutes}}.",
+        "calendar": "Go over {phrases} in {song}"
     },
     "micHelp": {
         "sendDiagnostics": "Send diagnostics",
@@ -9677,6 +9706,39 @@
             "from": "up from {before}"
         }
     },
+    "chords": {
+        "sharp": "{note} sharp",
+        "flat": "{note} flat",
+        "spoken": "{root} {quality}",
+        "over": "{chord} over {bass}",
+        "quality": {
+            "maj": "major",
+            "min": "minor",
+            "dim": "diminished",
+            "aug": "augmented",
+            "sus2": "sus 2",
+            "sus4": "sus 4",
+            "maj7": "major 7",
+            "min7": "minor 7",
+            "dom7": "7",
+            "dim7": "diminished 7",
+            "hdim7": "half-diminished 7",
+            "maj6": "6",
+            "min6": "minor 6",
+            "add9": "add 9"
+        },
+        "box": {
+            "label": "{name}: {parts}",
+            "fret": "{fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret on the {string} string",
+            "open": "{count, plural, one {open {strings} string} other {open {strings} strings}}",
+            "muted": "{count, plural, one {{strings} string not played} other {{strings} strings not played}}",
+            "barre": "barre at the {fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret across the {strings} strings",
+            "barreAll": "barre at the {fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret across all {count} strings",
+            "low": "low {note}",
+            "high": "high {note}",
+            "base": "{fret}fr"
+        }
+    },
     "chordMoment": {
         "promise": "In about two minutes you'll hear your own voice in a chord.",
         "title": "Hear your note in a chord",
@@ -9705,8 +9767,14 @@
             "noMic": "The mic didn't open, so the chord can wait for another day.",
             "promiseHear": "On day 7, hear day one's note beside that day's.",
             "promiseSee": "On day 7, see your first week.",
-            "calendar": "Add day 7 to my calendar"
-        }
+            "calendar": "Add day 7 to my calendar",
+            "welcomeTitle": "Welcome back",
+            "welcome": "Your {note} is waiting. Hold it inside the chord for 5 seconds."
+        },
+        "figure": "In tune inside the chord: {seconds} of 5 seconds.",
+        "steadier": "{seconds}. Steadier already.",
+        "same": "About the same. Voices settle in over a few days.",
+        "onceMore": "Once more, and listen for the buzz."
     },
     "wrap": {
         "title": "Today: your note {note}, {lessons} lessons, {stars} stars.",

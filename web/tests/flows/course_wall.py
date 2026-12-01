@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 
+AUDIO = "(await import('/js/audio.js'))"
 WALL = "document.querySelector('[data-needs-account]')"
 FIRSTS = "JSON.parse(localStorage.getItem('stackapella.funnel') || '{}').firsts || {}"
 I18N = "(await import('/js/i18n.js'))"
@@ -40,20 +41,24 @@ def journey(f):
     # text link under the wall's own links, never a second button: the share sheet, or tomorrow in the calendar.
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     assert expected and f.js("document.querySelector('[data-wall-next]')?.textContent.trim()") == expected, expected
-    # One way to continue (the UX review, item 2): the sign-up ways, then under a hairline Sign in and Not now; the gentler
-    # ways (the song, the link for later, Back to the course) only once Not now opens them.
+    # One way to continue (the UX review, item 2): the sign-up ways, then under a hairline Sign in and Not now. The way
+    # back for later shows at once, on phones too (docs/coming-back-plan.md, Now 1): Send myself the link where there's a
+    # share sheet, beside Add tomorrow to my calendar, text links, never a button. The song and Back to the course wait
+    # under Not now.
     assert not f.js("document.querySelector('[data-wall-later]')"), "the gentler ways show before Not now"
     assert f.js("!!document.querySelector('[data-wall-foot] [data-wall-sign-in]')"), "Sign in isn't in the wall's footer"
+    back = f.js("[...document.querySelectorAll('[data-wall-foot] [data-wall-back] button')].map((b) => b.className)")
+    assert 1 <= len(back) <= 2 and not any("btn-" in c for c in back), f"the way back, text links before Not now: {back}"
+    assert f.js("!!document.querySelector('[data-wall-back] [data-calendar]')"), "Add tomorrow to my calendar beside the link"
+    f.run("globalThis.countsSent = []")
+    f.run("document.querySelector('[data-wall-back] [data-calendar]').click()")
+    f.wait("document.querySelectorAll('[data-wall-back] [data-calendar-at]').length === 2", what="morning or evening")
+    f.run("document.querySelector('[data-calendar-at=morning]').click()")
+    f.wait("document.querySelector('[data-wall-back] [data-tomorrow-added]')", what="the entry made")
+    f.wait(f"{SENT}.then((kinds) => kinds.includes('cal_tomorrow_tap:wall') && kinds.includes('cal_at:morning'))", what="the calendar entry counted by place and time")
     f.run("document.querySelector('[data-wall-not-now]').click()")
     f.wait("document.querySelector('[data-wall-later]') && document.querySelector('[data-wall-not-now]').getAttribute('aria-expanded') === 'true'", what="the gentler ways")
-    back = f.js("[...document.querySelectorAll('[data-wall-back] button')].map((b) => b.className)")
-    assert len(back) == 1 and "btn-" not in back[0], f"one text link, not a button: {back}"
-    if f.js("!!document.querySelector('[data-wall-calendar]')"):
-        f.run("globalThis.countsSent = []")
-        f.run("document.querySelector('[data-wall-calendar]').click()")
-        f.wait("document.querySelectorAll('[data-wall-calendar-at]').length === 2", what="morning or evening")
-        f.run("document.querySelector('[data-wall-calendar-at=morning]').click()")
-        f.wait(f"{SENT}.then((kinds) => kinds.includes('back_cal_tap'))", what="the calendar entry counted")
+    assert not f.js("!!document.querySelector('[data-wall-later] [data-wall-back]')"), "the way back twice, under Not now too"
     f.shot("wall")
     # Back to the course: its Not now, a plain count each time.
     f.run("globalThis.countsSent = []")
@@ -118,8 +123,43 @@ def journey(f):
     f.wait("window.__left", what="Google's sign-in started")
     left = f.js("window.__left")
     assert left == {"action": "/auth/google", "intended": "/learn/1-match"}, f"to Google and back to lesson 2: {left}"
+    guest_sings_first(f)
     wall2_later(f)
     member_never_walled(f)
+
+
+def guest_sings_first(f):
+    """A guest back the next day sings their chord again on Home before the wall (docs/coming-back-plan.md change 2): the
+    welcome with their note, Hear the chord, the result, then the wall as now. Not today shows the wall at once."""
+    def back_tomorrow():
+        f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js');
+            const day = Date.now() - 86400000;
+            await db.put('learning', { ...emptyProgress(), startedAt: day, home: 57, lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: day } }, chordAgain: [{ date: new Date(day - new Date(day).getTimezoneOffset() * 60000).toISOString().slice(0, 10), inTuneSeconds: 2.5, centsOff: 20 }] }, 'progress');
+            localStorage.removeItem('stackapella.chordAgainSkip');""")
+        f.go("/", "document.querySelector('[data-unit-progress]') && document.querySelector('[data-lead] [data-chord-again]')")
+    back_tomorrow()
+    lead = "document.querySelector('[data-lead]')"
+    said = f.js(f"{lead}.querySelector('[data-chord-again]').innerText")
+    assert t(f, "chordMoment.week.welcome", {"note": "A3"}) in said, f"the welcome with their note: {said!r}"
+    assert not f.js(f"!!{lead}.querySelector('[data-needs-account]')"), "the wall before the chord"
+    assert not f.js(f"!!{lead}.querySelector('[data-welcome]')"), "two welcomes"
+    sent = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()")
+    assert "chord_again_shown:home" in sent, [k for k in sent if k.startswith("chord")]
+    f.no_sideways("the chord before the wall")
+    f.run(f"{lead}.querySelector('[data-chord-again]').scrollIntoView({{ block: 'center' }})")
+    f.shot("home-chord-first")
+    f.run(f"const a = {AUDIO}; await a.unlock(); a.engine.setLoopback(true);")
+    f.run(f"{lead}.querySelector('[data-chord-again-start]').click()")
+    f.wait(f"{lead}.querySelector('[data-chord-again][data-phase=result]')", timeout=30, what="the chord's result on Home")
+    f.wait(f"{lead}.querySelector('[data-needs-account]')", what="the wall after the chord")
+    f.shot("home-chord-then-wall")
+    # Not today: the wall at once, and the chord not offered again today.
+    f.run("""const db = await import('/js/db.js'); const p = await db.get('learning', 'progress'); p.chordAgain = p.chordAgain.slice(0, 1); await db.put('learning', p, 'progress');""")
+    f.go("/", "document.querySelector('[data-lead] [data-chord-again]')")
+    f.run(f"{lead}.querySelector('[data-chord-again-skip]').click()")
+    f.wait(f"{lead}.querySelector('[data-needs-account]') && !{lead}.querySelector('[data-chord-again]')", what="the wall after Not today")
+    f.go("/", "document.querySelector('[data-lead] [data-needs-account]')")
+    assert not f.js(f"!!{lead}.querySelector('[data-chord-again]')"), "offered again after Not today"
 
 
 def wall2_later(f):

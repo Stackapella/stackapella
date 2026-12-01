@@ -78,4 +78,20 @@ final class TemplateRulesTest extends TestCase
         $t['chords'] = [['beat' => 100000, 'root' => 7, 'quality' => 'maj', 'bass' => null]];
         $this->assertSame(['chord 0: beats must be ascending, from 0, inside the song'], $rules->problems($t));
     }
+
+    public function test_play_alongs_easy_chords_follow_the_same_rules_and_checked_needs_them(): void
+    {
+        $rules = new TemplateRules;
+        $t = $this->amazingGrace();
+
+        $t['playChords'] = [['beat' => 0, 'root' => 7, 'quality' => 'maj', 'bass' => null], ['beat' => 3, 'root' => 0, 'quality' => 'maj', 'bass' => null]];
+        $t['playChecked'] = true;
+        $this->assertSame([], $rules->problems($t));
+
+        $t['playChords'] = [['beat' => 3, 'root' => 7, 'quality' => 'maj', 'bass' => null], ['beat' => 2, 'root' => 0, 'quality' => 'maj', 'bass' => null]];
+        $this->assertSame(['play chord 1: beats must be ascending, from 0, inside the song'], $rules->problems($t));
+
+        unset($t['playChords']);
+        $this->assertSame(['playChecked needs playChords'], $rules->problems($t));
+    }
 }

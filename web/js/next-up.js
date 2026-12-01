@@ -7,6 +7,8 @@ import { localized, t } from './i18n.js';
 import { findLesson } from './stores/learning.js';
 import { lessonMinutes } from './results.js';
 import { count } from './usage.js';
+import { local } from './storage.js';
+import { calendarLine } from './two-phrases.js';
 
 const MORNING = 9; // the calendar entry's hour, morning or evening, on the singer's own clock
 const EVENING = 19;
@@ -51,18 +53,20 @@ const escape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').repla
  * One calendar entry for tomorrow (`when`: 'morning' or 'evening', or `{ hour, minute }`, the wrap's "at about this time";
  * `{ day: 0, ... }` for today), on the device's own clock, holding the lesson's link.
  */
-export function calendarEntry(id, when, now = new Date()) {
+export function calendarEntry(id, when, now = new Date(), summary = null) {
     const at = typeof when === 'object' && when ? when : { hour: when === 'evening' ? EVENING : MORNING, minute: 0 };
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (at.day ?? 1), at.hour, at.minute);
     const end = new Date(start.getTime() + ENTRY_MINUTES * 60000);
     const entry = findLesson(id);
     const title = localized(entry?.lesson.title) || '';
     const link = lessonLink(id, 'back-calendar');
+    // Tomorrow's two phrases kept today (js/two-phrases.js) are named too: "Tomorrow: bars 9 to 12 in Amazing Grace".
+    const phrases = calendarLine(now.getTime());
     return [
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stackapella//Lesson//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
         `UID:${crypto.randomUUID()}@stackapella.com`, `DTSTAMP:${utc(now)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
-        `SUMMARY:${escape(t('courses.wall.calendarTitle', { title }))}`,
-        `DESCRIPTION:${escape(`${nextUpLine(id)}\n${link}`)}`, `URL:${link}`,
+        `SUMMARY:${escape(summary ?? t('courses.wall.calendarTitle', { title }))}`,
+        `DESCRIPTION:${escape(`${nextUpLine(id)}${phrases ? `\n${phrases}` : ''}\n${link}`)}`, `URL:${link}`,
         'END:VEVENT', 'END:VCALENDAR', '',
     ].join('\r\n');
 }
@@ -85,9 +89,9 @@ export function addTonight(id, now = new Date()) {
 }
 
 /** "Add tomorrow to my calendar": the entry, saved as a file the device's calendar opens. */
-export function addTomorrow(id, when, counted = 'back_cal_tap', file = 'stackapella-tomorrow.ics') {
+export function addTomorrow(id, when, counted = 'back_cal_tap', file = 'stackapella-tomorrow.ics', summary = null) {
     if (counted) count(counted); // the wrap counts its own (cal_tomorrow_tap)
-    const url = URL.createObjectURL(new Blob([calendarEntry(id, when)], { type: 'text/calendar' }));
+    const url = URL.createObjectURL(new Blob([calendarEntry(id, when, new Date(), summary)], { type: 'text/calendar' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: file });
     document.body.append(a);
     a.click();
@@ -121,4 +125,21 @@ export function addDaySeven(startedAt) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000); // a page timer for a file, never audio
+}
+
+const ADDED = 'stackapella.calTomorrowDay'; // the day an entry for tomorrow was last made from lesson 1's end or the wall
+
+/** Whether an entry for tomorrow was made today, at lesson 1's end or the wall: the wrap doesn't ask for it again that day. */
+export const calendarAddedToday = () => local.get(ADDED) === new Date().toDateString();
+
+/**
+ * "Add tomorrow to my calendar" at lesson 1's end or the wall (docs/coming-back-plan.md, Now 1): the entry, counted by its
+ * place (cal_tomorrow_tap:l1 or :wall) and its time (cal_at:morning or :evening). The free course's entry says what
+ * tomorrow holds ("Stackapella: your note in a chord, about a minute"); another course's keeps its lesson's title.
+ */
+export function addTomorrowFrom(place, id, when, free = true) {
+    count(`cal_tomorrow_tap:${place}`);
+    count(`cal_at:${when}`);
+    local.set(ADDED, new Date().toDateString());
+    addTomorrow(id, when, null, undefined, free ? t('courses.wall.tomorrowTitle') : null);
 }

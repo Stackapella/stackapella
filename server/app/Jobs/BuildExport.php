@@ -118,6 +118,10 @@ final class BuildExport implements ShouldQueue
             'appPushes' => AppPushes::settings($user),
             'appearance' => $user->appearance,
             'tried' => $user->tried,
+            // The account's first day, and the last day a return was counted for it (anonymous counts; only that day is kept).
+            'firstDay' => $user->firstDay(),
+            'play' => isset($user->getAttributes()['play']) ? $user->play : null,
+            'returnCountedOn' => isset($user->getAttributes()['back_on']) ? $user->back_on?->toDateString() : null,
             'ideaEmails' => (bool) ($user->getAttributes()['idea_emails'] ?? true),
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
             // The first song whose practice tracks they took free (tracks.claim).

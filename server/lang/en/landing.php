@@ -43,7 +43,10 @@ return [
         'em' => 'with your voice.',
         'lede' => 'Harmony is hard to find on your own. Here a guide voice sings with you, so you hear how the parts fit and find yours.',
         'try' => 'Try the first lesson',
-        'try_note' => 'No account needed',
+        // What lesson 1 gives, said exactly (docs/coming-back-plan.md, item 4): the full line where text can wrap (for
+        // /for/learners' note), and its short form on the button's own second line, which never wraps.
+        'try_note' => 'In about two minutes, hear your own voice inside a chord. No account needed.',
+        'try_short' => 'Sing in a chord · 2 min',
     ],
     // Three ways in (the blueprint): who, the benefit, one next step. Make's go_choir shows while own_choir is on.
     'paths' => [

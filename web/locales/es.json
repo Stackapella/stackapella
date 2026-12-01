@@ -1456,19 +1456,22 @@
                 "listen": "Escuchar",
                 "singAlong": "Cantar a la vez",
                 "own": "Sin guía",
-                "record": "Grabar"
+                "record": "Grabar",
+                "heart": "De memoria"
             },
             "hint": {
                 "listen": "Escucha la voz de {part} sola, frase a frase, hasta que la melodía te suene.",
                 "singAlong": "Canta bajito con tu guía, frase a frase. Las demás voces entran para ayudarte.",
                 "own": "Escucha una frase y luego cántala con las demás voces, sin tu guía.",
-                "record": "¿Todo listo? Graba la voz de {part} desde el principio, con las demás voces cantando."
+                "record": "¿Todo listo? Graba la voz de {part} desde el principio, con las demás voces cantando.",
+                "heart": "Canta la voz entera tres veces con las demás mientras tu guía se va apagando."
             },
             "action": {
                 "listen": "Escuchar la frase {number}",
                 "singAlong": "Cantar a la vez: frase {number}",
                 "own": "Escuchar la frase {number} y cantarla",
-                "record": "Grabar {part}"
+                "record": "Grabar {part}",
+                "heart": "Cantar la pasada {number}"
             },
             "otherPart": "Elegir otra voz",
             "skipToRecord": "Ir a grabar",
@@ -1742,6 +1745,17 @@
         "closestPart": "Ninguna voz encaja del todo en tu extensión, ni cambiando la tonalidad. La más cercana es {part}. Si quieres, cambia de voz desde arriba.",
         "arrival": {
             "sung": "Graba tu voz de {part} con las demás voces sonando y luego óyete en la armonía."
+        },
+        "heart": {
+            "passes": "Las tres pasadas",
+            "pass": "Pasada {n} de {total}",
+            "hint1": "La guía, más baja",
+            "hint2": "Solo la primera nota de cada frase",
+            "hint3": "Sin guía ni letra: solo tú y las demás voces",
+            "lit": "Iluminaste {lit} de {total} notas.",
+            "next": "Siguiente pasada",
+            "done": "La cantaste de memoria",
+            "fresh": "Grábala ahora que la tienes fresca"
         }
     },
     "auth": {
@@ -2211,6 +2225,9 @@
             "calendar": "Apuntar mañana en mi calendario",
             "morning": "Por la mañana",
             "evening": "Por la tarde",
+            "tomorrowLine": "Mañana, otra vez tu nota dentro del acorde. Un minuto, más o menos.",
+            "tomorrowAdded": "Abre el archivo para añadirlo a tu calendario.",
+            "tomorrowTitle": "Stackapella: tu nota dentro de un acorde, un minuto más o menos",
             "calendarTitle": "Cantar: {title}",
             "notNow": "Ahora no"
         },
@@ -2578,7 +2595,7 @@
         "withGuideNote": "Esta vez la guía canta contigo. No se puntúa.",
         "mic": {
             "turnOn": "Activar micrófono",
-            "why": "Escuchamos mientras cantas para mostrar tus notas. No se graba ni se envía nada a menos que decidas guardar una toma. Después, toca Permitir.",
+            "why": "Escuchamos mientras cantas para mostrar tus notas. Tu voz se queda en este dispositivo a menos que decidas guardar una toma. Después, toca Permitir.",
             "inAppTitle": "Cantar requiere micrófono",
             "inApp": "El navegador de {app} no suele poder compartirlo. Abre esta página en {browser}: toca el menú (··· o el botón de compartir) y luego Abrir en el navegador. O copia el enlace y pégalo allí.",
             "carryOn": "Seguir de todos modos",
@@ -2745,6 +2762,7 @@
             "next": "Siguiente en {song}: {part}.",
             "nextFits": "Siguiente en {song}: {part}, en tu extensión.",
             "nextGo": "Cantar",
+            "phrases": "Repasa hoy {phrases} de {song}, {minutes, plural, one {un minuto, más o menos} other {unos # minutos}}.",
             "workout": "Entrenamiento de hoy: unos minutos en lo que estás trabajando.",
             "workoutGo": "Empezar",
             "resume": "Retoma donde lo dejaste: {lesson}.",
@@ -3725,7 +3743,7 @@
             "pickupTitle": "¿La melodía empieza antes del primer tiempo?",
             "pickupHint": "No pasa nada. Cada línea tiene un compás de entrada, así que una anacrusa como la \"A\" de \"A-mazing grace\" tiene sitio. La app la encuentra por ti.",
             "mic": "Elegir el micrófono",
-            "timing": "Comprobar la sincronía de este micrófono",
+            "timing": "Comprobar la sincronía",
             "bpmValue": "{bpm} BPM",
             "unit": "BPM",
             "slower": "Más lento",
@@ -5119,7 +5137,7 @@
         "title": "Escúchalo primero",
         "tip": "Cuando quieras, tararea en \"oo\" (una u) cualquier nota que te resulte fácil. Ninguna está mal.",
         "cantSing": "¿No puedes cantar ahora?",
-        "privacy": "Solo escuchamos mientras cantas. No se graba nada.",
+        "privacy": "Tu voz se queda en este dispositivo y nunca se nos envía.",
         "play": "Tocar el acorde",
         "playing": "Sonando el acorde",
         "playTitle": "Tres voces, un acorde",
@@ -5184,6 +5202,12 @@
         },
         "refused": "Entrena el oído en su lugar",
         "refusedBody": "Puedes entrenar el oído ahora, sin micrófono, y activar el micrófono cuando quieras."
+    },
+    "twoPhrases": {
+        "phrase": "la frase {n}",
+        "phrases": "las frases {a} y {b}",
+        "tomorrow": "Mañana: {phrases}, {minutes, plural, one {un minuto, más o menos} other {unos # minutos}}.",
+        "calendar": "Repasa {phrases} de {song}"
     },
     "micHelp": {
         "sendDiagnostics": "Enviar diagnóstico",
@@ -6117,6 +6141,39 @@
             "nudgeTitle": "¿SEGUIMOS MAÑANA?"
         }
     },
+    "chords": {
+        "sharp": "{note} sostenido",
+        "flat": "{note} bemol",
+        "spoken": "{root} {quality}",
+        "over": "{chord} con bajo en {bass}",
+        "quality": {
+            "maj": "mayor",
+            "min": "menor",
+            "dim": "disminuido",
+            "aug": "aumentado",
+            "sus2": "sus 2",
+            "sus4": "sus 4",
+            "maj7": "séptima mayor",
+            "min7": "menor séptima",
+            "dom7": "séptima",
+            "dim7": "séptima disminuida",
+            "hdim7": "semidisminuido",
+            "maj6": "sexta",
+            "min6": "menor sexta",
+            "add9": "con novena"
+        },
+        "box": {
+            "label": "{name}: {parts}",
+            "fret": "traste {fret} en la cuerda {string}",
+            "open": "{count, plural, one {cuerda {strings} al aire} other {cuerdas {strings} al aire}}",
+            "muted": "{count, plural, one {cuerda {strings} sin tocar} other {cuerdas {strings} sin tocar}}",
+            "barre": "cejilla en el traste {fret} sobre las cuerdas {strings}",
+            "barreAll": "cejilla en el traste {fret} sobre las {count} cuerdas",
+            "low": "{note} grave",
+            "high": "{note} aguda",
+            "base": "tr. {fret}"
+        }
+    },
     "chordMoment": {
         "promise": "En unos dos minutos oirás tu propia voz dentro de un acorde.",
         "title": "Oye tu nota en un acorde",
@@ -6145,8 +6202,14 @@
             "noMic": "El micrófono no se abrió, así que el acorde puede esperar a otro día.",
             "promiseHear": "El día 7, escucha tu nota del primer día junto a la de ese día.",
             "promiseSee": "El día 7, mira tu primera semana.",
-            "calendar": "Añadir el día 7 a mi calendario"
-        }
+            "calendar": "Añadir el día 7 a mi calendario",
+            "welcomeTitle": "Hola de nuevo",
+            "welcome": "Tu nota {note} te espera. Mantenla dentro del acorde 5 segundos."
+        },
+        "figure": "Afinado dentro del acorde: {seconds} de 5 segundos.",
+        "steadier": "{seconds}. Ya más estable.",
+        "same": "Más o menos igual. La voz se asienta en unos días.",
+        "onceMore": "Repítelo y escucha cómo vibra."
     },
     "wrap": {
         "title": "Hoy: tu nota {note}, {lessons} lecciones, {stars} estrellas.",

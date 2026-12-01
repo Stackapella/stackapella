@@ -164,6 +164,8 @@ final class AuthController extends Controller
             'practiceSet' => $flags->on('practice_set') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             // The next part of your song: everyone once the switch is on, staff before.
             'nextPart' => $flags->on('next_part') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
+            // Play along on guitar or ukulele (docs/play-along-plan.md): everyone once the switch is on, staff before.
+            'playAlong' => $flags->on('play_along') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             'schools' => $flags->on('schools'),
             // Teaming up is Plus (the plus_teams switch, docs/pricing-plan.md): the app asks for Plus before Start a group and
             // Invite singers, and shows paused songs and choirs, only while it's on.
@@ -209,7 +211,7 @@ final class AuthController extends Controller
         if ($request->validated('nickname') === null && ! $tooQuick) {
             $invite = $request->validated('invite');
             $early = $request->validated('early');
-            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null, self::intended($request->validated('intended')));
+            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null, self::intended($request->validated('intended')), is_string($zone = $request->validated('timezone')) ? $zone : null);
         }
 
         $answer = $this->checkEmail();

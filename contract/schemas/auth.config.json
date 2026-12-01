@@ -56,7 +56,8 @@
                 "choirGallery",
                 "practiceSet",
                 "songPieces",
-                "nextPart"
+                "nextPart",
+                "playAlong"
             ],
             "properties": {
                 "methods": {
@@ -473,6 +474,10 @@
                 "nextPart": {
                     "type": "boolean",
                     "description": "The next part of your song (the next_part switch): everyone once it's on, staff before."
+                },
+                "playAlong": {
+                    "type": "boolean",
+                    "description": "Play along on guitar or ukulele (the play_along switch, docs/play-along-plan.md): everyone once it's on, staff before."
                 },
                 "choirGallery": {
                     "type": "object",

@@ -533,7 +533,9 @@
     "/js/public/site.js",
     "/js/public/game-toggle.js",
     "/js/public/season.js",
-    "/js/automated.js"
+    "/js/automated.js",
+    "/js/public/site-back.js",
+    "/js/storage.js"
   ],
   "/js/public/song-page.js": [
     "/js/public/song-page.js",

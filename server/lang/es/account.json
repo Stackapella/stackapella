@@ -169,5 +169,18 @@
     ":requester gave this address for :choir invoices": ":requester dio esta dirección para las facturas de :choir",
     "this address was given for :choir invoices": "se dio esta dirección para las facturas de :choir",
     ":requester asked us to send this invoice to :organisation, for the :choir plan on Stackapella.": ":requester nos pidió que enviáramos esta factura a :organisation, por el plan de :choir en Stackapella.",
-    "The choir asked us to send this invoice to :organisation, for the :choir plan on Stackapella.": "El coro nos pidió que enviáramos esta factura a :organisation, por el plan de :choir en Stackapella."
+    "The choir asked us to send this invoice to :organisation, for the :choir plan on Stackapella.": "El coro nos pidió que enviáramos esta factura a :organisation, por el plan de :choir en Stackapella.",
+    "Your next lesson on Stackapella": "Tu próxima lección en Stackapella",
+    "Your next lesson": "Tu próxima lección",
+    "Your account is ready. Your next lesson: Lesson :n, :title.": "Tu cuenta está lista. Tu próxima lección: Lección :n, :title.",
+    "Your account is ready. Your next lesson is waiting.": "Tu cuenta está lista. Tu próxima lección te espera.",
+    "Sing the next lesson": "Cantar la próxima lección",
+    "Ready for the next level?": "¿Listo para el siguiente nivel?",
+    "You can ignore this email. We send it once.": "Puedes ignorar este correo. Solo lo enviamos una vez.",
+    "you made a Stackapella account": "creaste una cuenta en Stackapella",
+    "Add tomorrow to my calendar:": "Añadir mañana a mi calendario:",
+    "Morning": "Por la mañana",
+    "Evening": "Por la tarde",
+    "Stackapella: your note in a chord, about a minute": "Stackapella: tu nota en un acorde, un minuto más o menos",
+    "Your next lesson on Stackapella.": "Tu próxima lección en Stackapella."
 }

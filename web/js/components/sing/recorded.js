@@ -240,6 +240,7 @@ export const JustRecorded = {
         offsetSeconds: { type: Number, default: 0 },
         phrases: { type: Array, default: () => [] }, // [startBeat, endBeat]
         phraseLabels: { type: Array, default: () => [] }, // each phrase's words
+        tomorrow: { type: String, default: '' }, // tomorrow's two phrases' line (js/two-phrases.js tomorrowLine), or ''
         position: { type: Number, default: 0 },
         lengthSeconds: { type: Number, default: 1 },
         bleed: Boolean,
@@ -327,6 +328,8 @@ export const JustRecorded = {
                             <p class="mt-1 text-cream" data-one-thing>{{ oneLine }}</p>
                         </div>
                         <p v-else class="text-cream">{{ t('sing.review.allSteady') }}</p>
+                        <!-- Tomorrow's two phrases: named here, kept on this device, and Home opens on them tomorrow. -->
+                        <p v-if="tomorrow" class="t-hint" data-two-phrases>{{ tomorrow }}</p>
                         <ul class="space-y-2" :aria-label="t('report.phrases')">
                             <li v-for="p in review" :key="p.index">
                                 <button type="button" class="flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition" :class="p.index === pickedIndex ? 'border-cream/50 bg-raised' : 'border-edge hover:border-line'" :aria-pressed="p.index === pickedIndex ? 'true' : 'false'" @click="picked = p.index">

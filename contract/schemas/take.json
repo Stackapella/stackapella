@@ -13,6 +13,7 @@
         "offsetFrames",
         "bytes",
         "sha256",
+        "played",
         "framesPerPeak",
         "peaks8",
         "createdAt",
@@ -68,6 +69,10 @@
         },
         "sha256": {
             "type": "string"
+        },
+        "played": {
+            "type": "boolean",
+            "description": "Since 2026-12-01 (docs/play-along-plan.md): recorded while playing guitar or ukulele (takes.create's played). Stars, live pitch and the bleed check are off for it, and its scores aren't kept."
         },
         "framesPerPeak": {
             "type": "integer"

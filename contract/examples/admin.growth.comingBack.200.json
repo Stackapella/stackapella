@@ -237,6 +237,14 @@
                         "app": 1,
                         "browser": 2,
                         "rate": null
+                    },
+                    {
+                        "step": "song",
+                        "newDevices": 42,
+                        "n": 9,
+                        "app": 5,
+                        "browser": 4,
+                        "rate": 0.214
                     }
                 ]
             },
@@ -289,6 +297,14 @@
                         "newDevices": 11,
                         "n": 2,
                         "app": 1,
+                        "browser": 1,
+                        "rate": null
+                    },
+                    {
+                        "step": "song",
+                        "newDevices": 18,
+                        "n": 3,
+                        "app": 2,
                         "browser": 1,
                         "rate": null
                     }

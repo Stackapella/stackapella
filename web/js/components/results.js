@@ -300,6 +300,8 @@ export const LessonEnd = {
                     </ul>
                     <BadgeLine v-if="game()" />
                     <p v-if="done.levelledUp && game()" class="rounded-full bg-raised px-4 py-2 font-semibold text-cream" data-level-up>{{ t('course.done.level', { level: done.level.level, name: t(done.level.name) }) }}</p>
+                    <!-- A way back (docs/coming-back-plan.md, Now 1): lesson 1's line for tomorrow and its calendar link, under the result. -->
+                    <div v-if="$slots.tomorrow" class="w-full" data-end-tomorrow><slot name="tomorrow" /></div>
                 </div>
                 <ol class="flex items-start" :aria-label="t('results.pathLabel')">
                     <li v-for="(stop, i) in path" :key="stop.id" class="relative flex flex-1 flex-col items-center gap-2 text-center" :data-state="stop.state">

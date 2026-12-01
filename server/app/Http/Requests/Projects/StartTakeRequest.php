@@ -43,6 +43,8 @@ final class StartTakeRequest extends FormRequest
             }],
             'sha256' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
             'scores' => ['nullable', 'array', new JsonSize(16)],
+            // Recorded while playing guitar or ukulele (Play along): no stars for it, so its scores aren't kept.
+            'played' => ['sometimes', 'boolean'],
         ];
     }
 }

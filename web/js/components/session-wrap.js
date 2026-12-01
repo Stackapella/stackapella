@@ -25,7 +25,7 @@ import { learning } from '../stores/learning.js';
 import { askNot, askShown, askYes, daysSinceArrival, first, funnelRecord } from '../funnel.js';
 import { install, installed, iphone, macSafari } from './install.js';
 import { loadReminder, pushSupported } from '../reminders.js';
-import { addTomorrow } from '../next-up.js';
+import { addTomorrow, calendarAddedToday } from '../next-up.js';
 import { count } from '../usage.js';
 import { Icon } from './icon.js';
 import { game, sk } from '../skin.js';
@@ -83,7 +83,8 @@ export const SessionWrap = {
         /** The one keep-it ask: tomorrow in the calendar, signed in, else keepAskFor's. */
         ask() {
             if (this.answered) return null;
-            if (account.me && this.nextId && askDue('calendar')) return 'calendar';
+            // Not asked again on a day the entry was made at lesson 1's end or the wall (docs/coming-back-plan.md, Now 1).
+            if (account.me && this.nextId && askDue('calendar') && !calendarAddedToday()) return 'calendar';
             const ask = keepAskFor();
             return ask && askDue(ledgerName(ask)) ? ask : null;
         },

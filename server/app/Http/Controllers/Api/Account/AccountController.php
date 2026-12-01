@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Account;
 
+use App\Actions\Counts\CountAccountReturn;
 use App\Actions\Users\ChangeAvatar;
 use App\Actions\Users\ChangeEmail;
 use App\Actions\Users\DeleteAccount;
@@ -16,6 +17,7 @@ use App\Http\Requests\Account\AcceptTermsRequest;
 use App\Http\Requests\Account\AvatarRequest;
 use App\Http\Requests\Account\ChangeEmailRequest;
 use App\Http\Requests\Account\ChangePasswordRequest;
+use App\Http\Requests\Account\CountReturnRequest;
 use App\Http\Requests\Account\DeleteAccountRequest;
 use App\Http\Requests\Account\HandleCheckRequest;
 use App\Http\Requests\Account\UpdateAccountRequest;
@@ -26,7 +28,10 @@ use App\Models\DataExport;
 use App\Models\User;
 use App\Support\Accounts\HandleRules;
 use App\Support\Accounts\Reauthentication;
+use App\Support\Admin\StaffDevice;
 use App\Support\Legal\Terms;
+use App\Support\Stats\Crawler;
+use App\Support\Trust\Country;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +53,21 @@ final class AccountController extends Controller
     public function update(UpdateAccountRequest $request, UpdateProfile $update, #[CurrentUser] User $user): AccountResource
     {
         return new AccountResource($update->handle($user, $request->validated()));
+    }
+
+    /**
+     * account.back.create: a signed-in device starting its day. Its return counts against the account's first day, once
+     * an account a day (CountAccountReturn); an admin's own use isn't counted, as on counts.create.
+     */
+    public function countReturn(CountReturnRequest $request, CountAccountReturn $back, #[CurrentUser] User $user): Response
+    {
+        if (config('counts.enabled') === true && ! $user->is_admin && ! StaffDevice::is($request) && ! Crawler::is($request)) {
+            $step = $request->validated('step');
+            $form = $request->validated('form');
+            $back->handle($user, (string) $request->validated('day'), is_string($step) ? $step : null, (string) $request->validated('how'), $request->boolean('song'), Country::of($request), is_string($form) ? $form : null);
+        }
+
+        return response()->noContent();
     }
 
     /**

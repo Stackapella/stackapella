@@ -398,6 +398,14 @@ export function validateTemplate(t) {
         need(beat >= 0 && beat > previousChord && (!total || beat < total), `chord ${i}: beats must be ascending, from 0, inside the song`);
         previousChord = beat;
     }
+    // Play along's Easy chords (optional, docs/play-along-plan.md): the same rules as chords; checked needs them.
+    let previousPlay = -1;
+    for (const [i, chord] of (t?.playChords ?? []).entries()) {
+        const beat = Number.isFinite(chord?.beat) ? chord.beat : -1;
+        need(beat >= 0 && beat > previousPlay && (!total || beat < total), `play chord ${i}: beats must be ascending, from 0, inside the song`);
+        previousPlay = beat;
+    }
+    need(t?.playChecked !== true || (t?.playChords ?? []).length > 0, 'playChecked needs playChords');
     builderProblems(t?.builder, need);
     if (problems.length) {
         throw new TemplateError(`Template ${t?.id ?? '(no id)'}: ${problems.join('; ')}`);

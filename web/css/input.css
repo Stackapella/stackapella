@@ -9002,7 +9002,7 @@ main.cp-pt2 ~ [data-lesson-pages] { display: none; }
 
 /* 1 do: the shared game, its step above it; its bar's two labels and its song buttons each on one line (Hillel's
    narrow fixes), a label that doesn't fit going to the next line whole. Under 360 px game's wide type can't fit a song
-   button's words on one line, so there they wrap. */
+   button's words on one line, so there they break onto balanced lines at the normal size (readable first). */
 .cp-et-game .cp-dk-demo { margin-top: 18px; }
 .cp-et-game .cp-dk-demo-bar { flex-wrap: wrap; row-gap: 4px; }
 .cp-et-game .cp-dk-demo-bar > span { white-space: nowrap; }
@@ -16070,6 +16070,18 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The pixel type is wide: a long label ("Remind me on my practice days") wraps onto balanced lines inside its
    box instead of running off a 320 px phone (the widths flow). Serious mode's labels stay on one line. */
 :root[data-skin='game'][data-gs] :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-go) { white-space: normal; text-wrap: balance; text-align: center; max-width: 100%; min-width: 0; line-height: 1.35; }
+/* On a phone a button's words keep their one line where they can (docs/design-rules.md, "A button's label never
+   wraps"): under 480 px a space is a little over half a letter instead of a whole one (the pixel face draws it a full
+   letter wide), measured in ex so it follows the face as drawn at every size step (in em, a small button's lost its whole
+   space: "Notnow", ai-voice, 2026-12-01), and a big button's sides come in to 12 px. The type never steps smaller for it (ai-voice, 2026-12-01: readable first,
+   then one line), so a label still too long breaks onto balanced lines at its normal size. */
+@media (max-width: 479px) {
+    :root[data-skin='game'][data-gs] body :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-go, .seg-option, .cp-dk-play, .cp-dk-hear, .cp-dk-big, .cp-ss-switch):not(.s-calm main *) { word-spacing: -.5ex; }
+    :root[data-skin='game'][data-gs] body :is(.btn-lg, .btn-xl, .s-try-out):not(.s-calm main *) { padding-inline: 12px; }
+    :root[data-skin='game'][data-gs] body :is(.cp-dk-play, .cp-dk-hear, .cp-dk-big):not(.s-calm main *) { padding-inline-end: 10px; gap: 6px; }
+    :root[data-skin='game'][data-gs] body :is(.cp-dk-play, .cp-dk-hear):not(.s-calm main *) .cp-dk-play-icon { width: 30px; height: 30px; } /* "Twinkle, Twinkle: quinta" at 360 */
+}
+@media (max-width: 359px) { :root[data-skin='game'][data-gs] body.s-arcade .s-about-panel { padding-inline: 12px; } } /* a tool's Try it button ("Ring your first chord, free") */
 
 /* The header: Theme as an outlined pixel button, you as the pink 1P chip. */
 @media (max-width: 30rem) { :root[data-skin='game'][data-gs] #app header [data-ui='wordmark'] { font-size-adjust: 0.46; --arc-ex: 0.46; } } /* as the site's .s-word */

@@ -95,7 +95,7 @@ test('usage counts: a share counts as sh:<surface>.<method> only for the server\
 test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once in days 1 to 6', async () => {
     const sent = [];
     const beacon = navigator.sendBeacon;
-    const had = { config: account.config, me: account.me, funnel: localStorage.getItem('stackapella.funnel'), returned: localStorage.getItem('stackapella.returned') };
+    const had = { config: account.config, me: account.me, funnel: localStorage.getItem('stackapella.funnel'), returned: localStorage.getItem('stackapella.returned'), backDay: localStorage.getItem('stackapella.backDay') };
     navigator.sendBeacon = (url, blob) => {
         sent.push({ url, blob });
         return true;
@@ -109,6 +109,7 @@ test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once i
         account.config = { usageCounts: true };
         account.me = null;
         localStorage.removeItem('stackapella.returned');
+        localStorage.removeItem('stackapella.backDay');
         const day = (n) => new Date(2026, 10, 1 + n, 12).getTime(); // noon, local, n days after 1 November
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
         countReturn(day(1));
@@ -129,14 +130,19 @@ test('usage counts: coming back on day 1, 7, 14 or 30 since arriving, and once i
         localStorage.removeItem('stackapella.funnel');
         countReturn(day(7));
         assert((await kinds()).length === 0, 'no arrival day kept: nothing');
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
+        countReturn(day(7));
+        assert(JSON.stringify(await kinds()) === '["back_d7"]', 'day 7 again, after the day 30 above');
+        countReturn(day(7) + 3600000);
+        assert((await kinds()).length === 0, 'a second open the same local day: nothing');
     } finally {
         navigator.sendBeacon = beacon;
         account.config = had.config;
         account.me = had.me;
-        if (had.funnel === null) localStorage.removeItem('stackapella.funnel');
-        else localStorage.setItem('stackapella.funnel', had.funnel);
-        if (had.returned === null) localStorage.removeItem('stackapella.returned');
-        else localStorage.setItem('stackapella.returned', had.returned);
+        for (const [key, value] of [['stackapella.funnel', had.funnel], ['stackapella.returned', had.returned], ['stackapella.backDay', had.backDay]]) {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+        }
     }
 });
 
@@ -236,6 +242,49 @@ test('usage: counts wait for the first real interaction, then go once; a page cl
         useHuman(true);
         navigator.sendBeacon = beacon;
         account.config = config;
+    }
+});
+
+test('usage counts: a return counts on the local day after arriving even when the UTC day has not changed (New York, Tokyo)', async () => {
+    const { countReach } = await import('/js/usage.js');
+    const sent = [];
+    const beacon = navigator.sendBeacon;
+    const keys = ['stackapella.funnel', 'stackapella.returned', 'stackapella.backDay', 'stackapella.reach'];
+    const had = { config: account.config, me: account.me, kept: keys.map((key) => localStorage.getItem(key)) };
+    navigator.sendBeacon = (url, blob) => {
+        sent.push(blob);
+        return true;
+    };
+    const kinds = async () => {
+        send();
+        const bodies = await Promise.all(sent.splice(0).map((blob) => blob.text()));
+        return bodies.flatMap((body) => JSON.parse(body).events.map((e) => e.kind)).filter((kind) => kind.startsWith('back_'));
+    };
+    // A first day that runs into the evening, then a return the next local day before that UTC day ends.
+    const open = async ({ offset, arrived, first, back }) => {
+        for (const key of keys) localStorage.removeItem(key);
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived }));
+        countReach(Date.parse(first), offset); // the arrival's evening: its UTC day marked
+        await kinds();
+        const utcDay = JSON.parse(localStorage.getItem('stackapella.reach') || '{}').app_day;
+        assert(utcDay === back.slice(0, 10), `the return falls in the UTC day the arrival already marked: ${utcDay}`);
+        countReach(Date.parse(back), offset);
+        return (await kinds()).sort();
+    };
+    try {
+        account.config = { usageCounts: true };
+        account.me = null;
+        // New York (UTC-5): arrived 1 November 9pm (2 November 02:00 UTC), back 2 November 6pm (23:00 UTC).
+        let got = await open({ offset: 300, arrived: '2026-11-01', first: '2026-11-02T02:00:00Z', back: '2026-11-02T23:00:00Z' });
+        assert(JSON.stringify(got) === '["back_d1","back_w1"]', `New York, the next evening: ${got}`);
+        // Tokyo (UTC+9): arrived 1 November 11pm (14:00 UTC), back 2 November 8am (1 November 23:00 UTC).
+        got = await open({ offset: -540, arrived: '2026-11-01', first: '2026-11-01T14:00:00Z', back: '2026-11-01T23:00:00Z' });
+        assert(JSON.stringify(got) === '["back_d1","back_w1"]', `Tokyo, the next morning: ${got}`);
+    } finally {
+        navigator.sendBeacon = beacon;
+        account.config = had.config;
+        account.me = had.me;
+        keys.forEach((key, i) => (had.kept[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key, had.kept[i])));
     }
 });
 

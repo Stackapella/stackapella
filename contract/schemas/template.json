@@ -324,6 +324,17 @@
                 "$ref": "#/$defs/chord"
             }
         },
+        "playChords": {
+            "type": "array",
+            "description": "Optional (since 2026-12-01, docs/play-along-plan.md): Play along's Easy chords, a musician's strumming chords for guitar and ukulele, in the same shape and rules as chords (each lasts to the next one's beat; beats ascend from 0, inside the song). Without it the app makes Easy chords from chords (simplifyChords).",
+            "items": {
+                "$ref": "#/$defs/chord"
+            }
+        },
+        "playChecked": {
+            "type": "boolean",
+            "description": "Optional (since 2026-12-01): true once a musician has played playChords through on guitar at the suggested capo and on ukulele. Only checked songs are promoted for Play along; needs playChords."
+        },
         "sections": {
             "type": "array",
             "items": {

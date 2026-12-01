@@ -49,6 +49,7 @@ import { toast } from '../components/ui.js';
 import { count, countFor, sangBack } from '../usage.js';
 import { claimShare, streakMilestone } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
+import { TomorrowCalendar } from '../components/tomorrow-calendar.js';
 import { courseLessons, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
 import { pageLesson, takePageLesson } from '../page-lesson.js';
 import { isSongLesson, songExercise, songFit, songOf, songTranspose } from '../song-course.js';
@@ -107,7 +108,7 @@ function celebrateAt(stars, el) {
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
-    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, EarRounds, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
+    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, EarRounds, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
@@ -212,6 +213,8 @@ export const LearnView = {
                 </section>
                 <template v-else-if="done">
                     <LessonEnd ref="end" :done="done" :path="path" :next="upNext" :ask-heard="askHeard" @next="continueOn" @replay="replay" @heard="saveHeard" @skip-heard="askHeard = false">
+                        <!-- A way back (docs/coming-back-plan.md, Now 1): lesson 1's end says what tomorrow holds, with its calendar link. -->
+                        <template v-if="tomorrowId" #tomorrow><TomorrowCalendar place="l1" :lesson-id="tomorrowId" line center /></template>
                         <template v-if="unitShare" #share><ShareResult :label="t('results.share.button')" :milestone="unitMoment" :entry="entry" :course-slug="shareSlug" :color="color" /></template>
                         <!-- The unit's song (retention row 8, unit-song.js): one quiet card under the main button, its part opened
                              straight in Sing along with the other voices singing. Game mode's words in game mode. -->
@@ -641,6 +644,12 @@ export const LearnView = {
         },
         path: (vm) => (vm.entry ? unitPath(vm.entry.unit, vm.courseProgress, vm.entry.lesson.id) : []),
         /** The Up next card: the next lesson, its own Learn picture, a line and about how long. */
+        /** Lesson 1's end (the free course's first lesson, finished with a star): tomorrow's lesson for its way back, else null. */
+        tomorrowId() {
+            const first = learning.course?.units?.[0]?.lessons?.[0];
+            if (!this.done || this.done.unscored || !this.done.stars || this.entry?.course || !first || this.entry?.lesson.id !== first.id) return null;
+            return this.upNext?.lesson.id ?? null;
+        },
         upNext() {
             const lesson = this.next;
             if (!lesson) return null;

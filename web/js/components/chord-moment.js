@@ -7,12 +7,14 @@
 import { engine, openMic } from '../audio.js';
 import { first } from '../funnel.js';
 import { hzToMidi, midiName } from '../dsp.js';
-import { measure, resultOf } from '../chord-again.js';
+import { formatNumber, t } from '../i18n.js';
+import { CHORD_SECONDS, measure, resultOf, UP_BY } from '../chord-again.js';
 import { keepChordAgain } from '../stores/learning.js';
 import { hear, listener, LISTEN_CLARITY } from '../listen.js';
 import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
 import { count } from '../usage.js';
+import { GameOnly } from '../skin.js';
 import { Icon } from './icon.js';
 
 const START_AFTER = 1.6; // seconds after the end screen shows: the stars and their chime first
@@ -118,7 +120,8 @@ export const ChordMoment = {
 // the two guide voices fade in around it, the note they're singing now, so the chord is in tune with them. On the audio
 // clock: a gain ramp in, the chord held, a ramp out. Listening stops as the chord starts (the speakers would reach the mic).
 const LIVE_HOLD = 0.6; // seconds of a steady note before the chord comes in
-const LIVE_SECONDS = 5; // the chord, ramps included
+const LIVE_SECONDS = 10; // the chord, ramps included (the coming back plan's change 3: about 10 s, was 5)
+const MEASURE_FROM = (LIVE_SECONDS - CHORD_SECONDS) / 2; // in tune is read over the middle 5 s, as the week's chord again reads it
 const LIVE_IN = 0.8;
 const LIVE_OUT = 1.2;
 const LIVE_GIVE_UP = 20; // seconds of listening with no note held: stop, and say Try again
@@ -135,12 +138,13 @@ export function guidesAround(note, seconds, sampleRate) {
 }
 
 export const LiveChord = {
-    components: { Icon, ChordMoment },
+    components: { Icon, ChordMoment, GameOnly },
     // `clip`: the held note kept in memory, for the playback chord when the mic can't open here.
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null } },
     emits: ['heard'],
-    data: () => ({ phase: 'ready', hold: 0, sung: null }), // ready, listening, sounding, heard, quiet (gave up), blocked
-    setup: () => ({ midiName }),
+    // tries: each heard chord's seconds in tune (of 5), the first being day one's figure; a second is offered once.
+    data: () => ({ phase: 'ready', hold: 0, sung: null, tries: [] }), // ready, listening, sounding, heard, quiet (gave up), blocked
+    setup: () => ({ midiName, CHORD_SECONDS }),
     template: `
         <ChordMoment v-if="phase === 'blocked' && clip" :clip="clip" :note="note" :color="color" />
         <section v-else class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="live-chord-title" data-live-chord :data-phase="phase">
@@ -163,11 +167,25 @@ export const LiveChord = {
                     <span class="w-9 shrink-0 text-end text-xs tabular-nums text-muted" translate="no">{{ midiName(Math.round(lane.pitch)) }}</span>
                 </li>
             </ol>
-            <p v-if="phase === 'heard'" class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.liveLine') }}</p>
+            <template v-if="phase === 'heard'">
+                <p class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.liveLine') }}</p>
+                <p v-if="tries.length" class="mt-1 text-muted tabular-nums" data-chord-figure>{{ figure }}</p>
+                <!-- Game mode: the figure as the power bar the week's chord again fills (its own look, input.css). -->
+                <GameOnly><div v-if="tries.length" class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true" data-chord-again-bar><span class="block h-full rounded-full bg-cream/80" :style="{ width: (tries.at(-1) / CHORD_SECONDS) * 100 + '%' }"></span></div></GameOnly>
+                <!-- Once more, by itself (the coming back plan's change 3): the second chord is where the buzz is heard. -->
+                <button v-if="tries.length === 1" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-once-more @click="onceMore">{{ t('chordMoment.onceMore') }}</button>
+            </template>
         </section>`,
     computed: {
         lanes() {
             return [...chordAround(this.sung ?? this.note)].reverse(); // high to low, as a score reads
+        },
+        /** The seconds in tune, said: day one's figure first, then the second try against it, never "worse". */
+        figure() {
+            const [first, again] = this.tries;
+            const seconds = (n) => formatNumber(n, { maximumFractionDigits: 1 });
+            if (again === undefined) return t('chordMoment.figure', { seconds: seconds(first) });
+            return again - first >= UP_BY ? t('chordMoment.steadier', { seconds: seconds(again) }) : t('chordMoment.same');
         },
     },
     unmounted() {
@@ -176,6 +194,10 @@ export const LiveChord = {
         this.source?.stop();
     },
     methods: {
+        onceMore() {
+            count('chord_once_more');
+            this.start();
+        },
         async start() {
             count('chord_live_start');
             this.source?.stop();
@@ -235,14 +257,17 @@ export const LiveChord = {
                 last = now;
                 const frame = ctx.state === 'running' ? engine.inputFrame() : null;
                 const read = frame ? trackFrame(frame, engine.sampleRate, { minClarity: LISTEN_CLARITY }) : null;
-                if (now >= at && now < at + LIVE_SECONDS) kept = measure(kept, read?.hz > 0 ? hzToMidi(read.hz) : null, dt, note);
+                if (now >= at + MEASURE_FROM && now < at + MEASURE_FROM + CHORD_SECONDS) kept = measure(kept, read?.hz > 0 ? hzToMidi(read.hz) : null, dt, note);
                 this.frame = requestAnimationFrame(listen);
             };
             this.frame = requestAnimationFrame(listen);
             source.onended = () => {
                 if (this.left) return;
                 cancelAnimationFrame(this.frame);
-                if (kept) keepChordAgain(resultOf(kept)).catch((error) => console.warn('Day one\'s chord was not kept', error));
+                const result = resultOf(kept ?? measure());
+                // Day one's figure is the first try's: a second try is heard and said, not kept over it.
+                if (kept && !this.tries.length) keepChordAgain(result).catch((error) => console.warn('Day one\'s chord was not kept', error));
+                this.tries = [...this.tries, result.inTuneSeconds].slice(0, 2);
                 this.phase = 'heard';
                 first('f_chord'); // the funnel: the chord moment reached
                 count('chord_live_heard');

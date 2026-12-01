@@ -25,6 +25,9 @@ final class ComingBack
 
     public const WEEKS = 10;
 
+    /** The digest's Coming back reads this many days to its day (the coming back plan: one day is too few to read). */
+    public const SUM_DAYS = 7;
+
     public const DAYS = 56;
 
     /** The arrival days byStep reads. */
@@ -79,27 +82,43 @@ final class ComingBack
     }
 
     /**
-     * The digest's Coming back on one day: its returning devices (or singers, once sang_back has data), and the day 1, 7
-     * and 14 returns whose window closed that day. `$sang` chooses singers or devices (default: singers once sang_back
-     * has data that week).
+     * The digest's Coming back over the 7 days to one day (docs/coming-back-plan.md, "How we'd read it"): its returning
+     * devices (or singers, once sang_back has data), summed, and the day 1, 7 and 14 returns whose windows closed in those
+     * days, each against the arrivals of the days they follow. `$sang` chooses singers or devices (default: singers once
+     * sang_back has data in the 7 days).
      *
      * @return array{returning: int, sang: bool, back: array<string, array{n: int, of: int, rate: float|null}>}
      */
     public function day(string $day, ?bool $sang = null): array
     {
         $on = Carbon::parse($day)->startOfDay();
-        $this->load($on->copy()->subDays(14), $on);
-        // Singers once sang_back has data, else devices; a comparison passes the same choice for both days.
-        $sang ??= $this->sum(['sang_back'], $on->copy()->subDays(6), $on) > 0;
+        $from = $on->copy()->subDays(self::SUM_DAYS - 1);
+        $this->load($from->copy()->subDays(14), $on);
+        // Singers once sang_back has data, else devices; a comparison passes the same choice for both weeks.
+        $sang ??= $this->sum(['sang_back'], $from, $on) > 0;
         $back = [];
 
         foreach (['d1', 'd7', 'd14'] as $key) {
             [$kind, $after] = self::BACK[$key];
-            $of = $this->sum(Funnel::ARRIVALS, $on->copy()->subDays($after), $on->copy()->subDays($after));
-            $back[$key] = ['of' => $of, ...$this->cell($this->sum([$kind], $on, $on), $of)];
+            $of = $this->sum(Funnel::ARRIVALS, $from->copy()->subDays($after), $on->copy()->subDays($after));
+            $back[$key] = ['of' => $of, ...$this->cell($this->sum([$kind], $from, $on), $of)];
         }
 
-        return ['returning' => $sang ? $this->sum(['sang_back'], $on, $on) : $this->returning($on), 'sang' => $sang, 'back' => $back];
+        $returning = 0;
+
+        for ($d = $from->copy(); $d->lte($on); $d->addDay()) {
+            $returning += $sang ? $this->sum(['sang_back'], $d, $d) : $this->returning($d);
+        }
+
+        return ['returning' => $returning, 'sang' => $sang, 'back' => $back];
+    }
+
+    /** The first day sang_back has a count (Y-m-d), or null: when "Returning singers" begins. */
+    public static function sangSince(): ?string
+    {
+        $day = app(GrowthStart::class)->counts()->where('kind', 'sang_back')->min('day');
+
+        return $day === null ? null : substr((string) $day, 0, 10);
     }
 
     /**
@@ -127,10 +146,34 @@ final class ComingBack
                 $steps[] = ['step' => $step, 'newDevices' => $of, 'n' => $app + $browser, 'app' => $app, 'browser' => $browser, ...array_intersect_key($this->cell($app + $browser, $of), ['rate' => true])];
             }
 
+            if (isset(ReturnTails::SONG_BACK[$kind])) {
+                $steps[] = $this->song($kind, $after, $start, $end);
+            }
+
             $out[substr($kind, 5)] = ['from' => $start->toDateString(), 'to' => $end->toDateString(), 'steps' => $steps];
         }
 
         return $out;
+    }
+
+    /**
+     * The week song's row (retention item 4), for day 7 and 14 only: the window's arrivals that picked a song (week_song_pick:d<k>
+     * read k days after each arrival day) and how many of them came back. It overlaps the step rows: a picker also has a step.
+     *
+     * @return array{step: string, newDevices: int, n: int, app: int, browser: int, rate: float|null}
+     */
+    private function song(string $kind, int $after, Carbon $start, Carbon $end): array
+    {
+        $of = 0;
+
+        foreach (ReturnTails::SONG_DAYS as $k) {
+            $of += $this->sum(['week_song_pick:d'.$k], $start->copy()->addDays($k), $end->copy()->addDays($k));
+        }
+
+        $app = $this->sum(["{$kind}:song.app"], $start->copy()->addDays($after), $end->copy()->addDays($after));
+        $browser = $this->sum(["{$kind}:song.browser"], $start->copy()->addDays($after), $end->copy()->addDays($after));
+
+        return ['step' => 'song', 'newDevices' => $of, 'n' => $app + $browser, 'app' => $app, 'browser' => $browser, 'rate' => $this->cell($app + $browser, $of)['rate']];
     }
 
     public static function floor(): int

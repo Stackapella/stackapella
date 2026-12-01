@@ -81,6 +81,7 @@
         "singingTestBoards": false,
         "practiceSet": false,
         "nextPart": false,
+        "playAlong": false,
         "songPieces": false,
         "choirGallery": {
             "on": false,

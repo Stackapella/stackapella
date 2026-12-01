@@ -50,6 +50,10 @@ test('rehearsal plan: the next day after today not done, for the take review\'s 
     assert(dayAfter(null, monday) === null, 'no plan');
 });
 
+test('rehearsal plan: By heart counts as past On your own', () => {
+    assert(phrasesDone({ date: '2026-11-23', phrases: [2, 3] }, { step: 'heart', phrases: {} }), 'By heart is past it');
+});
+
 test('rehearsal plan: a day is done by Coach on your own, or past it', () => {
     const day = { date: '2026-11-23', phrases: [2, 3] };
     assert(!phrasesDone(day, { step: 'singAlong', phrases: { 2: 1, 3: 1 } }), 'sing along counted as done');

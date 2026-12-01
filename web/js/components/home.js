@@ -31,10 +31,13 @@ import { TodayLine } from './home-today-line.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
 import { lazyView } from '../lazy.js';
 import { lazyWall } from '../asks.js';
+import { chordAgainDue } from '../chord-again.js';
+import { ChordAgain } from './lazy-lesson.js';
 
 // The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
 // song page prefetches).
 // It's up (js/asks.js lazyWall) from the render that puts it here, so the Safari loss card waits for it rather than using the day.
+const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today, as views/learn.js keeps it: the day it was put off
 const CourseWall = lazyWall(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
 
 const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
@@ -173,12 +176,13 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  * next, with the unit's path and place still in it.
  */
 export const HomeLead = {
-    components: { CourseWall, Icon, LessonPath, GoalRing, TodayLine },
+    components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, TodayLine },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     props: { compact: { type: Boolean, default: false }, slim: Boolean },
     setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
-    data: () => ({ starting: false, wide: window.matchMedia('(min-width: 1024px)').matches }),
+    // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
+    data: () => ({ starting: false, wide: window.matchMedia('(min-width: 1024px)').matches, chordHere: false, chordDone: false }),
     template: `
         <section class="relative overflow-hidden rounded-stage border border-edge bg-panel" :class="slim && learning.loaded && !learning.failed ? 'px-5 py-4' : 'p-5 md:p-8'" :style="{ backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
             <div v-if="!learning.loaded" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
@@ -225,7 +229,7 @@ export const HomeLead = {
             <div v-else-if="next && !short" class="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <div class="min-w-0">
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
-                <p v-if="welcome" class="mb-4 font-semibold text-cream" data-welcome>{{ welcome }}</p>
+                <p v-if="welcome && !chordFirst" class="mb-4 font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <!-- Past the first week: Home's one suggestion for today (docs/home-returning-plan.md; the UX review's item 14). -->
                 <TodayLine :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
                 <!-- 42.png and Hillel's Home design: the unit as an eyebrow, its path of glass gems, the lesson's label and title, the unit's progress, Continue lesson. -->
@@ -244,8 +248,10 @@ export const HomeLead = {
                     <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-raised" role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="next.unit.lessons.length" :aria-label="t('home.lead.unitProgress', { done, total: next.unit.lessons.length })"><span class="block h-full rounded-full bg-accent" :style="{ width: (100 * done) / next.unit.lessons.length + '%' }"></span></span>
                     <span v-if="!finished && left" class="shrink-0 text-sm text-muted">{{ t('home.lead.left', { count: left }) }}</span>
                 </div>
-                <CourseWall v-if="walled" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
-                <div v-else class="mt-6">
+                <!-- A returning guest sings first (docs/coming-back-plan.md change 2): their chord again, then the wall as now. -->
+                <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
+                <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
+                <div v-else-if="!walled" class="mt-6">
                     <button v-if="!finished && effect('title')" type="button" class="btn-primary w-full sm:w-auto" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
                     <button v-else-if="!finished" type="button" class="btn-primary w-full sm:w-auto" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                     <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
@@ -267,7 +273,7 @@ export const HomeLead = {
 
             <template v-else-if="next">
                 <!-- Short, so your own work stays above the fold on a phone, but still the unit's progress (Hillel: "why don't I see course progress"). -->
-                <p v-if="welcome" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
+                <p v-if="welcome && !chordFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <TodayLine :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
                 <div class="flex items-start justify-between gap-3">
                     <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
@@ -281,14 +287,21 @@ export const HomeLead = {
                         <h1 id="lead-title" class="truncate text-lg font-semibold text-cream" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
                     </div>
                 </div>
-                <CourseWall v-if="walled" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
-                <button v-else type="button" class="mt-4 w-full sm:w-auto" :class="finished ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
+                <ChordAgain v-if="chordFirst" home screen="home" class="mt-4" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
+                <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
+                <button v-else-if="!walled" type="button" class="mt-4 w-full sm:w-auto" :class="finished ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
             </template>
         </section>`,
     created() {
         loadLearning();
     },
     watch: {
+        chordFirst: {
+            immediate: true,
+            handler(shown) {
+                if (shown) this.chordHere = true;
+            },
+        },
         // "I already sing": counted once a device, the first time it shows.
         iasOffered: {
             immediate: true,
@@ -360,6 +373,18 @@ export const HomeLead = {
         walled() {
             return !!this.next && !this.finished && account.loaded && !account.me && !guestOpen(learning.course, this.next.lesson.id);
         },
+        /**
+         * A returning guest's chord again before the wall (docs/coming-back-plan.md change 2): days 2 to 7, a note found, not
+         * yet sung today nor put off today (Not today, as at a lesson's end). Never on the arrival day.
+         */
+        chordFirst() {
+            if (!this.walled || typeof learning.progress.home !== 'number') return false;
+            return this.chordHere || (chordAgainDue(learning.progress) && local.get(CHORD_AGAIN_SKIP) !== new Date().toDateString());
+        },
+        /** The wall waits while the chord is offered or sounding: after its result, or Not today, it shows as now. */
+        chordWaits() {
+            return this.chordFirst && !this.chordDone;
+        },
         /** Every lesson open to them has stars: the band points to the course to play for more. */
         finished() {
             return !!this.next && !!learning.progress.lessons[this.next.lesson.id]?.stars;
@@ -392,6 +417,12 @@ export const HomeLead = {
     methods: {
         navigate,
         retry: () => loadLearning(),
+        /** Not today: the wall as now, and the chord again not offered again today (here or at a lesson's end). */
+        skipChord() {
+            local.set(CHORD_AGAIN_SKIP, new Date().toDateString());
+            this.chordHere = false;
+            this.chordDone = true;
+        },
         /** The card's lesson: from the step it was stopped at when week one's Today pick says so, else from its start. */
         openLesson() {
             if (!this.resuming) return navigate('/learn/' + this.next.lesson.id);

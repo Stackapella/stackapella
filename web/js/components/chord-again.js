@@ -8,7 +8,7 @@
 import { engine, openMic } from '../audio.js';
 import { formatNumber, t } from '../i18n.js';
 import { LISTEN_CLARITY } from '../listen.js';
-import { hzToMidi } from '../dsp.js';
+import { hzToMidi, midiName } from '../dsp.js';
 import { trackFrame } from '../pitchtrack.js';
 import { count } from '../usage.js';
 import { CHORD_SECONDS, compare, dayOne, measure, resultOf } from '../chord-again.js';
@@ -31,14 +31,16 @@ const RAMP_OUT = 0.8;
 
 export const ChordAgain = {
     components: { Icon },
-    props: { note: { type: Number, required: true }, screen: { type: String, default: '' } }, // the note they found (learning.progress.home); the lesson end it's on (the offers' budget)
+    // note: the note they found (learning.progress.home); screen: the lesson end it's on (the offers' budget); home: a returning
+    // guest's Home, before the wall (docs/coming-back-plan.md change 2), which greets them with their note.
+    props: { note: { type: Number, required: true }, screen: { type: String, default: '' }, home: Boolean },
     emits: ['done', 'skip'],
     data: () => ({ phase: 'offer', heard: 0, result: null, first: null, promise: null, h1: null, opening: false }), // offer, sounding, result, blocked
     template: `
         <section class="w-full max-w-xl space-y-3 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="chord-again-title" data-chord-again :data-phase="phase">
-            <h2 id="chord-again-title" class="font-semibold text-cream">{{ t('chordMoment.week.title') }}</h2>
+            <h2 id="chord-again-title" class="font-semibold text-cream">{{ home ? t('chordMoment.week.welcomeTitle') : t('chordMoment.week.title') }}</h2>
             <template v-if="phase === 'offer'">
-                <p class="text-sm text-muted">{{ t('chordMoment.week.body') }}</p>
+                <p class="text-sm text-muted" :translate="home ? 'no' : null">{{ home ? t('chordMoment.week.welcome', { note: midiName(Math.round(note)) }) : t('chordMoment.week.body') }}</p>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <button type="button" class="btn-secondary" data-chord-again-start @click="start"><Icon name="play" :size="16" />{{ t('chordMoment.week.start') }}</button>
                     <button type="button" class="link-quiet tap-44 text-sm" data-chord-again-skip @click="$emit('skip')">{{ t('chordMoment.week.notToday') }}</button>
@@ -65,7 +67,7 @@ export const ChordAgain = {
             </template>
             <p v-else class="text-sm text-muted" role="status">{{ t('chordMoment.week.noMic') }}</p>
         </section>`,
-    setup: () => ({ CHORD_SECONDS, learning, addDaySeven }),
+    setup: () => ({ CHORD_SECONDS, learning, addDaySeven, midiName }),
     computed: {
         verdict() {
             return this.result ? compare(this.result, this.first) : null;
@@ -79,6 +81,7 @@ export const ChordAgain = {
     },
     mounted() {
         count('chord_again_shown');
+        if (this.home) count('chord_again_shown:home');
     },
     unmounted() {
         this.left = true;

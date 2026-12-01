@@ -143,6 +143,9 @@ return [
     // The next part of your song (ai-design's brief, Hillel's OK): after a part is sung, the song's next part offered.
     // Off until it lands after the first week (11-28); staff see it before.
     'next_part' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // play_along: Play along on guitar or ukulele (docs/play-along-plan.md, Hillel's yes of 2026-12-01). Off until the
+    // first release is green and the lawyer's look at chord display synced to playback is done; staff see it before.
+    'play_along' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Song pieces in lessons, phase 1 (docs/song-snippets-plan.md): a real song's piece at a unit's end. Off, the app
     // reads each course without its songPiece steps.
     'song_pieces' => ['kind' => 'feature', 'values' => ['off', 'on']],

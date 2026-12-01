@@ -38,6 +38,8 @@
         "terms",
         "songRequests",
         "tried",
+        "firstDay",
+        "play",
         "aiFeatures",
         "ageBand",
         "choirEmail",
@@ -151,6 +153,37 @@
         "tried": {
             "type": "object",
             "description": "Breadth: each feature tried (config counts.features) and the day it was first used, YYYY-MM-DD; {} when none. Theirs alone, never in Admin."
+        },
+        "firstDay": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "The account's first day, YYYY-MM-DD: the earliest day its devices arrived, in their own days (account.update firstDay), else the day it was made. A signed-in device's returns count from it (account.back.create); a device that arrived later adopts it."
+        },
+        "play": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+                "instrument",
+                "leftHanded"
+            ],
+            "properties": {
+                "instrument": {
+                    "enum": [
+                        "guitar",
+                        "ukulele",
+                        "baritone"
+                    ]
+                },
+                "leftHanded": {
+                    "type": "boolean"
+                }
+            },
+            "description": "Play along's I play (since 2026-12-01, docs/play-along-plan.md): the instrument whose chord shapes show over the words, and left-handed (the diagrams mirrored). Null: just singing. A device's choice, kept for the account's other devices."
         },
         "timezone": {
             "type": [

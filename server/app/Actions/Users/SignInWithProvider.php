@@ -7,6 +7,7 @@ namespace App\Actions\Users;
 use App\Actions\Counts\RecordCounts;
 use App\Enums\SecurityEventType;
 use App\Exceptions\Refusal;
+use App\Jobs\SendWelcomeNextLesson;
 use App\Models\User;
 use App\Support\Accounts\EarlyAccess;
 use App\Support\Accounts\UnconfirmedAccounts;
@@ -30,13 +31,19 @@ final class SignInWithProvider
     /**
      * @param  'google'|'apple'|'event_schedule'  $provider
      */
+    /** The providers whose new accounts get "Your next lesson", and how many minutes after. */
+    public const WELCOMED = ['google', 'apple'];
+
+    public const WELCOME_AFTER = 5;
+
     public function handle(string $provider, string $id, string $name, ?string $email, string $locale, ?string $ref, ?string $ip, bool $invited = false, ?string $early = null, ?string $country = null): User
     {
         // The provider's name on one line, as a name typed here must be (OneLine).
         $name = trim((string) preg_replace('/[\p{Cc}\x{2028}\x{2029}]+/u', ' ', $name));
         $column = $provider.'_id';
 
-        $user = DB::transaction(function () use ($column, $id, $name, $email, $locale, $ref, $provider, $invited, $early, $ip, $country): User {
+        $made = false;
+        $user = DB::transaction(function () use ($column, $id, $name, $email, $locale, $ref, $provider, $invited, $early, $ip, $country, &$made): User {
             $user = User::query()->where($column, $id)->lockForUpdate()->first();
 
             if ($user !== null) {
@@ -69,12 +76,20 @@ final class SignInWithProvider
             $this->securityLog->record(SecurityEventType::SignUp, $user, null, ['method' => $provider, 'ref' => RecordCounts::accountRef($ref)]);
             // The anonymous daily count: the server counts every new account, whichever way it came.
             app(RecordCounts::class)->handle([['kind' => 'sign_up']], true, $country);
+            $made = true;
 
             return $user;
         });
 
         if ($user->isSuspended()) {
             throw new Refusal(403, 'suspended');
+        }
+
+        // A Google or Apple sign-up's one "Your next lesson" (docs/coming-back-plan.md, decision 1): a password sign-up's
+        // verify email carries it already. A few minutes on, so the device's lessons have synced and it names the next, and
+        // only if the account is still there and hasn't gone on by then (SendWelcomeNextLesson).
+        if ($made && in_array($provider, self::WELCOMED, true) && is_string($user->email) && $user->email !== '') {
+            SendWelcomeNextLesson::dispatch($user->id, $provider, $country)->delay(now()->addMinutes(self::WELCOME_AFTER));
         }
 
         return $user;

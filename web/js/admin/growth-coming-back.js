@@ -32,6 +32,7 @@ const STEP_WORDS = {
     none: tk('admin.growth.comingBack.steps.step.none'), note: tk('admin.growth.comingBack.steps.step.note'),
     lesson1: tk('admin.growth.comingBack.steps.step.lesson1'), lesson3: tk('admin.growth.comingBack.steps.step.lesson3'),
     take: tk('admin.growth.comingBack.steps.step.take'), harmony: tk('admin.growth.comingBack.steps.step.harmony'),
+    song: tk('admin.growth.comingBack.steps.step.song'),
 };
 
 const H = 200; // the plot's height in px
@@ -208,6 +209,7 @@ export const ComingBackSteps = {
                                 <dd class="tabular-nums text-cream"><span v-if="cell(r, s).rate !== null" class="me-1.5 text-base font-semibold" data-rate>{{ pct(cell(r, s).rate) }}</span><span class="text-xs text-muted" data-count>{{ countWords(cell(r, s)) }}</span></dd>
                                 <dd v-if="split" class="text-xs tabular-nums text-muted" data-split>{{ splitWords(cell(r, s)) }}</dd>
                             </template>
+                            <dd v-else-if="s === 'song'" class="text-subtle" data-not-read>{{ t('admin.growth.comingBack.steps.notRead') }}</dd>
                             <dd v-else class="text-subtle" data-not-yet>{{ t('admin.growth.comingBack.notYet') }}</dd>
                         </div>
                     </dl>
@@ -228,19 +230,23 @@ export const ComingBackSteps = {
                                     <span class="block whitespace-nowrap"><span v-if="cell(r, s).rate !== null" class="me-1.5 font-semibold text-cream" :class="r === 'w1' ? 'text-lg' : 'text-base'" data-rate>{{ pct(cell(r, s).rate) }}</span><span class="text-xs text-muted" data-count>{{ countWords(cell(r, s)) }}</span></span>
                                     <span v-if="split" class="block text-xs text-muted" data-split>{{ splitWords(cell(r, s)) }}</span>
                                 </template>
+                                <span v-else-if="s === 'song'" class="text-subtle" data-not-read>{{ t('admin.growth.comingBack.steps.notRead') }}</span>
                                 <span v-else class="text-subtle" data-not-yet>{{ t('admin.growth.comingBack.notYet') }}</span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+            <p v-if="rows.includes('song')" class="t-hint" data-steps-song>{{ t('admin.growth.comingBack.steps.songMeaning') }}</p>
             <p class="t-hint" data-steps-windows>{{ windows }}</p>
         </section>`,
     computed: {
-        /** The steps in the server's order (none to harmony), from whichever return carries them. */
+        /** The steps in the server's order (none to harmony), and last the week song's row where day 7 or 14 has it. */
         rows() {
             const first = STEP_RETURNS.map((r) => this.steps[r]).find((w) => w?.steps?.length);
-            return (first?.steps ?? []).map((s) => s.step).filter((s) => STEP_WORDS[s]);
+            const steps = (first?.steps ?? []).map((s) => s.step).filter((s) => STEP_WORDS[s] && s !== 'song');
+            const song = STEP_RETURNS.some((r) => this.steps[r]?.steps?.some((x) => x.step === 'song'));
+            return song ? [...steps, 'song'] : steps;
         },
         /** The highest percentage among the cells that have one, for the shading's scale. */
         top() {

@@ -32,6 +32,7 @@ export const PRACTICE_DEFAULTS = {
     chordsSound: 'pad', // or 'piano'
     drone: 'off', // a drone to tune against (docs/tune-chord-plan.md): 'off', 'key' or 'chord'
     droneLevel: 0.4,
+    heartPass: 0, // Learn it by heart's pass while one plays (1 to 3), else 0 (views/sing.js sets and clears it)
 };
 
 /** Sing along's guide, as What you hear offers it (Medium is the default). */
@@ -41,6 +42,9 @@ export const GUIDE_LEVELS = { soft: 0.2, medium: 0.35, loud: 0.6 };
 export const SPEAKERS_UNDER = 0.5;
 
 /** How loud the melody plays under a harmony part you listen to alone. */
+/** Learn it by heart's first pass: the guide at this share of Sing along's level. */
+export const HEART_QUIET = 1 / 3;
+
 export const MELODY_UNDER = 0.6;
 
 /** The chords' voice in the engine. */
@@ -122,8 +126,11 @@ export function voiceLevels(slots, practice = PRACTICE_DEFAULTS, { recordingId =
             usual(slot, on(slot));
         } else if (slot === focus) {
             const yours = practice.compare && hasTake(slot);
-            const guideOn = practice.mode === 'listen' ? !yours : practice.mode === 'singAlong';
-            const volume = practice.mode === 'singAlong' ? slot.volume * practice.guideLevel : slot.volume;
+            // Learn it by heart (practice.heartPass, Sing along's mode): pass 1 the guide quieter, pass 2 at Sing along's level
+            // (heard only on each phrase's first note, engine.gainWindows), pass 3 off.
+            const heart = practice.mode === 'singAlong' ? practice.heartPass ?? 0 : 0;
+            const guideOn = practice.mode === 'listen' ? !yours : practice.mode === 'singAlong' && heart !== 3;
+            const volume = practice.mode === 'singAlong' ? slot.volume * practice.guideLevel * (heart === 1 ? HEART_QUIET : 1) : slot.volume;
             levels.set(slot.id, { audible: practice.mode === 'listen' && yours && on(slot), volume: slot.volume, pan: slot.pan });
             if (slot.templatePartKey) {
                 levels.set(guideId(slot.id), { audible: guideOn && on(slot), volume, pan: spreadPan(slot) });

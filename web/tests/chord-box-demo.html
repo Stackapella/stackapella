@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chord shapes</title>
+    <!-- Every chord's first shape on one instrument (js/chord-shapes.js, drawn by components/chord-box.js), for a guitarist's
+         eye and the shots (docs/play-along-plan.md, item 3). ?instrument=guitar|ukulele|baritone, ?skin=game|serious,
+         ?left=1 for left-handed, ?all=1 for every shape offered, not just the first. -->
+    <meta name="game-css" content="/css/app-game.css">
+    <script src="/js/theme-boot.js"></script>
+    <script>
+        (() => {
+            const skin = new URLSearchParams(location.search).get('skin');
+            if (skin) window.stackapellaTheme?.choose({ skin });
+        })();
+    </script>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/game-css.js"></script>
+    <script type="importmap">{ "imports": { "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js" } }</script>
+    <style>
+        body { margin: 0; padding: 16px; }
+        h1 { font-size: 22px; margin: 0 0 4px; }
+        .demo-note { margin: 0 0 16px; opacity: .8; font-size: 14px; }
+        h2 { font-size: 15px; margin: 20px 0 8px; opacity: .85; }
+        .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+        .demo-card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; padding: 8px 6px 6px; text-align: center; }
+        .demo-card b { display: block; font-size: 15px; margin-bottom: 2px; }
+        .demo-card small { display: block; font-size: 11px; opacity: .75; min-height: 14px; }
+        .demo-card .chord-box { height: 96px; display: block; margin: 0 auto; }
+        .demo-card .demo-more .chord-box { height: 64px; display: inline-block; margin: 2px; }
+    </style>
+</head>
+<body class="bg-ink text-cream">
+    <div id="demo"></div>
+    <script type="module">
+        import { createApp } from 'vue';
+        import { loadLanguage } from '/js/i18n.js';
+        import { QUALITIES, chordName, shapesFor } from '/js/chord-shapes.js';
+        import { ChordBox } from '/js/components/chord-box.js';
+
+        const query = new URLSearchParams(location.search);
+        const instrument = ['guitar', 'ukulele', 'baritone'].includes(query.get('instrument')) ? query.get('instrument') : 'guitar';
+        const leftHanded = query.get('left') === '1';
+        const all = query.get('all') === '1';
+        const ORDER = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].map((_, i) => i);
+        const SLASH = [[0, 'maj', 4], [0, 'maj', 7], [2, 'maj', 6], [2, 'maj', 9], [7, 'maj', 11], [7, 'maj', 2], [9, 'maj', 1], [5, 'maj', 9], [5, 'maj', 0], [9, 'min', 7], [4, 'min', 2], [2, 'min', 5], [0, 'maj', 10], [7, 'maj', 5], [5, 'maj', 7], [4, 'maj', 8]];
+        const rows = [
+            ...Object.keys(QUALITIES).map((quality) => ({ title: quality, chords: ORDER.map((root) => ({ root, quality, bass: null })) })),
+            { title: 'slash', chords: SLASH.map(([root, quality, bass]) => ({ root, quality, bass })) },
+        ];
+        await loadLanguage(['en']);
+        createApp({
+            components: { ChordBox },
+            data: () => ({ instrument, leftHanded, all, rows }),
+            methods: {
+                name: (chord) => chordName(chord),
+                shapes(chord) {
+                    return shapesFor(this.instrument, chord).map((s) => ({ ...s, name: chordName(chord) }));
+                },
+                frets(s) {
+                    const list = s.frets.map((f) => (f < 0 ? 'x' : f));
+                    return (this.leftHanded ? list.reverse() : list).join(s.frets.some((f) => f > 9) ? ' ' : ''); // in the order drawn
+                },
+            },
+            template: `
+                <h1>{{ instrument }}{{ leftHanded ? ', left-handed' : '' }}</h1>
+                <p class="demo-note">The first shape for each chord{{ all ? ', then the others offered' : '' }}. Frets under each in the order drawn (high string first when left-handed).</p>
+                <section v-for="row in rows" :key="row.title">
+                    <h2>{{ row.title }}</h2>
+                    <div class="demo-grid">
+                        <div v-for="chord in row.chords" :key="name(chord)" class="demo-card" :data-chord="name(chord)">
+                            <b>{{ name(chord) }}</b>
+                            <template v-if="shapes(chord)[0]">
+                                <chord-box :shape="shapes(chord)[0]" :chord="chord" :instrument="instrument" :left-handed="leftHanded"></chord-box>
+                                <small>{{ frets(shapes(chord)[0]) }}{{ shapes(chord)[0].bassDropped ? ' (no bass)' : '' }}</small>
+                                <div v-if="all" class="demo-more">
+                                    <chord-box v-for="(s, k) in shapes(chord).slice(1)" :key="k" :shape="s" :chord="chord" :instrument="instrument" :left-handed="leftHanded" :fingers="false"></chord-box>
+                                </div>
+                            </template>
+                            <small v-else>none</small>
+                        </div>
+                    </div>
+                </section>`,
+        }).mount('#demo');
+        document.documentElement.dataset.demoReady = '1';
+    </script>
+</body>
+</html>

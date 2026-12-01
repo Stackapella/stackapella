@@ -130,6 +130,8 @@ export function arrive({ experiment = null, query = new URLSearchParams(location
     if (days >= 1 && days <= 6) first('f_week1');
     if (days === 6) first('f_day7'); // back on day 7: the experiments' longer return
     if (days >= 14 && days <= 20) first('f_day14'); // back in the third week: keep1's guardrail
+    // Day one's note (js/day-one-note.js) goes on day 14 even if the first week's card is never opened: reading it deletes it.
+    if (days >= 14) import('./day-one-note.js').then((m) => m.dayOneNote(at)).catch((error) => console.warn('Day one\'s note was not checked', error));
 }
 
 /**

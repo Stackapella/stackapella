@@ -28,7 +28,7 @@ final class PersonalData
         'x_handle' => 'xHandle', 'bluesky_handle' => 'blueskyHandle',
         'google_id' => 'signInMethods', 'apple_id' => 'signInMethods', 'event_schedule_id' => 'signInMethods',
         'is_admin' => [null, "Staff's own role."], 'is_editor' => [null, "Staff's own role."],
-        'locale' => 'locale', 'appearance' => 'appearance', 'tried' => 'tried', 'plan' => 'plan',
+        'locale' => 'locale', 'appearance' => 'appearance', 'tried' => 'tried', 'first_day' => 'firstDay', 'back_on' => 'returnCountedOn', 'play' => 'play', 'plan' => 'plan',
         'sync_seq' => [null, 'Bookkeeping: where their devices are in the sync.'], 'sync_pruned_seq' => [null, 'Bookkeeping: where their devices are in the sync.'],
         'timezone' => 'timezone', 'age_confirmed_at' => 'ageConfirmedAt', 'adult_confirmed_at' => 'adultConfirmedAt', 'birth_month' => 'birthMonth', 'birth_year' => 'birthYear',
         'terms_version' => 'termsAccepted', 'terms_accepted_at' => 'termsAccepted',

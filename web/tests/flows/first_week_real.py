@@ -3,9 +3,9 @@ tool/flows.sh first_week_real, with FLOW_SERVER set to that server's folder and 
 first-week changes of 2026-11-11 and 12 walked as one singer, phone size, in both skins (FLOW_SKINS=game,serious).
 
 1. Lesson 1 sung (a tone over loopback finds the note): lesson_start, fl_s, fs_r per step, fl_d, ft:lesson counted.
-2. Lesson 2 as a guest: the course wall names what waits ("Next: Lesson 2, ...") and offers one quiet way back
-   (Send myself the link where the device can share, else Add tomorrow to my calendar), counted back_link_tap and
-   back_cal_tap.
+2. Lesson 2 as a guest: the course wall names what waits ("Next: Lesson 2, ...") and shows its way back at once
+   (Send myself the link where the device can share, beside Add tomorrow to my calendar), counted back_link_tap and
+   cal_tomorrow_tap:wall.
 3. Make a free account from the wall, verified from the mail in the server's log: lesson 1 comes along to the account.
 4. Lessons 2 and 3 as the new member, the same day: lesson 3's end names the next lesson ("Up next . Lesson 4") and
    carries the first session's wrap with "Add tomorrow to my calendar", an entry holding the next lesson's link.
@@ -306,12 +306,11 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     seen = f.js("document.querySelector('[data-wall-next]')?.textContent.trim() ?? null")
     report.add("wall names what waits ([data-wall-next])", bool(seen) and seen == expected and "Lesson 2" in (seen or ""), {"seen": seen, "expected": expected})
-    f.run("document.querySelector('[data-wall-not-now]')?.click()")  # the gentler ways sit under Not now (the UX review)
-    f.wait("document.querySelector('[data-wall-later]')", what="the gentler ways")
+    f.wait("document.querySelector('[data-wall-foot] [data-wall-back]')", what="the wall's way back, before Not now (docs/coming-back-plan.md, Now 1)")
     back = f.js("[...document.querySelectorAll('[data-wall-back] button')].map((b) => ({ text: b.textContent.trim(), cls: b.className, data: Object.keys(b.dataset) }))")
     can_share = f.js("typeof navigator.share === 'function'")
-    one_link = len(back) == 1 and "btn-" not in back[0]["cls"]
-    report.add("wall: ONE text link in [data-wall-back]", one_link, {"navigator.share": can_share, "links": back})
+    links = bool(back) and all("btn-" not in b["cls"] for b in back) and any("calendar" in b["data"] for b in back)
+    report.add("wall: text links in [data-wall-back], the calendar beside the link", links, {"navigator.share": can_share, "links": back})
     f.shot("wall")
     if can_share:
         f.run("window.__shared = null; navigator.share = (data) => { window.__shared = data; return Promise.resolve(); }")
@@ -324,19 +323,17 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     f.run("(await import('/js/router.js')).navigate('/learn')")
     f.wait("location.pathname === '/learn'", what="the map")
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
-    f.wait("document.querySelector('[data-needs-account] [data-wall-not-now]')", what="the wall again")
-    f.run("document.querySelector('[data-wall-not-now]').click()")
-    f.wait("document.querySelector('[data-needs-account] [data-wall-back]')", what="the gentler ways again")
-    cal = f.js("document.querySelector('[data-wall-calendar]')?.textContent.trim() ?? null")
+    f.wait("document.querySelector('[data-needs-account] [data-wall-back]')", what="the wall's way back again")
+    cal = f.js("document.querySelector('[data-wall-back] [data-calendar]')?.textContent.trim() ?? null")
     report.add("without a share sheet: Add tomorrow to my calendar", cal == t(f, "courses.wall.calendar"), cal)
     if cal:
-        f.run("document.querySelector('[data-wall-calendar]').click()")
-        f.wait("document.querySelectorAll('[data-wall-calendar-at]').length === 2", what="morning or evening")
+        f.run("document.querySelector('[data-wall-back] [data-calendar]').click()")
+        f.wait("document.querySelectorAll('[data-wall-back] [data-calendar-at]').length === 2", what="morning or evening")
         f.shot("wall-calendar")
-        f.run("document.querySelector('[data-wall-calendar-at=morning]').click()")
+        f.run("document.querySelector('[data-wall-back] [data-calendar-at=morning]').click()")
     c = counts_since(mark)
     steps["2 wall"] = c
-    report.add("wall's way back counted (back_link_tap, back_cal_tap)", c.get("back_link_tap", 0) >= (1 if can_share else 0) and c.get("back_cal_tap", 0) >= 1, {k: c.get(k) for k in ("back_link_tap", "back_cal_tap")})
+    report.add("wall's way back counted (back_link_tap, cal_tomorrow_tap:wall)", c.get("back_link_tap", 0) >= (1 if can_share else 0) and c.get("cal_tomorrow_tap:wall", 0) >= 1, {k: c.get(k) for k in ("back_link_tap", "cal_tomorrow_tap:wall", "cal_at:morning")})
     report.add("the wall doesn't count lesson 2 as started (a guest who can't open it)", not any(k in c for k in ("lesson_start", "fl_s:1-match")) and not any(k.startswith("fs_r:1-match") for k in c), {k: v for k, v in c.items() if k in ("lesson_start", "fl_s:1-match") or k.startswith("fs_r:")})
 
     # ---- 3. Make a free account from the wall; lesson 1 comes along ---------------------------------------------------

@@ -20,12 +20,13 @@ import { game } from '../skin.js';
 import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { countUnitSong, unitSongProject } from '../unit-song.js';
 import { toast } from './ui.js';
+import { TomorrowCalendar } from './tomorrow-calendar.js';
 import { wallDown, wallUp } from '../asks.js';
 
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
 export const CourseWall = {
-    components: { Icon },
+    components: { Icon, TomorrowCalendar },
     setup: () => ({ PROVIDERS, navigate, addTomorrow, sendMyselfTheLink }), // navigate: the template's sign-in link (Sentry, 2026-11-10: it wasn't there)
     props: {
         course: { type: Object, default: null }, // a course from the catalogue, or null for the free course
@@ -53,9 +54,14 @@ export const CourseWall = {
                 <a :href="signUp" class="btn-primary" :class="compact ? 'w-full justify-center' : ''" data-needs-account-yes @click.prevent="yes()">{{ t('wrap.makeAccount') }}</a>
             </div>
             <!-- One way to continue above (the consultant's UX review, item 2); under a hairline, Sign in for someone with an
-                 account, and Not now, which opens the gentler ways in place: a song first, the link for later, back to the
-                 course (its acct_course Not now, counted as before). -->
+                 account, and Not now, which opens the gentler ways in place: a song first, back to the course (its
+                 acct_course Not now, counted as before). The full wall's way back for later shows at once, on phones too
+                 (docs/coming-back-plan.md, Now 1): Send myself the link where there's a share sheet, beside Add tomorrow to
+                 my calendar. -->
             <div class="space-y-2 border-t border-line pt-3" data-wall-foot>
+                <TomorrowCalendar v-if="!compact" place="wall" :lesson-id="lessonId" :free="!course" data-wall-back>
+                    <button v-if="canShare" type="button" class="link inline-flex min-h-11 items-center" data-wall-send @click="sendMyselfTheLink(lessonId)">{{ t('courses.wall.sendLink') }}</button>
+                </TomorrowCalendar>
                 <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-sm">
                     <a :href="signIn" class="link inline-flex min-h-11 items-center" data-wall-sign-in @click.prevent="navigate(signIn)">{{ t('courses.wall.signIn') }}</a>
                     <button type="button" class="link-quiet inline-flex min-h-11 items-center gap-1" :aria-expanded="later ? 'true' : 'false'" :aria-controls="uid + '-later'" data-wall-not-now @click="later = !later">{{ t('courses.wall.notNow') }}<Icon name="chevron" :size="16" class="transition-transform" :class="later ? 'rotate-180' : ''" /></button>
@@ -63,9 +69,9 @@ export const CourseWall = {
                 <div v-if="later" :id="uid + '-later'" class="flex flex-col items-start gap-1 text-sm" data-wall-later>
                     <!-- Unit 1's song (retention row 8, idea 4): a minute inside a real song first, the free course's full wall only. -->
                     <p v-if="song" class="flex items-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
-                    <!-- One quiet way back for later (idea 2): the share sheet where the device has one, else a calendar entry for
-                         tomorrow, morning or evening, made here. -->
-                    <p class="flex flex-wrap items-center gap-x-4 gap-y-1" data-wall-back>
+                    <!-- The compact card's quiet way back for later (idea 2): the share sheet where the device has one, else a
+                         calendar entry for tomorrow, morning or evening, made here. -->
+                    <p v-if="compact" class="flex flex-wrap items-center gap-x-4 gap-y-1" data-wall-back>
                         <button v-if="canShare" type="button" class="link inline-flex min-h-11 items-center" data-wall-send @click="sendMyselfTheLink(lessonId)">{{ t('courses.wall.sendLink') }}</button>
                         <button v-else-if="!choosingTime" type="button" class="link inline-flex min-h-11 items-center" data-wall-calendar @click="choosingTime = true">{{ t('courses.wall.calendar') }}</button>
                         <template v-else>

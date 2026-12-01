@@ -66,10 +66,24 @@ def journey(f):
     f.wait("document.querySelector('[data-live-chord]')?.dataset.phase === 'sounding'", timeout=15, what="the chord fading in round the held note")
     f.run("document.querySelector('[data-live-chord]').scrollIntoView({ block: 'center' })")
     f.shot("chord-sounding")
-    f.wait("document.querySelector('[data-chord-line]')", timeout=12, what="the chord's line, once it has sounded")
+    f.wait("document.querySelector('[data-chord-line]')", timeout=17, what="the chord's line, once it has sounded (about 10 s)")
     f.run("document.querySelector('[data-live-chord]').scrollIntoView({ block: 'center' })")
     f.shot("chord-heard")
     assert f.js("JSON.parse(localStorage.getItem('stackapella.funnel')).firsts.f_chord") is True, "the chord moment isn't counted"
+    # Day one's figure said (the coming back plan's change 3), and the chord offered once more, by itself.
+    figure = f.js("document.querySelector('[data-chord-figure]')?.textContent.trim() ?? ''")
+    assert figure.startswith(t(f, "chordMoment.figure", {"seconds": "~"}).split("~")[0]), f"day one's figure: {figure!r}"
+    assert f.js("!!document.querySelector('[data-chord-once-more]')"), "the chord isn't offered once more"
+    f.run("document.querySelector('[data-chord-once-more]').click()")
+    f.wait("document.querySelector('[data-live-chord]')?.dataset.phase === 'listening'", what="listening again")
+    f.run(f"const {{ engine }} = {AUDIO}; const {{ renderPart }} = await import('/js/synth.js'); engine.preview(renderPart([{{ beat: 0, length: 4, pitch: 57 }}], {{ bpm: 60, sampleRate: engine.sampleRate }}), engine.sampleRate);")
+    f.wait("document.querySelector('[data-live-chord]')?.dataset.phase === 'sounding'", timeout=15, what="the chord again")
+    f.wait("document.querySelector('[data-live-chord]')?.dataset.phase === 'heard'", timeout=15, what="the second chord heard")
+    again = f.js("document.querySelector('[data-chord-figure]')?.textContent.trim() ?? ''")
+    assert again == t(f, "chordMoment.same") or again.endswith(t(f, "chordMoment.steadier", {"seconds": "~"}).split("~")[1]), f"the second try's line: {again!r}"
+    assert not f.js("!!document.querySelector('[data-chord-once-more]')"), "once more offered a third time"
+    f.run("document.querySelector('[data-live-chord]').scrollIntoView({ block: 'center' })")
+    f.shot("chord-twice")
     f.shot("done")
     # Share my note (onboarding item 6): the note's card, with a name if you type one (kept on this device).
     f.run("navigator.canShare = () => false")  # Download, not the device's share sheet (which needs a person)

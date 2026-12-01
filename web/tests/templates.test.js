@@ -193,6 +193,11 @@ test('templates: chords in order inside the song, and the builder\'s record chec
     const chords = await amazing();
     chords.chords = [{ beat: 4, root: 0, quality: 'maj' }, { beat: 2, root: 5, quality: 'maj' }];
     refuses(chords, 'beats must be ascending');
+    // Play along's Easy chords: the same rules, and checked needs them (as the server's TemplateRules).
+    const play = await amazing();
+    validateTemplate(Object.assign(structuredClone(play), { playChords: [{ beat: 0, root: 7, quality: 'maj' }, { beat: 3, root: 0, quality: 'maj' }], playChecked: true }));
+    refuses(Object.assign(structuredClone(play), { playChords: [{ beat: 3, root: 7, quality: 'maj' }, { beat: 2, root: 0, quality: 'maj' }] }), 'play chord 1: beats must be ascending');
+    refuses(Object.assign(structuredClone(play), { playChecked: true }), 'playChecked needs playChords');
     const builder = (record) => Object.assign(structuredClone(base), { builder: record });
     const base = await amazing();
     validateTemplate(builder({ progression: { bars: [['I'], ['IV', 'V']], swing: 0.5 }, mix: { band: 0.8 }, sections: [{ bars: [['I']] }] }));

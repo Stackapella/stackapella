@@ -24,6 +24,7 @@ use App\Mail\Account\ResetPassword;
 use App\Mail\Account\SignInLinkMail;
 use App\Mail\Account\TrialEnding;
 use App\Mail\Account\VerifyEmailAddress;
+use App\Mail\Account\WelcomeNextLesson;
 use App\Mail\Ideas\IdeaVoicesMail;
 use App\Mail\Mudeo\MudeoInvite;
 use App\Mail\Support\SupportAnswer;
@@ -226,6 +227,7 @@ final class RenderEmails extends Command
             ['plus-sale', 'A Plus sale (an account\'s first payment, or a fresh subscription)', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.sale.subject', ['name' => 'Ana Ruiz', 'plan' => __('ops.sale.plans.year')]), __('ops.sale.title'), [__('ops.sale.kept')], self::saleTables()))],
             ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.all_clear')], [[...$tables[0], 'rows' => array_map(static fn (array $row): array => [$row[0], '0', '0', '0'], $tables[0]['rows']), 'tones' => array_fill(0, count($tables[0]['rows']), 'flat')], [...$tables[2], 'rows' => [[$t('no_arrivals'), '', '', '']]]]))],
             ['ops-readiness', 'When a launch readiness check changes', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.readiness.subject', ['count' => 1]), __('ops.readiness.title'), ['FAIL Backups: the last backup is 30 hours old.']))],
+            ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once: its next lesson and the calendar', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana'))],
         ];
     }
 

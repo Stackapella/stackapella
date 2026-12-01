@@ -182,6 +182,8 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::delete('/devices/current/push', [AppDevicesController::class, 'clearPush'])->name('devices.push.delete');
     Route::patch('/', [AccountController::class, 'update'])->name('update');
     Route::post('/terms', [AccountController::class, 'acceptTerms'])->name('terms.accept');
+    // A signed-in device starting its day: its return, against the account's first day (the data read's point 2).
+    Route::post('/back', [AccountController::class, 'countReturn'])->middleware('throttle:counts')->name('back.create');
     Route::delete('/', [AccountController::class, 'destroy'])->name('delete');
     Route::get('/handle', [AccountController::class, 'handle'])->name('handle.check');
     Route::post('/email', [AccountController::class, 'email'])->middleware('throttle:email-change')->name('email.update');

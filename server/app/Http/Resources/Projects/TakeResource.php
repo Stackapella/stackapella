@@ -36,6 +36,8 @@ final class TakeResource extends JsonResource
             'offsetFrames' => $take->offset_frames,
             'bytes' => $take->bytes(),
             'sha256' => $take->sha256,
+            // Recorded while playing guitar or ukulele (Play along): stars, live pitch and the bleed check are off for it.
+            'played' => (bool) ($take->getAttributes()['played'] ?? false),
             'framesPerPeak' => $take->frames_per_peak,
             'peaks8' => Peaks::toBase64($take->peaks),
             'createdAt' => $take->created_at?->utc()->toIso8601ZuluString(),

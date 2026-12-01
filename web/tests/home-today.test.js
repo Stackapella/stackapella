@@ -62,6 +62,9 @@ test('home today: arm b has one pick a day, the first that fits, with the workou
     const base = { workoutOpen: true };
     assert(onePick({ ...base, away: 5, stuck: true, next: true, daily: true }) === 'gap', 'back after a gap first');
     assert(onePick({ ...base, stuck: true, next: true }) === 'stuck', 'then stuck on a lesson');
+    assert(onePick({ ...base, stuck: true, phrases: true }) === 'stuck', 'stuck before the phrases');
+    assert(onePick({ ...base, phrases: true, next: true, daily: true }) === 'phrases', "then tomorrow's phrases, before the next part");
+    assert(!workoutPicked('phrases'), 'no workout band beside the phrases');
     assert(onePick({ ...base, next: true, finished: true, daily: true }) === 'next', 'then the next part of a song');
     assert(onePick({ ...base, finished: true, daily: true }) === 'done', 'then the course finished');
     assert(onePick({ ...base, daily: true }) === 'daily', "then today's song");
@@ -72,8 +75,10 @@ test('home today: arm b has one pick a day, the first that fits, with the workou
     assert(todayCase({ ...base, next: true }) === null, "arm a's line is as it was");
 });
 
-test("home today: week one's returns pick the lesson stopped in, then the song's next phrase, then today's song, then the workout once the day is sung", () => {
+test("home today: week one's returns pick the lesson stopped in, then tomorrow's phrases, then the song's next phrase, then today's song, then the workout once the day is sung", () => {
     assert(weekOnePick({ stopped: true, song: true, daily: true, dayDone: true }) === 'resume', 'the lesson stopped in first');
+    assert(weekOnePick({ stopped: true, phrases: true, song: true }) === 'resume', 'the lesson stopped in before the phrases');
+    assert(weekOnePick({ phrases: true, song: true, daily: true, dayDone: true }) === 'phrases', "then tomorrow's phrases, kept from an earlier day");
     assert(weekOnePick({ song: true, daily: true, dayDone: true }) === 'song', "then the last song's next phrase");
     assert(weekOnePick({ daily: true, dayDone: true }) === 'daily', "then today's song, as week one had it");
     assert(weekOnePick({ dayDone: true }) === 'workout', "then the workout, once the day's minutes are sung");

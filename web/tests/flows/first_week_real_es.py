@@ -425,8 +425,7 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     seen = f.js("document.querySelector('[data-wall-next]')?.textContent.trim() ?? null")
     report.add("wall names what waits ([data-wall-next]), in the language", bool(seen) and seen == expected and not english_in([seen]), {"seen": seen, "english": english_in([seen or ""])})
-    f.run("document.querySelector('[data-wall-not-now]')?.click()")  # the gentler ways sit under Not now (the UX review)
-    f.wait("document.querySelector('[data-wall-later]')", what="the gentler ways")
+    f.wait("document.querySelector('[data-wall-foot] [data-wall-back]')", what="the wall's way back, before Not now (docs/coming-back-plan.md, Now 1)")
     can_share = f.js("typeof navigator.share === 'function'")
     screens.look("wall")
     if can_share:
@@ -440,23 +439,21 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     f.wait("location.pathname === '/learn'", what="the map")
     screens.look("course-map")
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
-    f.wait("document.querySelector('[data-needs-account] [data-wall-not-now]')", what="the wall again")
-    f.run("document.querySelector('[data-wall-not-now]').click()")
-    f.wait("document.querySelector('[data-needs-account] [data-wall-back]')", what="the gentler ways again")
-    cal = f.js("document.querySelector('[data-wall-calendar]')?.textContent.trim() ?? null")
+    f.wait("document.querySelector('[data-needs-account] [data-wall-back]')", what="the wall's way back again")
+    cal = f.js("document.querySelector('[data-wall-back] [data-calendar]')?.textContent.trim() ?? null")
     report.add("without a share sheet: Add tomorrow to my calendar", cal == t(f, "courses.wall.calendar"), cal)
     if cal:
-        f.run("document.querySelector('[data-wall-calendar]').click()")
-        f.wait("document.querySelectorAll('[data-wall-calendar-at]').length === 2", what="morning or evening")
+        f.run("document.querySelector('[data-wall-back] [data-calendar]').click()")
+        f.wait("document.querySelectorAll('[data-wall-back] [data-calendar-at]').length === 2", what="morning or evening")
         screens.look("wall-calendar")
         ics = f.js("(await import('/js/next-up.js')).calendarEntry('1-match', 'morning')")
         lines = [re.sub(r"^(SUMMARY|DESCRIPTION):", "", x).replace("\\n", " ").replace("\\,", ",") for x in ics.split("\r\n") if x.startswith(("SUMMARY:", "DESCRIPTION:"))]
         extra["calendar_entry"] = lines
         report.add("the calendar entry's title and description in the language", not english_in(lines), lines)
-        f.run("document.querySelector('[data-wall-calendar-at=morning]').click()")
+        f.run("document.querySelector('[data-wall-back] [data-calendar-at=morning]').click()")
     c = counts_since(mark)
     steps["2 wall"] = c
-    report.add("wall's way back counted (back_link_tap, back_cal_tap)", c.get("back_link_tap", 0) >= (1 if can_share else 0) and c.get("back_cal_tap", 0) >= 1, {k: c.get(k) for k in ("back_link_tap", "back_cal_tap")})
+    report.add("wall's way back counted (back_link_tap, cal_tomorrow_tap:wall)", c.get("back_link_tap", 0) >= (1 if can_share else 0) and c.get("cal_tomorrow_tap:wall", 0) >= 1, {k: c.get(k) for k in ("back_link_tap", "cal_tomorrow_tap:wall", "cal_at:morning")})
 
     # ---- 3. Make a free account from the wall; lesson 1 comes along ---------------------------------------------------
     mark = wire.next_mark()

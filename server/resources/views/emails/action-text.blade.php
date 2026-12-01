@@ -19,6 +19,13 @@
 {!! $next['button'] !!}: {!! $next['url'] !!}
 
 @endif
+@if (! empty($calendar))
+{!! $calendar['line'] !!}
+@foreach ($calendar['links'] as $link)
+{!! $link['label'] !!}: {!! $link['url'] !!}
+@endforeach
+
+@endif
 @if (! empty($note))
 {!! trim(($note['lead'] ?? '').' '.$note['text']) !!}
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\Billing\GooglePlayWebhookController;
 use App\Http\Controllers\Billing\StripeConnectWebhookController;
 use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\Books\InvoiceNinjaWebhookController;
+use App\Http\Controllers\Calendar\TomorrowEntryController;
 use App\Http\Controllers\Dev\DevLoginController;
 use App\Http\Controllers\EventSchedule\WebhookController as EventScheduleWebhookController;
 use App\Http\Controllers\Ops\ErrorTunnelController;
@@ -39,6 +40,8 @@ Route::middleware('no-store')->group(function (): void {
     // Google and Apple, for everyone (contract/api.md, "Sign-in navigations").
     // Back from Stripe Checkout: a page that works signed out (contract/api.md, "Plus and billing").
     Route::get('/plus/return', CheckoutReturnController::class)->name('plus.return');
+    // An email's "Add tomorrow to my calendar" (docs/coming-back-plan.md, decision 2): the entry as a file.
+    Route::get('/calendar/tomorrow.ics', TomorrowEntryController::class)->middleware('throttle:counts')->name('calendar.tomorrow');
     Route::post('/auth/{provider}', [ProviderController::class, 'redirect'])->whereIn('provider', ['google', 'apple', 'event-schedule'])->middleware('throttle:provider-sign-in')->name('auth.provider');
     Route::get('/auth/google/callback', [ProviderController::class, 'googleCallback'])->middleware('throttle:provider-sign-in')->name('auth.google.callback');
     Route::get('/auth/event-schedule/callback', [ProviderController::class, 'eventScheduleCallback'])->middleware('throttle:provider-sign-in')->name('auth.event-schedule.callback');

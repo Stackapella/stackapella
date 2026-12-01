@@ -50,13 +50,15 @@ export function todayCase({ away = 0, workoutOpen = false, stuck = false, finish
 
 /**
  * Today has one pick (the whole-app UX review's item 14, Hillel, 2026-11-29): the line is Home's only
- * suggestion, the first that fits of: back after a gap (the workout), stuck on a lesson, the next part of a song
+ * suggestion, the first that fits of: back after a gap (the workout), stuck on a lesson, tomorrow's phrases of a song
+ * kept from an earlier day's take (`phrases`, the UX check of 2026-11-29: a pick, not a line of its own), the next part of a song
  * (`next`), the free course finished, today's song, else today's workout (`workout`, so the workout stays findable
  * once its band shows only when picked). todayCase is the order it replaced, kept for its tests. Pure.
  */
-export function onePick({ away = 0, workoutOpen = false, stuck = false, next = false, finished = false, daily = false } = {}) {
+export function onePick({ away = 0, workoutOpen = false, stuck = false, phrases = false, next = false, finished = false, daily = false } = {}) {
     if (away >= AWAY_DAYS && workoutOpen) return 'gap';
     if (stuck && !finished) return 'stuck';
+    if (phrases) return 'phrases';
     if (next) return 'next';
     if (finished) return 'done';
     if (daily) return 'daily';
@@ -65,12 +67,15 @@ export function onePick({ away = 0, workoutOpen = false, stuck = false, next = f
 
 /**
  * Week one's returning days (days 1 to 6, never the arrival day) get the one pick too (docs/retention-batch-2026-11-30.md,
- * item 3), the first that fits: the free course's lesson they stopped in (`stopped`), the last song part sung's next phrase
- * (`song`), today's song once the day's minutes are sung (`daily`, as week one already had it), else today's workout once
- * the free course's day is done (`dayDone`). Nothing on a return that has none of these. Pure.
+ * item 3), the first that fits: the free course's lesson they stopped in (`stopped`), tomorrow's phrases of a song kept
+ * from an earlier day's take (`phrases`: the UX expert, 2026-12-01, one pick in week one too, not a line on the song's
+ * card), the last song part sung's next phrase (`song`), today's song once the day's minutes are sung (`daily`, as week
+ * one already had it), else today's workout once the free course's day is done (`dayDone`). Nothing on a return that has
+ * none of these. Pure.
  */
-export function weekOnePick({ stopped = false, song = false, daily = false, dayDone = false } = {}) {
+export function weekOnePick({ stopped = false, phrases = false, song = false, daily = false, dayDone = false } = {}) {
     if (stopped) return 'resume';
+    if (phrases) return 'phrases';
     if (song) return 'song';
     if (daily) return 'daily';
     return dayDone ? 'workout' : null;

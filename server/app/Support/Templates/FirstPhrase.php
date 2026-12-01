@@ -92,6 +92,9 @@ final class FirstPhrase
         if (isset($data['chords'])) {
             $data['chords'] = array_values(array_filter((array) $data['chords'], $before));
         }
+        if (isset($data['playChords'])) {
+            $data['playChords'] = array_values(array_filter((array) $data['playChords'], $before));
+        }
         if (isset($data['meters'])) {
             $meters = array_values(array_filter((array) $data['meters'], $before));
             if ($meters === []) {

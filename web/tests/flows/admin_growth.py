@@ -711,8 +711,13 @@ def coming_back(f):
     sbox = "[data-steps-cards]" if f.size == "phone" else "[data-steps-table]"
     srow = "data-step-card" if f.size == "phone" else "data-step"
     steps = fx["byStep"]
-    order = [x["step"] for x in steps["d1"]["steps"]]
+    # The week song's row last (retention item 4), read on days 7 and 14 only: day 1 and week 1 say not read, never not yet.
+    order = [x["step"] for x in steps["d1"]["steps"]] + ["song"]
     assert f.js(f"[...document.querySelectorAll('{sbox} [{srow}]')].map((r) => r.getAttribute('{srow}'))") == order, "the steps' rows"
+    assert f.js(f"[...document.querySelectorAll('{sbox} [{srow}=\"song\"] [data-not-read]')].map((c) => c.closest('[data-cell]').dataset.cell)") == ["d1", "w1"], "the week song's row on day 1 and week 1"
+    song7 = next(x for x in steps["d7"]["steps"] if x["step"] == "song")
+    assert t(f, "admin.growth.comingBack.of", {"n": str(song7["n"]), "total": str(song7["newDevices"])}) in f.js(f"document.querySelector('{sbox} [{srow}=\"song\"] [data-cell=d7]').textContent"), "the week song's x of n"
+    assert f.js("!!document.querySelector('[data-steps-song]')"), "what the week song's row means"
     rated = sum(1 for r in ("d1", "w1", "d7", "d14") for x in steps[r]["steps"] if x["rate"] is not None)
     assert f.js(f"document.querySelectorAll('{sbox} [data-rate]').length") == rated, "a step's percentage the server didn't send"
     first = steps["d1"]["steps"][0]

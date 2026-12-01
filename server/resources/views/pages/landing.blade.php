@@ -111,8 +111,8 @@
                         </div>
                         <div>
                             <div class="lnf-go">
-                                {{-- The way in: lesson 1, no account needed, in the app (and it says so). --}}
-                                <a href="{{ $links['start'] }}" class="lnf-try" data-funnel-start><span><b>{{ __('landing.hero.try') }}</b><small>{{ __('landing.hero.try_note') }} · {{ __('landing.paths.app') }}</small></span> <x-site.icon name="arrow" size="18" /></a>
+                                {{-- The way in: lesson 1, and what it gives (docs/coming-back-plan.md, item 4). --}}
+                                <a href="{{ $links['start'] }}" class="lnf-try" data-funnel-start><span><b>{{ __('landing.hero.try') }}</b><small>{{ __('landing.hero.try_short') }}</small></span> <x-site.icon name="arrow" size="18" /></a>
                                 @if ($stage !== null)
                                     {{-- What a press commits to: the song, how many voices, how long. --}}
                                     <button type="button" class="lnf-play" data-lnf-play><span class="lnf-orb bubble" aria-hidden="true"><span class="lnf-i-play"><x-site.icon name="play" size="22" /></span><span class="lnf-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="lnf-play-w"><span class="lnf-i-play">@if ($gameSheet)<x-site.skin :game="__('landing.game.play')" :serious="__('landing.play', ['song' => $song])" />@else{{ __('landing.play', ['song' => $song]) }}@endif</span><span class="lnf-i-stop">{{ __('landing.stop') }}</span><small class="lnf-meta">{{ __('landing.play_meta', ['count' => count($stage['lanes']), 'length' => $stage['seconds']]) }}</small><small class="lnf-load" data-lnf-load data-loading="{{ __('landing.loading') }}" data-failed="{{ __('landing.failed') }}"></small></span></button>

@@ -462,7 +462,8 @@ export class Engine {
             return;
         }
         const now = this.ctx.currentTime;
-        part.gain.gain.setTargetAtTime(audible ? volume : 0, now, 0.01);
+        // A part heard only in windows this play (gainWindows) keeps them until the play stops.
+        if (!part.windowed) part.gain.gain.setTargetAtTime(audible ? volume : 0, now, 0.01);
         part.pan.pan.setTargetAtTime(pan, now, 0.01);
         part.offsetSeconds = offsetSeconds;
         // `lead`: a part that starts before beat 0 (a negative offset) may sound in the lead before a play's
@@ -470,6 +471,44 @@ export class Engine {
         // beat 0. Opt-in, so a part with a negative offset for any other reason keeps its old timing.
         part.lead = !!lead;
         part.mix = { volume, pan, audible, lead: part.lead };
+    }
+
+    /**
+     * The part heard only in `windows` (`[{ from, to }]` in project seconds) of the play now running, silent between, all
+     * set on the audio clock now (Learn it by heart's second pass: only each phrase's first note of your guide). It holds
+     * until the play stops, when the part's own level comes back. Returns the windows' context times, for the tests.
+     */
+    gainWindows(id, windows) {
+        const part = this.parts.get(id);
+        if (!part || !this.playing) return [];
+        const volume = part.mix?.audible ? part.mix.volume : 0;
+        const gain = part.gain.gain;
+        const now = this.ctx.currentTime;
+        const at = (seconds) => this.playing.startTime + (seconds - this.playing.fromSeconds);
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(0, now);
+        const placed = [];
+        for (const w of windows) {
+            const [from, to] = [Math.max(now, at(w.from)), at(w.to)];
+            if (to <= now) continue;
+            gain.setValueAtTime(volume, from);
+            gain.setValueAtTime(0, to);
+            placed.push({ from, to });
+        }
+        part.windowed = true;
+        return placed;
+    }
+
+    /** Parts heard in windows (gainWindows) back at their own level. */
+    clearWindows() {
+        if (!this.ctx) return; // nothing has played yet
+        const now = this.ctx.currentTime;
+        for (const part of this.parts.values()) {
+            if (!part.windowed) continue;
+            part.windowed = false;
+            part.gain.gain.cancelScheduledValues(now);
+            part.gain.gain.setTargetAtTime(part.mix?.audible ? part.mix.volume : 0, now, 0.01);
+        }
     }
 
     removePart(id) {
@@ -780,6 +819,7 @@ export class Engine {
     }
 
     stopSources() {
+        this.clearWindows();
         if (this.playBus) {
             this.playBus.gain.cancelScheduledValues(0);
             this.playBus.gain.value = 1;

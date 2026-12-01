@@ -183,11 +183,13 @@ return [
             'back' => [
                 'title' => 'Coming back',
                 'devices' => 'Returning devices',
-                'singers' => 'Returning singers',
+                'singers_since' => 'Returning singers (counted since :since)',
+                'now' => 'Last 7 days',
+                'then' => '7 days before',
                 'day' => 'Back on day :n',
                 'of' => ':n of :of',
                 'points' => ':n pt|:n pts',
-                'note' => 'Returning: opened the app (sang, once the app counts it), having first come on an earlier day. Back on day N: back exactly N days after their first day, of that day\'s new devices. A % shows once that day\'s new devices are :floor or more, and its change in points.',
+                'note' => 'Each a sum over 7 days to yesterday, beside the 7 before. Returning: sang (or, until singing back was counted, opened the app) on a day after their first, once a day each. Back on day N: back exactly N days after their first day, of the new devices of the days they follow. A % shows once those new devices are :floor or more, and its change in points.',
             ],
             // Choir plans (ai-voice, 2026-12-01): under Coming back, while choir_seats is on.
             'choir' => [

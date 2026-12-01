@@ -695,7 +695,7 @@ return [
 
             'apps' => [
                 'end' => ['title' => 'It runs in your browser today.', 'body' => 'Install it from your browser, and it opens like an app.'],
-                'try' => ['Add Stackapella to your home screen', '/help/install'],
+                'try' => ['Install the app', '/help/install'],
                 'pic' => 'icon:device',
                 'name' => 'Apps',
                 'summary' => 'Stackapella for iPhone, Android and desktop.',
@@ -1328,7 +1328,7 @@ return [
 
             'coaches' => [
                 // While coaching is coming: write to us (Hillel, 2026-10-29: a plain email link, no list kept).
-                'try' => ['Write to us to be among the first', 'mailto::email'],
+                'try' => ['Email us to be first', 'mailto::email'],
                 'pic' => 'icon:coach',
                 'name' => 'Vocal coaches',
                 'summary' => 'Coaching is coming: review singers\' takes through the app, and get paid for it.',
@@ -1536,8 +1536,8 @@ return [
         'start_note' => 'In your browser. You choose when it records, and your voice stays private to you.',
         // The pinned stage (ai-choir-page): one real voice, then AI in two parts, then four.
         'stage' => [
-            'label' => 'Hear one voice become a choir',
-            'play' => 'Hear one voice become a choir',
+            'label' => 'One voice, then a choir',
+            'play' => 'One voice, then a choir',
             'play_meta' => 'One real singer, then AI · :length',
             'stop' => 'Stop',
             'time' => 'Time',
@@ -2406,7 +2406,7 @@ return [
             'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
             'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
             'list' => 'Barbershop and parlour songs to learn in harmony',
-            'try_link' => 'Learn a barbershop song, free',
+            'try_link' => 'Learn barbershop, free',
             'songs_link' => 'Barbershop and parlour songs, part by part',
             // On each of its songs' pages and part pages (SongCollections::home).
             'more' => 'More barbershop and parlour songs, part by part',
@@ -2439,7 +2439,7 @@ return [
             'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
             'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
             'list' => 'Scottish songs to learn in harmony',
-            'try_link' => 'Learn a Scottish song, free',
+            'try_link' => 'Learn a Scots song, free',
             'songs_link' => 'Scottish songs, part by part',
             // On each of its songs' pages and part pages (SongCollections::home).
             'more' => 'More Scottish songs, part by part',
@@ -2497,7 +2497,7 @@ return [
             'songbook_sub' => 'Pick your part, or press play to hear a hymn\'s first line in every part.',
             'songbook_part' => 'Showing your :part part in every hymn. Press play to hear it with the others.',
             'list' => 'Thanksgiving and harvest hymns to learn in four parts',
-            'try_link' => 'Learn a Thanksgiving hymn, free',
+            'try_link' => 'Sing a Thanksgiving hymn',
             'songs_link' => 'Thanksgiving hymns, part by part',
             'more' => 'More Thanksgiving hymns, part by part',
         ],
@@ -2553,7 +2553,7 @@ return [
             'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
             'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
             'list' => 'Choral classics to learn in harmony',
-            'try_link' => 'Learn a choral classic, free',
+            'try_link' => 'Learn a classic, free',
             'songs_link' => 'Choral classics, part by part',
             'more' => 'More choral classics, part by part',
         ],
@@ -3446,7 +3446,7 @@ return [
                     ],
                 ],
                 'related' => ['Got the key? Practice your part over a drone in it', 'drone'],
-                'try_link' => 'Ring your first chord, free',
+                'try_link' => 'Ring a chord, free',
                 'try_to' => '/learn/bb-1-ring',
                 'card' => [
                     'settingsTitle' => 'Pitch pipe settings',
@@ -4737,7 +4737,7 @@ return [
                     ],
                 ],
                 'related' => ['Hear pure chords under you with the drone', 'drone'],
-                'try_link' => 'Ring your first chord, free',
+                'try_link' => 'Ring a chord, free',
                 'try_to' => '/learn/bb-1-ring',
                 // The free lesson the tool leads to once it has a result (page.js, in the tool's bar): a course's first lesson, which a
                 // guest can open (courses.js guestLesson; tests/flows/tool_lessons.py checks every one).
@@ -4871,7 +4871,7 @@ return [
                     ],
                 ],
                 'related' => ['Recording with headphones? Check your mic first', 'mic-test'],
-                'try_link' => 'Record your first part, free',
+                'try_link' => 'Record a part, free',
                 'try_to' => '/?song=amazing-grace',
                 'card' => [
                     'routeQuestion' => 'What are you listening on?',
@@ -5181,7 +5181,7 @@ return [
                 // The reference pages about the same things, after the guide (frontend2's /intervals, /chords, /voice-types).
                 'reference' => ['Every chord type, explained, to hear and sing', '/chords'],
                 'related' => ['Hear a chord lock pure with the just intonation tuner', 'just-intonation-tuner'],
-                'try_link' => 'Ring your first chord, free',
+                'try_link' => 'Ring a chord, free',
                 'try_to' => '/learn/bb-1-ring',
                 // The free lesson the tool leads to once it has a result (page.js, in the tool's bar): a course's first lesson, which a
                 // guest can open (courses.js guestLesson; tests/flows/tool_lessons.py checks every one).
@@ -11177,7 +11177,7 @@ return [
                         'kick' => 'A course in gospel & soul runs',
                         'title' => ['Clean runs,', 'note by note.'],
                         'size' => ':lessons lessons · :units units',
-                        'play' => 'Hear the run down the stairs',
+                        'play' => 'Hear the run',
                         'stop' => 'Stop',
                         'tap' => 'Tap a stair to hear it, or hear lesson 1\'s run: la, so, mi, re, do, two notes a second, as the chords come home.',
                         'key' => 'Shown in C: the course puts do on your own comfortable note.',

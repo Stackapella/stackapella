@@ -180,6 +180,15 @@ final class TemplateRules
             $previous = $beat;
         }
 
+        // Play along's Easy chords (optional, docs/play-along-plan.md): the same rules as chords; checked needs them.
+        $previous = -1.0;
+        foreach ((array) ($t['playChords'] ?? []) as $i => $chord) {
+            $beat = is_array($chord) && is_numeric($chord['beat'] ?? null) ? (float) $chord['beat'] : -1.0;
+            $need($beat >= 0 && $beat > $previous && ($total === 0.0 || $beat < $total), "play chord {$i}: beats must be ascending, from 0, inside the song");
+            $previous = $beat;
+        }
+        $need(($t['playChecked'] ?? false) !== true || ((array) ($t['playChords'] ?? [])) !== [], 'playChecked needs playChords');
+
         $this->builderProblems($t['builder'] ?? null, $need);
 
         return $problems;

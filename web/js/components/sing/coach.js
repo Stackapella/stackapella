@@ -3,7 +3,7 @@
 // action; the song as a path of phrases, ticked as you practise; the Your turn card while you sing
 // a phrase back; and the step-done screen. Next and Skip to record are always there.
 
-import { STEPS } from '../../sing.js';
+import { HEART_PASSES, STEPS } from '../../sing.js';
 import { tk } from '../../i18n.js';
 import { Gems, gemInk } from '../gems.js';
 import { Icon } from '../icon.js';
@@ -15,8 +15,11 @@ const STEP = {
     listen: { name: tk('sing.coach.step.listen'), hint: tk('sing.coach.hint.listen'), action: tk('sing.coach.action.listen') },
     singAlong: { name: tk('sing.coach.step.singAlong'), hint: tk('sing.coach.hint.singAlong'), action: tk('sing.coach.action.singAlong') },
     own: { name: tk('sing.coach.step.own'), hint: tk('sing.coach.hint.own'), action: tk('sing.coach.action.own') },
+    heart: { name: tk('sing.coach.step.heart'), hint: tk('sing.coach.hint.heart'), action: tk('sing.coach.action.heart') },
     record: { name: tk('sing.coach.step.record'), hint: tk('sing.coach.hint.record'), action: tk('sing.coach.action.record') },
 };
+// By heart's passes (docs/by-heart-plan.md): what each one leaves you, said before it.
+const HEART_HINT = [tk('sing.heart.hint1'), tk('sing.heart.hint2'), tk('sing.heart.hint3')];
 const DONE = { listen: tk('sing.coach.done.listen'), singAlong: tk('sing.coach.done.singAlong'), own: tk('sing.coach.done.own') };
 
 export const Coach = {
@@ -35,6 +38,7 @@ export const Coach = {
         musicKey: { type: String, default: null },
         canLower: { type: Boolean, default: true },
         canHigher: { type: Boolean, default: true },
+        heartPasses: { type: Number, default: 0 }, // By heart's passes sung through (0 to 3)
     },
     emits: ['action', 'phrase', 'step', 'other-part', 'lower', 'higher'],
     data: () => ({ pressed: false }),
@@ -52,7 +56,7 @@ export const Coach = {
             },
         },
     },
-    setup: () => ({ STEP, STEPS, game }),
+    setup: () => ({ STEP, STEPS, HEART_PASSES, HEART_HINT, game }),
     // 66.png: "Step 1 of 4" over the steps as bars, the step and its line, the key, Next; the phrases
     // as cards (the one you're on outlined in your colour); Choose another part and Skip to record.
     // The step's action is the transport's Play on a wide screen; a phone, with no transport while
@@ -61,7 +65,7 @@ export const Coach = {
         <section class="flex min-h-0 flex-col overflow-y-auto" :aria-label="t('sing.coach.title', { part: partName })" data-coach>
             <div class="space-y-5 px-5 pb-5 pt-7">
                 <p class="eyebrow-step" :style="{ '--step-c': paintInk(color) }">{{ t('sing.coach.stepOf', { step: stepIndex + 1, total: STEPS.length }) }}</p>
-                <ol class="grid grid-cols-4 gap-x-3 gap-y-1.5" :aria-label="t('sing.coach.steps')">
+                <ol class="grid grid-cols-5 gap-x-2 gap-y-1.5" :aria-label="t('sing.coach.steps')">
                     <li v-for="(s, i) in STEPS" :key="s">
                         <button type="button" class="w-full text-start" :aria-current="i === stepIndex ? 'step' : null" @click="$emit('step', s)">
                             <span class="block h-[3px] rounded-[2px]" :style="{ background: i <= stepIndex ? color : 'var(--color-line)' }" aria-hidden="true"></span>
@@ -75,10 +79,24 @@ export const Coach = {
                     <p class="t-lead mt-2">{{ t(STEP[step].hint, { part: partName }) }}</p>
                 </div>
                 <KeyControl v-if="musicKey && !(game() && step === 'listen')" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" @lower="$emit('lower')" @higher="$emit('higher')" />
-                <button type="button" class="btn-primary btn-lg w-full" :class="step === 'record' ? '' : 'md:hidden'" :aria-busy="pressed && starting ? 'true' : null" data-coach-action @click="pressed = true; $emit('action')"><span v-if="pressed && starting" class="spinner" aria-hidden="true"></span><Icon v-else :name="step === 'record' ? 'record' : 'play'" :size="18" /> {{ t(STEP[step].action, { part: partName, number: here + 1 }) }}</button>
+                <button type="button" class="btn-primary btn-lg w-full" :class="step === 'record' ? '' : 'md:hidden'" :aria-busy="pressed && starting ? 'true' : null" data-coach-action @click="pressed = true; $emit('action')"><span v-if="pressed && starting" class="spinner" aria-hidden="true"></span><Icon v-else :name="step === 'record' ? 'record' : 'play'" :size="18" /> {{ t(STEP[step].action, { part: partName, number: step === 'heart' ? nextPass : here + 1 }) }}</button>
                 <button v-if="step !== 'record' && stepIndex < STEPS.length - 1" type="button" class="btn-secondary w-full" @click="$emit('step', STEPS[stepIndex + 1])">{{ t('sing.coach.next', { step: t(STEP[STEPS[stepIndex + 1]].name) }) }}</button>
             </div>
-            <div v-if="step !== 'record'" class="px-5">
+            <!-- By heart: the three passes in place of the phrase path, each with what it leaves you, ticked once sung through. -->
+            <div v-if="step === 'heart'" class="px-5">
+                <ol class="space-y-2 pb-4" :aria-label="t('sing.heart.passes')" data-heart-passes>
+                    <li v-for="n in HEART_PASSES" :key="n" class="flex items-center gap-3 rounded-2xl border p-3" :class="n === nextPass && heartPasses < HEART_PASSES ? '' : 'border-transparent'" :style="n === nextPass && heartPasses < HEART_PASSES ? { borderColor: color } : null" :data-pass="n" :data-done="n <= heartPasses ? '' : null">
+                        <span class="bubble grid size-9 shrink-0 place-items-center text-sm font-bold" :class="n <= heartPasses ? '' : 'bubble-clear'" :style="n <= heartPasses ? { '--bubble': color, '--bubble-ink': paintText(color) } : null">
+                            <Icon v-if="n <= heartPasses" name="check" :size="16" /><template v-else>{{ n }}</template>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block font-semibold text-cream">{{ t('sing.heart.pass', { n, total: HEART_PASSES }) }}</span>
+                            <span class="t-hint block">{{ t(HEART_HINT[n - 1]) }}</span>
+                        </span>
+                    </li>
+                </ol>
+            </div>
+            <div v-else-if="step !== 'record'" class="px-5">
                 <div class="flex items-baseline justify-between gap-3">
                     <h2 class="t-section">{{ t('sing.coach.phrasesTitle') }}</h2>
                     <span class="tabular-nums text-[13px] text-subtle">{{ t('sing.coach.heardOf', { done: doneCount, total: phrases.length }) }}</span>
@@ -108,10 +126,39 @@ export const Coach = {
         </section>`,
     computed: {
         stepIndex: (vm) => STEPS.indexOf(vm.step),
+        /** By heart's pass to sing next: the first not yet sung through, or the last again. */
+        nextPass: (vm) => Math.min(HEART_PASSES, vm.heartPasses + 1),
         doneCount: (vm) => vm.phrases.filter((p) => vm.counts[p.index]).length,
     },
 };
 
+
+/**
+ * A By heart pass sung through (docs/by-heart-plan.md): how many notes lit, never a fail, then the next pass or once more;
+ * after the last, "You sang it by heart" and Record next.
+ */
+export const HeartDone = {
+    components: { Icon },
+    props: { pass: { type: Number, required: true }, lit: { type: Number, required: true }, total: { type: Number, required: true }, color: { type: String, required: true } },
+    emits: ['next', 'again', 'record'],
+    setup: () => ({ HEART_PASSES, HEART_HINT }),
+    template: `
+        <div class="m-auto flex max-w-lg flex-col items-center gap-5 p-6 text-center" data-heart-done :data-pass="pass">
+            <span class="grid size-16 place-items-center rounded-full" :style="{ background: color, color: paintText(color) }"><Icon name="check" :size="32" /></span>
+            <h1 ref="heading" tabindex="-1" class="text-2xl font-bold text-cream outline-none">{{ pass >= HEART_PASSES ? t('sing.heart.done') : t('sing.heart.pass', { n: pass, total: HEART_PASSES }) }}</h1>
+            <p v-if="total" class="text-cream" data-heart-lit>{{ t('sing.heart.lit', { lit, total }) }}</p>
+            <p v-if="pass >= HEART_PASSES" class="text-sm text-muted">{{ t('sing.heart.fresh') }}</p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button v-if="pass < HEART_PASSES" type="button" class="btn-primary" data-heart-next @click="$emit('next')">{{ t('sing.heart.next') }}</button>
+                <button v-else type="button" class="btn-primary" data-heart-record @click="$emit('record')">{{ t('sing.coach.next', { step: t('sing.coach.step.record') }) }}</button>
+                <button type="button" class="btn-secondary" data-heart-again @click="$emit('again')">{{ t('sing.turn.again') }}</button>
+            </div>
+        </div>`,
+    mounted() {
+        this.$refs.heading.focus();
+        renameScreen();
+    },
+};
 
 /** A step done: a tick, a kind sentence, the checklist, the next step, or once more. */
 export const StepDone = {

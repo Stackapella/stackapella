@@ -17,6 +17,7 @@ use App\Support\Push\AppPushes;
 use App\Support\Sharing\HarmonyFiles;
 use App\Support\Trust\Limits;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -108,6 +109,30 @@ final class UpdateProfile
             }
             ksort($tried);
             $fields['tried'] = $tried;
+        }
+
+        // Play along's I play: the instrument and left-handed, or null for just singing (a device's choice, kept for the
+        // account's other devices).
+        if (array_key_exists('play', $changes)) {
+            $play = $changes['play'];
+            $fields['play'] = is_array($play) && is_string($play['instrument'] ?? null) ? ['instrument' => $play['instrument'], 'leftHanded' => (bool) ($play['leftHanded'] ?? false)] : null;
+        }
+
+        // The account's first day (the data read's point 2): a device's own arrival day, kept when it's earlier than the
+        // account's, so a return on any of its devices counts from the earliest (account.back.create). An account no device
+        // has named yet reads the day it was made, in our zone unless it has its own; the first device to name a day
+        // within one of that (the zones' difference) or before it sets it, and a later one leaves the day it was made.
+        if (is_string($changes['firstDay'] ?? null)) {
+            $given = $changes['firstDay'];
+            $made = $user->firstDay();
+
+            $kept = $user->getAttributes()['first_day'] ?? null;
+
+            if ($kept === null) {
+                $fields['first_day'] = $made === null || $given <= Carbon::parse($made)->addDay()->toDateString() ? $given : $made;
+            } elseif ($given < (string) $made) {
+                $fields['first_day'] = $given;
+            }
         }
 
         // Push to the apps: the kinds sent change, the rest stay; quiet hours are replaced (or null).

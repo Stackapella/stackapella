@@ -97,8 +97,18 @@ export function partStatus(slot, { focusId = null, recordingId = null, singing =
 
 // ---- The phrase path's progress -------------------------------------------------------------------
 
-/** The coach's steps, in order. Record hands over to the whole song's recording. */
-export const STEPS = ['listen', 'singAlong', 'own', 'record'];
+/**
+ * The coach's steps, in order: one ladder for learning a song (Hillel's approval of the UX review's ★3, 2026-11-29).
+ * By heart (docs/by-heart-plan.md) is three passes of the whole part as the guide fades. Record hands over to the whole
+ * song's recording.
+ */
+export const STEPS = ['listen', 'singAlong', 'own', 'heart', 'record'];
+
+/** By heart's passes: the guide quieter, then only each phrase's first note, then off with the words hidden. */
+export const HEART_PASSES = 3;
+
+/** By heart's passes sung through so far (0 to 3). */
+export const heartDone = (progress) => progress?.heart?.pass ?? 0;
 
 /** A part's progress: `{ step, phrases: { index: count } }`, counts for the current step. */
 export function progressOf(practice, partKey) {
@@ -119,9 +129,9 @@ export function stepDone(progress, phraseCount) {
     return phraseCount > 0 && Array.from({ length: phraseCount }, (_, i) => progress.phrases[i] ?? 0).every((count) => count > 0);
 }
 
-/** The progress moved to `step` (its counts start again). */
+/** The progress moved to `step` (its counts start again; By heart's passes are kept). */
 export function toStep(progress, step) {
-    return { step, phrases: {} };
+    return { step, phrases: {}, ...(progress?.heart ? { heart: progress.heart } : {}) };
 }
 
 /** The step after `step`, or null after Record. */

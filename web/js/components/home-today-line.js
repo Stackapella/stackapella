@@ -1,13 +1,13 @@
 // Home's "Today" line in the course card (docs/home-returning-plan.md; js/home-today.js onePick picks the case): past a
 // singer's first week, Home's one suggestion for the day (the whole-app UX review's item 14, Hillel, 2026-11-29: ret1
-// ended, "End it, ship to all"): back after a gap (the workout), stuck on a lesson (try it slower), the next part of a
-// song, the free course finished (a song in your range, then a course), today's song, else today's workout. Its button
+// ended, "End it, ship to all"): back after a gap (the workout), stuck on a lesson (try it slower), tomorrow's phrases of
+// a song (js/two-phrases.js, kept from an earlier day's take), the next part of a song, the free course finished (a song in your range, then a course), today's song, else today's workout. Its button
 // is secondary, so the card's own Continue stays the one primary. Home's workout band shows only when the workout is the
 // pick, and the song cards no longer carry the next part's line. In the first week only today's song, from its second
 // day once that day's 5 minutes are sung. Today's song: game mode's sheet with its board, serious mode's calm line
 // naming the song and part with Sing it. Week one's returning days (days 1 to 6, never the arrival day) get the one pick
-// too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else the last song's
-// next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
+// too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else tomorrow's
+// phrases, else the last song's next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
 import { localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
@@ -34,6 +34,7 @@ const DailySheet = lazyComponent('daily', 'DailySheet'); // game mode's only: lo
 import { inFirstWeek } from './voice-care.js';
 import { isStuck, onePick, resumeAt, watchNext, weekOnePick } from '../home-today.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
+import { phraseAddress, phrasesWords } from '../two-phrases.js';
 
 // Each case's line: serious mode's, then game mode's.
 const LINES = {
@@ -43,6 +44,7 @@ const LINES = {
     daily: [tk('home.today.daily'), tk('game.today.daily')],
     workout: [tk('home.today.workout'), tk('game.today.workout')],
 };
+const TP_SHOWN = 'stackapella.twoPhrasesShown'; // the day tomorrow's phrases were last counted as shown (Home's too)
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown (Home's too)
 const WATCH = 'stackapella.todayWatch'; // { id, day }: the next lesson, and the day it became next
 const SAID = 'stackapella.todaySaid'; // { id, day }: the lesson the slower try was offered for
@@ -75,6 +77,7 @@ export const TodayLine = {
                 <button v-else-if="kase === 'daily' && game()" type="button" class="btn-secondary btn-sm" @click="tap(); sheet = true">{{ t('home.today.dailyGo') }}</button>
                 <button v-else-if="kase === 'daily'" type="button" class="btn-secondary btn-sm" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
                 <!-- The next part of a song, and today's workout when nothing else is due (the UX review's item 14). -->
+                <button v-else-if="kase === 'phrases'" type="button" class="btn-secondary btn-sm" data-two-phrases-open @click="openPhrases">{{ t('home.today.nextGo') }}</button>
                 <button v-else-if="kase === 'next'" type="button" class="btn-secondary btn-sm" data-today-next @click="openNext">{{ t('home.today.nextGo') }}</button>
                 <button v-else-if="kase === 'workout'" type="button" class="btn-secondary btn-sm" data-today-workout @click="go('/workout')">{{ t('home.today.workoutGo') }}</button>
                 <!-- Week one's returns: the lesson stopped in, from its step, and the last song's next phrase. -->
@@ -119,6 +122,10 @@ export const TodayLine = {
             immediate: true,
             handler(now) {
                 homeToday.pick = now ? this.kase : null; // Home's workout band follows the day's pick (arm b)
+                if (now && this.kase === 'phrases' && local.get(TP_SHOWN) !== new Date().toDateString()) {
+                    local.set(TP_SHOWN, new Date().toDateString());
+                    count('tp_shown');
+                }
                 if (now && this.kase === 'next' && local.get(NEXT_SHOWN) !== new Date().toDateString()) {
                     local.set(NEXT_SHOWN, new Date().toDateString());
                     count('np_shown');
@@ -144,6 +151,7 @@ export const TodayLine = {
             if (inFirstWeek()) {
                 return weekOnePick({
                     stopped: !!this.stoppedIn,
+                    phrases: !!homeToday.phrasesUp,
                     song: !!this.songNext,
                     daily: daily && dailyOpen(),
                     dayDone: (learning.progress.practice?.[today] ?? 0) >= DAY_SECONDS,
@@ -153,6 +161,7 @@ export const TodayLine = {
                 away: daysAway(),
                 workoutOpen: true, // unlimited workouts on every plan (2026-11-07)
                 stuck: !!this.lessonId && isStuck(this.watch, learning.progress.practice, today, this.said),
+                phrases: !!homeToday.phrasesUp,
                 next: !!homeToday.nextUp,
                 finished: this.finished,
                 daily,
@@ -209,6 +218,10 @@ export const TodayLine = {
                 const s = this.songNext;
                 const words = { song: shownTitle(s.project), n: s.next + 1 };
                 return s.yesterday ? sk('home.today.songNext', 'game.today.songNext', words) : sk('home.today.songNextLast', 'game.today.songNext', words);
+            }
+            if (this.kase === 'phrases') {
+                const up = homeToday.phrasesUp;
+                return t('home.today.phrases', { phrases: phrasesWords(up.entry.phrases), song: up.title, minutes: up.entry.minutes });
             }
             if (this.kase === 'next') {
                 const n = homeToday.nextUp;
@@ -267,6 +280,13 @@ export const TodayLine = {
                 console.warn('The challenge could not start', error);
                 this.starting = false;
             }
+        },
+        /** Tomorrow's phrases: Sing on that part, Coach on the first of them (as Home's card line does in the first week). */
+        openPhrases() {
+            const up = homeToday.phrasesUp;
+            this.tap();
+            count('tp_open');
+            navigate(phraseAddress(up.projectId, up.entry));
         },
         /** The next part of a song: Sing on that part, from its first phrase, with its intro (as Home's card line did). */
         openNext() {

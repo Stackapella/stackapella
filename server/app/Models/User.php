@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasSqid;
 use App\Support\Legal\Terms;
+use App\Support\Stats\ReportDay;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -81,6 +82,9 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property list<string>|null $editable_project_ids
  * @property array{mode: string, colour: string|null, accent?: string|null, customAccent?: string|null, skin?: string}|null $appearance
  * @property array<string, string>|null $tried each feature tried (config counts.features) and the day it was first used
+ * @property Carbon|null $first_day the account's first day (its earliest device's), what a signed-in return counts from
+ * @property Carbon|null $back_on the last day a return was counted for the account (one day, never a list)
+ * @property array{instrument: string, leftHanded: bool}|null $play Play along's I play: the instrument and left-handed, null for just singing
  * @property int|null $early_access_link_id
  * @property bool $reminder_enabled
  * @property bool $idea_emails
@@ -197,6 +201,28 @@ final class User extends Authenticatable implements PasskeyUser
         });
     }
 
+    /** Play along's instruments (docs/play-along-plan.md): fretted, each with its own chord shapes. */
+    public const PLAY_INSTRUMENTS = ['guitar', 'ukulele', 'baritone'];
+
+    /**
+     * The account's first day (Y-m-d), what a signed-in return counts from: the earliest its devices said they arrived
+     * (account.update firstDay, in their own days), else the day it was made in its time zone (or the report's).
+     */
+    public function firstDay(): ?string
+    {
+        // (Read through the attributes: a model made in this request, as a new account is, hasn't loaded the column.)
+        $attributes = $this->getAttributes();
+
+        if (($attributes['first_day'] ?? null) !== null) {
+            return $this->first_day?->toDateString();
+        }
+
+        $timezone = $attributes['timezone'] ?? null;
+        $zone = is_string($timezone) && in_array($timezone, \DateTimeZone::listIdentifiers(), true) ? $timezone : ReportDay::zone();
+
+        return $this->created_at?->copy()->setTimezone($zone)->toDateString();
+    }
+
     protected function casts(): array
     {
         return [
@@ -216,6 +242,9 @@ final class User extends Authenticatable implements PasskeyUser
             'editable_project_ids' => 'array',
             'appearance' => 'array',
             'tried' => 'array',
+            'first_day' => 'date',
+            'back_on' => 'date',
+            'play' => 'array',
             'push_settings' => 'array',
             'reminder_enabled' => 'boolean',
             'hide_profile' => 'boolean',
