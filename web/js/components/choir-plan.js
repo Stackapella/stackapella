@@ -91,10 +91,11 @@ export const PlanSheet = {
                     <li>{{ t('groups.plan.buysSee') }}</li>
                     <li>{{ t('groups.plan.buysTracks') }}</li>
                 </ul>
-                <!-- The two plans, as two cards in one radio group; Choir 25 says why it can't be chosen when the choir is bigger. -->
+                <!-- The two plans, as two cards in one radio group; Choir 25 says why it can't be chosen when the choir is bigger.
+                     One Tab stop, the chosen plan; the arrow keys move and choose, as a radio group does (the a11y pass, 2026-12-01). -->
                 <div v-if="prices.length" class="grid gap-2 sm:grid-cols-2" role="radiogroup" :aria-label="t('groups.plan.choose')">
                     <button v-for="p in prices" :key="p.plan" type="button" role="radio" class="flex min-h-[72px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-3 text-start transition-colors disabled:opacity-50"
-                        :class="chosen === p.plan ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="chosen === p.plan ? 'true' : 'false'" :disabled="tooSmall(p)" :data-plan-option="p.plan" @click="chosen = p.plan">
+                        :class="chosen === p.plan ? 'border-accent bg-accent/10' : 'border-line hover:border-muted hover:bg-raised'" :aria-checked="chosen === p.plan ? 'true' : 'false'" :disabled="tooSmall(p)" :tabindex="tabStop(p) ? 0 : -1" :data-plan-option="p.plan" @click="chosen = p.plan" @keydown="arrow($event, p)">
                         <!-- The name, then its price and size under it, so nothing wraps inside a card on a desktop (the UX check). -->
                         <span class="text-[17px] font-semibold text-cream">{{ planName(p.plan) }}</span>
                         <span class="text-sm text-muted"><span class="tabular-nums text-cream" data-plan-price>{{ t('groups.plan.perYear', { price: money(p.cents, p.currency) }) }}</span> · {{ tooSmall(p) ? t('groups.plan.tooSmall', { count: group.plan?.used ?? 0 }) : t('groups.plan.upTo', { count: p.singers }) }}</span>
@@ -117,37 +118,37 @@ export const PlanSheet = {
                 <form v-else-if="step === 'invoice'" class="space-y-4" novalidate data-plan-invoice-form @submit.prevent="invoice">
                     <p class="text-sm text-muted" data-plan-invoice-hint>{{ invoiceHint }}</p>
                     <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
-                        <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" data-plan-billing-email />
+                        <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-billing-email />
                     </Field>
                     <!-- The billing organisation's address, for Stripe Tax and printed on the invoice (Hillel's A, 2026-11-30): the
                          country from the browser's region or the plan's currency, a postal code required in the US and Canada. -->
                     <div class="grid gap-4 sm:grid-cols-2" data-plan-address>
                         <Field :label="t('groups.plan.organisation')" :help="t('groups.plan.organisationHelp')" :error="errors.organisation" class="sm:col-span-2" v-slot="f">
-                            <input :id="f.id" v-model="organisation" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" data-plan-organisation />
+                            <input :id="f.id" v-model="organisation" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-organisation />
                         </Field>
                         <!-- Game mode's wider type clips a country in half a row (the UX check): there it takes the whole row, with
                              the postal code beside the town and the street after them, in that order for the keyboard too. -->
                         <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" :class="game() ? 'sm:col-span-2' : ''" v-slot="f">
-                            <select :id="f.id" v-model="country" class="input" required autocomplete="country" :aria-describedby="f.describedby" data-plan-country>
+                            <select :id="f.id" v-model="country" class="input" required autocomplete="country" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-country>
                                 <option value="" disabled>{{ t('groups.plan.countryPick') }}</option>
                                 <option v-for="c in countryList" :key="c.code" :value="c.code">{{ c.name }}</option>
                             </select>
                         </Field>
                         <Field :label="t('groups.plan.postalCode')" :help="postalRequired ? t('groups.plan.postalHelp') : null" :required="postalRequired" :error="errors.postalCode" v-slot="f">
-                            <input :id="f.id" v-model="postalCode" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" data-plan-postal />
+                            <input :id="f.id" v-model="postalCode" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-postal />
                         </Field>
                         <Field v-if="!game()" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
-                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" data-plan-line1 />
+                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
                         </Field>
                         <Field :label="t('groups.plan.city')" :error="errors.city" v-slot="f">
-                            <input :id="f.id" v-model="city" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" data-plan-city />
+                            <input :id="f.id" v-model="city" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-city />
                         </Field>
                         <Field v-if="game()" class="sm:col-span-2" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
-                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" data-plan-line1 />
+                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
                         </Field>
                     </div>
                     <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
-                        <input :id="f.id" v-model="po" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" data-plan-po />
+                        <input :id="f.id" v-model="po" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-po />
                     </Field>
                     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
                     <div class="flex flex-wrap items-center justify-end gap-3">
@@ -252,6 +253,23 @@ export const PlanSheet = {
         tooSmall(p) {
             return (this.group.plan?.used ?? 0) > p.singers;
         },
+        /** The radio group's one Tab stop: the chosen plan, or the first that can be chosen. */
+        tabStop(p) {
+            const open = this.prices.filter((x) => !this.tooSmall(x));
+            return this.chosen && open.some((x) => x.plan === this.chosen) ? p.plan === this.chosen : p.plan === open[0]?.plan;
+        },
+        /** Arrow keys move through the plans that can be chosen, choosing each, and wrap at the ends. */
+        arrow(event, p) {
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            const open = this.prices.filter((x) => !this.tooSmall(x));
+            const at = open.findIndex((x) => x.plan === p.plan);
+            const next = open[(at + step + open.length) % open.length];
+            if (!next) return;
+            this.chosen = next.plan;
+            this.$nextTick(() => document.querySelector(`[data-plan-sheet] [data-plan-option="${next.plan}"]`)?.focus()); // the sheet is teleported
+        },
         close() {
             this.$emit('close');
         },
@@ -263,6 +281,8 @@ export const PlanSheet = {
                 const e = error.errors ?? {};
                 this.errors = { billingEmail: e.billingEmail?.[0], po: e.po?.[0], organisation: e.organisation?.[0], country: e['billingAddress.country']?.[0], postalCode: e['billingAddress.postalCode']?.[0], line1: e['billingAddress.line1']?.[0], city: e['billingAddress.city']?.[0] };
                 this.error = e.startNowConsent?.[0] ?? e.plan?.[0] ?? e.billingAddress?.[0] ?? (Object.values(this.errors).some(Boolean) ? null : refusal(error));
+                // The first field the server refused takes focus, so its error is heard where it is (the a11y pass, 2026-12-01).
+                this.$nextTick(() => document.querySelector('[data-plan-invoice-form] [aria-invalid="true"]')?.focus());
             } else if (error?.code === 'plan_active') this.$emit('updated', null);
             else if (error?.code === 'email_unverified' && account.me) account.me = { ...account.me, emailVerified: false };
             else this.error = refusal(error);

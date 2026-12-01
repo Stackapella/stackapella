@@ -214,27 +214,33 @@ final class Revenue
 
     /**
      * Choir plans (docs/plus-sales-plan.md section 1), beside Plus: the plans paid and valid by card or invoice, the
-     * singers they hold and have, and what they bill a year at each plan's price, by the currency of the director's
-     * first Checkout (a plan whose currency isn't known is left out of `arr`). The shape is the seats' it replaced:
+     * singers they hold and have, and what they bill a year at each plan's price, by the subscription's own currency
+     * (groups.plan_currency), else the director's first Checkout's (a plan whose currency isn't known is left out of `arr`). The shape is the seats' it replaced:
      * `bought` is the singers the plans hold, `used` the singers in those groups. Plans staff set by hand (founding and
      * larger, invoiced from Stripe's dashboard: docs/director-path-v2.md fix 16) count in `choirs`, `bought` and `used`
      * too, and by kind in `byHand`; they have no price of ours, so `arr` leaves them out.
      *
      * @return array{choirs: int, bought: int, used: int, arr: list<array{currency: string, cents: int}>, byHand: array{founding: int, larger: int}}
      */
-    private function seats(): array
+    public function seats(): array
     {
         $paid = DB::table('subscriptions')->where('type', 'like', ChoirPlans::PREFIX.'%')->whereIn('stripe_status', ['active', 'trialing', 'past_due'])
             ->where(static fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->get(['user_id', 'type', 'stripe_price']);
         $currencies = CheckoutSession::query()->whereNotNull('completed_at')->whereIn('user_id', $paid->pluck('user_id'))->orderBy('id')->get(['user_id', 'currency'])
             ->unique('user_id')->pluck('currency', 'user_id');
         $groups = $paid->map(static fn (object $plan): ?int => ChoirPlans::groupIdOf((string) $plan->type))->filter()->values()->all();
+        // In one query: the paid plans' groups, for the subscription's own currency as Stripe last said it
+        // (groups.plan_currency, since 2026-12-01; else the director's first Checkout's, as a choir plan's Checkout
+        // keeps no row of ours), and the plans staff set by hand.
+        $rows = Group::query()->where(static fn ($q) => $q->whereIn('id', $groups)->orWhere(static fn ($q) => $q->whereIn('plan_override', ChoirPlans::OVERRIDES)
+            ->where(static fn ($q) => $q->whereNull('plan_until')->orWhere('plan_until', '>', now()))))->get(['id', 'plan_override', 'plan_limit', 'plan_currency']);
+        $planCurrencies = $rows->whereIn('id', $groups)->whereNotNull('plan_currency')->pluck('plan_currency', 'id');
         $arr = [];
         $singers = 0;
 
         foreach ($paid as $row) {
             $plan = ChoirPlans::planOfPrice(is_string($row->stripe_price) ? $row->stripe_price : null);
-            $currency = $currencies->get($row->user_id);
+            $currency = $planCurrencies->get(ChoirPlans::groupIdOf((string) $row->type)) ?? $currencies->get($row->user_id);
             $singers += $plan !== null ? ChoirPlans::singers($plan) : 0;
             $cents = is_string($currency) && $plan !== null ? (int) config("billing.choir.plan_amounts.{$currency}.{$plan}") : 0;
 
@@ -243,8 +249,7 @@ final class Revenue
             }
         }
 
-        $byHand = Group::query()->whereIn('plan_override', ChoirPlans::OVERRIDES)->whereNotIn('id', $groups)
-            ->where(static fn ($q) => $q->whereNull('plan_until')->orWhere('plan_until', '>', now()))->get(['id', 'plan_override', 'plan_limit']);
+        $byHand = $rows->whereNotIn('id', $groups)->values();
         $groups = [...$groups, ...$byHand->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()];
 
         return [

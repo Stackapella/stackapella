@@ -189,6 +189,22 @@ return [
                 'points' => ':n pt|:n pts',
                 'note' => 'Returning: opened the app (sang, once the app counts it), having first come on an earlier day. Back on day N: back exactly N days after their first day, of that day\'s new devices. A % shows once that day\'s new devices are :floor or more, and its change in points.',
             ],
+            // Choir plans (ai-voice, 2026-12-01): under Coming back, while choir_seats is on.
+            'choir' => [
+                'title' => 'Choir plans',
+                'groups' => 'Choir groups started',
+                'trials_started' => 'Trials started',
+                'trials_running' => 'Trials running',
+                'trials_ending' => 'Trials ending within 7 days',
+                'card' => 'Plans chosen by card',
+                'invoice_requested' => 'Invoices requested',
+                'invoice_paid' => 'Invoices paid',
+                'founding' => 'Founding seasons paid',
+                'offer' => 'Plan offer, :where (shown / tapped)',
+                'surfaces' => ['set' => 'from a set', 'group_new' => 'new group', 'trial_rehearsal' => 'after the rehearsal', 'trial_end' => 'trial ending'],
+                'arr' => 'Plans\' revenue a year (now)',
+                'note' => 'Trials at the day\'s end. An offer\'s change is in taps. Revenue a year is today\'s, at each plan\'s price before tax, by the plan\'s currency; plans set by hand aren\'t in it.',
+            ],
         ],
         'waiting' => [
             'support' => ':count support messages are past their answer time.',

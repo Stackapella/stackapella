@@ -38,9 +38,12 @@ use Illuminate\Http\Response;
  */
 final class SongPagesController extends Controller
 {
-    // Five minutes, then the browser shows its copy while it fetches the next (stale-while-revalidate): a returning
-    // visitor never waits on the server. Each browser keeps its own copy, so a page that varies by country may share these.
-    private const HEADERS = ['Cache-Control' => 'public, max-age=300, stale-while-revalidate=86400'];
+    // Five minutes, then a copy may still be shown for ten more while the next is fetched (stale-while-revalidate). The
+    // stale window was a day until 2026-12-01: the shared cache in front of the app (DigitalOcean's) honours it per Vary
+    // copy (country and language), so a rare pair showed /pricing's pre-switch words long after choir_seats went on. Ten
+    // minutes keeps every copy within fifteen of a flag flip (ai-voice; docs/decisions.md), and a page each visitor sees
+    // again soon still comes from a cache.
+    private const HEADERS = ['Cache-Control' => 'public, max-age=300, stale-while-revalidate=600'];
 
     // What Cloudflare's edge may keep, given only to pages that read the same for everyone (self::edgeHeaders): a Cache Rule
     // that respects it makes those pages answer from the edge instead of rendering for every visit. Its stale window is

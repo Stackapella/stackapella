@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Admin\ChoirGalleryController as AdminChoirGallery;
 use App\Http\Controllers\Api\Admin\ChoirGrowthController as AdminChoirGrowth;
 use App\Http\Controllers\Api\Admin\ChoirInsightsController as AdminChoirInsights;
 use App\Http\Controllers\Api\Admin\ChoirLiveController as AdminChoirLive;
+use App\Http\Controllers\Api\Admin\ChoirPlansGrowthController as AdminChoirPlansGrowth;
 use App\Http\Controllers\Api\Admin\CoachDirectoryController as AdminCoachDirectory;
 use App\Http\Controllers\Api\Admin\CoachingController as AdminCoaching;
 use App\Http\Controllers\Api\Admin\CodeWatchController as AdminCodeWatch;
@@ -723,6 +724,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::get('/growth/choirs', AdminChoirGrowth::class)->name('growth.choirs');
         Route::get('/growth/first-week', AdminFirstWeekGrowth::class)->name('growth.firstWeek');
         Route::get('/growth/coming-back', AdminComingBack::class)->name('growth.comingBack');
+        Route::get('/growth/choir-plans', AdminChoirPlansGrowth::class)->name('growth.choirPlans');
         Route::get('/growth/export', AdminGrowthExport::class)->name('growth.export');
         Route::get('/growth/ai', AdminAiChoiceGrowth::class)->name('growth.ai');
         Route::get('/sources', [AdminGrowth::class, 'sources'])->name('sources.show');

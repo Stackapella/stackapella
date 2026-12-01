@@ -244,6 +244,7 @@ export const OPERATIONS = {
     'admin.growth.choirs': ['GET', '/api/admin/growth/choirs'],
     'admin.growth.firstWeek': ['GET', '/api/admin/growth/first-week'],
     'admin.growth.comingBack': ['GET', '/api/admin/growth/coming-back'],
+    'admin.growth.choirPlans': ['GET', '/api/admin/growth/choir-plans'],
     'admin.growth.export': ['GET', '/api/admin/growth/export'],
     'admin.growth.ai': ['GET', '/api/admin/growth/ai'],
     'admin.choir.show': ['GET', '/api/admin/choir'],

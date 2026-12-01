@@ -72,8 +72,8 @@ final class GeoRightsTest extends TestCase
         $this->withHeaders(self::visitor('MX'))->getJson('/api/auth/config')->assertJsonPath('data.withheldSongs', []);
         $this->withHeaders(self::visitor('MX'))->getJson('/api/rights/here')->assertExactJson(['data' => ['country' => 'MX', 'withheld' => []]]);
         // The song and part pages keep exactly their shared cache, so the deploy can't slow them (the coordinator's ask).
-        // As Symfony writes SongPagesController::headers()'s 'public, max-age=300, stale-while-revalidate=86400'.
-        $shared = 'max-age=300, public, stale-while-revalidate=86400';
+        // As Symfony writes SongPagesController::headers()'s 'public, max-age=300, stale-while-revalidate=600'.
+        $shared = 'max-age=300, public, stale-while-revalidate=600';
         foreach (['/songs/words-song', '/songs/words-song/soprano'] as $path) {
             foreach (['MX', 'US'] as $country) {
                 $page = $this->withHeaders(self::visitor($country))->get($path)->assertOk();

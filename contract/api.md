@@ -616,6 +616,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.growth.choirs` | `GET /api/admin/growth/choirs` | An admin, or a growth viewer | L |
 | `admin.growth.firstWeek` | `GET /api/admin/growth/first-week` | An admin, or a growth viewer | L |
 | `admin.growth.comingBack` | `GET /api/admin/growth/coming-back` | An admin, or a growth viewer | Coming back |
+| `admin.growth.choirPlans` | `GET /api/admin/growth/choir-plans` | An admin | Choir plans, as in the digest |
 | `admin.growth.export` | `GET /api/admin/growth/export` | An admin, or a growth viewer | L |
 | `admin.growth.ai` | `GET /api/admin/growth/ai` | An admin, or a growth viewer | L |
 | `admin.sources.show` | `GET /api/admin/sources` | An admin, or a growth viewer | L |
@@ -4301,7 +4302,8 @@ member, and `seats`) went with the seats; `plan.status` replaced them.
 choir is full: ask your director"; the director's own: "Your choir's plan holds 25 singers").
 
 **Counts** (server): `checkout_started:choir_25|choir_60` and `checkout_refused:choir_25|choir_60` (through the
-checkout funnel, as Plus's), `choir_trial_started`, `choir_paid:<plan>` and `choir_invoice_requested`. The app's:
+checkout funnel, as Plus's), `choir_trial_started`, `choir_paid:<plan>` and `choir_invoice_requested`; since 2026-12-01 `choir_card_chosen` (a plan chosen by card) and
+`choir_invoice_paid` (an invoiced plan's first invoice paid), apart. The app's:
 `plan_offer_shown:<set|group_new|trial_rehearsal|trial_end>` and `plan_offer_tap:<same>`.
 
 #### `groups.plan.checkout`
@@ -7365,6 +7367,22 @@ singer's plan at the fill). Numbers only, nothing about anyone. **Request:** non
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 | | `admin.growth.choirs.json` | `admin.growth.choirs.200.json` |
+
+#### `admin.growth.choirPlans`
+
+Admin > Growth's choir plans (ai-voice, 2026-12-01, the day they went live): the morning digest's own table, a report day
+(`?day=YYYY-MM-DD`; yesterday by default and at most; a day before choir plans reads zeros) against the same day a week before. Rows: choir
+groups started, trials started, trials running and trials ending within 7 days at the day's end, plans chosen by card
+(`choir_card_chosen`), invoices requested (`choir_invoice_requested`) and paid (`choir_invoice_paid`), founding seasons
+paid (`choir_paid:founding`), each plan offer's `shown / tapped` by surface (`plan_offer_shown:*`, `plan_offer_tap:*`;
+its change in taps), and the plans' revenue a year now, by currency (admin.revenue.show's `seats.arr`). Each row's
+`tones` entry is `good`, `bad` or `flat` for its change column. `table` is null while `choir_seats` is off. Numbers
+only, nobody named; an admin's (it carries revenue), not a growth viewer's. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.growth.choirPlans.json` | `admin.growth.choirPlans.200.json` |
+| 422 | `validation_failed` | `error.json` | `admin.growth.choirPlans.validation_failed.json` |
 
 #### `admin.sources.show`
 

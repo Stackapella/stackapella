@@ -487,6 +487,7 @@ final class ChoirPlans
 
         if ($started && ! $invoiced && in_array($status, ['active', 'trialing'], true)) {
             app(RecordCounts::class)->server('choir_paid:'.(self::planOfPrice($price) ?? 'choir_25'), true, null);
+            app(RecordCounts::class)->server('choir_card_chosen', true, null);
         }
     }
 
@@ -505,6 +506,7 @@ final class ChoirPlans
 
         if ($group !== null) {
             app(RecordCounts::class)->server('choir_paid:'.($this->plan($group) ?? 'choir_25'), true, null);
+            app(RecordCounts::class)->server('choir_invoice_paid', true, null);
             app(ChoirSaleEmail::class)->paid('invoice_paid', $group, $this->plan($group) ?? 'choir_25', $invoice);
         }
     }

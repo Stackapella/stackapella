@@ -348,9 +348,11 @@ return [
         'cfg_country', 'cfg_no_country',
         // A choir's seat pack bought, by size (the seats before flat plans; kept for their history).
         'seats_bought_10', 'seats_bought_20', 'seats_bought_50',
-        // Flat choir plans: a director's trial started, a plan's first payment by plan, and a plan asked for by invoice.
-        // Never the group or who bought it.
+        // Flat choir plans: a director's trial started, a plan's first payment by plan, and a plan asked for by invoice;
+        // since 2026-12-01, a plan chosen by card and an invoiced plan's first invoice paid, apart (the digest's choir
+        // plans table). Never the group or who bought it.
         'choir_trial_started', 'choir_paid:choir_25', 'choir_paid:choir_60', 'choir_paid:larger', 'choir_paid:founding', 'choir_invoice_requested',
+        'choir_card_chosen', 'choir_invoice_paid',
         // The choir's outcomes over time (App\Support\OwnChoir\ChoirCounts; Hillel, 2026-11-23).
         ...ChoirCounts::kinds(),
         // The AI features choice by age band (docs/ai-optional-plan.md): at sign-up, the one-time card, a switch.

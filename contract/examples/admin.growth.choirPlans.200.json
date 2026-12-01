@@ -1,0 +1,117 @@
+{
+    "data": {
+        "day": "2026-12-01",
+        "table": {
+            "title": "Choir plans",
+            "head": [
+                "Measure",
+                "Yesterday",
+                "A week ago",
+                "Change"
+            ],
+            "rows": [
+                [
+                    "Choir groups started",
+                    "6",
+                    "2",
+                    "▲ +4 (+200%)"
+                ],
+                [
+                    "Trials started",
+                    "4",
+                    "2",
+                    "▲ +2 (+100%)"
+                ],
+                [
+                    "Trials running",
+                    "31",
+                    "22",
+                    "▲ +9 (+41%)"
+                ],
+                [
+                    "Trials ending within 7 days",
+                    "5",
+                    "3",
+                    "▲ +2 (+67%)"
+                ],
+                [
+                    "Plans chosen by card",
+                    "1",
+                    "0",
+                    "▲ +1 (new)"
+                ],
+                [
+                    "Invoices requested",
+                    "1",
+                    "0",
+                    "▲ +1 (new)"
+                ],
+                [
+                    "Invoices paid",
+                    "0",
+                    "0",
+                    "0"
+                ],
+                [
+                    "Founding seasons paid",
+                    "0",
+                    "0",
+                    "0"
+                ],
+                [
+                    "Plan offer, from a set (shown / tapped)",
+                    "3 / 1",
+                    "0 / 0",
+                    "▲ +1 (new)"
+                ],
+                [
+                    "Plan offer, new group (shown / tapped)",
+                    "6 / 2",
+                    "2 / 0",
+                    "▲ +2 (new)"
+                ],
+                [
+                    "Plan offer, after the rehearsal (shown / tapped)",
+                    "4 / 1",
+                    "0 / 0",
+                    "▲ +1 (new)"
+                ],
+                [
+                    "Plan offer, trial ending (shown / tapped)",
+                    "2 / 0",
+                    "0 / 0",
+                    "0"
+                ],
+                [
+                    "Plans' revenue a year (now)",
+                    "$149, €249",
+                    "-",
+                    "-"
+                ]
+            ],
+            "numbers": [
+                1,
+                2,
+                3
+            ],
+            "note": "Trials at the day's end. An offer's change is in taps. Revenue a year is today's, at each plan's price before tax, by the plan's currency; plans set by hand aren't in it.",
+            "tones": [
+                "good",
+                "good",
+                "good",
+                "flat",
+                "good",
+                "good",
+                "flat",
+                "flat",
+                "good",
+                "good",
+                "good",
+                "flat",
+                "flat"
+            ],
+            "toneColumn": 3,
+            "wrap": true
+        }
+    }
+}

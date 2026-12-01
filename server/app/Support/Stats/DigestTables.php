@@ -9,10 +9,15 @@ use App\Actions\Counts\Growth;
 use App\Actions\Counts\RecordCounts;
 use App\Actions\Growth\ComingBack;
 use App\Enums\SecurityEventType;
+use App\Models\ChoirTrial;
+use App\Models\Group;
 use App\Models\Harmony;
 use App\Models\SecurityEvent;
 use App\Models\User;
+use App\Support\Admin\Revenue;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Outreach\Outreach;
+use App\Support\Pages\Prices;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +45,8 @@ final class DigestTables
      */
     public static function of(string $day): array
     {
-        return [self::yesterday($day), self::comingBack($day), self::sources($day)];
+        // Choir plans under Coming back, which stays the lead (ai-voice, 2026-12-01), while they're on.
+        return [self::yesterday($day), self::comingBack($day), ...(app(ChoirPlans::class)->on() ? [self::choirPlans($day)] : []), self::sources($day)];
     }
 
     /**
@@ -105,6 +111,81 @@ final class DigestTables
             // "38 of 412 (9%)" may break at its spaces on a phone.
             'wrap' => true,
         ];
+    }
+
+    /**
+     * Choir plans (ai-voice, 2026-12-01, the day they went live): yesterday against a week before, from the anonymous
+     * counts and our own rows only. Groups and trials started, trials running and ending within a week at the day's end,
+     * plans chosen by card, invoices requested and paid, the founding season paid, and each plan offer's shown / tapped
+     * by where it was shown (its change in taps). Then the plans' revenue a year, by currency, as of now. Nobody named.
+     *
+     * @return Table
+     */
+    public static function choirPlans(string $day): array
+    {
+        $week = self::weekBefore($day);
+        $rows = [];
+        $tones = [];
+        $row = static function (string $label, int $now, int $then, bool $neutral = false) use (&$rows, &$tones): void {
+            $rows[] = [$label, (string) $now, (string) $then, self::change($now, $then)];
+            $tones[] = $neutral ? 'flat' : self::tone($now, $then);
+        };
+        $t = static fn (string $key): string => (string) __('ops.digest.table.choir.'.$key);
+        $surfaces = ['set', 'group_new', 'trial_rehearsal', 'trial_end'];
+        // Every count the table reads, both days, in one query.
+        $kinds = ['choir_trial_started', 'choir_card_chosen', 'choir_invoice_requested', 'choir_invoice_paid', 'choir_paid:founding',
+            ...array_map(static fn (string $s): string => 'plan_offer_shown:'.$s, $surfaces), ...array_map(static fn (string $s): string => 'plan_offer_tap:'.$s, $surfaces)];
+        $sums = DB::table('usage_counts')->whereIn('day', [$day, $week])->whereIn('kind', $kinds)->selectRaw('day, kind, sum(count) as total')->groupBy('day', 'kind')->get();
+        $n = static fn (string $on, string $kind): int => (int) ($sums->first(static fn (object $r): bool => (string) $r->day === $on && $r->kind === $kind)->total ?? 0);
+        $both = static fn (string $kind): array => [$n($day, $kind), $n($week, $kind)];
+
+        $row($t('groups'), self::groupsStarted($day), self::groupsStarted($week));
+        $row($t('trials_started'), ...$both('choir_trial_started'));
+        $row($t('trials_running'), self::trials($day, 0), self::trials($week, 0));
+        $row($t('trials_ending'), self::trials($day, 7), self::trials($week, 7), true);
+        $row($t('card'), ...$both('choir_card_chosen'));
+        $row($t('invoice_requested'), ...$both('choir_invoice_requested'));
+        $row($t('invoice_paid'), ...$both('choir_invoice_paid'));
+        $row($t('founding'), ...$both('choir_paid:founding'));
+
+        foreach ($surfaces as $surface) {
+            [$shown, $wasShown] = $both('plan_offer_shown:'.$surface);
+            [$tapped, $wasTapped] = $both('plan_offer_tap:'.$surface);
+            $rows[] = [(string) __('ops.digest.table.choir.offer', ['where' => $t('surfaces.'.$surface)]), $shown.' / '.$tapped, $wasShown.' / '.$wasTapped, self::change($tapped, $wasTapped)];
+            $tones[] = self::tone($tapped, $wasTapped);
+        }
+
+        $arr = app(Revenue::class)->seats()['arr'];
+        $rows[] = [$t('arr'), $arr === [] ? '-' : implode(', ', array_map(static fn (array $a): string => Prices::format($a['cents'], $a['currency'], 'en'), $arr)), '-', '-'];
+        $tones[] = 'flat';
+
+        return [
+            'title' => $t('title'),
+            'head' => [(string) __('ops.digest.table.measure'), (string) __('ops.digest.table.day'), (string) __('ops.digest.table.week'), (string) __('ops.digest.table.change')],
+            'rows' => $rows,
+            'numbers' => [1, 2, 3],
+            'note' => $t('note'),
+            'tones' => $tones,
+            'toneColumn' => 3,
+            'wrap' => true,
+        ];
+    }
+
+    /** Choir groups made on the day (any director's; a group's own row, its name never read). */
+    private static function groupsStarted(string $day): int
+    {
+        return Group::query()->whereBetween('created_at', [ReportDay::start($day), ReportDay::end($day)])->count();
+    }
+
+    /**
+     * At the day's end: directors' trials running (0), or running and ending within that many days.
+     */
+    private static function trials(string $day, int $endingWithin): int
+    {
+        $end = ReportDay::end($day);
+        $query = ChoirTrial::query()->where('started_at', '<=', $end)->where('ends_at', '>', $end);
+
+        return ($endingWithin > 0 ? $query->where('ends_at', '<=', Carbon::parse($end)->addDays($endingWithin)) : $query)->count();
     }
 
     /**

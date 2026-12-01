@@ -1,0 +1,90 @@
+{
+    "$id": "admin.growth.choirPlans.json",
+    "title": "Choir plans on Admin > Growth: the digest's table for a report day against a week before",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "day",
+                "table"
+            ],
+            "properties": {
+                "day": {
+                    "type": "string",
+                    "description": "The report day read (YYYY-MM-DD)."
+                },
+                "table": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "title",
+                        "head",
+                        "rows",
+                        "numbers",
+                        "note",
+                        "tones",
+                        "toneColumn",
+                        "wrap"
+                    ],
+                    "description": "Null while choir_seats is off.",
+                    "properties": {
+                        "title": {
+                            "type": "string"
+                        },
+                        "head": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "rows": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "description": "Each: the measure, the day, the week before, the change."
+                        },
+                        "numbers": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            }
+                        },
+                        "note": {
+                            "type": "string"
+                        },
+                        "tones": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "good",
+                                    "bad",
+                                    "flat"
+                                ]
+                            }
+                        },
+                        "toneColumn": {
+                            "type": "integer"
+                        },
+                        "wrap": {
+                            "type": "boolean"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
