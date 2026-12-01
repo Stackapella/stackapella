@@ -310,6 +310,97 @@
                     }
                 ]
             }
+        },
+        "week": {
+            "title": "Coming back",
+            "head": [
+                "Measure",
+                "Last 7 days",
+                "7 days before",
+                "Change"
+            ],
+            "rows": [
+                [
+                    "Returning devices",
+                    "412",
+                    "388",
+                    "▲ +24 (+6%)"
+                ],
+                [
+                    "Back on day 1",
+                    "38 of 410 (9%)",
+                    "35 of 402 (9%)",
+                    "0 pts"
+                ],
+                [
+                    "Back on day 7",
+                    "12 of 395 (3%)",
+                    "14 of 380 (4%)",
+                    "▼ -1 pt"
+                ],
+                [
+                    "Back on day 14",
+                    "6 of 371 (2%)",
+                    "5 of 366 (1%)",
+                    "▲ +1 pt"
+                ],
+                [
+                    "Back on day 1, phones",
+                    "14 of 180 (8%)",
+                    "0 of 0",
+                    "▲ +14 (new)"
+                ],
+                [
+                    "Back on day 1, desktops",
+                    "9 of 120 (8%)",
+                    "0 of 0",
+                    "▲ +9 (new)"
+                ],
+                [
+                    "Site visitors back on day 1",
+                    "22 of 640 (3%)",
+                    "0 of 0",
+                    "▲ +22 (new)"
+                ],
+                [
+                    "Calendar at lesson 1's end (shown / added)",
+                    "96 / 11",
+                    "0 / 0",
+                    "▲ +11 (new)"
+                ],
+                [
+                    "Calendar times (morning / evening)",
+                    "5 / 8",
+                    "0 / 0",
+                    "▲ +8 (new)"
+                ],
+                [
+                    "Welcome emails sent",
+                    "4",
+                    "0",
+                    "▲ +4 (new)"
+                ]
+            ],
+            "numbers": [
+                1,
+                2,
+                3
+            ],
+            "note": "Each a sum over 7 days to yesterday, beside the 7 before. Counting changed on Dec 1, so the 7 days before read differently.",
+            "tones": [
+                "good",
+                "flat",
+                "bad",
+                "good",
+                "good",
+                "good",
+                "good",
+                "good",
+                "good",
+                "good"
+            ],
+            "toneColumn": 3,
+            "wrap": true
         }
     }
 }

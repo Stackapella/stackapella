@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Site\SitemapPaths;
 use App\Support\Site\SitePages;
@@ -64,6 +65,38 @@ final class ToolVariantPagesTest extends TestCase
             // Its tool is the featured next tool below it.
             $this->assertStringContainsString('href="/tools/'.$variant['tool'].'" class="s-tfeat', $html, "{$slug} features {$variant['tool']}");
         }
+    }
+
+    public function test_the_guitar_and_ukulele_tuners_lead_to_play_along_only_while_it_is_on(): void
+    {
+        $words = (array) Lang::get('site.tools.play_along');
+        foreach (['ukulele-tuner' => ['ukulele', 'uke-tuner'], 'guitar-tuner' => ['guitar', 'guitar-tuner']] as $slug => [$instrument, $ref]) {
+            $to = Hosts::app('/?song=amazing-grace&play='.$instrument.'&ref='.$ref);
+
+            // Off: the tuner's own way in, and no line once the strings are in tune.
+            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $this->assertStringNotContainsString(e((string) $words['tie']), $html, $slug);
+            $this->assertStringNotContainsString(e($to), $html, $slug);
+
+            app(Flags::class)->set('play_along', 'on', null, 'Play along');
+            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $this->assertStringContainsString('>'.e((string) $words['tie']).'</h2>', $html, $slug);
+            $this->assertStringContainsString('href="'.e($to).'"', $html, "{$slug}'s button, counted as {$ref}");
+            $this->assertStringContainsString(e((string) $words['try_link']), $html, $slug);
+
+            // The line once every string is in tune (the tuner shows it for preset.play), to the same address.
+            preg_match('/<script type="application\/json" data-tool-lesson>(.*?)<\/script>/s', $html, $lesson);
+            $this->assertSame(['line' => $words['line'], 'link' => $words['link'], 'to' => $to], json_decode(html_entity_decode($lesson[1] ?? ''), true), $slug);
+            preg_match('/<script type="application\/json" data-tool-data>(.*?)<\/script>/s', $html, $data);
+            $this->assertTrue(json_decode(html_entity_decode($data[1] ?? ''), true)['preset']['play'] ?? false, $slug);
+            app(Flags::class)->set('play_along', 'off', null, 'Play along');
+        }
+
+        // The other tuners keep the tuner's own way in with it on.
+        app(Flags::class)->set('play_along', 'on', null, 'Play along');
+        $this->assertStringNotContainsString(e((string) $words['tie']), (string) $this->get('/tools/violin-tuner')->assertOk()->getContent());
+        $this->assertContains('uke-tuner', (array) config('counts.sources'));
+        $this->assertContains('guitar-tuner', (array) config('counts.sources'));
     }
 
     public function test_variants_are_in_the_sitemap_but_not_on_the_hub(): void

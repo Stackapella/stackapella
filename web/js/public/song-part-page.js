@@ -3,6 +3,16 @@
 // so the page keeps the site's script policy.
 import { mountPartPlayer } from './part-player.js';
 import { whenHuman } from '../automated.js';
+import { countAnon } from './count.js';
+import { partBack } from './part-back.js';
+
+// Welcome back (part_welcome_back): every visit is kept, and the line, rendered hidden only while the switch is on,
+// shows once on a later day's return to this part.
+const back = document.querySelector('[data-part-back]');
+if (partBack() && back) {
+    back.hidden = false;
+    countAnon('part_back_shown');
+}
 
 const el = document.querySelector('[data-part-player]');
 const data = document.querySelector('[data-part-player-data]');

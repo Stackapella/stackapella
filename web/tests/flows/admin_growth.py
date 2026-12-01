@@ -738,6 +738,18 @@ def coming_back(f):
     f.shot("coming-back-steps-split")
     f.run("document.querySelector('[data-steps-split-toggle]').click()")
     assert "Day 14" in f.js("document.querySelector('[data-steps-windows]').textContent"), "each return's arrival days"
+    # The morning email's Coming back table as the server sends it (week; ai-voice, 2026-12-01): its rows, the change
+    # column's green and red, and its note naming the day counting changed.
+    week = fx["week"]
+    assert f.js("[...document.querySelectorAll('[data-coming-back-week-row] th')].map((c) => c.textContent.trim())") == [r[0] for r in week["rows"]], "the week's rows"
+    assert f.js("[...document.querySelectorAll('[data-coming-back-week-row] [data-tone]')].map((c) => c.dataset.tone)") == week["tones"], "the change column's tones"
+    assert f.js("document.querySelector('[data-coming-back-week-row] [data-tone=good]').classList.contains('text-good')"), "green for better"
+    assert f.js("document.querySelector('[data-coming-back-week-row] [data-tone=bad]').classList.contains('text-bad')"), "red for worse"
+    assert f.js("document.querySelector('[data-coming-back-week-note]').textContent.trim()") == week["note"], "the note and its counting change"
+    f.run(show("[data-coming-back-week]"))
+    f.no_sideways("Coming back's 7 days")
+    f.shot("coming-back-week")
+    light_shot(f, "coming-back-week", "[data-coming-back-week]")
     assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-column]').length") == 57, "56 days and today of columns"
     assert f.js("document.querySelectorAll('[data-coming-back-chart] [data-so-far]').length") == 1 and f.js("!!document.querySelector('[data-today-so-far]')"), "today not marked as so far"
     assert not f.js("!!document.querySelector('[data-coming-back-chart] [data-chart-legend]')"), "a legend for one series"

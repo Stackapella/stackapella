@@ -1235,6 +1235,56 @@ return [
                 ],
             ],
 
+            // Behind play_along (SitePages::FOR_FLAGGED; docs/play-along-plan.md, "Yes, both"). Amazing Grace's Easy chords: G,
+            // C, D and D7, all open shapes on guitar and ukulele, no capo.
+            'guitarists-and-ukulele-players' => [
+                'pic' => 'icon:guitar',
+                'name' => 'Guitar and ukulele players',
+                'summary' => 'Chords and shapes over the words.',
+                'title' => 'Play Along on Guitar or Ukulele While You Sing',
+                'description' => 'Sing while you play guitar or ukulele: the chords and shapes sit over the words, a voice sings the tune with you, and a capo keeps your key. Free.',
+                'headline' => 'Sing while you play.',
+                'lead' => 'The chords sit over the words, a voice sings the tune with you, and the shapes fit your key.',
+                'try' => ['Play along to Amazing Grace', ':app_home?song=amazing-grace&play=guitar&ref=for-players'],
+                'try_note' => 'Free, with no account. On ukulele? Pick it in Settings, under I play.',
+                'sections' => [
+                    [
+                        'heading' => 'Chords over the words',
+                        'body' => 'In Sing\'s Words view, each chord sits over the syllable where it starts and lights as the song reaches it. The next chord shows early, with its shape, so your fingers get there in time.',
+                    ],
+                    [
+                        'heading' => 'Shapes for your instrument',
+                        'body' => 'Guitar, ukulele or baritone ukulele, each with its own diagrams: fingers, open and muted strings, and barres. Left-handed mirrors them.',
+                    ],
+                    [
+                        'heading' => 'Easy chords, or as written',
+                        'body' => 'Easy keeps the chords on the strong beats, so you have time to change. As written is every chord in the arrangement. A musician is playing through twelve songs\' Easy chords on guitar and ukulele, and every other song\'s are made from its arrangement automatically.',
+                    ],
+                    [
+                        'heading' => 'A capo that keeps your key',
+                        'body' => 'Each song suggests the lowest capo where your shapes are open, so the song stays in its key and the voice singing with you still fits. Easy key, when you ask, moves the key instead.',
+                    ],
+                    [
+                        'heading' => 'Hands free',
+                        'body' => 'A bar of clicks counts you in. Slow it to 55% while you learn the changes. A page-turner pedal, or the arrow keys, moves to the next line or plays the line again.',
+                    ],
+                    [
+                        'heading' => 'Record while you play',
+                        'body' => 'Say you\'re playing, and a take you play on isn\'t scored, since we can\'t tell your voice from your strings. Then sing the other harmonies over it.',
+                    ],
+                    [
+                        'heading' => 'Tune up first',
+                        'body' => 'The free ukulele and guitar tuners listen through your mic, and once every string is in tune, they lead straight to a song.',
+                        'link' => ['Open the ukulele tuner', '/tools/ukulele-tuner'],
+                    ],
+                ],
+                'features' => ['learn-a-part', 'library', 'studio'],
+                'guides' => [],
+                'end' => [
+                    'title' => 'Pick up your guitar or ukulele.',
+                    'body' => 'Amazing Grace is four easy chords: G, C, D and D7, with a voice singing the tune.',
+                ],
+            ],
             'instrumentalists' => [
                 'pic' => 'mix',
                 'end' => ['title' => 'Play a part, then sing the rest.', 'body' => 'Record your instrument first, then stack your voices over it.'],
@@ -1257,6 +1307,8 @@ return [
                     [
                         'heading' => 'Play and sing',
                         'body' => 'Lay down your chords first, then sing every harmony over them. Our own songs are written for voices, and instrument parts in the arrangements you make in the creator are coming.',
+                        // Shown only while guitar and ukulele players' page is there (SitePages::withoutClosedLink).
+                        'link' => ['Play guitar or ukulele as you sing', '/for/guitarists-and-ukulele-players'],
                     ],
                 ],
                 'features' => ['studio', 'create', 'share', 'learn-a-part'],
@@ -2690,6 +2742,8 @@ return [
         'plus_note' => 'Its parts play in the app, free with an account.',
         // Where the song's copyright still runs (docs/geo-rights-plan.md): no player there.
         'withheld_note' => 'This song is still in copyright where you are, so it can\'t be played here yet.',
+        // Welcome back (part_welcome_back; ai-marketing's words): a return on a later day to a part opened before.
+        'back' => 'Welcome back: carry on with :song, :part.',
         'start' => 'Learn this part in the app',
         // The player panel's foot (the app's Sing slows a phrase, loops it and records: locales/en.json sing.ladder, studio.loop).
         'foot' => 'Slow it down, loop a phrase and record yourself in the app.',
@@ -2758,6 +2812,46 @@ return [
             'fitOther' => 'The :part may suit you better.',
             // After a Sing it run that heard singing (next batch 2026-11-30, item 1), after the fit's line when there is one.
             'sungNext' => 'Now hear yourself with the other parts.',
+        ],
+    ],
+    // A song's chord page, /songs/<song>/chords (App\Support\Pages\ChordPages, site.song-chords; ai-marketing's words of
+    // 2026-12-01). English only until phase 3. Chord names stay letters ("G", "D7"): they're what a player reads.
+    'song_chords' => [
+        'title' => ':song Chords for Guitar and Ukulele (Easy: :chords)',
+        // Over 60 characters with its chords: without them.
+        'title_plain' => ':song Chords for Guitar and Ukulele',
+        'description' => ':song chords for guitar and ukulele, over the words, with every shape. Print them free, or play along while a voice sings the tune.',
+        'heading' => ':song chords',
+        'key' => 'Key of :key',
+        'key_minor' => ':note minor',
+        'capo' => 'Capo :fret',
+        'shapes' => ':chord shapes',
+        'no_capo' => 'No capo',
+        'capo_line' => 'Put a capo on fret :fret and these shapes sound in :key.',
+        'play' => 'I play',
+        'instruments' => ['guitar' => 'Guitar', 'ukulele' => 'Ukulele', 'baritone' => 'Baritone ukulele'],
+        'left' => 'Left-handed',
+        'chords_h' => 'The chords in this song',
+        'words_h' => 'Words and chords',
+        'app' => 'Play along in the app',
+        'app_line' => 'A voice sings the tune with you, the chords over the words.',
+        'print' => 'Print',
+        'made' => 'Made from our arrangement, not yet played through by a musician.',
+        'withheld' => 'This song\'s words are still in copyright where you are, so only its chords are shown here.',
+        // On the song's page and its part pages, English only (ai-marketing), while chord_pages is on.
+        'link' => 'Guitar and ukulele chords',
+        // Near the foot, once marketing's page is live (in SitePages::FOR_PAGES, and play_along on).
+        'for' => 'For guitarists and ukulele players',
+        // js/public/song-chords.js: each diagram's spoken name, string by string from the first, and the first fret's
+        // number beside a shape up the neck.
+        'script' => [
+            'diagram' => ':chord on :instrument, from the :string string: :frets',
+            // The first string the name reads from: the lowest on a guitar, but a ukulele's G is tuned high.
+            'strings' => ['guitar' => 'low E', 'ukulele' => 'G', 'baritone' => 'D'],
+            'open' => 'open',
+            'muted' => 'muted',
+            'fret' => 'fret :fret',
+            'base' => ':fretfr',
         ],
     ],
     'tools' => [
@@ -5258,6 +5352,14 @@ return [
         ],
         // Tool variants (docs/seo-growth-plan.md item 3; SitePages::TOOL_VARIANTS): a live tool's page opened with a preset for
         // one search. Each has its own words here; its card, icon, group, tie and way into the app are its tool's.
+        // The guitar and ukulele tuners' way to Play along, while play_along is on (SitePages::variant; docs/play-along-plan.md,
+        // item 8): the tie, the button, and the line once every string is in tune. Amazing Grace's Easy chords: G, C, D, D7.
+        'play_along' => [
+            'tie' => 'In tune? Play Amazing Grace on it: four easy chords, and a voice sings along.',
+            'try_link' => 'Play along, free',
+            'line' => 'In tune. Want to play a song on it?',
+            'link' => 'Play along',
+        ],
         'variants' => [
             'ukulele-tuner' => [
                 'name' => 'Ukulele tuner',

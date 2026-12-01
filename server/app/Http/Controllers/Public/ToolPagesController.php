@@ -125,9 +125,10 @@ final class ToolPagesController extends Controller
             'page' => $page,
             'directory' => SitePages::directory($tool),
             'links' => Landing::links(Landing::ref($request->query('ref')) ?? 'tool-'.$tool),
-            'try' => self::tryUrl((string) $page['try_to'], 'tool-'.$tool),
+            // A tuner leading to Play along is counted by its own source (uke-tuner, guitar-tuner: SitePages::variant).
+            'try' => self::tryUrl((string) $page['try_to'], (string) ($page['try_ref'] ?? 'tool-'.$tool)),
             'result' => self::result($page),
-            'lesson' => self::lesson($page, $tool),
+            'lesson' => self::lesson($page, (string) ($page['try_ref'] ?? 'tool-'.$tool)),
             'data' => [...$data->for($base), ...($variant ? ['preset' => $page['preset']] : [])],
             'chart' => is_array($page['chart'] ?? null) ? NoteChart::rows() : null,
             // Its variants under the how-to (on a variant, the other variants of its tool).
@@ -159,14 +160,14 @@ final class ToolPagesController extends Controller
      * @param  array<string, mixed>  $page
      * @return array{line: string, link: string, to: string}|null
      */
-    private static function lesson(array $page, string $tool): ?array
+    private static function lesson(array $page, string $ref): ?array
     {
         $lesson = $page['lesson'] ?? null;
         if (! is_array($lesson)) {
             return null;
         }
 
-        return ['line' => (string) $lesson['line'], 'link' => (string) $lesson['link'], 'to' => self::tryUrl((string) $lesson['to'], 'tool-'.$tool)];
+        return ['line' => (string) $lesson['line'], 'link' => (string) $lesson['link'], 'to' => self::tryUrl((string) $lesson['to'], $ref)];
     }
 
     /** The tool's one way into the app (a lesson or a song, free with no account), carrying its ?ref= tag. */

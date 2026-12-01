@@ -231,9 +231,12 @@ export function phrases(template) {
  * A part's lyrics as lines of syllables; a note marked `br` starts a new line. With the song's
  * other parts, a part that comes in mid-word (the alto's "maz-" after the melody's pickup "A-")
  * gets the word's start too, marked `borrowed`: shown, never lit, since this part doesn't sing it.
+ * Each syllable's `end` is where its last note ends (a melisma's notes held on it carry it on), so a
+ * chord over the words goes on the syllable sounding when it starts (stage.js placeChords).
  */
 export function lyricLines(part, others = []) {
     const lines = [];
+    let sung = null; // the syllable the notes are on, while a melisma goes on
     for (const note of part.guide.notes) {
         if (note.br || !lines.length) {
             lines.push({ startBeat: note.beat, endBeat: note.beat + note.length, syllables: [] });
@@ -242,8 +245,13 @@ export function lyricLines(part, others = []) {
         line.endBeat = note.beat + note.length;
         if (note.lyric) {
             const before = line.syllables.length ? null : wordStartBefore(note, part, others);
-            if (before) line.syllables.push({ beat: before.beat, text: before.lyric, borrowed: true });
-            line.syllables.push({ beat: note.beat, text: note.lyric });
+            if (before) line.syllables.push({ beat: before.beat, text: before.lyric, borrowed: true, end: Math.min(note.beat, before.beat + before.length) });
+            sung = { beat: note.beat, text: note.lyric, end: note.beat + note.length };
+            line.syllables.push(sung);
+        } else if (sung && note.beat <= sung.end + 1e-6) {
+            sung.end = note.beat + note.length; // a melisma: the same syllable, held on
+        } else {
+            sung = null;
         }
     }
     return lines.filter((line) => line.syllables.length);

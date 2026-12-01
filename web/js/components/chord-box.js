@@ -12,15 +12,8 @@
 
 import { t, tk, formatList } from '../i18n.js';
 import { nameKeyNote } from '../note-names.js';
-import { INSTRUMENTS, drawnOrder, noteIn, parseChord } from '../chord-shapes.js';
-
-// The drawing's grid, in viewBox units: a string every 10, a fret every 12, room above for o and x and beside for "5fr".
-const SX = 10;
-const FY = 12;
-const LEFT = 21;
-const RIGHT = 5;
-const TOP = 12;
-const DOT = 8;
+import { INSTRUMENTS, noteIn, parseChord } from '../chord-shapes.js';
+import { DOT, FY, TOP, layout, mutedPath } from '../chord-diagram.js';
 
 const QUALITY_WORDS = {
     maj: tk('chords.quality.maj'),
@@ -99,46 +92,8 @@ export function shapeLabel(instrument, shape, chord, key = null) {
     return t('chords.box.label', { name: spokenChord(chord, key), parts: parts.join(', ') });
 }
 
-/** The frets the diagram shows: four, or five when the shape reaches further. */
-const shownFrets = (shape) => {
-    const fretted = shape.frets.filter((f) => f > 0);
-    const reach = fretted.length ? Math.max(...fretted) - shape.base + 1 : 1;
-    return Math.max(4, Math.min(5, reach));
-};
-
-/** The drawing's parts, in viewBox units: what the template draws. Pure, so the tests read it. */
-export function layout(shape, { leftHanded = false } = {}) {
-    const n = shape.frets.length;
-    const rows = shownFrets(shape);
-    const order = drawnOrder(n, leftHanded);
-    const x = (i) => LEFT + order.indexOf(i) * SX;
-    const y = (fret) => TOP + (fret - shape.base + 0.5) * FY;
-    const width = LEFT + (n - 1) * SX + RIGHT;
-    const height = TOP + rows * FY + 4;
-    const barre = shape.barre
-        ? { x: Math.min(x(shape.barre.from), x(shape.barre.to)) - DOT / 2, y: y(shape.barre.fret) - DOT / 2, w: Math.abs(x(shape.barre.to) - x(shape.barre.from)) + DOT, finger: shape.barre.finger }
-        : null;
-    const dots = [];
-    const marks = [];
-    shape.frets.forEach((f, i) => {
-        if (f < 0) marks.push({ kind: 'muted', x: x(i), string: i });
-        else if (f === 0) marks.push({ kind: 'open', x: x(i), string: i });
-        else if (!(shape.barre && f === shape.barre.fret && i >= shape.barre.from && i <= shape.barre.to)) dots.push({ x: x(i), y: y(f), finger: shape.fingers[i], string: i });
-    });
-    return {
-        width,
-        height,
-        nut: shape.base === 1,
-        base: shape.base,
-        strings: order.map((i) => ({ x: x(i), string: i })),
-        frets: Array.from({ length: rows + 1 }, (_, k) => TOP + k * FY),
-        left: LEFT,
-        right: LEFT + (n - 1) * SX,
-        dots,
-        marks,
-        barre,
-    };
-}
+// The drawing's parts (js/chord-diagram.js, shared with the public chord pages), for the tests that read them here.
+export { layout };
 
 export const ChordBox = {
     props: {
@@ -172,13 +127,7 @@ export const ChordBox = {
             return t('chords.box.base', { fret: this.box.base });
         },
     },
-    methods: {
-        mutedPath(x) {
-            const r = DOT / 2 - 1;
-            const cy = TOP - 6;
-            return `M${x - r} ${cy - r}L${x + r} ${cy + r}M${x + r} ${cy - r}L${x - r} ${cy + r}`;
-        },
-    },
+    methods: { mutedPath },
     template: `
         <svg class="chord-box" role="img" :aria-label="spoken" :viewBox="'0 0 ' + box.width + ' ' + box.height" :data-left-handed="leftHanded ? '' : null" focusable="false">
             <title>{{ spoken }}</title>

@@ -94,20 +94,65 @@ final class DigestTables
         $rows = [[$label, (string) $now['returning'], (string) $then['returning'], self::change($now['returning'], $then['returning'])]];
         $tones = [self::tone($now['returning'], $then['returning'])];
 
+        // Two or more numbers as "shown / added", compared by `$by` (the added, or the total); left out while both weeks
+        // are all zero.
+        $pair = static function (string $label, array $a, array $b, callable $by) use (&$rows, &$tones): void {
+            if (array_sum($a) + array_sum($b) === 0) {
+                return;
+            }
+            $rows[] = [$label, implode(' / ', $a), implode(' / ', $b), self::change($by($a), $by($b))];
+            $tones[] = self::tone($by($a), $by($b));
+        };
+        $last = static fn (array $n): int => (int) end($n);
+        $total = static fn (array $n): int => (int) array_sum($n);
+        $t = static fn (string $key, array $with = []): string => (string) __('ops.digest.table.back.'.$key, $with);
+
+        $backs = [];
+
         foreach (['d1' => 1, 'd7' => 7, 'd14' => 14] as $key => $n) {
-            [$a, $b] = [$now['back'][$key], $then['back'][$key]];
-            // The rate's change in points when both days reach the floor (Hillel, 2026-11-30), else the count's.
-            $points = $a['rate'] !== null && $b['rate'] !== null ? (int) round(($a['rate'] - $b['rate']) * 100) : null;
-            $rows[] = [(string) __('ops.digest.table.back.day', ['n' => $n]), self::backCell($a), self::backCell($b), $points === null ? self::change($a['n'], $b['n']) : self::points($points)];
-            $tones[] = $points === null ? self::tone($a['n'], $b['n']) : self::tone($points, 0);
+            $backs[] = self::backRow($t('day', ['n' => $n]), $now['back'][$key], $then['back'][$key], true);
         }
+
+        // What 1 December brought (ai-voice): phone or desktop, the site's own returns, the week song; each left out while
+        // both weeks have none.
+        [$more, $was] = [$now['more'], $then['more']];
+
+        foreach (['d1' => 1, 'd7' => 7] as $key => $n) {
+            foreach (ComingBack::FORMS as $form) {
+                $backs[] = self::backRow($t('form.'.$form, ['n' => $n]), $more['form'][$key][$form], $was['form'][$key][$form], false);
+            }
+        }
+
+        foreach (['d1' => 1, 'd7' => 7] as $key => $n) {
+            $backs[] = self::backRow($t('site', ['n' => $n]), $more['site'][$key], $was['site'][$key], false);
+        }
+
+        $backs[] = self::backRow($t('song'), $more['song'], $was['song'], false);
+
+        foreach (array_filter($backs) as [$row, $tone]) {
+            $rows[] = $row;
+            $tones[] = $tone;
+        }
+
+        // Then the way back's use.
+
+        foreach (['l1', 'wall'] as $place) {
+            $pair($t('calendar.'.$place), array_values($more['calendar'][$place]), array_values($was['calendar'][$place]), $last);
+        }
+
+        $pair($t('at'), array_values($more['at']), array_values($was['at']), $total);
+        $pair($t('welcome'), [$more['welcome']], [$was['welcome']], $total);
+        $pair($t('via'), array_values($more['via']), array_values($was['via']), $total);
+        $pair($t('from_calendar'), [$more['fromCalendar']], [$was['fromCalendar']], $total);
+        $note = $t('note', ['floor' => ComingBack::floor()]);
+        $changed = self::breaksIn(self::weekBefore($day), $day);
 
         return [
             'title' => (string) __('ops.digest.table.back.title'),
             'head' => [(string) __('ops.digest.table.measure'), (string) __('ops.digest.table.back.now'), (string) __('ops.digest.table.back.then'), (string) __('ops.digest.table.change')],
             'rows' => $rows,
             'numbers' => [1, 2, 3],
-            'note' => (string) __('ops.digest.table.back.note', ['floor' => ComingBack::floor()]),
+            'note' => $changed === [] ? $note : $note.' '.$t('breaks', ['days' => implode(', ', $changed)]),
             'tones' => $tones,
             'toneColumn' => 3,
             // "38 of 412 (9%)" may break at its spaces on a phone.
@@ -372,6 +417,41 @@ final class DigestTables
             1 => 'good',
             default => 'bad',
         };
+    }
+
+    /**
+     * A return's row against the arrivals it follows, and its colour: the rate's change in points when both weeks reach
+     * the floor (Hillel, 2026-11-30), else the count's. Null when `$always` is false and both weeks have none and nobody
+     * to come back.
+     *
+     * @param  array{n: int, of: int, rate: float|null}  $a
+     * @param  array{n: int, of: int, rate: float|null}  $b
+     * @return array{0: list<string>, 1: string}|null
+     */
+    private static function backRow(string $label, array $a, array $b, bool $always): ?array
+    {
+        if (! $always && $a['n'] + $a['of'] + $b['n'] + $b['of'] === 0) {
+            return null;
+        }
+
+        $points = $a['rate'] !== null && $b['rate'] !== null ? (int) round(($a['rate'] - $b['rate']) * 100) : null;
+
+        return [[$label, self::backCell($a), self::backCell($b), $points === null ? self::change($a['n'], $b['n']) : self::points($points)],
+            $points === null ? self::tone($a['n'], $b['n']) : self::tone($points, 0)];
+    }
+
+    /**
+     * The days counting changed (config counts.breaks) from the 7 days before `$from` to `$to`, as "Dec 1": a comparison
+     * across one reads differently.
+     *
+     * @return list<string>
+     */
+    private static function breaksIn(string $from, string $to): array
+    {
+        $start = Carbon::parse($from)->subDays(ComingBack::SUM_DAYS - 1)->toDateString();
+        $days = array_filter(array_keys((array) config('counts.breaks')), static fn (mixed $d): bool => is_string($d) && $d > $start && $d <= $to);
+
+        return array_values(array_map(static fn (string $d): string => Carbon::parse($d)->isoFormat('MMM D'), $days));
     }
 
     private static function weekBefore(string $day): string

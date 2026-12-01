@@ -14666,6 +14666,63 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-set-code span i, .s-set-whole small { color: #000; }
 }
 
+/* A song's chord page (site/song-chords.blade.php, js/public/song-chords.js; docs/play-along-plan.md, section 6): the key
+   and capo line, I play as a segmented control with Left-handed beside it, Play along in the app and Print; then the
+   shapes as cards, and the words with each chord over the syllable it starts on (a word never splits across lines; a
+   chord in a rest sits over a small dot). The shapes are js/chord-diagram.js's SVG, currentColor with the dots in the
+   accent. On paper: the heading, the shapes and the words alone, black on white. */
+.s-chords-facts { margin-top: 10px; font-size: 17px; font-weight: 700; }
+.s-chords-made { margin-top: 8px; max-width: 60ch; font-size: 14.5px; color: var(--color-muted); }
+.s-chords-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-top: 22px; }
+.s-chords-pick { display: grid; gap: 8px; min-width: 0; }
+.s-chords-pick .s-chords-seg { grid-template-columns: repeat(3, minmax(0, auto)); }
+.s-chords-seg button { padding-inline: 14px; }
+.s-chords-left { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.s-chords-left input { width: 20px; height: 20px; accent-color: var(--color-accent); }
+.s-chords-capo { margin-top: 14px; font-size: 15px; color: var(--color-muted); }
+.s-chords-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
+.s-chords-app-line { flex-basis: 100%; font-size: 14px; color: var(--color-muted); }
+.s-chords-body { display: grid; gap: 40px; padding-top: 36px; }
+.s-chords-body h2 { font-size: 20px; font-weight: 800; }
+.s-chords-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 148px)); gap: 10px; margin-top: 14px; }
+.s-chords-card { display: grid; justify-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: 14px; background: var(--color-panel); border: 1px solid var(--color-edge); --chord-dot: var(--color-accent); --chord-finger: var(--color-ink); }
+.s-chords-name { font-size: 18px; font-weight: 800; }
+.s-chords-box { display: block; width: 100%; }
+.s-chords-box .chord-box { display: block; width: 100%; max-width: 132px; height: auto; margin: 0 auto; overflow: visible; }
+.s-chords-sheet { margin-top: 14px; display: grid; gap: 14px; }
+.s-chords-line { display: flex; flex-wrap: wrap; align-items: end; column-gap: .42em; row-gap: 6px; font-size: 18px; line-height: 1.35; }
+.s-chords-word { display: inline-flex; align-items: end; white-space: nowrap; }
+.s-chords-syl { display: inline-flex; flex-direction: column; }
+.s-chords-c { min-height: 1.3em; padding-inline-end: .15em; font-size: 16px; font-weight: 800; color: var(--color-accent); white-space: nowrap; }
+.s-chords-c b + b { margin-inline-start: .4em; }
+.s-chords-rest .s-chords-t { color: var(--color-muted); }
+.s-chords-credits { margin-top: 18px; font-size: 14px; color: var(--color-muted); }
+.s-chords-link { margin-top: 12px; font-size: 15px; }
+:root[data-skin="game"] body.s-arcade .s-chords-card { border-radius: 0; }
+@media (min-width: 900px) {
+    /* The words at left, the shapes beside them, kept in view while the words scroll. */
+    .s-chords-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); align-items: start; column-gap: 56px; }
+    .s-chords-shapes { grid-column: 2; grid-row: 1; position: sticky; top: 24px; }
+    .s-chords-words { grid-column: 1; grid-row: 1; }
+    .s-chords-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+    .s-chords-line { font-size: 20px; }
+}
+@media print {
+    body:has(.s-chords) { background: #fff !important; color: #000 !important; }
+    body:has(.s-chords) :is(.s-header, header, footer, .s-crumb, .s-chords-tools, .s-chords-go, .s-chords-capo, .s-chords-made) { display: none !important; }
+    .s-chords .s-wrap { max-width: none; padding-inline: 0; }
+    .s-chords h1 { color: #000; font-size: 22pt; }
+    .s-chords h2 { color: #000; font-size: 13pt; }
+    .s-chords-body { display: grid; grid-template-columns: 1fr; gap: 6mm; padding-top: 6mm; }
+    .s-chords-shapes { position: static; grid-column: 1; grid-row: auto; }
+    .s-chords-words { grid-column: 1; grid-row: auto; }
+    .s-chords-grid { grid-template-columns: repeat(6, 1fr); gap: 3mm; }
+    .s-chords-card { background: #fff; border: 1px solid #000; border-radius: 0; break-inside: avoid; --chord-dot: #000; --chord-finger: #fff; color: #000; }
+    .s-chords-box .chord-box { max-width: 30mm; }
+    .s-chords-line { font-size: 12pt; break-inside: avoid; }
+    .s-chords-c, .s-chords-credits, .s-chords-rest .s-chords-t { color: #000; }
+}
+
 /* Printable parts (js/views/print.js): only the score prints, black on white, a system never split
    across pages. */
 @media print {
@@ -14702,6 +14759,63 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    the title, still at the end, rather than the title running into it (widths checks every page header). The wrap and
    the title's least width are the header's own classes; a title with an eyebrow is the block before the action. */
 [data-ui='page-header'] > :is(h1, div:first-of-type) ~ * { margin-inline-start: auto; }
+
+/* Play along's chord strip (components/sing/chord-strip.js; docs/play-along-plan.md, item 3): NOW, the chord to play, its
+   name big beside its diagram; NEXT smaller, a dot per beat to the change, in the part's colour a beat before it; the
+   capo chip. A band over the words on a phone; from 900 px the right-hand panel, with the song's chords listed. The
+   current diagram is at least 48 px tall on a phone. */
+.cs { --cs-part: var(--color-primary); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--color-line); color: var(--color-cream); --chord-dot: var(--color-cream); --chord-finger: var(--color-ink); }
+.cs-tag { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-subtle); }
+.cs-now-body { display: flex; align-items: center; gap: 14px; }
+.cs-name { margin: 0; min-width: 2ch; font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.cs-box { display: block; width: 62px; height: auto; flex: none; }
+.cs-box-sm { width: 42px; color: var(--color-muted); }
+.cs-chip { display: inline-flex; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; background: var(--color-raised); font-size: 12px; font-weight: 600; color: var(--color-muted); white-space: nowrap; }
+.cs-next { display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 14px; transition: background-color .2s, border-color .2s; }
+.cs-next .cs-tag { margin: 0; white-space: nowrap; }
+.cs-next-name { margin-inline-start: 6px; font-size: 16px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--color-cream); }
+.cs-next[data-soon] { border-color: var(--cs-part); background: color-mix(in srgb, var(--cs-part) 18%, transparent); }
+.cs-dots { display: flex; gap: 5px; margin: 0; }
+.cs-dots i { width: 8px; height: 8px; border-radius: 999px; border: 1.5px solid var(--color-subtle); }
+.cs-dots i[data-on] { border-color: var(--color-cream); background: var(--color-cream); }
+.cs-next[data-soon] .cs-dots i { border-color: var(--cs-part); }
+.cs-next[data-soon] .cs-dots i[data-on] { background: var(--cs-part); }
+.cs-all { display: none; }
+@media (min-width: 900px) {
+    .cs { width: 300px; flex: none; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 22px; padding: 28px 24px; border-bottom: 0; border-inline-start: 1px solid var(--color-line); overflow-y: auto; }
+    .cs-name { font-size: 56px; }
+    .cs-box { width: 104px; }
+    .cs-next { justify-items: start; grid-template-columns: auto auto; align-items: center; column-gap: 14px; }
+    .cs-next .cs-tag, .cs-next .cs-dots { grid-column: 1 / -1; }
+    .cs-all { display: block; margin: 0; font-size: 14px; color: var(--color-muted); }
+}
+@media (prefers-reduced-motion: reduce) { .cs-next { transition: none; } }
+/* A short phone (under 700 px tall; ai-voice, 2026-12-01): the strip compacts so the words keep most of the screen, a
+   smaller NOW diagram (still over 48 px tall) and NEXT as its name and dots, without its diagram. */
+@media (max-width: 899px) and (max-height: 700px) {
+    .cs { gap: 6px 12px; padding: 8px 14px; }
+    .cs-now-body { gap: 10px; }
+    .cs-name { font-size: 30px; }
+    .cs-box { width: 42px; }
+    .cs-next .cs-box-sm { display: none; }
+    .cs-next { gap: 8px; padding: 6px 10px; }
+    .cs-chip { margin-top: 4px; }
+}
+/* Under the strip on a phone the words keep their full height and the stage scrolls, never sliding up under the strip
+   (Sing's stage centres its lines, so a short screen would push the first one up out of sight). */
+@media (max-width: 899px) {
+    [data-stage-wrap]:has(> .cs) { min-height: fit-content; flex-shrink: 0; }
+    [data-stage-wrap]:has(> .cs) > [data-ui='sing-stage'] { min-height: fit-content; flex-shrink: 0; justify-content: safe center; }
+}
+/* Play along's chords over the words (stage.js KaraokeLine): each over the syllable starting on it, or over a small gap
+   mark between two; the one sounding bright, the rest quieter; the line opened up to make room above every row. */
+.kl-chords { line-height: 1.95; }
+.kl-at, .kl-gap { position: relative; }
+.kl-gap { display: inline-block; width: .5em; height: .9em; vertical-align: baseline; }
+.kl-gap::after { content: ""; position: absolute; left: 50%; bottom: .3em; width: .14em; height: .14em; border-radius: 99px; background: currentColor; opacity: .45; translate: -50% 0; }
+.kl-chord { position: absolute; inset-inline-start: 0; bottom: 100%; font-size: .42em; font-weight: 800; line-height: 1; letter-spacing: 0; white-space: nowrap; color: var(--color-muted); }
+.kl-gap .kl-chord { inset-inline-start: 50%; translate: -50% 0; }
+.kl-chord[data-on] { color: var(--color-cream); }
 
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the
@@ -17094,4 +17208,19 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] [data-ui='capture-pulse'] { border-radius: 0; animation-timing-function: steps(4); }
 /* Sing's Staff view chips (Now, Next, Then) in the arcade: square, like every arcade panel. */
 :root[data-skin='game'][data-gs] [data-now-chips] > li { border-radius: var(--arc-radius); }
+/* Play along's chord strip and chords over the words in the arcade: the same pieces reskinned (the plan's game mock): the
+   names in pixel caps, the labels yellow, square boxes and chip, the beat dots as square bulbs that glow when lit, the
+   diagram's dots squared. Nothing added. */
+:root[data-skin='game'][data-gs] :is(.cs-name, .cs-next-name, .kl-chord) { font-family: var(--arc-pixel); font-weight: 400; letter-spacing: 0; font-size-adjust: var(--arc-ex, none); }
+:root[data-skin='game'][data-gs] .cs-name { font-size: 30px; text-shadow: 0 0 14px color-mix(in srgb, var(--cs-part) 70%, transparent); }
+:root[data-skin='game'][data-gs] .cs-next-name { font-size: 12px; }
+@media (max-width: 899px) and (max-height: 700px) { :root[data-skin='game'][data-gs] .cs-name { font-size: 22px; } }
+:root[data-skin='game'][data-gs] .kl-chord { font-size: .3em; }
+:root[data-skin='game'][data-gs] :is(.cs-tag, .cs-chip) { font-family: var(--arc-pixel); font-weight: 400; font-size: 9px; letter-spacing: .04em; font-size-adjust: var(--arc-ex, none); }
+:root[data-skin='game'][data-gs] .cs-tag { color: var(--arc-yellow); }
+:root[data-skin='game'][data-gs] :is(.cs-next, .cs-chip) { border-radius: var(--arc-radius); }
+:root[data-skin='game'][data-gs] .cs-dots i { border-radius: 0; }
+:root[data-skin='game'][data-gs] .cs-dots i[data-on] { box-shadow: 0 0 8px currentColor; }
+:root[data-skin='game'][data-gs] .cs .chord-box :is(.cb-dot, .cb-barre) { rx: 0; }
+@media (min-width: 900px) { :root[data-skin='game'][data-gs] .cs-name { font-size: 40px; } }
 /* game:end */

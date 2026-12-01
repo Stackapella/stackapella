@@ -29,7 +29,7 @@ final class HelpGuide
 {
     public const GROUPS = [
         'start' => ['getting-started'],
-        'learn' => ['your-voice', 'learn-a-part', 'your-part-and-key'],
+        'learn' => ['your-voice', 'learn-a-part', 'your-part-and-key', 'play-along'],
         'make' => ['studio', 'create', 'your-choir'],
         'share' => ['sharing', 'groups'],
         'account' => ['plus-and-billing', 'settings', 'privacy', 'guides'],
@@ -37,7 +37,7 @@ final class HelpGuide
     ];
 
     /** A whole page behind a switch: listed, searched and found only while it's on. */
-    public const FLAGGED = ['your-choir' => 'own_choir'];
+    public const FLAGGED = ['your-choir' => 'own_choir', 'play-along' => 'play_along'];
 
     /** Old addresses, sent on to the page that took them over. */
     public const MOVED = ['first-harmony' => 'getting-started'];

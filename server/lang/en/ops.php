@@ -189,7 +189,17 @@ return [
                 'day' => 'Back on day :n',
                 'of' => ':n of :of',
                 'points' => ':n pt|:n pts',
-                'note' => 'Each a sum over 7 days to yesterday, beside the 7 before. Returning: sang (or, until singing back was counted, opened the app) on a day after their first, once a day each. Back on day N: back exactly N days after their first day, of the new devices of the days they follow. A % shows once those new devices are :floor or more, and its change in points.',
+                // What 1 December brought (ai-voice, 2026-12-01): each row only once either week has any.
+                'form' => ['phone' => 'Back on day :n, phones', 'desktop' => 'Back on day :n, desktops'],
+                'site' => 'Site visitors back on day :n',
+                'song' => 'Week song pickers back on day 7',
+                'calendar' => ['l1' => 'Calendar at lesson 1\'s end (shown / added)', 'wall' => 'Calendar on the course wall (shown / added)'],
+                'at' => 'Calendar times (morning / evening)',
+                'welcome' => 'Welcome emails sent',
+                'via' => 'Returns from a calendar entry / the welcome email',
+                'from_calendar' => 'New devices from a calendar entry',
+                'breaks' => 'Counting changed on :days, so the 7 days before read differently.',
+                'note' => 'Each a sum over 7 days to yesterday, beside the 7 before. Returning: sang (or, until singing back was counted, opened the app) on a day after their first, once a day each. Back on day N: back exactly N days after their first day, of the new devices of the days they follow. A % shows once those new devices are :floor or more, and its change in points. Phones and desktops: each against its own new devices; site visitors: against first site visits; week song pickers: against the new devices that picked one.',
             ],
             // Choir plans (ai-voice, 2026-12-01): under Coming back, while choir_seats is on.
             'choir' => [

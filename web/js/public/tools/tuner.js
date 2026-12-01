@@ -491,6 +491,13 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
             b.classList.toggle('bg-good!', Boolean(current && inTune && live));
             b.classList.toggle('text-ink!', Boolean(current && inTune && live));
         }
+        // The guitar and ukulele tuners, with Play along on (the page's preset.play): every string ticked is the moment for
+        // the page's line to play a song on it (page.js), once.
+        const list = strings();
+        if (preset?.play && onLesson && list?.length && list.every((m) => tuned.has(m))) {
+            onLesson();
+            onLesson = null;
+        }
         // The panel's label and its live stat: how much of the last 8 s was in tune, the number in green.
         const share = inTuneShare();
         let stat = '';

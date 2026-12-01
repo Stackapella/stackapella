@@ -48,6 +48,11 @@
                     <nav class="s-crumb" aria-label="{{ __('site.song_part.crumb') }}"><a href="/songs">{{ __('site.song_part.songs') }}</a><span aria-hidden="true">/</span>@if ($songPart['home'] !== null)<a href="{{ $songPart['home']['path'] }}">{{ $songPart['home']['name'] }}</a><span aria-hidden="true">/</span>@endif<a href="{{ $s['pageUrl'] }}" translate="no">{{ $s['title'] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $p['name'] }}</span></nav>
                     <h1 id="page-h">{{ $heading }}</h1>
                     <p class="s-lead">{{ __($melody ? 'site.song_part.lead_melody' : 'site.song_part.lead', $fill) }}</p>
+                    {{-- Welcome back (part_welcome_back): hidden until js/public/part-back.js finds this device opened this part
+                         on an earlier day; then one quiet line, in the part note's place and look, into the app at this part. --}}
+                    @if (\App\Support\Pages\SongParts::welcomeBack() && $s['free'])
+                        <p class="s-spart-note" data-part-back hidden><a href="{{ $songPart['backUrl'] }}" class="s-lk" data-part-back-go>{{ __('site.song_part.back', ['song' => $s['title'], 'part' => mb_strtolower($p['name'])]) }}</a></p>
+                    @endif
                     {{-- Its versions, where the UK sings it another way (site._song-versions), above the part's own facts. --}}
                     @include('site._song-versions', ['versions' => $songPart['versions'] ?? [], 'song' => $s['pageSlug']])
                     @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$s['slug'].'.'.$p['key']))
@@ -72,6 +77,10 @@
                             @endif
                         </dd></div>
                     </dl>
+                    {{-- The song's chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
+                    @if (($songPart['chordsUrl'] ?? null) !== null)
+                        <p class="s-chords-link"><a href="{{ $songPart['chordsUrl'] }}" class="s-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
+                    @endif
                 </div>
                 <div class="s-spart-side">
                     {{-- Be the voice as a card above Switch part (Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh

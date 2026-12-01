@@ -39,7 +39,7 @@ import { chordAgainDue } from '../chord-again.js';
 import { InAppCard } from '../components/mic-help.js';
 import { CoursePart } from '../components/course-part.js';
 import { LearnVisual } from '../components/learn-visual.js';
-import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, LiveChord, Exercise, KeepSong, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
+import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, LiveChord, SongMoment, Exercise, KeepSong, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
 // The note finder stays with the lesson (measured 2026-11-13: loaded on use, the mic step after Continue opened 1.8 s
 // later on Slow 4G, where most new singers leave; with the lesson, at once).
 import { VoiceCapture } from '../components/voice-capture.js';
@@ -109,7 +109,7 @@ function celebrateAt(stars, el) {
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
-    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, EarRounds, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
+    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, EarRounds, VoiceCapture, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SongMoment, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
@@ -183,7 +183,8 @@ export const LearnView = {
                         <!-- Your note in a chord, live (Hillel, 2026-11-23: lesson 1 must deliver "I just sang harmony"), straight under
                              the note, in view: they hold it and two guide voices fade in around it. Where the mic can't open, the end
                              of the note they held, played back. -->
-                        <template #after-line><LiveChord v-if="chordMoment" :note="learning.progress.home" :color="color" :clip="noteClip" /></template>
+                        <!-- song1's arm b (docs/coming-back-plan.md, decision 4): the first line of Michael, Row round their note instead. -->
+                        <template #after-line><SongMoment v-if="chordMoment && song1b" :note="learning.progress.home" :color="color" :clip="noteClip" /><LiveChord v-else-if="chordMoment" :note="learning.progress.home" :color="color" :clip="noteClip" /></template>
                     </NoteResult>
                     <!-- Their note beside the friend's who sent the card (docs/improvement-log.md, row 4). -->
                     <p v-if="friendNote && learning.progress.home !== null" class="text-center text-cream" translate="no" data-friend-compare>{{ t('course.friendNote.both', { theirs: friendNote, yours: midiName(Math.round(learning.progress.home)) }) }}</p>
@@ -291,7 +292,7 @@ export const LearnView = {
                     <div v-if="split" class="md:order-2 md:pb-8"><LearnVisual :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
                     <div class="flex flex-col gap-5">
                     <BossBar v-if="entry.boss && effect('boss')" :total="bossTotal" :scored="bossScored" :live="result ? 0 : bossLive" :round="bossRound" :rounds="bossRounds" :said="bossSaid" />
-                    <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ t('chordMoment.promise') }}</p>
+                    <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
                     <!-- No eyebrow here: the header already names the unit, the lesson and the step (the no-repetition rule). -->
                     <!-- mic2's arm b (docs/improvement-log.md row 11): hear it first, one tip, and the mic ask below; no reading screen. -->
                     <template v-if="hearFirst">
@@ -446,7 +447,7 @@ export const LearnView = {
         },
         /** An experiment's arm of this lesson (its `variants`, js/experiments.js), drawn as it opens. */
         /** The lesson still loading (its data, its experiment's arm, the mic's arm, the withheld list). */
-        loadingBlock: (vm) => !learning.loaded || !vm.variant.ready || !vm.mic2.ready || !vm.ear1.ready || vm.waitingForWithheld || (!vm.entry && !learning.coursesLoaded && !vm.songLooked),
+        loadingBlock: (vm) => !learning.loaded || !vm.variant.ready || !vm.mic2.ready || !vm.ear1.ready || !vm.song1.ready || vm.waitingForWithheld || (!vm.entry && !learning.coursesLoaded && !vm.songLooked),
         variant: (vm) => lessonFor(vm.found?.lesson),
         /** The lesson as this device sees it: its variant's steps for an arm it's in, else as written. */
         entry: (vm) => (vm.found && vm.variant.lesson !== vm.found.lesson ? { ...vm.found, lesson: vm.variant.lesson } : vm.found),
@@ -550,6 +551,13 @@ export const LearnView = {
          */
         ear1: (vm) => (vm.lessonOne && !vm.inApp ? experiment('ear1') : { arm: null, ready: true }),
         ear1b: (vm) => vm.ear1.arm === 'b',
+        /**
+         * Experiment song1 (docs/coming-back-plan.md, decision 4; after mic2 reads): arm b ends lesson 1 inside Michael, Row
+         * (components/song-moment.js), arm a with the longer chord. Drawn as lesson 1 shows, since its promise differs from
+         * the first screen; an app's own browser stays out, like mic2's.
+         */
+        song1: (vm) => (vm.lessonOne && !vm.inApp ? experiment('song1') : { arm: null, ready: true }),
+        song1b: (vm) => vm.song1.arm === 'b',
         /** Train your ear is open (ear1's b, after Can't sing right now?): it's the one call, the mic's ask a quiet link. */
         earOpen: (vm) => vm.ear1b && vm.cantSing && !vm.done,
         /** ear1's b: Can't sing right now? in the foot, where the mic is asked and while finding your note (mic2's b has its own). */

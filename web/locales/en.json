@@ -1579,6 +1579,8 @@
             "practice_set": "Practice the set",
             "next_part": "The next part of your song",
             "play_along": "Play along",
+            "chord_pages": "Chord pages",
+            "part_welcome_back": "Welcome back on part pages",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback",
             "song_offer": "Song pieces: the whole song",
@@ -1640,6 +1642,8 @@
             "practice_set": "A choir group's songs as one set to practice, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
             "play_along": "Guitar and ukulele players see chord shapes over the words in Sing (Settings, I play). Staff always have it. Off: no I play setting, no Play along on the song sheet, and ?play= links do nothing.",
+            "chord_pages": "Each song's chords for guitar and ukulele at /songs/<song>/chords, linked from its song and part pages (English). Waits for the lawyer's look at chord display synced to playback. Off: those pages are not found and nothing links to them.",
+            "part_welcome_back": "A part page opened again on a later day says \"Welcome back: carry on with <song>, <part>.\" once that day, linking into the app at that part. The page keeps only its address and the day, on the device. Off: no line.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before.",
             "song_offer": "A lesson's end offers the whole song once its song piece is sung (needs Song pieces on too).",
@@ -3931,6 +3935,10 @@
                 "leadCount": "Last full week ({week}): {n} of {total} came back in their first week.",
                 "failed": "Coming back didn't load.",
                 "tableLabel": "Each first week's new singers, and how many came back",
+                "week": {
+                    "title": "Last 7 days against the 7 before",
+                    "sub": "The morning email's Coming back, to {to}: green is better than the week before, red worse."
+                },
                 "steps": {
                     "title": "Coming back by how far day one got",
                     "sub": "Each new singer's first day by the furthest it got, and how many came back after it, in the installed app or a browser.",
@@ -5358,7 +5366,13 @@
             "playedTakeSerious": "Played and sung. This take isn't scored, since we can't tell your voice from your strings.",
             "whileSettingHintSerious": "Takes you play on aren't scored, and live pitch is off.",
             "reviewHint": "Listen with the other parts, then keep it or sing it again.",
-            "useCapo": "Use capo {capo}"
+            "useCapo": "Use capo {capo}",
+            "stripLabel": "Chords to play",
+            "now": "Now",
+            "next": "Next",
+            "stripCapo": "Capo {capo} · {key} shapes",
+            "stripNoCapo": "No capo · {key} shapes",
+            "inSong": "In this song: {chords}"
         }
     },
     "auth": {
@@ -9837,7 +9851,18 @@
         "figure": "In tune inside the chord: {seconds} of 5 seconds.",
         "steadier": "{seconds}. Steadier already.",
         "same": "About the same. Voices settle in over a few days.",
-        "onceMore": "Once more, and listen for the buzz."
+        "onceMore": "Once more, and listen for the buzz.",
+        "song": {
+            "promise": "In about two minutes you'll hear your own voice inside a song.",
+            "title": "Hear your note in a song",
+            "ask": "Hold your note on \"oo\". The song comes in around it.",
+            "sounding": "Keep holding. The tune moves around you.",
+            "words": "The song's first line",
+            "lineAlto": "You held still while the tune moved. That's harmony: you were the alto.",
+            "lineTenor": "You held still while the tune moved. That's harmony: you were the tenor.",
+            "figure": "In tune inside the song: {seconds} of 5 seconds.",
+            "onceMore": "Once more, and hear the tune move around you."
+        }
     },
     "wrap": {
         "title": "Today: your note {note}, {lessons} lessons, {stars} stars.",

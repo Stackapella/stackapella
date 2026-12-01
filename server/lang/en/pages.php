@@ -1758,6 +1758,44 @@ return [
                     ]],
                 ],
             ],
+            // Play along (docs/play-along-plan.md, item 8), behind play_along (HelpGuide::FLAGGED): listed and found only while it's on.
+            'play-along' => [
+                'title' => 'Play along on guitar or ukulele',
+                'summary' => 'Chord shapes over the words as you sing, with a capo, a count-in and a pedal to turn the lines.',
+                'sections' => [
+                    ['Turn it on', [
+                        'In Settings, under Learning, find **I play** and pick **Guitar**, **Ukulele** or **Baritone ukulele**. **Just singing** turns it off. With an instrument picked, **Left-handed** mirrors the chord diagrams.',
+                        'Or open a song and, under More ways, tap **Play along**, then your instrument. The song opens in Sing, ready to play.',
+                        'Signed in, your choice follows you to your other devices.',
+                    ]],
+                    ['The chords over the words', [
+                        'In Sing\'s Words view, each chord sits over the syllable where it starts, and lights as the song reaches it.',
+                        'The chord strip shows the chord you\'re on with its shape for your instrument, and the chord coming next, so you can get your fingers there early.',
+                    ]],
+                    ['Easy chords, or as written', [
+                        'In Sing, open **Session settings**. Under **Playing along**, **Chords** is **Easy** or **As written**.',
+                        'Easy keeps the chords on the strong beats and leaves out passing chords and extra notes, so you have time to change. As written is every chord in the arrangement.',
+                        'A musician is playing through twelve songs\' Easy chords on guitar and ukulele, Amazing Grace and Silent Night among them. Every other song\'s Easy chords are made from its arrangement automatically.',
+                    ]],
+                    ['Capo and key', [
+                        '**Capo** suggests the lowest fret where your shapes are open, or else the one with the fewest barres. Move it with minus and plus, and a button brings back the suggestion. On ukulele, none is suggested.',
+                        'A capo keeps the song in its key, so the voice singing with you still fits.',
+                        'When a song has one, the Easy key button moves it to a key with easier shapes. That changes the key you sing in too, so the practice voice sings.',
+                    ]],
+                    ['Hands free', [
+                        '**Count me in**, under Playing along, plays a bar of clicks before the song starts, so your hands are ready.',
+                        'While you play, **Speed** has a 55% stop, for time to change chords.',
+                        'The right arrow or Page Down goes to the next line, and the left arrow or Page Up plays the line again. Page-turner pedals send these keys.',
+                    ]],
+                    ['Recording while you play', [
+                        'When you record, we ask **Playing while you sing?** Tap **Yes, I\'m playing** or **Just singing**. **I play while I record**, under Playing along, changes it later.',
+                        'A take you play on isn\'t scored and has no live pitch, since we can\'t tell your voice from your strings.',
+                        'Use headphones so the guides stay out of your take, with one ear off to hear your instrument. Put the phone an arm\'s length away, level with where the neck meets the body.',
+                        'Your instrument is in that take, so sing your other parts without it, or it\'s doubled.',
+                        ['tip' => 'We never listen to your playing or score it. The chords come from the song\'s own arrangement.'],
+                    ]],
+                ],
+            ],
             'your-part-and-key' => [
                 'title' => 'Your part and key',
                 'summary' => 'Find the part that suits your voice, change the key or speed, and choose who sings your guide.',

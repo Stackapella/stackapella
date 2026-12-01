@@ -96,6 +96,61 @@ final class ComingBackTest extends TestCase
         $this->assertSame(['Returning singers (counted since Nov 23)', '12', '0'], array_slice(DigestTables::comingBack('2026-11-23')['rows'][0], 0, 3));
     }
 
+    public function test_the_digest_and_admin_read_1_decembers_counts_in_a_few_rows_each_only_once_either_week_has_any(): void
+    {
+        config(['counts.breaks' => ['2026-11-01' => ['kinds' => '*', 'note' => 'old'], '2026-11-20' => [['kinds' => ['f_*'], 'note' => 'a change']]]]);
+        // Phones: 45 arrived on 22 November, 9 back the next day. No desktop at all: its rows stay out.
+        $this->counted('2026-11-22', 'f_arrive:phone', 40);
+        $this->counted('2026-11-22', 'f_arrive_start:phone', 5);
+        $this->counted('2026-11-23', 'back_d1:phone', 9);
+        // The site: 2 of 10 back on day 1, against 4 of 8 the week before (too few for a %): down, red.
+        $this->counted('2026-11-22', 'site_first', 10);
+        $this->counted('2026-11-23', 'site_back_d1', 2);
+        $this->counted('2026-11-15', 'site_first', 8);
+        $this->counted('2026-11-16', 'site_back_d1', 4);
+        // The week song: arrivals of 16 November picked on day 3 (the 19th), 2 of the 5 back on day 7 (the 23rd).
+        $this->counted('2026-11-19', 'week_song_pick:d3', 5);
+        $this->counted('2026-11-23', 'back_d7:song.app', 2);
+        // The way back: lesson 1's calendar shown 40 times and added 6; 2 mornings and 4 evenings; 3 welcome emails; 2 new
+        // devices from a calendar entry.
+        $this->counted('2026-11-20', 'cal_tomorrow_shown:l1', 40);
+        $this->counted('2026-11-20', 'cal_tomorrow_tap:l1', 6);
+        $this->counted('2026-11-21', 'cal_at:morning', 2);
+        $this->counted('2026-11-21', 'cal_at:evening', 4);
+        $this->counted('2026-11-21', 'welcome_sent:google', 3);
+        // Returns opened from a calendar entry (5) and the welcome email (1); a link's and a direct open aren't read here.
+        $this->counted('2026-11-22', 'back_via:calendar', 5);
+        $this->counted('2026-11-23', 'back_via:welcome', 1);
+        $this->counted('2026-11-23', 'back_via:direct', 30);
+        DB::table('usage_counts')->insert(['day' => '2026-11-23', 'kind' => 'f_arrive', 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => 'back-calendar', 'count' => 2]);
+
+        $table = DigestTables::comingBack('2026-11-23');
+        $rows = collect($table['rows'])->keyBy(0);
+        $this->assertSame(['Returning devices', 'Back on day 1', 'Back on day 7', 'Back on day 14', 'Back on day 1, phones', 'Site visitors back on day 1', 'Site visitors back on day 7', 'Week song pickers back on day 7',
+            "Calendar at lesson 1's end (shown / added)", 'Calendar times (morning / evening)', 'Welcome emails sent', 'Returns from a calendar entry / the welcome email', 'New devices from a calendar entry'], $rows->keys()->all());
+        $tone = static fn (string $label): string => $table['tones'][$rows->keys()->search($label)];
+        $this->assertSame(['9 of 45 (20%)', '0 of 0', '▲ +9 (new)'], array_slice($rows['Back on day 1, phones'], 1));
+        $this->assertSame(['2 of 10', '4 of 8', '▼ -2 (-50%)'], array_slice($rows['Site visitors back on day 1'], 1));
+        $this->assertSame('bad', $tone('Site visitors back on day 1'));
+        // Day 7's site row is there: the 8 first visits of 15 November are the days its window follows (none back yet).
+        $this->assertSame('0 of 8', $rows['Site visitors back on day 7'][1]);
+        $this->assertSame('2 of 5', $rows['Week song pickers back on day 7'][1]);
+        $this->assertSame(['40 / 6', '0 / 0', '▲ +6 (new)'], array_slice($rows["Calendar at lesson 1's end (shown / added)"], 1));
+        // The times compare by their total (6), not the evening alone.
+        $this->assertSame(['2 / 4', '0 / 0', '▲ +6 (new)'], array_slice($rows['Calendar times (morning / evening)'], 1));
+        $this->assertSame(['3', '0'], array_slice($rows['Welcome emails sent'], 1, 2));
+        $this->assertSame(['5 / 1', '0 / 0', '▲ +6 (new)'], array_slice($rows['Returns from a calendar entry / the welcome email'], 1));
+        $this->assertSame('2', $rows['New devices from a calendar entry'][1]);
+        // The note names the day counting changed inside the two weeks (10 to 23 November), never one before them.
+        $this->assertStringEndsWith('Counting changed on Nov 20, so the 7 days before read differently.', $table['note']);
+
+        // Admin reads the very same table.
+        $this->actingAsAdmin();
+        $shown = $this->getJson('/api/admin/growth/coming-back');
+        $this->assertMatchesContract($shown, 'admin.growth.comingBack', 200);
+        $this->assertSame($table, $shown->json('data.week'));
+    }
+
     public function test_each_return_splits_by_what_day_one_held_against_the_devices_whose_day_one_ended_there(): void
     {
         // Arrivals on 20 November (inside d1's 28 days to the 22nd): 100, of whom 60 sang a note, 40 finished lesson 1,

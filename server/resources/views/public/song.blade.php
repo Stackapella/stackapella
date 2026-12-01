@@ -250,6 +250,10 @@
                 @unless (\App\Support\Pages\SongParts::round($song['genre']))
                     <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
                 @endunless
+                {{-- Its chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
+                @if (($chordsUrl ?? null) !== null)
+                    <p class="s-carols-link s-chords-link"><a href="{{ $chordsUrl }}" class="s-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
+                @endif
                 <p class="s-more"><a href="/songs" class="btn-secondary">{{ __('pages.songs.headline') }}</a></p>
             </section>
         @endif

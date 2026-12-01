@@ -104,12 +104,20 @@ export function dismissToast(id) {
 
 /**
  * The bottom of the bar at the top of the screen, in px, or 0 when none is there: the header under the top centre of
- * the window (an app or admin bar, sticky or not, a lesson's or Sing's own), never one inside a sheet or a toast.
+ * the window (an app or admin bar, sticky or not, a lesson's or Sing's own), never one inside a sheet or a toast. A row
+ * of controls marked `data-toast-under` straight under it counts as the bar too (Sing's Listen / Sing along / On your
+ * own: a badge's toast covered Sing along on a short phone, ai-voice's check).
  */
 export function topBarBottom(doc = document) {
     const x = Math.round(doc.documentElement.clientWidth / 2);
     const header = doc.elementsFromPoint(x, 2).map((el) => el.closest('header')).find((h) => h && !h.closest('[role=dialog], [data-toasts]'));
-    return header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+    let bottom = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+    if (!header) return bottom;
+    for (const el of doc.querySelectorAll('[data-toast-under]')) {
+        const box = el.getBoundingClientRect();
+        if (box.height > 0 && box.top >= bottom - 1 && box.top <= bottom + 24) bottom = Math.round(box.bottom);
+    }
+    return bottom;
 }
 
 /**

@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Site;
+
+use App\Models\Template;
+use App\Support\Flags;
+use App\Support\Pages\ChordPages;
+use App\Support\Pages\SongParts;
+use App\Support\Templates\TemplateRules;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\BetaFixtures;
+use Tests\TestCase;
+
+/**
+ * Play along's chord pages (docs/play-along-plan.md, section 6; App\Support\Pages\ChordPages): /songs/<song>/chords is
+ * not found while chord_pages is off (the lawyer's look comes first); with it on, a song's Easy chords sit over its
+ * words with the key and capo, a title that names the shapes, noindex until a musician has checked the chords, and the
+ * song and part pages link to it, in English only.
+ */
+final class ChordPagesTest extends TestCase
+{
+    use BetaFixtures;
+    use RefreshDatabase;
+
+    private const PAGE = '/songs/amazing-grace/chords';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.is_nexus' => true, 'app.coming_soon' => false, 'ops.indexing' => true]);
+        $this->catalogue();
+    }
+
+    private function on(string $flag = 'chord_pages'): void
+    {
+        app(Flags::class)->set($flag, 'on', null, 'test');
+    }
+
+    /** Amazing Grace's chords as a musician has played them through. */
+    private function checked(): void
+    {
+        $template = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        $data = (array) json_decode((string) DB::table('template_versions')->where('id', $template->current_version_id)->value('data'), true);
+        $data['playChords'] = [['beat' => 0, 'root' => 7, 'quality' => 'maj', 'bass' => null], ['beat' => 7, 'root' => 0, 'quality' => 'maj', 'bass' => null], ['beat' => 10, 'root' => 7, 'quality' => 'maj', 'bass' => null], ['beat' => 16, 'root' => 2, 'quality' => 'dom7', 'bass' => null]];
+        $data['playChecked'] = true;
+        DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
+    }
+
+    public function test_the_pages_are_not_found_while_the_switch_is_off(): void
+    {
+        $this->get(self::PAGE)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->assertStringNotContainsString('/songs/amazing-grace/chords', (string) $this->get('/sitemap.xml')->getContent());
+        $this->assertStringNotContainsString('data-chords-link', (string) $this->get('/songs/amazing-grace')->getContent());
+        $this->assertStringNotContainsString('data-chords-link', (string) $this->get('/songs/amazing-grace/alto')->getContent());
+    }
+
+    public function test_a_page_shows_the_easy_chords_over_the_words_with_the_key_and_capo(): void
+    {
+        $this->on();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('<title>Amazing Grace Chords for Guitar and Ukulele (Easy: G, C, D)', $html);
+        $this->assertStringContainsString('<h1 id="page-h">Amazing Grace chords</h1>', $html);
+        $this->assertStringContainsString('Key of G · No capo', $html);
+        // Made by the app's rules, not yet played through by a musician: kept out of search.
+        $this->assertStringContainsString('<meta name="robots" content="noindex">', $html);
+        $this->assertStringContainsString('not yet played through by a musician', $html);
+        $this->assertStringNotContainsString('/songs/amazing-grace/chords', (string) $this->get('/sitemap.xml')->getContent());
+        // The words, a chord over the syllable it starts on: G over the first "A-", the shapes drawn by the page's script.
+        $this->assertMatchesRegularExpression('#<b data-root="7" data-quality="maj">G</b> </span><span class="s-chords-t">A</span>#', $html);
+        $this->assertStringContainsString('<span class="s-chords-t">grace,</span>', $html);
+        $this->assertStringContainsString('data-chord-box="0"', $html);
+        $this->assertStringContainsString('/js/public/song-chords.js', $html);
+        $this->assertStringContainsString('"@type":"MusicComposition"', $html);
+        // Play along in the app only while the app's play_along is on too.
+        $this->assertStringNotContainsString('data-chords-app', $html);
+        $this->assertStringNotContainsString('/for/guitarists-and-ukulele-players', $html);
+        $this->on('play_along');
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertStringContainsString('song=amazing-grace&amp;play=guitar&amp;ref=chords-page', $html);
+        $this->assertStringContainsString('data-app-ukulele="', $html);
+        // And, with play_along on, the players' page (ai-marketing's /for/guitarists-and-ukulele-players) near the foot.
+        $this->assertStringContainsString('href="/for/guitarists-and-ukulele-players" class="s-lk"', $html);
+    }
+
+    public function test_a_line_starts_with_the_chord_still_sounding_but_not_over_a_pickup(): void
+    {
+        // Three lines: "Hold on" (G from its first beat), "still here" (G still sounding: shown again on "still"), and
+        // "a pick-up" whose "a" is a beat before C (a pickup: no G over the "a", C over "pick-").
+        $note = static fn (float $beat, string $lyric, bool $br = false): array => ['beat' => $beat, 'length' => 1, 'pitch' => 60, 'lyric' => $lyric, 'br' => $br];
+        $data = ['parts' => [['key' => 'soprano', 'melody' => true, 'guide' => ['notes' => [
+            $note(0, 'Hold', true), $note(1, 'on'),
+            $note(4, 'still', true), $note(5, 'here'),
+            $note(7, 'a', true), $note(8, 'pick-'), $note(9, 'up'),
+        ]]]]];
+        $easy = [['beat' => 0.0, 'root' => 7, 'quality' => 'maj', 'bass' => null], ['beat' => 8.0, 'root' => 0, 'quality' => 'maj', 'bass' => null]];
+        $lines = ChordPages::lines($data, $easy, static fn (array $c): string => $c['root'] === 7 ? 'G' : 'C');
+        $read = array_map(static fn (array $line): string => implode(' ', array_map(static fn (array $word): string => implode('', array_map(static fn (array $syl): string => (($syl['chords'] ?? []) !== [] ? '['.implode(' ', array_column($syl['chords'], 'name')).']' : '').$syl['text'], $word)), $line)), $lines);
+
+        $this->assertSame(['[G]Hold on', '[G]still here', 'a [C]pickup'], $read);
+    }
+
+    public function test_a_checked_song_is_indexed_and_in_the_sitemap_its_own_chords_named(): void
+    {
+        $this->on();
+        $this->checked();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('noindex', $html);
+        $this->assertStringNotContainsString('not yet played through', $html);
+        $this->assertStringContainsString('(Easy: G, C, D7)', $html);
+        $this->assertStringContainsString('<b data-root="2" data-quality="dom7">D7</b>', $html);
+        $this->assertStringContainsString('/songs/amazing-grace/chords</loc>', (string) $this->get('/sitemap.xml')->getContent());
+    }
+
+    public function test_the_song_and_part_pages_link_to_it_in_english_only(): void
+    {
+        $this->on();
+        foreach (['/songs/amazing-grace', '/songs/amazing-grace/alto'] as $path) {
+            $this->assertStringContainsString('href="/songs/amazing-grace/chords" class="s-lk" data-chords-link', (string) $this->get($path)->assertOk()->getContent(), $path);
+        }
+        $this->on('lang_es');
+        foreach (['/es/songs/amazing-grace', '/es/songs/amazing-grace/alto'] as $path) {
+            $response = $this->get($path);
+            if ($response->getStatusCode() === 200) {
+                $this->assertStringNotContainsString('data-chords-link', (string) $response->getContent(), $path);
+            }
+        }
+        $this->get('/es'.self::PAGE)->assertNotFound();
+    }
+
+    public function test_no_library_part_can_have_the_chord_pages_address(): void
+    {
+        // A library song's parts are the official keys (TemplateRules), so none is ever keyed chords; a part that were
+        // would get no page of its own, the address staying the chords'.
+        $this->assertNotContains(ChordPages::SLUG, [...TemplateRules::OFFICIAL_KEYS, ...TemplateRules::BARBERSHOP_KEYS]);
+        $template = Template::query()->with('currentVersion')->where('slug', 'amazing-grace')->firstOrFail();
+        $data = (array) $template->currentVersion?->data;
+        $data['parts'][3]['key'] = ChordPages::SLUG;
+        $template->currentVersion?->setAttribute('data', $data);
+        $this->assertNotContains(ChordPages::SLUG, array_column(SongParts::parts($template), 'key'));
+        $this->assertCount(3, SongParts::parts($template));
+    }
+
+    public function test_a_song_without_part_pages_or_chords_has_none(): void
+    {
+        $this->on();
+        $this->get('/songs/no-such-song/chords')->assertNotFound();
+        $template = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        $data = (array) json_decode((string) DB::table('template_versions')->where('id', $template->current_version_id)->value('data'), true);
+        $data['chords'] = [];
+        unset($data['playChords'], $data['playChecked']);
+        DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
+        $this->get(self::PAGE)->assertNotFound();
+    }
+}

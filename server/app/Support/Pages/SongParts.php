@@ -34,6 +34,9 @@ final class SongParts
     /** Arrivals from a part page's Learn this part. */
     public const SOURCE = 'part-page';
 
+    /** Arrivals from a part page's Welcome back line (part_welcome_back). */
+    public const BACK = 'part-back';
+
     public function __construct(private readonly Catalogue $catalogue) {}
 
     public static function open(): bool
@@ -272,6 +275,8 @@ final class SongParts
             // an AI part's too (a real singer is still wanted).
             'hasRealGuide' => $real,
             'startUrl' => Hosts::app('/?'.http_build_query(['song' => $template->slug, 'part' => $key, 'ref' => self::SOURCE])),
+            // Welcome back's way into the app at this part (part_welcome_back; js/public/part-back.js shows it).
+            'backUrl' => Hosts::app('/?'.http_build_query(['song' => $template->slug, 'part' => $key, 'ref' => self::BACK])),
             'lastModified' => $this->changed($template, $voice),
         ];
     }
@@ -286,7 +291,9 @@ final class SongParts
         $parts = [];
 
         foreach ((array) (((array) $template->currentVersion?->data)['parts'] ?? []) as $part) {
-            if (! is_array($part) || ! is_string($part['key'] ?? null) || preg_match(self::KEY, $part['key']) !== 1) {
+            // A part keyed chords would have the song's chord page's address (ChordPages): never a page of its own. A library
+            // song's parts are the official keys, so none is (ChordPagesTest pins it); this keeps the address the chords'.
+            if (! is_array($part) || ! is_string($part['key'] ?? null) || preg_match(self::KEY, $part['key']) !== 1 || $part['key'] === ChordPages::SLUG) {
                 continue;
             }
 
@@ -329,6 +336,12 @@ final class SongParts
         $flags = app(Flags::class);
 
         return $flags->exists('set_links') && $flags->on('set_links');
+    }
+
+    /** Whether a part page welcomes back a device that opened it on an earlier day: the part_welcome_back flag. */
+    public static function welcomeBack(): bool
+    {
+        return self::switchedOn('part_welcome_back');
     }
 
     /** Whether the song and part pages ask a singer to be a part's voice: the lend_voice flag, off where it isn't defined. */

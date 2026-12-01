@@ -32,6 +32,43 @@ export const GetReady = {
 };
 
 /**
+ * Play along's chords over the words (docs/play-along-plan.md, item 2), placed as ai-choir-page's chord pages place them
+ * (server/app/Support/Pages/ChordPages.php, lines()): each chord on the syllable sounding when it starts (from its beat to
+ * the end of its last melisma note, lyricLines' `end`); one starting in a rest on a small gap mark before the next
+ * syllable, or after the last syllable of the last line. Then each line's first syllable repeats the chord sounding
+ * there, plainly, unless a chord is already placed on it (or in the rest just before it), or a change comes within the
+ * next beat (a pickup: "I once was lost" has no D over its "I"), or no chord has begun. `chords` are [{ beat, seconds,
+ * name }], `lines` lyricLines'. Returns a Map from each line to its chords, each { ...chord, at: 'over' | 'gap', i }
+ * (i: the syllable it's over or before; the syllables' length: after the last). Pure.
+ */
+export function placeChords(lines, chords) {
+    const EPS = 1e-6;
+    const out = new Map(lines.map((line) => [line, []]));
+    const sorted = [...(chords ?? [])].sort((a, b) => a.beat - b.beat);
+    const flat = lines.flatMap((line) => line.syllables.map((s, i) => ({ line, i, s })));
+    if (!flat.length || !sorted.length) return out;
+    for (const c of sorted) {
+        const on = flat.find(({ s }) => s.beat <= c.beat + EPS && c.beat < (s.end ?? s.beat) - EPS);
+        if (on) {
+            out.get(on.line).push({ ...c, at: 'over', i: on.i });
+            continue;
+        }
+        const next = flat.find(({ s }) => s.beat > c.beat + EPS);
+        if (next) out.get(next.line).push({ ...c, at: 'gap', i: next.i });
+        else out.get(lines.at(-1)).push({ ...c, at: 'gap', i: lines.at(-1).syllables.length });
+    }
+    for (const line of lines) {
+        const first = line.syllables[0];
+        const placed = out.get(line);
+        if (!first || placed.some((c) => c.i === 0)) continue;
+        if (sorted.some((c) => c.beat > first.beat + EPS && c.beat <= first.beat + 1 + EPS)) continue;
+        const sounding = sorted.filter((c) => c.beat <= first.beat + EPS).at(-1);
+        if (sounding) placed.unshift({ ...sounding, at: 'over', i: 0, repeat: true });
+    }
+    return out;
+}
+
+/**
  * A line of words, karaoke style (the Stage, and the recording stage): sung words bright, the
  * syllable now in your colour (underlined, or a solid pill with `pill`, glowing with `glow`), the
  * coming ones dim. Its hyphens join syllables ("A-maz-ing").
@@ -40,14 +77,28 @@ export const KaraokeLine = {
     // small: the studio's line (20 to 24 px), a thinner underline that fits its fixed height.
     // color: a part's colour, painted here in the theme showing (so a theme change repaints it); the underlined
     // syllable takes the part's ink, deeper on a light theme, so it passes AA.
-    props: { line: { type: Object, required: true }, position: { type: Number, default: 0 }, color: { type: String, required: true }, pill: Boolean, glow: Boolean, small: Boolean },
+    // chords: Play along's for this line, placed (placeChords), the one sounding lit.
+    props: { line: { type: Object, required: true }, position: { type: Number, default: 0 }, color: { type: String, required: true }, pill: Boolean, glow: Boolean, small: Boolean, chords: { type: Array, default: () => [] } },
     template: `
-        <div translate="no">
-            <template v-for="(s, i) in line.syllables" :key="i"><span class="rounded-lg transition-colors motion-reduce:transition-none"
+        <div translate="no" :class="chords?.length ? 'kl-chords' : ''" :data-chords-over="chords?.length ? '' : null">
+            <template v-for="(s, i) in line.syllables" :key="i"><span v-for="c in placed.gaps[i] ?? []" :key="'g' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span v-if="placed.over[i]" class="kl-at"><span v-for="(c, k) in placed.over[i]" :key="c.beat" class="kl-chord" :style="k ? { insetInlineStart: k * 2.2 + 'em' } : null" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span class="rounded-lg transition-colors motion-reduce:transition-none"
                 :class="s.borrowed ? 'opacity-40' : i === active ? (pill ? 'px-1.5' : small ? 'underline decoration-2 underline-offset-4' : 'underline decoration-[6px] underline-offset-8') : i < active || active < 0 ? 'text-cream' : 'text-cream/40'"
-                :style="i === active ? (pill ? { background: paint(color), color: paintText(color), boxShadow: glow ? '0 0 22px ' + paint(color) : 'none' } : { color: paintInk(color) }) : null">{{ s.text }}</span>{{ s.text.endsWith('-') ? '' : ' ' }}</template>
+                :style="i === active ? (pill ? { background: paint(color), color: paintText(color), boxShadow: glow ? '0 0 22px ' + paint(color) : 'none' } : { color: paintInk(color) }) : null">{{ s.text }}</span>{{ s.text.endsWith('-') ? '' : ' ' }}</template
+            ><span v-for="c in placed.gaps[line.syllables.length] ?? []" :key="'e' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span>
         </div>`,
     computed: {
+        placed() {
+            const over = {};
+            const gaps = {};
+            for (const c of this.chords ?? []) ((c.at === 'gap' ? gaps : over)[c.i] ??= []).push(c);
+            return { over, gaps };
+        },
+        /** The chord sounding now: the last one begun (a line's repeat counts from the chord it repeats). */
+        lit() {
+            let now = null;
+            for (const c of [...(this.chords ?? [])].sort((a, b) => a.seconds - b.seconds)) if (this.position >= c.seconds - 0.02) now = c;
+            return now;
+        },
         active() {
             let index = -1;
             this.line.syllables.forEach((s, i) => {
@@ -84,6 +135,7 @@ export const Stage = {
         tuning: { type: Object, default: null }, // your voice now: { cents, lit } on your turn, or null
         hint: { type: String, default: null }, // 'higher' or 'lower' (the lane's words), on your turn
         chips: { type: Array, default: () => [] }, // the Staff view's: [{ key: now|next|then, name, dir: up|down|same|null }]
+        lineChords: { type: Array, default: null }, // Play along's for this line, placed (placeChords; Words view only)
     },
     setup: () => ({ joinSyllables, CHIPS, DIRS }),
     template: `
@@ -135,7 +187,7 @@ export const Stage = {
             </template>
             <p v-else-if="comingUp" class="text-sm text-subtle">{{ comingUp }}</p>
             <slot />
-            <KaraokeLine v-if="words && line" :line="line" :position="position" :color="color" :pill="turn" :glow="!!tuning?.lit" :class="staff ? 'text-2xl md:text-4xl' : 'text-5xl leading-[1.08] md:text-7xl'" class="font-bold tracking-tight" />
+            <KaraokeLine v-if="words && line" :line="line" :position="position" :chords="staff ? null : lineChords" :color="color" :pill="turn" :glow="!!tuning?.lit" :class="staff ? 'text-2xl md:text-4xl' : 'text-5xl leading-[1.08] md:text-7xl'" class="font-bold tracking-tight" />
             <p v-else-if="!words && !staff" class="text-2xl text-muted">{{ t('sing.noWords') }}</p>
             <p v-if="!turn && sings" class="text-base font-bold md:text-lg" :style="{ color: paintInk(color) }" aria-live="off">{{ sings }}</p>
             <p v-else-if="nowText" class="text-base font-semibold text-cream md:text-lg" aria-live="off">{{ nowText }}</p>
@@ -147,6 +199,7 @@ export const Stage = {
             </template>
         </div>`,
     computed: {
+        /** Play along's chords in the current line: from its first beat to the next line's (a rest's chords stay with it). */
         tuningLabel() {
             if (!this.tuning) return t('sing.tuning.none');
             if (this.tuning.lit) return t('sing.tuning.on');

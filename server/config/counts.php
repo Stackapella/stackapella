@@ -205,6 +205,13 @@ return [
         // The landing's "Hear a chord from Amazing Grace" (ai-design, through ai-voice, 2026-12-01): pressed, and played to its
         // end.
         'landing_chord', 'landing_chord_done',
+        // The way back's use (ai-voice, 2026-12-01, for Now 1): on a return's first open of the local day, how it was opened,
+        // from the page's ref and only as its kind: a calendar entry (ref=back-calendar), the welcome email (ref=welcome),
+        // any other ref (link), or none (direct). Never the ref itself.
+        'back_via:calendar', 'back_via:welcome', 'back_via:link', 'back_via:direct',
+        // A part page's "Welcome back: pick up <song>, <part>, where you left off" (ai-choir-page, for ai-voice, 2026-12-01; the
+        // part_welcome_back switch): shown, once, after a person's first touch (js/public/count.js). Its taps arrive as ref=part-back.
+        'part_back_shown',
         // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
         'sheet_my_voice',
         // Home's quiet director line, Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11).
@@ -407,8 +414,11 @@ return [
     'sources' => ['plus-welcome', 'choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar',
-        // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, and the later chord pages.
-        'uke-tuner', 'guitar-tuner', 'chords-page',
+        // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, the later chord pages, and
+        // guitar and ukulele players' page.
+        'uke-tuner', 'guitar-tuner', 'chords-page', 'for-players',
+        // A part page's Welcome back line into the app, where the singer left off (ai-choir-page, 2026-12-01).
+        'part-back',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
         // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).

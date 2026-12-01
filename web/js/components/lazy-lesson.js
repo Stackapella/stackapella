@@ -43,6 +43,7 @@ const boss = () => import('./boss.js');
 export const CourseWall = lazyPart(() => import('./course-wall.js').then((m) => m.CourseWall));
 export const ChordMoment = lazyPart(() => import('./chord-moment.js').then((m) => m.ChordMoment));
 export const LiveChord = lazyPart(() => import('./chord-moment.js').then((m) => m.LiveChord));
+export const SongMoment = lazyPart(() => import('./song-moment.js').then((m) => m.SongMoment));
 export const ChordAgain = lazyPart(() => import('./chord-again.js').then((m) => m.ChordAgain));
 export const ThenAndNow = lazyPart(() => import('./then-and-now.js').then((m) => m.ThenAndNow));
 export const VoiceCard = lazyPart(() => import('./voice-card.js').then((m) => m.VoiceCard));

@@ -454,4 +454,36 @@ final class StructuredData
             ]),
         ];
     }
+
+    /**
+     * A song's chord page (/songs/<song>/chords, ChordPages::page()): the song as a MusicComposition with the page as its
+     * address, its key as the chords give it, free; and the trail Songs, the song, its chords.
+     *
+     * @param  array<string, mixed>  $page  ChordPages::page()
+     * @return list<array<string, mixed>>
+     */
+    public static function songChords(array $page, string $heading, string $description): array
+    {
+        $song = (array) $page['song'];
+        $key = (array) $song['key'];
+
+        return [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'MusicComposition',
+                'name' => $song['title'],
+                'alternateName' => $heading,
+                'description' => $description,
+                'url' => $page['canonical'],
+                'musicalKey' => $key['name'].($key['minor'] ? 'm' : ''),
+                'isAccessibleForFree' => true,
+                'inLanguage' => app()->getLocale(),
+            ],
+            self::breadcrumbs([
+                [(string) __('site.song_part.songs'), Hosts::publicUrl().'/songs'],
+                [(string) $song['title'], (string) $song['pageUrl']],
+                [(string) __('site.song_chords.link'), (string) $page['canonical']],
+            ]),
+        ];
+    }
 }

@@ -16,6 +16,7 @@ use App\Support\Languages\Languages;
 use App\Support\Languages\SiteLanguages;
 use App\Support\OwnChoir\ChoirGallery;
 use App\Support\Pages\Carols;
+use App\Support\Pages\ChordPages;
 use App\Support\Pages\Lessons;
 use App\Support\Pages\PublicDomain;
 use App\Support\Pages\Reference;
@@ -68,6 +69,8 @@ final class SitemapPaths
         if (SongParts::open()) {
             $paths = [...$paths, ...app(SongParts::class)->paths()];
         }
+        // Each checked song's chord page (ChordPages: a musician played its chords through), while chord_pages is on.
+        $paths = [...$paths, ...app(ChordPages::class)->paths()];
         // The AI landing (Hillel, 2026-11-23), once hearing yourself as a choir is live.
         if (SongParts::switchedOn('own_choir')) {
             $paths[] = '/'.YourChoirStage::SLUGS['en'];

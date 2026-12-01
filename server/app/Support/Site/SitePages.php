@@ -77,6 +77,29 @@ final class SitePages
     public const FOR_PAGES = [...self::FOR, 'organizations', ...PathPages::PATHS];
 
     /**
+     * A "for" page behind a switch: found, linked and in the sitemap only while it's on, and kept out of FOR_PAGES so
+     * every check of those pages holds with it off. Guitar and ukulele players' waits for Play along
+     * (docs/play-along-plan.md, "Yes, both"; the lawyer's look gates only the chord pages).
+     */
+    public const FOR_FLAGGED = ['guitarists-and-ukulele-players' => 'play_along'];
+
+    /** Whether /for/<slug> is there now: one of FOR_PAGES, or a switched page while its switch is on. */
+    public static function forOpen(string $slug): bool
+    {
+        return in_array($slug, self::FOR_PAGES, true) || (isset(self::FOR_FLAGGED[$slug]) && app(Flags::class)->on(self::FOR_FLAGGED[$slug]));
+    }
+
+    /**
+     * Every "for" page that's there now: FOR_PAGES, then each switched one that's on.
+     *
+     * @return list<string>
+     */
+    public static function forPages(): array
+    {
+        return [...self::FOR_PAGES, ...array_values(array_filter(array_keys(self::FOR_FLAGGED), self::forOpen(...)))];
+    }
+
+    /**
      * The free tools that are built, in the hub's order (docs/tools-plan.md). Every slug here, in TOOL_MOUNTS and in
      * TOOL_MODULES is one of config('tools.slugs'), the one list the counts, manifests and mic policy read
      * (ToolsOfflineTest checks it). A tool's words are at
@@ -129,12 +152,13 @@ final class SitePages
      * Tool variants (docs/seo-growth-plan.md item 3, docs/tools-plan.md "Variant pages"): a live tool's page opened for
      * one search, with a `preset` for the visit (never saved over the person's own settings). Each slug is one of
      * config('tools.slugs'); its words are site.tools.variants.<slug>, its card, module and way into the app its tool's.
-     * Kept out of TOOLS, so the hub, the directory and the tool count stay about the tools themselves.
+     * Kept out of TOOLS, so the hub, the directory and the tool count stay about the tools themselves. A variant with
+     * `play` (an instrument and its arrival source) leads to Play along while that switch is on (variant()).
      */
     public const TOOL_VARIANTS = [
-        'guitar-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'guitar', 'tuning' => 'standard']],
+        'guitar-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'guitar', 'tuning' => 'standard'], 'play' => ['instrument' => 'guitar', 'ref' => 'guitar-tuner']],
         'bass-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'bass4']],
-        'ukulele-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'ukulele']],
+        'ukulele-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'ukulele'], 'play' => ['instrument' => 'ukulele', 'ref' => 'uke-tuner']],
         'violin-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'violin']],
         'banjo-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'banjo']],
         'mandolin-tuner' => ['tool' => 'tuner', 'preset' => ['instrument' => 'mandolin']],
@@ -171,14 +195,26 @@ final class SitePages
      * A variant's page: its tool's page (card, module, mount, icon, group, tie and way into the app) with the variant's
      * own words over it, its own slug, its tool as `tool` and its `preset`.
      *
+     * The guitar and ukulele tuners, while play_along is on (docs/play-along-plan.md, item 8): their tie, button and the
+     * line once every string is in tune lead to Play along on Amazing Grace for that instrument (?play=), counted by
+     * their own arrival source (`try_ref`). The tuner shows that line when `preset.play` is set.
+     *
      * @return array<string, mixed>
      */
     public static function variant(string $slug): array
     {
         $variant = self::TOOL_VARIANTS[$slug];
-
-        return [...self::tool($variant['tool']), 'guide' => [], 'faq' => [], 'related' => null, ...(array) Lang::get('site.tools.variants.'.$slug),
+        $page = [...self::tool($variant['tool']), 'guide' => [], 'faq' => [], 'related' => null, ...(array) Lang::get('site.tools.variants.'.$slug),
             'slug' => $slug, 'tool' => $variant['tool'], 'preset' => $variant['preset']];
+        $play = $variant['play'] ?? null;
+        if ($play === null || ! app(Flags::class)->on('play_along')) {
+            return $page;
+        }
+        $words = (array) Lang::get('site.tools.play_along');
+        $to = '/?'.http_build_query(['song' => 'amazing-grace', 'play' => $play['instrument']]);
+
+        return [...$page, 'tie' => $words['tie'], 'try_link' => $words['try_link'], 'try_to' => $to, 'try_ref' => $play['ref'],
+            'lesson' => ['line' => $words['line'], 'link' => $words['link'], 'to' => $to], 'preset' => [...$variant['preset'], 'play' => true]];
     }
 
     /**
@@ -507,6 +543,8 @@ final class SitePages
             ':partners_email' => (string) config('site.partners_email'),
             // Contact us on its plans topic (a choir or class plan), for a page's `try` button.
             ':plans_contact' => Hosts::app('/contact?topic=plans'),
+            // The app's home, for a page's `try` button with its own query (guitar and ukulele players' Play along).
+            ':app_home' => Hosts::app('/'),
         ]);
 
         return [
@@ -516,7 +554,7 @@ final class SitePages
             // Where a coming feature stands, in one honest line (its page's `soon`).
             'soon_line' => isset($page['soon']) && is_string($page['soon']) ? $page['soon'] : null,
             // A section's `ai_voices` sentence joins its body while that switch is on, and is gone while it's off.
-            'sections' => $sections = array_values(array_map(static fn (array $section): array => self::withAiVoices($section), array_filter((array) ($page['sections'] ?? []), 'is_array'))),
+            'sections' => $sections = array_values(array_map(static fn (array $section): array => self::withoutClosedLink(self::withAiVoices($section)), array_filter((array) ($page['sections'] ?? []), 'is_array'))),
             // Direction A: the sections with a drawing of the app are rows of words beside it; the
             // rest are plain cards.
             'rows' => array_values(array_filter($sections, static fn (array $section): bool => is_string($section['pic'] ?? null))),
@@ -524,6 +562,23 @@ final class SitePages
             // A limit worth knowing ("for" pages), said quietly rather than as a card of its own.
             'notices' => array_values(array_filter($sections, static fn (array $section): bool => (bool) ($section['notice'] ?? false))),
         ];
+    }
+
+    /**
+     * A section's own link to a "for" page that isn't there now (a switched one, off) is left out, so its words can name
+     * it ahead (instrumentalists' link to guitar and ukulele players).
+     *
+     * @param  array<string, mixed>  $section
+     * @return array<string, mixed>
+     */
+    private static function withoutClosedLink(array $section): array
+    {
+        $to = is_array($section['link'] ?? null) ? (string) ($section['link'][1] ?? '') : '';
+        if (str_starts_with($to, '/for/') && ! self::forOpen(substr($to, 5))) {
+            unset($section['link']);
+        }
+
+        return $section;
     }
 
     /**
@@ -683,7 +738,7 @@ final class SitePages
         return [
             $card('/features', (string) __('pages.site.features'), (string) __('site.features.index.headline')),
             ...array_map(static fn (string $s): array => $card('/features/'.$s, (string) __('pages.site.features'), (string) __('site.features.pages.'.$s.'.headline')), self::FEATURES),
-            ...array_map(static fn (string $s): array => $card('/for/'.$s, (string) __('pages.site.for'), (string) __('site.for.pages.'.$s.'.headline')), self::FOR_PAGES),
+            ...array_map(static fn (string $s): array => $card('/for/'.$s, (string) __('pages.site.for'), (string) __('site.for.pages.'.$s.'.headline')), self::forPages()),
             // A course's card once its words are there (the landing agent's, with their eyebrow).
             ...array_map(static fn (string $s): array => $card('/courses/'.$s, (string) Lang::get('pages.site.course_card'), (string) Lang::get('site.courses.pages.'.$s.'.headline')), self::courses()),
             ...(self::hubLive() ? [$card('/tools', (string) __('site.tools.index.eyebrow'), (string) __('site.tools.index.headline'))] : []),
@@ -757,7 +812,7 @@ final class SitePages
         $courses = self::courses();
         $how = self::hasHowItWorks() ? ['/how-it-works'] : [];
 
-        return ['/features', ...array_map(static fn (string $s): string => '/features/'.$s, self::FEATURES), '/for', ...array_map(static fn (string $s): string => '/for/'.$s, self::FOR_PAGES),
+        return ['/features', ...array_map(static fn (string $s): string => '/features/'.$s, self::FEATURES), '/for', ...array_map(static fn (string $s): string => '/for/'.$s, self::forPages()),
             ...(self::hubLive() ? ['/tools'] : []), ...(self::embedLive() ? ['/tools/embed'] : []), ...array_map(static fn (string $s): string => '/tools/'.$s, [...self::TOOLS, ...self::variants()]),
             ...($courses === [] ? [] : ['/courses', ...array_map(static fn (string $s): string => '/courses/'.$s, $courses)]), '/about', ...$how, '/press', '/whats-new', '/guides',
             '/integrations', ...array_map(static fn (string $s): string => '/integrations/'.$s, self::INTEGRATIONS)];

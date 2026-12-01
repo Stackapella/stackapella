@@ -52,7 +52,8 @@ import { toast } from '../components/ui.js';
 import { api } from '../api.js';
 import { joinSyllables } from '../components/practice.js';
 import { Chooser } from '../components/sing/chooser.js';
-import { Stage } from '../components/sing/stage.js';
+import { Stage, placeChords } from '../components/sing/stage.js';
+import { ChordStrip, playedChord } from '../components/sing/chord-strip.js';
 import { RecordingStage } from '../components/sing/recording.js';
 import { Coach, HeartDone, PhraseStage, StepDone } from '../components/sing/coach.js';
 import { JustRecorded } from '../components/sing/recorded.js';
@@ -122,7 +123,7 @@ const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted 
 
 export const SingView = {
     mixins: [RecordSetup],
-    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
+    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, ChordStrip, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
     // playedNow: this take is played and sung (Play along's Playing while you sing?).
@@ -151,7 +152,8 @@ export const SingView = {
                 @choose="choose" @range="dialog = 'range'" @back="leave" @studio="openStudio" />
             <!-- Recording strips everything else away (113.png): the lane, the words, Stop -->
             <RecordingStage v-else-if="recording" :title="shownTitle(project)" :named="!!project.title?.trim()" :part-name="clipTake ? '' : partName" :big-count="60 / (project.bpm || 90)" :color="paint(focusPart.color)" :take="takeNumbers[rerecordId] ?? 1" :hearing="hearLine"
-                :count-in="countIn" :tip="choirTip" :position="position" :length="lengthSeconds" :busy="busy" :on-pitch="clipTake ? null : onPitch" :line="hasWords ? currentLine : null" :next="hasWords ? nextLine : null" @stop="recordOrStop" @again="startOver">
+                :count-in="countIn" :tip="choirTip" :position="position" :length="lengthSeconds" :busy="busy" :on-pitch="clipTake ? null : onPitch" :line="hasWords ? currentLine : null" :next="hasWords ? nextLine : null" :line-chords="playAlong && playedNow ? chordPlaces?.get(currentLine) ?? null : null" @stop="recordOrStop" @again="startOver">
+                <template v-if="playAlong && playedNow" #play><ChordStrip :play="playAlong" :beat="playBeat" :playing="true" :meter="playMeter" :key-of="playKey" :part-color="paint(focusPart.color)" :line-start="playLine?.startBeat ?? 0" :line-end="playLine?.endBeat ?? 0" /></template>
                 <template #hearing><span class="relative block"><button type="button" class="relative grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('sing.settings.open')" data-settings-open @click="dialog = 'settings'"><Icon name="sliders" :size="20" /><span v-if="hearingChanged" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span></button>
                     <!-- Game mode's bonus pop-ups (docs/game-elements-plan.md): under the header's end, never on the lane -->
                     <PopupSlot v-if="effect('popups')" class="ge-slot--float" :queue="hud" /></span></template>
@@ -243,14 +245,18 @@ export const SingView = {
                                 </div>
                             </div>
                         </template>
-                        <Stage v-else :chips="staffChips" :line="currentLine" :next="nextLine" :position="position" :color="paint(focusPart.color)" :turn="turn" :recording="recording" :now-text="now.state === 'singing' ? nowLine : ''" :sings="sings" :coming-up="comingUp" :line-of="way === 'whole' && !recording ? lineOf : ''"  :start="firstNoteShown ? firstNoteInfo : null" @hear-note="firstNote"
-                            :get-ready="getReady ? { beatsLeft: getReady.beatsLeft, beatsPerBar: getReady.beatsPerBar } : null"
-                            :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords && !wordsHidden" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
-                            <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
-                            <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
-                            <div v-if="turn" class="h-32 w-full shrink-0"><Lane :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
-                                :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="hintState.hint" /></div>
-                        </Stage>
+                        <!-- Play along (docs/play-along-plan.md, item 3): the chord strip over the words on a phone, the right-hand panel from 900 px. -->
+                        <div v-else class="flex min-h-0 flex-1 flex-col min-[900px]:flex-row" data-stage-wrap>
+                            <ChordStrip v-if="stripShown" class="min-[900px]:order-last" :play="playAlong" :beat="playBeat" :playing="playing || recording" :meter="playMeter" :key-of="playKey" :part-color="paint(focusPart.color)" :line-start="playLine?.startBeat ?? 0" :line-end="playLine?.endBeat ?? 0" />
+                            <Stage :chips="staffChips" :line="currentLine" :next="nextLine" :position="position" :color="paint(focusPart.color)" :turn="turn" :recording="recording" :now-text="now.state === 'singing' ? nowLine : ''" :sings="sings" :coming-up="comingUp" :line-of="way === 'whole' && !recording ? lineOf : ''"  :start="firstNoteShown ? firstNoteInfo : null" @hear-note="firstNote"
+                                :get-ready="getReady ? { beatsLeft: getReady.beatsLeft, beatsPerBar: getReady.beatsPerBar } : null"
+                                :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords && !wordsHidden" :line-chords="stripShown ? chordPlaces?.get(currentLine) ?? null : null" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
+                                <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
+                                <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
+                                <div v-if="turn" class="h-32 w-full shrink-0"><Lane :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                    :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="hintState.hint" /></div>
+                            </Stage>
+                        </div>
                     </div>
                 </div>
 
@@ -295,6 +301,24 @@ export const SingView = {
             const suggested = suggestCapo(chords, { transpose, instrument }).capo;
             const capo = Number.isInteger(this.practice.playCapo) ? this.practice.playCapo : suggested;
             return { instrument, leftHanded: leftHanded(), easy, capo, suggested, transpose, chords, countIn: this.practice.playCount !== false, played: this.practice.played === true, easyKey: this.playEasyKey(chords, instrument, transpose) };
+        },
+        /**
+         * Play along's chords over the words (item 2): the whole song's, each named as fingered (capo applied, the strip's
+         * names), with its time, so the Stage places them and lights the one sounding. Follows Easy, capo and key live.
+         */
+        /** The chord strip and the chords over the words show: Play along on, in the Words view, on a part with words. */
+        stripShown() {
+            return !!this.playAlong && this.view === 'words' && this.hasWords;
+        },
+        /** Play along's chords placed over every line of your part's words (stage.js placeChords: the chord pages' rule). */
+        chordPlaces() {
+            return this.playChordsOver ? placeChords(this.focusLines, this.playChordsOver) : null;
+        },
+        playChordsOver() {
+            const play = this.playAlong;
+            if (!play) return null;
+            const opts = { instrument: play.instrument, transpose: play.transpose || 0, capo: play.capo || 0, keyOf: this.playKey };
+            return play.chords.map((c) => ({ beat: c.beat, seconds: c.beat * this.beatSeconds, name: playedChord(c, opts).name }));
         },
         // The chord strip's other props (ai-design's ChordStrip, agreed 2026-12-01): beats per bar where the playhead is
         // (6/8 counts 2), the written key as { tonic, mode }, and the line the playhead is in (the first before Play).

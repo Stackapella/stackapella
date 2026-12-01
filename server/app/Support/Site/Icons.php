@@ -40,6 +40,8 @@ final class Icons
         'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
         'device' => '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
         'grid' => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+        // Play along's guitar (the app's own, web/js/components/icon.js): a small-bodied guitar, a ukulele alike; an object only.
+        'guitar' => '<g transform="rotate(45 12 12) translate(12 12) scale(1.15) translate(-12 -12)"><path d="M9.5 13.5A3.2 3.2 0 1 1 14.5 13.5A4.3 4.3 0 1 1 9.5 13.5Z" fill="none" stroke="currentColor" stroke-width="1.56" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.15" fill="currentColor"/><path d="M10.5 18.7h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 8.6V4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><rect x="10.7" y="1.5" width="2.6" height="3" rx=".8" fill="currentColor"/></g>',
         'slot' => '<path d="M4 7h16M4 12h9M4 17h16"/><path d="M16 12h4" stroke-dasharray="1.5 2.5"/>',
         'flag' => '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
         'book' => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',

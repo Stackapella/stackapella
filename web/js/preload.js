@@ -205,6 +205,7 @@
         '/js/components/keep-song.js',
         '/js/components/boss.js',
         '/js/components/course-wall.js',
+        '/js/components/song-moment.js',
         '/js/components/chord-again.js',
         '/js/components/then-and-now.js',
         '/js/components/voice-card.js',

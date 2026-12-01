@@ -18,6 +18,10 @@ use Illuminate\Support\Carbon;
  * app_day less its arrivals, beside sang_back once the app sends it. A device isn't a person; nothing links one day to
  * another. A rate shows only when its arrivals reach the floor admin.growth.firstWeek uses.
  */
+/**
+ * @phpstan-type Back array{n: int, of: int, rate: float|null}
+ * @phpstan-type More array{form: array<string, array<string, Back>>, site: array{d1: Back, d7: Back}, song: Back, calendar: array<string, array{shown: int, added: int}>, at: array{morning: int, evening: int}, welcome: int, fromCalendar: int, via: array{calendar: int, welcome: int}}
+ */
 final class ComingBack
 {
     /** Each return's kind and the days after its arrival it follows. */
@@ -29,6 +33,13 @@ final class ComingBack
     public const SUM_DAYS = 7;
 
     public const DAYS = 56;
+
+    /** The two forms arrivals and returns carry (decision 5 of docs/coming-back-plan.md). */
+    public const FORMS = ['phone', 'desktop'];
+
+    /** The extra kinds day() reads for more(). */
+    private const MORE = ['site_first', 'site_back_d1', 'site_back_d7', 'cal_tomorrow_shown:l1', 'cal_tomorrow_shown:wall', 'cal_tomorrow_tap:l1',
+        'cal_tomorrow_tap:wall', 'cal_at:morning', 'cal_at:evening', 'welcome_sent:google', 'welcome_sent:apple', 'back_via:calendar', 'back_via:welcome'];
 
     /** The arrival days byStep reads. */
     public const STEP_DAYS = 28;
@@ -87,7 +98,7 @@ final class ComingBack
      * days, each against the arrivals of the days they follow. `$sang` chooses singers or devices (default: singers once
      * sang_back has data in the 7 days).
      *
-     * @return array{returning: int, sang: bool, back: array<string, array{n: int, of: int, rate: float|null}>}
+     * @return array{returning: int, sang: bool, back: array<string, array{n: int, of: int, rate: float|null}>, more: More}
      */
     public function day(string $day, ?bool $sang = null): array
     {
@@ -110,7 +121,55 @@ final class ComingBack
             $returning += $sang ? $this->sum(['sang_back'], $d, $d) : $this->returning($d);
         }
 
-        return ['returning' => $returning, 'sang' => $sang, 'back' => $back];
+        return ['returning' => $returning, 'sang' => $sang, 'back' => $back, 'more' => $this->more($from, $on)];
+    }
+
+    /**
+     * What came on 1 December, over the same 7 days (ai-voice, 2026-12-01): day 1 and 7 returns by phone or desktop, each
+     * against its own form's arrivals; the site's own returns against its first visits; the week song's pickers back on
+     * day 7; the way back's use (tomorrow in the calendar shown and added, by lesson 1's end and the course wall, and the
+     * time chosen; the welcome emails sent; arrivals from a calendar entry). Each return's `of` is the arrivals of the days
+     * it follows, as `back`'s.
+     *
+     * @return More
+     */
+    private function more(Carbon $from, Carbon $on): array
+    {
+        $form = [];
+
+        foreach (['d1' => 1, 'd7' => 7] as $key => $days) {
+            foreach (self::FORMS as $f) {
+                $form[$key][$f] = $this->backOf("back_{$key}:{$f}", array_values(array_map(static fn (string $k): string => "{$k}:{$f}", Funnel::ARRIVALS)), $days, $from, $on);
+            }
+        }
+
+        // The week song's pickers: an arrival day X picked on X+k (k 1 to 6) and is back on X+7.
+        $picked = 0;
+
+        foreach (ReturnTails::SONG_DAYS as $k) {
+            $picked += $this->sum(['week_song_pick:d'.$k], $from->copy()->subDays(7 - $k), $on->copy()->subDays(7 - $k));
+        }
+
+        $cal = [];
+
+        foreach (['l1', 'wall'] as $place) {
+            $cal[$place] = ['shown' => $this->sum(['cal_tomorrow_shown:'.$place], $from, $on), 'added' => $this->sum(['cal_tomorrow_tap:'.$place], $from, $on)];
+        }
+
+        return [
+            'form' => $form,
+            'site' => ['d1' => $this->backOf('site_back_d1', ['site_first'], 1, $from, $on), 'd7' => $this->backOf('site_back_d7', ['site_first'], 7, $from, $on)],
+            'song' => ['of' => $picked, ...$this->cell($this->sum(['back_d7:song.app', 'back_d7:song.browser'], $from, $on), $picked)],
+            'calendar' => $cal,
+            'at' => ['morning' => $this->sum(['cal_at:morning'], $from, $on), 'evening' => $this->sum(['cal_at:evening'], $from, $on)],
+            'welcome' => $this->sum(['welcome_sent:google', 'welcome_sent:apple'], $from, $on),
+            // Returns opened from a calendar entry or the welcome email (back_via, on the return's first open of the day).
+            'via' => ['calendar' => $this->sum(['back_via:calendar'], $from, $on), 'welcome' => $this->sum(['back_via:welcome'], $from, $on)],
+            // A calendar entry's link opened on a new device: its arrival keeps the source. A return on the same device
+            // keeps none (sources ride on firsts only), so this is arrivals, never returns.
+            'fromCalendar' => (int) app(GrowthStart::class)->counts()->whereBetween('day', [$from->toDateString(), $on->toDateString()])
+                ->whereIn('kind', Funnel::ARRIVALS)->where('source', 'back-calendar')->sum('count'),
+        ];
     }
 
     /** The first day sang_back has a count (Y-m-d), or null: when "Returning singers" begins. */
@@ -176,6 +235,37 @@ final class ComingBack
         return ['step' => 'song', 'newDevices' => $of, 'n' => $app + $browser, 'app' => $app, 'browser' => $browser, 'rate' => $this->cell($app + $browser, $of)['rate']];
     }
 
+    /**
+     * A return `$kind` over the days, against the arrivals (`$of`) of the days `$days` before them.
+     *
+     * @param  list<string>  $of
+     * @return Back
+     */
+    private function backOf(string $kind, array $of, int $days, Carbon $from, Carbon $on): array
+    {
+        $arrived = $this->sum($of, $from->copy()->subDays($days), $on->copy()->subDays($days));
+
+        return ['of' => $arrived, ...$this->cell($this->sum([$kind], $from, $on), $arrived)];
+    }
+
+    /**
+     * The phone and desktop kinds more() reads: the arrivals and the day 1 and 7 returns.
+     *
+     * @return list<string>
+     */
+    private static function formKinds(): array
+    {
+        $out = [];
+
+        foreach (self::FORMS as $f) {
+            foreach ([...Funnel::ARRIVALS, 'back_d1', 'back_d7'] as $kind) {
+                $out[] = "{$kind}:{$f}";
+            }
+        }
+
+        return $out;
+    }
+
     public static function floor(): int
     {
         return (int) config('counts.dropoffs.floor', 30);
@@ -201,7 +291,7 @@ final class ComingBack
     {
         $this->byDay = [];
         $rows = app(GrowthStart::class)->counts()->whereBetween('day', [$from->toDateString(), $to->toDateString()])
-            ->whereIn('kind', [...array_column(self::BACK, 0), ...Funnel::ARRIVALS, 'app_day', 'sang_back', ...ReturnTails::kinds()])
+            ->whereIn('kind', [...array_column(self::BACK, 0), ...Funnel::ARRIVALS, 'app_day', 'sang_back', ...ReturnTails::kinds(), ...self::MORE, ...self::formKinds()])
             ->selectRaw('day, kind, sum(count) as n')->groupBy('day', 'kind')->get();
 
         foreach ($rows as $row) {

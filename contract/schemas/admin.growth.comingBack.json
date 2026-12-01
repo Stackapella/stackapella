@@ -17,7 +17,8 @@
                 "sangBackLive",
                 "cohorts",
                 "daily",
-                "byStep"
+                "byStep",
+                "week"
             ],
             "properties": {
                 "timezone": {
@@ -119,6 +120,68 @@
                         },
                         "d14": {
                             "$ref": "#/$defs/window"
+                        }
+                    }
+                },
+                "week": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "title",
+                        "head",
+                        "rows",
+                        "numbers",
+                        "note",
+                        "tones",
+                        "toneColumn",
+                        "wrap"
+                    ],
+                    "description": "The morning digest's own Coming back table for `to`: the 7 days to it against the 7 before (DigestTables::comingBack), the same words and colours as the email.",
+                    "properties": {
+                        "title": {
+                            "type": "string"
+                        },
+                        "head": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "rows": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "description": "Each: the measure, the last 7 days, the 7 before, the change."
+                        },
+                        "numbers": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            }
+                        },
+                        "note": {
+                            "type": "string"
+                        },
+                        "tones": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "good",
+                                    "bad",
+                                    "flat"
+                                ]
+                            }
+                        },
+                        "toneColumn": {
+                            "type": "integer"
+                        },
+                        "wrap": {
+                            "type": "boolean"
                         }
                     }
                 }

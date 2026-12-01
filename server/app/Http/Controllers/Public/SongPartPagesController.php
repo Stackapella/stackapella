@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Template;
+use App\Support\Pages\ChordPages;
 use App\Support\Pages\PageGone;
 use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
@@ -58,6 +59,8 @@ final class SongPartPagesController extends Controller
         if ($page['withheld']) {
             $page['song']['free'] = false;
         }
+        // Its chords for guitar and ukulele (ChordPages), while chord_pages is on: English pages only.
+        $page['chordsUrl'] = $template !== null ? ChordPages::link($template, ! $page['withheld']) : null;
 
         Correction::share('part', trim((string) ($page['song']['title'] ?? '').' · '.(string) (is_array($page['part'] ?? null) ? ($page['part']['name'] ?? '') : ''), ' ·'));
 

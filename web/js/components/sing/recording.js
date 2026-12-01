@@ -32,6 +32,7 @@ export const RecordingStage = {
         next: { type: Object, default: null },
         hearing: { type: String, default: '' }, // who you hear while recording (Sing's hearLine)
         tip: { type: String, default: '' }, // a choir take's one fix after one that failed, shown through the count-in
+        lineChords: { type: Array, default: null }, // Play along's for this line, placed, on a played take (stage.js placeChords)
     },
     emits: ['stop', 'again'],
     setup: () => ({ formatTime, formatNumber, joinSyllables }),
@@ -61,13 +62,15 @@ export const RecordingStage = {
 
             <div class="flex min-h-0 flex-1 flex-col justify-center gap-5 px-4 pb-4 text-cream md:gap-8 md:px-8">
                 <!-- The count-in's big number sits on the lane, clipped to it (the coordinator's review: never over the words). -->
+                <!-- Play along's chord strip, on a played take (views/sing.js fills it). -->
+                <slot name="play" />
                 <div class="relative h-[38vh] min-h-48 shrink-0 overflow-hidden rounded-[22px] border border-edge bg-panel md:h-[40vh]"><slot />
                     <div v-if="bigCount && countIn" class="pointer-events-none absolute inset-0 z-10 grid place-items-center" aria-hidden="true" data-count-big>
                         <span :key="countIn" class="count-big text-[min(9rem,30vh)] font-bold leading-none text-cream tabular-nums" :style="{ animationDuration: bigCount + 's' }">{{ formatNumber(countIn) }}</span>
                     </div>
                 </div>
                 <div v-if="line" class="space-y-3">
-                    <KaraokeLine :line="line" :position="position" :color="color" class="text-4xl font-bold leading-[1.1] tracking-tight md:text-7xl" />
+                    <KaraokeLine :line="line" :position="position" :chords="lineChords" :color="color" class="text-4xl font-bold leading-[1.1] tracking-tight md:text-7xl" />
                     <p v-if="next" translate="no" class="text-xl font-bold text-cream/45 md:text-3xl">{{ joinSyllables(next.syllables) }}</p>
                 </div>
             </div>

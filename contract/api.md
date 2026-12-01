@@ -7367,7 +7367,13 @@ less the next step's; none is the arrivals less `f_step:note`), `n` back (the ta
 and `browser` by how the return was opened, and `rate` once `newDevices` reaches `floor`. `d7` and `d14` end with a
 `song` row (docs/retention-batch-2026-11-30.md item 4) that overlaps the steps: `newDevices` the window's arrivals that
 picked a week song (`week_song_pick:d<k>`, each read k days after its arrival day), `n` those back with one
-(`back_d7:song.<how>`, `back_d14:song.<how>`).
+(`back_d7:song.<how>`, `back_d14:song.<how>`). `week`: the morning digest's own Coming back table for `to`, the 7 days
+to it against the 7 before (title, head, rows, numbers, note, tones, toneColumn, wrap, as `admin.growth.choirPlans`'s
+`table`), so Admin and the email read the same: returning, back on day 1, 7 and 14, then, once either week has any,
+day 1 and 7 returns on phones and on desktops (each against its own form's arrivals), the site's own returns
+(`site_back_d1|d7` against `site_first`), the week song's pickers back on day 7, tomorrow in the calendar shown / added
+at lesson 1's end and on the course wall, the times chosen, the welcome emails sent, returns opened from a calendar entry or the welcome email
+(`back_via:calendar`, `back_via:welcome`) and new devices from a calendar entry. Its note names the days counting changed (`counts.breaks`) inside the two weeks.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

@@ -1793,7 +1793,13 @@
             "playedTakeSerious": "Tocada y cantada. Esta toma no se puntúa, porque no podemos distinguir tu voz de las cuerdas.",
             "whileSettingHintSerious": "Las tomas en las que tocas no se puntúan y la afinación en directo se apaga.",
             "reviewHint": "Escúchala con las demás voces y luego guárdala o cántala otra vez.",
-            "useCapo": "Usar la cejilla {capo}"
+            "useCapo": "Usar la cejilla {capo}",
+            "stripLabel": "Acordes para tocar",
+            "now": "Ahora",
+            "next": "Luego",
+            "stripCapo": "Cejilla {capo} · formas de {key}",
+            "stripNoCapo": "Sin cejilla · formas de {key}",
+            "inSong": "En esta canción: {chords}"
         }
     },
     "auth": {
@@ -6272,7 +6278,18 @@
         "figure": "Afinado dentro del acorde: {seconds} de 5 segundos.",
         "steadier": "{seconds}. Ya más estable.",
         "same": "Más o menos igual. La voz se asienta en unos días.",
-        "onceMore": "Repítelo y escucha cómo vibra."
+        "onceMore": "Repítelo y escucha cómo vibra.",
+        "song": {
+            "promise": "En unos dos minutos oirás tu propia voz dentro de una canción.",
+            "title": "Oye tu nota dentro de una canción",
+            "ask": "Mantén tu nota en \"oo\". La canción entra a tu alrededor.",
+            "sounding": "Sigue manteniéndola. La melodía se mueve a tu alrededor.",
+            "words": "El primer verso de la canción",
+            "lineAlto": "Tu nota se quedó quieta mientras la melodía se movía. Eso es armonía: eras la voz de contralto.",
+            "lineTenor": "Tu nota se quedó quieta mientras la melodía se movía. Eso es armonía: eras la voz de tenor.",
+            "figure": "Afinado dentro de la canción: {seconds} de 5 segundos.",
+            "onceMore": "Otra vez, y oye cómo la melodía se mueve a tu alrededor."
+        }
     },
     "wrap": {
         "title": "Hoy: tu nota {note}, {lessons} lecciones, {stars} estrellas.",

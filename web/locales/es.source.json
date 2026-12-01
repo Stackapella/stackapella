@@ -1793,7 +1793,13 @@
             "playedTakeSerious": "Played and sung. This take isn't scored, since we can't tell your voice from your strings.",
             "whileSettingHintSerious": "Takes you play on aren't scored, and live pitch is off.",
             "reviewHint": "Listen with the other parts, then keep it or sing it again.",
-            "useCapo": "Use capo {capo}"
+            "useCapo": "Use capo {capo}",
+            "stripLabel": "Chords to play",
+            "now": "Now",
+            "next": "Next",
+            "stripCapo": "Capo {capo} · {key} shapes",
+            "stripNoCapo": "No capo · {key} shapes",
+            "inSong": "In this song: {chords}"
         }
     },
     "auth": {
@@ -6239,7 +6245,18 @@
         "figure": "In tune inside the chord: {seconds} of 5 seconds.",
         "steadier": "{seconds}. Steadier already.",
         "same": "About the same. Voices settle in over a few days.",
-        "onceMore": "Once more, and listen for the buzz."
+        "onceMore": "Once more, and listen for the buzz.",
+        "song": {
+            "promise": "In about two minutes you'll hear your own voice inside a song.",
+            "title": "Hear your note in a song",
+            "ask": "Hold your note on \"oo\". The song comes in around it.",
+            "sounding": "Keep holding. The tune moves around you.",
+            "words": "The song's first line",
+            "lineAlto": "You held still while the tune moved. That's harmony: you were the alto.",
+            "lineTenor": "You held still while the tune moved. That's harmony: you were the tenor.",
+            "figure": "In tune inside the song: {seconds} of 5 seconds.",
+            "onceMore": "Once more, and hear the tune move around you."
+        }
     },
     "wrap": {
         "title": "Today: your note {note}, {lessons} lessons, {stars} stars.",

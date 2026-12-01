@@ -10,6 +10,7 @@ use App\Http\Controllers\Internal\GrowthDataController;
 use App\Http\Controllers\Ops\SecurityTxtController;
 use App\Http\Controllers\PreviewLinkController;
 use App\Http\Controllers\Public\CarolsPageController;
+use App\Http\Controllers\Public\ChordPagesController;
 use App\Http\Controllers\Public\CoachesPageController;
 use App\Http\Controllers\Public\CoachPageController;
 use App\Http\Controllers\Public\ComparePagesController;
@@ -81,6 +82,7 @@ use App\Support\Admin\StaffDevice;
 use App\Support\Http\ApiError;
 use App\Support\Languages\LanguageMenu;
 use App\Support\Languages\SiteLanguages;
+use App\Support\Pages\ChordPages;
 use App\Support\Pages\LandingStage;
 use App\Support\Pages\MudeoArrival;
 use App\Support\Pages\SongCollections;
@@ -147,6 +149,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // The song collections (App\Support\Pages\SongCollections: hymns), before a song's own address too.
             Route::get('/songs/{collection}', SongCollectionPageController::class)->whereIn('collection', SongCollections::slugs())->middleware(['nexus', 'throttle:public-pages'])->name('songs.collection');
             Route::get('/songs/{slug}', [SongPagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,80}')->middleware(['nexus', 'throttle:public-pages'])->name('songs.page');
+            // A song's chords for guitar and ukulele (App\Support\Pages\ChordPages), before its parts: no part is named chords.
+            Route::get('/songs/{slug}/'.ChordPages::SLUG, [ChordPagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,80}')->middleware(['nexus', 'throttle:public-pages'])->name('songs.chords');
             // Each part of a song (docs/seo-growth-plan.md): live, reviewed, public-domain songs only.
             Route::get('/songs/{slug}/{part}', [SongPartPagesController::class, 'show'])->where(['slug' => '[a-z0-9-]{1,80}', 'part' => '[a-z0-9-]{1,40}'])->middleware(['nexus', 'throttle:public-pages'])->name('songs.part');
             Route::get('/guides/{slug}', [DocumentPagesController::class, 'guide'])->where('slug', '[a-z0-9-]{1,80}')->middleware(['nexus', 'throttle:public-pages'])->name('guides.page');

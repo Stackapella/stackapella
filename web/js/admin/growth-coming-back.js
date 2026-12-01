@@ -288,8 +288,53 @@ export const ComingBackSteps = {
     },
 };
 
+const TONES = { good: 'text-good', bad: 'text-bad', flat: 'text-muted' };
+
+/**
+ * The morning email's Coming back table as it is (`week`; ai-voice, 2026-12-01): the last 7 days against the 7 before,
+ * its words, numbers and green or red from the server, so Admin and the email agree. A row a measure; its rows past
+ * day 14 (phones and desktops, the site, the week song, the way back) come only once either week has any. Its note says
+ * when counting changed inside the two weeks.
+ */
+export const ComingBackWeek = {
+    props: { table: { type: Object, required: true }, to: { type: String, default: '' } },
+    setup: () => ({ day }),
+    template: `
+        <section class="space-y-2" aria-labelledby="growth-back-week-h" data-coming-back-week>
+            <div class="space-y-1">
+                <h3 id="growth-back-week-h" class="font-semibold text-cream">{{ t('admin.growth.comingBack.week.title') }}</h3>
+                <p class="t-hint">{{ t('admin.growth.comingBack.week.sub', { to: day(to) }) }}</p>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border border-edge">
+                <table class="w-full text-sm" data-coming-back-week-table>
+                    <caption class="sr-only">{{ t('admin.growth.comingBack.week.title') }}</caption>
+                    <thead><tr class="border-b border-line">
+                        <th v-for="(h, i) in table.head" :key="i" scope="col" class="py-2 text-xs font-semibold text-muted" :class="i ? 'px-3 text-end' : 'px-4 text-start'">{{ h }}</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-line">
+                        <tr v-for="(row, r) in table.rows" :key="r" data-coming-back-week-row>
+                            <template v-for="(cell, c) in row" :key="c">
+                                <th v-if="c === 0" scope="row" class="px-4 py-2 text-start font-normal text-cream">{{ cell }}</th>
+                                <td v-else class="px-3 py-2 text-end" :class="cellClass(r, c)" :data-tone="c === table.toneColumn ? table.tones?.[r] ?? null : null">{{ cell }}</td>
+                            </template>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p v-if="table.note" class="t-hint" data-coming-back-week-note>{{ table.note }}</p>
+        </section>`,
+    methods: {
+        cellClass(r, c) {
+            const number = (this.table.numbers ?? []).includes(c) ? 'tabular-nums' : '';
+            const tone = c === this.table.toneColumn ? TONES[this.table.tones?.[r]] ?? 'text-cream' : 'text-cream';
+            // The counts sit on one line where there's room; a phone may break "38 of 412 (9%)" at its spaces.
+            return `${number} ${tone} ${this.table.wrap ? '' : 'whitespace-nowrap'}`;
+        },
+    },
+};
+
 export const GrowthComingBack = {
-    components: { LoadFailed, ComingBackChart, ComingBackSteps },
+    components: { LoadFailed, ComingBackChart, ComingBackSteps, ComingBackWeek },
     data: () => ({ report: null, failed: false }),
     setup: () => ({ BACK_COLUMNS, COLUMN_WORDS, NEW_WORDS, day, pct, formatNumber }),
     template: `
@@ -346,6 +391,7 @@ export const GrowthComingBack = {
                     </table>
                 </div>
                 <p class="t-hint" data-coming-back-notes>{{ t('admin.growth.comingBack.notes', { floor: formatNumber(report.floor) }) }}</p>
+                <ComingBackWeek v-if="report.week" :table="report.week" :to="report.to" />
                 <ComingBackSteps v-if="report.byStep" :steps="report.byStep" />
                 <ComingBackChart :daily="report.daily" :sang="report.sangBackLive" :to="report.to" />
             </template>

@@ -117,8 +117,10 @@ export const ModeBar = {
     emits: ['mode'],
     setup: () => ({ MODES }),
     template: `
-        <div class="flex justify-center overflow-x-auto px-4 pb-2 [scrollbar-width:none] min-[900px]:px-6">
-            <div class="seg seg-header shrink-0" role="group" :aria-label="t('sing.mode')">
+        <!-- Under the header, so a passing toast sits below it (topBarBottom); a row that scrolls sideways on a narrow phone
+             (fitSegments leaves it a row: stacked, its three options took three rows of a short phone's Sing). -->
+        <div class="flex overflow-x-auto px-4 pb-2 [justify-content:safe_center] [scrollbar-width:none] min-[900px]:px-6" data-toast-under data-mode-bar>
+            <div class="seg seg-header w-max max-w-none shrink-0" role="group" :aria-label="t('sing.mode')" data-scroll-row>
                 <button v-for="(label, value) in MODES" :key="value" type="button" class="seg-option shrink-0" :aria-pressed="mode === value ? 'true' : 'false'" @click="$emit('mode', value)">{{ t(label) }}</button>
             </div>
         </div>`,

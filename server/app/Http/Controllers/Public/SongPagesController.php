@@ -12,6 +12,7 @@ use App\Support\Http\Hosts;
 use App\Support\Languages\Dates;
 use App\Support\Languages\SongWords;
 use App\Support\Pages\Carols;
+use App\Support\Pages\ChordPages;
 use App\Support\Pages\Landing;
 use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongMeanings;
@@ -238,6 +239,8 @@ final class SongPagesController extends Controller
             'wordsIntro' => is_array($story['fullWords'] ?? null) ? (string) $story['fullWords']['intro'] : '',
             'sungLanguage' => is_string($story['sungLanguage'] ?? null) ? $story['sungLanguage'] : (is_string($song['sungLanguage'] ?? null) ? $song['sungLanguage'] : null),
             'cards' => $partCards,
+            // Its chords for guitar and ukulele (ChordPages), while chord_pages is on: English pages only.
+            'chordsUrl' => ChordPages::link($template, $withheld === null),
             // Each part's guide voice: a real singer's (credited) or the app's own, one look-up for the song (SongParts::guides).
             'guides' => $songParts->guides($sung),
             // The ask to sing a part with no real voice yet, once the lend_voice flag is on (docs/open-guide-voices-plan.md);

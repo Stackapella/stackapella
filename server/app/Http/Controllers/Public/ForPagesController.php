@@ -92,7 +92,7 @@ final class ForPagesController extends Controller
 
     public function show(Request $request, string $who, Languages $languages): Response
     {
-        if (! in_array($who, SitePages::FOR_PAGES, true)) {
+        if (! SitePages::forOpen($who)) {
             return response()->view('public.page-gone', ['links' => ['app' => '/features']], 404, SongPagesController::headers());
         }
 
