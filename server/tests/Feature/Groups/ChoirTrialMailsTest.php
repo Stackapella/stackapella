@@ -76,6 +76,17 @@ final class ChoirTrialMailsTest extends TestCase
         $this->assertNotNull(ChoirTrial::query()->where('user_id', $group->director_id)->value('ending_mail_at'));
     }
 
+    public function test_a_spanish_directors_email_says_it_in_spanish_with_the_30_day_floor_and_spanish_prices(): void
+    {
+        $this->trialFor(User::factory()->create(['locale' => 'es']));
+
+        $this->artisan('app:choir-trials:mail')->assertSuccessful();
+        Mail::assertQueued(ChoirTrialMail::class, fn (ChoirTrialMail $mail): bool => str_contains($mail->render(), 'durante al menos 30 días y como mucho 60'));
+        $this->travel(28)->days();
+        $this->artisan('app:choir-trials:mail')->assertSuccessful();
+        Mail::assertQueued(ChoirTrialMail::class, fn (ChoirTrialMail $mail): bool => $mail->kind === 'ending' && $mail->prices === ['choir25' => "149\u{A0}US$", 'choir60' => "249\u{A0}US$"]);
+    }
+
     /** A director's first group, its trial begun now. */
     private function trialFor(User $director): Group
     {

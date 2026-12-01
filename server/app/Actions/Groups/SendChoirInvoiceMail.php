@@ -31,7 +31,8 @@ final class SendChoirInvoiceMail
         $url = $invoice['hosted_invoice_url'] ?? null;
         $email = self::billingEmail($invoice);
 
-        if (($invoice['collection_method'] ?? null) !== 'send_invoice' || ! is_string($id) || ! is_string($url) || ! str_starts_with($url, 'https://') || $email === null) {
+        // Never the $0 invoice Stripe opens a plan chosen in the trial with: nothing to pay (the real one comes at its end).
+        if (($invoice['collection_method'] ?? null) !== 'send_invoice' || (int) ($invoice['amount_due'] ?? 0) <= 0 || ! is_string($id) || ! is_string($url) || ! str_starts_with($url, 'https://') || $email === null) {
             return false;
         }
 
@@ -56,7 +57,7 @@ final class SendChoirInvoiceMail
             (string) $director->name,
             $plan,
             ChoirPlans::singers($plan),
-            Prices::format((int) ($invoice['amount_due'] ?? 0), (string) ($invoice['currency'] ?? 'usd')),
+            Prices::format((int) ($invoice['amount_due'] ?? 0), (string) ($invoice['currency'] ?? 'usd'), $locale),
             Carbon::createFromTimestamp($due)->setTimezone($director->zone())->settings(['locale' => $locale])->isoFormat('LL'),
             $url,
             self::metadata($invoice, 'organisation'),

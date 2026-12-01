@@ -58,11 +58,17 @@ def journey(f):
     assert not f.js(f"!!{LINE}"), "the director line for a guest"
 
     # A director's song card: who's covered on one line, how far they've got on the next.
+    # The card's lines fill in after it's drawn (and can be drawn again as the group loads): waited for until they say what
+    # they should, and a timeout says what they said.
     f.go("/groups/Gp4rQs?api=mock&as=member", "document.querySelector('[data-song-cover]')")
-    cover = f.js("document.querySelector('[data-song-cover]').textContent")
-    progress = f.js("document.querySelector('[data-song-progress]').textContent")
-    assert t(f, "groups.covered", {"count": 2, "total": 4}) in cover and "recorded" not in cover.lower(), cover
-    assert progress.startswith(t(f, "groups.recordedCount", {"count": 1}).split(" ")[0]) and t(f, "groups.learningCount", {"count": 0}).split(" ", 1)[1] in progress, progress
+    covered = t(f, "groups.covered", {"count": 2, "total": 4})
+    recorded = t(f, "groups.recordedCount", {"count": 1}).split(" ")[0]
+    learning = t(f, "groups.learningCount", {"count": 0}).split(" ", 1)[1]
+    cover = "(document.querySelector('[data-song-cover]')?.textContent ?? '')"
+    progress = "(document.querySelector('[data-song-progress]')?.textContent ?? '')"
+    said = f"JSON.stringify([{cover}, {progress}])"
+    f.wait(f"{cover}.includes({json.dumps(covered)}) && !{cover}.toLowerCase().includes('recorded') && {progress}.startsWith({json.dumps(recorded)}) && {progress}.includes({json.dumps(learning)})",
+           what=f"the song card's cover and progress lines (they said {f.js(said)})")
     f.run("document.querySelector('[data-song-cover]').scrollIntoView({ block: 'center' })")
     f.shot("song-card")
 

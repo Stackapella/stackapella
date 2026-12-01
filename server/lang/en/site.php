@@ -61,6 +61,7 @@ return [
                             'Note names as letters, do re mi, or numbers',
                             'A range check that suggests your part and key',
                             'On every part\'s page, about ten seconds of singing says whether the part suits your voice',
+                            'Then the app opens on Record with the other parts playing, so you hear yourself in the harmony',
                         ],
                     ],
                     [
@@ -99,7 +100,7 @@ return [
                     [
                         'pic' => 'lane',
                         'heading' => 'From your first note to the whole song',
-                        'body' => 'You start by finding a comfortable note and matching notes, then hold steady notes, move between them and sing a tune. From unit 5 you sing harmony: thirds and a round, then the bass and the tenor, until you record all four parts of Amazing Grace yourself.',
+                        'body' => 'You start by finding a comfortable note and matching notes, and lesson 1 ends with your note inside a chord. Then you hold steady notes, move between them and sing a tune, and in your first week you\'re offered a first harmony line, the alto\'s opening of Michael, Row the Boat Ashore. From unit 5 you sing harmony: thirds and a round, then the bass and the tenor, until you record all four parts of Amazing Grace yourself. Already sing? Start at unit 3.',
                         'points' => [
                             'Find your voice',
                             'Steady notes',
@@ -118,7 +119,7 @@ return [
                         'heading' => ['game' => 'Stars, levels and a weekly goal', 'serious' => 'Clear measures, and your week'],
                         'body' => [
                             'game' => 'Each exercise earns up to three stars, and you can play again for more. Practice earns XP and levels, so effort counts. The weekly goal asks for a few days a week, and a missed week simply starts fresh.',
-                            'serious' => 'Each exercise tells you how close you were, as a share of notes on pitch, and you can sing it again. A calendar shows the days you practised this week.',
+                            'serious' => 'Each exercise tells you how close you were, as a share of notes on pitch, and you can sing it again. A calendar shows the days you practiced this week.',
                         ],
                     ],
                     [
@@ -307,11 +308,11 @@ return [
                     [
                         'pic' => 'public',
                         'heading' => 'Your voice could be the guide',
-                        'body' => 'Most songs start with a practice voice, and real singers join them part by part. Yours can be one of them: when you make a harmony public, we may choose your part as the voice everyone learns from, credited to you by your profile name.',
+                        'body' => 'Most songs start with a practice voice, and real singers join them part by part. Yours can be one of them: record a part in the app and offer your take, and if we choose it, it\'s the voice everyone learns from, credited by name or anonymously, as you choose.',
                         'points' => [
-                            'Public only when you say yes to featuring it as you share, for singers 18 and over, with everyone who sang on it agreeing',
-                            'A harmony you only share by link is never used',
-                            'Untick featuring any time, and your parts stop being guides',
+                            'For singers 18 and over, with a short agreement when you offer, never before you record',
+                            'Our team listens to every take offered, usually within a few days',
+                            'A harmony you make public and say yes to featuring can be chosen too; untick it any time',
                         ],
                     ],
                 ],
@@ -437,7 +438,7 @@ return [
                     [
                         'pic' => 'shot:studio--export',
                         'heading' => 'Files to keep',
-                        'body' => 'Export the mix, or tracks to practise with.',
+                        'body' => 'Export the mix, or tracks to practice with.',
                         'points' => [
                             'The mix, MP3 or WAV: free for your first 3 songs',
                             'Every song\'s mix: Plus',
@@ -447,11 +448,15 @@ return [
                     ],
                     [
                         'heading' => 'Help others learn the song',
-                        'body' => 'Say yes to featuring a harmony when you share it, and it\'s public: we may choose your part as the voice everyone learns from, credited to you by your profile name. For singers 18 and over. Untick it any time.',
+                        'body' => 'Sing a part that still plays our practice voice and offer your take, and we may choose it as the voice everyone learns from, credited as you choose. A harmony you make public and say yes to featuring can be chosen too. For singers 18 and over.',
                     ],
                     [
                         'heading' => 'Yours to use',
                         'body' => 'Your recordings are yours. Share them anywhere, including monetised videos, credited "Arranged by Stackapella" when it\'s one of our arrangements. Nothing you sing is public unless you choose.',
+                    ],
+                    [
+                        'heading' => 'Send it to someone',
+                        'body' => 'Sing Happy Birthday, a carol or a Hanukkah song for someone, then send them a card with their name on it and a link to hear you: Send it to someone, under More ways on the song. Their name goes only on the card and in your message, both made on your device.',
                     ],
                 ],
             ],
@@ -472,7 +477,7 @@ return [
                     ],
                     [
                         'heading' => 'Take reviews',
-                        'body' => 'You\'ll send a take with a question. The coach will hear it with your notes and pitch line, and answer with comments pinned to moments in the song, voice notes, a demonstration and a short plan of what to practise.',
+                        'body' => 'You\'ll send a take with a question. The coach will hear it with your notes and pitch line, and answer with comments pinned to moments in the song, voice notes, a demonstration and a short plan of what to practice.',
                     ],
                     [
                         'heading' => 'More than one review',
@@ -518,6 +523,10 @@ return [
                         'heading' => 'Who can join',
                         'body' => 'Choir groups are for singers 18 and over for now. Anyone can still learn a part on their own.',
                     ],
+                    [
+                        'heading' => 'One link, no group',
+                        'body' => 'Not running a group? Pick the songs you\'re rehearsing and the parts your singers need, and make one short link for them all, with a handout to print that has a QR code for each part. Each singer opens their part and learns it at home, free and with no account.',
+                    ],
                 ],
                 // The live demo (docs/demo-pages-plan.md): the director's view of a shared song, with a made-up choir.
                 'demo' => [
@@ -561,9 +570,9 @@ return [
                 'name' => 'Leagues',
                 'summary' => 'Weekly leagues ranked by practice, not talent, and a table of friends.',
                 'title' => 'Singing leagues ranked by practice, not talent',
-                'description' => 'Opt-in weekly leagues of singers at your level, ranked by how much you practise rather than accuracy, plus a table of your friends. Coming soon.',
+                'description' => 'Opt-in weekly leagues of singers at your level, ranked by how much you practice rather than accuracy, plus a table of your friends. Coming soon.',
                 'headline' => 'A little friendly competition',
-                'lead' => 'Leagues will reward showing up. You\'ll climb by practising, so a beginner who practises keeps pace with anyone.',
+                'lead' => 'Leagues will reward showing up. You\'ll climb by practicing, so a beginner who practices keeps pace with anyone.',
                 'sections' => [
                     [
                         'heading' => 'How a league will work',
@@ -584,7 +593,7 @@ return [
                         'body' => 'Singers under 18 will see their friends only, not public leagues. There will be no prizes, so it stays about practice.',
                     ],
                 ],
-                'soon' => 'Leagues open after the gallery, once enough singers practise each week to fill them.',
+                'soon' => 'Leagues open after the gallery, once enough singers practice each week to fill them.',
             ],
 
             'library' => [
@@ -630,7 +639,7 @@ return [
                     ],
                     [
                         'heading' => 'Kind to beginners',
-                        'body' => 'Nobody will hear your voice on its own. Before you join, a quick check on your device will make sure your take is in tune and clean, and if it isn\'t yet, it will tell you which phrase to practise.',
+                        'body' => 'Nobody will hear your voice on its own. Before you join, a quick check on your device will make sure your take is in tune and clean, and if it isn\'t yet, it will tell you which phrase to practice.',
                     ],
                     [
                         'heading' => 'Yours to take back',
@@ -671,7 +680,7 @@ return [
                         'body' => 'We arrange songs that are in the public domain, and our own. A song still under copyright will have to wait, and its request will say so.',
                     ],
                 ],
-                'soon' => 'Requests open once enough singers practise each week to make the votes count.',
+                'soon' => 'Requests open once enough singers practice each week to make the votes count.',
                 // Live while song_requests is on (since 2026-11-29's sync audit: the app's requests screen, N7).
                 'now' => [
                     'description' => 'Ask for the songs you want to sing in harmony, vote for other people\'s requests, and follow each one until it\'s ready to learn.',
@@ -751,7 +760,7 @@ return [
         'h1' => 'For choir directors',
         'eyebrow' => 'For choir directors',
         'headline' => 'Rehearsals that start with the notes learned.',
-        'lead' => 'Start a choir group and ask for one song you\'re rehearsing. We make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
+        'lead' => 'Start a choir group and ask for one song you\'re rehearsing. We make part-by-part learning tracks of it for your singers, and the first song is free. Each singer learns their part at home, and you see who\'s ready.',
         'start' => 'Start a choir group',
         'email' => 'Rather email us the song',
         'note' => 'Starting a choir group is free, and your singers join free.',
@@ -911,7 +920,7 @@ return [
                     ],
                     [
                         'heading' => 'Ready by rehearsal',
-                        'body' => 'Rehearsing a song soon? Give the date when you choose your part, and you get a plan for the days left: the part\'s phrases a few at a time, then the whole part and a ready check that says you\'re ready or which phrases to go over. Add each practice day to your calendar. In a choir group, your plan follows the group\'s next rehearsal by itself.',
+                        'body' => 'Rehearsing a song soon? Give the date when you choose your part, and you get a plan for the days left: the part\'s phrases a few at a time, then the whole part and a ready check that says you\'re ready or which phrases to go over. Add each practice day to your calendar. Arriving from a part\'s page, Home asks when you sing it. In a choir group, your plan follows the group\'s next rehearsal by itself.',
                     ],
                     [
                         'pic' => 'share',
@@ -954,7 +963,7 @@ return [
                 'title' => 'Learning Tracks for Choir Directors',
                 'description' => 'For choir directors, choir leaders and choirmasters: ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free.',
                 'headline' => 'Rehearsals that start with the notes learned',
-                'lead' => 'Start a choir group, ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free. Each singer learns their part at home, and you see who\'s ready.',
+                'lead' => 'Start a choir group, ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks of it for your singers; the first song is free. Each singer learns their part at home, and you see who\'s ready.',
                 'sections' => [
                     [
                         'heading' => 'One song, free',
@@ -1281,7 +1290,7 @@ return [
                     ],
                     [
                         'heading' => 'Songs to start with',
-                        'body' => 'Try a round like Are You Sleeping, or Happy Birthday for the next birthday. Both are free, with a guide voice for every part.',
+                        'body' => 'Try a round like Are You Sleeping, or Happy Birthday for the next birthday. Both are free, with a guide voice for every part. Or sing Happy Birthday for someone on your own and send it as a card with their name on it: Send it to someone, under More ways on the song.',
                     ],
                     [
                         'notice' => true,
@@ -1554,8 +1563,8 @@ return [
         ],
         'steps' => [
             ['title' => 'Sing a song you know', 'body' => 'Happy Birthday twice through, or about 30 seconds of Silent Night, Amazing Grace or Joy to the World, in whatever octave feels comfortable. Or hold six notes from your range, on "ah" then "oo". It needn\'t be good singing.'],
-            ['title' => 'Hear it as a choir', 'body' => 'A few minutes later, every part is ready, in tune and in time with the arrangement.'],
-            ['title' => 'Make it yours', 'body' => 'Keep your own recording as the lead, share it, or pick another song from our library.'],
+            ['title' => 'Hear it as a choir', 'body' => 'A few minutes later, every part is ready, in tune and in time with the arrangement. If you\'ve left by then, we email you when it\'s ready.'],
+            ['title' => 'Make it yours', 'body' => 'Keep your own recording as the lead, share it, or pick another song from our library. Turn each part up or down and choose the room it\'s sung in, from a small room to a chapel, as often as you like.'],
         ],
         // Step 2's body while own_choir_hum is on.
         'learn' => 'Want to sing it yourself too? Learn any part, and your own takes replace the AI ones.',
@@ -1563,6 +1572,7 @@ return [
             'title' => 'What happens to your voice',
             'facts' => [
                 'Your 30 seconds, and a short reference of your voice made from them, are kept privately in your account: your next songs need no new recording, and you can compare your own singing with the choir.',
+                'Sing again whenever you like. If the new recording makes a less clear voice, your song uses your earlier one, and you choose whether your next songs use the new one.',
                 'Only you can use your voice, and only for your own songs.',
                 'Delete it any time, and it\'s gone. Unused for 12 months, it goes by itself.',
                 'It\'s never used for anything else, or by anyone else.',
@@ -1756,7 +1766,7 @@ return [
         ],
         'end' => [
             'title' => 'Every AI part is a part waiting for you',
-            'body' => 'Sing it, share it, and yours could be the voice others learn from.',
+            'body' => 'Sing it, offer it, and yours could be the voice others learn from.',
             'cta' => 'Find a part to sing',
         ],
     ],
@@ -2878,7 +2888,7 @@ return [
                     'Follow the hint, like "Sing a little higher" or "Tighten slightly", until the needle sits in the middle and it says In tune.',
                 ],
                 'faq' => [
-                    ['Can I use a tuner to practise singing in tune?', 'Yes, and Voice mode is made for it. It smooths out vibrato and draws your pitch over time, so on a held note you see where it drifts instead of a twitching needle. Instrument mode answers faster, for plucked strings.'],
+                    ['Can I use a tuner to practice singing in tune?', 'Yes, and Voice mode is made for it. It smooths out vibrato and draws your pitch over time, so on a held note you see where it drifts instead of a twitching needle. Instrument mode answers faster, for plucked strings.'],
                     ['What is a chromatic tuner?', 'One that names whichever of the twelve notes you sing or play, not only an instrument\'s open strings. That makes it work for voices, wind and brass as well as strings. Pick an instrument in Settings when you want its strings shown as targets.'],
                     ['What is a cent, and how close counts as in tune?', 'A cent is a hundredth of a semitone, so 50 cents is halfway to the next note. The tuner says In tune once you stay within 10 cents in Voice mode, or 5 in Instrument mode, for half a second. You can set that zone from 2 to 15 cents in Settings.'],
                     ['How accurate is an online tuner?', 'It shows you to the nearest cent; what limits it is the sound that reaches it. A clear, steady note close to the microphone in a quiet room reads well. A breathy note, a noisy room or a very low string on a small phone microphone reads less steadily, and low notes take a moment longer to settle.'],
@@ -3055,14 +3065,14 @@ return [
                 ],
                 'faq' => [
                     ['How do I use a metronome?', 'Set a tempo, press Start, and play or sing so your notes land with the clicks. The first click of each bar is accented, so you always know where beat one is. Start slower than you think you need: the click is there to show you where you rush or drag.'],
-                    ['What tempo should I practise at?', 'The fastest tempo at which you get it right, cleanly, a few times in a row, which is often well below the one you\'re aiming for. When it\'s clean, add a few BPM and go again. The Speed trainer in More does this for you: it adds a set number of BPM every few bars, up to a tempo you choose.'],
+                    ['What tempo should I practice at?', 'The fastest tempo at which you get it right, cleanly, a few times in a row, which is often well below the one you\'re aiming for. When it\'s clean, add a few BPM and go again. The Speed trainer in More does this for you: it adds a set number of BPM every few bars, up to a tempo you choose.'],
                     ['What do Largo, Andante and Allegro mean in BPM?', 'They\'re Italian tempo markings, and the word under the number is the one usually given for that speed. The ranges are a convention, and one composer\'s Andante isn\'t another\'s. Tap the word to pick a marking and jump to its tempo; the table below lists them all.'],
                     ['How does it count 6/8?', 'Pick 6/8 under Beats and it clicks six eighth notes a bar, the first accented and the fourth a little stronger, so you hear the two groups of three. The tempo then counts eighth notes. To feel a quick 6/8 in two, pick 2/4 with Triplets instead and set the tempo to the dotted quarter note.'],
                     ['What is a subdivision, and when should I turn it on?', 'Quieter clicks between the beats: Eighths split each beat in two, Triplets in three and Sixteenths in four. Turn them on at slow tempos, where a long gap between beats makes it easy to rush, and for runs of short notes. Each kind of click has its own volume in More.'],
                     ['How do I find the tempo of a song?', 'Tap the Tap button, or press T, along with the beat. The tempo shows after three taps and settles over about six; stop for two seconds and it starts over.'],
                     ['Will it drift?', 'No. Every click is scheduled on the browser\'s audio clock, not a timer, so it stays steady at any tempo, and a change lands on the next beat.'],
                     ['Does it keep going when my screen locks or I switch tabs?', 'On a computer or Android it keeps playing in a background tab. On an iPhone, keep the screen on: the click stops if your iPhone locks, because an iPhone stops a web page\'s sound when the screen locks. The metronome asks the screen to stay awake while it plays.'],
-                    ['How do singers practise with a metronome?', 'Turn on a one or two bar Count-in, so you hear the tempo and take a breath before you come in. Count rests and long notes against the click instead of guessing, and learn a tricky passage slowly before speeding up. Silent bars, in More, mutes the click for a bar or more, so you find out whether you kept the beat on your own.'],
+                    ['How do singers practice with a metronome?', 'Turn on a one or two bar Count-in, so you hear the tempo and take a breath before you come in. Count rests and long notes against the click instead of guessing, and learn a tricky passage slowly before speeding up. Silent bars, in More, mutes the click for a bar or more, so you find out whether you kept the beat on your own.'],
                     ['Is it really free?', 'Yes: no ads, no account and nothing locked. Presets you save stay on this device.'],
                 ],
                 // What's worth knowing around the tool (docs/tools/seo.md, "Supporting sections"): one reference table,
@@ -3099,7 +3109,7 @@ return [
                         ],
                     ],
                     [
-                        'heading' => 'How to practise with a metronome',
+                        'heading' => 'How to practice with a metronome',
                         'body' => [
                             'Start slow enough to play or sing it right, then add a few BPM each time it\'s clean. Starting each session a little below yesterday\'s tempo is normal.',
                             'To feel a groove, put the click on beats 2 and 4: in 4/4, tap the dots for beats 1 and 3 until they\'re silent, and supply the strong beats yourself.',
@@ -3108,7 +3118,7 @@ return [
                     ],
                 ],
                 // A neighbouring tool, shown once it's listed.
-                'related' => ['Practising long notes in tune as well? Add a drone', 'drone'],
+                'related' => ['Practicing long notes in tune as well? Add a drone', 'drone'],
                 'try_link' => 'Learn a part, free',
                 'try_to' => '/?song=amazing-grace',
                 // The tool's own words (js/public/tools/metronome.js, the frontend's WORDS; :name placeholders).
@@ -3435,7 +3445,7 @@ return [
                         ],
                     ],
                 ],
-                'related' => ['Got the key? Practise your part over a drone in it', 'drone'],
+                'related' => ['Got the key? Practice your part over a drone in it', 'drone'],
                 'try_link' => 'Ring your first chord, free',
                 'try_to' => '/learn/bb-1-ring',
                 'card' => [
@@ -3614,15 +3624,15 @@ return [
                 'group' => 'tune',
                 'title' => 'Drone Tones: Free Online Drone in Any Key',
                 'description' => 'Free drone tones for singing and playing in tune: any key, root and fifth, pure major chords and the barbershop seventh. No account, works offline.',
-                'headline' => 'Drone tones for practising in tune',
-                'lead' => 'Pick a key, then add the fifth or a pure chord. Keeps playing while you practise.',
+                'headline' => 'Drone tones for practicing in tune',
+                'lead' => 'Pick a key, then add the fifth or a pure chord. Keeps playing while you practice.',
                 'how' => [
                     'Pick the key at the top, then the key note alone, the fifth, or a major or minor chord, and tap Play. Change anything while it plays and it follows.',
                     'Sing a long note over it and listen: out of tune you hear a slow wobble, in tune it goes still. Pick the barbershop seventh in More, then switch Equal to Pure under the key: the wobble stops and the chord locks.',
                 ],
                 'faq' => [
-                    ['What is a drone in music?', 'A long, steady note, or a few, held under the music, like a bagpipe\'s drones or the tanpura in Indian music. Practising against one gives your ear a fixed reference to measure every note by.'],
-                    ['How do you practise with a drone?', 'Start with long notes on the drone\'s own note. Then sing or play a scale slowly, stopping on each note until it settles against the drone. Then try intervals: the fifth, the third, the octave.'],
+                    ['What is a drone in music?', 'A long, steady note, or a few, held under the music, like a bagpipe\'s drones or the tanpura in Indian music. Practicing against one gives your ear a fixed reference to measure every note by.'],
+                    ['How do you practice with a drone?', 'Start with long notes on the drone\'s own note. Then sing or play a scale slowly, stopping on each note until it settles against the drone. Then try intervals: the fifth, the third, the octave.'],
                     ['Which note should the drone play?', 'Usually the key\'s home note, the first note of its scale: pick the song\'s key here. Add the fifth for a fuller sound that still doesn\'t say major or minor.'],
                     ['Why do some notes sound off against the drone even when a tuner says they\'re right?', 'A tuner measures equal temperament, the piano\'s tuning. Against a steady drone your ear wants pure intervals: a major third about 14 cents lower than the piano\'s, a fifth 2 cents wider. Switch between Pure and Equal to hear it.'],
                     ['What are beats, and why do they matter?', 'Two notes that are nearly the same wobble against each other, faster the further apart they are. That wobble is beating. When it slows and stops, you\'re in tune with the drone.'],
@@ -3635,7 +3645,7 @@ return [
                 // Below the tool: what's worth knowing around it (docs/tools/seo.md), with one reference table.
                 'guide' => [
                     [
-                        'heading' => 'How to practise with a drone',
+                        'heading' => 'How to practice with a drone',
                         'body' => [
                             'Long notes first: sing or play the drone\'s own note and hold it until the wobble disappears. Then a slow scale, stopping on every note, listening for each to settle. Then intervals over the key note: the fifth, the fourth, the thirds, the sixths.',
                             'Little and often works best: the drone is training your ear to hear in tune, not just your voice or fingers.',
@@ -3970,7 +3980,7 @@ return [
                 ],
                 'faq' => [
                     ['What is pitch matching, and why does it matter for singing?', 'Pitch matching is singing back a note you\'ve just heard, at the same pitch. It\'s the first step to singing in tune: in a choir you match the note you\'re given, then hold your own while the other parts move. It\'s a skill, so it gets better with practice.'],
-                    ['How do I get better at matching pitch?', 'Practise a little and often, on notes in your easy range. A method many teachers use: hear the note, think it, hum it, then sing it, and if you\'re off, slide until it matches, then try again without sliding. Start at level 1 here, and move up a level once most of your notes come out Spot on or Close.'],
+                    ['How do I get better at matching pitch?', 'Practice a little and often, on notes in your easy range. A method many teachers use: hear the note, think it, hum it, then sing it, and if you\'re off, slide until it matches, then try again without sliding. Start at level 1 here, and move up a level once most of your notes come out Spot on or Close.'],
                     ['Why can\'t I match pitch? Am I tone deaf?', 'Probably not. True tone deafness, called amusia, is uncommon; most people who struggle to match pitch can hear that two notes differ, and haven\'t yet learned to steer their voice onto the note. This game tests singing a note back, not hearing, so a low score is a starting point, not a verdict.'],
                     ['What is pitch memory, and how is it different from perfect pitch?', 'Pitch memory is holding a note you\'ve just heard in your head long enough to sing it back. Perfect pitch, or absolute pitch, is naming or singing a note with no reference at all. This game trains pitch memory, and its higher levels make you hold the note longer.'],
                     ['Is this a perfect pitch test?', 'No. Perfect pitch means knowing a note with nothing to compare it to, and here you always hear the note first. It tests how well you sing a note back, which is what singing in a group needs.'],
@@ -4260,7 +4270,7 @@ return [
                 'how' => [
                     'Tap the big pad along with the beat, or press Space, Enter or T. After three taps the tempo shows in BPM, with its Italian marking and a word for how steady your taps are.',
                     'If the number is half or double what you feel, step Time at the top to Half time or Double time. Stop for two seconds and the next tap starts a new count; Escape starts again.',
-                    'Press Play in metronome to practise at that tempo. More has a click on each tap, a decimal, tapping once a bar, and the milliseconds per beat for delay times.',
+                    'Press Play in metronome to practice at that tempo. More has a click on each tap, a decimal, tapping once a bar, and the milliseconds per beat for delay times.',
                 ],
                 'faq' => [
                     ['How do I find the BPM of a song?', 'Play the song and tap the pad, or press Space, on every beat you\'d clap or tap your foot to. After three taps the number is its tempo in beats per minute, and it gets finer the longer you keep going. It works for any song you can hear, from a speaker, a rehearsal or your own head, but it can\'t read a song from a link or a file.'],
@@ -4955,14 +4965,14 @@ return [
                     'After a wrong answer, Hear yours and Hear the right one play both; Next plays a new one. Get 8 of your last 10 right and the next level opens; Settings has your own set of intervals, the range and a fixed starting note.',
                 ],
                 'faq' => [
-                    ['How do I learn intervals by ear?', 'Start with a few that sound clearly different, tie each to a tune you know, and practise a few minutes a day before adding more. That\'s how this trainer starts: Level 1 is the major 2nd, major 3rd, perfect 4th, perfect 5th and octave. When you get one wrong, hear your answer beside the right one, so you learn the difference, not just the name.'],
+                    ['How do I learn intervals by ear?', 'Start with a few that sound clearly different, tie each to a tune you know, and practice a few minutes a day before adding more. That\'s how this trainer starts: Level 1 is the major 2nd, major 3rd, perfect 4th, perfect 5th and octave. When you get one wrong, hear your answer beside the right one, so you learn the difference, not just the name.'],
                     ['Which intervals should I learn first?', 'The major 2nd, major 3rd, perfect 4th, perfect 5th and octave. They sound quite unlike each other, and most open a tune many people know. Then add the minor 3rd and major 6th, then the minor 6th and minor 7th, and last the minor 2nd, tritone and major 7th, which is the order of the levels here.'],
                     ['What songs help me remember intervals?', 'Tunes that start with the interval: Twinkle, Twinkle, Little Star for a perfect 5th going up, Amazing Grace for a perfect 4th going up, Mary Had a Little Lamb for a major 2nd going down. The table below has one for most intervals, up and down. After an answer, the trainer names the tune for that interval when it has one.'],
                     ['What is the difference between melodic and harmonic intervals?', 'A melodic interval is two notes one after the other; a harmonic interval is two notes at the same time. Up and Down play melodic intervals, and Together plays harmonic ones. Harmonic intervals are usually harder at first, and they\'re what you hear when two people sing in harmony.'],
-                    ['How long does it take to recognise intervals?', 'There\'s no set time: it depends on how often you practise and on the interval. Short, regular sessions work better than long ones, and for most people going down and together take longer than going up. The level bar shows your last 10 answers, so you can watch it improve.'],
+                    ['How long does it take to recognise intervals?', 'There\'s no set time: it depends on how often you practice and on the interval. Short, regular sessions work better than long ones, and for most people going down and together take longer than going up. The level bar shows your last 10 answers, so you can watch it improve.'],
                     ['Is relative pitch the same as perfect pitch?', 'No. Relative pitch is hearing how notes relate to each other, like knowing a leap is a 5th; most people can train it, and interval practice is how. Perfect pitch, or absolute pitch, is naming a note with nothing to compare it to, and few people have it.'],
                     ['Why should singers learn intervals?', 'Because finding your note is hearing an interval. In a harmony you often find your first note from another part\'s, and every leap in your part is an interval you have to sing in tune. Knowing them by ear makes learning a part, and sight-singing, much quicker.'],
-                    ['How do I tell a major 3rd from a minor 3rd?', 'A major 3rd is one semitone wider: 4 semitones against 3. Going up, the major 3rd sounds bright, like the start of When the Saints Go Marching In; the minor 3rd sounds darker, like the start of Greensleeves. Practise just those two (Settings lets you pick them) and use Hear yours to compare.'],
+                    ['How do I tell a major 3rd from a minor 3rd?', 'A major 3rd is one semitone wider: 4 semitones against 3. Going up, the major 3rd sounds bright, like the start of When the Saints Go Marching In; the minor 3rd sounds darker, like the start of Greensleeves. Practice just those two (Settings lets you pick them) and use Hear yours to compare.'],
                     ['What is a tritone?', 'An interval of 6 semitones, exactly half an octave, between a perfect 4th and a perfect 5th. It sounds tense and unsettled, wanting to move. It\'s in Level 4, with the minor 2nd and major 7th.'],
                     ['Does it keep my progress?', 'Your level and settings stay on this device, so you pick up where you left off. The score and the results by interval are for this visit. Nothing is sent anywhere, and there\'s no account.'],
                 ],
@@ -4993,7 +5003,7 @@ return [
                         ],
                     ],
                     [
-                        'heading' => 'How to practise',
+                        'heading' => 'How to practice',
                         'body' => [
                             'A few minutes most days beats an hour once a week. Stay on a level until it feels easy: the bar under the answer shows your last 10, and 8 right offers you the next level. You can always step back with the Level control at the top.',
                             'The intervals you miss come up more often, so your weak spots get the practice. To drill a pair you mix up, open Settings and pick just those two. Always start on the same note makes it easier at first; leave it off once you\'re steady, so you learn the sound of the leap, not the notes. On a computer, the number keys answer, the space bar plays and A plays it again.',
@@ -5047,13 +5057,13 @@ return [
                     'settingsTitle' => 'Settings',
                     'reset' => 'Reset',
                     'done' => 'Done',
-                    'practise' => 'Intervals to practise',
+                    'practise' => 'Intervals to practice',
                     'fixedRoot' => 'Always start on the same note',
                     'playNotes' => 'Play notes',
                     'range' => 'Range',
                     'from' => 'From',
                     'to' => 'To',
-                    'needOne' => 'Keep at least one to practise.',
+                    'needOne' => 'Keep at least one to practice.',
                     'results' => 'Your results',
                     'heard' => 'Heard',
                     'missed' => 'Missed',
@@ -5115,7 +5125,7 @@ return [
                     ['How do I recognise chords by ear?', 'Listen to the chord\'s overall colour first, bright or dark, settled or tense, rather than picking out notes. Start with only major and minor, and add more once those are easy. When you\'re unsure, switch to Up to hear the notes one by one, and after a miss, play your answer beside the right one.'],
                     ['What is the difference between a major and a minor chord?', 'One note: the middle one, called the third. In a major chord it sits 4 semitones above the root; in a minor chord, 3. The root and the fifth are the same in both, so that one semitone is all that turns a bright chord into a darker one.'],
                     ['Which chords should I learn first?', 'Major and minor, since most of the music you hear is built mainly from them. Then diminished and augmented, then the three common sevenths (dominant, major and minor 7th), then the half-diminished and diminished 7th. Those are the four levels here, in that order.'],
-                    ['What are inversions, and can I hear them?', 'An inversion is the same chord with a note other than the root at the bottom: the third in first inversion, the fifth in second. The chord keeps its name, but its colour shifts, which makes it harder to name. Turn on Inversions too in Settings to practise naming chords whichever note is lowest.'],
+                    ['What are inversions, and can I hear them?', 'An inversion is the same chord with a note other than the root at the bottom: the third in first inversion, the fifth in second. The chord keeps its name, but its colour shifts, which makes it harder to name. Turn on Inversions too in Settings to practice naming chords whichever note is lowest.'],
                     ['What is a seventh chord, and how many kinds are there?', 'A chord of four notes: a triad with a seventh added above the root. This trainer has the five you meet most: dominant 7th, major 7th, minor 7th, half-diminished 7th and diminished 7th. The table below shows how each is built.'],
                     ['What is a barbershop seventh?', 'A dominant 7th chord, a major chord with a minor 7th on top, tuned the way barbershop singers tune it. They tend to sing its seventh lower than a piano\'s, by up to about a third of a semitone (31 cents, the pure 7:4 seventh), so all four notes ring together. This trainer sings the dominant 7th tuned like a piano; to hear the pure, ringing one, play the Barbershop 7th on the drone.'],
                     ['Why do chords sound different sung than on a piano?', 'A piano\'s notes are struck and fade, and are tuned in equal steps. Voices hold their notes, each with its own vowel and vibrato, and a group singing unaccompanied often tunes chords a little purer than a piano does. Here each note is sung on "oo" by its own voice, tuned like a piano, so you hear chords as voices make them.'],
@@ -5164,7 +5174,7 @@ return [
                         'heading' => 'Which note is yours',
                         'body' => [
                             'In a harmony you sing one note of each chord, and the skill is hearing where yours sits: the root, the third, the fifth or the seventh. It\'s the third that makes a chord major or minor, and in a barbershop seventh, the seventh is the note sung furthest below a piano\'s, with the third a little low too, so the chord rings.',
-                            'Practise it here: play a chord Up, sing along with its notes, then play it Together and hold one of them while it sounds. The keyboard after each answer shows you which notes you were singing among.',
+                            'Practice it here: play a chord Up, sing along with its notes, then play it Together and hold one of them while it sounds. The keyboard after each answer shows you which notes you were singing among.',
                         ],
                     ],
                 ],
@@ -5201,13 +5211,13 @@ return [
                     'settingsTitle' => 'Settings',
                     'reset' => 'Reset',
                     'done' => 'Done',
-                    'practise' => 'Chords to practise',
+                    'practise' => 'Chords to practice',
                     'fixedRoot' => 'Always start on the same note',
                     'playNotes' => 'Play notes',
                     'range' => 'Range',
                     'from' => 'From',
                     'to' => 'To',
-                    'needOne' => 'Keep at least one to practise.',
+                    'needOne' => 'Keep at least one to practice.',
                     'results' => 'Your results',
                     'heard' => 'Heard',
                     'missed' => 'Missed',
@@ -5384,7 +5394,7 @@ return [
                         ],
                     ],
                     [
-                        'heading' => 'Practising with a voice tuner',
+                        'heading' => 'Practicing with a voice tuner',
                         'body' => [
                             'Sing the note first, decide whether you think you\'re flat or sharp, and only then look. That way the tuner trains your ear instead of standing in for it. Start on comfortable notes in the middle of your voice, and use it for single notes: a choir singing a chord in tune leans toward pure intervals, which a tuner reads as slightly off.',
                         ],
@@ -5414,7 +5424,7 @@ return [
                 'title' => 'Online Tanpura: Free Drone for Singing',
                 'description' => 'A free online tanpura: Pa, Sa, Sa and low Sa plucked in turn in any key, pure or equal, slow or quick. For riyaz and singing in tune. No account.',
                 'headline' => 'Online tanpura',
-                'lead' => 'Pick your Sa and press Play: four strings plucked in turn round your key note, Pa, Sa, Sa and low Sa, for as long as you practise. The first string can be Ma or Ni instead.',
+                'lead' => 'Pick your Sa and press Play: four strings plucked in turn round your key note, Pa, Sa, Sa and low Sa, for as long as you practice. The first string can be Ma or Ni instead.',
                 'how' => [
                     'Pick the key of your Sa at the top, then press Play. The strings keep plucking while you sing.',
                     'Choose the first string, Pa, Ma, Ni or none, to suit the raag. Under More, set the pace (Slow, Steady or Quick) and the reference A.',
@@ -5441,7 +5451,7 @@ return [
                 ],
                 'faq' => [
                     ['What is a tanpura?', 'The drone of Indian classical music: a long-necked instrument whose strings, usually four, are plucked in turn round the singer\'s key note, Sa. It plays no melody; it holds the home note so every other note can be measured against it.'],
-                    ['How do you practise with a tanpura?', 'Sing Sa and hold it until it settles into the drone, then Pa, then slow scales, stopping on each note. This daily practice is often called riyaz.'],
+                    ['How do you practice with a tanpura?', 'Sing Sa and hold it until it settles into the drone, then Pa, then slow scales, stopping on each note. This daily practice is often called riyaz.'],
                     ['Which key should my Sa be in?', 'Wherever a relaxed, low-middle note sits in your voice. Set Sa there, then move it a half step at a time until the lower notes and the upper Sa both feel easy.'],
                     ['Why does it sound different from a real tanpura?', 'A real tanpura\'s curved bridge, the jawari, gives each string its buzzing, shimmering overtones. This one is synthesized: close enough to sing to, not a recording.'],
                     ['Is a shruti box the same thing?', 'Close. A shruti box holds its notes steadily with bellows, where a tanpura plucks them in turn. Drone, the other mode here, holds notes like a shruti box.'],
@@ -5857,7 +5867,7 @@ return [
                 'faq' => [
                     ['What is an interval in music?', 'The distance in pitch between two notes, named by how many letter names it spans and its quality: C to E is a major third, C to G a perfect fifth.'],
                     ['How many intervals are there?', 'Within one octave there are 12 sizes, from the minor second (1 semitone) to the major seventh (11), plus the octave (12). Wider intervals, like the ninth, are an octave plus one of these.'],
-                    ['What is the easiest way to learn intervals by ear?', 'Tie each interval to a tune that starts with it, like Amazing Grace for a fourth going up, then practise a few minutes a day. The table above has a tune for most intervals, and the interval ear trainer quizzes you on them.'],
+                    ['What is the easiest way to learn intervals by ear?', 'Tie each interval to a tune that starts with it, like Amazing Grace for a fourth going up, then practice a few minutes a day. The table above has a tune for most intervals, and the interval ear trainer quizzes you on them.'],
                     ['What is the difference between a major and a minor interval?', 'A minor interval is one semitone smaller than the major one with the same number: a minor third is 3 semitones, a major third 4. Major intervals tend to sound brighter, minor ones darker.'],
                     ['Why does a perfect fifth sound so stable?', 'Its notes\' frequencies are in the simple ratio 3:2, so their overtones line up and the two notes blend into one open sound. Only the octave, 2:1, blends more.'],
                 ],
@@ -7384,7 +7394,7 @@ return [
                 'faq' => [
                     ['What is do mi so?', 'Do mi so is the first, third and fifth notes of a major scale in solfège: the notes of a major chord. Sung one after another, they make an arpeggio.'],
                     ['Is do always C?', 'Not here. In movable do, which many choirs and our own courses use, do is the first note of whatever key you are in, so in D, do is D. Each round of this warm-up is in a new key.'],
-                    ['What is an arpeggio warm-up?', 'An arpeggio is a chord\'s notes sung one at a time. As a warm-up it practises jumps between notes, which a scale\'s steps don\'t.'],
+                    ['What is an arpeggio warm-up?', 'An arpeggio is a chord\'s notes sung one at a time. As a warm-up it practices jumps between notes, which a scale\'s steps don\'t.'],
                     ['How do I stop sliding into notes?', 'Hear the note in your head first, then start it right on the pitch. Slowing the tempo helps, and so does Hear it, then sing, under More.'],
                 ],
             ],
@@ -7527,7 +7537,7 @@ return [
             'Your own terms and privacy policy. Voices are personal data, and your singers may be 13 or older.',
         ],
         'choirs_title' => 'For choirs and schools',
-        'choirs' => 'One install can serve a whole choir, school or federation: the director makes a group, shares songs and assigns parts, and the singers practise theirs.',
+        'choirs' => 'One install can serve a whole choir, school or federation: the director makes a group, shares songs and assigns parts, and the singers practice theirs.',
         'should_title' => 'Should you self-host?',
         'should' => 'Most singers shouldn\'t: stackapella.com is free to start. Self-host when the recordings must stay on your own servers, or when you\'re building on Stackapella.',
         'github' => 'View on GitHub',
@@ -7658,16 +7668,16 @@ return [
                         ['Around the lesson', 'Before it, the singer can attach a take of what they want to work on. After it, you can add notes and exercises to the same lesson.'],
                     ]],
                     ['For choir directors', [
-                        ['The next rehearsal, in the group', 'Your Stackapella group shows the next rehearsals and concerts from your schedule, with what to practise for each.'],
+                        ['The next rehearsal, in the group', 'Your Stackapella group shows the next rehearsals and concerts from your schedule, with what to practice for each.'],
                         ['The songs, on the event page', 'Link the songs to a concert, and its page in Event Schedule shows each one with a player and a Learn your part link.'],
                         ['Your members, in one step', 'Invite the people on your schedule to your Stackapella group at once, and give out the parts.'],
                     ]],
                 ],
                 'connect_note' => 'You\'ll connect by signing in to Event Schedule and approving, with no key to copy. A selfhosted Event Schedule will connect with an API key and its address.',
                 'faq' => [
-                    ['Can I use the two together today?', 'Yes, side by side. Your dates live on your Event Schedule schedule, and your singers practise in Stackapella between them. Put a group\'s invite link or a warm-up\'s link in an event\'s description, beside the date it\'s for.'],
+                    ['Can I use the two together today?', 'Yes, side by side. Your dates live on your Event Schedule schedule, and your singers practice in Stackapella between them. Put a group\'s invite link or a warm-up\'s link in an event\'s description, beside the date it\'s for.'],
                     ['When does the connection open?', 'It\'s being built now, and this page will say so the day it opens. Until then nothing changes in either app.'],
-                    ['Do my singers need an Event Schedule account?', 'No. Your schedule page is public, and a student books a lesson with a name and an email address. Singers who practise in Stackapella make a free account here.'],
+                    ['Do my singers need an Event Schedule account?', 'No. Your schedule page is public, and a student books a lesson with a name and an email address. Singers who practice in Stackapella make a free account here.'],
                     ['What does each cost?', 'Event Schedule\'s free plan runs a choir\'s season of events and one free lesson type; paid lessons and tickets need its Pro plan. On Stackapella, learning is free: the courses, the warm-up builder and choir groups.'],
                     ['Who makes Event Schedule?', 'Stackapella\'s maker co-founded it, and Invoice Ninja too.'],
                 ],
@@ -7718,7 +7728,7 @@ return [
                 ],
                 'connect_note' => 'You\'ll connect with an Invoice Ninja API token, and the address of a selfhosted Invoice Ninja. Stackapella will check it at once and show which company it\'s connected to.',
                 'faq' => [
-                    ['Can I use the two together today?', 'Yes, side by side. You bill in Invoice Ninja as you do now, and your students and singers practise in Stackapella. Nothing needs connecting.'],
+                    ['Can I use the two together today?', 'Yes, side by side. You bill in Invoice Ninja as you do now, and your students and singers practice in Stackapella. Nothing needs connecting.'],
                     ['When does the connection open?', 'With coaching on Stackapella, which is coming. This page will say so the day it opens.'],
                     ['Does Event Schedule work with Invoice Ninja?', 'Yes, today. On Event Schedule\'s Pro plan, a ticket sale can be billed as an invoice or a payment link in your Invoice Ninja company.'],
                     ['Who makes Invoice Ninja?', 'Stackapella\'s maker co-founded it, and Event Schedule too.'],
@@ -7806,7 +7816,7 @@ return [
                 'us_for' => [
                     'Starting from your very first note, with free courses up to four-part harmony.',
                     'Getting alto, tenor and bass suggested for a tune you sing.',
-                    'Singing in a browser on any phone or computer, and practising with a choir.',
+                    'Singing in a browser on any phone or computer, and practicing with a choir.',
                 ],
                 'columns' => ['Howli'],
                 'cells' => [
@@ -8469,15 +8479,15 @@ return [
             ],
             'choirmate' => [
                 'name' => 'ChoirMate',
-                'title' => 'Stackapella and ChoirMate compared, as of November 2026',
-                'description' => 'How Stackapella and ChoirMate compare for choirs: where each runs, prices, practising your part, pitch feedback, choir tools and sheet music, with sources.',
-                'summary' => 'Both help choir singers practise their parts.',
+                'title' => 'Stackapella and ChoirMate compared, as of December 2026',
+                'description' => 'How Stackapella and ChoirMate compare for choirs: where each runs, prices, practicing your part, pitch feedback, choir tools and sheet music, with sources.',
+                'summary' => 'Both help choir singers practice their parts.',
                 'headline' => 'Stackapella and ChoirMate',
-                'lead' => 'ChoirMate runs a choir: members, set lists, calendar and attendance, messages and files, with a Track Mixer to practise your part. Stackapella helps each singer learn their part: it listens as you sing, and has choir groups and learning tracks.',
+                'lead' => 'ChoirMate runs a choir: members, set lists, calendar and attendance, messages and files, with a Track Mixer to practice your part. Stackapella helps each singer learn their part: it listens as you sing, and has choir groups and learning tracks.',
                 'them_for' => [
                     'Choir directors who want rehearsals, attendance and messages in one place.',
                     'Set lists, sheet music and audio files for the whole choir.',
-                    'Practising in the car with CarPlay, or on an Apple Watch.',
+                    'Practicing in the car with CarPlay, or on an Apple Watch.',
                 ],
                 'us_for' => [
                     'Each singer getting feedback on their pitch while they learn.',
@@ -8494,8 +8504,8 @@ return [
                     ],
                     'price' => [
                         [
-                            'Free plan: 15 songs and 10 audio files per member. Standard $26.67 or Premium $53.33 a month for a choir of 21 to 50, paid yearly, for unlimited songs, offline use and more. Premium for one singer $4.99 a month (App Store)',
-                            [3, 1],
+                            'Free plan: 15 songs and 10 audio files per member. Standard $26.67 or Premium $53.33 a month for up to 50 people, 17% less paid yearly, for unlimited songs, sheet music and more. Premium for one singer €3.99 a month',
+                            [3],
                         ],
                     ],
                     'learn' => [
@@ -8559,7 +8569,7 @@ return [
                 'faq' => [
                     [
                         'Can I use both?',
-                        'Yes. A choir can keep its rosters and files in ChoirMate and practise parts in Stackapella.',
+                        'Yes. A choir can keep its rosters and files in ChoirMate and practice parts in Stackapella.',
                     ],
                     [
                         'Does Stackapella have choir tools?',
@@ -8795,7 +8805,7 @@ return [
                 'learn' => ['Holding your line against a drone', 'Rounds and partner songs', 'Descants above a tune', 'Note against note: which intervals ring, and how lines move'],
                 'measures' => 'The app hears your notes on pitch while other voices sing, when you\'re pulled onto theirs, and how your own line moves. Blend and balance are yours to check.',
                 'scoring' => ['game' => 'Up to three stars and XP for your notes on pitch, and Own line counts your notes in a row on pitch while the other voices sound.', 'serious' => 'The same take shows the plain measure, such as "14 of 16 notes on pitch, pulled once", with no stars or combos.'],
-                'safety' => ['Don\'t sing louder to hear yourself: listen more instead.', 'Wired headphones, or one ear lifted, help you hear your own voice.', 'Stop if anything tightens, tickles or hurts. Don\'t practise when hoarse.'],
+                'safety' => ['Don\'t sing louder to hear yourself: listen more instead.', 'Wired headphones, or one ear lifted, help you hear your own voice.', 'Stop if anything tightens, tickles or hurts. Don\'t practice when hoarse.'],
                 'songs' => [['Row, Row, Row Your Boat', 'Traditional, public domain'], ['Are You Sleeping', 'Traditional, 18th century, public domain'], ['Ode to Joy', 'Public domain melody (1824)'], ['O Come, All Ye Faithful', 'Hymn tune (1740s), public domain'], ['The canon, the descant and the slow lines', 'Written for the course']],
                 'shots' => ['Counterpoint\'s first lesson, Be a round: singing Row, Row, Row on the lane while the other voices\' notes come in two bars apart.', 'Your choice, in unit 5: at each note of the slow line, every note that fits lights up, and you choose which one to sing.'],
                 // The designed page (site/courses/counterpoint): its own sections and words.
@@ -9073,7 +9083,7 @@ return [
                 'learn' => ['A steady straight tone, the way choirs tune', 'Finding the wave: its speed and its width', 'Letting it happen, a moment into a long note', 'Choosing it: when a song wants vibrato, and when it doesn\'t'],
                 'measures' => 'The app hears how steady your note\'s centre is, how fast and wide any wave is, how even it is, and when it starts. Your jaw and belly are yours to check.',
                 'scoring' => ['game' => 'Each lesson earns up to three stars and XP, and on the steered drills a combo counts your even waves in a row. Wider never earns more.', 'serious' => 'The same lesson shows the plain measure instead, such as "Straight for 7 of 8 seconds", with no stars or rewards.'],
-                'safety' => ['Keep your jaw, tongue and belly still: a wave is never shaken in. Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens, tickles or hurts. Don\'t practise when hoarse or ill.', 'If your voice shakes when you speak too, that isn\'t vibrato. A doctor can check it.'],
+                'safety' => ['Keep your jaw, tongue and belly still: a wave is never shaken in. Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens, tickles or hurts. Don\'t practice when hoarse or ill.', 'If your voice shakes when you speak too, that isn\'t vibrato. A doctor can check it.'],
                 'songs' => [['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Shenandoah', 'Traditional, public domain'], ['The Water Is Wide', 'Traditional, public domain']],
                 'shots' => ['Vibrato\'s first lesson, Swing your voice: a wavy line, and three steps: hum softly, swing up and down, then settle on one easy note.', 'A calm, straight line: a held "oo" drawn flat along its target, and Hear yourself saying "Straight for 4 of 4 seconds."'],
                 // The designed page (site/courses/vibrato, Hillel's design of 2026-11-18): a pitch trace that starts
@@ -10130,7 +10140,7 @@ return [
                 'lead' => 'Look at a line of music and sing it: the stave, intervals, and do re mi, a little at a time.',
                 'learn' => ['Reading the stave', 'Solfège: do re mi', 'Steps, skips and leaps', 'La, the half steps and minor', 'Singing a new line at first sight'],
                 'measures' => 'The app follows your voice as you read and hears whether each note lands on the one on the stave. In the lessons in time, it hears when each note starts too. It doesn\'t check your syllables.',
-                'safety' => ['Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practise when hoarse or ill.'],
+                'safety' => ['Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['Ode to Joy', 'Public domain melody (1824)'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Michael, Row the Boat Ashore', 'Traditional, public domain']],
                 // The designed page (site/courses/sight-singing): its own sections and words, and in `love`
                 // its demo, its counts from the course file (:lessons, :units) and its cited facts.
@@ -10310,7 +10320,7 @@ return [
                 'learn' => ['Intervals by ear', 'Major and minor', 'Chords, and which note you sing in them'],
                 'measures' => 'The app hears where each sung note lands and whether it\'s the leap you were asked for. It doesn\'t check your syllables, and it never times your answers.',
                 'scoring' => ['game' => 'Listening rounds teach and never give stars: up to three stars and XP come from the leaps you sing, each one a dart on the Bullseye board.', 'serious' => 'The same lesson shows the plain measure, such as "You found 5 of 6 leaps", with no stars or rewards.'],
-                'safety' => ['Short, easy notes at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practise when hoarse or ill.'],
+                'safety' => ['Short, easy notes at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['Oh When the Saints', 'Spiritual, public domain'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Twinkle, Twinkle', 'French tune (1761), public domain'], ['Ode to Joy', 'Public domain melody (1824)'], ['Frère Jacques', 'Traditional, public domain'], ['Greensleeves', 'Anonymous, 16th century, public domain'], ['My Bonnie Lies over the Ocean', 'Traditional, public domain'], ['Swing Low, Sweet Chariot', 'Spiritual, public domain'], ['This Old Man', 'Traditional, public domain'], ['O Come, All Ye Faithful', '18th-century tune, public domain']],
                 'shots' => ['Ear training\'s first lesson, Song starts: three leaps from songs you know, Oh When the Saints, Amazing Grace and Twinkle, Twinkle.', 'Echoing the song-start leaps on the Bullseye board: a dart in the centre, each landing in cents, and Hear it right to hear the leap.'],
                 // The designed page (site/courses/ear-training, Hillel's design of 2026-11-18): the page climbs a scale,
@@ -10384,7 +10394,7 @@ return [
                     ['How long does it take?', '17 lessons of 3 to 4 minutes. Ears grow with repetition, so a lesson a day suits it well.'],
                     ['Do I need to know the interval names?', 'No. The course names each leap in plain words, like "a leap of three", with do re mi beside it.'],
                     ['Is it only listening?', 'No. Every lesson ends in singing: you sing back what you heard, and the app hears where each note lands.'],
-                    ['Is it safe for my voice?', 'Yes, if you keep it easy: short notes at a medium volume, in the middle of your voice. Stop if anything tightens or hurts, and don\'t practise when hoarse or ill.'],
+                    ['Is it safe for my voice?', 'Yes, if you keep it easy: short notes at a medium volume, in the middle of your voice. Stop if anything tightens or hurts, and don\'t practice when hoarse or ill.'],
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
                 ],
                 'related' => ['perfect-your-pitch', 'improvising-harmony', 'barbershop'],
@@ -10481,7 +10491,7 @@ return [
                 'learn' => ['Landing cleanly on a note', 'Holding it steady', 'Tuning to a drone'],
                 'measures' => 'The app hears where each note lands, whether you slid in, how close you hold to a drone, and whether a long note sags. A tight neck or jaw is yours to check.',
                 'scoring' => ['game' => 'Every note you sing back lands as a dart on the Bullseye board, and the lesson earns up to three stars and XP for how close they landed.', 'serious' => 'The same board, labelled in cents, with the plain measure instead of stars, such as "4 of 5 landed within 25 cents".'],
-                'safety' => ['Pitch comes from breath and listening, never from squeezing: tightening pushes you sharp.', 'Keep headphones at a moderate volume, with one ear off.', 'Stop if anything tightens, tickles or hurts. Don\'t practise when hoarse or ill.'],
+                'safety' => ['Pitch comes from breath and listening, never from squeezing: tightening pushes you sharp.', 'Keep headphones at a moderate volume, with one ear off.', 'Stop if anything tightens, tickles or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['The Westminster chimes', 'Public domain (1793)'], ['Home on the Range', 'Traditional, 1870s, public domain'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Ode to Joy', 'Public domain melody (1824), sung on "loo"']],
                 'shots' => ['Perfect your pitch\'s first lesson, Bullseye: land right on a note, don\'t slide into it, in three steps: listen, think it, land on "dah".', 'The Bullseye board after two echoes: both darts in the centre, between Sharp and Flat, and "2 of 2 landed within 25 cents."'],
                 // The designed page (site/courses/perfect-your-pitch): its own sections and words, and in
@@ -10551,7 +10561,7 @@ return [
                 'faq' => [
                     ['How long does it take?', '17 lessons of about 3 minutes, under an hour in all. Pitch settles with practice, so short, regular sessions help most.'],
                     ['Will this give me perfect pitch?', 'No. It trains relative pitch: landing on a note, holding it, and tuning to a drone. That\'s what singing in tune needs. Absolute pitch is rare, and the course doesn\'t promise it.'],
-                    ['Is it safe for my voice?', 'Yes, sung at a comfortable volume. Pitch comes from breath and listening, never from squeezing. Keep headphones at a moderate volume, stop if anything tightens, tickles or hurts, and don\'t practise when hoarse or ill.'],
+                    ['Is it safe for my voice?', 'Yes, sung at a comfortable volume. Pitch comes from breath and listening, never from squeezing. Keep headphones at a moderate volume, stop if anything tightens, tickles or hurts, and don\'t practice when hoarse or ill.'],
                     ['Do I need to read music?', 'No. Your notes land as darts on the board, and the drone is a sound to tune to.'],
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
                 ],
@@ -10683,7 +10693,7 @@ return [
                 'lead' => 'Jazz syllables, a swing feel, and short lines of your own that land on the chord.',
                 'learn' => ['Scat syllables', 'Swing', 'Short lines that land on chord tones'],
                 'measures' => 'The app hears each note you sing: whether it falls on the swung beat, whether it\'s on pitch, and whether the note you land on is one of the lit notes that fit the chord. It doesn\'t check your syllables.',
-                'safety' => ['Light and easy: a loose jaw, a medium volume, the middle of your voice.', 'Accent with breath, never the throat, and never push on a bend.', 'Stop if anything tightens or hurts. Don\'t practise when hoarse or ill.'],
+                'safety' => ['Light and easy: a loose jaw, a medium volume, the middle of your voice.', 'Accent with breath, never the throat, and never push on a bend.', 'Stop if anything tightens or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['The calls, riffs and backing', 'Written for the course'], ['The twelve-bar blues', 'A traditional form, public domain']],
                 // The designed page (site/courses/scat): its own sections and words, and in `love` its demo,
                 // its counts from the course file (:lessons, :units) and its cited facts.
@@ -11250,7 +11260,7 @@ return [
                             ['120', 'ms', 'Each end of a sung note', 'A 2019 study of SATB quartets found "transient parts of approximately 120 ms duration at both the beginning and end of a note, where the pitch varies rapidly".', ['dai']],
                             ['125', 'ms', 'A note, at 8 a second', 'Our arithmetic: at 8 notes a second each note lasts 125 ms, about as long as one of those slides. A careless fast run can spend the whole note sliding and never settle on a pitch. That is the smear.', []],
                         ],
-                        'slow' => 'In a 2013 study, people practised a piano finger pattern over several days, below their top speed. Their top speed "progressively increased", and the gain was still there two months later.',
+                        'slow' => 'In a 2013 study, people practiced a piano finger pattern over several days, below their top speed. Their top speed "progressively increased", and the gain was still there two months later.',
                         'correct' => 'A study of 17 pianists found that practice time did not predict how well they played the next day. How many of their practice runs were correct did.',
                     ],
                     // The second demo: the same run at 8 a second, clean and then smeared, its pitch drawn.
@@ -11645,7 +11655,7 @@ return [
                 ],
                 'ornaments' => [
                     'lead' => 'Folk singers decorate a tune with small, quick touches, light and from the breath, with the plain voice between them.',
-                    'flick' => ['A flick', 'A quick touch of the next note up before the main one. Real flicks are under a tenth of a second, so you practise them slower.'],
+                    'flick' => ['A flick', 'A quick touch of the next note up before the main one. Real flicks are under a tenth of a second, so you practice them slower.'],
                     'turn' => ['A turn', 'Above, the note, below, the note: on "youth" in Barbara Allen.'],
                 ],
                 'units_say' => [
@@ -11716,7 +11726,7 @@ return [
                     ],
                     'grace_more' => 'Drawn here on a four-line staff, as chant books print it.',
                     'ornaments' => [
-                        'flick' => ['from the note above', 'A quick touch of the next note up before the main one. Real flicks are much quicker, so you practise them slower.'],
+                        'flick' => ['from the note above', 'A quick touch of the next note up before the main one. Real flicks are much quicker, so you practice them slower.'],
                         'turn' => ['on “youth” in Barbara Allen', 'Above, the note, below, the note: circling the note before landing on it.'],
                     ],
                     'call' => 'The guide calls',
@@ -12741,7 +12751,7 @@ return [
                         'points' => [
                             ['Hold still', 'A bagpipe\'s drones hold one unchanging note, usually the home note, while the tune is played over them. A pad works the same way: your note stays put, and the tune passes over it.', ['pipes']],
                             ['Move the shortest way', 'When the chord changes, keep the note the two chords share; if they share none, step to the nearest. Arnold Schoenberg\'s harmony textbook calls this "the law of the shortest way", a name he once heard Anton Bruckner use.', ['schoenberg']],
-                            ['Breathe and stop together', 'In a 2013 study of fifteen 18-year-old choir singers, their heart rates rose and fell together when they sang a slow chant, breathing only between phrases. Humming one note, breathing at will, gave no shared pattern. Unit 1 practises stopping on the same beat, and the app hears your cut-offs.', ['vickhoff']],
+                            ['Breathe and stop together', 'In a 2013 study of fifteen 18-year-old choir singers, their heart rates rose and fell together when they sang a slow chant, breathing only between phrases. Humming one note, breathing at will, gave no shared pattern. Unit 1 practices stopping on the same beat, and the app hears your cut-offs.', ['vickhoff']],
                         ],
                     ],
                     // The archive as a session's tracks, one lane a kind of backing part (the hero's colours; `stack` is

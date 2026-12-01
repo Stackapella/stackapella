@@ -127,7 +127,7 @@ the 1800s Sarah Glover and John Curwen turned the syllables into a method for te
 read, and in the 1900s Zoltán Kodály built Hungarian school music on it. Singers have been learning to
 read this way for nearly a thousand years.
 
-## Practise it in Stackapella
+## Practice it in Stackapella
 
 The free **Sight-singing** course teaches it a step at a time, with the names under the notes first, then
 faint, then gone, and the app hearing whether each note lands:

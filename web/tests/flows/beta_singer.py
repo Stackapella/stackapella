@@ -65,7 +65,7 @@ def journey(f):
     f.wait_text(t(f, "beta.parts.notOpen"))
     f.wait_text(t(f, "beta.parts.hearLastTake"))
     f.wait_text(t(f, "beta.parts.style.straight"))  # how to sing it, from the part's style
-    f.wait("[...document.querySelectorAll('main button')].some((b) => /Practise phrase \\d/.test(b.textContent))", what="Practise phrase N")
+    f.wait("[...document.querySelectorAll('main button')].some((b) => /Practice phrase \\d/.test(b.textContent))", what="Practice phrase N")
     order = f.js("[...document.querySelectorAll('main section[aria-labelledby^=parts-] h2')].map((h) => h.id).join()")
     assert order.startswith("parts-needs,parts-coming,parts-library"), order
     assert "email" not in f.js("document.querySelector('main').innerText.toLowerCase()"), "no email promised"

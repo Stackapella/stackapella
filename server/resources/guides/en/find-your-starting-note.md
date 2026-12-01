@@ -61,7 +61,7 @@ often tune up this way. The free
 [pitch pipe](/tools/pitch-pipe) can hold a note and play the key chord, and works offline at
 rehearsal.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Every song's part pages name the key and the part's range, so you can find do and count to your
 first note before you sing. Then hear the part on its own to check it. Silent Night's [alto part](/songs/silent-night/alto) is a

@@ -68,9 +68,11 @@ final class SendChoirTrialMails
 
         $date = Carbon::parse($trial->ends_at)->subSecond()->setTimezone($director->zone())->settings(['locale' => $director->locale])->isoFormat('LL');
         $currency = CheckoutSession::query()->where('user_id', $director->id)->whereNotNull('completed_at')->oldest('id')->value('currency');
-        $prices = Prices::choirPlans(is_string($currency) ? $currency : 'usd') ?? Prices::choirPlans('usd');
+        // Written as the director's language writes prices, as the email is ("149 US$" in Spanish).
+        $locale = $director->preferredLocale();
+        $prices = Prices::choirPlans(is_string($currency) ? $currency : 'usd', $locale) ?? Prices::choirPlans('usd', $locale);
 
-        Mail::to($director->email)->locale($director->preferredLocale())->send(new ChoirTrialMail(
+        Mail::to($director->email)->locale($locale)->send(new ChoirTrialMail(
             $kind,
             (string) $director->name,
             (string) $group->name,

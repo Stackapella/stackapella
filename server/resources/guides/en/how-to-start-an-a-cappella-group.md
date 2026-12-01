@@ -36,7 +36,7 @@ Agree on what kind of group you are before you choose songs:
 ## 3. Pick your first songs
 
 For your first songs, choose short ones in simple harmony, so the group has something that works
-in its first few weeks. Use arrangements written for your number and mix of voices. Public-domain songs are free to sing, arrange and record, though a modern arrangement of one can still be in copyright. For anything newer, buy published arrangements, and get permission or a licence before you arrange or record it. When you're ready, the guide to
+in its first few weeks. Use arrangements written for your number and mix of voices. Public-domain songs are free to sing, arrange and record, though a modern arrangement of one can still be in copyright. For anything newer, buy published arrangements, and get permission or a license before you arrange or record it. When you're ready, the guide to
 [arranging a cappella](/guides/arranging-a-cappella) shows how to write your own.
 
 ## 4. Learn the parts before rehearsal
@@ -69,7 +69,7 @@ Don't wait until everything is perfect. Sing for friends, at a community event, 
 local festival. A date to work towards keeps rehearsals focused, and an audience teaches a group
 more than another month of practice.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Every song in Stackapella's library has its parts to learn, free, and singers can each learn theirs
 before you meet. The [barbershop and parlour songs](/songs/barbershop-songs) are a good first set for a four-voice group: [Down by the Old Mill Stream](/songs/down-by-the-old-mill-stream) is in the four barbershop parts, and the others are for soprano, alto, tenor and bass. Every song's words and tune are public domain in the United States, and each song's page says whose arrangement it is.

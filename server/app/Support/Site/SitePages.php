@@ -505,6 +505,8 @@ final class SitePages
             ':commission' => config('coaching.commission_percent').'%',
             ':email' => (string) config('site.contact_email'),
             ':partners_email' => (string) config('site.partners_email'),
+            // Contact us on its plans topic (a choir or class plan), for a page's `try` button.
+            ':plans_contact' => Hosts::app('/contact?topic=plans'),
         ]);
 
         return [

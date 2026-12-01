@@ -18,6 +18,7 @@
             "trialUsedWith": null,
             "endsAt": null,
             "invoiced": false,
+            "yearStartsAt": null,
             "offer": null
         },
         "override": {

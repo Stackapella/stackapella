@@ -56,7 +56,7 @@ more than you think in a choir.
 ## 6. Sing in tune with the chord
 
 Two voices slightly apart in pitch beat against each other, and no amount of vowel matching hides
-it. Practise holding your note steady against a fixed one: the free [drone](/tools/drone) holds
+it. Practice holding your note steady against a fixed one: the free [drone](/tools/drone) holds
 the key note while you sing, and the [tuner](/tools/tuner) shows where your pitch sits. In a chord, your note may sit a little off the piano's: the [just intonation tuner](/tools/just-intonation-tuner) shows where it rings. The guide
 to [singing in tune](/guides/singing-in-tune) goes further.
 
@@ -66,7 +66,7 @@ In a quartet or an a cappella group with one voice on a part, blend works the sa
 are the whole section. Balance matters even more: the melody usually leads, and the other parts
 sit just under it so the chord sounds full without covering the tune.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Blending starts with knowing your part so well that you can listen to everyone else. On each
 song's page you can hear every part and tap a part to hear it on its own; in the app you sing

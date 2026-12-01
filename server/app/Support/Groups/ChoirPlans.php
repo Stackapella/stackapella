@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Groups;
 
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Groups\ManagePlan;
 use App\Actions\Ideas\Ideas;
 use App\Exceptions\Refusal;
 use App\Models\AuditLog;
@@ -15,12 +16,14 @@ use App\Models\GroupMember;
 use App\Models\GroupSong;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\Billing\BillingGateway;
 use App\Support\Flags;
 use App\Support\Usage\Plans;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Laravel\Cashier\Subscription;
 use Laravel\Cashier\SubscriptionItem;
+use Throwable;
 
 /**
  * Flat choir plans (Hillel, 2026-11-28, after the sales review; docs/plus-sales-plan.md section 1). They replace
@@ -56,6 +59,12 @@ final class ChoirPlans
 
     /** The trial_end sheet's days before the trial ends. */
     public const END_OFFER_DAYS = 3;
+
+    /**
+     * A plan chosen in the trial starts its paid year when the trial ends (the coordinator, 2026-11-30), unless the trial
+     * ends sooner than this: Stripe's Checkout needs a trial at least 48 hours long, so then the year starts now.
+     */
+    public const YEAR_START_MIN_HOURS = 49;
 
     /** @var array{at: CarbonImmutable|null}|null */
     private ?array $switchedOn = null;
@@ -179,6 +188,21 @@ final class ChoirPlans
         return $this->trialRunning($group) ? 'trial' : 'paused';
     }
 
+    /**
+     * When a plan chosen now would start its paid year: the trial's end while the trial runs and ends more than
+     * YEAR_START_MIN_HOURS away, so the free days are kept; null for "now" (no trial left, or too little of it).
+     */
+    public function yearStartsAt(Group $group): ?CarbonImmutable
+    {
+        if ($this->paid($group) || ! $this->trialRunning($group)) {
+            return null;
+        }
+
+        $end = $this->trial($group)?->ends_at;
+
+        return $end !== null && $end->gt(now()->addHours(self::YEAR_START_MIN_HOURS)) ? CarbonImmutable::parse($end) : null;
+    }
+
     /** Whether the group's director's trial covers it now (any group of theirs, while it runs). */
     public function trialRunning(Group $group): bool
     {
@@ -243,6 +267,36 @@ final class ChoirPlans
         $end = $end->lt($floor) ? $floor : $end;
         $trial->forceFill(['rehearsal_on' => $group->rehearsal_on->toDateString(), 'ends_at' => $end->lt($cap) ? $end : $cap])->save();
         $this->trials[$group->director_id] = $trial;
+        $this->keepFreeDays($group->director_id, CarbonImmutable::parse($trial->ends_at));
+    }
+
+    /**
+     * A plan chosen in the trial before its rehearsal moved the trial's end: its paid year moves with it, so no free day
+     * is lost (Stripe's trial on the subscription, and an invoice's due date, 30 days after it).
+     */
+    private function keepFreeDays(int $directorId, CarbonImmutable $end): void
+    {
+        foreach (Group::query()->where('director_id', $directorId)->get() as $group) {
+            $subscription = $this->subscription($group);
+
+            if ($subscription === null || $subscription->onTrial() !== true || $subscription->trial_ends_at === null || ! $subscription->trial_ends_at->lt($end)) {
+                continue;
+            }
+
+            try {
+                app(BillingGateway::class)->extendChoirTrial($subscription, $end);
+            } catch (Throwable $e) {
+                // Stripe unreachable: the year starts at the earlier end, as chosen; the rehearsal date stands.
+                report($e);
+
+                continue;
+            }
+
+            if ($group->invoice_due_at !== null) {
+                $group->forceFill(['invoice_due_at' => $end->addDays(ManagePlan::INVOICE_DAYS)])->save();
+            }
+            $this->forget($group->id);
+        }
     }
 
     /** The most singers the group may have now. */
@@ -308,6 +362,9 @@ final class ChoirPlans
             'trialUsedWith' => $status === 'paused' && $trial !== null && $trial->first_group_id !== $group->id ? $trial->firstGroup?->name : null,
             'endsAt' => $status === 'canceled' ? $subscription?->ends_at?->utc()->toIso8601ZuluString() : null,
             'invoiced' => $status === 'active' && $group->invoice_due_at !== null,
+            // When its paid year starts: in the trial, if a plan were chosen now (null: today); with a plan chosen in the
+            // trial, the trial's end, when the card is charged or the invoice is sent.
+            'yearStartsAt' => ($status === 'trial' ? $this->yearStartsAt($group) : ($subscription?->onTrial() === true ? $subscription->trial_ends_at : null))?->utc()->toIso8601ZuluString(),
             'offer' => $status === 'trial' ? $this->offer($trial) : null,
         ];
     }
@@ -327,7 +384,8 @@ final class ChoirPlans
     }
 
     /**
-     * Whether the person directs a group on a paid plan now (not a trial): one Plus per paid plan, the director's.
+     * Whether the person directs a group on a paid plan now (not a trial): one Plus per paid plan, the director's. A plan
+     * chosen in the trial brings Plus when its paid year starts, at the trial's end.
      */
     public function directsPaid(User $user): bool
     {
@@ -336,7 +394,7 @@ final class ChoirPlans
         }
 
         foreach (Group::query()->where('director_id', $user->id)->get() as $group) {
-            if ($this->paid($group)) {
+            if ($this->paid($group) && $this->subscription($group)?->onTrial() !== true) {
                 return true;
             }
         }

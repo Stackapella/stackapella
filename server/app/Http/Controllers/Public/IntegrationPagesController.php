@@ -8,9 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Support\Http\Hosts;
 use App\Support\Pages\Landing;
 use App\Support\Site\SitePages;
+use App\Support\Site\Teams;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Lang;
 
 /**
  * The integrations (Hillel, 2026-11-09: pages that link to Event Schedule and Invoice Ninja, his other two products,
@@ -64,7 +64,8 @@ final class IntegrationPagesController extends Controller
      */
     private static function words(string $key): array
     {
-        $words = Lang::get('site.integrations.'.$key);
+        // Through the switches' words (Teams), so a page that names choir groups follows choir_seats like the rest.
+        $words = Teams::words('site.integrations.'.$key);
 
         return is_array($words) ? $words : [];
     }

@@ -107,7 +107,7 @@ return [
             'title' => 'Your choir is free to start',
             'body' => '*:choir* is free for the whole choir until *:date*, with no card. Share its link, give each singer their part, and see who has started before rehearsal.',
             'rehearsal' => 'That\'s two weeks after your first rehearsal.',
-            'no_rehearsal' => 'Set your first rehearsal in the group and it runs until two weeks after it, up to 60 days.',
+            'no_rehearsal' => 'Set your first rehearsal in the group and it runs until two weeks after it, for at least 30 days and at most 60.',
             'button' => 'Open your group',
             'note_lead' => 'Your singers never pay.',
             'note' => 'Before the date, we\'ll send you one reminder with the plans. Nothing else.',
@@ -116,11 +116,11 @@ return [
         'choir_trial_ending' => [
             'subject' => 'Keep your choir going after :date',
             'title' => 'Keep your choir going',
-            'body' => '*:choir* is free until *:date*. To keep practising together, pick one yearly plan for the whole choir: Choir 25 is :choir25_price for up to 25 singers, and Choir 60 is :choir60_price for up to 60. Pay by card, or by invoice or purchase order.',
+            'body' => '*:choir* is free until *:date*. To keep practicing together, pick one yearly plan for the whole choir: Choir 25 is :choir25_price for up to 25 singers, and Choir 60 is :choir60_price for up to 60. Pay by card, or by invoice or purchase order.',
             'button' => 'See the plans',
             'larger' => 'More than 60 singers? Reply to this email.',
             'note_lead' => 'Not ready yet?',
-            'note' => 'Nothing is deleted. Your singers still see the group, its songs and their part; practising and recording in it wait until a plan starts.',
+            'note' => 'Without a plan, your singers can\'t practice or record the choir\'s own songs until one starts, but they still see the group and their parts, library songs still play, and nothing is deleted.',
             'because' => 'you run a choir group on Stackapella',
         ],
         // A choir plan's invoice, to the billing contact the director gave (Hillel's pick A, 2026-11-30; ai-marketing's

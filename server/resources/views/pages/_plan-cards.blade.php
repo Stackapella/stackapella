@@ -13,7 +13,7 @@
     <section class="s-plan" aria-labelledby="{{ $id }}-free">
         <{{ $h }} id="{{ $id }}-free" class="s-plan-h">{{ __('pages.landing.plans_free') }}</{{ $h }}>
         <p class="s-plan-for">{{ __('pages.landing.plans_free_for') }}</p>
-        <p class="s-price">{{ str_replace('.00', '', \App\Support\Pages\Prices::format(0, $price['currency'])) }}</p>
+        <p class="s-price">{{ \App\Support\Pages\Prices::format(0, $price['currency']) }}</p>
         <p class="s-note">{{ __('pages.landing.plans_free_note') }}</p>
         <div class="s-plan-cta">
             <a href="{{ $start }}" class="{{ $plans['checkoutOpen'] ? 'btn-secondary' : 'btn-primary' }} btn-lg" data-funnel-start>{{ __('pages.landing.start') }}</a>

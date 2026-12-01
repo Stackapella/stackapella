@@ -144,6 +144,8 @@ const PLAN_KEY = 'stackapella.mockPlan';
 const PLAN_PAID = ['active', 'invoiced', 'past_due', 'canceled'];
 const planKept = () => ({ state: 'trial', plan: null, extra: 0, pending: 0, ...JSON.parse(tabStorage.get(PLAN_KEY) || '{}') });
 const keepPlan = (state) => tabStorage.set(PLAN_KEY, JSON.stringify(state));
+// Each trial state's days to its end, the rehearsal's day (or none yet), and the sheet it offers.
+const PLAN_TRIALS = { trial: [30, null, null], rehearsal: [13, -1, 'trial_rehearsal'], ending: [2, -12, 'trial_end'], paused: [-1, -15, null] };
 const daysOn = (days) => new Date(Date.now() + days * 86400000).toISOString().replace(/\.\d+Z$/, 'Z');
 
 /** The plan as groups.show says it, for the director (everything) or a member ({ status } alone). */
@@ -151,9 +153,19 @@ function planOf(state, used, director = true) {
     const paid = PLAN_PAID.includes(state.state);
     const status = { invoiced: 'active', usedWith: 'paused', rehearsal: 'trial', ending: 'trial' }[state.state] ?? state.state;
     if (!director) return { status };
-    const trial = { trial: [30, null, null], rehearsal: [13, -1, 'trial_rehearsal'], ending: [2, -12, 'trial_end'], paused: [-1, -15, null] }[state.state];
+    const trial = PLAN_TRIALS[state.state];
     const limit = paid ? (state.plan === 'choir_60' ? 60 : 25) : 60;
-    return { status, plan: paid ? state.plan ?? 'choir_25' : null, limit, used, trialEndsAt: trial ? daysOn(trial[0]) : null, rehearsalAt: trial && trial[1] !== null ? daysOn(trial[1]).slice(0, 10) : null, trialUsedWith: state.state === 'usedWith' ? 'Thursday Singers' : null, endsAt: state.state === 'canceled' ? daysOn(300) : null, invoiced: state.state === 'invoiced', offer: trial?.[2] ?? null }; // i18n-ignore: an example group's name
+    return { status, plan: paid ? state.plan ?? 'choir_25' : null, limit, used, trialEndsAt: trial ? daysOn(trial[0]) : null, rehearsalAt: trial && trial[1] !== null ? daysOn(trial[1]).slice(0, 10) : null, trialUsedWith: state.state === 'usedWith' ? 'Thursday Singers' : null, endsAt: state.state === 'canceled' ? daysOn(300) : null, invoiced: state.state === 'invoiced', offer: trial?.[2] ?? null, yearStartsAt: yearStart(state) }; // i18n-ignore: an example group's name
+}
+
+/**
+ * When the paid year starts (contract/api.md, "Choosing a plan in the trial"): in the trial, the trial's end, or null
+ * under 49 hours from it (the year then starts the day it's chosen); a plan chosen in the trial keeps that date.
+ */
+function yearStart(state) {
+    if (PLAN_PAID.includes(state.state)) return state.yearStartsIn ? daysOn(state.yearStartsIn) : null;
+    const days = state.state === 'paused' ? null : PLAN_TRIALS[state.state]?.[0];
+    return days && days * 24 >= 49 ? daysOn(days) : null;
 }
 
 async function planGroup(state) {
@@ -166,6 +178,9 @@ async function planGroup(state) {
     json.data = { ...group, members, memberCount: members.length, ...(state.state === 'trial' ? { rehearsal: null } : {}), plan: planOf(state, members.filter((m) => m.role !== 'director').length) };
     return json;
 }
+
+/** The days until a plan chosen now starts its paid year, kept with it: null when it starts today. */
+const startsIn = (state) => (yearStart(state) ? PLAN_TRIALS[state.state][0] : null);
 
 async function mockPlan(operation, params, body) {
     const state = planKept();
@@ -182,7 +197,7 @@ async function mockPlan(operation, params, body) {
     if (choosing && PLAN_PAID.includes(state.state)) return refuse(409, 'plan_active');
     if (choosing && body?.plan === 'choir_25' && (await used()) > 25) return refuse(409, 'too_many_singers');
     if (operation === 'groups.plan.checkout') {
-        keepPlan({ ...state, state: 'active', plan: body.plan, pending: 1 });
+        keepPlan({ ...state, state: 'active', plan: body.plan, pending: 1, yearStartsIn: startsIn(state) });
         return respond(201, { data: { url: `/groups/${params.id}?plan=bought` } });
     }
     if (operation === 'groups.plan.invoice') {
@@ -191,7 +206,7 @@ async function mockPlan(operation, params, body) {
         const address = body?.billingAddress ?? {};
         if (!/^[A-Z]{2}$/.test(address.country ?? '')) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { 'billingAddress.country': ['Choose the country of the address the invoice goes to.'] } }); // i18n-ignore: the server's own message
         if (['US', 'CA'].includes(address.country) && !(address.postalCode ?? '').trim()) return respond(422, { message: 'Unprocessable Content.', code: 'validation_failed', errors: { 'billingAddress.postalCode': ['Enter the postal code: an invoice to the US or Canada needs one.'] } }); // i18n-ignore: the server's own message
-        const next = { ...state, state: 'invoiced', plan: body.plan };
+        const next = { ...state, state: 'invoiced', plan: body.plan, yearStartsIn: startsIn(state) };
         keepPlan(next);
         return respond(200, await planGroup(next));
     }

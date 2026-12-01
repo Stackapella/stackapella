@@ -305,6 +305,9 @@ def journey(f):
     assert "text-bad" not in f.js("document.querySelector('[data-my-part] [data-rehearsal-soon]').className") and "text-warn" not in f.js("document.querySelector('[data-my-part] [data-rehearsal-soon]').className"), "information, not alarm"
     assert not f.js("!!document.querySelector('[data-rehearsal-row]')"), "only the director sets it"
     f.shot("rehearsal-member")
+    # A clean slate of plans: the example group rehearses on Thursdays, so on a Tuesday the director's Home earlier made and
+    # removed a plan for this same date, and a removed date is never made again (planGroupParts).
+    f.run("const s = await import('/js/stores/learning.js'); await s.setRehearsals([]);")
     f.run("(await import('/js/router.js')).navigate('/')")
     # Ready by rehearsal from the group's date, no question asked (docs/rehearsal-ready-plan.md, "Groups"): the part's plan,
     # marked with the group, and its line on Home.

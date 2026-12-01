@@ -58,6 +58,6 @@ Tags are passed around from singer to singer, in barbershop clubs and online col
 are the endings of well-known songs, and some are written just to be tags. Check that a tag is free
 to share before you copy or record it, as you would any arrangement.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Stackapella's free [Barbershop and tags](/courses/barbershop) course teaches each part, then a [swipe](/courses/barbershop/the-swipe), a [post](/courses/barbershop/the-post) and a whole tag written for the course, which you [stack yourself](/courses/barbershop/stack-the-tag), part over part: the lead and the baritone, then the tenor and bass too if you like. For a whole song, start with [Down by the Old Mill Stream](/songs/down-by-the-old-mill-stream), set in the four barbershop parts. The other [barbershop and parlour songs](/songs/barbershop-songs), such as [Sweet Adeline](/songs/sweet-adeline), are set for soprano, alto, tenor and bass.

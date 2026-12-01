@@ -30,7 +30,8 @@ final class CoachPagesTest extends TestCase
         $page->assertSee(__('pages.coach.start', ['name' => $coach->name]));
         $page->assertSee('href="/?coach='.$coach->handle.'&amp;ref=c-'.$coach->handle.'"', false);
         $this->assertStringNotContainsString('<pre>', $html);
-        $this->assertMatchesRegularExpression('/[$€£]\d+\.\d\d/', $html, 'the offer shows its price');
+        // The offer's price, a whole amount with no cents (one form for prices, 2026-11-30).
+        $this->assertMatchesRegularExpression('/[$€£]25(?![.\d])/', $html, 'the offer shows its price');
     }
 
     public function test_the_directory_lists_coaches_once_it_opens(): void

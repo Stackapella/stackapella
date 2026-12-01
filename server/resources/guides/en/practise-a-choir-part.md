@@ -9,7 +9,7 @@ reviewed: false
 
 # How to learn your choir part fast, at home
 
-There's never enough rehearsal time to learn every part, so the singers who've practised at home end up
+There's never enough rehearsal time to learn every part, so the singers who've practiced at home end up
 leading their section. The good news: you don't need hours, and you don't need to read music. You need
 a plan, and the right order to do things in. Here it is.
 
@@ -39,7 +39,7 @@ learning its shape: where it climbs, where it holds, where it jumps.
 
 Sing along with your part, quietly, one phrase at a time. When the first phrase is secure, add the
 second and sing the two together; then add the third. Building it up this way means every phrase gets
-sung many times, and the joins between phrases, where singers usually get lost, get practised too.
+sung many times, and the joins between phrases, where singers usually get lost, get practiced too.
 
 ## 3. Slow the hard bars, at the same pitch
 
@@ -105,7 +105,7 @@ notes. Then put the two together.
   some sessions from the end.
 - **Singing everything loud.** An easy, medium-soft voice (not a whisper) is easier to tune and less
   tiring. Save your rehearsal volume for the last run-through.
-- **Practising mistakes.** If a bar keeps going wrong, stop singing it fast. Slow it down until it's
+- **Practicing mistakes.** If a bar keeps going wrong, stop singing it fast. Slow it down until it's
   right, then speed it up.
 
 ## Try it in Stackapella

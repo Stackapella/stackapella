@@ -61,10 +61,10 @@ should float over the choir, not shout above it.
 
 ## 5. Hold your own line
 
-The tune will pull at you, especially where the two lines cross or meet. Practise with the tune
+The tune will pull at you, especially where the two lines cross or meet. Practice with the tune
 playing, and listen for both lines at once.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Stackapella's arrangements don't include descants. But holding your own line while the tune pulls
 at you is the same skill every harmony part needs. O Come, All Ye Faithful, whose best-known descant soars over its "Sing, choirs of angels" verse,

@@ -227,7 +227,7 @@ return [
     'featured_fill' => 'Feature a public harmony sung for this one.',
     'choir_take' => 'Join with a take of this song, on the part you sing.',
     'choir_quality' => 'That take clipped or picked up the other parts: record it again in headphones.',
-    'choir_score' => 'Almost! Your take needs :min% on pitch to join: practise and try again.',
+    'choir_score' => 'Almost! Your take needs :min% on pitch to join: practice and try again.',
     'choir_score_mismatch' => 'That score isn\'t this take\'s.',
     'request_title' => 'Say which song: a title with some letters in it.',
     'request_merge' => 'Merge it into another request that is still open.',

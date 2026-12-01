@@ -1,12 +1,12 @@
 ---
-title: Free SATB learning tracks: practise your choir part at home
-description: Free SATB learning tracks for choir singers: what part-dominant and part-missing tracks are, how to practise with them, and where to hear every part of a song free.
+title: Free SATB learning tracks: practice your choir part at home
+description: Free SATB learning tracks for choir singers: what part-dominant and part-missing tracks are, how to practice with them, and where to hear every part of a song free.
 song: silent-night
 version: 1
 reviewed: false
 ---
 
-# Free SATB learning tracks: practise your choir part at home
+# Free SATB learning tracks: practice your choir part at home
 
 A learning track is a recording made to help one singer learn one part. Choirs use them so that
 rehearsal can go on blend and shape instead of notes. Most are sold per song; here's what they are,
@@ -22,7 +22,7 @@ how to use them, and where to hear every part of a song free.
 Use them in that order: alone to learn the notes, dominant to place them, missing to check you can
 hold them.
 
-## How to practise with them
+## How to practice with them
 
 Start a week or so before rehearsal, in short sessions. Listen to your part alone once through with
 the words, then sing along with it a phrase at a time. Move to the dominant track when the notes feel

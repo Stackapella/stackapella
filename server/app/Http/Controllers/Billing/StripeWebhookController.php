@@ -268,9 +268,12 @@ final class StripeWebhookController extends WebhookController
         if ($user !== null) {
             $invoice = (array) $payload['data']['object'];
 
-            // A choir's plan: never Plus's first payment. Paid by invoice, it's no longer due.
+            // A choir's plan: never Plus's first payment. Paid by invoice, it's no longer due; never by the $0 invoice Stripe
+            // opens a plan chosen in the trial with (its real one comes when the trial ends).
             if (($choir = self::choirInvoiceGroup($payload)) !== null) {
-                app(ChoirPlans::class)->invoicePaid($choir);
+                if ((int) ($invoice['amount_paid'] ?? 0) > 0) {
+                    app(ChoirPlans::class)->invoicePaid($choir);
+                }
             } else {
                 app(BillingEvents::class)->paid($user, $invoice);
             }

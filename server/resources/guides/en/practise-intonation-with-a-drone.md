@@ -1,5 +1,5 @@
 ---
-title: How to practise intonation with a drone
+title: How to practice intonation with a drone
 description: A drone is one steady note held under you. Here's how to use it to sing in tune: long notes first, then the fifth, a slow scale, pure thirds, and a tune.
 song: simple-gifts
 version: 1
@@ -7,7 +7,7 @@ reviewed: false
 ---
 
 
-# How to practise intonation with a drone
+# How to practice intonation with a drone
 
 Intonation is how well your notes sit in tune: not just the right note, but the right part of it. The
 quickest way to train it is a drone: one steady note held under you while you sing. A drone never
@@ -28,7 +28,7 @@ trains your ear, which is the thing you'll have in rehearsal.
 ## Set it up
 
 - **Pick the key note.** The drone plays the home note of the key you're working in, the first note of
-  its scale. If you're practising a song, use the song's key.
+  its scale. If you're practicing a song, use the song's key.
 - **Put it where you can sing it.** Choose a key note in the lower middle of your voice, so its note is
   easy to hold and the scale up to the octave above stays comfortable. The drone can sound that note or
   the one an octave below.
@@ -113,7 +113,7 @@ feels tight, scratchy or hoarse, stop for the day.
 - **It sounds right but the tuner disagrees.** A tuner measures the piano's tuning. Against a drone your
   ear wants pure intervals, and a pure third really is lower than the piano's. Trust the stillness.
 
-## Practise it in Stackapella
+## Practice it in Stackapella
 
 - The beginner course's second unit, **Steady notes**, has a lesson called **Against a drone**: hold your
   note over a drone, and the app scores it against the drone.

@@ -377,7 +377,7 @@
                         <div class="lnf-plans">
                             <div class="lnf-glass lnf-plan">
                                 <h3>{{ __('pages.landing.plans_free') }}</h3>
-                                <p class="lnf-price">{{ str_replace('.00', '', \App\Support\Pages\Prices::format(0, $price['currency'])) }}</p>
+                                <p class="lnf-price">{{ \App\Support\Pages\Prices::format(0, $price['currency']) }}</p>
                                 <p class="lnf-note">{{ __('pages.landing.plans_free_note') }}</p>
                                 <ul>
                                     {{-- Every course is free, one line; the beginner course alone until the courses open (plus_courses), as on /pricing. --}}

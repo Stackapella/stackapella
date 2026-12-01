@@ -331,7 +331,7 @@ final class SongStoriesTest extends TestCase
         }
         // Its one true note: may be chosen, never promised.
         $this->assertStringContainsString(e(__('pages.song.be_voice_note')), $html);
-        $this->assertStringContainsString('we may choose your part', (string) __('pages.song.be_voice_note'));
+        $this->assertStringContainsString('offer your take, and yours could be the voice', (string) __('pages.song.be_voice_note'));
         $this->assertStringContainsString('data-be-voice="alto"', (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent());
     }
 

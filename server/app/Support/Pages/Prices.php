@@ -84,7 +84,7 @@ final class Prices
      *
      * @return array{currency: string, choir25: string, choir60: string, choir25Singers: int, choir60Singers: int, taxIncluded: bool}|null
      */
-    public static function choirPlans(string $currency): ?array
+    public static function choirPlans(string $currency, ?string $locale = null): ?array
     {
         $amounts = config('billing.choir.plan_amounts.'.$currency);
 
@@ -94,8 +94,8 @@ final class Prices
 
         return [
             'currency' => $currency,
-            'choir25' => self::format($amounts['choir_25'], $currency),
-            'choir60' => self::format($amounts['choir_60'], $currency),
+            'choir25' => self::format($amounts['choir_25'], $currency, $locale),
+            'choir60' => self::format($amounts['choir_60'], $currency, $locale),
             'choir25Singers' => (int) config('billing.choir.plans.choir_25.singers'),
             'choir60Singers' => (int) config('billing.choir.plans.choir_60.singers'),
             'taxIncluded' => (bool) ($amounts['tax_inclusive'] ?? false),
@@ -126,20 +126,28 @@ final class Prices
         return self::SYMBOLS[$currency] ?? strtoupper($currency);
     }
 
-    /** A price as the page's language writes it: "$3.33" in English, "3,33 US$" and "3,33 €" in Spanish (ICU). */
-    public static function format(int $cents, string $currency): string
+    /**
+     * A price as the page's language (or the given one, for an email) writes it: "$3.33" in English, "3,33 US$" and
+     * "3,33 €" in Spanish (ICU). A whole amount has no cents, in every language: "$149", "149 US$" (ai-voice, 2026-11-30).
+     */
+    public static function format(int $cents, string $currency, ?string $locale = null): string
     {
-        return self::local($cents, $currency) ?? self::SYMBOLS[$currency].number_format($cents / 100, 2);
+        return self::local($cents, $currency, $locale) ?? self::SYMBOLS[$currency].number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
     }
 
-    /** Any currency in the page's language, or null in English (whose own forms the site keeps exactly). */
-    public static function local(int $cents, string $currency): ?string
+    /** Any currency in the page's (or the given) language, or null in English (whose own forms the site keeps exactly). */
+    public static function local(int $cents, string $currency, ?string $locale = null): ?string
     {
-        $locale = App::getLocale();
+        $locale ??= App::getLocale();
         if ($locale === 'en' || ! class_exists(NumberFormatter::class)) {
             return null;
         }
-        $words = (new NumberFormatter($locale, NumberFormatter::CURRENCY))->formatCurrency($cents / 100, strtoupper($currency));
+        $formatter = new NumberFormatter($locale, NumberFormatter::CURRENCY);
+
+        if ($cents % 100 === 0) {
+            $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, 0);
+        }
+        $words = $formatter->formatCurrency($cents / 100, strtoupper($currency));
 
         return $words === false ? null : $words;
     }

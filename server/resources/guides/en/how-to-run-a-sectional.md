@@ -67,11 +67,11 @@ singing the whole passage once at speed, so the section leaves hearing how much 
 
 ## After the sectional
 
-Tell the director what you fixed and what still needs work, and ask singers to practise their part
+Tell the director what you fixed and what still needs work, and ask singers to practice their part
 at home before the next full rehearsal. The guide to
-[practising a choir part](/guides/practise-a-choir-part) is a good one to pass on.
+[practicing a choir part](/guides/practise-a-choir-part) is a good one to pass on.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 Stackapella gives each singer their part to learn at home: on every song's page, tap a part to
 hear it on its own, or hear it with the others; in the app, sing it over the other parts. For a

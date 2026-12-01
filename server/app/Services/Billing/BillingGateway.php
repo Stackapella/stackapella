@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription;
 
 /**
@@ -32,22 +33,27 @@ interface BillingGateway
 
     /**
      * Checkout for a choir's plan (docs/plus-sales-plan.md section 1): one yearly subscription of the plan's price,
-     * Cashier type `choir_<group id>` on the director's account, paid from the start.
+     * Cashier type `choir_<group id>` on the director's account: paid from the start, or with a trial until $trialUntil
+     * (a plan chosen in the free trial, its card charged when the trial ends).
      *
      * @param  array<string, string>  $metadata
      * @return array{id: string, url: string}
      */
-    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array;
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?CarbonInterface $trialUntil = null): array;
 
     /**
      * A choir's plan paid by invoice or purchase order: the subscription made at once with Stripe's send_invoice and
-     * the days to pay, its invoice sent to the billing email with the PO on it.
+     * the days to pay, its invoice sent to the billing email with the PO on it; with $trialUntil, its first invoice comes
+     * when the free trial ends (Stripe's opening invoice for the trial is $0, and nobody's asked to pay it).
      *
      * @param  array<string, string>  $metadata
      * @param  array{country?: string, postal_code?: string, line1?: string, city?: string}  $address  the billing
      *                                                                                                 organisation's, for Stripe Tax and the invoice: set on the customer only when it has none
      */
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void;
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null, ?CarbonInterface $trialUntil = null): void;
+
+    /** A plan chosen in the trial: its paid year moved to the trial's later end (a rehearsal set after choosing it). */
+    public function extendChoirTrial(Subscription $subscription, CarbonInterface $until): void;
 
     /** A card plan moved to another price (Choir 25 to 60), prorated by Stripe. */
     public function swapChoirPlan(Subscription $subscription, string $price): void;

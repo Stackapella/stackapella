@@ -61,6 +61,9 @@ export const planName = (key) => (PLAN_NAMES[key] ? t(PLAN_NAMES[key]) : '');
 /** A plan date (an ISO day or time) as "12 December", in the person's language. */
 export const day = (iso) => (iso ? formatDate(iso.length === 10 ? `${iso}T12:00:00Z` : iso, { day: 'numeric', month: 'long', ...(iso.length === 10 ? { timeZone: 'UTC' } : {}) }) : '');
 
+/** The days before the trial's end its one reminder email goes (the server's ChoirPlans::END_OFFER_DAYS). */
+const REMIND_DAYS = 3;
+
 /** A count by surface, only for the plan's four surfaces. */
 function counted(kind, surface) {
     if (SURFACES.includes(surface)) count(`${kind}:${surface}`);
@@ -80,6 +83,12 @@ export const PlanSheet = {
     template: `
         <Modal sheet :title="title" :lead="lead" @close="close">
             <div class="space-y-5" data-plan-sheet :data-plan-surface="surface || null">
+                <!-- What the plan buys, said at the moment of choosing (the UX review, "help them say yes" 2). -->
+                <ul class="space-y-1 text-sm text-cream" data-plan-buys>
+                    <li>{{ t('groups.plan.buysPractice') }}</li>
+                    <li>{{ t('groups.plan.buysSee') }}</li>
+                    <li>{{ t('groups.plan.buysTracks') }}</li>
+                </ul>
                 <!-- The two plans, as two cards in one radio group; Choir 25 says why it can't be chosen when the choir is bigger. -->
                 <div v-if="prices.length" class="grid gap-2 sm:grid-cols-2" role="radiogroup" :aria-label="t('groups.plan.choose')">
                     <button v-for="p in prices" :key="p.plan" type="button" role="radio" class="flex min-h-[72px] flex-col justify-center gap-0.5 rounded-xl border-[1.5px] px-4 py-3 text-start transition-colors disabled:opacity-50"
@@ -90,6 +99,8 @@ export const PlanSheet = {
                     </button>
                 </div>
                 <p v-else class="text-muted" role="status">{{ t('create.loading') }}</p>
+                <!-- The director's own Plus comes with a paid plan, from the paid year (the UX review, 2026-11-30). -->
+                <p v-if="prices.length" class="t-hint" data-plan-director-plus>{{ t('groups.plan.directorPlus') }}</p>
                 <!-- In the EU, EEA and UK, consent to start at once (the server's versioned words), for card and invoice alike. -->
                 <label v-if="consentNeeded" class="check-row" data-plan-consent><input v-model="consent" type="checkbox" class="checkbox" /><span class="text-sm">{{ consentWords }}</span></label>
                 <!-- An unconfirmed email can't pay (email_unverified): said before the buttons, with the link sent again. -->
@@ -102,7 +113,7 @@ export const PlanSheet = {
                     </div>
                 </div>
                 <form v-else-if="step === 'invoice'" class="space-y-4" novalidate data-plan-invoice-form @submit.prevent="invoice">
-                    <p class="text-sm text-muted">{{ t('groups.plan.invoiceHint') }}</p>
+                    <p class="text-sm text-muted" data-plan-invoice-hint>{{ invoiceHint }}</p>
                     <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
                         <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" data-plan-billing-email />
                     </Field>
@@ -144,6 +155,8 @@ export const PlanSheet = {
                 </form>
                 <template v-else>
                     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+                    <!-- When the paid year starts (contract/api.md, choosing a plan in the trial): nothing is charged before. -->
+                    <p v-if="yearLine" class="text-sm text-cream" data-plan-year-starts>{{ yearLine }}</p>
                     <div class="space-y-2">
                         <button type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-plan-card @click="card">{{ t('groups.plan.card') }}</button>
                         <div class="flex flex-wrap items-center justify-between gap-x-5">
@@ -151,6 +164,7 @@ export const PlanSheet = {
                             <button v-if="pushed" type="button" class="link inline-flex min-h-11 items-center text-sm text-muted" data-plan-not-now @click="close">{{ t('common.notNow') }}</button>
                         </div>
                     </div>
+                    <p class="t-hint" data-plan-renews>{{ t('groups.plan.renews') }}</p>
                     <p class="t-hint" data-plan-larger>{{ t('groups.plan.larger') }} <a :href="contactHref" class="link" data-plan-larger-link @click.prevent="writeToUs">{{ t('groups.plan.largerLink') }}</a></p>
                 </template>
             </div>
@@ -174,14 +188,22 @@ export const PlanSheet = {
         p() {
             return this.group.plan ?? {};
         },
+        /** In the trial, when a plan chosen now starts its paid year; nothing from a server that doesn't say. */
+        yearLine() {
+            if (this.p.status !== 'trial' || !('yearStartsAt' in this.p)) return '';
+            return this.p.yearStartsAt ? t('groups.plan.nothingUntil', { date: day(this.p.yearStartsAt) }) : t('groups.plan.startsToday');
+        },
+        invoiceHint() {
+            return this.p.status === 'trial' && this.p.yearStartsAt ? t('groups.plan.invoiceOn', { date: day(this.p.yearStartsAt) }) : t('groups.plan.invoiceHint');
+        },
         title() {
-            if (this.p.status === 'paused') return t('groups.plan.pausedTitle');
+            if (this.p.status === 'paused') return this.p.trialUsedWith ? t('groups.plan.needsTitle') : t('groups.plan.pausedTitle');
             if (this.surface === 'trial_end') return t('groups.plan.endTitle', { date: day(this.p.trialEndsAt) });
             if (this.surface === 'trial_rehearsal') return t('groups.plan.keepTitle');
             return t('groups.plan.chooseTitle');
         },
         lead() {
-            if (this.p.status === 'paused') return this.p.trialUsedWith ? t('groups.plan.usedWith', { name: this.p.trialUsedWith }) : t('groups.plan.pausedLead');
+            if (this.p.status === 'paused') return this.p.trialUsedWith ? `${t('groups.plan.usedWith', { name: this.p.trialUsedWith })} ${t('groups.plan.pausedLead')}` : t('groups.plan.pausedLead');
             // Two weeks after the rehearsal only when that set the end (`rehearsalAt`); the 30 days won, the date alone.
             if (this.surface === 'trial_rehearsal' && this.p.rehearsalAt) return t('groups.plan.keepLead', { date: day(this.p.trialEndsAt), rehearsal: day(this.p.rehearsalAt) });
             if (this.surface === 'trial_end') return t('groups.plan.endLead');
@@ -291,7 +313,9 @@ export const PlanSheet = {
             try {
                 const { data } = await api.groups.plan.invoice(this.group.id, { plan: this.chosen, currency: this.price().currency, po: this.po.trim() || null, organisation: this.organisation.trim() || null, billingEmail: this.billingEmail.trim(), billingAddress: this.address(), startNowConsent: this.consentNeeded ? this.consent : false });
                 this.$emit('updated', data);
-                toast(t('groups.plan.invoiced', { email: this.billingEmail.trim() }));
+                // Chosen in the trial, the first invoice waits for the paid year (contract/api.md, "Choosing a plan in the trial").
+                const later = data?.plan?.yearStartsAt;
+                toast(later ? t('groups.plan.invoicedLater', { email: this.billingEmail.trim(), date: day(later) }) : t('groups.plan.invoiced', { email: this.billingEmail.trim() }));
                 this.$emit('close');
             } catch (error) {
                 this.fail(error);
@@ -335,6 +359,7 @@ export const PlanPanel = {
                     <div class="space-y-1">
                         <p class="font-semibold text-cream" data-plan-trial>{{ t('groups.plan.trialUntil', { date: day(p.trialEndsAt) }) }}</p>
                         <p class="text-sm text-muted">{{ p.rehearsalAt ? t('groups.plan.trialWhy', { rehearsal: day(p.rehearsalAt) }) : t('groups.plan.trialNoRehearsal') }}</p>
+                        <p v-if="remindAt" class="text-sm text-muted" data-plan-remind>{{ t('groups.plan.remindOn', { date: day(remindAt) }) }}</p>
                     </div>
                     <p class="text-sm text-muted tabular-nums" data-plan-used>{{ t('groups.plan.singers', { count: p.used ?? 0 }) }}</p>
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -345,8 +370,10 @@ export const PlanPanel = {
                 <!-- Paused: what it means for the singers, why (a trial used with another group), and the plans. -->
                 <template v-else-if="status === 'paused'">
                     <div class="space-y-1">
-                        <p class="font-semibold text-cream" data-plan-paused>{{ t('groups.plan.pausedTitle') }}</p>
-                        <p class="text-sm text-muted">{{ p.trialUsedWith ? t('groups.plan.usedWith', { name: p.trialUsedWith }) : t('groups.plan.pausedLead') }}</p>
+                        <!-- A second group after the trial was never running: it needs a plan, not "paused" (the UX review, item 13). -->
+                        <p class="font-semibold text-cream" data-plan-paused>{{ p.trialUsedWith ? t('groups.plan.needsTitle') : t('groups.plan.pausedTitle') }}</p>
+                        <p v-if="p.trialUsedWith" class="text-sm text-muted" data-plan-used-with>{{ t('groups.plan.usedWith', { name: p.trialUsedWith }) }}</p>
+                        <p class="text-sm text-muted">{{ t('groups.plan.pausedLead') }}</p>
                     </div>
                     <button type="button" class="btn-primary btn-sm" data-plan-choose @click="choosing = true">{{ t('groups.plan.chooseButton') }}</button>
                 </template>
@@ -357,7 +384,8 @@ export const PlanPanel = {
                         <div class="h-2 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full" :class="full ? 'bg-warn' : 'bg-good'" :style="{ width: Math.min(100, ((p.used ?? 0) / Math.max(1, p.limit ?? 1)) * 100) + '%' }"></div></div>
                         <p v-if="full" class="text-sm text-warn" data-plan-full>{{ t('groups.plan.fullDirector', { count: p.limit }) }}</p>
                     </div>
-                    <p v-if="p.invoiced" class="text-sm text-cream" data-plan-invoiced>{{ t('groups.plan.invoicedLine') }}</p>
+                    <p v-if="status === 'active' && p.yearStartsAt" class="text-sm text-cream" data-plan-year-starts>{{ t('groups.plan.yearStartsOn', { date: day(p.yearStartsAt) }) }}</p>
+                    <p v-if="p.invoiced" class="text-sm text-cream" data-plan-invoiced>{{ p.yearStartsAt ? t('groups.plan.invoiceOn', { date: day(p.yearStartsAt) }) : t('groups.plan.invoicedLine') }}</p>
                     <p v-if="status === 'past_due'" class="alert-inline text-sm" style="--alert-c: var(--color-warn)" role="status" data-plan-past-due><span>{{ t('groups.plan.pastDue') }}</span></p>
                     <p v-else-if="status === 'canceled'" class="text-sm text-cream" data-plan-canceled>{{ t('groups.plan.canceled', { date: day(p.endsAt) }) }}</p>
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -376,6 +404,12 @@ export const PlanPanel = {
         },
         status() {
             return this.p.status;
+        },
+        /** The trial's one reminder with the plans, said up front: its last END_OFFER_DAYS start (the server's ChoirPlans). */
+        remindAt() {
+            const end = this.p.trialEndsAt ? Date.parse(this.p.trialEndsAt) : NaN;
+            const at = end - REMIND_DAYS * 86400000;
+            return Number.isFinite(at) && at > Date.now() ? new Date(at).toISOString() : null;
         },
         full() {
             return PAID.includes(this.status) && (this.p.used ?? 0) >= (this.p.limit ?? Infinity);

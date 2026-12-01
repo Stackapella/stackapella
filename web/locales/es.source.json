@@ -693,7 +693,7 @@
         "packWithout": "Without {part}",
         "playLocked": "Or play it locked, no file needed.",
         "trackHint": "One part louder, left out, in one ear or on its own, for learning it.",
-        "trackPart": "The part to practise",
+        "trackPart": "The part to practice",
         "without": "Everything but this part",
         "withoutHint": "Sing your part over the others.",
         "louder": "This part louder",
@@ -839,7 +839,7 @@
         }
     },
     "part": {
-        "practise": "Practise this part",
+        "practise": "Practice this part",
         "name": "Name",
         "volume": "Volume",
         "pan": "Pan",
@@ -1100,7 +1100,7 @@
             "notUsed": "Not used this time",
             "noteFrom": "Stackapella · {when}",
             "newTakeWelcome": "A new take is welcome. Your take stays live until we accept the new one.",
-            "practisePhrase": "Practise phrase {number}",
+            "practisePhrase": "Practice phrase {number}",
             "hearLastTake": "Hear your last take",
             "notOpen": "Our musician is checking the arrangement. It opens for recording here once it's checked.",
             "waiting": "We listen to every take. What we decide shows here.",
@@ -1473,10 +1473,10 @@
             "otherPart": "Choose another part",
             "skipToRecord": "Skip to record",
             "path": "The phrases",
-            "practised": "{count, plural, one {Practised once} other {Practised # times}}",
+            "practised": "{count, plural, one {Practiced once} other {Practiced # times}}",
             "notYet": "Coming up",
             "next": "Next: {step}",
-            "onceMore": "Practise once more",
+            "onceMore": "Practice once more",
             "done": {
                 "listen": "Lovely. You've heard every phrase of the {part}.",
                 "singAlong": "Lovely. You sang the {part} along with your guide.",
@@ -2281,10 +2281,10 @@
         "yes": "Yes",
         "notYet": "Not yet",
         "notYetLine": "Not yet is useful: listen to the model once more, then record again whenever you like.",
-        "honest": "We don't score this yet. Your stars here are for practising: your own ears are the judge.",
+        "honest": "We don't score this yet. Your stars here are for practicing: your own ears are the judge.",
         "toGoOn": "Record and answer to go on",
         "toFinish": "Record and answer to finish",
-        "honestSerious": "We don't score this yet. It's for practising: your own ears are the judge."
+        "honestSerious": "We don't score this yet. It's for practicing: your own ears are the judge."
     },
     "keepSong": {
         "line": "Your takes and the other voices from this lesson, as tracks of a song of your own, to play again, change and share.",
@@ -2785,7 +2785,7 @@
             "dayDone": "{day}: sung",
             "dayNot": "{day}: not yet",
             "voice": "Range, badges and history",
-            "practised": "Practised this week",
+            "practised": "Practiced this week",
             "daysThisWeek": "{count, plural, =0 {No days yet this week} one {1 day this week} other {# days this week}}"
         },
         "workout": {
@@ -3478,7 +3478,7 @@
         "footnote": "Choir groups and Send to my teacher are for ages 18 and over. Coaches get Plus free while they're active.",
         "included": "Everything Plus adds is included here: this Stackapella runs on its own server, so every account has it all. There is nothing to buy.",
         "page": {
-            "headline": "Free to learn and practise. Plus to take it with you, and for what you make.",
+            "headline": "Free to learn and practice. Plus to take it with you, and for what you make.",
             "choir": "Your own AI choir.",
             "choirFact": "Every part of a song sung by AI in a voice like yours: {minutes} minutes a month, about {songs} songs, each one yours to download.",
             "choirFactPlain": "Every part of a song sung by AI in a voice like yours, each one yours to download.",
@@ -3553,7 +3553,7 @@
             "body": "A few minutes of practice keeps your weekly goal going."
         },
         "reload": "Stackapella is still getting ready on this device. Reload the page, then try again.",
-        "switch": "Remind me to practise",
+        "switch": "Remind me to practice",
         "switchHint": "One gentle nudge on the days you pick. Never more than one a day, and nothing else.",
         "weekdays": "Weekdays",
         "everyDay": "Every day",
@@ -4197,7 +4197,7 @@
         "signInToOpen": "This song is private. If it's yours or your choir's, sign in and it opens here.",
         "choir": {
             "title": "Share it with your choir",
-            "hint": "Your singers learn it in your choir group, each on the part you give them, and you see who has practised.",
+            "hint": "Your singers learn it in your choir group, each on the part you give them, and you see who has practiced.",
             "shareWith": "Share with {name}",
             "start": "Start a choir group and share it"
         },
@@ -4462,7 +4462,7 @@
         "intro": "{count, plural, one {Your {part}, over the part you've sung.} other {Your {part}, over the # parts you've sung.}}"
     },
     "groups": {
-        "plusText": "Choir groups come with Plus: share songs, give each singer a part and see who's practising. Everyone you invite joins free.",
+        "plusText": "Choir groups come with Plus: share songs, give each singer a part and see who's practicing. Everyone you invite joins free.",
         "paused": {
             "title": "This choir group is paused",
             "tag": "Paused",
@@ -4488,9 +4488,9 @@
         "nameInvalid": "A name of 1 to 80 characters, with no links.",
         "make": "Start the group",
         "adult": "I'm 18 or over",
-        "adultHint": "Choir groups are for adults for now. We ask once.",
+        "adultHint": "For singers 18 and over. We ask once.",
         "age": "Teaching a class? See",
-        "ageLink": "the class licence",
+        "ageLink": "the class license",
         "linkTitle": "The group's link",
         "linkHint": "Anyone with this link can join the group. Send it however you like.",
         "newLink": "Make a new link",
@@ -4597,7 +4597,7 @@
             "date": "Date",
             "weeklyLabel": "Every week",
             "hint": "Your singers see it here and on their Home. Nothing is sent to them.",
-            "trial": "Your choir's free trial runs until two weeks after its first rehearsal, for at least 30 days.",
+            "trial": "Your choir's free trial runs until two weeks after its first rehearsal, for at least 30 days and at most 60.",
             "trialSet": "Your choir's free trial runs until {date}.",
             "clear": "Clear the date",
             "invalid": "A date from today, within a year.",
@@ -4655,14 +4655,14 @@
             },
             "both": "{small} ({smallPrice} a year) or {big} ({bigPrice} a year)",
             "startHint": "Your singers join by a link you send them and learn the songs you share, and you see who has started and who has recorded their part.",
-            "startLine": "Free for your whole choir for at least 30 days, longer if your first rehearsal is later. Then {plans}.",
-            "ask": "This choir's songs are paused for now. Ask {name} about the choir's plan.",
+            "startLine": "Free for your whole choir until two weeks after your first rehearsal, for at least 30 days and at most 60. Then {plans}.",
+            "ask": "This choir's own songs are paused for now. Library songs still play. Ask {name} about the choir's plan.",
             "waiting": "Paused",
             "full": "This choir is full: ask your director.",
             "fullDirector": "Your choir's plan holds {count} singers.",
             "trialUntil": "Free trial: your whole choir until {date}",
             "trialWhy": "Two weeks after your rehearsal on {rehearsal}.",
-            "trialNoRehearsal": "At least 30 days, or until two weeks after your first rehearsal if that's later.",
+            "trialNoRehearsal": "Until two weeks after your first rehearsal, for at least 30 days and at most 60.",
             "singers": "{count, plural, one {1 singer} other {# singers}}",
             "chooseButton": "Choose a plan",
             "chooseTitle": "Choose your choir's plan",
@@ -4670,9 +4670,9 @@
             "keepTitle": "Keep your choir going",
             "keepLead": "Your free trial runs until {date}, two weeks after your rehearsal on {rehearsal}. Choose a plan to keep everyone singing after that.",
             "endTitle": "Your free trial ends {date}",
-            "endLead": "Choose a plan to keep your choir singing. Nothing is lost if you don't: the group, its songs and everyone's takes stay.",
+            "endLead": "Choose a plan to keep your choir singing. Without a plan, your singers can't practice or record the choir's own songs until one starts, but they still see the group and their parts, library songs still play, and nothing is deleted.",
             "pausedTitle": "Your choir is paused",
-            "pausedLead": "Your singers can see the group and its songs, but can't practise its own songs until it has a plan. Nothing is deleted.",
+            "pausedLead": "Without a plan, your singers can't practice or record the choir's own songs until one starts, but they still see the group and their parts, library songs still play, and nothing is deleted.",
             "usedWith": "Your free trial was used with {name}. Choose a plan to start this choir.",
             "perYear": "{price} a year",
             "upTo": "Up to {count} singers",
@@ -4681,11 +4681,11 @@
             "invoice": "Pay by invoice or purchase order",
             "invoiceHint": "We email the invoice with 30 days to pay. Your choir carries on singing from now.",
             "billingEmail": "Billing email",
-            "organisation": "Organisation",
+            "organisation": "Organization",
             "organisationHelp": "Printed on the invoice, for example St Mary's Choir.",
             "postalHelp": "Needed for US and Canadian invoices.",
             "country": "Country",
-            "countryHelp": "Your organisation's, printed on the invoice.",
+            "countryHelp": "Your organization's, printed on the invoice.",
             "countryPick": "Choose a country",
             "postalCode": "Postal code",
             "line1": "Street address",
@@ -4721,12 +4721,24 @@
                 "paused": "Plans can't be bought just now. Try again later.",
                 "tooMany": "Your choir has more than 25 singers: Choir 60 holds them all.",
                 "rateLimited": "That's a lot of tries. Wait a few minutes, then try again."
-            }
+            },
+            "nothingUntil": "Nothing is charged until {date}, when your choir's year starts.",
+            "startsToday": "Your choir's year starts today.",
+            "invoiceOn": "We'll send the invoice on {date}, due 30 days later.",
+            "yearStartsOn": "Your choir's year starts on {date}.",
+            "invoicedLater": "The invoice goes to {email} on {date}, when your choir's year starts.",
+            "directorPlus": "With a plan, you get Plus for your own singing while it runs (not during the free trial).",
+            "buysPractice": "Every singer practices the choir's songs and records their part.",
+            "buysSee": "You see who has started and who's ready, before rehearsal.",
+            "buysTracks": "Learning tracks of the choir's songs for every singer, and we make your first piece's tracks free.",
+            "renews": "Renews each year until you cancel. Cancel any time from this page, under Billing.",
+            "needsTitle": "This choir group needs a plan",
+            "remindOn": "We'll remind you on {date}."
         }
     },
     "practiceSet": {
-        "button": "Practise the set",
-        "title": "Practise the set",
+        "button": "Practice the set",
+        "title": "Practice the set",
         "lead": "{count, plural, one {# song} other {# songs, one after another}}. It keeps playing when you lock your phone.",
         "part": {
             "title": "Which part do you sing?",
@@ -4735,7 +4747,7 @@
         "making": "{count, plural, one {Getting the song ready} other {Getting # songs ready}}",
         "makingHint": "Made on this device, so it plays on with your phone locked.",
         "failed": "The set couldn't be made. Try again.",
-        "empty": "No songs to practise yet. Songs your director shares show here.",
+        "empty": "No songs to practice yet. Songs your director shares show here.",
         "songOf": "Song {n} of {total}",
         "ai": "AI voice",
         "allParts": "All parts",
@@ -5026,7 +5038,8 @@
             "idea": "An idea",
             "account": "Account or Plus",
             "other": "Something else",
-            "choirPlan": "Choir plan"
+            "choirPlan": "Choir plan",
+            "plans": "Choir or class plan"
         },
         "placeholder": {
             "recording": "What you were recording, what you heard, and the headphones or mic you used.",
@@ -5034,7 +5047,8 @@
             "idea": "What you'd like Stackapella to do, and what it would help you with.",
             "account": "What you're trying to do with your account or Plus.",
             "other": "What's on your mind?",
-            "choirPlan": "How many singers, and whether you'd pay by card or by invoice."
+            "choirPlan": "How many singers, and whether you'd pay by card or by invoice.",
+            "plans": "Your choir or school, about how many singers or students, and whether you'd pay by card, invoice or purchase order."
         },
         "emailPlaceholder": "you@example.com",
         "changeEmail": "Change",

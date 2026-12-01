@@ -102,6 +102,10 @@
                             @if (is_string($section['soon'] ?? null))
                                 <p class="s-soonline"><x-site.soon /> {{ $section['soon'] }}</p>
                             @endif
+                            {{-- A section's own way on, as one text link (music teachers' class license, with choir_seats on; a notice ends with it, as the organizations line does). --}}
+                            @if (is_array($section['link'] ?? null))
+                                <p><a href="{{ $section['link'][1] }}" class="s-lk">{{ $section['link'][0] }}</a></p>
+                            @endif
                         </article>
                     @endforeach
                 </div>
@@ -131,7 +135,7 @@
 
         @foreach ($page['notices'] as $section)
             <section class="s-wrap s-sec2" aria-label="{{ $section['heading'] }}">
-                <p class="s-quiet"><x-site.icon name="info" size="18" /><span><b>{{ $section['heading'] }}.</b> {{ str_replace(':languages', $languages, $section['body']) }}</span></p>
+                <p class="s-quiet"><x-site.icon name="info" size="18" /><span><b>{{ $section['heading'] }}.</b> {{ str_replace(':languages', $languages, $section['body']) }}@if (is_array($section['link'] ?? null)) <a href="{{ $section['link'][1] }}" class="s-lk">{{ $section['link'][0] }}</a>@endif</span></p>
             </section>
         @endforeach
 
@@ -156,7 +160,7 @@
         {{-- Directors and teachers who run a whole organization: the partner offer (/for/organizations). --}}
         @if (in_array($page['slug'], ['choir-directors', 'music-teachers'], true))
             <section class="s-wrap s-sec2" aria-label="{{ __('pages.site.orgs_heading') }}">
-                <p class="s-quiet"><x-site.icon name="users" size="18" /><span><b>{{ __('pages.site.orgs_heading') }}</b> {{ __('pages.site.orgs_body') }} <a href="/for/organizations" class="s-lk">{{ __('pages.site.orgs_link') }}</a></span></p>
+                <p class="s-quiet"><x-site.icon name="users" size="18" /><span><b>{{ __('pages.site.orgs_heading') }}</b> {{ \App\Support\Site\Teams::text('pages.site.orgs_body') }} <a href="/for/organizations" class="s-lk">{{ __('pages.site.orgs_link') }}</a></span></p>
             </section>
         @endif
 

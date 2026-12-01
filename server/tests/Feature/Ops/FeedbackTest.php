@@ -85,6 +85,16 @@ final class FeedbackTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_buying_a_choir_or_class_plan_is_a_topic_of_its_own(): void
+    {
+        $ana = User::factory()->create(['email_verified_at' => now()]);
+
+        $this->actingAs($ana)->postJson('/api/support', ['message' => 'A plan for our school choir, 40 students, by purchase order.', 'category' => 'plans'])->assertCreated();
+
+        $this->assertSame('plans', SupportMessage::query()->latest('id')->value('category'));
+        $this->assertContains('plans', SupportMessage::CATEGORIES);
+    }
+
     public function test_an_account_uses_its_own_address_unless_it_says_dont_reply(): void
     {
         $this->open();

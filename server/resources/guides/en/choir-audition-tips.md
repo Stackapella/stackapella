@@ -36,22 +36,22 @@ Pick something you know well, in a comfortable key, about a minute long. A simpl
 hymn sung in tune shows more than a hard aria sung with strain. Sing it often in the week before,
 standing up, the way you'll sing it on the day.
 
-## 3. Practise singing back what you hear
+## 3. Practice singing back what you hear
 
-Singing back a phrase tests your ear and your pitch. Practise with the free
+Singing back a phrase tests your ear and your pitch. Practice with the free
 [pitch matching](/tools/pitch-matching) tool: hear a note, hold it in your head, sing it back, a few
 minutes a day. The guide to [ear training](/guides/ear-training) has more exercises.
 
 ## 4. Sight-read a little every day
 
-If the choir asks for sight-reading, practise it daily rather than the night before. Start with
+If the choir asks for sight-reading, practice it daily rather than the night before. Start with
 short, simple melodies; read the rhythm first, then the notes. The guide to
 [sight-singing with solfege](/guides/sight-reading-for-singers) takes you step by step. If you don't
 read music yet, say so: many choirs take singers who learn by ear.
 
-## 5. Practise holding a harmony part
+## 5. Practice holding a harmony part
 
-Holding your line while others sing a different one is what choir singing is. Practise it with a
+Holding your line while others sing a different one is what choir singing is. Practice it with a
 song's parts: on each song's page in [Stackapella's library](/songs), you can hear your part alone,
 then sing it while the other parts play, as each note lights up. Try the alto or tenor of
 [Amazing Grace](/songs/amazing-grace). The guide to [holding your part](/guides/hold-your-part) has

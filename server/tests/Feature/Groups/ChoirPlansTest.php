@@ -6,6 +6,7 @@ namespace Tests\Feature\Groups;
 
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Mail\Account\ChoirInvoiceMail;
+use App\Mail\Account\ChoirTrialMail;
 use App\Models\ChoirTrial;
 use App\Models\Group;
 use App\Models\User;
@@ -91,7 +92,7 @@ final class ChoirPlansTest extends TestCase
     }
 
     /** Stripe's word on the group's plan subscription, as its webhook sends it. */
-    private function planEvent(string $type, Group $group, string $price = 'price_choir_25', string $status = 'active', bool $invoiced = false): TestResponse
+    private function planEvent(string $type, Group $group, string $price = 'price_choir_25', string $status = 'active', bool $invoiced = false, ?int $trialEnd = null): TestResponse
     {
         $director = User::query()->findOrFail($group->director_id);
         $director->forceFill(['stripe_id' => $director->stripe_id ?? 'cus_test_'.$director->id])->save();
@@ -101,6 +102,7 @@ final class ChoirPlansTest extends TestCase
             'customer' => $director->stripe_id,
             'status' => $status,
             'collection_method' => $invoiced ? 'send_invoice' : 'charge_automatically',
+            'trial_end' => $trialEnd,
             'metadata' => ['type' => 'choir_'.$group->id, 'name' => 'choir_'.$group->id, 'kind' => 'choir_plan'],
             'items' => ['data' => [['id' => 'si_choir_'.$group->id, 'quantity' => 1, 'price' => ['id' => $price, 'product' => 'prod_choir']]]],
         ]);
@@ -218,6 +220,8 @@ final class ChoirPlansTest extends TestCase
         $checkout = $this->stripe->choirCheckouts[0];
         $this->assertSame(['choir_'.$c['group']->id, 'price_choir_25', 'usd'], [$checkout['type'], $checkout['price'], $checkout['currency']]);
         $this->assertStringContainsString('?plan=bought', $checkout['successUrl']);
+        // Above Stripe's button: where a choir plan is canceled, its group's page, never Settings.
+        $this->assertStringContainsString("Cancel online any time from your choir group's page, under Billing.", $checkout['terms']);
         $this->assertSame(1, $this->counted('checkout_started:choir_25'));
 
         $this->planEvent('customer.subscription.created', $c['group'])->assertOk();
@@ -242,6 +246,59 @@ final class ChoirPlansTest extends TestCase
         $this->assertMatchesContract($this->postJson('/api/groups/'.$c['id'].'/plan/checkout', ['plan' => 'choir_25', 'currency' => 'usd']), 'groups.plan.checkout', 403);
     }
 
+    public function test_a_plan_chosen_in_the_trial_starts_its_paid_year_when_the_trial_ends(): void
+    {
+        Mail::fake();
+        $this->on();
+        $c = $this->choir();
+        $end = ChoirTrial::query()->firstOrFail()->ends_at;
+        // In the trial, the date a plan chosen now would start: the trial's end, for "Nothing is charged until ...".
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString());
+
+        $this->postJson('/api/groups/'.$c['id'].'/plan/checkout', ['plan' => 'choir_25', 'currency' => 'usd', 'startNowConsent' => true])->assertCreated();
+        $this->assertSame($end->toIso8601ZuluString(), $this->stripe->choirCheckouts[0]['trialUntil']?->toIso8601ZuluString());
+
+        // Stripe's subscription, on its trial until then: the plan is active now (no pause, no trial-ending email),
+        // counted once; the director's Plus comes with the paid year.
+        $this->planEvent('customer.subscription.created', $c['group'], status: 'trialing', trialEnd: $end->getTimestamp())->assertOk();
+        $this->planEvent('customer.subscription.created', $c['group'], status: 'trialing', trialEnd: $end->getTimestamp())->assertOk();
+        $shown = $this->getJson('/api/groups/'.$c['id']);
+        $this->assertMatchesContract($shown, 'groups.show', 200);
+        $shown->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.plan', 'choir_25')->assertJsonPath('data.plan.offer', null)
+            ->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString());
+        $this->assertSame(1, $this->counted('choir_paid:choir_25'));
+        $this->assertSame('free', app(Plans::class)->plan($c['director']->fresh()));
+
+        // A first rehearsal set after choosing moves the trial's end, and the paid year with it.
+        $this->patchJson('/api/groups/'.$c['id'], ['rehearsal' => ['date' => now()->addDays(25)->toDateString(), 'weekly' => false]])->assertOk();
+        $later = ChoirTrial::query()->firstOrFail()->ends_at;
+        $this->assertTrue($later->gt($end));
+        $this->assertSame([['sub_choir_'.$c['group']->id, $later->toIso8601ZuluString()]], $this->stripe->choirTrialsExtended);
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.yearStartsAt', $later->utc()->toIso8601ZuluString());
+
+        $this->travelTo($later->copy()->subDays(2));
+        $this->artisan('app:choir-trials:mail')->assertSuccessful();
+        Mail::assertNotQueued(ChoirTrialMail::class, fn (ChoirTrialMail $mail): bool => $mail->kind === 'ending');
+
+        // The trial over, the paid year has started: the director's Plus with it.
+        $this->travelTo($later->copy()->addHour());
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.yearStartsAt', null);
+        $this->assertSame('plus', app(Plans::class)->plan($c['director']->fresh()));
+    }
+
+    public function test_with_under_49_hours_of_trial_left_the_year_starts_the_day_its_chosen(): void
+    {
+        $this->on();
+        $c = $this->choir();
+        $this->travelTo(ChoirTrial::query()->firstOrFail()->ends_at->copy()->subHours(48));
+
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'trial')->assertJsonPath('data.plan.yearStartsAt', null);
+        $this->postJson('/api/groups/'.$c['id'].'/plan/checkout', ['plan' => 'choir_25', 'currency' => 'usd', 'startNowConsent' => true])->assertCreated();
+        $this->postJson('/api/groups/'.$c['id'].'/plan/invoice', ['plan' => 'choir_25', 'currency' => 'usd', 'billingEmail' => 'office@choir.example.com', 'billingAddress' => ['country' => 'IE'], 'startNowConsent' => true])->assertOk();
+        $this->assertSame([null, null], [$this->stripe->choirCheckouts[0]['trialUntil'], $this->stripe->choirInvoices[0]['trialUntil']]);
+        $this->assertSame(now()->addDays(30)->toDateString(), $c['group']->fresh()?->invoice_due_at?->toDateString());
+    }
+
     public function test_choir_25_holds_25_singers(): void
     {
         $this->on();
@@ -260,7 +317,7 @@ final class ChoirPlansTest extends TestCase
         $full->assertJsonPath('code', 'choir_full');
     }
 
-    public function test_paying_by_invoice_is_active_from_the_request_and_pauses_once_overdue(): void
+    public function test_paying_by_invoice_in_the_trial_is_active_now_invoiced_at_its_end_and_pauses_once_overdue(): void
     {
         $this->on();
         $c = $this->choir();
@@ -276,6 +333,11 @@ final class ChoirPlansTest extends TestCase
         $made = $this->postJson('/api/groups/'.$c['id'].'/plan/invoice', ['plan' => 'choir_60', 'currency' => 'eur', 'po' => 'PO-4471', 'billingEmail' => 'office@choir.example.com', 'billingAddress' => ['country' => 'IE', 'postalCode' => 'D02 X285', 'line1' => '1 Main Street', 'city' => 'Dublin'], 'startNowConsent' => true]);
         $this->assertMatchesContract($made, 'groups.plan.invoice', 200);
         $made->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.invoiced', true)->assertJsonPath('data.plan.plan', 'choir_60');
+        // Chosen in the trial: the invoice comes at the trial's end (Stripe's trial on the subscription), due 30 days after.
+        $end = ChoirTrial::query()->firstOrFail()->ends_at;
+        $this->assertSame($end->toIso8601ZuluString(), $this->stripe->choirInvoices[0]['trialUntil']?->toIso8601ZuluString());
+        $made->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString());
+        $this->assertSame($end->copy()->addDays(30)->toDateString(), $c['group']->fresh()?->invoice_due_at?->toDateString());
         $this->assertSame(['price_choir_60', 'eur', 'office@choir.example.com', 'PO-4471', 30], [$this->stripe->choirInvoices[0]['price'], $this->stripe->choirInvoices[0]['currency'], $this->stripe->choirInvoices[0]['billingEmail'], $this->stripe->choirInvoices[0]['po'], $this->stripe->choirInvoices[0]['daysUntilDue']]);
         $this->assertSame(1, $this->counted('choir_invoice_requested'));
         $this->assertNull($this->stripe->choirInvoices[0]['organisation']);
@@ -288,14 +350,21 @@ final class ChoirPlansTest extends TestCase
         // The billing email and the PO live on Stripe's side only.
         $this->assertStringNotContainsString('office@choir.example.com', (string) json_encode(DB::table('groups')->get()));
 
-        // Overdue: it pauses. Paid (Stripe's invoice.paid): it's active again.
-        $this->travel(31)->days();
+        // Stripe's $0 opening invoice for the trial: paid at once, it clears nothing and counts nothing.
+        $this->stripeEvent('invoice.paid', ['customer' => $c['director']->fresh()->stripe_id, 'amount_paid' => 0, 'subscription_details' => ['metadata' => ['type' => 'choir_'.$c['group']->id]], 'lines' => ['data' => []]], 'invoice')->assertOk();
+        $this->assertSame(0, $this->counted('choir_paid:choir_60'));
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.invoiced', true);
+
+        // Through the trial and the invoice's 30 days, active; overdue, it pauses. Paid (Stripe's invoice.paid): active again.
+        $this->travel(59)->days();
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'active');
+        $this->travel(2)->days();
         $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'paused');
-        $this->stripeEvent('invoice.paid', ['customer' => $c['director']->fresh()->stripe_id, 'subscription_details' => ['metadata' => ['type' => 'choir_'.$c['group']->id]], 'lines' => ['data' => []]], 'invoice')->assertOk();
+        $this->stripeEvent('invoice.paid', ['customer' => $c['director']->fresh()->stripe_id, 'amount_paid' => 24900, 'subscription_details' => ['metadata' => ['type' => 'choir_'.$c['group']->id]], 'lines' => ['data' => []]], 'invoice')->assertOk();
         $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.invoiced', false);
         $this->assertSame(1, $this->counted('choir_paid:choir_60'));
         // A later invoice (next year's, or Stripe sending the event again) clears nothing and counts nothing more.
-        $this->stripeEvent('invoice.paid', ['customer' => $c['director']->fresh()->stripe_id, 'subscription_details' => ['metadata' => ['type' => 'choir_'.$c['group']->id]], 'lines' => ['data' => []]], 'invoice')->assertOk();
+        $this->stripeEvent('invoice.paid', ['customer' => $c['director']->fresh()->stripe_id, 'amount_paid' => 24900, 'subscription_details' => ['metadata' => ['type' => 'choir_'.$c['group']->id]], 'lines' => ['data' => []]], 'invoice')->assertOk();
         $this->assertSame(1, $this->counted('choir_paid:choir_60'));
     }
 
@@ -344,6 +413,8 @@ final class ChoirPlansTest extends TestCase
         // A card plan's invoice, and one with no billing email, send nothing.
         $this->stripeEvent('invoice.finalized', $invoice('in_2', 'charge_automatically'))->assertOk();
         $this->stripeEvent('invoice.finalized', $invoice('in_3', 'send_invoice', []))->assertOk();
+        // Nor Stripe's $0 opening invoice for a plan chosen in the trial: nothing to pay yet.
+        $this->stripeEvent('invoice.finalized', [...$invoice('in_0'), 'amount_due' => 0])->assertOk();
 
         Mail::assertQueuedCount(1);
         // No organisation given: the opening names no one else.
@@ -351,12 +422,17 @@ final class ChoirPlansTest extends TestCase
         Mail::assertQueued(ChoirInvoiceMail::class, function (ChoirInvoiceMail $mail): bool {
             $html = $mail->render();
 
-            return $mail->hasTo('office@choir.example.com') && $mail->plan === 'choir_60' && $mail->singers === 60 && $mail->amount === '$249.00'
+            return $mail->hasTo('office@choir.example.com') && $mail->plan === 'choir_60' && $mail->singers === 60 && $mail->amount === '$249'
                 && str_contains($html, 'https://invoice.stripe.com/i/acct_test/in_1') && str_contains($html, 'Ana Ruiz') && str_contains($html, 'An invoice for Thursday Singers') && ! str_contains($html, ':choir')
                 && $mail->hasReplyTo((string) config('site.contact_email')) && $mail->envelope()->subject === 'Invoice for Thursday Singers from Stackapella';
         });
         // The director's own email is never the billing one: nothing here changes it.
         $this->assertNotSame('office@choir.example.com', $director->fresh()->email);
+
+        // A Spanish director's: the amount as Spanish writes it, though Stripe's webhook runs in English.
+        $director->forceFill(['locale' => 'es'])->save();
+        $this->stripeEvent('invoice.finalized', $invoice('in_4'))->assertOk();
+        Mail::assertQueued(ChoirInvoiceMail::class, fn (ChoirInvoiceMail $mail): bool => $mail->amount === "249\u{A0}US$");
     }
 
     public function test_an_invoice_names_its_organisation_where_its_sent_and_never_the_choir_twice(): void
@@ -369,7 +445,7 @@ final class ChoirPlansTest extends TestCase
         $this->postJson('/api/groups/'.$c['id'].'/plan/invoice', [...$body, 'organisation' => " St Paul's Church "])->assertOk();
         $this->assertSame("St Paul's Church", $this->stripe->choirInvoices[0]['organisation']);
 
-        $mail = static fn (?string $org, string $requester = 'Ana Ruiz'): string => (new ChoirInvoiceMail('Thursday Singers', $requester, 'choir_25', 25, '$149.00', '1 January 2027', 'https://invoice.stripe.com/i/x', $org))->render();
+        $mail = static fn (?string $org, string $requester = 'Ana Ruiz'): string => (new ChoirInvoiceMail('Thursday Singers', $requester, 'choir_25', 25, '$149', '1 January 2027', 'https://invoice.stripe.com/i/x', $org))->render();
         // The organisation, where it's sent; with no director's name, the choir asks.
         $this->assertStringContainsString('Ana Ruiz asked us to send this invoice to St Paul&#039;s Church, for the Thursday Singers plan', $mail("St Paul's Church"));
         $this->assertStringContainsString('The choir asked us to send this invoice to St Paul&#039;s Church', $mail("St Paul's Church", ''));

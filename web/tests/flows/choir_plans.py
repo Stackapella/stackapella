@@ -91,6 +91,8 @@ def journey(f):
     status(f, "trial")
     assert text(f, "[data-plan-trial]").startswith(t(f, "groups.plan.trialUntil", {"date": "~"}).split("~")[0]), text(f, "[data-plan-trial]")
     assert text(f, "[data-plan-used]") == t(f, "groups.plan.singers", {"count": 2}), text(f, "[data-plan-used]")
+    # The one reminder said up front: three days before the trial's end (the UX review, "help them say yes" 5).
+    assert text(f, "[data-plan-remind]").startswith(t(f, "groups.plan.remindOn", {"date": "~"}).split("~")[0]), text(f, "[data-plan-remind]")
     f.js("new Promise((r) => setTimeout(r, 500))")
     assert not f.js(f"!!{SHEET}"), "no sheet before the rehearsal"
     f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")
@@ -136,6 +138,12 @@ def journey(f):
     f.go(GROUP, "document.querySelector('[data-plan-sheet] [data-plan-option]')")
     assert f.js(f"{SHEET}.dataset.planSurface") == "trial_end"
     assert t(f, "groups.plan.endTitle", {"date": "~"}).split("~")[0] in f.js(f"{SHEET}.closest('[role=dialog]').textContent")
+    # Under 49 hours from the trial's end, a plan chosen now starts its year today (contract/api.md, "Choosing a plan in the trial").
+    assert text(f, "[data-plan-year-starts]") == t(f, "groups.plan.startsToday"), text(f, "[data-plan-year-starts]")
+    assert text(f, "[data-plan-director-plus]") == t(f, "groups.plan.directorPlus"), "the director's own Plus, said on the sheet"
+    # What the plan buys, above the plans, and how it renews and is cancelled, under the buttons.
+    assert f.js("[...document.querySelectorAll('[data-plan-buys] li')].map((l) => l.textContent.trim())") == [t(f, "groups.plan." + k) for k in ("buysPractice", "buysSee", "buysTracks")]
+    assert text(f, "[data-plan-renews]") == t(f, "groups.plan.renews"), text(f, "[data-plan-renews]")
     shot(f, "sheet-ending")
     f.wait("!document.querySelector('[data-plan-invoice]').disabled", what="a plan picked")
     press(f, "[data-plan-invoice]")
@@ -179,9 +187,13 @@ def journey(f):
     f.run(CHECKOUT)
     press(f, "[data-plan-choose]")
     f.wait("document.querySelector('[data-plan-card]') && !document.querySelector('[data-plan-card]').disabled", what="the plans")
+    # In the trial, nothing is charged before its end, when the paid year starts.
+    assert text(f, "[data-plan-year-starts]").startswith(t(f, "groups.plan.nothingUntil", {"date": "~"}).split("~")[0]), text(f, "[data-plan-year-starts]")
     press(f, "[data-plan-card]")
     f.wait("location.search === ''", what="back from Checkout, the address made plain")
     status(f, "active")
+    f.wait("document.querySelector('[data-plan] [data-plan-year-starts]')", what="the year's start on the card")
+    assert text(f, "[data-plan] [data-plan-year-starts]").startswith(t(f, "groups.plan.yearStartsOn", {"date": "~"}).split("~")[0]), text(f, "[data-plan] [data-plan-year-starts]")
     f.wait_text(t(f, "groups.plan.ready"))
     assert text(f, "[data-plan-name]") == t(f, "groups.plan.name.choir_25")
     press(f, "[data-plan-up]")
@@ -233,6 +245,9 @@ def journey(f):
     f.go(GROUP, "document.querySelector('[data-plan]')")
     status(f, "paused")
     f.wait_text(t(f, "groups.plan.usedWith", {"name": "Thursday Singers"}))
+    # Never running, so it needs a plan rather than being paused, with what that means for the singers (item 13).
+    assert text(f, "[data-plan-paused]") == t(f, "groups.plan.needsTitle"), text(f, "[data-plan-paused]")
+    assert t(f, "groups.plan.pausedLead") in f.js(f"{CARD}.textContent"), "what a plan-less choir means, under the title"
     f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")
     shot(f, "paused")
 
@@ -252,6 +267,8 @@ def journey(f):
     line = text(f, "[data-plan-start]")
     assert usd(f, 149) in line and usd(f, 249) in line, line
     assert line.endswith(t(f, "groups.plan.oneTrial")), line
+    # With plans on, the hint is the plans' one, never "free for you and all your singers" (the UX review, item 4).
+    assert t(f, "groups.plan.startHint") in f.js("document.querySelector('[data-plan-start]').parentElement.textContent"), "the plans' start hint"
     assert "plan_offer_shown:group_new" in f.js(SENT)
     # Who groups are for, before the form (director path fix 14): 18 and over, and a class pointed to the licence.
     age = text(f, "[data-group-age]")

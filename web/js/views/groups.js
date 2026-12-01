@@ -152,7 +152,7 @@ export const GroupsView = {
                     <div class="flex justify-end"><button type="button" class="btn-secondary" @click="making = false">{{ t('common.close') }}</button></div>
                 </div>
                 <form v-else class="space-y-4" @submit.prevent="create">
-                    <p class="text-muted">{{ planLine ? t('groups.plan.startHint') : t('groups.startHint') }}</p>
+                    <p class="text-muted">{{ plansNow ? t('groups.plan.startHint') : t('groups.startHint') }}</p>
                     <!-- Choir plans (behind choir_seats): the free trial and what follows it, said before it's made; nothing to buy yet. -->
                     <p v-if="planLine" class="text-sm text-cream" data-plan-start>{{ planLine }} <span data-plan-one-trial>{{ t('groups.plan.oneTrial') }}</span></p>
                     <!-- From a director's set (docs/director-path-v2.md fix 3): the group starts with its songs, said before it's made. -->
@@ -183,6 +183,8 @@ export const GroupsView = {
         needsPlus() {
             return this.refusedPlus || (teams.on && !plansOn() && !selfHosted() && !isPlus());
         },
+        /** Choir plans on: Start a group's hint is the plans' one whether or not the prices loaded (the UX review, item 4). */
+        plansNow: () => plansOn(),
         /** The choir plans' line before Start a group: the trial, then the two plans, once the prices are here. */
         planLine() {
             const both = plansOn() ? plansLine() : '';

@@ -21,7 +21,8 @@ use Laravel\Cashier\Exceptions\IncompletePayment;
 /**
  * A choir's plan, bought and changed by its director (docs/plus-sales-plan.md section 1): Choir 25 or 60, yearly, by
  * card through Stripe Checkout or by invoice or purchase order (Stripe's send_invoice, 30 days to pay, active from the
- * request), and Choir 25 to 60 on a card plan. Behind the choir_seats switch.
+ * request), and Choir 25 to 60 on a card plan. Behind the choir_seats switch. Chosen in the free trial, the paid year
+ * starts when the trial ends (the coordinator, 2026-11-30): nothing is charged, and no invoice sent, before then.
  */
 final class ManagePlan
 {
@@ -44,6 +45,7 @@ final class ManagePlan
                 url('/groups/'.$group->sqid()).'?plan=cancelled',
                 ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan],
                 self::terms($plan, $this->currency($user, $currency), $user),
+                $this->plans->yearStartsAt($group),
             );
 
             return $session['url'];
@@ -51,7 +53,7 @@ final class ManagePlan
     }
 
     /**
-     * groups.plan.invoice: the plan by invoice or PO, active from now.
+     * groups.plan.invoice: the plan by invoice or PO, active from now (its invoice at the trial's end, if chosen in it).
      *
      * @param  array{country?: string, postal_code?: string, line1?: string, city?: string}  $address
      */
@@ -60,10 +62,12 @@ final class ManagePlan
         // Counted as a checkout start (and its refusals by why) like the card path, so both read alike (fix 8).
         return CheckoutCounts::counted($plan, function () use ($user, $sqid, $plan, $currency, $country, $startNowConsent, $billingEmail, $po, $address, $organisation): Group {
             $group = $this->ready($user, $sqid, $plan, $country, $startNowConsent);
+            // Chosen in the trial: the invoice comes when it ends, due 30 days after.
+            $starts = $this->plans->yearStartsAt($group);
 
             $this->gateway->choirInvoice($user, ChoirPlans::type($group), $this->price($plan), $this->currency($user, $currency), $billingEmail, $po, self::INVOICE_DAYS,
-                ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan], $address, $organisation);
-            $group->forceFill(['invoice_due_at' => now()->addDays(self::INVOICE_DAYS)])->save();
+                ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan], $address, $organisation, $starts);
+            $group->forceFill(['invoice_due_at' => ($starts ?? now())->addDays(self::INVOICE_DAYS)])->save();
             $this->plans->forget($group->id);
             app(RecordCounts::class)->server('choir_invoice_requested', true, null);
 
@@ -146,7 +150,7 @@ final class ManagePlan
         $price = (string) ($prices[$plan === 'choir_25' ? 'choir25' : 'choir60'] ?? '');
         $amounts = (array) config('billing.choir.plan_amounts.'.$currency);
 
-        return (string) __('billing.plan_terms', [
+        return (string) __('billing.choir_terms', [
             'singers' => (string) ChoirPlans::singers($plan),
             'price' => (bool) ($amounts['tax_inclusive'] ?? true) ? $price : (string) __('billing.checkout_terms.plus_tax', ['price' => $price], $locale),
         ], $locale);

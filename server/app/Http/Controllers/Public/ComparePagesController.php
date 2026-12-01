@@ -9,6 +9,7 @@ use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Pages\Landing;
 use App\Support\Pages\Prices;
+use App\Support\Site\ChoirPlans;
 use App\Support\Site\PlusFeatures;
 use App\Support\Site\SitePages;
 use App\Support\Site\Teams;
@@ -88,13 +89,15 @@ final class ComparePagesController extends Controller
      */
     private static function prices(Request $request): array
     {
-        $price = Prices::of(Prices::currency($request));
+        $currency = Prices::currency($request);
+        $price = Prices::of($currency);
         $amounts = [':price_month' => $price['month'], ':price_year' => $price['year']];
         $paused = ! (filled(config('billing.prices.month')) && filled(config('billing.prices.year')));
         $plus = static fn (string $key): string => strtr((string) __('site.compare.common.'.$key.($paused ? '_paused' : '')), $amounts);
 
         // Plus's features from the one list (PlusFeatures): `:plus_list` in an answer that names Plus.
-        return [':plus_is' => $plus('plus_is'), ':plus_price' => $plus('plus_price'), ...$amounts, ...PlusFeatures::replacements()];
+        // The choir plans' prices in the same currency, for the words choir_seats lays over our column (seats.php).
+        return [':plus_is' => $plus('plus_is'), ':plus_price' => $plus('plus_price'), ...$amounts, ...ChoirPlans::prices($currency), ...PlusFeatures::replacements()];
     }
 
     /**

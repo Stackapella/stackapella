@@ -84,7 +84,7 @@ return [
         'changes_key' => 'changes key',
         'changes_metre' => 'changes time',
         'tag' => ['melody' => 'Melody', 'lowest' => 'Lowest part', 'smallest' => 'Smallest range', 'widest' => 'Widest range', 'harmony' => 'Harmony', 'tune' => 'The tune'],
-        'practise' => 'Practise the :part part',
+        'practise' => 'Practice the :part part',
         'unsure' => 'Not sure which part?',
         'words_heading' => 'The words',
         'meaning_show' => 'Show the meaning',
@@ -128,14 +128,14 @@ return [
             // The small chip before a share page's who-sings line, when an AI voice is in it.
             'chip' => 'AI',
             // The ask under a song's parts when one is sung by AI (be_voice_note says "the app's own voice").
-            'note' => 'Some parts are still waiting for a real singer. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
+            'note' => 'Some parts are still waiting for a real singer. Sing one in the app and offer your take, and yours could be the voice others learn from, credited as you choose. For singers 18 and over.',
             // The part page's Be the voice card says the same with its age line apart, at its foot (be_voice_age).
-            'why' => 'Some parts are still waiting for a real singer. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
+            'why' => 'Some parts are still waiting for a real singer. Sing one in the app and offer your take, and yours could be the voice others learn from, credited as you choose.',
         ],
         'be_voice' => 'Be the voice: sing the :part',
-        'be_voice_note' => 'Some parts are still sung by our practice voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name. For singers 18 and over.',
+        'be_voice_note' => 'Some parts are still sung by our practice voice. Sing one in the app and offer your take, and yours could be the voice others learn from, credited as you choose. For singers 18 and over.',
         // The part page's Be the voice card (Hillel's mockup, 2026-11-29): the note, then its age line apart at the card's foot.
-        'be_voice_why' => 'Some parts are still sung by our practice voice. Sing one, make your harmony public and say yes to featuring it, and we may choose your part as the voice others learn from, credited to you by your profile name.',
+        'be_voice_why' => 'Some parts are still sung by our practice voice. Sing one in the app and offer your take, and yours could be the voice others learn from, credited as you choose.',
         'be_voice_age' => 'For singers 18 and over.',
         'story' => [
             'heading' => 'The story of :song',
@@ -171,7 +171,7 @@ return [
         'headline' => 'Songs to sing',
         'headline_em' => 'in harmony',
         'eyebrow_count' => 'The songbook · :count arrangements',
-        'lead' => 'Choose a song, choose your part, and hear it alone or with the others. Every song is free to hear and practise with an account.',
+        'lead' => 'Choose a song, choose your part, and hear it alone or with the others. Every song is free to hear and practice with an account.',
         'search' => 'Search :count songs, try “Shenandoah”',
         'search_short' => 'Search :count songs',
         'search_label' => 'Search the songs by title',
@@ -326,7 +326,7 @@ return [
     // The guides (/guides and each guide's frame; the guides' own words are resources/guides/en).
     'guides' => [
         'title' => 'Guides to singing harmony',
-        'description' => 'Short guides: how to sing harmony, how to find your part, how to practise a choir part at home, and a round to start with.',
+        'description' => 'Short guides: how to sing harmony, how to find your part, how to practice a choir part at home, and a round to start with.',
         'headline' => 'Guides',
         'lead' => 'Short, plain guides to singing harmony, each ending in a song to try.',
         'eyebrow' => 'Guides',
@@ -829,7 +829,7 @@ return [
             'who_tags' => ['beginners' => 'solo', 'choir-singers' => 'coop', 'choir-directors' => 'coop', 'a-cappella' => 'coop', 'songwriters' => 'solo', 'instrumentalists' => 'solo', 'friends-and-family' => 'coop'],
         ],
         // The facts under the hero's player: short, true, each with a gem.
-        'facts' => ['No account to start', 'Nothing to install', 'Every course, free', 'Every song, free to practise with an account'],
+        'facts' => ['No account to start', 'Nothing to install', 'Every course, free', 'Every song, free to practice with an account'],
         'steps' => [
             'learn' => ['label' => 'Soprano · learn', 'title' => 'Start with the tune you know.', 'body' => 'Short lessons take you from finding your first note to holding a part on your own. Your notes light up as you hit them.', 'lesson' => 'Lesson 1 · Find your note', 'nice' => 'Nice!', 'points' => ['Every lesson is free', 'Stars and a weekly goal you choose', 'No music reading needed']],
             'voice' => ['label' => 'Alto · a real singer', 'title' => 'Learn your harmony from a real singer.', 'body' => 'A guide voice sings your part first. Listen, sing along, then sing it on your own.', 'listen' => 'Listen', 'along' => 'Sing along', 'alone' => 'On your own', 'singer' => 'Singer', 'you' => 'You'],
@@ -878,7 +878,7 @@ return [
         ],
         // Free to learn, Plus to work (Hillel, 2026-11-07: "it's free to learn to sing and become a better singer but we
         // charge to use the app in a more professional capacity"; docs/pricing-plan.md, top section). Code keeps `plus`.
-        'plans_title' => 'Free to learn and practise.',
+        'plans_title' => 'Free to learn and practice.',
         'plans_title_more' => 'Plus to take it with you, and for what you make.',
         'plans_free' => 'Free',
         'plans_free_note' => 'Free forever. No card.',
@@ -914,11 +914,11 @@ return [
         // Help fill in the recordings (Hillel): a public harmony's parts may become the guide voices.
         'guide' => [
             'title' => 'Your voice could be the one others learn from.',
-            'body' => 'Most songs start with a practice voice. Sing a part you\'re proud of and make your harmony public, and we may choose your part as the voice everyone learns from, credited to you by your profile name.',
+            'body' => 'Most songs start with a practice voice. Record a part in the app and offer your take: if we choose it, it\'s the voice everyone learns from, credited by name or anonymously, as you choose.',
             'points' => [
-                'Public is your choice: say yes to featuring it when you share. For singers 18 and over, with everyone who sang on it agreeing.',
-                'A harmony you only share by link is never used.',
-                'Untick featuring any time, and your voice stops being a guide.',
+                'For singers 18 and over, with a short agreement when you offer, never before you record.',
+                'Our team listens to every take offered, usually within a few days.',
+                'A harmony you make public and say yes to featuring can be chosen too; untick it any time.',
             ],
             'more' => 'How guide voices work',
             'kick' => 'Guide voices',
@@ -944,8 +944,8 @@ return [
             'headphones' => ['Do I need headphones?', 'For recording a part over the others, yes: with headphones on, the other parts stay out of your new take. Wired ones keep the timing tightest. Bluetooth works too, after a quick timing check.'],
             'iphone' => ['Does it work on iPhone?', 'Yes, in Safari 16.4 or newer. Add it to your home screen (Share, then Add to Home Screen), so Safari keeps your songs safe.'],
             'privacy' => ['Who hears my recordings?', 'Only you, until you choose. Your singing stays on your device until you save it to your account or share it, and a shared harmony can be heard only by people with its link. If you make a song public, its parts may become guide voices for other singers, credited to you; making it private again stops that.'],
-            'guide' => ['Can my voice become a guide voice?', 'Yes, if you\'d like it to. Most songs start with a practice voice. When you share a harmony and say yes to featuring it, it\'s public, and we may choose your part as the voice everyone learns from, credited to you by your profile name. Public harmonies are for singers 18 and over. Untick featuring any time, and your voice stops being a guide.'],
-            'coach' => ['Can an app replace a vocal coach?', 'No. No app can replace a real vocal coach. Only a person can hear everything and guide you. That\'s why Stackapella is built to work with coaches: soon you\'ll be able to send a coach your takes and learn with them right here. Until then, Stackapella is for practising between lessons, or for starting out.'],
+            'guide' => ['Can my voice become a guide voice?', 'Yes, if you\'d like it to. Most songs start with a practice voice. Record a part in the app and offer your take: our team listens to each one, and if we choose yours, it becomes the voice everyone learns from, credited by name or anonymously. A harmony you make public and say yes to featuring can be chosen too. Both are for singers 18 and over.'],
+            'coach' => ['Can an app replace a vocal coach?', 'No. No app can replace a real vocal coach. Only a person can hear everything and guide you. That\'s why Stackapella is built to work with coaches: soon you\'ll be able to send a coach your takes and learn with them right here. Until then, Stackapella is for practicing between lessons, or for starting out.'],
             'free' => ['Is it really free?', 'Yes. Every course and every song is free to learn, with no card and no time limit. Plus, :price_month a month or :price_year a year, is only for what you make.'],
             'read_music' => ['Do I need to read music?', 'No. You learn each part by ear from a guide voice, with the notes drawn as shapes you can follow.'],
             'instruments' => ['Can I add an instrument?', 'Yes. Singing comes first here, but any part can be an instrument: record a ukulele, a guitar or a beatbox in the studio, name the part, and stack it with the voices.'],
@@ -985,9 +985,8 @@ return [
         'eyebrow' => 'Pricing · Free and Plus',
         'meta_title' => 'Stackapella pricing: free to learn, Plus to take it with you',
         'description' => 'Every course and song is free to learn. :plus_sentence',
-        'headline' => 'Free to learn and practise. Plus to take it with you, and for what you make.',
+        'headline' => 'Free to learn and practice. Plus to take it with you, and for what you make.',
         'free' => 'Free',
-        'free_story' => 'Learn to sing harmony: every course, every song with a free account, unlimited workouts, your history, recording, singing with friends and choir groups.',
         'plus' => 'Plus',
         'plus_story' => 'For working with what you make: every mix to download, more storage, stems, and unlimited private arrangements.',
         'free_price' => 'Free forever',
@@ -1043,7 +1042,7 @@ return [
         'choir_link' => 'See how choir groups work',
         // While choir_seats is on (now the flat choir plans, Hillel 2026-11-28), under the callout: the two plans' prices
         // in the visitor's currency (App\Support\Site\ChoirPlans), the trial and how a choir can pay.
-        'plans_price' => 'Choir 25, up to 25 singers: :choir25_price a year. Choir 60, up to 60: :choir60_price a year. Larger choirs: ask us.',
+        'plans_price' => 'Choir 25, up to 25 singers, not counting you: :choir25_price a year. Choir 60, up to 60: :choir60_price a year. Larger choirs: ask us.',
         // Under the Plus cards while choir_seats is on: choir groups are their own plans, not Plus.
         'plans_choirs_pointer' => 'Running a choir? Choir plans from :choir25_price a year.',
         'plans_free' => 'Free for the whole choir until 14 days after its first rehearsal, for at least 30 days and at most 60, with no card. Pay by card, invoice or purchase order.',
@@ -1316,8 +1315,12 @@ return [
             ],
             'guides' => [
                 'title' => 'Your voice as a guide',
-                'summary' => 'How a song you make public can help others learn, and how to stop it.',
+                'summary' => 'How a take you offer, or a song you make public, can become the voice others learn from, and how to stop it.',
                 'sections' => [
+                    ['Offer a take', [
+                        'Some parts still play our practice voice. Record one in the app, and once your take is saved to your account, offer it. A short agreement comes then, never before: it\'s unpaid, only your own voice, and for singers 18 and over.',
+                        'Our team listens to every take offered, usually within a few days, and Your offered voices shows where yours is. If we choose it, it\'s the voice everyone learns that part from, credited by name or anonymously, as you chose.',
+                    ]],
                     ['What it means', [
                         'Most songs start with a practice voice, and real singers join them part by part. When you share a harmony and tick "Stackapella may feature it on our X and Bluesky", it becomes public, and we may choose your part as the voice everyone learns from: other singers learning the same song can sing along with you.',
                         ['text' => 'Until a real singer records a part, it may have an AI voice for now, always marked as AI. [About AI voices](/about/ai-voices)', 'flag' => 'ai_voices'],
@@ -1428,10 +1431,10 @@ return [
                         ['tip' => 'If the mic won\'t start, we show you how to fix it on your device. The page about the mic has the same steps.'],
                     ], 'steps' => true],
                     ['Choose a song', [
-                        'Tap a song in the library to open it: what it\'s about, its level, key and tempo, and who wrote and sang it, with three buttons: **Hear it** to listen, **Edit** to make a copy you can change in the creator, and **Sing it**. Where a song can be sung by fewer singers, **How many singers?** picks 2, 3 or 4 parts.',
+                        'Tap a song in the library to open it: what it\'s about, its level, key and tempo, and who wrote and sang it. **What you\'ll hear** says who sings each part, a real singer or our practice voice, for example, and where a song can be sung by fewer singers, **How many parts?** picks 2, 3 or 4. **Hear it** plays the whole song and **Sing it** starts you singing; on a computer, each says what it does when you point at it. **More ways** holds the rest: **Line by line** where the song has it, **Take it with you** for a learning track to play anywhere (your first song free with an account, then Plus), and **Edit a copy** to change your own copy in the creator.',
                         '**Sing it** begins with those parts. Once we know your range, Sing opens on a part for you and says which: as a new singer, the melody, in your own octave; once you\'ve recorded parts of your own, the part that fits your range best. If we don\'t know your range yet, Sing asks **Which part is yours?**.',
                         'The song joins **Your songs**: the free plan keeps 3, and songs the course opens don\'t count.',
-                        ['shot' => 'getting-started--song', 'alt' => 'Amazing Grace\'s sheet before it starts: what it\'s about, its details and credits, How many singers?, then Sing it, Hear it and Edit.'],
+                        ['shot' => 'getting-started--song', 'alt' => 'Amazing Grace\'s sheet before it starts: what it\'s about, its details and credits, What you\'ll hear, How many parts?, Hear it and Sing it, and More ways.'],
                     ], 'steps' => true],
                     ['Choose how to sing', [
                         'We ask **How do you want to sing?**, with three choices that each start at once: **Part by part** teaches you one part, a phrase at a time, then records it (best for a song that\'s new to you); **The whole song** is your part straight through, with the others (best when you know it); **Open in the studio** gives you every part as a track to record and mix yourself. The one you used last says **Last time**. Tick **Use this every time** to go straight in next time; you can still switch.',
@@ -1487,7 +1490,15 @@ return [
                         'A step to sing is scored: sing it through, and we listen.',
                         'Some steps open a real song: tap **Open it in Sing**, sing in it for a little while, then come back.',
                         'A record step opens a song to record your part: tap **Record it in Sing**, record, come back, then tap **Check my recording**.',
+                        'Some lessons in the first three units end with a short piece of a real song. It never counts toward your stars, and **Skip** goes straight to the lesson\'s end. Sing it well, and the lesson\'s end may offer the whole song, line by line, at most once a day (learning a song takes a free account).',
                         ['tip' => 'No headphones? Choose **No headphones** when we ask. The sound underneath then rests while you sing, so the mic hears only you.'],
+                    ]],
+                    ['Your first week', [
+                        'From day 2, the end of the day\'s first lesson can play your chord again, built on the note you found, and say how many of its 5 seconds you held in tune, beside day one.',
+                        'From day 4, once you can hold your note in a chord, you\'re offered your first harmony line: the alto\'s opening of Michael, Row the Boat Ashore, sung over the tune.',
+                        'On day 7 you can hear day one\'s note beside today\'s, kept only on your device.',
+                        'Signed in, the end of your first session offers **Add tomorrow to my calendar**: a calendar entry for tomorrow at about the same time, with a link to your next lesson.',
+                        'When you come back that week, Home\'s Today line picks one thing for you: the lesson you stopped in, from where you stopped; else your last song\'s next phrase; else the day\'s workout.',
                     ]],
                     ['Stars and XP', [
                         'In game mode, a lesson gives up to 3 stars: 1 for singing it through, 2 for 70% or more on pitch, and 3 for 90% or more. Serious mode shows the measure instead, like **82% on pitch**, with no stars.',
@@ -1535,10 +1546,10 @@ return [
                         ['shot' => 'learn-a-part--steps', 'alt' => 'Learning the Alto, step 2 of 4: the four steps, Sing along with its big button, and the phrases with the first one ticked.'],
                     ], 'steps' => true],
                     ['The phrases', [
-                        'Under the step, **Phrases** lists your part line by line, with how many you\'ve heard, like **1/4 heard**. A phrase you haven\'t practised yet says which note it starts on.',
+                        'Under the step, **Phrases** lists your part line by line, with how many you\'ve heard, like **1/4 heard**. A phrase you haven\'t practiced yet says which note it starts on.',
                         'The big button plays the phrase you\'re on for this step, like **Sing along with phrase 2**; on a bigger screen, Play does it. Between plays, **Phrase 2 · ready** shows its first note big: tap the note to hear it.',
-                        'Tap any other phrase to go to it. Each says how often you\'ve practised it.',
-                        'When a step is done, go on to the next one, for example **Next: Sing along**, or tap **Practise once more**. **Skip to record** is always there, and **Choose another part** if this one isn\'t right.',
+                        'Tap any other phrase to go to it. Each says how often you\'ve practiced it.',
+                        'When a step is done, go on to the next one, for example **Next: Sing along**, or tap **Practice once more**. **Skip to record** is always there, and **Choose another part** if this one isn\'t right.',
                         ['tip' => 'On your turn, **Again** repeats the phrase. To hear your guide on your turn, turn it on in **Settings**, under **What you hear**.'],
                     ]],
                     ['The whole song', [
@@ -1651,7 +1662,7 @@ return [
                     ['The mixer', [
                         '**Solo** (**S** on a narrow row) plays only the soloed parts. **Mute** (**M**) leaves a part out. A muted part\'s **Mute** is lit and its name says **Muted**; while another part is soloed, the others\' **Mute** is softly lit. Every part you can\'t hear is greyed.',
                         'Tap a part\'s name for its **Level**, with its value (100 is as recorded), and its **Pan**, from **L** to **R** with **C** in the middle, on any screen.',
-                        '**Voice** has **Practise this part**, the part\'s **Name**, and under **Mix** its **Volume**, **Pan** and **Timing**, on any screen. Where a real singer sang the part, **Guide voice** chooses them (**Recommended**) or the **Practice voice**. Under **Your take**: **Delete take**, **Trim** and **Re-record**.',
+                        '**Voice** has **Practice this part**, the part\'s **Name**, and under **Mix** its **Volume**, **Pan** and **Timing**, on any screen. Where a real singer sang the part, **Guide voice** chooses them (**Recommended**) or the **Practice voice**. Under **Your take**: **Delete take**, **Trim** and **Re-record**.',
                         'Mute, solo and level are for the studio and its export. Sing plays the parts you choose in its **What you hear**.',
                         ['shot' => 'studio--mixer', 'alt' => 'The parts on a bigger screen: each with Solo and Mute, the Tenor soloed and the other parts greyed, their Mute lit.'],
                     ]],
@@ -1705,7 +1716,7 @@ return [
                         ['shot' => 'settings--theme', 'alt' => 'Appearance on a phone: Mode with Light, Dark and Auto, the four themes with a light and a dark preview each, and the accents.'],
                     ]],
                     ['Reminders, choir groups and sounds', [
-                        'Under **Learning**, tap **Practice reminders**, then turn on **Remind me to practise**. Pick your **Days** (or **Weekdays** or **Every day**) and a **Time**. Changes save as you make them, and the next reminder is written underneath.',
+                        'Under **Learning**, tap **Practice reminders**, then turn on **Remind me to practice**. Pick your **Days** (or **Weekdays** or **Every day**) and a **Time**. Changes save as you make them, and the next reminder is written underneath.',
                         '**Send a test** shows one on this device straight away. At most one reminder a day, and never anything else. Reminders are set for each device, and the first time your browser asks if it may show notifications.',
                         'On an iPhone or iPad, reminders need Stackapella on your home screen.',
                         'Under **Choir groups**, **Choir groups** opens your groups, to join one or start your own. The page about choir groups has the rest.',
@@ -1766,6 +1777,7 @@ return [
                         [
                             'Once we know your range, a song opens on a part for you, and we say which: as a new singer, the melody, in your own octave; after that, the part that fits your range best. If we don\'t know your range yet, pick the part that sits best in your voice. Each one shows its lowest and highest notes.',
                             'To switch later, tap your part\'s name at the top of Sing (on a phone, it\'s the first row in Settings). Your part lists them all: tap another.',
+                            'On a song\'s part page, sing along for about ten seconds and it says whether the part sits well in your voice, or which part may suit you better. Then **Learn this part in the app** opens on Record with the other parts playing, so you hear yourself in the harmony.',
                             'Your range is a starting point, not a label: sing any part you like.',
                         ],
                     ],
@@ -1983,8 +1995,9 @@ return [
                         'Open **Hear yourself as an AI choir** from Home, or from a song\'s page.',
                         'Choose what to sing for your voice: Happy Birthday twice through, about 30 seconds of Silent Night, Amazing Grace or Joy to the World, or **Hold the notes**: it finds your range, then you hold six notes from it, on "ah" then "oo". Any octave is fine, and it needn\'t be good singing.',
                         'With headphones, you hear the tune as you sing. Without, nothing plays: follow the words as they light up.',
-                        'Every part of the song is then made in a voice like yours, using AI, usually within a few minutes. You can leave the app while it\'s made.',
+                        'Every part of the song is then made in a voice like yours, using AI, usually within a few minutes. You can leave the app while it\'s made: if you\'re away when it\'s ready, we email you.',
                         'When it\'s ready, listen to your own recording, you with the choir, or the full choir, and share it.',
+                        'In **The mix**, turn each part up or down, your own recording too, and choose the room it\'s sung in. It starts in a small room, and the room you pick stays for your next choirs. Changes are instant and use no minutes.',
                     ], 'steps' => true],
                     ['What\'s free, and what Plus adds', [
                         'Your first choir is free, once per email address: the song you sing for your voice.',
@@ -1999,6 +2012,7 @@ return [
                     ]],
                     ['Your voice', [
                         'We keep your recording, and a short reference of your voice made from it, privately in your account: your next songs need no new recording, and you can compare your own singing with the choir.',
+                        'If you sing again and the new recording makes a less clear voice, or can\'t be used, your song is made from your earlier voice. **Use the new one for my next songs** switches to the new one.',
                         'Only you can use them, and only for your own choirs. They\'re never used to train an AI model, or to make a voice for anyone else.',
                         'Unused for :voice_months months, they\'re deleted by themselves.',
                         'Songs are made on our GPU provider\'s servers, which keep your recording, the voice made from it and the parts made in it encrypted for up to 7 days, then delete them.',
@@ -2022,6 +2036,7 @@ return [
                     ['If a song doesn\'t come out', [
                         'The app says what went wrong and how to fix it: too quiet, too loud, too much background noise, a tune it couldn\'t follow, or too little singing.',
                         'Sing again somewhere quiet, about a hand\'s width from the mic, at normal volume.',
+                        'If your singing drifted off the key, sing along with the guide next time: it gives you the starting note.',
                         'A loud breath just before a line, or moving after the last note, can stop it too: breathe a moment earlier, turned a little away from the mic.',
                         'A failure on our side doesn\'t count toward your songs or your minutes. If your recording can\'t be used, it usually doesn\'t count either: the app tells you when it didn\'t.',
                         ['text' => 'Still stuck? Tap **Contact us** at the bottom of **Settings**.', 'unless' => 'feedback2'],

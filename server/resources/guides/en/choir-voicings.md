@@ -70,7 +70,7 @@ Count your singers by where their voices sit, not by who they are.
 Not sure where a voice sits? The free [vocal range test](/tools/vocal-range-test) finds a singer's
 lowest and highest notes and the part that fits them.
 
-## Practise a part with Stackapella
+## Practice a part with Stackapella
 
 Most songs in Stackapella's [library](/songs) are SATB, for 2 to 4 singers, and each part has its
 own page: hear it on its own or with the others, then sing it and watch each note light up. Learn

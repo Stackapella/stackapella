@@ -4268,8 +4268,18 @@ starts when the director's first group is made (or, for a group made before, the
 days; the first rehearsal date set during it fixes its end at that date + 14 days, at most 60 days from its start, and
 later date changes don't move it. A later group of the same director joins the running trial and ends with it; once
 it's over, a new group starts `paused` and its plan says `trialUsedWith` (the first group's name). At the trial's end
-without a plan the group pauses: members see it, its songs and their part, but can't practise or record in it ("Ask
-your director about the choir's plan", nothing for them to buy); nothing is deleted. `offer` says which plan sheet is
+without a plan the group pauses: its singers still see the group and their parts, and library songs still play, but they
+can't practice or record the choir's own songs until a plan starts ("Ask your director about the choir's plan", nothing
+for them to buy); the director, and a singer with their own Plus, still can; nothing is deleted.
+
+**Choosing a plan in the trial** (the coordinator, 2026-11-30): the paid year starts when the trial ends, never the day
+it's chosen. Checkout has Stripe's `trial_end` at the trial's end, so the card is charged then; an invoiced plan's first
+invoice comes then too, due 30 days after (Stripe's $0 opening invoice sends no email). The plan is `active` from the
+choice (no pause, no trial-ending email). `plan.yearStartsAt` says the date: in the trial, when a plan chosen now would
+start ("Nothing is charged until <date>, when your choir's year starts."), null when the trial ends within 49 hours
+(Stripe needs 48), and the year then starts the day it's chosen; with a plan chosen in the trial, the trial's end. A
+first rehearsal set after the choice moves the trial's end and the paid year with it. The director's Plus from the plan
+starts with the paid year. `offer` says which plan sheet is
 due: `trial_rehearsal` from the day after the rehearsal, `trial_end` in the last 3 days.
 
 **The backstop while paused:** the same three operations seats refused answer `403 plus_required` with `reason:
@@ -5386,7 +5396,8 @@ unless it's live and its singer said yes. **Request:** none.
 "choirRequestId": "Cr8tYp", "errorCode": "a1b2c3d4", "choirIssue": "timing" }, "website": "", "turnstileToken": null }`.
 Only `message` (2 to 5000 characters) is required.
 - `category` (optional since 2026-11-27): `account`, `payments`, `recording`, `coaching`, `other`, `diagnostics`, `bug`
-  (something's broken) or `idea`; left out (no topic chosen), it's kept as `other`.
+  (something's broken), `idea` or `plans` (buying a choir or class plan, since 2026-11-30); left out (no topic chosen),
+  it's kept as `other`.
 - `email`: a guest's reply address. While the `feedback2` switch is on it's optional ("only if you'd like a reply");
   while it's off, a guest needs one (`422`). An account's messages always use the account's own address.
 - `reply` (optional, since 2026-11-27, default true): `false` is "Don't reply to me": no reply address is kept, the

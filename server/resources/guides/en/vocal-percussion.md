@@ -103,7 +103,7 @@ If you arrange for your group, write in where the VP plays and where it rests, a
 simple where the drums are busy. The [a cappella arranging guide](/guides/arranging-a-cappella)
 covers the rest of the parts.
 
-## Practise with Stackapella
+## Practice with Stackapella
 
 To be clear: Stackapella listens for pitch, so it can't check your drum sounds or tell you whether
 your beat is steady. What it can do:

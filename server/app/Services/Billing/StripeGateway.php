@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Subscription;
 
@@ -53,9 +54,16 @@ final class StripeGateway implements BillingGateway
         return ['id' => (string) $session->id, 'url' => (string) $session->url];
     }
 
-    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?CarbonInterface $trialUntil = null): array
     {
-        $checkout = $user->newSubscription($type, $price)->withMetadata($metadata)->checkout(array_filter([
+        $builder = $user->newSubscription($type, $price)->withMetadata($metadata);
+
+        // Chosen in the free trial: the card is charged when the trial ends (subscription_data.trial_end).
+        if ($trialUntil !== null) {
+            $builder->trialUntil($trialUntil);
+        }
+
+        $checkout = $builder->checkout(array_filter([
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
             'currency' => $currency,
@@ -72,7 +80,7 @@ final class StripeGateway implements BillingGateway
         return ['id' => (string) $session->id, 'url' => (string) $session->url];
     }
 
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null, ?CarbonInterface $trialUntil = null): void
     {
         $customer = $user->createOrGetStripeCustomer();
         // Stripe Tax needs the customer's location to make the subscription: the billing organisation's, only when the
@@ -87,14 +95,26 @@ final class StripeGateway implements BillingGateway
         // a subscription's start, so both are the customer's; the customer's own name is never changed.
         $fields = array_values(array_filter([
             $po !== null && $po !== '' ? ['name' => 'PO number', 'value' => mb_substr($po, 0, 30)] : null,
-            $organisation !== null && $organisation !== '' ? ['name' => 'Organisation', 'value' => mb_substr($organisation, 0, 140)] : null,
+            $organisation !== null && $organisation !== '' ? ['name' => 'Organization', 'value' => mb_substr($organisation, 0, 140)] : null,
         ]));
         $user->updateStripeCustomer([...$keepAddress, 'invoice_settings' => ['custom_fields' => $fields === [] ? '' : $fields]]);
-        $user->newSubscription($type, $price)->withMetadata(array_filter([...$metadata, 'billing_email' => $billingEmail, 'organisation' => $organisation, 'type' => $type, 'name' => $type], static fn (?string $v): bool => $v !== null && $v !== ''))->create(null, [], [
+        $builder = $user->newSubscription($type, $price)->withMetadata(array_filter([...$metadata, 'billing_email' => $billingEmail, 'organisation' => $organisation, 'type' => $type, 'name' => $type], static fn (?string $v): bool => $v !== null && $v !== ''));
+
+        // Chosen in the free trial: the first invoice comes when the trial ends, due 30 days after.
+        if ($trialUntil !== null) {
+            $builder->trialUntil($trialUntil);
+        }
+
+        $builder->create(null, [], [
             'collection_method' => 'send_invoice',
             'days_until_due' => $daysUntilDue,
             'currency' => $currency,
         ]);
+    }
+
+    public function extendChoirTrial(Subscription $subscription, CarbonInterface $until): void
+    {
+        $subscription->extendTrial($until);
     }
 
     public function swapChoirPlan(Subscription $subscription, string $price): void

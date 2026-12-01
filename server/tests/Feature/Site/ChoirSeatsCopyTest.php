@@ -31,7 +31,7 @@ final class ChoirSeatsCopyTest extends TestCase
     public static function pages(): array
     {
         return [
-            'pricing\'s choir question' => ['/pricing', 'Then one yearly plan covers everyone: Choir 25 is $149.00 and Choir 60 is $249.00'],
+            'pricing\'s choir question' => ['/pricing', 'Then one yearly plan covers everyone: Choir 25 is $149 and Choir 60 is $249'],
             'pricing\'s table' => ['/pricing', 'Through your choir&#039;s plan'],
             'help on groups' => ['/help/groups', 'then the director picks one yearly plan for everyone'],
             'the choirs feature' => ['/features/choirs', 'Then one yearly plan covers everyone, up to 25 or up to 60 singers'],
@@ -60,7 +60,7 @@ final class ChoirSeatsCopyTest extends TestCase
 
     public function test_with_the_switch_on_choir_groups_are_their_own_plans_and_plus_is_singing_with_friends(): void
     {
-        $pointer = 'Running a choir? Choir plans from $149.00 a year.';
+        $pointer = 'Running a choir? Choir plans from $149 a year.';
         $this->get('/pricing')->assertOk()->assertDontSee($pointer)->assertDontSee('One plan for the whole organization');
         $this->get('/for/organizations')->assertOk()->assertSee('A free year for every member');
 
@@ -68,9 +68,11 @@ final class ChoirSeatsCopyTest extends TestCase
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $this->get('/pricing')->assertOk()->assertSee($pointer)->assertSee('one trial per director')->assertDontSee('next rehearsal');
         $this->get('/')->assertOk()->assertSee($pointer);
-        $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertDontSee('A free year for every member');
+        $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertSee('/contact?topic=plans', false)->assertDontSee('A free year for every member');
         $this->get('/for')->assertOk()->assertSee('one plan for every choir and class, by invoice')->assertDontSee('a free year of Plus for every member');
-        $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it.')->assertSee('contact us for a class license (about $99 a class a year, by purchase order)')->assertDontSee('a class licence covers up to 60 students for a year');
+        $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it.')->assertSee('contact us for a class license (about $99 a class a year, by purchase order)')->assertDontSee('a class licence covers up to 60 students for a year')->assertSee('Ask about a class license')->assertSee('can have one plan for every choir and class, by invoice.')->assertDontSee('a free year for every member')->assertSee('/contact?topic=plans', false);
+        $this->get('/compare/choirmate')->assertOk()->assertSee('Choir plans: $149 a year for up to 25 singers, $249 for up to 60.');
+        $this->get('/integrations/event-schedule')->assertOk()->assertSee('Singers join a choir group free')->assertDontSee('the warm-up builder and choir groups');
         $this->get('/features/choirs')->assertOk()->assertSee('Free to try, then one plan')->assertDontSee('Free for everyone');
         $this->get('/help/plus-and-billing')->assertOk()->assertSee('A choir group runs on its own choir plan.')->assertDontSee('and start choir groups');
         $this->get('/help/groups')->assertOk()->assertSee('for a larger choir, ask us');
@@ -107,7 +109,7 @@ final class ChoirSeatsCopyTest extends TestCase
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $on = (string) $this->get('/pricing')->assertOk()->getContent();
         $this->assertStringContainsString(e(strtr(__('pages.pricing.plans_price'), ChoirPlans::prices('usd'))), $on);
-        $this->assertStringContainsString('Choir 25, up to 25 singers: $149.00 a year.', html_entity_decode($on, ENT_QUOTES | ENT_HTML5));
+        $this->assertStringContainsString('Choir 25, up to 25 singers, not counting you: $149 a year.', html_entity_decode($on, ENT_QUOTES | ENT_HTML5));
         $this->assertStringContainsString(e(__('pages.pricing.plans_free')), $on);
         $this->assertStringContainsString(e(__('pages.pricing.faq_seat_choir')), $on);
         $this->assertStringContainsString('href="/for/choir-directors?ref=for-choirs-pricing"', $on);

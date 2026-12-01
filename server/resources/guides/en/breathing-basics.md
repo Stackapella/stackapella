@@ -72,11 +72,11 @@ Breathing well should make singing feel easier, not harder.
 ## Try it in Stackapella
 
 Shenandoah has long, rolling phrases, sung slowly, with time to breathe between them. It's a
-lovely song for practising where to breathe.
+lovely song for practicing where to breathe.
 
 - **Listen** to your part a phrase at a time with its guide voice, and notice where each phrase
   ends. Those are your breathing places.
-- **Sing along** and practise breathing in the beat before each phrase starts.
+- **Sing along** and practice breathing in the beat before each phrase starts.
 - **Loop** a long phrase until you've found a comfortable place for a breath in the middle, and
   it happens without thinking.
 - If your part feels too high or low, use **Check my range** to find a key that suits your voice.

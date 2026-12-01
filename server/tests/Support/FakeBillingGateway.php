@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
+use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription;
 
 /**
@@ -65,22 +66,31 @@ final class FakeBillingGateway implements BillingGateway
     /** @var list<array{0: string, 1: string}> */
     public array $choirSwaps = [];
 
-    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms): array
+    public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?CarbonInterface $trialUntil = null): array
     {
         $id = 'cs_choir_'.(count($this->choirCheckouts) + 1);
-        $this->choirCheckouts[] = compact('type', 'price', 'currency', 'successUrl', 'cancelUrl', 'metadata', 'terms') + ['id' => $id];
+        $this->choirCheckouts[] = compact('type', 'price', 'currency', 'successUrl', 'cancelUrl', 'metadata', 'terms', 'trialUntil') + ['id' => $id];
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
 
         return ['id' => $id, 'url' => 'https://checkout.stripe.com/c/pay/'.$id];
     }
 
-    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null): void
+    public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null, ?CarbonInterface $trialUntil = null): void
     {
-        $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata', 'address', 'organisation');
+        $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata', 'address', 'organisation', 'trialUntil');
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
         // As Cashier does once Stripe answers: the subscription's row, active, its invoice open.
-        $subscription = $user->subscriptions()->create(['type' => $type, 'stripe_id' => 'sub_inv_'.(count($this->choirInvoices)), 'stripe_status' => 'active', 'stripe_price' => $price, 'quantity' => 1]);
+        $subscription = $user->subscriptions()->create(['type' => $type, 'stripe_id' => 'sub_inv_'.(count($this->choirInvoices)), 'stripe_status' => $trialUntil === null ? 'active' : 'trialing', 'stripe_price' => $price, 'quantity' => 1, 'trial_ends_at' => $trialUntil]);
         $subscription->items()->create(['stripe_id' => 'si_inv_'.count($this->choirInvoices), 'stripe_product' => 'prod_choir', 'stripe_price' => $price, 'quantity' => 1]);
+    }
+
+    /** @var list<array{0: string, 1: string}> */
+    public array $choirTrialsExtended = [];
+
+    public function extendChoirTrial(Subscription $subscription, CarbonInterface $until): void
+    {
+        $this->choirTrialsExtended[] = [$subscription->stripe_id, $until->toIso8601ZuluString()];
+        $subscription->forceFill(['trial_ends_at' => $until])->save();
     }
 
     public function swapChoirPlan(Subscription $subscription, string $price): void

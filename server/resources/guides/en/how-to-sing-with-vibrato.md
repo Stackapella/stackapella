@@ -96,13 +96,13 @@ Try one line both ways: straight like a choir, then free like a folk singer, let
 
 - Short sessions: five to ten minutes is plenty.
 - Medium volume, in the middle of your voice.
-- Stop if anything tightens, tickles or hurts, and don't practise when you're hoarse or ill.
+- Stop if anything tightens, tickles or hurts, and don't practice when you're hoarse or ill.
 - Never force a wave or shake it from your jaw or throat: vibrato grows by itself from an easy note.
 
 No app can replace a real voice teacher. If you've been singing with a wide wobble for years, or your
 voice feels strained, a teacher can hear what's going on.
 
-## Practise it in Stackapella
+## Practice it in Stackapella
 
 The free **Vibrato** course takes you through this step by step, with a ribbon that shows your wave as you
 sing and a guide to follow:

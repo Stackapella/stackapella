@@ -66,7 +66,7 @@ You will drift sometimes. Everyone does. What matters is coming back.
 
 - **Stop, don't push on.** Singing the wrong note louder only teaches it.
 - **Find the next anchor.** Come back in on a note you're sure of, at the start of a phrase.
-- **Go back a step.** If one phrase keeps catching you, practise it alone again, then with the
+- **Go back a step.** If one phrase keeps catching you, practice it alone again, then with the
   tune quiet, then louder.
 - **Slow it down.** A tricky phrase is often easy at a slower speed. Get it right slowly, then
   bring the speed back up.

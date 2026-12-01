@@ -49,7 +49,8 @@ final class SupportMessage extends Model
 
     use HasSqid;
 
-    public const CATEGORIES = ['account', 'payments', 'recording', 'coaching', 'other', 'diagnostics', 'bug', 'idea'];
+    /** What a message is about; `plans` is buying a choir or class plan (2026-11-30: the directors' and teachers' pages link to it). */
+    public const CATEGORIES = ['account', 'payments', 'recording', 'coaching', 'other', 'diagnostics', 'bug', 'idea', 'plans'];
 
     /** A beta singer's note (beta.feedback.create, "Tell us"), with the template, part and beat it's about. */
     public const BETA = 'beta';

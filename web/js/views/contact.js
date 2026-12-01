@@ -36,8 +36,10 @@ const TOPICS = {
     idea: { word: tk('contact.topic.idea'), placeholder: tk('contact.placeholder.idea'), category: 'idea', details: false },
     account: { word: tk('contact.topic.account'), placeholder: tk('contact.placeholder.account'), category: 'account', details: false },
     other: { word: tk('contact.topic.other'), placeholder: tk('contact.placeholder.other'), category: 'other', details: false },
-    // A choir of more than 60 (the plan sheet's link): a chip only when a link starts on it, sent as payments.
-    choir_plan: { word: tk('contact.topic.choirPlan'), placeholder: tk('contact.placeholder.choirPlan'), category: 'payments', details: false, linkOnly: true },
+    // A choir of more than 60 (the plan sheet's link): a chip only when a link starts on it, sent as plans.
+    choir_plan: { word: tk('contact.topic.choirPlan'), placeholder: tk('contact.placeholder.choirPlan'), category: 'plans', details: false, linkOnly: true },
+    // Buying a choir or class plan (the directors' and music teachers' pages link to it, ?topic=plans), sent as plans.
+    plans: { word: tk('contact.topic.plans'), placeholder: tk('contact.placeholder.plans'), category: 'plans', details: false, linkOnly: true },
 };
 // What's off, from the choir ask (support.create's context.choirIssue).
 const ISSUES = { voice: tk('contact.choirIssue.voice'), timing: tk('contact.choirIssue.timing'), notes: tk('contact.choirIssue.notes'), other: tk('contact.choirIssue.other') };
