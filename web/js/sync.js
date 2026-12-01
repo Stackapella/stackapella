@@ -258,7 +258,9 @@ export function createSync(deps) {
             bytes: wav.size,
             sha256: await deps.sha256(wav),
             // How it went, numbers only, kept with the take for the history (once it's worked out).
-            ...(part.score && part.score.takeId === part.takeId ? { scores: omit(part.score, ['takeId']) } : {}),
+            ...(part.score && part.score.takeId === part.takeId && !part.playedTakes?.includes(part.takeId) ? { scores: omit(part.score, ['takeId']) } : {}),
+            // Played and sung (Play along): marked, and no scores (the server keeps none for it).
+            ...(part.playedTakes?.includes(part.takeId) ? { played: true } : {}),
         };
         const { data: take, upload } = await api.takes.create(body);
         if (take.status === 'uploading' && upload) {

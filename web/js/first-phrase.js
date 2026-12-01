@@ -26,6 +26,7 @@ export function firstPhrase(template) {
         // One phrase: the intro and the tune's first line together, in the first section.
         sections: [{ ...template.sections[0], endBeat: end, phrases: [[phrase[0], end]] }],
         ...(template.chords ? { chords: template.chords.filter((c) => c.beat < end - 1e-6) } : {}),
+        ...(template.playChords ? { playChords: template.playChords.filter((c) => c.beat < end - 1e-6) } : {}),
         ...(template.order ? { order: template.order.filter((key) => kept.has(key)) } : {}),
         ...(template.voicings ? { voicings: Object.fromEntries(Object.entries(template.voicings).filter(([, list]) => list.every((key) => kept.has(key)))) } : {}),
     };

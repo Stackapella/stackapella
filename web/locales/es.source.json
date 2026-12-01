@@ -915,7 +915,9 @@
             "takeLocked": "Or play it here with your phone locked.",
             "takePlus": "First song free with an account, then Plus.",
             "edit": "Edit a copy",
-            "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is."
+            "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is.",
+            "play": "Play along",
+            "playLine": "Guitar or ukulele chords over the words."
         },
         "taste": {
             "note": "No account needed for the first line. The whole song is free with an account.",
@@ -959,7 +961,8 @@
             "real": "Real singer",
             "ai": "AI voice",
             "hummed": "Practice voice"
-        }
+        },
+        "playFacts": "{chords} · capo {capo}"
     },
     "projects": {
         "title": "Your songs",
@@ -1610,7 +1613,9 @@
                 "play": "Play",
                 "loop": "Loop",
                 "next": "Next phrase",
-                "mute": "Guide off or on"
+                "mute": "Guide off or on",
+                "nextLine": "Next line",
+                "lineAgain": "This line again"
             },
             "realFullSpeed": "Real singers play at full speed."
         },
@@ -1756,6 +1761,39 @@
             "next": "Next pass",
             "done": "You sang it by heart",
             "fresh": "Record it while it's fresh"
+        },
+        "play": {
+            "title": "Playing along",
+            "chords": "Chords",
+            "easy": "Easy",
+            "written": "As written",
+            "capo": "Capo",
+            "suggested": "Suggested: capo {capo}",
+            "capoDown": "Capo down a fret",
+            "capoUp": "Capo up a fret",
+            "easyKey": "Easy key: {key}",
+            "easyKeyHint": "This moves the key you sing in, so the practice voice sings.",
+            "countIn": "Count me in",
+            "countInHint": "A bar of clicks before it plays, so your hands are ready.",
+            "whileTitle": "Playing while you sing?",
+            "whileBody": "If you play as you sing, stars and live pitch are off for these takes, since we can't tell your voice from your strings.",
+            "whileYes": "Yes, I'm playing",
+            "whileNo": "Just singing",
+            "phone": "Put the phone an arm's length away, level with where the neck meets the body.",
+            "playedTake": "Played and sung. Stars are off for this take, since we can't tell your voice from your strings.",
+            "whileSetting": "I play while I record",
+            "whileSettingHint": "Stars and live pitch are off for takes you play on.",
+            "alreadyInGuitar": "Your guitar is already in your {part} take. Sing this one without it, so it isn't doubled.",
+            "alreadyInUkulele": "Your ukulele is already in your {part} take. Sing this one without it, so it isn't doubled.",
+            "alreadyInBaritone": "Your baritone ukulele is already in your {part} take. Sing this one without it, so it isn't doubled.",
+            "headphonesGuitar": "Use headphones so the guides stay out of your take. One ear off helps you hear your guitar.",
+            "headphonesUkulele": "Use headphones so the guides stay out of your take. One ear off helps you hear your ukulele.",
+            "headphonesBaritone": "Use headphones so the guides stay out of your take. One ear off helps you hear your baritone ukulele.",
+            "whileBodySerious": "If you play as you sing, these takes aren't scored and live pitch is off, since we can't tell your voice from your strings.",
+            "playedTakeSerious": "Played and sung. This take isn't scored, since we can't tell your voice from your strings.",
+            "whileSettingHintSerious": "Takes you play on aren't scored, and live pitch is off.",
+            "reviewHint": "Listen with the other parts, then keep it or sing it again.",
+            "useCapo": "Use capo {capo}"
         }
     },
     "auth": {
@@ -2171,6 +2209,19 @@
             "hintOnMinor": "AI guide voices, where no one has recorded a part yet.",
             "hideButton": "Not for me",
             "hidden": "AI features are hidden. You can turn them back on in Settings."
+        },
+        "play": {
+            "title": "I play",
+            "hint": "Chord shapes over the words when you sing, for your instrument.",
+            "none": "Just singing",
+            "guitar": "Guitar",
+            "ukulele": "Ukulele",
+            "baritone": "Baritone ukulele",
+            "leftHanded": "Left-handed",
+            "undo": "Undo",
+            "linkGuitar": "Showing guitar chords. Change it in Settings.",
+            "linkUkulele": "Showing ukulele chords. Change it in Settings.",
+            "linkBaritone": "Showing baritone ukulele chords. Change it in Settings."
         }
     },
     "version": {

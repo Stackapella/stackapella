@@ -8,6 +8,7 @@ import { t, tk } from '../../i18n.js';
 import { NOTE_STYLES } from '../../notes.js';
 import { midiName } from '../../dsp.js';
 import { prefs } from '../../stores/prefs.js';
+import { sk } from '../../skin.js';
 import { Modal } from '../ui.js';
 import { Icon } from '../icon.js';
 import { AiVoiceLabel, voiceCredit } from '../../ai-voices.js';
@@ -22,7 +23,7 @@ const STYLE_LABELS = { solfege: tk('sing.settings.names.solfege'), numbers: tk('
 // The band's styles (js/band.js), for the chords underneath.
 const BAND_STYLES = [{ value: 'gentle', label: tk('band.style.gentle') }, { value: 'pop', label: tk('band.style.pop') }, { value: 'swing', label: tk('band.style.swing') }];
 // The shortcuts, Space first; Space and R work even with shortcuts off (sing.settings.shortcutsHint). i18n-ignore: key names
-const SHORTCUTS = [{ key: tk('sing.settings.keys.space'), label: tk('sing.settings.keys.play'), always: true }, { key: 'R', label: tk('sing.settings.keys.record'), always: true }, { key: 'L', label: tk('sing.settings.keys.loop') }, { key: 'N', label: tk('sing.settings.keys.next') }, { key: 'M', label: tk('sing.settings.keys.mute') }];
+const SHORTCUTS = [{ key: tk('sing.settings.keys.space'), label: tk('sing.settings.keys.play'), always: true }, { key: 'R', label: tk('sing.settings.keys.record'), always: true }, { key: 'L', label: tk('sing.settings.keys.loop') }, { key: 'N', label: tk('sing.settings.keys.next') }, { key: 'M', label: tk('sing.settings.keys.mute') }, { key: '→', label: tk('sing.settings.keys.nextLine'), always: true }, { key: '←', label: tk('sing.settings.keys.lineAgain'), always: true }];
 
 export const SettingsSheet = {
     components: { Modal, Segmented, Switch, Icon, HearingSection },
@@ -43,9 +44,12 @@ export const SettingsSheet = {
         recording: Boolean, // during a take only What you hear shows
         partName: { type: String, default: '' }, // a phone's part picker (the header's chip on a wide screen)
         partColor: { type: String, default: '' },
+        // Playing along (docs/play-along-plan.md items 4 to 6), only for a player and a song with chords: { easy, capo,
+        // suggested, easyKey (a key move, or null when the key is easiest already), countIn }.
+        play: { type: Object, default: null },
     },
-    emits: ['part', 'toggle', 'level', 'speed', 'ladder', 'chords', 'chords-level', 'chords-sound', 'drone', 'drone-level', 'voices', 'split', 'reset', 'close'],
-    setup: () => ({ SPEEDS, NOTE_STYLES, styleLabel, SHORTCUTS, prefs, BAND_STYLES, styleOf }),
+    emits: ['part', 'toggle', 'level', 'speed', 'ladder', 'chords', 'chords-level', 'chords-sound', 'drone', 'drone-level', 'voices', 'split', 'reset', 'close', 'play-easy', 'play-capo', 'play-key', 'play-count', 'play-while'],
+    setup: () => ({ SPEEDS, NOTE_STYLES, styleLabel, SHORTCUTS, prefs, BAND_STYLES, styleOf, sk }),
     // Hillel's Session settings design (2026-11-23, docs/design-rules.md "The 2026-11-23 language"): a panel with its
     // header over a hairline, then two balanced columns split by a hairline on a wide screen: What you hear (with the
     // drone) and Practice | Display and Controls. Short choices sit inline at a row's end; longer ones go full width
@@ -89,6 +93,31 @@ export const SettingsSheet = {
                             <p v-if="speedNote" class="t-hint">{{ speedNote }}</p>
                         </div>
                         <Switch row :on="ladder" :label="t('sing.ladder.label')" :hint="t('sing.ladder.hint')" data-ladder @change="$emit('ladder', $event)" />
+                        <!-- Playing along (a player, a song with chords): Easy or As written, the capo with its suggestion, Easy
+                             key only when asked, and Count me in. -->
+                        <div v-if="play" class="space-y-3 border-t border-line pt-[18px]" data-play-settings>
+                            <h4 class="set-row-title">{{ t('sing.play.title') }}</h4>
+                            <div class="set-row flex-wrap items-center gap-y-2">
+                                <p id="ss-play-chords" class="flex-1 text-[0.8125rem] text-subtle">{{ t('sing.play.chords') }}</p>
+                                <Segmented :model-value="play.easy ? 'easy' : 'written'" kind="inset" :options="playChordChoices" labelledby="ss-play-chords" data-play-easy @update:model-value="$emit('play-easy', $event === 'easy')" />
+                            </div>
+                            <div class="set-row flex-wrap items-center gap-y-2" data-play-capo>
+                                <p id="ss-play-capo" class="flex-1 text-[0.8125rem] text-subtle">{{ t('sing.play.capo') }}<template v-if="play.capo === play.suggested"> <span class="text-subtle">· {{ t('sing.play.suggested', { capo: play.suggested }) }}</span></template></p>
+                                <div class="flex items-center gap-2" role="group" aria-labelledby="ss-play-capo">
+                                    <button type="button" class="btn-secondary btn-sm tap-44" :disabled="play.capo <= 0" :aria-label="t('sing.play.capoDown')" data-play-capo-down @click="$emit('play-capo', play.capo - 1)">−</button>
+                                    <span class="w-6 text-center tabular-nums text-cream" aria-live="polite" data-play-capo-value>{{ play.capo }}</span>
+                                    <button type="button" class="btn-secondary btn-sm tap-44" :disabled="play.capo >= 7" :aria-label="t('sing.play.capoUp')" data-play-capo-up @click="$emit('play-capo', play.capo + 1)">+</button>
+                                </div>
+                            </div>
+                            <!-- The capo moved off the suggestion: one tap back (ai-voice's look, 2026-12-01). -->
+                            <button v-if="play.capo !== play.suggested" type="button" class="link tap-44 text-sm" data-play-capo-use @click="$emit('play-capo', play.suggested)">{{ t('sing.play.useCapo', { capo: play.suggested }) }}</button>
+                            <div v-if="play.easyKey" class="space-y-1" data-play-key>
+                                <button type="button" class="btn-secondary btn-sm" @click="$emit('play-key', play.easyKey.shift)">{{ t('sing.play.easyKey', { key: play.easyKey.name }) }}</button>
+                                <p class="t-hint">{{ t('sing.play.easyKeyHint') }}</p>
+                            </div>
+                            <Switch row :on="play.countIn" :label="t('sing.play.countIn')" :hint="t('sing.play.countInHint')" data-play-count @change="$emit('play-count', $event)" />
+                            <Switch row :on="!!play.played" :label="t('sing.play.whileSetting')" :hint="sk('sing.play.whileSettingHintSerious', 'sing.play.whileSettingHint')" data-play-while @change="$emit('play-while', $event)" />
+                        </div>
                         <div v-if="hasChords" class="space-y-3">
                             <Switch row :on="chords" :label="t('sing.chords.title')" :hint="t('sing.chords.hint')" @change="$emit('chords', $event)" />
                             <div v-if="chords" class="flex flex-wrap items-center gap-3">
@@ -127,7 +156,11 @@ export const SettingsSheet = {
         droneChoices() {
             return [{ value: 'off', label: t('sing.drone.off') }, { value: 'key', label: t('sing.drone.key') }, ...(this.hasChords ? [{ value: 'chord', label: t('sing.drone.chord') }] : [])];
         },
-        speedChoices: () => SPEEDS.map((value) => ({ value, label: t('sing.speedPercent', { percent: Math.round(value * 100) }) })),
+        // A player gets a 55% stop too (time to change chords: docs/play-along-plan.md item 6).
+        speedChoices() {
+            return [...SPEEDS, ...(this.play ? [0.55] : [])].map((value) => ({ value, label: t('sing.speedPercent', { percent: Math.round(value * 100) }) }));
+        },
+        playChordChoices: () => [{ value: 'easy', label: t('sing.play.easy') }, { value: 'written', label: t('sing.play.written') }],
         nameChoices: () => NOTE_STYLES.map((value) => ({ value, label: styleLabel(value) })),
         bandChoices: () => BAND_STYLES.map((b) => ({ value: b.value, label: t(b.label) })),
     },

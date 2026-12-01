@@ -60,6 +60,30 @@ return [
     ],
     // Over the four pinned scenes: they are the solo performance.
     'solo_scene' => ['kick' => 'Sing every part', 'title_before' => 'Create your own', 'title_em' => 'a cappella performance.', 'body' => 'Sing each part yourself. As you record, hear your earlier takes play alongside you.'],
+    // How harmony clicks (Hillel, 2026-12-01, direction B: "one moment, then a rail"; ai-marketing's words): lesson 1's
+    // moment, a chord with you inside it, its button singing one chord of the song from the recorded voices; then the
+    // three steps after it, as a rail.
+    'moment' => [
+        'kick' => 'How harmony clicks',
+        'title_before' => 'Hear how the parts fit,',
+        'title_em' => 'then find yours.',
+        'lesson' => 'Lesson 1 · about two minutes',
+        'title' => 'Hear yourself in a chord.',
+        'body' => 'Lesson 1 finds the note that\'s comfortable for you. Then two guide voices sing around it, and your own voice is inside a chord.',
+        'guide' => 'Guide',
+        'you' => 'You',
+        'hear' => 'Hear a chord from :song',
+        'stop' => 'Stop the chord',
+        // What a screen reader is told as it plays: the middle voice alone, then the chord.
+        'alone' => 'One voice: the note in the middle.',
+        'chord' => 'Now two guide voices around it: a chord.',
+    ],
+    'rail' => [
+        'kick' => 'Then',
+        'apart' => ['title' => 'Take a song apart.', 'body' => 'Hear each part on its own, then all four together, and hear what each one adds.'],
+        'ear' => ['title' => 'Learn a part by ear.', 'body' => 'A guide voice sings it with you, slower while it\'s new. Your notes light up as you hit them, and you never need to read music.'],
+        'every' => ['title' => 'Sing every part yourself.', 'body' => 'Record each part while you hear the ones before, until the whole song is you. Share a link, or keep it to yourself.'],
+    ],
     // Under the home's first-lesson preview (a still card in the app's own words): it's an example.
     'lesson' => ['caption' => 'An example. In lesson 1, the app finds your own comfortable note as you sing.'],
     // A small optional card holding the real Game mode switch.

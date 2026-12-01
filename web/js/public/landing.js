@@ -1,5 +1,5 @@
 // The landing, the site's home page (server/resources/views/pages/landing.blade.php): a page that scrolls like a page (Hillel,
-// 2026-11-23), the song's four lanes once under the first screen, the story's steps each with its picture, and a small
+// 2026-11-23), the song's four lanes once under the first screen, how harmony clicks (lesson 1's moment and a rail), and a small
 // player that rises from the foot only while the song plays and its lanes have gone by. The sound is the song page's
 // player, js/public/mixer.js: this module only reads what it says (data-playing on the page's root, its mixer-frame, the lanes'
 // data-solo, its mixer-solo event) and presses its own buttons (the dock's disc, a lane). So the page has one clock,
@@ -33,12 +33,11 @@
 // - on a strip (.lnf-floor): data-live while it shows the song (playing, in view, motion allowed).
 // It shows the line being sung (the others hidden), keeps the next one under it, and tells a screen reader, politely,
 // when the song starts and stops and which voice is heard alone.
-// A voice is heard alone by its lane; the Hear scene's button presses a lane too, and it and the "Learn the ... part"
-// links name the voice last heard alone.
+// A voice is heard alone by its lane; the Hear scene's button presses a lane too, and names the voice last heard alone.
 // The lanes are one group for the keyboard: Tab reaches it once, the arrows move between the voices, Space or Enter
 // hears one alone (the lane is a button). With reduced motion the lanes stand on the sung line while the gems and the
-// words light in place; with no script the page is the same, still. The story's pictures are copies of the lanes,
-// still, outside [data-lnf-lanes]: nothing here touches them.
+// words light in place; with no script the page is the same, still. The chord on lesson 1's card is its own player's
+// (js/public/landing-chord.js): nothing here touches it.
 // Only the recorded voices sing on this page (the player's `realOnly`): a press may wait for their download, and this
 // module shows how far it is (the player's mixer-load event) on the Play button and in words, and a failure in words.
 // The top line's Language and appearance is the site header's own (js/public/look-menu.js); Game mode's switch, the
@@ -230,11 +229,9 @@ function setUp() {
         join: Number(lane.dataset.join) || 0,
         wait: false,
         hit: lane.querySelector('[data-hear-alone]'),
-        learn: lane.dataset.learn || null,
     }]));
     const hear = root.querySelector('[data-lnf-hear]');
-    const learns = [...root.querySelectorAll('[data-lnf-learn]')];
-    // The voice the Hear scene's button and the Learn links name: the one last heard alone, the first lane's until then.
+    // The voice the Hear scene's button names: the one last heard alone, the first lane's until then.
     let named = lanes.keys().next().value ?? null;
 
     function name(key, alone) {
@@ -243,11 +240,6 @@ function setUp() {
         if (hear) {
             hear.textContent = alone ? hear.dataset.labelBack : hear.dataset.label.replace(':part', lane.name);
             hear.setAttribute('aria-pressed', String(alone));
-        }
-        for (const link of learns) {
-            if (lane.learn) link.setAttribute('href', lane.learn);
-            const words = link.querySelector('span') ?? link;
-            words.textContent = link.dataset.label.replace(':part', lane.name);
         }
     }
 
@@ -454,7 +446,7 @@ function setUp() {
         // Each section comes in as it enters (motion allowed only; without a script, or with reduced motion, every section
         // is simply there). Once in, it stays.
         if (!calm.matches) {
-            const sections = [...root.querySelectorAll('.lnf-story, .lnf-tail .lnf-sc')];
+            const sections = [...root.querySelectorAll('.lnf-moment, .lnf-then, .lnf-tail .lnf-sc')];
             const enter = new IntersectionObserver((entries) => {
                 for (const entry of entries) {
                     if (!entry.isIntersecting) continue;

@@ -1,6 +1,6 @@
 """The landing, the site's home page at / and /es (pages/landing.blade.php, js/public/landing.js, css/landing.css; Hillel,
 2026-11-16: "make next-final the main home page"; 2026-11-23: "when you scroll, you just scroll like a normal page"): the
-headline and the ways in, the song's four lanes once, the story's steps each with its picture, then free, the plans, the
+headline and the ways in, the song's four lanes once, how harmony clicks (lesson 1's moment, then a rail), then free, the plans, the
 finale and the site's footer, nothing pinned; a small player rises only while the song plays out of view. On a desktop
 and a phone:
 
@@ -18,8 +18,10 @@ and a phone:
   waiting, and the stage says who sings;
 - a lane heard alone, then all four again, from the same spot (the place never goes back), said to a screen reader; a
   voice alone wins over the joins (no lane waits while one is), and the lanes still to join wait again after it;
-- the dock is Play, the time and Start singing (no voice buttons); the Hear scene's button and the Learn links name the
-  voice last heard alone and lead to its part;
+- the dock is Play, the time and Start singing (no voice buttons);
+- how harmony clicks (Hillel, 2026-12-01, direction B): lesson 1's card sings one chord of the song from the recorded
+  voices, the middle voice alone then the guides around it, its rows lighting as each sounds, said to a screen reader;
+  it ends by itself, Stop stops it, and it and the song never sing over each other (in game mode a square key);
 - down the page, a strip of lanes in view is the song itself while it plays, and a picture again once it stops;
 - the top line's Game mode switch is the site's: it turns the skin, the choice is kept, and the page puts on game mode's
   dress (css/landing-game.css, loaded then), or stays calm while there is none;
@@ -212,9 +214,6 @@ def play_and_solo(f):
     assert c["playing"] and c["alone"] == [], f"all four again: {c}"
     if c["p"] * 72 < 16:
         assert "bass" in f.js(WAITS) and "tenor" in f.js(WAITS), f"the lanes still to join wait again: {f.js(WAITS)}"
-    # The Learn links name the voice last heard alone, and lead to its part.
-    learn = f.js("[...document.querySelectorAll('[data-lnf-learn]')].map((a) => [a.textContent.trim(), a.getAttribute('href')])")
-    assert len(learn) == 2 and all("alto" in text.lower() and "part=alto" in href for text, href in learn), f"the Learn links follow the alto: {learn}"
     # The tenor alone by its lane (the dock has no voices), and back by the same lane.
     assert f.js("document.querySelectorAll('[data-lnf-voice], .lnf-dock [data-hear-alone]').length") == 0, "the dock has no voice buttons"
     if c["playing"]:
@@ -223,7 +222,6 @@ def play_and_solo(f):
         assert f.js("document.querySelector('[data-voice=tenor] [data-hear-alone]').getAttribute('aria-pressed')") == "true", "the tenor's lane says it's alone"
         f.run("document.querySelector('[data-voice=tenor] [data-hear-alone]').click()")
         f.wait("!document.querySelector('[data-voice][data-solo]')", timeout=20, what="all four again, by the tenor's lane")
-        assert "tenor" in f.js("document.querySelector('[data-lnf-learn]').textContent").lower(), "the Learn link follows the tenor"
         time.sleep(0.8)
         c = f.js(STATE)
     # The voices apart sing the whole play (the render has no voice alone): all four again carries on from the same spot.
@@ -351,6 +349,57 @@ def recorded_only(base, size):
         f.close()
 
 
+def chord(base, size):
+    """Lesson 1's card sings one chord of the song (direction B): only the recorded voices, a press answers at once, the
+    middle voice alone (the guides waiting), then the chord with both guides, said to a screen reader; it ends by
+    itself; Stop stops it; and the song's Play stops it, never singing over it."""
+    card = "document.querySelector('[data-chord-moment]')"
+    rows = f"Object.fromEntries([...{card}.querySelectorAll('[data-chord-row]')].map((r) => [r.dataset.chordRow, r.hasAttribute('data-on') ? 'on' : r.hasAttribute('data-wait') ? 'wait' : '']))"
+    said = f"{card}.querySelector('[role=status]').textContent"
+    f = flow.Flow(base, size, "landing_chord", skin="serious")
+    f.expected_errors.append(RENDER)
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": VOICES})
+    try:
+        f.go("/?voiceslow&chord", READY)
+        f.run(f"{card}.scrollIntoView({{ block: 'center' }})")
+        button = f.js("(() => { const b = document.querySelector('[data-chord-play]'); const r = b.getBoundingClientRect(); return { hidden: b.hidden, name: b.textContent.trim(), h: Math.round(r.height), w: Math.round(r.width) }; })()")
+        assert not button["hidden"] and button["name"] == "Hear a chord from Amazing Grace" and button["h"] >= 44, f"the chord's button, named and big enough: {button}"
+        f.run("document.querySelector('[data-chord-play]').click()")
+        f.wait(f"{card}.hasAttribute('data-loading')", timeout=2, what="the press answers at once")
+        assert "Loading the voices" in f.js(said) and f.js("document.querySelector('[data-chord-play]').getAttribute('aria-busy')") == "true", f"it says it's loading: {f.js(said)!r}"
+        f.wait(f"{card}.hasAttribute('data-playing')", timeout=60, what="the chord playing once its voices are in")
+        alone = f.js(rows)
+        assert alone == {"top": "wait", "you": "on", "low": "wait"}, f"the middle voice alone first, the guides waiting: {alone}"
+        assert "middle" in f.js(said), f"a screen reader hears it: {f.js(said)!r}"
+        assert f.js("document.querySelector('[data-chord-play]').getAttribute('aria-label')") == "Stop the chord", "the button stops it now"
+        assert f.js("window.__workers") == [], "never the practice voice"
+        assert not f.js("document.getElementById('lnf').hasAttribute('data-playing')"), "the song's player stays quiet"
+        f.wait(f"{rows}.top === 'on' && {rows}.low === 'on' && {rows}.you === 'on'", timeout=8, what="the chord, all three")
+        assert "chord" in f.js(said), f"a screen reader hears the chord: {f.js(said)!r}"
+        f.shot("chord-playing")
+        f.no_sideways("the chord playing")
+        f.wait(f"!{card}.hasAttribute('data-playing')", timeout=8, what="the chord ending by itself")
+        assert set(f.js(rows).values()) == {""}, f"the rows at rest again: {f.js(rows)}"
+        # Again, from what's already here: at once; Stop stops it.
+        f.run("document.querySelector('[data-chord-play]').click()")
+        f.wait(f"{card}.hasAttribute('data-playing')", timeout=3, what="again, at once")
+        f.run("document.querySelector('[data-chord-play]').click()")
+        f.wait(f"!{card}.hasAttribute('data-playing')", timeout=2, what="Stop stopping it")
+        # The song's Play while the chord sings: the chord stops, the song plays.
+        f.run("document.querySelector('[data-chord-play]').click()")
+        f.wait(f"{card}.hasAttribute('data-playing')", timeout=3, what="the chord once more")
+        f.run("document.querySelector('[data-lnf-play]').click()")
+        f.wait(f"!{card}.hasAttribute('data-playing')", timeout=3, what="the song's Play stopping the chord")
+        f.wait("document.getElementById('lnf').hasAttribute('data-playing')", timeout=60, what="the song playing")
+        # And the chord while the song plays: the song stops.
+        f.run("document.querySelector('[data-chord-play]').click()")
+        f.wait(f"{card}.hasAttribute('data-playing')", timeout=5, what="the chord over the song")
+        f.wait("!document.getElementById('lnf').hasAttribute('data-playing')", timeout=3, what="the song stopping for the chord")
+        f.run("document.querySelector('[data-chord-play]').click()")
+    finally:
+        f.close()
+
+
 def over(f, what):
     """Nothing of `what` lies under the dock: its bottom is above the dock's top (the phone's dock starts at its pill)."""
     return f.js(f"""(() => {{ const el = document.querySelector({what!r}); const dock = document.querySelector('.lnf-dock');
@@ -369,16 +418,17 @@ def page(f, before):
     assert cut == [], f"no credit is cut short: {cut}"
     assert f.js("['.lnf-stage', '.lnf-world', '.lnf-deck'].every((s) => !['sticky', 'fixed'].includes(getComputedStyle(document.querySelector(s)).position))"), "nothing is pinned"
     assert not f.js(DOCK), "the small player waits while the lanes are in view"
-    for n in (1, 2, 3, 4):
+    # How harmony clicks (direction B): lesson 1's moment, then the rail, each coming in as it enters.
+    for n, section in ((1, ".lnf-moment"), (3, ".lnf-then")):
         f.run(f"document.getElementById('lnf-s{n}').scrollIntoView({{ block: 'center' }})")
-        f.wait(f"document.getElementById('lnf-s{n}').hasAttribute('data-in')", timeout=5, what=f"step {n} comes in as it enters")
+        f.wait(f"document.querySelector('{section}').hasAttribute('data-in')", timeout=5, what=f"{section} comes in as it enters")
         time.sleep(1.0)
         f.no_sideways(f"step {n}")
-        assert f.js(f"getComputedStyle(document.querySelector('#lnf-s{n} .lnf-pic')).opacity") == "1", f"step {n} shows its picture"
+        assert f.js(f"[...document.querySelector('{section}').children].every((c) => getComputedStyle(c).opacity === '1')"), f"{section} shows whole"
         assert f.js("document.querySelector('.lnf-world').getBoundingClientRect().bottom < innerHeight / 2"), f"step {n}: the lanes went by with the page"
         assert not f.js("document.getElementById('lnf').hasAttribute('data-tail')"), f"step {n} is the story's"
-    pics = "[...document.querySelectorAll('.lnf-pic')]"
-    assert f.js(f"{pics}.length === 4 && {pics}.every((p) => p.getAttribute('aria-hidden') === 'true' && !p.querySelector('a, button, [tabindex]'))"), "the steps' pictures are pictures: hidden from a screen reader, no stops"
+    assert f.js("(() => { const c = document.querySelector('.lnf-chord'); return c.getAttribute('aria-hidden') === 'true' && !c.querySelector('a, button, [tabindex]'); })()"), "the chord's rows are a picture: hidden from a screen reader, no stops"
+    assert f.js("document.querySelectorAll('.lnf-then li').length") == 3, "the rail's three steps"
     state = f.js(STATE)
     if state["playing"]:
         assert state["p"] > before["p"], f"scrolling never stops or rewinds the song: {before['p']} then {state['p']}"
@@ -472,9 +522,11 @@ def keyboard(f):
     assert ring, "the focused lane shows its focus"
     f.press("ArrowUp")
     assert f.js("document.activeElement.closest('[data-voice]')?.dataset.voice") == "bass", "up from the first voice goes round to the last"
-    # Focus on a step's link brings it into view (the page scrolls to it, as any page does).
-    f.run("document.querySelector('#lnf-s2 [data-lnf-learn]').focus()")
-    f.wait("(() => { const r = document.querySelector('#lnf-s2 [data-lnf-learn]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()", timeout=5, what="the Sing along step's link in view")
+    # Focus on the chord's button brings it into view (the page scrolls to it, as any page does), with its ring.
+    f.run("document.querySelector('[data-chord-play]').focus()")
+    f.wait("(() => { const r = document.querySelector('[data-chord-play]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()", timeout=5, what="the chord's button in view")
+    ring = f.js("(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && Number.parseFloat(cs.outlineWidth) >= 2; })()")
+    assert ring, "the chord's button shows its focus"
     # The dock's controls are real buttons with names, each at least 40 px across and 44 px tall.
     sizes = f.js("[...document.querySelectorAll('.lnf-dock button, .lnf-dock a')].map((el) => { const r = el.getBoundingClientRect(); return [el.getAttribute('aria-label') || el.textContent.trim(), Math.round(r.width), Math.round(r.height)]; })")
     assert len(sizes) == 2 and all(name and w >= 44 and h >= 44 for name, w, h in sizes), f"the dock's two controls (Play, Start singing), named and big enough: {sizes}"
@@ -529,7 +581,7 @@ def spanish(f):
         f.run(f"window.scrollTo(0, document.getElementById('lnf-s{scene}').getBoundingClientRect().top + scrollY)")
         time.sleep(0.3)
         f.no_sideways(f"the Spanish scene {scene}")
-    assert "soprano" in f.js("document.querySelector('[data-lnf-learn]').textContent").lower() and "Aprende" in f.js("document.querySelector('[data-lnf-learn]').textContent"), "the Learn link is in Spanish"
+    assert f.js("document.querySelector('[data-chord-play]').textContent.trim()") == "Oír un acorde de Amazing Grace", "the chord's button is in Spanish"
 
 
 def still(base, size):
@@ -579,6 +631,8 @@ def in_game(base):
             assert "/css/landing-game.css" in sheets and len(sheets) == 3, f"game mode's sheet joins the page's own: {sheets}"
             assert "Figtree" not in font.split(",")[0], f"the headline wears game mode's type: {font}"
             assert f.js("getComputedStyle(document.querySelector('.lnf-play')).borderRadius") == "0px", "Play is PRESS START, a square key"
+            assert f.js("getComputedStyle(document.querySelector('[data-chord-play]')).borderRadius") == "0px", "the chord's button is a square key too"
+            assert "Figtree" not in f.js("getComputedStyle(document.querySelector('.lnf-then h3')).fontFamily").split(",")[0], "the rail's steps wear game mode's type"
             assert f.js("getComputedStyle(document.querySelector('.lnf-play .s-skin-s')).display") == "none" and f.js("getComputedStyle(document.querySelector('.lnf-play .s-skin-g')).display") != "none", "Play says game mode's words, once"
         else:
             assert sheets == ["/css/landing.css", "/css/game-toggle.css"], f"no game sheet yet: {sheets}"
@@ -621,6 +675,10 @@ def main():
             recorded_only(SITE, size)
         except AssertionError as error:
             failures.append(f"{size}, recorded voices: {error}")
+        try:
+            chord(SITE, size)
+        except AssertionError as error:
+            failures.append(f"{size}, the chord: {error}")
     try:
         in_game(SITE)
     except AssertionError as error:

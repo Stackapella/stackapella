@@ -197,7 +197,7 @@ test('templates: chords in order inside the song, and the builder\'s record chec
     const play = await amazing();
     validateTemplate(Object.assign(structuredClone(play), { playChords: [{ beat: 0, root: 7, quality: 'maj' }, { beat: 3, root: 0, quality: 'maj' }], playChecked: true }));
     refuses(Object.assign(structuredClone(play), { playChords: [{ beat: 3, root: 7, quality: 'maj' }, { beat: 2, root: 0, quality: 'maj' }] }), 'play chord 1: beats must be ascending');
-    refuses(Object.assign(structuredClone(play), { playChecked: true }), 'playChecked needs playChords');
+    refuses(Object.assign(structuredClone(play), { playChords: [], playChecked: true }), 'playChecked needs playChords');
     const builder = (record) => Object.assign(structuredClone(base), { builder: record });
     const base = await amazing();
     validateTemplate(builder({ progression: { bars: [['I'], ['IV', 'V']], swing: 0.5 }, mix: { band: 0.8 }, sections: [{ bars: [['I']] }] }));
@@ -261,6 +261,17 @@ test('templates: a repair keeps only the schema fields of a note (the working su
     assert(fixed.parts[0].guide.notes[1] === template.parts[0].guide.notes[1], 'a clean note is the same note');
 });
 
+test('templates: a repair ends the Easy chords with the notes, as it ends the chords', () => {
+    const chord = (beat, root) => ({ beat, root, quality: 'maj', bass: null });
+    const template = { id: 'x', version: 1, title: 'T', tempo: 80, key: 'C', timeSignature: '4/4', chords: [chord(0, 0), chord(2, 7), chord(8, 5)], playChords: [chord(0, 0), chord(8, 5)], parts: [{ key: 'soprano', range: { low: 60, high: 62 }, guide: { type: 'notes', notes: [{ beat: 0, length: 4, pitch: 60 }] } }] };
+    const { template: fixed, changed } = repairTemplate(template);
+    assert(changed && fixed.chords.length === 2 && fixed.playChords.length === 1, JSON.stringify([fixed.chords, fixed.playChords]));
+    assert(!repairTemplate(fixed).changed, 'a second repair changes nothing');
+    const { chords: _chords, playChords: _playChords, ...bare } = template;
+    const plain = repairTemplate({ ...bare, parts: [{ ...bare.parts[0], range: { low: 61, high: 62 } }] }).template;
+    assert(!('playChords' in plain), 'no Easy chords, none made up');
+});
+
 test('templates: a refusal from an earlier round is sent once more; one from this round waits for an edit', () => {
     const template = { id: 'x', version: 1, title: 'T', tempo: 80, key: 'C', timeSignature: '4/4', parts: [{ key: 'soprano', range: { low: 60, high: 60 }, guide: { type: 'notes', notes: [{ beat: 0, length: 1, pitch: 60 }] } }] };
     const refused = (round) => ({ state: 'invalid', template, invalid: { reasons: ['$.description: expected string, got null'], for: JSON.stringify(template), ...(round === undefined ? {} : { round }) } });
@@ -312,11 +323,12 @@ test("templates: a guest's taste is each song's first line, cut as the server cu
 
 test("templates: a taste starts with the intro and runs to the end of the tune's first line; a late part is left out", async () => {
     const note = (beat, length, pitch) => ({ beat, length, pitch });
-    const { builder: _builder, meters: _meters, chords: _chords, ...base } = await loadTemplate('amazing-grace'); // its credits and licence
+    const { builder: _builder, meters: _meters, chords: _chords, playChords: _playChords, ...base } = await loadTemplate('amazing-grace'); // its credits and licence
     const song = {
         ...base, id: 'taste-test', key: 'C', timeSignature: '4/4', pickupBeats: 0,
         order: ['tune', 'low', 'late'], voicings: { 1: ['tune'], 2: ['tune', 'low'], 3: ['tune', 'low', 'late'] },
         chords: [{ beat: 0, root: 0, quality: 'maj', bass: 0 }, { beat: 12, root: 7, quality: 'maj', bass: 7 }],
+        playChords: [{ beat: 0, root: 0, quality: 'maj', bass: null }, { beat: 12, root: 7, quality: 'dom7', bass: null }],
         sections: [{ name: 'Intro', startBeat: 0, endBeat: 4, phrases: [[0, 4]] }, { name: 'Verse', startBeat: 4, endBeat: 16, phrases: [[4, 10], [10, 16]] }],
         parts: [
             { key: 'tune', name: 'Tune', melody: true, range: { low: 60, high: 67 }, guide: { type: 'notes', notes: [note(4, 2, 60), note(6, 6, 67), note(12, 4, 64)] } },
@@ -332,4 +344,5 @@ test("templates: a taste starts with the intro and runs to the end of the tune's
     assert(cut.parts[0].guide.notes.at(-1).length === 4 && cut.parts[1].guide.notes.at(-1).length === 6, 'the held notes not clipped to the line');
     assert(JSON.stringify(cut.order) === '["tune","low"]' && !cut.voicings[3] && cut.voicings[2], 'the order and voicings name the late part');
     assert(cut.chords.length === 1, 'a chord past the line');
+    assert(cut.playChords.length === 1, 'an Easy chord past the line');
 });

@@ -237,6 +237,7 @@
         '/js/components/form.js',
         '/js/band-style.js',
         '/js/gift-kind.js',
+        '/js/play-along.js',
         '/js/be-the-voice.js',
         '/js/own-choir-state.js',
         '/js/song-versions.js',
@@ -245,6 +246,7 @@
         '/js/pitch-skills.js',
         '/js/just.js',
         '/js/hosts.js',
+        '/js/play-chords.js',
     ];
     // preload_list.py: lesson end
     // Home's own view on a first visit that opens the app at "/" (written by tool/preload_list.py: views/projects.js and what

@@ -61,6 +61,9 @@ final class LandingStagePageTest extends TestCase
         $this->assertFileEquals(resource_path('promo/showreel/js/breaths.js'), config('app.web_path').'/js/breaths.js', 'js/breaths.js is the showreel\'s breaths.js: copy it again');
         $page->assertSee('data-loading="Loading the voices…"', false)->assertSee('Couldn&#039;t load the voices. Try again.', false);
         $this->get('/es')->assertSee('Cargando las voces…', false)->assertSee('No se pudieron cargar las voces.', false);
+        // How harmony clicks in Spanish (ai-marketing's words): the moment, its chord button and the rail.
+        $this->get('/es')->assertSee('Así se entiende la armonía')->assertSee('Óyete dentro de un acorde.')
+            ->assertSee('Oír un acorde de Amazing Grace')->assertSee('Después')->assertSee('Aprende una voz de oído.');
     }
 
     public function test_joins_follow_the_sung_lines_and_share_the_song_when_there_are_too_few(): void
@@ -108,12 +111,12 @@ final class LandingStagePageTest extends TestCase
 
         $this->assertSame('amazing-grace', $stage['song']['song']);
         $this->assertSame(['soprano', 'alto', 'tenor', 'bass'], array_column($stage['lanes'], 'key'));
-        // Every note of every part is a gem in the lanes, each with where it sits and (when it has one) its syllable; the
-        // steps' pictures draw only their first bars, as pictures (no beat to play from).
+        // Every note of every part is a gem in the lanes, each with where it sits and (when it has one) its syllable; no
+        // other copy of the lanes (the step pictures went with direction B, 2026-12-01).
         $notes = array_sum(array_map(static fn (array $lane): int => count($lane['notes']), $stage['lanes']));
         $this->assertGreaterThan(0, $notes);
         $this->assertSame($notes, substr_count((string) $page->getContent(), 'class="lnf-g gem-note" data-b="'));
-        $this->assertGreaterThan(0, substr_count((string) $page->getContent(), 'class="lnf-g gem-note" style="'));
+        $this->assertSame(0, substr_count((string) $page->getContent(), 'class="lnf-g gem-note" style="'));
         foreach ($stage['lanes'] as $lane) {
             foreach ($lane['notes'] as $note) {
                 $this->assertGreaterThanOrEqual(0.0, $note['y']);
@@ -142,13 +145,16 @@ final class LandingStagePageTest extends TestCase
         $this->assertSame(1, substr_count($html, ' data-play '));
         $this->assertSame(1, substr_count($html, 'data-lnf-play'));
         // The dock is Play, the time and Start singing: a voice is heard alone by its lane (Hillel, 2026-11-16: "remove
-        // the S A T B buttons from the footer"). The two Learn links start on the melody.
+        // the S A T B buttons from the footer"). How harmony clicks has no Learn links (direction B, 2026-12-01): lesson 1's
+        // moment with its chord button, then the rail.
         $this->assertStringNotContainsString('data-lnf-voice', $html);
         $this->assertStringNotContainsString('lnf-vo', $html);
         // A voice is heard alone by its lane's Solo; the Hear scene has no button of its own (the review, 2026-11-23).
         $this->assertSame(0, substr_count($html, 'data-lnf-hear'));
-        $this->assertSame(2, substr_count($html, 'data-lnf-learn'));
-        $page->assertSee('Learn the soprano part')->assertSee('4 voices · '.$stage['seconds'])
+        $this->assertSame(0, substr_count($html, 'data-lnf-learn'));
+        $this->assertSame(1, substr_count($html, 'data-chord-play'));
+        $page->assertSee('Hear a chord from Amazing Grace')->assertSee('Hear yourself in a chord.')->assertSee('Learn a part by ear.')
+            ->assertDontSee('Learn the soprano part')->assertSee('4 voices · '.$stage['seconds'])
             ->assertSee('Start lesson one')->assertSee('class="lnf-start"', false);
         // Stop is a stop: the word and the square, never a pause.
         $this->assertStringNotContainsStringIgnoringCase('pause', strip_tags((string) strstr((string) strstr($html, '<header class="lnf-top"'), '<div class="lnf-foot-wrap">', true)));

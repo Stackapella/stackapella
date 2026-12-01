@@ -244,6 +244,7 @@ export const JustRecorded = {
         position: { type: Number, default: 0 },
         lengthSeconds: { type: Number, default: 1 },
         bleed: Boolean,
+        played: Boolean, // played and sung (Play along): no stars, said why
         sungBy: { type: String, default: '' }, // the song and who sang it, once two or more of its parts are yours (onboarding step 10)
         voice: { type: Object, default: null }, // Be the voice's invitation (js/be-the-voice.js): { part, guest }, or null
         choir: { type: Object, default: null }, // a choir project's take (js/own-choir.js): { seconds, busy, error }, or null
@@ -270,11 +271,12 @@ export const JustRecorded = {
                         <p v-if="sungBy" class="mb-2 text-lg font-bold text-cream" data-sung-by>{{ sungBy }}</p>
                         <p v-if="!choir" class="eyebrow-step" :style="{ '--step-c': paintInk(color) }" translate="no">{{ t('sing.review.eyebrow', { part: partName }) }}</p>
                         <h2 id="recorded-title" ref="heading" tabindex="-1" class="t-title-lg mt-2.5 text-cream outline-none">{{ headline }}</h2>
-                        <p class="t-lead mt-2.5">{{ choir ? t('ownChoir.record.doneHint') : outcome.everyPart ? t('sing.recorded.everyPartHint') : t('sing.review.hint') }}</p>
+                        <p class="t-lead mt-2.5">{{ choir ? t('ownChoir.record.doneHint') : outcome.everyPart ? t('sing.recorded.everyPartHint') : played ? t('sing.play.reviewHint') : t('sing.review.hint') }}</p>
                     </div>
                     <button v-if="!choir" type="button" class="btn-ghost btn-sm" @click="$emit('studio')">{{ t('sing.openStudio') }}</button>
                 </header>
                 <p v-if="bleed && !(score && score.status !== 'scored')" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status">{{ sk('report.bleedSerious', 'report.bleed') }}</p>
+                <p v-if="played" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status" data-played-take>{{ sk('sing.play.playedTakeSerious', 'sing.play.playedTake') }}</p>
                 <slot v-if="!choir" name="report" />
                 <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:items-start">
                     <div class="space-y-6">

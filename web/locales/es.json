@@ -915,7 +915,9 @@
             "takeLocked": "O escúchala aquí con el móvil bloqueado.",
             "takePlus": "Tu primera canción es gratis con una cuenta; después, con Plus.",
             "edit": "Editar una copia",
-            "editLine": "Abre tu propia copia en el creador para cambiar sus notas y voces. La canción de la biblioteca no cambia."
+            "editLine": "Abre tu propia copia en el creador para cambiar sus notas y voces. La canción de la biblioteca no cambia.",
+            "play": "Tocar a la vez",
+            "playLine": "Acordes de guitarra o ukelele sobre la letra."
         },
         "taste": {
             "note": "Para la primera frase no hace falta cuenta. La canción entera es gratis con una cuenta.",
@@ -959,7 +961,8 @@
             "real": "Cantante real",
             "ai": "Voz de IA",
             "hummed": "Voz de práctica"
-        }
+        },
+        "playFacts": "{chords} · cejilla {capo}"
     },
     "projects": {
         "title": "Tus canciones",
@@ -1610,7 +1613,9 @@
                 "play": "Reproducir",
                 "loop": "Bucle",
                 "next": "Frase siguiente",
-                "mute": "Guía: sí o no"
+                "mute": "Guía: sí o no",
+                "nextLine": "Siguiente línea",
+                "lineAgain": "Esta línea otra vez"
             },
             "realFullSpeed": "Los cantantes reales suenan a velocidad normal."
         },
@@ -1756,6 +1761,39 @@
             "next": "Siguiente pasada",
             "done": "La cantaste de memoria",
             "fresh": "Grábala ahora que la tienes fresca"
+        },
+        "play": {
+            "title": "Tocando a la vez",
+            "chords": "Acordes",
+            "easy": "Fáciles",
+            "written": "Como están escritos",
+            "capo": "Cejilla",
+            "suggested": "Sugerida: cejilla {capo}",
+            "capoDown": "Bajar la cejilla un traste",
+            "capoUp": "Subir la cejilla un traste",
+            "easyKey": "Tonalidad fácil: {key}",
+            "easyKeyHint": "Cambia la tonalidad en la que cantas, así que canta la voz de práctica.",
+            "countIn": "Cuéntame la entrada",
+            "countInHint": "Un compás de clics antes de que suene, para tener las manos listas.",
+            "whileTitle": "¿Tocas mientras cantas?",
+            "whileBody": "Si tocas mientras cantas, las estrellas y la afinación en directo se apagan en estas tomas, porque no podemos distinguir tu voz de las cuerdas.",
+            "whileYes": "Sí, estoy tocando",
+            "whileNo": "Solo canto",
+            "phone": "Pon el teléfono a un brazo de distancia, a la altura de donde el mástil se une al cuerpo.",
+            "playedTake": "Tocada y cantada. Esta toma no lleva estrellas, porque no podemos distinguir tu voz de las cuerdas.",
+            "whileSetting": "Toco mientras grabo",
+            "whileSettingHint": "Las estrellas y la afinación en directo se apagan en las tomas en las que tocas.",
+            "alreadyInGuitar": "Tu guitarra ya está en tu toma de {part}. Canta esta sin ella, para que no suene doble.",
+            "alreadyInUkulele": "Tu ukelele ya está en tu toma de {part}. Canta esta sin él, para que no suene doble.",
+            "alreadyInBaritone": "Tu ukelele barítono ya está en tu toma de {part}. Canta esta sin él, para que no suene doble.",
+            "headphonesGuitar": "Usa auriculares para que las guías no entren en tu toma. Con un oído libre oyes mejor tu guitarra.",
+            "headphonesUkulele": "Usa auriculares para que las guías no entren en tu toma. Con un oído libre oyes mejor tu ukelele.",
+            "headphonesBaritone": "Usa auriculares para que las guías no entren en tu toma. Con un oído libre oyes mejor tu ukelele barítono.",
+            "whileBodySerious": "Si tocas mientras cantas, estas tomas no se puntúan y la afinación en directo se apaga, porque no podemos distinguir tu voz de las cuerdas.",
+            "playedTakeSerious": "Tocada y cantada. Esta toma no se puntúa, porque no podemos distinguir tu voz de las cuerdas.",
+            "whileSettingHintSerious": "Las tomas en las que tocas no se puntúan y la afinación en directo se apaga.",
+            "reviewHint": "Escúchala con las demás voces y luego guárdala o cántala otra vez.",
+            "useCapo": "Usar la cejilla {capo}"
         }
     },
     "auth": {
@@ -2171,6 +2209,19 @@
             "hintOnMinor": "Voces guía de IA, donde aún nadie ha grabado una voz.",
             "hideButton": "No es para mí",
             "hidden": "Las funciones de IA están ocultas. Puedes volver a activarlas en Ajustes."
+        },
+        "play": {
+            "title": "Toco",
+            "hint": "Las posiciones de los acordes sobre la letra mientras cantas, para tu instrumento.",
+            "none": "Solo canto",
+            "guitar": "Guitarra",
+            "ukulele": "Ukelele",
+            "baritone": "Ukelele barítono",
+            "leftHanded": "Zurdo",
+            "undo": "Deshacer",
+            "linkGuitar": "Mostrando acordes de guitarra. Cámbialo en Ajustes.",
+            "linkUkulele": "Mostrando acordes de ukelele. Cámbialo en Ajustes.",
+            "linkBaritone": "Mostrando acordes de ukelele barítono. Cámbialo en Ajustes."
         }
     },
     "version": {

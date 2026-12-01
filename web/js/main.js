@@ -291,6 +291,8 @@ Promise.all([loadAccount(), loadAuthConfig(), loadLearning()])
     .catch((error) => console.info('The AI counts were not sent', error?.message ?? error));
 // The funnel (js/funnel.js): this open counted as an arrival or a return, with the experiment's arm
 // drawn on a first open while one enrols. Without the settings, no arm: the open still counts.
+// Play along (js/play-along.js): a ?play= link, and the account's I play; only while its switch is on.
+loadAuthConfig().then(() => import('./play-along.js').then((m) => m.startPlayAlong({ toast, t }))).catch((error) => console.info('Play along was not started', error?.message ?? error));
 loadAuthConfig().then(
     (config) => arrive({ experiment: config?.experiment ?? null }),
     (error) => {

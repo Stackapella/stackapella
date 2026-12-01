@@ -25,6 +25,7 @@ import { clearRange, learning, loadLearning, restartCourse, undoRestart } from '
 import { formatBytes, SyncStatus } from '../components/cloud.js';
 import { appearanceSummary } from '../components/appearance.js';
 import { Switch } from '../components/controls.js';
+import { playAlongOffered, setPlay } from '../play-along.js';
 import { prefs } from '../stores/prefs.js';
 import { game, sk } from '../skin.js';
 
@@ -119,7 +120,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
+    setup: () => ({ playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -185,6 +186,19 @@ export const SettingsView = {
                                 <button v-if="learning.progress.range" type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-settings-range-clear @click="clearMyRange">{{ t('settings.range.clear') }}</button>
                             </div>
                             <button type="button" class="btn-secondary btn-sm shrink-0 rounded-full" data-settings-range-check @click="checkingRange = true">{{ learning.progress.range ? t('settings.range.again') : t('settings.range.check') }}</button>
+                        </div>
+                        <!-- I play (docs/play-along-plan.md, section 3 item 1): chord shapes over the words for an instrument; off
+                             (Just singing) by default, and only while the play_along switch is on. Left-handed under a chosen one. -->
+                        <div v-if="playAlongOffered()" class="space-y-3 p-5" data-settings-play>
+                            <label class="flex flex-wrap items-center justify-between gap-4"><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('settings.play.title') }}</span><span class="block text-sm text-muted">{{ t('settings.play.hint') }}</span></span>
+                                <select class="input w-auto" :value="prefs.play?.instrument ?? ''" data-settings-play-instrument @change="setPlay($event.target.value || null)">
+                                    <option value="">{{ t('settings.play.none') }}</option>
+                                    <option value="guitar">{{ t('settings.play.guitar') }}</option>
+                                    <option value="ukulele">{{ t('settings.play.ukulele') }}</option>
+                                    <option value="baritone">{{ t('settings.play.baritone') }}</option>
+                                </select>
+                            </label>
+                            <Switch v-if="prefs.play?.instrument" row :on="!!prefs.play.leftHanded" :label="t('settings.play.leftHanded')" data-settings-play-left @change="(on) => setPlay(prefs.play.instrument, { leftHanded: on })" />
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-4 p-5" data-restart>
                             <div class="min-w-0 flex-1"><p class="font-semibold text-cream">{{ t('settings.course.restart') }}</p><p class="text-sm text-muted">{{ learning.undoUntil ? t('settings.course.restartedUntil', { date: formatDate(learning.undoUntil, { day: 'numeric', month: 'long' }) }) : sk('settings.course.restartHintSerious', 'settings.course.restartHint') }}</p></div>

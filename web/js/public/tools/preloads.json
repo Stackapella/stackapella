@@ -416,6 +416,16 @@
     "/js/public/voices.js",
     "/js/public/demo-player.js"
   ],
+  "/js/public/landing-chord.js": [
+    "/js/public/landing-chord.js",
+    "/js/public/app-voices.js",
+    "/js/public/count.js",
+    "/js/recorded-guides.js",
+    "/js/automated.js",
+    "/js/db.js",
+    "/js/soften-breaths.js",
+    "/js/breaths.js"
+  ],
   "/js/public/landing.js": [
     "/js/public/landing.js"
   ],

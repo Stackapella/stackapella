@@ -291,9 +291,13 @@ export function repairTemplate(template) {
         return { ...part, ...(refit ? { range: { ...part.range, ...range } } : {}), guide: { ...part.guide, notes } };
     });
     const end = Math.max(0, ...parts.flatMap((p) => (p.guide?.notes ?? []).map((n) => n.beat + n.length)));
-    const chords = template.chords?.filter((c, i) => i === 0 || c.beat < end - 1e-6);
+    // Both kinds of chords end with the notes (Play along's Easy chords too: validateTemplate holds them to the song).
+    const cut = (list) => list?.filter((c, i) => i === 0 || c.beat < end - 1e-6);
+    const chords = cut(template.chords);
+    const playChords = cut(template.playChords);
     if (chords && chords.length !== template.chords.length) changed = true;
-    return { changed, template: changed ? { ...template, parts, ...(chords ? { chords } : {}) } : template };
+    if (playChords && playChords.length !== template.playChords.length) changed = true;
+    return { changed, template: changed ? { ...template, parts, ...(chords ? { chords } : {}), ...(playChords ? { playChords } : {}) } : template };
 }
 
 // The server's twin (server/app/Support/Templates/TemplateRules.php) refuses the same files.

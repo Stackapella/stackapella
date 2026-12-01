@@ -23,6 +23,12 @@ const RANGE_HOLD_SECONDS = 1; // a note held this long counts toward the range
 import { learning, loadSongCourses, setRange } from '../stores/learning.js';
 import { account } from '../stores/account.js';
 import { GIFT_INTENT, giftKind } from '../gift-kind.js';
+import { PLAY_INTENT, playAlongOffered, playerChords, playing, setPlay, suggestCapo } from '../play-along.js';
+import { chordName } from '../notes.js';
+import { sk } from '../skin.js';
+
+// I play's choices on the song sheet's Play along (the same four as Settings).
+const PLAY_CHOICES = [{ id: 'guitar', label: tk('settings.play.guitar') }, { id: 'ukulele', label: tk('settings.play.ukulele') }, { id: 'baritone', label: tk('settings.play.baritone') }, { id: null, label: tk('settings.play.none') }];
 import { session as tabStorage } from '../storage.js';
 import { songCourseVisible } from '../courses.js';
 import { navigate } from '../router.js';
@@ -209,6 +215,23 @@ export const ProjectDialog = {
 };
 
 /** Shown before the first recording of each session. */
+/** Playing while you sing? (Play along, docs/play-along-plan.md item 7): asked once per song, before a player's first take. */
+export const PlayedDialog = {
+    components: { Modal },
+    emits: ['answer', 'close'],
+    setup: () => ({ primary, secondary, sk }),
+    template: `
+        <Modal :title="t('sing.play.whileTitle')" @close="$emit('close')">
+            <div class="space-y-5" data-played-ask>
+                <p class="text-cream">{{ sk('sing.play.whileBodySerious', 'sing.play.whileBody') }}</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" :class="secondary" data-played-no @click="$emit('answer', false)">{{ t('sing.play.whileNo') }}</button>
+                    <button type="button" :class="primary" data-autofocus data-played-yes @click="$emit('answer', true)">{{ t('sing.play.whileYes') }}</button>
+                </div>
+            </div>
+        </Modal>`,
+};
+
 export const HeadphonesDialog = {
     components: { Modal, Icon },
     // speakerOption: the course can go on without headphones (it quiets what plays under the voice).
@@ -216,7 +239,8 @@ export const HeadphonesDialog = {
     // simple: a lesson's ask (onboarding review 2, 8): two buttons and why, the kinds and timing left to Settings.
     // needed: a lesson that needs headphones (`headphones: "needed"`: what plays under you rests through a speaker), asked
     // firmly but never a wall: the speaker stays a choice.
-    props: { speakerOption: Boolean, action: { type: String, default: '' }, simple: Boolean, needed: Boolean },
+    // player: the instrument of a take played and sung (Play along), or '': where the guides and the phone go.
+    props: { speakerOption: Boolean, action: { type: String, default: '' }, simple: Boolean, needed: Boolean, player: { type: String, default: '' } },
     emits: ['ok', 'close', 'speaker'],
     data: () => ({ never: false, picked: audio.route === 'bluetooth' ? 'bluetooth' : 'wired', primary, secondary }),
     setup: () => ({ measuredFor, KINDS: { wired: { name: tk('headphones.wired'), line: tk('headphones.wiredLine') }, bluetooth: { name: tk('headphones.bluetooth'), line: tk('headphones.bluetoothLine') } } }),
@@ -240,6 +264,10 @@ export const HeadphonesDialog = {
                         <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" :class="ready(name) ? 'bg-good/15 text-good' : 'bg-warn/15 text-warn'">{{ ready(name) ? t('headphones.ready') : t('headphones.needsCheck') }}</span>
                     </button>
                 </div>
+                <ul v-if="player" class="list-disc space-y-1 ps-5 text-sm text-muted" data-headphones-player>
+                    <li>{{ player === 'ukulele' ? t('sing.play.headphonesUkulele') : player === 'baritone' ? t('sing.play.headphonesBaritone') : t('sing.play.headphonesGuitar') }}</li>
+                    <li>{{ t('sing.play.phone') }}</li>
+                </ul>
                 <div class="-mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-line px-6 pt-5">
                     <label class="check-row me-auto basis-full text-muted sm:basis-auto"><input v-model="never" type="checkbox" class="checkbox" /> {{ t('headphones.dontAsk') }}</label>
                     <button v-if="speakerOption" type="button" :class="secondary" @click="$emit('speaker')">{{ t('headphones.none') }}</button>
@@ -1042,7 +1070,7 @@ export const TemplateDialog = {
     // mine: My voice chosen in What you'll hear (the parent plays and starts the song in their AI voice when it's made).
     props: { mine: Boolean, template: { type: Object, required: true }, previewing: Boolean, preparing: Boolean, credits: { type: Array, default: () => [] }, locked: Boolean, taste: Boolean, singers: { type: Number, default: 4 }, fresh: Boolean, load: { type: String, default: null }, notHere: { type: String, default: null }, starting: Boolean },
     emits: ['start', 'preview', 'close', 'signup', 'copy', 'singers', 'retry', 'voice', 'version', 'take', 'mine', 'make'],
-    setup: () => ({ midiName, formatTime, formatNumber, primary, secondary, singerOptions, templatePartName, keyLabel, DIFFICULTY, formatList, TEMPO, songTitle, versionsOf, GUIDE_WORDS }),
+    setup: () => ({ midiName, formatTime, formatNumber, primary, secondary, singerOptions, templatePartName, keyLabel, DIFFICULTY, formatList, TEMPO, songTitle, versionsOf, GUIDE_WORDS, PLAY_CHOICES }),
     template: `
         <!-- The song sheet (Hillel's design, 2026-11-29, and the UX review he picked, shots-review/song-sheet-mockup/ux-review.md;
              Hillel: "I feel this panel is getting confusing"): the title with one quiet line of facts; the description, a
@@ -1114,6 +1142,10 @@ export const TemplateDialog = {
                                 <Icon :name="way.icon" :size="18" class="song-more-icon" />
                                 <span class="min-w-0"><span class="song-more-name">{{ way.name }}</span><span :id="'way-' + way.key + '-' + $.uid" class="song-more-line">{{ way.line }}</span></span>
                             </button>
+                            <!-- Play along, for someone not yet playing: the four choices of I play, then the song in the whole-song way. -->
+                            <div v-if="way.key === 'play' && playAsk" class="flex flex-wrap gap-2 ps-9 pt-1" role="group" :aria-label="t('settings.play.title')" data-song-play-ask>
+                                <button v-for="choice in PLAY_CHOICES" :key="choice.id" type="button" class="btn-secondary btn-sm" :data-song-play-choice="choice.id" @click="pickPlay(choice.id)">{{ t(choice.label) }}</button>
+                            </div>
                             <!-- A row's second way, under its line (a button can't hold a link): Take it with you's Play it locked. -->
                             <button v-if="way.extra" type="button" class="link tap-44 song-more-extra" v-bind="way.extra.attrs" @click="way.extra.go">{{ way.extra.text }}</button>
                         </li>
@@ -1145,7 +1177,7 @@ export const TemplateDialog = {
                 </div>
             </div>
         </Modal>`,
-    data: () => ({ slow: false }),
+    data: () => ({ slow: false, playAsk: false }), // playAsk: Play along's choices open under its row
     watch: {
         /** After 4 s of loading, "Still loading" (a timer for the words only, never for audio). */
         load: {
@@ -1198,6 +1230,13 @@ export const TemplateDialog = {
             const tempo = TEMPO[this.template.tempo <= 84 ? 'slow' : this.template.tempo <= 112 ? 'steady' : 'lively'];
             const facts = [t(DIFFICULTY[this.template.difficulty] ?? DIFFICULTY.beginner), t('templates.keyChip', { key: keyLabel(this.template.key) }), t(tempo)];
             if (!this.template.summary) facts.push(formatTime(this.seconds));
+            // Playing along: the song's Easy chords and the capo for them ("G C D · capo 0"), in the song's own key.
+            const instrument = playing();
+            if (instrument && this.template.chords?.length) {
+                const chords = playerChords(this.template);
+                const names = [...new Set(chords.map((c) => chordName(c, 0, this.template.key)))];
+                facts.push(t('templates.playFacts', { chords: names.join(' '), capo: suggestCapo(chords, { instrument }).capo }));
+            }
             return facts;
         },
         /**
@@ -1291,6 +1330,8 @@ export const TemplateDialog = {
             // Send it to someone (behind gifts): a birthday song, a carol or a Hanukkah song, sung for someone; it starts the
             // song, and Share opens on the card once it's sung.
             if (this.gift && !this.taste) ways.push({ key: 'gift', icon: 'sparkle', name: t('gift.offer'), line: t('gift.offerLine'), label: null, attrs: { 'data-song-gift-go': '' }, go: this.sendGift });
+            // Play along (docs/play-along-plan.md, item 1): a song with chords, while the switch is on.
+            if (playAlongOffered() && this.template.chords?.length) ways.push({ key: 'play', icon: 'guitar', name: t('templates.more.play'), line: t('templates.more.playLine'), label: null, attrs: { 'data-song-play': '', 'aria-expanded': playing() ? null : String(this.playAsk) }, go: this.playAlong });
             if (!this.fresh && !this.taste) ways.push({ key: 'edit', icon: 'note', name: t('templates.more.edit'), line: t('templates.more.editLine'), label: t('templates.editLabel', { title: songTitle(this.template) }), attrs: { 'data-song-edit': '' }, go: () => this.$emit('copy') });
             return ways;
         },
@@ -1307,6 +1348,20 @@ export const TemplateDialog = {
         if (!this.locked && !inFirstWeek()) loadSongCourses();
     },
     methods: {
+        /** Play along: playing already, the song starts in the whole-song way; else I play's four choices first. */
+        playAlong() {
+            if (!playing()) {
+                this.playAsk = !this.playAsk;
+                return;
+            }
+            tabStorage.set(PLAY_INTENT, this.template.id);
+            this.$emit('start');
+        },
+        pickPlay(instrument) {
+            setPlay(instrument);
+            this.playAsk = false;
+            if (instrument) this.playAlong();
+        },
         /** Sing it for someone: the song starts, and its Share opens on the card (this tab only: a song id, never a name). */
         sendGift() {
             tabStorage.set(GIFT_INTENT, this.template.id);

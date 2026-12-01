@@ -73,7 +73,7 @@ export const clipTitleId = (templateId) => (templateId === CLIP_TEMPLATE ? 'happ
 
 /**
  * A tune cut where its take stops, as the server cuts what it sends the worker: in every part only the notes that start
- * before `stopBeat`, each unchanged (the last one holds its full length); sections, phrases and chords end there too.
+ * before `stopBeat`, each unchanged (the last one holds its full length); sections, phrases and both kinds of chords end there too.
  */
 export function cutAt(template, stopBeat) {
     if (stopBeat == null) return template;
@@ -85,6 +85,7 @@ export function cutAt(template, stopBeat) {
         for (const n of part.guide.notes) end = Math.max(end, n.beat + n.length);
     }
     if (Array.isArray(copy.chords)) copy.chords = copy.chords.filter((c) => c.beat < stopBeat);
+    if (Array.isArray(copy.playChords)) copy.playChords = copy.playChords.filter((c) => c.beat < stopBeat);
     if (Array.isArray(copy.sections)) {
         copy.sections = copy.sections
             .filter((section) => section.startBeat < stopBeat)

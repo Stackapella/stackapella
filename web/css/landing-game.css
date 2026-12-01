@@ -78,7 +78,16 @@
 [data-skin='game'] .lnf-h2-two { font-size: clamp(17px, 2.2vw, 30px); }
 [data-skin='game'] .lnf-kick { font: 400 10px/1.3 var(--g-px); letter-spacing: 0; color: var(--g-yellow); }
 [data-skin='game'] .lnf-kick .s-skin-g { display: contents; }
-[data-skin='game'] .lnf-bars i { height: 8px; border-radius: 0; }
+/* How harmony clicks (direction B): the card's title and the rail's steps in pixel caps on hard shadows, its small
+   labels yellow, the chord's button a yellow key, square orbs; the chord's glass kept (the gems are the app's). */
+[data-skin='game'] :is(.lnf-chord-t, .lnf-then h3) { font-family: var(--g-px); font-weight: 400; letter-spacing: 0; text-transform: uppercase; line-height: 1.3; text-shadow: .09em .09em 0 var(--g-shade); }
+[data-skin='game'] .lnf-chord-t { font-size: clamp(17px, 2vw, 26px); }
+[data-skin='game'] .lnf-then h3 { font-size: 14px; }
+[data-skin='game'] .lnf-chord-k { font: 400 11px/1.3 var(--g-px); letter-spacing: .04em; color: var(--g-yellow); }
+[data-skin='game'] .lnf-chord-who { font: 400 10px/1.3 var(--g-px); text-transform: uppercase; }
+[data-skin='game'] .lnf-chord-go { border-radius: 0; border: 0; background: var(--g-yellow); color: var(--g-on); box-shadow: 4px 4px 0 #1a1420; font: 400 12px/1.3 var(--g-px); text-transform: uppercase; }
+[data-skin='game'] .lnf-chord-go:active { translate: 2px 2px; box-shadow: 2px 2px 0 #1a1420; }
+[data-skin='game'] .lnf-then .lnf-orb { border-radius: 0; }
 
 /* What you press: square, on a hard shadow, and it sinks when pressed. */
 [data-skin='game'] :is(.lnf-try, .lnf-play, .lnf-prim, .lnf-start, .lnf-disc) { border-radius: 0; transition: translate .06s steps(1), box-shadow .06s steps(1); }
@@ -165,11 +174,6 @@
 /* What floats in a scene: a square cabinet panel, framed, on a hard shadow. */
 [data-skin='game'] .lnf .lnf-glass { background: var(--g-panel); border: 2px solid var(--g-frame); border-radius: 0; box-shadow: 8px 8px 0 var(--g-sh); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Sing's three ways stay a caption (a picture of the app's control, not one): the screen face, no frame. */
-[data-skin='game'] .lnf-seg { font: 400 19px/1 var(--g-vt); letter-spacing: .04em; }
-[data-skin='game'] .lnf-share { transform: none; }
-[data-skin='game'] .lnf-share b { font: 400 13px/1.45 var(--g-px); letter-spacing: 0; text-transform: uppercase; }
-[data-skin='game'] .lnf-pair span { border-radius: 0; font: 400 10px/1.3 var(--g-px); text-transform: uppercase; }
-[data-skin='game'] .lnf-pair span + span { background: var(--g-well); box-shadow: inset 0 0 0 2px var(--g-frame); }
 
 /* The strips between sections: the same frames lying down, the song's bars square, the playhead a hard bar. */
 [data-skin='game'] .lnf-floor i { border-block-width: 2px; border-color: var(--c); }
@@ -254,7 +258,6 @@
     [data-skin='game'] .lnf-start { font-size: 18px; letter-spacing: .02em; box-shadow: 3px 3px 0 var(--g-frame); }
     [data-skin='game'] .lnf-slab strong { font-size: 28px; }
     [data-skin='game'] .lnf-slab b { font-size: 10px; }
-    [data-skin='game'] .lnf-share b { font-size: 11px; }
     [data-skin='game'] .lnf-price { font-size: 24px; white-space: normal; }
     [data-skin='game'] .lnf-close h2 { font-size: clamp(19px, 6.6vw, 28px); }
     [data-skin='game'] .lnf-close .btn-primary.btn-lg { font-size: 12px; padding: 10px 16px; }

@@ -45,6 +45,7 @@ import { countAiHeard, isAi } from '../ai-voices.js';
 import { choirVoices, countChoir, joinFor, loadOwnChoir } from '../own-choir.js';
 import { keptIn } from '../unit-song.js';
 import { chipCountIn } from '../game/modules.js';
+import { playing } from '../play-along.js';
 
 export const GUIDE_PEAKS_RATE = 48000; // guide outlines are made at 48 kHz (stores/projects.js)
 export { FRAMES_PER_PEAK };
@@ -1239,11 +1240,16 @@ export function startPlayback({ to = null } = {}) {
     const starting = !session.playing; // a seek while playing carries on the same playback
     const phrase = session.practice?.loop ? session.phraseList[session.practice.phrase] : null;
     if (!Number.isFinite(session.position) || session.position < 0) session.position = 0;
+    // Count me in (Play along, docs/play-along-plan.md item 6): a player's hands are on the strings, so a bar of clicks
+    // before playback starts, on the audio clock as a take's count-in is. On by default for players; never on a seek.
+    const perBar = beatsPerBar(session.project.timeSignature);
+    const countMeIn = starting && !!playing() && session.practice?.playCount !== false;
     engine.play({
+        ...(countMeIn ? { countInBeats: (session.countInBeats = perBar === 2 ? 4 : perBar), countInFromOne: true } : {}),
         fromSeconds: phrase ? phrase.startSeconds : session.position,
         toSeconds: phrase ? null : to, // a stretch (Play phrase N) ends on the audio clock
         bpm: session.tempo,
-        beatsPerBar: beatsPerBar(session.project.timeSignature),
+        beatsPerBar: perBar,
         ...songMetre(),
         pickupBeats: session.pickup,
         metronome: session.project.metronome,

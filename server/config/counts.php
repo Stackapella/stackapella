@@ -506,6 +506,20 @@ return [
             // back_cal_tap.
             ['kinds' => ['back_cal_tap', 'cal_tomorrow_shown:*', 'cal_tomorrow_tap:*', 'cal_at:*'],
                 'note' => 'the full wall\'s calendar counts cal_tomorrow_tap:wall and cal_at, so back_cal_tap reads lower (the compact wall only); cal_tomorrow_* and cal_at begin (deploy 55168d21, about 15:45 UTC); 2 December is the first whole day'],
+            // Deploy a66c692e, live about 18:18 UTC (ai-voice). ai-frontend's dee701ad4: the home-screen app's first open
+            // with no record counts f_arrive_installed (an iPhone install starts its own storage, not a new person), and
+            // arrivals and returns carry :phone or :desktop. With 1cdff309a: a browser whose first open is signed in, with
+            // an account day before today, counts no f_arrive and no f_* steps (a person coming back, not arriving).
+            ['kinds' => ['f_*'],
+                'note' => 'installed apps\' first opens count f_arrive_installed, and a signed-in browser of an earlier account counts no arrival, so f_arrive, f_arrive_start and the f_* steps read a little lower; f_arrive_installed and the :phone/:desktop tails begin (deploy a66c692e, about 18:18 UTC); 2 December is the first whole day'],
+            // ai-frontend's 1cdff309a with ai-backend's account.back.create: signed in, the app posts the return and the
+            // server counts it once per account per day from the account's first day, on whichever browser; guests count
+            // on the device as before.
+            ['kinds' => ['back_d1', 'back_d7', 'back_d14', 'back_d30', 'back_w1', 'back_d1:*', 'back_d7:*', 'back_d14:*', 'back_w1:*'],
+                'note' => 'signed in, a return is the account\'s, once a day from its first day on any browser: an account back on a second browser counts as a return, not twice; back_d7/d14:song.* begin (deploy a66c692e, about 18:18 UTC); 2 December is the first whole day'],
+            // The week song (ai-frontend's 4e0ae56c1): its card's counts and week_song_pick:d<k> begin.
+            ['kinds' => ['week_song_*'],
+                'note' => 'the week song\'s counts begin (deploy a66c692e, about 18:18 UTC); 2 December is the first whole day'],
         ],
     ],
 

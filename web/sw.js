@@ -255,6 +255,8 @@ const SHELL = [
     '/js/glass.js',
     '/js/patch.js',
     '/js/notes.js',
+    '/js/play-along.js',
+    '/js/play-chords.js',
     '/js/note-names.js',
     '/js/song-news.js',
     '/js/unit-song.js',

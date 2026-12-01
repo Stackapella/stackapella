@@ -45,7 +45,7 @@ import { newSinger, shownTitle } from '../stores/projects.js';
 import { beatsPerBar, formatTime, keyLabel } from '../theme.js';
 import { midiName, octaveFit, suggestPart, suggestTranspose } from '../dsp.js';
 import { realKeyFit } from '../real-key.js';
-import { HeadphonesDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
+import { HeadphonesDialog, PlayedDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
 import { Icon } from '../components/icon.js';
 import { Lane, NowCard } from '../components/sing/lane.js';
 import { toast } from '../components/ui.js';
@@ -73,6 +73,9 @@ import { chordAt, ringReading } from '../tuning.js';
 import { RING } from '../ring.js';
 import { RingMeter } from '../components/sing/ring-meter.js';
 import { prefs } from '../stores/prefs.js';
+import { easyKey as easiestKey, leftHanded, PLAY_INTENT, playerChords, playing, suggestCapo } from '../play-along.js';
+import { parseKey } from '../notes.js';
+import { meterAt } from '../theory.js';
 import { voiceNote, VoiceNote } from '../components/voice-note.js';
 import { ResingSheet, ResungCard } from '../components/sing/resing.js';
 import { WhatsNext } from '../components/whatsnext.js';
@@ -108,6 +111,8 @@ const HEAR_RECORDING = { headphones: tk('sing.hear.recording'), softer: tk('sing
 const CLARITY_HOLD = 0.15; // how far under the voiced clarity a showing voice may dip and stay
 const TEMPO_STEPS = [0.7, 0.85, 1]; // Tempo's - and + (98.png), as Session settings' speeds
 const KEY_STEPS = 7; // Lower and Higher reach this many semitones from the song's own key
+const KEY_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']; // Easy key's name
+const PA_SONG = 'stackapella.paSong'; // Play along's pa_song: { day, songs } played along today, nothing else
 const FIT_SPAN = 7; // a range narrower than a fifth (one note found, say) doesn't choose a key
 
 /** What's said when a song opens on the part that suits your range: in your octave, or an octave off. */
@@ -117,10 +122,11 @@ const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted 
 
 export const SingView = {
     mixins: [RecordSetup],
-    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
+    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
-    data: () => ({ arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
+    // playedNow: this take is played and sung (Play along's Playing while you sing?).
+    data: () => ({ playedNow: false, arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirSent: null, choirCheck: null, choirClock: Date.now(), choirEmailOff: false }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -194,7 +200,7 @@ export const SingView = {
                         <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="recorded.next ? nameOf(recorded.next) : ''" :hearing="playing"
                             :nudge-ms="nudgeMsOf(recorded.part)" :lining="lining" :lined="lined" :can-resing="phraseRows.length > 1" :color="paint(recorded.part.color)" :stack="recordedStack"
                             :score="recorded.report?.score ?? null" :notes="reportNotes" :track="recorded.report?.track ?? null" :beat-seconds="fullBeatSeconds" :offset-seconds="recorded.part.offsetSeconds + (recorded.part.nudgeSeconds || 0)"
-                            :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
+                            :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :played="!!recorded.report?.played" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
                             @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="dialog = 'share'" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
                             <template #report>
                                 <!-- The part's leaderboard (components/boards.js): your best, or why it didn't count; never a lesson's song -->
@@ -259,7 +265,8 @@ export const SingView = {
 
             <SettingsSheet v-if="dialog === 'settings'" :hearing="{ rows: hearingRows, guideLevel: hearingLevel, speakers, voices: voicesLabel, split: !!practice.split }" :part-name="partName" :part-color="paint(focusPart.color)" @part="dialog = 'part'" :recording="recording" @toggle="toggleHearing" @level="setGuideLevel" :speed="practice.speed ?? 1" :speed-note="speedNote" :has-chords="!!project.template.chords?.length" :chords="!!practice.chords" :drone="practice.drone ?? 'off'" :drone-level="practice.droneLevel ?? 0.4" @drone="setDrone" @drone-level="(v) => setPracticeValue('droneLevel', v)"
                 :chords-level="practice.chordsLevel ?? 0.5" :chords-sound="practice.chordsSound ?? 'gentle'" :color="paint(focusPart.color)" :bpm="project.bpm || project.template.tempo" :sample="noteSample"
-                @reset="resetSettings" @speed="setSpeed" @chords="setChords" @chords-level="(v) => setPracticeValue('chordsLevel', v)" @split="(v) => setPracticeValue('split', v)" :ladder="!!practice.ladder" @ladder="setLadder" @chords-sound="setChordsSound" @voices="dialog = 'part'" @close="dialog = null" />
+                @reset="resetSettings" @speed="setSpeed" @chords="setChords" @chords-level="(v) => setPracticeValue('chordsLevel', v)" @split="(v) => setPracticeValue('split', v)" :ladder="!!practice.ladder" @ladder="setLadder" @chords-sound="setChordsSound" @voices="dialog = 'part'" @close="dialog = null"
+                :play="playAlong" @play-easy="setPlayEasy" @play-capo="setPlayCapo" @play-key="setPlayKey" @play-count="(v) => setPracticeValue('playCount', v)" @play-while="(v) => setPracticeValue('played', v)" />
             <PartSheet v-if="dialog === 'part'" :parts="partSheet" :focus-id="focusPart?.id" :voice="focusPart ? guideVoices[focusPart.id] ?? null : null" :key-note="keyNote" :way="way" :disabled="recording" :lend="lendLine" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; recordPart()"
                 @select="selectPart" @voice="chooseVoice" @range="dialog = 'range'" @way="switchWay" @close="dialog = null" @lend="openVoices" />
             <ShareSheet v-if="dialog === 'share'" :title="project.title || ''" :parts="sharedParts" @close="dialog = null" />
@@ -267,11 +274,42 @@ export const SingView = {
             <TrimSheet v-if="dialog === 'trim' && recorded" :part="recorded.part" :name="nameOf(recorded.part)" :color="paint(recorded.part.color)" :beat-seconds="60 / (project.bpm || 90)" :playing="playing"
                 @trim="trim" @play-start="hearEdge('start')" @play-end="hearEdge('end')" @play-trimmed="hearTrimmed" @stop="stopHearing" @close="closeTrim" />
             <ResingSheet v-if="dialog === 'resing'" :phrases="phraseRows" :plan="resingPlanned" @pick="pickResing" @start="startResing" @close="closeResing" />
-            <HeadphonesDialog v-if="dialog === 'headphones'" speaker-option @close="dialog = null" @ok="headphonesOn" @speaker="headphonesNone" />
+            <HeadphonesDialog v-if="dialog === 'headphones'" speaker-option :player="playedNow ? playAlong?.instrument ?? '' : ''" @close="dialog = null" @ok="headphonesOn" @speaker="headphonesNone" />
+            <PlayedDialog v-if="dialog === 'played'" @close="dialog = null" @answer="playedAnswer" />
             <TimingDialog v-if="dialog === 'timing' || dialog === 'timing-record'" :before-recording="dialog === 'timing-record'" @close="dialog = null" @done="timingDone" @skip="timingSkipped" />
             <RangeDialog v-if="dialog === 'range' && project" :template="project.template" :transpose="project.transpose || 0" @close="dialog = null" @use="useRange" />
         </div>`,
     computed: {
+        /**
+         * Play along (docs/play-along-plan.md): for a player on a song with chords, what the chord strip and the chords over
+         * the words show (components/sing/chord-strip.js), and Session settings' Playing along. `chords` are in the song's
+         * written key; each sounds at root + transpose and is played as the shape root + transpose - capo. Null otherwise.
+         */
+        playAlong() {
+            const instrument = playing();
+            const template = this.project?.template;
+            if (!instrument || !template?.chords?.length) return null;
+            const easy = this.practice.playEasy !== false;
+            const chords = playerChords(template, easy);
+            const transpose = this.project.transpose || 0;
+            const suggested = suggestCapo(chords, { transpose, instrument }).capo;
+            const capo = Number.isInteger(this.practice.playCapo) ? this.practice.playCapo : suggested;
+            return { instrument, leftHanded: leftHanded(), easy, capo, suggested, transpose, chords, countIn: this.practice.playCount !== false, played: this.practice.played === true, easyKey: this.playEasyKey(chords, instrument, transpose) };
+        },
+        // The chord strip's other props (ai-design's ChordStrip, agreed 2026-12-01): beats per bar where the playhead is
+        // (6/8 counts 2), the written key as { tonic, mode }, and the line the playhead is in (the first before Play).
+        playMeter() {
+            return beatsPerBar(meterAt(this.project?.template, this.position / this.beatSeconds));
+        },
+        playKey() {
+            const { tonic, minor } = parseKey(this.project?.template?.key);
+            return { tonic, mode: minor ? 'minor' : 'major' };
+        },
+        playLine() {
+            const list = this.phraseList;
+            const at = this.position;
+            return list[Math.max(0, list.findLastIndex((p) => p.startSeconds <= at + 0.05))] ?? null;
+        },
         /** Recording the choir's 30 seconds (an own choir's or a join's take, any octave): no voice type to show or pick. */
         clipTake() {
             // Still the clip's take while its review shows the choir it started (the choir wait: the take stays to listen back).
@@ -462,8 +500,9 @@ export const SingView = {
         },
         /** The chord names along the lane's top, while the chords play. */
         laneChords() {
-            const chords = this.project.template.chords;
-            if (!this.practice.chords || !chords?.length) return null;
+            // Playing along, the player's chords (Easy or As written) show on the lane, Chords underneath on or off.
+            const chords = this.playAlong ? this.playAlong.chords : this.project.template.chords;
+            if ((!this.practice.chords && !this.playAlong) || !chords?.length) return null;
             return chords.map((c) => ({ seconds: c.beat * this.beatSeconds, name: chordName(c, this.project.transpose || 0, this.project.key || this.project.template.key) }));
         },
         laneLoop() {
@@ -491,7 +530,7 @@ export const SingView = {
         },
         /** The recording stage: the share of your notes sung so far that were on pitch (lit), or null before the first. */
         onPitch() {
-            if (!this.recording || this.countIn !== null) return null;
+            if (!this.recording || this.countIn !== null || this.playedNow) return null; // a played take: no live pitch
             const latency = (latencyNow()) / (engine.sampleRate || 48000);
             const now = this.position - latency;
             // Said once the first phrase sung is over (the UX check: a zero in the first seconds discourages).
@@ -911,6 +950,7 @@ export const SingView = {
         position(now, before) {
             this.hearVoice(now);
             if (this.heartRun && now >= this.lengthSeconds - 0.3) this.heartRun.reachedEnd = true; // By heart: sung through
+            if (this.playAlong && this.playing && !this.recording && now >= 30 && before < 30) this.countPlayedSong();
             // The ladder: once the turn's last note has passed, the round is judged (once).
             if (this.onLadder && this.phase === 'turn' && !this.rungJudged) {
                 const phrase = this.phraseList[this.practice.phrase];
@@ -1034,6 +1074,12 @@ export const SingView = {
             // Over your own kept parts: the ones with your takes play, the new part's guide with them.
             const sung = session.parts.filter((p) => p.templatePartKey && p.id !== wanted.id && hasTake(p) && sessionStore.mine(p)).map((p) => p.templatePartKey);
             if (sung.length) this.nextIntro = { part: nextFor, name: this.nameOf(wanted), sung: sung.length, keep: [...sung, nextFor] };
+        }
+        // The song sheet's Play along: the whole song, Words view, where the chords sit over the words.
+        if (tabStorage.get(PLAY_INTENT) && tabStorage.get(PLAY_INTENT) === this.project?.template?.id) {
+            tabStorage.remove(PLAY_INTENT);
+            this.viewPicked = true;
+            this.sing({ way: 'whole', view: 'words' });
         }
         if (wanted && sungArrival) {
             this.choose({ way: 'whole', slotId: wanted.id });
@@ -2046,6 +2092,15 @@ export const SingView = {
                 count('ps_take');
             }
             if (outcome.kind === 'slot' && sessionStore.templatePart(outcome.part)) this.keepLeftOff(outcome);
+            // Played and sung (Play along): stars, the bleed check and the score are off, since a voice can't be told from
+            // strings; the take is marked played and goes up with no scores.
+            if (this.playedNow && outcome.part) {
+                sessionStore.updatePart(outcome.part, { playedTakes: [...(outcome.part.playedTakes ?? []), outcome.part.takeId].filter(Boolean).slice(-20), scoring: null });
+                this.recorded = { ...outcome, report: { played: true } };
+                count('pa_take');
+                this.playedNow = false;
+                return;
+            }
             if (outcome.kind === 'slot' && sessionStore.templatePart(outcome.part)) this.scoreRecorded(outcome.part, outcome.previousScore);
             else if (outcome.part) sessionStore.updatePart(outcome.part, { scoring: null }); // nothing to work out: it goes up now
         },
@@ -2308,6 +2363,102 @@ export const SingView = {
                 this.wakeLock = null;
             }
         },
+        /**
+         * The next line (`step` 1) or this line again (0; from its first second, the line before): the playhead moves to
+         * that phrase's start, playing on if it was playing.
+         */
+        lineStep(step) {
+            const list = this.phraseList;
+            if (!list.length) return;
+            const at = this.position;
+            let now = list.findLastIndex((p) => p.startSeconds <= at + 0.05);
+            if (now < 0) now = 0;
+            let to = now + step;
+            if (step === 0 && at - list[now].startSeconds < 1) to = now - 1;
+            const phrase = list[Math.max(0, Math.min(list.length - 1, to))];
+            sessionStore.seek(phrase.startSeconds);
+        },
+        /**
+         * Easy key, only when asked (docs/play-along-plan.md item 5): of the keys this part fits the singer in (their range, a
+         * semitone's give; any key Lower and Higher reach when the range isn't known), the one whose chords are easiest with
+         * no capo, when it beats the key sung now. `{ shift, name }` or null.
+         */
+        playEasyKey(chords, instrument, transpose) {
+            if (!this.keyMovable) return null;
+            const range = learning.progress?.range;
+            const part = this.focusPart ? sessionStore.templatePart(this.focusPart)?.range : null;
+            const allowed = [];
+            for (let shift = -KEY_STEPS; shift <= KEY_STEPS; shift++) if (!range || !part || (part.low + shift >= range.low - 1 && part.high + shift <= range.high + 1)) allowed.push(shift);
+            const best = easiestKey(chords, { allowed, instrument });
+            const now = easiestKey(chords, { allowed: [transpose], instrument });
+            if (!best || best.shift === transpose || best.cost >= now.cost) return null;
+            const { tonic, minor } = parseKey(this.project.template.key);
+            return { shift: best.shift, name: KEY_NAMES[(((tonic + best.shift) % 12) + 12) % 12] + (minor ? 'm' : '') };
+        },
+        setPlayEasy(easy) {
+            sessionStore.setPractice('playEasy', easy);
+            sessionStore.setPractice('playCapo', null); // the suggestion follows the chords
+            count('pa_easy');
+        },
+        setPlayCapo(capo) {
+            sessionStore.setPractice('playCapo', Math.max(0, Math.min(7, capo)));
+            count('pa_capo');
+        },
+        /** Easy key: the key the singer sings in moves (so the practice voice sings), the capo follows. */
+        setPlayKey(shift) {
+            this.sing({ keyChosen: true });
+            sessionStore.setPractice('playCapo', null);
+            count('pa_key');
+            if (shift === (this.project.transpose || 0)) return;
+            this.project.transpose = shift;
+            sessionStore.changeKey();
+        },
+        /** The playhead in beats, read on the strip's own frame (no re-render per frame), or null while stopped. */
+        playBeat() {
+            return this.playing || this.recording ? session.position / this.beatSeconds : null;
+        },
+        /**
+         * Playing while you sing? (Play along, item 7), for RecordSetup: asked once per song, a player's first take on a song
+         * with chords. With another part's take already played, this one is sung without the guitar (said so). Sets
+         * playedNow, whether this take is played. True when the question should open.
+         */
+        askPlayed() {
+            this.playedNow = false;
+            if (!this.playAlong) return false;
+            const other = this.parts.find((p) => p.id !== this.focusPart?.id && p.takeId && p.playedTakes?.includes(p.takeId));
+            if (other) {
+                const part = this.nameOf(other);
+                const said = { guitar: t('sing.play.alreadyInGuitar', { part }), ukulele: t('sing.play.alreadyInUkulele', { part }), baritone: t('sing.play.alreadyInBaritone', { part }) }[this.playAlong.instrument];
+                toast(said, { seconds: 8 });
+                return false;
+            }
+            if (typeof this.practice.played === 'boolean') {
+                this.playedNow = this.practice.played;
+                return false;
+            }
+            return true;
+        },
+        async playedAnswer(yes) {
+            sessionStore.setPractice('played', yes);
+            this.playedNow = yes;
+            this.dialog = null;
+            await this.afterPlayed();
+        },
+        /** pa_song: once per device, song and day, after 30 seconds of playback with the chords shown. */
+        countPlayedSong() {
+            const id = this.project?.template?.id;
+            const day = new Date().toDateString();
+            let kept = {};
+            try {
+                kept = JSON.parse(local.get(PA_SONG) || '{}');
+            } catch (error) {
+                console.info('The songs played along today were unreadable', error?.message ?? error);
+            }
+            const songs = kept.day === day ? kept.songs ?? [] : [];
+            if (!id || songs.includes(id)) return;
+            local.set(PA_SONG, JSON.stringify({ day, songs: [...songs, id] }));
+            count('pa_song');
+        },
         key(event) {
             const target = event.target instanceof Element ? event.target : null;
             if (this.dialog || this.choosing || !this.way || !this.focusPart || this.recorded || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -2321,6 +2472,12 @@ export const SingView = {
             if (event.code === 'Space') {
                 event.preventDefault();
                 this.recording ? this.recordOrStop() : this.play();
+            } else if (!this.recording && ['ArrowRight', 'PageDown', 'ArrowLeft', 'PageUp'].includes(event.key)) {
+                // The next line, or this line again (Play along's hands-free, docs/play-along-plan.md item 6): page-turner
+                // pedals send PageDown and PageUp. Not character keys, so on with shortcuts off too.
+                event.preventDefault();
+                this.lineStep(['ArrowRight', 'PageDown'].includes(event.key) ? 1 : 0);
+                if (playing()) count('pa_pedal');
             } else if (this.recording || !prefs.shortcuts) {
                 return; // single-letter shortcuts can be turned off (WCAG 2.1.4); Space always plays
             } else if (key === 'r') {

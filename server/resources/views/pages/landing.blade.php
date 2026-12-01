@@ -8,8 +8,9 @@
      have now where only the text scrolls"): the headline, the first lesson and the three ways in, then the showreel's
      four lanes of Amazing Grace once, played in place by the song page's own player (js/public/mixer.js, through its
      hooks) as the showreel plays it: twice through, the voices joining one by one the first time, each lane lighting as
-     its voice comes in; only the recorded voices, their breaths ducked. Then the story's four steps, each a section with
-     its picture (the lanes as that step shows them, or the stacked song), then free, the plans and four questions, the
+     its voice comes in; only the recorded voices, their breaths ducked. Then how harmony clicks: lesson 1's moment, a
+     chord with you inside it and a button that sings one chord of the song (js/public/landing-chord.js), and the three
+     steps after it as a rail (Hillel, 2026-12-01, direction B); then free, the plans and four questions, the
      finale, the site's footer. A small player rises from the foot only while the song plays and its lanes
      have gone by. A voice is heard alone by its lane.
      Every scene's words, links and questions are here, in order, so the page reads and paints with no script.
@@ -207,82 +208,47 @@
                     <p class="lnf-now" aria-hidden="true" data-lnf-now data-first="{{ __('landing.build.first', ['part' => ':part']) }}" data-join="{{ __('landing.build.join', ['part' => ':part']) }}" data-all="{{ __('landing.build.all') }}" data-alone="{{ __('landing.build.alone', ['part' => ':part']) }}"></p>
                 @endif
 
-                {{-- 1 to 4, the story: the app's four steps, in its own words. --}}
-                @php($steps = [1 => ['hear', __('landing.hear.body')], 2 => ['sing', __('pages.landing.steps.voice.body')], 3 => ['record', __('pages.landing.steps.record.body')], 4 => ['share', __('pages.landing.steps.share.body')]])
-                @php($first = $stage['lanes'][0] ?? null)
-                {{-- Hillel's 2026-11-24 design: the four steps as cards, each its picture over its words, under one heading. --}}
+                {{-- How harmony clicks (Hillel, 2026-12-01: "B: one moment, then a rail"; ai-marketing's words): lesson 1's
+                     moment first, a chord with you inside it, and a button that sings one chord of the song from its recorded
+                     voices (js/public/landing-chord.js: the middle voice alone, then the two guides around it); then the three
+                     steps after it, as a rail. The chord's rows are the three voices it plays, top to bottom. --}}
                 <div class="lnf-steps">
-                <div class="lnf-steps-h">
-                    <p class="lnf-kick">{{ __('landing.solo_scene.kick') }}</p>
-                    <h2 class="lnf-h2">{{ __('landing.solo_scene.title_before') }} <em>{{ __('landing.solo_scene.title_em') }}</em></h2>
-                    <a href="/for/singers" class="lnf-arrow"><span>{{ __('landing.paths.make.go') }}</span><x-site.icon name="arrow" size="16" /></a>
-                </div>
-                @foreach ($steps as $n => [$key, $body])
-                    <section class="lnf-sc lnf-story" id="lnf-s{{ $n }}" data-s="{{ $n }}" aria-labelledby="lnf-h{{ $n }}">
-                        <div class="lnf-cap">
-                            <div>
-                                <p class="lnf-kick"><span class="lnf-bars" aria-hidden="true">@for ($i = 1; $i <= 4; $i++)<i @class(['lnf-on' => $i <= $n])></i>@endfor</span>{{ __('landing.solo_scene.kick') }} · @if ($gameSheet)<x-site.skin :game="__('landing.game.step', ['n' => $n])" :serious="__('landing.step', ['n' => $n])" />@else{{ __('landing.step', ['n' => $n]) }}@endif</p>
-                                <h2 id="lnf-h{{ $n }}" class="lnf-h2">{{ __('landing.'.$key.'.before') }} <em>{{ __('landing.'.$key.'.em') }}</em> {{ __('landing.'.$key.'.after') }}</h2>
-                            </div>
-                            <div>
-                                <p class="lnf-say">{{ $body }}</p>
-                                {{-- The way to learn the voice last heard alone (the script renames it; the melody's until one
-                                     is). A voice is heard alone by its lane's Solo, so the scene needs no button of its own;
-                                     Hear yourself as a choir is the Singers' step in the first screen, said there once. --}}
-                                @if ($first !== null && ($n === 1 || $n === 2))
-                                    <div class="lnf-go">
-                                        <a href="{{ $first['learn'] }}" class="lnf-arrow" data-lnf-learn data-label="{{ __('landing.learn', ['part' => ':part']) }}"><span>{{ __('landing.learn', ['part' => mb_strtolower($first['name'])]) }}</span> <small class="lnf-app">{{ __('landing.paths.app') }}</small> <x-site.icon name="arrow" size="16" /></a>
-                                    </div>
-                                @endif
-                            </div>
+                    <section class="lnf-sc lnf-moment" id="lnf-s1" data-s="1" aria-labelledby="lnf-h1">
+                        <div class="lnf-steps-h">
+                            <p class="lnf-kick">{{ __('landing.moment.kick') }}</p>
+                            <h2 id="lnf-h1" class="lnf-h2">{{ __('landing.moment.title_before') }} <em>{{ __('landing.moment.title_em') }}</em></h2>
                         </div>
-                        {{-- The step's picture: the four lanes as that step shows them, their opening notes as glass (the stage's
-                             own notes, standing still): 1, the tune heard alone; 2, the tune yours to sing, your pitch over it;
-                             3, two parts done and the third being recorded, the bass still to come. --}}
-                        @if ($n <= 3 && $stage !== null)
-                            @php($look = [1 => ['solo' => [1], 'wait' => [2, 3, 4]], 2 => ['wait' => [2, 3, 4], 'grow' => [1], 'chip' => [1 => __('landing.sing.chip')]], 3 => ['wait' => [4], 'grow' => [3], 'chip' => [1 => __('pages.landing.steps.voice.you'), 2 => __('pages.landing.steps.voice.you'), 3 => __('pages.landing.steps.record.recording')]]][$n])
-                            <figure class="lnf-pic lnf-glass" aria-hidden="true">
-                                <div class="lnf-mini">
-                                    @foreach ($stage['lanes'] as $lane)
-                                        <div @class(['lnf-ln', 'lnf-v'.$lane['n']]) @if (in_array($lane['n'], $look['wait'] ?? [], true)) data-wait @endif @if (in_array($lane['n'], $look['solo'] ?? [], true)) data-solo @endif @if (in_array($lane['n'], $look['grow'] ?? [], true)) data-grow @endif>
-                                            <div class="lnf-tr">
-                                                @foreach ($lane['notes'] as $note)
-                                                    @if ($note['beat'] < 13)
-                                                        <span class="lnf-g gem-note" style="--b: {{ $note['beat'] }}; --l: {{ $note['length'] }}; --y: {{ $note['y'] }}"></span>
-                                                    @endif
-                                                @endforeach
-                                                @if ($n === 2 && $loop->first && $lane['trace'] !== '')
-                                                    <span class="lnf-trace" style="--lnf-t: 12"><svg viewBox="0 0 {{ $stage['beats'] }} 1" preserveAspectRatio="none" focusable="false"><path d="{{ $lane['trace'] }}" /></svg></span>
-                                                @endif
-                                            </div>
-                                            <div class="lnf-lb">
-                                                <b><span class="lnf-orb bubble bubble-sm">{{ mb_substr($lane['name'], 0, 1) }}</span>{{ $lane['name'] }}</b>
-                                                @if (in_array($lane['n'], $look['solo'] ?? [], true))
-                                                    <span class="lnf-do"><span class="lnf-solo"><x-site.icon name="headphones" size="14" /><span class="lnf-solo-on">{{ __('landing.solo_on') }}</span></span></span>
-                                                @endif
-                                                @if (isset($look['chip'][$lane['n']]))
-                                                    <span @class(['lnf-chip', 'lnf-chip-rec' => $n === 3 && $lane['n'] === 3])>{{ $look['chip'][$lane['n']] }}</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </figure>
-                        @endif
-                        @if ($n === 2)
-                            {{-- The three ways to practise a part, as Sing offers them: a picture of its control. --}}
-                            <p class="lnf-seg" aria-hidden="true"><span>{{ __('pages.landing.steps.voice.listen') }}</span><span class="lnf-on">{{ __('pages.landing.steps.voice.along') }}</span><span>{{ __('pages.landing.steps.voice.alone') }}</span></p>
-                        @endif
-                        @if ($n === 4)
-                            <div class="lnf-glass lnf-share lnf-pic" aria-hidden="true">
-                                <b>{{ __('pages.landing.steps.share.every', ['song' => $song]) }}</b>
-                                <p>{{ __('landing.share.card') }}</p>
-                                <p class="lnf-orbs">@for ($i = 1; $i <= 4; $i++)<span class="lnf-orb bubble lnf-v{{ $i }}">{{ __('pages.landing.steps.voice.you') }}</span>@endfor</p>
-                                <p class="lnf-pair"><span>{{ __('pages.landing.steps.share.link') }}</span><span>{{ __('pages.landing.steps.share.video') }}</span></p>
+                        <div class="lnf-glass lnf-chord-card" data-chord-moment data-alone="{{ __('landing.moment.alone') }}" data-chord="{{ __('landing.moment.chord') }}">
+                            <p class="lnf-chord-k">{{ __('landing.moment.lesson') }}</p>
+                            <h3 class="lnf-chord-t">{{ __('landing.moment.title') }}</h3>
+                            <div class="lnf-chord" aria-hidden="true">
+                                @foreach ([['top', 1, 'guide'], ['you', 2, 'you'], ['low', 3, 'guide']] as [$row, $v, $who])
+                                    <div @class(['lnf-chord-row', 'lnf-v'.$v, 'lnf-chord-you' => $who === 'you']) data-chord-row="{{ $row }}">
+                                        <span class="lnf-chord-who">@if ($who === 'you')<span class="lnf-orb bubble bubble-sm">{{ mb_substr(__('landing.moment.you'), 0, 1) }}</span>@endif{{ __('landing.moment.'.$who) }}</span>
+                                        <span class="gem-note" @if ($who === 'you') data-ring @endif></span>
+                                    </div>
+                                @endforeach
                             </div>
-                        @endif
+                            <p class="lnf-chord-say">{{ __('landing.moment.body') }}</p>
+                            @if ($stage !== null)
+                                <button type="button" class="lnf-chord-go" data-chord-play data-label-stop="{{ __('landing.moment.stop') }}" hidden>
+                                    <span class="lnf-orb bubble lnf-v2" aria-hidden="true"><span class="lnf-chord-play"><x-site.icon name="play" size="16" /></span><span class="lnf-chord-stop"><x-site.icon name="stop" size="16" /></span></span>
+                                    <span class="lnf-chord-w">{{ __('landing.moment.hear', ['song' => $song]) }}</span>
+                                </button>
+                            @endif
+                        </div>
                     </section>
-                @endforeach
+                    <section class="lnf-sc lnf-then" aria-labelledby="lnf-then-k">
+                        <p class="lnf-kick" id="lnf-then-k">{{ __('landing.rail.kick') }}</p>
+                        <ol>
+                            @foreach (['apart', 'ear', 'every'] as $i => $key)
+                                <li id="lnf-s{{ $i + 2 }}" data-s="{{ $i + 2 }}" @class(['lnf-v'.[1, 3, 4][$i]])>
+                                    <h3><span class="lnf-orb bubble" aria-hidden="true">{{ $i + 1 }}</span>{{ __('landing.rail.'.$key.'.title') }}</h3>
+                                    <p>{{ __('landing.rail.'.$key.'.body') }}</p>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </section>
                 </div>
             </div>
 
@@ -480,5 +446,6 @@
     <script type="module" src="/js/public/funnel.js"></script>
     <script type="module" src="/js/public/mixer.js"></script>
     <script type="module" src="/js/public/landing.js"></script>
+    <script type="module" src="/js/public/landing-chord.js"></script>
 </body>
 </html>

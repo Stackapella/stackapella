@@ -450,8 +450,6 @@ body { margin: 0; background: var(--ground); }
 .lnf-path em { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: auto; padding-top: 4px; font-style: normal; font-size: 15px; font-weight: 750; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--c) 75%, transparent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .lnf-lk { text-decoration: underline !important; text-underline-offset: 4px; font-weight: 700; white-space: nowrap; }
 .lnf-kick { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
-.lnf-bars { display: inline-flex; gap: 4px; } .lnf-bars i { width: 24px; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
-.lnf-bars .lnf-on:nth-child(1) { background: var(--c1); } .lnf-bars .lnf-on:nth-child(2) { background: var(--c2); } .lnf-bars .lnf-on:nth-child(3) { background: var(--c3); } .lnf-bars .lnf-on:nth-child(4) { background: var(--c4); }
 .lnf-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 
 /* Buttons are flat; glass is for the gems and the round things you press. */
@@ -616,15 +614,6 @@ body { margin: 0; background: var(--ground); }
 .lnf-glass { background: var(--panel); border: 1px solid var(--edge); border-radius: 28px; box-shadow: 0 40px 90px -40px rgb(0 0 0 / .8), inset 0 1px 0 rgb(255 255 255 / .16); }
 :root[data-theme$="-light"] .lnf-glass { box-shadow: 0 40px 80px -40px rgb(80 50 10 / .45), inset 0 1px 0 #fff; }
 @supports (backdrop-filter: blur(4px)) { @media (min-width: 900px) { .lnf-stage .lnf-glass, .lnf-look > .s-look-btn, .lnf-open { backdrop-filter: blur(18px) saturate(1.3); } } }
-.lnf-seg { display: inline-flex; align-items: baseline; margin: 0; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
-/* Sing's three ways, as a caption: words with dots between, the one in use in the tune's colour and underlined; nothing
-   that looks pressable (it's a picture of the app's control, not one). */
-.lnf-seg span + span::before { content: "·"; margin: 0 10px; color: var(--mute); }
-.lnf-seg .lnf-on { color: var(--c1); text-decoration: underline 2px; text-underline-offset: 5px; }
-.lnf-share { width: min(400px, 100%); padding: 26px; }
-.lnf-share b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; } .lnf-share p { margin: 6px 0 16px; color: var(--mute); font-size: 16px; }
-.lnf-orbs { display: flex; gap: 10px; } .lnf-orbs .lnf-orb { width: 52px; height: 52px; font-size: 12px; font-weight: 800; }
-.lnf-pair { display: flex; gap: 10px; margin: 0 !important; } .lnf-pair span { flex: 1; text-align: center; padding: 14px 6px; border-radius: 99px; background: var(--btn); color: var(--btn-ink); font-size: 15px; font-weight: 800; line-height: 1; } .lnf-pair span + span { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
 
 /* ---------- the first screen, the lanes and the story: sections in order, nothing pinned ---------- */
 .lnf-stage { position: relative; --beats: 48; padding-top: calc(var(--top) + 24px); }
@@ -639,41 +628,13 @@ body { margin: 0; background: var(--ground); }
     .lnf:not([data-playing]) .lnf-world .lnf-tr { transition: --lnf-t 1s var(--ease); }
     .lnf-world .lnf-beam { display: block; }
 }
-/* The story's four steps: the words, and beside them on a wide screen the step's picture (the lanes as it shows them,
-   or the stacked song), the sides taking turns; one under the other on a phone. */
 /* The headline and its lede, the first thing read. */
 .lnf-hgroup { display: grid; gap: 14px; align-self: end; }
 .lnf-lede { max-width: 44ch; margin: 0; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.45; color: var(--mute); text-wrap: pretty; }
-.lnf-story { grid-template-areas: "cap" "pic" "seg"; align-items: center; }
-.lnf-story .lnf-cap { grid-area: cap; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-.lnf-story .lnf-pic { grid-area: pic; } .lnf-story .lnf-seg { grid-area: seg; }
-.lnf-story .lnf-h2 { margin-bottom: 0; }
-@media (min-width: 900px) {
-    .lnf-story { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "cap pic" "seg pic"; gap: 18px 72px; align-content: center; }
-    .lnf-story:is([data-s="2"], [data-s="4"]) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "pic cap" "pic seg"; }
-    .lnf-story .lnf-seg { align-self: start; }
-    .lnf-story .lnf-share { justify-self: center; transform: perspective(1200px) rotateY(9deg) rotateX(3deg); }
-}
-/* A step's picture: the four lanes, still, their opening notes as glass; the step's own look by the lanes' own states
-   (Solo on, a part waiting as dashed outlines, a chip), the same pieces as the lanes above. */
-.lnf-pic { margin: 0; padding: 14px; border-radius: 22px; }
-.lnf-mini { --ph: 196px; --ppb: calc((100cqw - var(--ph) - 10px) / 12.6); position: relative; height: 248px; display: flex; flex-direction: column; gap: 8px; }
-.lnf-mini .lnf-ln { flex: 1 1 0; } :root:not([data-skin="game"]) .lnf-mini .lnf-ln { border-radius: 16px; }
-.lnf-mini .lnf-ln:is([data-solo], [data-grow]) { flex-grow: 2.2; }
-.lnf-mini .lnf-tr { translate: none; }
-.lnf-mini .lnf-chip { display: inline-flex; }
-.lnf-mini .lnf-trace { opacity: 1; }
-.lnf-mini .lnf-lb small, .lnf-mini .lnf-mt { display: none; }
-.lnf-mini .lnf-lb { left: 14px; right: auto; width: calc(var(--ph) - 18px); justify-content: center; }
-.lnf-mini .lnf-lb b { font-size: 17px; gap: 8px; } .lnf-mini .lnf-lb .lnf-orb { width: 24px; height: 24px; font-size: 11px; }
-@container (max-height: 62px) { .lnf-mini .lnf-lb { justify-content: flex-start; gap: 10px; } }
-.lnf-mini .lnf-ln::before { width: calc(var(--ph) - 20px); }
 /* Each section comes in as it enters: a short rise and fade, once (js/public/landing.js marks it; motion allowed only). */
 @media (prefers-reduced-motion: no-preference) {
-    .lnf[data-reveal] :is(.lnf-story, .lnf-tail .lnf-sc) > :not(.lnf-floor) { transition: opacity .7s var(--ease), translate .8s var(--ease); }
-    .lnf[data-reveal] :is(.lnf-story, .lnf-tail .lnf-sc):not([data-in]) > :not(.lnf-floor) { opacity: 0; translate: 0 28px; }
-    .lnf[data-reveal] .lnf-story:not([data-in]) > .lnf-pic { translate: 0 44px; }
-    .lnf[data-reveal] .lnf-story > .lnf-pic { transition-delay: .12s; }
+    .lnf[data-reveal] :is(.lnf-moment, .lnf-then, .lnf-tail .lnf-sc) > :not(.lnf-floor) { transition: opacity .7s var(--ease), translate .8s var(--ease); }
+    .lnf[data-reveal] :is(.lnf-moment, .lnf-then, .lnf-tail .lnf-sc):not([data-in]) > :not(.lnf-floor) { opacity: 0; translate: 0 28px; }
 }
 /* The small player: only while the song plays (or gets ready) and its lanes have gone by, scrolled past. */
 .lnf-dock { transition: translate .45s cubic-bezier(.2, .8, .2, 1), visibility .45s; }
@@ -848,10 +809,6 @@ body { margin: 0; background: var(--ground); }
     .lnf-path b { flex: 1 1 auto; font-size: 15px; } .lnf-path span { flex: 1 0 100%; font-size: 13.5px; line-height: 1.3; }
     .lnf-path em { flex: 1 0 100%; margin: 0; padding: 2px 0 0; font-size: 14px; }
     .lnf-lb .lnf-mt { display: none; }
-    .lnf-mini { --ph: 10px; height: 300px; }
-    .lnf-mini .lnf-lb { left: 12px; right: 10px; top: 5px; width: auto; justify-content: flex-start; }
-    .lnf-mini .lnf-g { top: calc(52% + var(--y) * 20%); }
-    .lnf-mini .lnf-lb .lnf-chip, .lnf-mini .lnf-do { margin-inline-start: auto; }
     .lnf-foot { justify-content: center; text-align: center; font-size: 12px; } .lnf-cred { margin: 0 !important; text-align: center; }
     /* The dock on a phone: the line being sung, then one pill (play, the time, Start singing). */
     .lnf-dock { height: auto; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); grid-template-columns: 1fr auto; grid-template-areas: "words words" "tp start"; gap: 0; border: 0; background: linear-gradient(transparent, var(--ground) 10px); /* solid behind the sung line, so the page never shows through its words */ -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
@@ -875,7 +832,6 @@ body { margin: 0; background: var(--ground); }
     .lnf-slabs { grid-template-columns: 1fr; gap: 12px; } .lnf-slab { padding: 14px 20px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; border-radius: 22px; } .lnf-slab strong { grid-row: span 2; } .lnf-slab b, .lnf-slab > span { margin: 0; } .lnf-slab > span { font-size: 14px; } .lnf-slab i { display: none; }
     .lnf-plans { grid-template-columns: 1fr; gap: 12px; } .lnf-plan { padding: 18px 20px; border-radius: 22px; } .lnf-price { font-size: 36px; }
     .lnf-faq { gap: 8px; } .lnf-faq summary { min-height: 52px; padding: 6px 16px; } .lnf-faq details p { padding: 0 16px 14px; font-size: 14.5px; }
-    .lnf-share { padding: 16px; border-radius: 22px; } .lnf-share b { font-size: 19px; } .lnf-share p { margin-bottom: 10px; font-size: 14px; } .lnf-orbs .lnf-orb { width: 40px; height: 40px; font-size: 11px; } .lnf-pair span { padding: 11px 4px; }
     .lnf-close .s-explore ul { grid-template-columns: 1fr 1fr; gap: 10px; } .lnf-close .s-explore-way { padding: 14px 14px 16px; border-radius: 18px; } .lnf-close .s-explore-name { font-size: 16px; white-space: normal; } .lnf-close .btn-primary.btn-lg { width: 100%; justify-content: center; } .lnf-close .s-close-act { width: 100%; }
     .lnf-mark { width: 62vw; gap: 9px; }
     .lnf-floor { height: 150px; }
@@ -918,20 +874,48 @@ body { margin: 0; background: var(--ground); }
 .lnf-path .lnf-who::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 :root:not([data-skin='game']) .lnf-path .lnf-who { color: var(--c); }
 :root:not([data-skin='game']) .lnf-path b { color: var(--ink); }
-.lnf-steps { display: grid; gap: 16px; padding: clamp(72px, 12svh, 140px) var(--pad) 0; }
-.lnf-steps-h { display: grid; gap: 10px; justify-items: start; margin-bottom: 14px; }
-.lnf-steps-h .lnf-h2 { margin: 0; }
-.lnf-stage .lnf-steps .lnf-story { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pic" "seg" "cap"; align-content: start; gap: 14px; padding: 0 0 22px; border-radius: 22px; background: var(--panel); border: 1px solid var(--edge); overflow: hidden; }
-.lnf-steps .lnf-story .lnf-cap { padding: 0 22px; gap: 10px; }
-.lnf-steps .lnf-story .lnf-seg { padding: 0 22px; }
-.lnf-steps .lnf-story .lnf-pic { width: 100%; border-radius: 0; border: 0; box-shadow: none; background: color-mix(in srgb, var(--c1) 12%, var(--panel)); }
-.lnf-steps .lnf-story:nth-of-type(3) .lnf-pic { background: color-mix(in srgb, var(--c2) 14%, var(--panel)); }
-.lnf-steps .lnf-story:nth-of-type(4) .lnf-pic { background: color-mix(in srgb, var(--c3) 14%, var(--panel)); }
-.lnf-steps .lnf-story .lnf-share { width: 100%; padding: 22px; transform: none; justify-self: stretch; background: color-mix(in srgb, var(--c4) 14%, var(--panel)); }
-.lnf-steps .lnf-mini { height: 176px; }
-.lnf-steps .lnf-story .lnf-kick { font-size: 0; } /* the step's bars say which of four; the heading over the cards says the rest */
-.lnf-steps .lnf-story .lnf-h2 { font-size: clamp(26px, 2.3vw, 34px); }
-.lnf-steps .lnf-story .lnf-say { font-size: 15.5px; }
+/* How harmony clicks (Hillel, 2026-12-01: "B: one moment, then a rail"): lesson 1's moment, its heading beside a card of
+   the chord with you inside it (three rows of glass, the middle one yours, ringed) and the button that sings one chord
+   of the song; then the three steps after it as a rail, side by side on a wide screen, one under the other on a phone. */
+.lnf-steps { display: grid; gap: clamp(40px, 6vw, 72px); padding: clamp(72px, 12svh, 140px) var(--pad) 0; }
+.lnf-stage .lnf-steps > .lnf-sc { padding: 0; } /* past the stage's own scene spacing: the section sets its gaps */
+.lnf-steps-h { display: grid; gap: 10px; justify-items: start; }
+.lnf-steps-h .lnf-h2 { margin: 0; font-size: clamp(36px, 5vw, 76px); }
+.lnf-moment { grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; }
+.lnf-chord-card { display: grid; gap: 18px; padding: clamp(20px, 3vw, 36px); border-radius: 32px; }
+.lnf-chord-k { margin: 0; font-size: 13px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; color: var(--em); }
+.lnf-chord-t { margin: 0; font-size: clamp(30px, 3.4vw, 48px); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.lnf-chord-say { margin: 0; max-width: 30em; font-size: 18px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 86%, transparent); }
+.lnf-chord { display: grid; gap: 16px; padding: 4px 0; }
+.lnf-chord-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; }
+.lnf-chord-who { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 750; color: var(--mute); }
+.lnf-chord-who .lnf-orb { width: 30px; height: 30px; font-size: 12px; font-weight: 800; }
+.lnf-chord-you .lnf-chord-who { color: var(--ink); }
+.lnf-chord-row .gem-note { --gem-c: var(--c); --gem-h: 46; display: block; transition: opacity .25s; }
+/* While it sings: the voices not yet heard wait as outlines, a sounding one glows. */
+.lnf-chord-row[data-wait] .gem-note { opacity: .32; }
+.lnf-chord-row[data-on] .gem-note { --gem-g: 1; }
+.lnf-chord-go { display: inline-flex; align-items: center; gap: 10px; justify-self: start; min-height: 48px; padding: 0 18px 0 6px; border-radius: 28px; border: 1px solid var(--edge); background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; font-weight: 750; cursor: pointer; }
+.lnf-chord-go .lnf-orb { width: 36px; height: 36px; }
+/* A label over about 26 letters breaks onto balanced lines at its normal size on a narrow phone (design-rules: readable first). */
+.lnf-chord-go .lnf-orb { flex: none; } .lnf-chord-w { text-align: start; text-wrap: balance; padding-block: 8px; }
+.lnf-chord-go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.lnf-chord-go .lnf-chord-stop, .lnf-chord-card[data-playing] .lnf-chord-go .lnf-chord-play { display: none; }
+.lnf-chord-card[data-playing] .lnf-chord-go .lnf-chord-stop { display: inline-flex; }
+.lnf-chord-load { font-size: 13px; font-weight: 600; color: var(--mute); } .lnf-chord-load:empty { display: none; }
+.lnf-then { gap: 4px; }
+.lnf-then .lnf-kick { margin: 0; color: var(--mute); }
+.lnf-then ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--edge); }
+.lnf-then li { display: grid; gap: 8px; align-content: start; padding: 18px 0; border-bottom: 1px solid var(--edge); }
+.lnf-then h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.lnf-then h3 .lnf-orb { flex: none; width: 28px; height: 28px; font-size: 13px; font-weight: 800; }
+.lnf-then p { margin: 0; font-size: 16.5px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+@media (min-width: 900px) {
+    .lnf-moment { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(28px, 5vw, 72px); }
+    .lnf-then ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lnf-then li { padding: 22px 24px 0 0; border-bottom: 0; }
+    .lnf-then li + li { padding-inline-start: 24px; border-inline-start: 1px solid var(--edge); }
+}
 .lnf-more { margin-inline-start: 6px; }
 .lnf-dirband { margin: 0 var(--pad); border-radius: 28px; background: color-mix(in srgb, var(--c4) 15%, var(--panel)); }
 .lnf-tail .lnf-sc.lnf-dirband { padding: clamp(32px, 5vw, 56px); }
@@ -955,8 +939,6 @@ body { margin: 0; background: var(--ground); }
     [data-s="0"] .lnf-path a > :not(em) { grid-column: 1; }
     [data-s="0"] .lnf-path em { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 0; font-size: 0; text-decoration: none; } /* the arrow says it; its words stay for a screen reader */
     [data-s="0"] .lnf-path em svg { width: 18px; height: 18px; }
-    .lnf-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .lnf-steps-h { grid-column: 1 / -1; }
     #lnf-s5 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "cap lesson" "slabs lesson" "go lesson"; column-gap: 64px; align-items: center; }
     #lnf-s5 > .lnf-cap { grid-area: cap; } #lnf-s5 > .lnf-slabs { grid-area: slabs; gap: 12px; } #lnf-s5 > .lnf-lessonrow { grid-area: lesson; display: block; } #lnf-s5 > .lnf-after { grid-area: go; margin: 0; justify-content: flex-start; } #lnf-s5 > .lnf-floor { grid-column: 1 / -1; }
     .lnf-dirband { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; }

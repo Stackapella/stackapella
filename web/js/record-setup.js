@@ -62,6 +62,11 @@ export const RecordSetup = {
                 // The mic opens now, during setup, so iOS's audio switch is over before the count-in.
                 this.micOpening = openMic().then((mic) => (mic ? null : 'closed'), (error) => error);
                 if (this.playing) await sessionStore.stopPlayback();
+                // Play along: a player is asked once per song whether they play while they sing (Sing's askPlayed).
+                if (this.askPlayed?.()) {
+                    this.dialog = 'played';
+                    return;
+                }
                 if (!tabStorage.get('stackapella.headphones') && !local.get('stackapella.headphones.never')) {
                     this.dialog = 'headphones';
                     return;
@@ -70,6 +75,14 @@ export const RecordSetup = {
             } finally {
                 this.busy = false;
             }
+        },
+        /** The setup after Playing while you sing?: the headphones question, then the mic. */
+        async afterPlayed() {
+            if (!tabStorage.get('stackapella.headphones') && !local.get('stackapella.headphones.never')) {
+                this.dialog = 'headphones';
+                return;
+            }
+            await this.prepareMic();
         },
         async headphonesOn(never) {
             tabStorage.set('stackapella.headphones', '1');
