@@ -25,6 +25,7 @@ import { METRICS as METRIC_NAMES, MetricCard, TrackingPanel } from './growth-car
 import { HOUR_MARGINS, HourChart } from './growth-chart.js';
 import { COLUMN_MARGINS, ColumnChart, CountStrip } from './growth-columns.js';
 import { GrowthChoirs } from './growth-choirs.js';
+import { GrowthChoirPlans } from './growth-choir-plans.js';
 import { GrowthAi } from './growth-ai.js';
 import { GrowthFirstWeek } from './growth-first-week.js';
 import { GrowthComingBack } from './growth-coming-back.js';
@@ -79,7 +80,7 @@ export function sortSources(rows, by, rate = false) {
 
 export const OverviewSection = {
     mixins: [remembers('growth', { period: PERIODS, sortBy: Object.keys(COLUMNS) })],
-    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthAi, GrowthFirstWeek, GrowthComingBack },
+    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthChoirPlans, GrowthAi, GrowthFirstWeek, GrowthComingBack },
     props: { me: { type: Object, required: true } },
     data: () => ({ period: 'today', showHow: false, growth: null, sources: null, funnel: null, failed: false, sortBy: 'day2', updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ zoneName, PERIODS, PERIOD_NAMES, METRIC_NAMES, FEW, TILES, STEPS, COLUMNS, SHORT, ARM_COLORS, formatNumber, pct, day, navigate, HOUR_MARGINS, COLUMN_MARGINS }),
@@ -101,9 +102,6 @@ export const OverviewSection = {
                     </p>
                 </div>
             </div>
-            <!-- Coming back first (Hillel, 2026-11-30: "it's critical we get people to continue to use the app over time"):
-                 its own weeks and days, whatever the period below. -->
-            <GrowthComingBack />
             <LoadFailed v-if="failed" :message="failed" @retry="load" />
             <p v-else-if="!growth" class="text-muted" role="status">{{ t('admin.loading') }}</p>
             <template v-else>
@@ -151,6 +149,12 @@ export const OverviewSection = {
                         </div>
                     </section>
                 </template>
+
+                <!-- Below the charts (Hillel, 2026-12-01: "charts should be at the top"): Coming back (2026-11-30: "it's critical we
+                     get people to continue to use the app over time"), its own weeks and days whatever the period; then choir
+                     plans, yesterday against a week before, the morning digest's table, admins only (it carries revenue). -->
+                <GrowthComingBack />
+                <GrowthChoirPlans :me="me" />
 
                 <!-- How we're tracking (docs/growth-compare-spec.md, 3): the last 7 days against a usual week, whatever the period. -->
                 <TrackingPanel v-if="growth.tracking" :tracking="growth.tracking" :cut="growth.period?.cut ?? ''" />

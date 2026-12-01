@@ -139,6 +139,8 @@ return [
             'how' => 'You can pay by card or bank transfer, and download the invoice as a PDF, on that page.',
             'because' => ':requester gave this address for :choir invoices',
             'because_choir' => 'this address was given for :choir invoices',
+            // The founding season's line (ai-marketing's words; Hillel approved 2026-12-01): where a plan's says "a year".
+            'what_founding' => 'It\'s for the founding season: practice for the whole choir until :until, up to :singers singers, where each singer learns their part at home before rehearsal.',
             'plans' => ['choir_25' => 'Choir 25', 'choir_60' => 'Choir 60'],
         ],
         'class_codes_ready' => [

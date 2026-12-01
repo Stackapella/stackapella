@@ -30,6 +30,9 @@ def journey(f):
     assert f.js("document.querySelectorAll('[data-nav-groups] li').length") == 1, "another group on a viewer's bar"
     f.wait("document.querySelector('[data-growth-choirs] [data-n]')", what="the AI choirs")
     assert not f.js("document.querySelector('[data-home-growth], [data-growth-site]')"), "a card a viewer can't open"
+    # Choir plans carry revenue: admins only (the server answers a viewer 403), so no card and no call.
+    assert not f.js("document.querySelector('[data-growth-choir-plans]')"), "choir plans for a viewer"
+    assert "admin.growth.choirPlans" not in f.js("globalThis.mockCalls ?? []"), "choir plans asked for by a viewer"
     f.wait("document.querySelector('[data-reach-chart]')", what="the reach chart, theirs to read")
     # The numbers as CSV (Hillel, for Saul): a viewer may take them, the chart's for the period shown.
     # Only a download is caught: every other link's click goes through (the nav's links come next).

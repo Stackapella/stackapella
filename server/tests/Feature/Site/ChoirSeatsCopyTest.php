@@ -36,6 +36,7 @@ final class ChoirSeatsCopyTest extends TestCase
             'help on groups' => ['/help/groups', 'then the director picks one yearly plan for everyone'],
             'the choirs feature' => ['/features/choirs', 'Then one yearly plan covers everyone, up to 25 or up to 60 singers'],
             'for choir directors' => ['/for/choir-directors', 'One yearly plan covers the whole choir: Choir 25 for up to 25 singers'],
+            'for choir directors\' search description' => ['/for/choir-directors', 'Free for your whole choir for 30 to 60 days.'],
             'a compare page' => ['/compare/howli', 'A choir group runs on one yearly plan for the whole choir.'],
             'the landing\'s free plan' => ['/', 'Join any song you'],
         ];

@@ -102,7 +102,19 @@ final class ChoirPricesTest extends TestCase
 
         config(['billing.choir.plans.choir_60.price' => '', 'billing.choir.founding.price' => '']);
         $unset = app(ChoirPrices::class)->check();
-        $this->assertSame([Check::WARN, 'Not set: choir_60, founding. Choir plans or the founding season can\'t be bought (choir_seats stays off until they are).'], [$unset->status, $unset->message]);
+        $this->assertSame([Check::WARN, 'Not set: choir_60, founding. Directors can\'t choose Choir 60 (and choir_seats shouldn\'t go on) until STRIPE_PRICE_CHOIR_60 is set. The founding season\'s invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.',
+            'Set STRIPE_PRICE_CHOIR_60 and STRIPE_PRICE_FOUNDING (docs/choir-plans-go-live.md).'], [$unset->status, $unset->message, $unset->fix]);
+
+        // Only the founding price missing (the alert Hillel got, 2026-12-01): it names that alone, never the choir plans,
+        // and the prices that are set are still checked against Stripe.
+        $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+        config(['billing.choir.plans.choir_60.price' => 'price_60']);
+        $founding = app(ChoirPrices::class)->check();
+        $this->assertSame([Check::WARN, 'Not set: founding. The founding season\'s invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.', 'Set STRIPE_PRICE_FOUNDING (docs/choir-plans-go-live.md).'],
+            [$founding->status, $founding->message, $founding->fix]);
+        $this->prices['price_60'] = self::price('price_60', 25900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+        $this->assertSame([Check::FAIL, 'choir_60: USD 24900 expected, it is 25900. Not set: founding. The founding season\'s invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.'],
+            [app(ChoirPrices::class)->check()->status, app(ChoirPrices::class)->check()->message]);
     }
 
     /** @return array<string, mixed> the founding season's one-time price, as config says */

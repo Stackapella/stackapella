@@ -6,7 +6,6 @@ namespace App\Mail\Account;
 
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Support\Facades\Lang;
 
 /**
  * A choir plan's invoice, to the billing contact the director gave (Hillel's pick A, 2026-11-30; director path fix 8):
@@ -15,12 +14,6 @@ use Illuminate\Support\Facades\Lang;
  */
 final class ChoirInvoiceMail extends AccountMail
 {
-    /**
-     * The founding season's "what it's for" line: left out of lang/en until its words are approved, and the email simply
-     * goes without it meanwhile (Lang::has), so it's named here rather than as a key that must exist.
-     */
-    private const WHAT_FOUNDING = 'account.mail.choir_invoice.what_founding';
-
     public function __construct(
         public readonly string $choir,
         public readonly string $requester,
@@ -75,15 +68,15 @@ final class ChoirInvoiceMail extends AccountMail
     }
 
     /**
-     * What it's for: a yearly plan's line, or the founding season's once its words are approved (what_founding), else
-     * none for the founding season rather than a year it isn't.
+     * What it's for: a yearly plan's line, or the founding season's own (what_founding, Hillel approved 2026-12-01), which
+     * names its end rather than a year.
      *
      * @return list<string>
      */
     private function what(): array
     {
         if ($this->plan === 'founding') {
-            return Lang::has(self::WHAT_FOUNDING) ? [(string) __(self::WHAT_FOUNDING, ['until' => (string) $this->until, 'singers' => $this->singers])] : [];
+            return [(string) __('account.mail.choir_invoice.what_founding', ['until' => (string) $this->until, 'singers' => $this->singers])];
         }
 
         return [(string) __('account.mail.choir_invoice.what', ['plan' => (string) __('account.mail.choir_invoice.plans.'.$this->plan), 'singers' => $this->singers])];

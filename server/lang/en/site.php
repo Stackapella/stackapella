@@ -960,8 +960,8 @@ return [
                 'try_note' => 'Start a choir group, then ask for learning tracks from its page. Rather email? Write to us with the song and your choir\'s parts.',
                 'name' => 'Choir directors',
                 'summary' => 'Learning tracks of your songs, and see who has started.',
-                'title' => 'Learning Tracks for Choir Directors',
-                'description' => 'For choir directors, choir leaders and choirmasters: ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks for your singers, free.',
+                'title' => 'Choir Learning Tracks and Practice App',
+                'description' => 'Choir directors: your singers learn their parts at home with a guide voice, and you see who\'s ready by rehearsal. Your first song\'s tracks are free.',
                 'headline' => 'Rehearsals that start with the notes learned',
                 'lead' => 'Start a choir group, ask for one song you\'re rehearsing, and we\'ll make part-by-part learning tracks of it for your singers; the first song is free. Each singer learns their part at home, and you see who\'s ready.',
                 'sections' => [

@@ -946,7 +946,7 @@ export const api = {
         dropoffs: () => call('admin.dropoffs.show'),
         sharing: () => call('admin.sharing.show'),
         breadth: () => call('admin.breadth.show'),
-        growth: { show: ({ period, days } = {}) => call('admin.growth.show', { query: { period, days } }), choirs: ({ period } = {}) => call('admin.growth.choirs', { query: { period } }), export: ({ page, ...params } = {}) => call('admin.growth.export', { query: { page, ...params } }), ai: ({ period } = {}) => call('admin.growth.ai', { query: { period } }), firstWeek: ({ period } = {}) => call('admin.growth.firstWeek', { query: { period } }), comingBack: () => call('admin.growth.comingBack') },
+        growth: { show: ({ period, days } = {}) => call('admin.growth.show', { query: { period, days } }), choirs: ({ period } = {}) => call('admin.growth.choirs', { query: { period } }), choirPlans: ({ day } = {}) => call('admin.growth.choirPlans', { query: { day } }), export: ({ page, ...params } = {}) => call('admin.growth.export', { query: { page, ...params } }), ai: ({ period } = {}) => call('admin.growth.ai', { query: { period } }), firstWeek: ({ period } = {}) => call('admin.growth.firstWeek', { query: { period } }), comingBack: () => call('admin.growth.comingBack') },
         // The choir's anonymous numbers (Hear yourself as a choir): 7d or 30d.
         choir: { show: ({ period } = {}) => call('admin.choir.show', { query: { period } }), live: () => call('admin.choir.live') },
         // Outreach (docs/outreach-plan.md): one organization, one email, sent by Hillel's own press.

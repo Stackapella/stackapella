@@ -76,10 +76,11 @@ final class FoundingInvoiceTest extends TestCase
         // One per choir while it's open.
         $this->assertMatchesContract($this->postJson($url, self::body()), 'admin.groups.founding.create', 409);
 
-        // Stripe finalizes it: our email to the billing contact, the founding season's, with no "what" line until its words are OK'd.
+        // Stripe finalizes it: our email to the billing contact, the founding season's, its own "what" line (never "a year").
         $this->invoiceEvent('invoice.finalized');
         Mail::assertQueued(ChoirInvoiceMail::class, fn (ChoirInvoiceMail $mail): bool => $mail->hasTo('office@choir.example.com') && $mail->plan === 'founding' && $mail->singers === 60
-            && str_contains($mail->render(), 'Ana Ruiz asked us to send this invoice to St Paul&#039;s Church') && ! str_contains($mail->render(), 'a year of practice'));
+            && str_contains($mail->render(), 'Ana Ruiz asked us to send this invoice to St Paul&#039;s Church') && ! str_contains($mail->render(), 'a year of practice')
+            && str_contains($mail->render(), 'It&#039;s for the founding season: practice for the whole choir until June 30, 2027, up to 60 singers'));
 
         // Paid: the season starts, Choir 60's singers until 30 June 2027; counted once; never Plus.
         $this->invoiceEvent('invoice.paid');

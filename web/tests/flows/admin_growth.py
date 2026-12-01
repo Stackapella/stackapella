@@ -302,9 +302,11 @@ def today_chart(f):
     legend = f.js("document.querySelector('[data-chart=arrivals] [data-chart-legend]').innerText")
     assert "Last Monday" in legend and "Yesterday" not in legend, legend
     assert f.js("document.querySelector('[data-chart=arrivals] [data-chart-header]').textContent.trim()").startswith("Last Monday had ")
-    # The charts at the top (Hillel): the period, then the charts, then How we're tracking and the cards.
-    order = f.js("['[data-growth-periods]', '[data-growth-charts]', '[data-growth-tracking]', '[data-growth-metrics]'].map((s) => document.querySelector(s)).every((el, i, all) => !i || all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)")
-    assert order, "the period, the charts, How we're tracking, the cards"
+    # The charts at the top (Hillel; 2026-12-01: "charts should be at the top"): the period, the charts, then Coming back
+    # and Choir plans, then How we're tracking and the cards.
+    f.wait("document.querySelector('[data-growth-coming-back]') && document.querySelector('[data-growth-choir-plans]')", what="Coming back and Choir plans")
+    order = f.js("['[data-growth-periods]', '[data-growth-charts]', '[data-growth-coming-back]', '[data-growth-choir-plans]', '[data-growth-tracking]', '[data-growth-metrics]'].map((s) => document.querySelector(s)).every((el, i, all) => !i || all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    assert order, "the period, the charts, Coming back, Choir plans, How we're tracking, the cards"
     f.run("window.scrollTo(0, 0)")
     f.shot("growth-top")
     arrivals, visits = "document.querySelector('[data-chart=arrivals]')", "document.querySelector('[data-chart=visits]')"
@@ -674,14 +676,14 @@ api.admin.growth.choirs = async (q) => { window.choirQueries.push(q.period); con
 
 
 def coming_back(f):
-    """Coming back, at the top of Growth (Hillel, 2026-11-30; admin.growth.comingBack): with the mock's example, then with
+    """Coming back, under Growth's charts (Hillel, 2026-11-30, moved down 2026-12-01; admin.growth.comingBack): with the mock's example, then with
     ten weeks and eight weeks of days (tests/fixtures/coming-back.json). Each week's day 1, week 1, day 7, 14 and 30 as "x of
     n", a percentage only where the server sent one, "not yet" where the window isn't over; returning singers a day as 56
     columns and a table of the same numbers. Both modes, for the shots."""
     f.wait("document.querySelector('[data-growth-coming-back] [data-coming-back-weeks] tbody tr')", what="Coming back with the mock's example")
     weeks = f.js("(await (await fetch('/contract/examples/admin.growth.comingBack.200.json')).json()).data.cohorts.length")
     assert f.js("document.querySelectorAll('[data-coming-back-weeks] tbody tr').length") == weeks, "a week missing"
-    assert f.js("document.querySelector('[data-growth-coming-back]').compareDocumentPosition(document.querySelector('[data-growth-week]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Coming back isn't above the rest of Growth"
+    assert f.js("document.querySelector('[data-growth-coming-back]').compareDocumentPosition(document.querySelector('[data-growth-week]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Coming back isn't above the First week"
     open_growth(f, "const { api } = await import('/js/api.js'); const fx = await (await fetch('/tests/fixtures/coming-back.json')).json(); api.admin.growth.comingBack = async () => fx;")
     f.wait("document.querySelectorAll('[data-coming-back-weeks] tbody tr').length === 10", what="ten first weeks")
     fx = f.js("(await (await fetch('/tests/fixtures/coming-back.json')).json()).data")
@@ -744,6 +746,23 @@ def coming_back(f):
     f.wait("document.querySelectorAll('[data-coming-back-chart] [data-day-row]').length === 57", what="the chart's table")
     f.run(show("[data-coming-back-chart]"))
     f.shot("coming-back-table")
+    choir_plans(f)
+
+
+def choir_plans(f):
+    """Choir plans (admin.growth.choirPlans): the morning digest's table as the server sends it, the change column in
+    its tones, and only for an admin (a Growth viewer is refused it: it carries revenue)."""
+    example = f.js("(await (await fetch('/contract/examples/admin.growth.choirPlans.200.json')).json()).data.table")
+    f.wait(f"document.querySelectorAll('[data-choir-plans-row]').length === {len(example['rows'])}", what="the choir plans table")
+    first = f.js("[...document.querySelectorAll('[data-choir-plans-row]')[0].children].map((c) => c.textContent.trim())")
+    assert first == example["rows"][0], f"the first row as sent: {first}"
+    tone = f.js(f"document.querySelectorAll('[data-choir-plans-row]')[0].children[{example['toneColumn']}].dataset.tone")
+    assert tone == example["tones"][0], f"the change column's tone: {tone}"
+    assert f.js("document.querySelector('[data-choir-plans-note]')?.textContent.trim()") == example["note"], "the table's note"
+    f.run(show("[data-growth-choir-plans]"))
+    f.no_sideways("Choir plans")
+    f.shot("choir-plans")
+    # A Growth viewer never sees it (admin_viewer checks: the server answers them 403).
 
 
 if __name__ == "__main__":

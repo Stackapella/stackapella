@@ -27,21 +27,51 @@ final class ChoirPrices
         // The founding season's one-time price (Admin's invoice), checked beside them.
         $ids['founding'] = (string) config('billing.choir.founding.price');
 
-        if (in_array('', $ids, true)) {
-            $unset = implode(', ', array_keys(array_filter($ids, static fn (string $id): bool => $id === '')));
-
-            return new Check('payments', 'choir_prices', $label, Check::WARN, "Not set: {$unset}. Choir plans or the founding season can't be bought (choir_seats stays off until they are).", 'Set STRIPE_PRICE_CHOIR_25, STRIPE_PRICE_CHOIR_60 and STRIPE_PRICE_FOUNDING (docs/choir-plans-go-live.md).');
-        }
-
+        // What a missing price blocks, named one by one (ai-voice, 2026-12-01: "Not set: founding" once said choir plans
+        // couldn't be bought while both of theirs passed). The prices that are set are still checked against Stripe.
+        $unset = array_keys(array_filter($ids, static fn (string $id): bool => $id === ''));
         $problems = [];
 
-        foreach ($ids as $plan => $id) {
+        foreach (array_filter($ids, static fn (string $id): bool => $id !== '') as $plan => $id) {
             array_push($problems, ...$this->problems($plan, $id));
         }
 
-        return $problems === []
-            ? Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.')
-            : new Check('payments', 'choir_prices', $label, Check::FAIL, implode('; ', $problems).'.', 'Fix the price in Stripe, or billing.choir.plan_amounts if the price is right (docs/choir-plans-go-live.md).');
+        if ($problems !== []) {
+            return new Check('payments', 'choir_prices', $label, Check::FAIL, implode('; ', $problems).'.'.($unset === [] ? '' : ' '.self::unset($unset)),
+                'Fix the price in Stripe, or billing.choir.plan_amounts if the price is right (docs/choir-plans-go-live.md).');
+        }
+
+        if ($unset !== []) {
+            return new Check('payments', 'choir_prices', $label, Check::WARN, self::unset($unset), 'Set '.implode(' and ', array_map(static fn (string $plan): string => self::ENV[$plan], $unset)).' (docs/choir-plans-go-live.md).');
+        }
+
+        return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.');
+    }
+
+    /** Each price's setting. */
+    private const ENV = ['choir_25' => 'STRIPE_PRICE_CHOIR_25', 'choir_60' => 'STRIPE_PRICE_CHOIR_60', 'founding' => 'STRIPE_PRICE_FOUNDING'];
+
+    /**
+     * "Not set: founding. The founding season's invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.", and for
+     * a choir plan's own price, that directors can't choose it (and choir_seats shouldn't go on) until it is.
+     *
+     * @param  list<string>  $unset
+     */
+    private static function unset(array $unset): string
+    {
+        $plans = array_values(array_intersect($unset, ChoirPlans::PLANS));
+        $said = ['Not set: '.implode(', ', $unset).'.'];
+
+        if ($plans !== []) {
+            $names = implode(' or ', array_map(static fn (string $plan): string => $plan === 'choir_25' ? 'Choir 25' : 'Choir 60', $plans));
+            $said[] = "Directors can't choose {$names} (and choir_seats shouldn't go on) until ".implode(' and ', array_map(static fn (string $plan): string => self::ENV[$plan], $plans)).(count($plans) > 1 ? ' are' : ' is').' set.';
+        }
+
+        if (in_array('founding', $unset, true)) {
+            $said[] = "The founding season's invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.";
+        }
+
+        return implode(' ', $said);
     }
 
     /**

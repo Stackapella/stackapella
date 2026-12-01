@@ -4017,6 +4017,12 @@
                     "h1Open": "Harmony line opened",
                     "h1Done": "Harmony line sung and kept"
                 }
+            },
+            "choirPlans": {
+                "title": "Choir plans",
+                "sub": "{date}, against a week before. Admins only: it carries revenue.",
+                "failed": "Choir plans didn't load.",
+                "off": "Choir plans are off (choir_seats), so there's nothing to count yet."
             }
         },
         "choirGroups": {

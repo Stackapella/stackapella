@@ -156,6 +156,7 @@
     ":storage for your recordings.": ":storage para tus grabaciones.",
     "An invoice for :choir": "Una factura para :choir",
     "It's for :plan: a year of practice for the whole choir, up to :singers singers, where each singer learns their part at home before rehearsal.": "Es por :plan: un año de práctica para todo el coro, hasta :singers cantantes, en el que cada cantante aprende su voz en casa antes del ensayo.",
+    "It's for the founding season: practice for the whole choir until :until, up to :singers singers, where each singer learns their part at home before rehearsal.": "Es por la temporada fundadora: práctica para todo el coro hasta el :until, de hasta :singers cantantes, en la que cada cantante aprende su voz en casa antes del ensayo.",
     "Amount: :amount": "Importe: :amount",
     "Due: :due": "Vencimiento: :due",
     "View and pay the invoice": "Ver y pagar la factura",
