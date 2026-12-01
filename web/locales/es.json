@@ -4733,7 +4733,11 @@
             "buysTracks": "Pistas de estudio de las canciones del coro para cada cantante, y hacemos gratis las de tu primera obra.",
             "renews": "Se renueva cada año hasta que lo canceles. Cancélalo cuando quieras desde esta página, en Facturación.",
             "needsTitle": "Este grupo de coro necesita un plan",
-            "remindOn": "Te lo recordaremos el {date}."
+            "remindOn": "Te lo recordaremos el {date}.",
+            "renewsOn": "Se renueva el {date} por {price}.",
+            "renewsOnTax": "Se renueva el {date} por {price} más impuestos.",
+            "invoicedDue": "Factura enviada a tu contacto de facturación, con vencimiento el {date}. Tu coro sigue cantando mientras tanto.",
+            "invoiceOnDue": "Te enviaremos la factura el {date}, con vencimiento el {due}."
         }
     },
     "practiceSet": {

@@ -8104,7 +8104,11 @@
             "buysTracks": "Learning tracks of the choir's songs for every singer, and we make your first piece's tracks free.",
             "renews": "Renews each year until you cancel. Cancel any time from this page, under Billing.",
             "needsTitle": "This choir group needs a plan",
-            "remindOn": "We'll remind you on {date}."
+            "remindOn": "We'll remind you on {date}.",
+            "renewsOn": "Renews {date} at {price}.",
+            "renewsOnTax": "Renews {date} at {price} plus tax.",
+            "invoicedDue": "Invoice sent to your billing contact, due {date}. Your choir keeps singing meanwhile.",
+            "invoiceOnDue": "We'll send the invoice on {date}, due {due}."
         },
         "made": {
             "hint": "Everyone who opens it can join {name} free, and finds the songs you share there.",

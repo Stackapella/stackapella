@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Groups;
 
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Groups\ChoirSaleEmail;
 use App\Actions\Groups\ManagePlan;
 use App\Actions\Ideas\Ideas;
 use App\Exceptions\Refusal;
@@ -489,8 +490,12 @@ final class ChoirPlans
         }
     }
 
-    /** An invoiced plan's invoice is paid: it no longer pauses. */
-    public function invoicePaid(int $groupId): void
+    /**
+     * An invoiced plan's invoice is paid: it no longer pauses. Its first payment is counted and goes to the admins.
+     *
+     * @param  array<string, mixed>  $invoice  Stripe's paid invoice
+     */
+    public function invoicePaid(int $groupId, array $invoice = []): void
     {
         $cleared = Group::query()->whereKey($groupId)->whereNotNull('invoice_due_at')->update(['invoice_due_at' => null]);
         $this->forget($groupId);
@@ -500,6 +505,7 @@ final class ChoirPlans
 
         if ($group !== null) {
             app(RecordCounts::class)->server('choir_paid:'.($this->plan($group) ?? 'choir_25'), true, null);
+            app(ChoirSaleEmail::class)->paid('invoice_paid', $group, $this->plan($group) ?? 'choir_25', $invoice);
         }
     }
 

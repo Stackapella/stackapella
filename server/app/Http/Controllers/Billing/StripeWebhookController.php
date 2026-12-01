@@ -9,6 +9,7 @@ use App\Actions\Books\Books;
 use App\Actions\Books\Ledger;
 use App\Actions\Coaching\Engagements;
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Groups\ChoirSaleEmail;
 use App\Actions\Groups\FoundingInvoice;
 use App\Actions\Groups\SendChoirInvoiceMail;
 use App\Models\Engagement;
@@ -123,9 +124,14 @@ final class StripeWebhookController extends WebhookController
         $response = parent::handleCustomerSubscriptionCreated($payload) ?? $this->successMethod();
 
         if (($group = self::choirGroup($payload)) !== null) {
-            app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload),
-                ($payload['data']['object']['collection_method'] ?? null) === 'send_invoice');
+            $invoiced = ($payload['data']['object']['collection_method'] ?? null) === 'send_invoice';
+            app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload), $invoiced);
             app(ChoirPlans::class)->keepPeriod($group, (array) $payload['data']['object']);
+
+            // A plan chosen by card: the admins' sale email (an invoiced one's went when it was requested).
+            if ($new && ! $invoiced && in_array(self::status($payload), ['active', 'trialing'], true)) {
+                app(ChoirSaleEmail::class)->card($group, (array) $payload['data']['object'], self::price($payload));
+            }
 
             return $response;
         }
@@ -294,7 +300,7 @@ final class StripeWebhookController extends WebhookController
         $invoice = (array) ($payload['data']['object'] ?? []);
 
         if (($founding = FoundingInvoice::groupOf($invoice)) !== null) {
-            app(FoundingInvoice::class)->paid($founding, (string) ($invoice['id'] ?? ''));
+            app(FoundingInvoice::class)->paid($founding, (string) ($invoice['id'] ?? ''), $invoice);
 
             return $this->successMethod();
         }
@@ -318,7 +324,7 @@ final class StripeWebhookController extends WebhookController
             // opens a plan chosen in the trial with (its real one comes when the trial ends).
             if (($choir = self::choirInvoiceGroup($payload)) !== null) {
                 if ((int) ($invoice['amount_paid'] ?? 0) > 0) {
-                    app(ChoirPlans::class)->invoicePaid($choir);
+                    app(ChoirPlans::class)->invoicePaid($choir, $invoice);
                 }
             } else {
                 app(BillingEvents::class)->paid($user, $invoice);

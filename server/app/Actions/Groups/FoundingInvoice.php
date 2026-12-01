@@ -56,8 +56,12 @@ final class FoundingInvoice
         return $group;
     }
 
-    /** invoice.paid: the founding season starts, Choir 60's limits until its end; counted once. */
-    public function paid(int $groupId, string $invoiceId): void
+    /**
+     * invoice.paid: the founding season starts, Choir 60's limits until its end; counted once, and to the admins.
+     *
+     * @param  array<string, mixed>  $invoice  Stripe's paid invoice
+     */
+    public function paid(int $groupId, string $invoiceId, array $invoice = []): void
     {
         $group = Group::query()->whereKey($groupId)->where('founding_invoice_id', $invoiceId)->first();
 
@@ -73,6 +77,7 @@ final class FoundingInvoice
         ])->save();
         $this->plans->forget($group->id);
         app(RecordCounts::class)->server('choir_paid:founding', true, null);
+        app(ChoirSaleEmail::class)->paid('founding_paid', $group, 'founding', ['id' => $invoiceId, ...$invoice]);
     }
 
     /** invoice.voided or invoice.marked_uncollectible: its state, and nothing else changes. */

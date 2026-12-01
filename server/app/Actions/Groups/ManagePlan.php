@@ -70,6 +70,9 @@ final class ManagePlan
             $group->forceFill(['invoice_due_at' => ($starts ?? now())->addDays(self::INVOICE_DAYS)])->save();
             $this->plans->forget($group->id);
             app(RecordCounts::class)->server('choir_invoice_requested', true, null);
+            // The admins' sale email: one invoiced plan a group a day at most (a request needs no plan already paid).
+            $charged = $this->currency($user, $currency);
+            app(ChoirSaleEmail::class)->send('invoice', $group, $plan, $charged, ChoirSaleEmail::cents($plan, $charged), $organisation, $starts, $group->id.':'.now()->toDateString());
 
             return $group;
         });

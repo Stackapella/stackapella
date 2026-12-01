@@ -53,10 +53,35 @@ final class SaleEmail
      */
     public function tables(User $user, array $invoice): array
     {
+        $checkout = CheckoutSession::query()->where('user_id', $user->id)->whereNotNull('completed_at')->latest('id')->first();
+        $t = static fn (string $key, array $with = []): string => (string) __('ops.sale.'.$key, $with);
+        $row = static fn (string $key, string $value): array => [$t('rows.'.$key), $value === '' ? '-' : $value];
+        [$who, $from, $use] = $this->account($user, (string) $checkout?->moment);
+
+        return [
+            $who,
+            self::table($t('sale'), [
+                $row('plan', $this->plan($invoice)),
+                $row('paid', Prices::format((int) ($invoice['amount_paid'] ?? 0), (string) ($invoice['currency'] ?? 'usd'))),
+                $row('trial', $checkout === null ? '' : $t($checkout->trial ? 'yes' : 'no')),
+                $row('stripe', $user->stripe_id === null ? '' : 'https://dashboard.stripe.com/customers/'.$user->stripe_id),
+            ]),
+            $from,
+            $use,
+        ];
+    }
+
+    /**
+     * Who bought, where they came from and what they use, from what's already kept (the account, its sign-up and
+     * Admin's own summary): the Plus sale's tables, and a choir plan's sale's (ChoirSaleEmail).
+     *
+     * @return array{0: array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>}, 1: array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>}, 2: array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>}}
+     */
+    public function account(User $user, string $moment = ''): array
+    {
         $account = (new AccountAdminResource(AccountAdminResource::query()->whereKey($user->id)->firstOrFail()))->detailed()->resolve();
         /** @var array<string, mixed> $stats */
         $stats = (array) ($account['stats'] ?? []);
-        $checkout = CheckoutSession::query()->where('user_id', $user->id)->whereNotNull('completed_at')->latest('id')->first();
         $signUp = SecurityEvent::query()->where('user_id', $user->id)->where('type', SecurityEventType::SignUp)->oldest('id')->first();
         $method = is_array($signUp?->context) && is_string($signUp->context['method'] ?? null) ? $signUp->context['method'] : ($user->google_id !== null ? 'google' : ($user->apple_id !== null ? 'apple' : 'password'));
         $created = $user->created_at;
@@ -77,14 +102,8 @@ final class SaleEmail
                 $row('age', $created === null ? '' : $t('days', ['days' => (int) $created->diffInDays(now()), 'date' => $created->toFormattedDateString()])),
                 $row('method', $t('methods.'.(in_array($method, ['google', 'apple', 'password', 'event_schedule'], true) ? $method : 'password'))),
             ]),
-            self::table($t('sale'), [
-                $row('plan', $this->plan($invoice)),
-                $row('paid', Prices::format((int) ($invoice['amount_paid'] ?? 0), (string) ($invoice['currency'] ?? 'usd'))),
-                $row('trial', $checkout === null ? '' : $t($checkout->trial ? 'yes' : 'no')),
-                $row('stripe', $user->stripe_id === null ? '' : 'https://dashboard.stripe.com/customers/'.$user->stripe_id),
-            ]),
             self::table($t('from'), [
-                $row('moment', (string) $checkout?->moment),
+                $row('moment', $moment),
                 $row('ref', (string) $user->ref),
                 $row('heard', (string) $user->heard_from),
             ]),
@@ -121,7 +140,7 @@ final class SaleEmail
      * @param  list<list<string>>  $rows
      * @return array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>}
      */
-    private static function table(string $title, array $rows): array
+    public static function table(string $title, array $rows): array
     {
         return ['title' => $title, 'head' => [(string) __('ops.sale.field'), (string) __('ops.sale.value')], 'rows' => $rows, 'numbers' => []];
     }

@@ -92,7 +92,7 @@ final class SendChoirInvoiceMail
      *
      * @param  array<string, mixed>  $invoice
      */
-    private static function metadata(array $invoice, string $key): ?string
+    public static function metadata(array $invoice, string $key): ?string
     {
         foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null, $invoice['metadata'] ?? null] as $metadata) {
             $value = is_array($metadata) ? ($metadata[$key] ?? null) : null;

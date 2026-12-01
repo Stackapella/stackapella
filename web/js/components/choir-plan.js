@@ -59,6 +59,8 @@ export function plansLine(prices = plan.prices) {
 
 export const planName = (key) => (PLAN_NAMES[key] ? t(PLAN_NAMES[key]) : '');
 /** A plan date (an ISO day or time) as "12 December", in the person's language. */
+/** A date a year or more away, with its year: "December 13, 2027" (a plan's renewal). */
+export const dayWithYear = (iso) => (iso ? formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 export const day = (iso) => (iso ? formatDate(iso.length === 10 ? `${iso}T12:00:00Z` : iso, { day: 'numeric', month: 'long', ...(iso.length === 10 ? { timeZone: 'UTC' } : {}) }) : '');
 
 /** The days before the trial's end its one reminder email goes (the server's ChoirPlans::END_OFFER_DAYS). */
@@ -388,7 +390,9 @@ export const PlanPanel = {
                         <p v-if="full" class="text-sm text-warn" data-plan-full>{{ t('groups.plan.fullDirector', { count: p.limit }) }}</p>
                     </div>
                     <p v-if="status === 'active' && p.yearStartsAt" class="text-sm text-cream" data-plan-year-starts>{{ t('groups.plan.yearStartsOn', { date: day(p.yearStartsAt) }) }}</p>
-                    <p v-if="p.invoiced" class="text-sm text-cream" data-plan-invoiced>{{ p.yearStartsAt ? t('groups.plan.invoiceOn', { date: day(p.yearStartsAt) }) : t('groups.plan.invoicedLine') }}</p>
+                    <p v-if="p.invoiced" class="text-sm text-cream" data-plan-invoiced>{{ invoicedLine }}</p>
+                    <!-- When and at what it renews (the UX review, item 8); a canceled plan says its end instead. -->
+                    <p v-if="status === 'active' && p.renewal" class="text-sm text-muted" data-plan-renewal>{{ renewalLine }}</p>
                     <p v-if="status === 'past_due'" class="alert-inline text-sm" style="--alert-c: var(--color-warn)" role="status" data-plan-past-due><span>{{ t('groups.plan.pastDue') }}</span></p>
                     <p v-else-if="status === 'canceled'" class="text-sm text-cream" data-plan-canceled>{{ t('groups.plan.canceled', { date: day(p.endsAt) }) }}</p>
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -407,6 +411,19 @@ export const PlanPanel = {
         },
         status() {
             return this.p.status;
+        },
+        /** When and at what it renews: plus tax where tax is added (taxIncluded false, as in US dollars). */
+        renewalLine() {
+            const r = this.p.renewal;
+            if (!r) return '';
+            const values = { date: dayWithYear(r.at), price: r.price };
+            return r.taxIncluded ? t('groups.plan.renewsOn', values) : t('groups.plan.renewsOnTax', values);
+        },
+        /** The invoice: when it goes and when it's due, chosen in the trial; else sent, due when (the UX review, item 9). */
+        invoicedLine() {
+            const due = this.p.invoiceDueAt ? day(this.p.invoiceDueAt) : '';
+            if (this.p.yearStartsAt) return due ? t('groups.plan.invoiceOnDue', { date: day(this.p.yearStartsAt), due }) : t('groups.plan.invoiceOn', { date: day(this.p.yearStartsAt) });
+            return due ? t('groups.plan.invoicedDue', { date: due }) : t('groups.plan.invoicedLine');
         },
         /** The trial's one reminder with the plans, said up front: its last END_OFFER_DAYS start (the server's ChoirPlans). */
         remindAt() {

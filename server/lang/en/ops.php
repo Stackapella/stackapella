@@ -114,6 +114,39 @@ return [
             'groups' => 'Choir groups', 'tracks' => 'Free learning tracks taken', 'mixes' => 'Free mixes taken', 'practice' => 'Practice', 'last' => 'Last active',
         ],
     ],
+    // A choir plan's sale (ChoirSaleEmail): a plan chosen by card, an invoice requested or paid, the founding season paid.
+    'choir_sale' => [
+        'subject' => [
+            'card' => 'Choir plan chosen: :plan for :choir',
+            'invoice' => 'Choir plan invoice requested: :plan for :choir',
+            'invoice_paid' => 'Choir plan invoice paid: :plan for :choir',
+            'founding_paid' => 'Founding season paid: :choir',
+        ],
+        'title' => [
+            'card' => 'A choir plan, chosen by card',
+            'invoice' => 'A choir plan, by invoice',
+            'invoice_paid' => 'A choir plan\'s invoice, paid',
+            'founding_paid' => 'The founding season, paid',
+        ],
+        'kept' => 'From what\'s already kept: the group, its plan, the director\'s account and Admin\'s summary of their use. The billing email stays on Stripe\'s side.',
+        'sale' => 'The sale',
+        'events' => [
+            'card' => 'Chosen by card (charged when the paid year starts)',
+            'invoice' => 'Invoice requested (sent when the paid year starts)',
+            'invoice_paid' => 'Invoice paid',
+            'founding_paid' => 'Founding season invoice paid',
+        ],
+        'plans' => ['choir_25' => 'Choir 25', 'choir_60' => 'Choir 60', 'founding' => 'Founding season', 'other' => 'A choir plan'],
+        'a_year' => ':price a year',
+        'paid' => ':price paid',
+        'plus_tax' => ', plus tax',
+        'today' => 'Today',
+        'group' => ':choir, :used of :limit singers',
+        'rows' => [
+            'event' => 'What happened', 'plan' => 'Plan', 'amount' => 'Amount', 'currency' => 'Currency', 'organization' => 'Organization billed',
+            'trial_end' => 'Free trial ends', 'year_starts' => 'Paid year starts', 'group' => 'Choir group', 'stripe' => 'Stripe',
+        ],
+    ],
     'digest' => [
         'subject' => 'Stackapella digest for :date',
         'title' => 'Yesterday, and what\'s waiting',

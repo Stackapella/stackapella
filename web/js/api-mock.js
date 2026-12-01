@@ -155,7 +155,7 @@ function planOf(state, used, director = true) {
     if (!director) return { status };
     const trial = PLAN_TRIALS[state.state];
     const limit = paid ? (state.plan === 'choir_60' ? 60 : 25) : 60;
-    return { status, plan: paid ? state.plan ?? 'choir_25' : null, limit, used, trialEndsAt: trial ? daysOn(trial[0]) : null, rehearsalAt: trial && trial[1] !== null ? daysOn(trial[1]).slice(0, 10) : null, trialUsedWith: state.state === 'usedWith' ? 'Thursday Singers' : null, endsAt: state.state === 'canceled' ? daysOn(300) : null, invoiced: state.state === 'invoiced', offer: trial?.[2] ?? null, yearStartsAt: yearStart(state) }; // i18n-ignore: an example group's name
+    return { status, plan: paid ? state.plan ?? 'choir_25' : null, limit, used, trialEndsAt: trial ? daysOn(trial[0]) : null, rehearsalAt: trial && trial[1] !== null ? daysOn(trial[1]).slice(0, 10) : null, trialUsedWith: state.state === 'usedWith' ? 'Thursday Singers' : null, endsAt: state.state === 'canceled' ? daysOn(300) : null, invoiced: state.state === 'invoiced', offer: trial?.[2] ?? null, yearStartsAt: yearStart(state), ...renewalOf(state) }; // i18n-ignore: an example group's name
 }
 
 /**
@@ -177,6 +177,19 @@ async function planGroup(state) {
     // The plain trial has no rehearsal set yet (its 30 days); the others keep the example's.
     json.data = { ...group, members, memberCount: members.length, ...(state.state === 'trial' ? { rehearsal: null } : {}), plan: planOf(state, members.filter((m) => m.role !== 'director').length) };
     return json;
+}
+
+/**
+ * A paid plan's renewal and an invoice's due date (contract/api.md, "Renewal and the invoice's date"): a card plan renews a
+ * year on unless canceled or chosen in the trial (its year not started); an invoice is due 30 days after it goes.
+ */
+function renewalOf(state) {
+    const renews = state.state === 'active' && !state.yearStartsIn;
+    const price = state.plan === 'choir_60' ? '$249' : '$149'; // i18n-ignore: the server writes the price
+    return {
+        renewal: renews ? { at: daysOn(365), price, taxIncluded: false } : null,
+        invoiceDueAt: state.state === 'invoiced' ? daysOn((state.yearStartsIn ?? 0) + 30) : null,
+    };
 }
 
 /** The days until a plan chosen now starts its paid year, kept with it: null when it starts today. */

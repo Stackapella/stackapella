@@ -177,6 +177,8 @@ def journey(f):
     assert "plan_offer_shown:trial_end" in sent and "plan_offer_tap:trial_end" in sent, sent
     press(f, "[data-plan-invoice-send]")
     f.wait("document.querySelector('[data-plan-invoiced]')", what="invoiced")
+    # Sent to the billing contact (its email stays with Stripe), with the date it's due (the UX review, item 9).
+    assert text(f, "[data-plan-invoiced]").startswith(t(f, "groups.plan.invoicedDue", {"date": "~"}).split("~")[0]), text(f, "[data-plan-invoiced]")
     body = f.js("JSON.parse(JSON.stringify((globalThis.mockBodies ?? []).find((b) => b.operation === 'groups.plan.invoice')?.body ?? null))")
     assert body and body["billingAddress"] == {"country": "US", "postalCode": "02139", "line1": "1 Choir Lane", "city": "Cambridge"}, body
     assert body["organisation"] == "St Mary's Choir", body
@@ -209,6 +211,13 @@ def journey(f):
     assert not f.js("!!document.querySelector('[data-plan-up]')"), "nothing bigger to move to"
     f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")
     shot(f, "active")
+    # A card plan in its year: when it renews, at what, plus tax in US dollars (the UX review, item 8).
+    state(f, {"state": "active", "plan": "choir_60"})
+    f.go(GROUP, "document.querySelector('[data-plan-renewal]')")
+    assert text(f, "[data-plan-renewal]").startswith(t(f, "groups.plan.renewsOnTax", {"date": "~", "price": ""}).split("~")[0]), text(f, "[data-plan-renewal]")
+    assert usd(f, 249) in text(f, "[data-plan-renewal]"), text(f, "[data-plan-renewal]")
+    f.run(f"{CARD}.scrollIntoView({{ block: 'start' }})")
+    shot(f, "renewal")
 
     # In the EU, EEA and UK: the consent to start at once, ticked before paying.
     f.run("sessionStorage.setItem('stackapella.mockStartNow', '1')")
