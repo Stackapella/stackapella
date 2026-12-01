@@ -9,6 +9,7 @@ use App\Actions\Books\Books;
 use App\Actions\Books\Ledger;
 use App\Actions\Coaching\Engagements;
 use App\Actions\Counts\RecordCounts;
+use App\Actions\Groups\FoundingInvoice;
 use App\Actions\Groups\SendChoirInvoiceMail;
 use App\Models\Engagement;
 use App\Models\StripeEvent;
@@ -124,6 +125,7 @@ final class StripeWebhookController extends WebhookController
         if (($group = self::choirGroup($payload)) !== null) {
             app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload),
                 ($payload['data']['object']['collection_method'] ?? null) === 'send_invoice');
+            app(ChoirPlans::class)->keepPeriod($group, (array) $payload['data']['object']);
 
             return $response;
         }
@@ -156,6 +158,7 @@ final class StripeWebhookController extends WebhookController
 
         if (($group = self::choirGroup($payload)) !== null) {
             app(ChoirPlans::class)->subscriptionChanged($group, false, self::status($payload), self::price($payload));
+            app(ChoirPlans::class)->keepPeriod($group, (array) $payload['data']['object']);
 
             return $response;
         }
@@ -222,7 +225,7 @@ final class StripeWebhookController extends WebhookController
     protected function handleInvoicePaymentFailed(array $payload): Response
     {
         // A package's failed month: Stripe retries, and ends the subscription if it never pays.
-        if (self::coachingInvoice($payload) || self::choirInvoiceGroup($payload) !== null || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
+        if (self::coachingInvoice($payload) || self::choirInvoiceGroup($payload) !== null || FoundingInvoice::groupOf((array) ($payload['data']['object'] ?? [])) !== null || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
             return $this->successMethod();
         }
 
@@ -240,9 +243,43 @@ final class StripeWebhookController extends WebhookController
      */
     protected function handleInvoiceFinalized(array $payload): Response
     {
-        // An invoiced choir plan's invoice: its link to the billing contact the director gave (once an invoice).
-        if (($choir = self::choirInvoiceGroup($payload)) !== null) {
+        // An invoiced choir plan's invoice, or the founding season's: its link to the billing contact the director gave.
+        if (($choir = self::choirInvoiceGroup($payload) ?? FoundingInvoice::groupOf((array) ($payload['data']['object'] ?? []))) !== null) {
             app(SendChoirInvoiceMail::class)->handle($choir, (array) ($payload['data']['object'] ?? []));
+        }
+
+        return $this->successMethod();
+    }
+
+    /**
+     * The founding season's invoice voided: its state, and nothing else changes.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleInvoiceVoided(array $payload): Response
+    {
+        return $this->foundingClosed($payload, 'void');
+    }
+
+    /**
+     * The founding season's invoice unpaid and written off: its state, and nothing else changes.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleInvoiceMarkedUncollectible(array $payload): Response
+    {
+        return $this->foundingClosed($payload, 'uncollectible');
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function foundingClosed(array $payload, string $status): Response
+    {
+        $invoice = (array) ($payload['data']['object'] ?? []);
+
+        if (($group = FoundingInvoice::groupOf($invoice)) !== null) {
+            app(FoundingInvoice::class)->closed($group, (string) ($invoice['id'] ?? ''), $status);
         }
 
         return $this->successMethod();
@@ -253,6 +290,15 @@ final class StripeWebhookController extends WebhookController
      */
     protected function handleInvoicePaid(array $payload): Response
     {
+        // The founding season's invoice: never Plus. Paid, the season starts.
+        $invoice = (array) ($payload['data']['object'] ?? []);
+
+        if (($founding = FoundingInvoice::groupOf($invoice)) !== null) {
+            app(FoundingInvoice::class)->paid($founding, (string) ($invoice['id'] ?? ''));
+
+            return $this->successMethod();
+        }
+
         $end = $payload['data']['object']['lines']['data'][0]['period']['end'] ?? null;
 
         // A package's month, even its first (which can arrive before its Checkout's event): never

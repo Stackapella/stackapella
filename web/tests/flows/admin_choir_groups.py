@@ -67,6 +67,27 @@ def journey(f):
     f.wait("window.mockCalls.includes('admin.groups.plan.update')", what="the plan set")
     f.wait_text(t(f, "admin.choirGroups.plan.saved"))
     f.wait("document.querySelector('[data-admin-plan-override]')", what="the plan set by hand, said")
+
+    # The founding season's invoice (admin.groups.founding.create), in sudo: who's billed and where, the confirm naming
+    # the amount, then its state and Stripe's page for it.
+    f.run("window.mockCalls = []; document.querySelector('[data-admin-plan-founding-send]').click()")
+    f.wait(f"{last}?.querySelector('[data-admin-founding-email]')", what="the founding invoice's sheet")
+    f.run(f"""const s = {last};
+        const set = (sel, v) => {{ const el = s.querySelector(sel); el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input')); }};
+        set('[data-admin-founding-email]', 'office@choir.example.com'); set('[data-admin-founding-organisation]', "St Paul's Church");
+        set('[data-admin-founding-country]', 'US'); set('[data-admin-founding-postal]', '02139');
+        const r = s.querySelector('textarea'); r.value = 'Hillel emailed them'; r.dispatchEvent(new Event('input'));""")
+    f.wait(f"{last}.querySelector('[data-admin-founding-summary]').innerText.includes('office@choir.example.com')", what="the summary naming the email")
+    go = f.js(f"{last}.querySelector('button[type=submit]').innerText")
+    assert "$99" in go and "$99.00" not in go, f"the confirm names the whole amount: {go!r}"
+    f.shot("founding")
+    f.run(f"{last}.querySelector('button[type=submit]').click()")
+    f.wait("window.mockCalls.includes('admin.groups.founding.create')", what="the founding invoice sent")
+    f.wait_text(t(f, "admin.choirGroups.plan.founding.sent"))
+    f.wait("document.querySelector('[data-admin-plan-founding=open] [data-admin-plan-founding-link]')", what="its state and Stripe's page")
+    # One a choir: no second while it's open.
+    assert not f.js("document.querySelector('[data-admin-plan-founding-send]')"), "the send button goes while one is open"
+    f.shot("founding-sent")
     f.press("Escape")
     f.wait("!document.querySelector('[data-admin-plan]')", what="the plan closed")
 

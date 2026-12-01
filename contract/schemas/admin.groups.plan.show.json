@@ -15,7 +15,9 @@
                 "trial",
                 "invoiceDueAt",
                 "startedAt",
-                "stripeUrl"
+                "stripeUrl",
+                "founding",
+                "foundingOffer"
             ],
             "properties": {
                 "group": {
@@ -125,6 +127,8 @@
                             "description": "Paid by invoice or purchase order, the invoice not paid yet (still active until it's overdue)."
                         },
                         "yearStartsAt": {"type": ["string", "null"], "format": "date-time", "description": "When the plan's paid year starts. In the trial: the date it would start if a plan were chosen now (the trial's end, so the free days are kept; null when the trial ends within 49 hours, and the year then starts the day it's chosen). With a plan chosen in the trial: the trial's end, when the card is charged or the invoice sent. Null otherwise."},
+                        "invoiceDueAt": {"type": ["string", "null"], "format": "date-time", "description": "An invoiced plan's invoice's due date while it's invoiced (the trial's end + 30 days for one chosen in the trial, its invoice sent then); null otherwise. The billing email stays on Stripe's side, never here."},
+                        "renewal": {"type": ["object", "null"], "additionalProperties": false, "required": ["at", "price", "taxIncluded"], "description": "When a paid plan renews and at what: Stripe's period end, and the plan's yearly price in the subscription's currency, written in the request's language (\"$249\", \"249 US$\"); taxIncluded false where tax is added (USD). Null when nothing renews: canceled (endsAt), a plan set by hand, a plan chosen in the trial before its year starts (yearStartsAt), or before Stripe's first word.", "properties": {"at": {"type": "string", "format": "date-time"}, "price": {"type": "string"}, "taxIncluded": {"type": "boolean"}}},
                         "offer": {
                             "type": [
                                 "string",
@@ -229,6 +233,70 @@
                         "null"
                     ],
                     "format": "uri"
+                },
+                "founding": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "invoiceId",
+                        "status",
+                        "hostedUrl"
+                    ],
+                    "properties": {
+                        "invoiceId": {
+                            "type": "string"
+                        },
+                        "status": {
+                            "enum": [
+                                "open",
+                                "paid",
+                                "void",
+                                "uncollectible"
+                            ]
+                        },
+                        "hostedUrl": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "foundingOffer": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "ready",
+                        "amounts"
+                    ],
+                    "properties": {
+                        "ready": {
+                            "type": "boolean"
+                        },
+                        "amounts": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "usd",
+                                "eur",
+                                "gbp"
+                            ],
+                            "properties": {
+                                "usd": {
+                                    "type": "integer"
+                                },
+                                "eur": {
+                                    "type": "integer"
+                                },
+                                "gbp": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

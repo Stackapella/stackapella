@@ -144,6 +144,10 @@ def journey(f):
     # What the plan buys, above the plans, and how it renews and is cancelled, under the buttons.
     assert f.js("[...document.querySelectorAll('[data-plan-buys] li')].map((l) => l.textContent.trim())") == [t(f, "groups.plan." + k) for k in ("buysPractice", "buysSee", "buysTracks")]
     assert text(f, "[data-plan-renews]") == t(f, "groups.plan.renews"), text(f, "[data-plan-renews]")
+    # What Not now means sits beside it, and the short lead keeps Pay by card above the fold on a phone (the UX second look).
+    assert text(f, "[data-plan-end-pause]") == t(f, "groups.plan.pausedLead"), text(f, "[data-plan-end-pause]")
+    if f.size == "phone":
+        assert f.js("document.querySelector('[data-plan-card]').getBoundingClientRect().bottom <= innerHeight"), "Pay by card below the fold"
     shot(f, "sheet-ending")
     f.wait("!document.querySelector('[data-plan-invoice]').disabled", what="a plan picked")
     press(f, "[data-plan-invoice]")

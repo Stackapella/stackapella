@@ -23,7 +23,7 @@ final class ChoirPricesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['cashier.secret' => 'sk_test_recorded', 'billing.choir.plans.choir_25.price' => 'price_25', 'billing.choir.plans.choir_60.price' => 'price_60']);
+        config(['cashier.secret' => 'sk_test_recorded', 'billing.choir.plans.choir_25.price' => 'price_25', 'billing.choir.plans.choir_60.price' => 'price_60', 'billing.choir.founding.price' => 'price_founding']);
         $this->sent = new \ArrayObject;
         $this->prices = new \ArrayObject;
         ApiRequestor::setHttpClient(new class($this->sent, $this->prices) implements ClientInterface
@@ -72,32 +72,43 @@ final class ChoirPricesTest extends TestCase
     {
         $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
         $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_founding'] = self::founding();
 
         $check = app(ChoirPrices::class)->check();
 
         $this->assertSame(Check::PASS, $check->status, $check->message);
-        $this->assertSame(['get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
+        $this->assertSame(['get', 'get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
     }
 
     public function test_a_wrong_price_names_the_plan_and_the_field_and_never_a_key(): void
     {
         $this->prices['price_25'] = self::price('price_25', 15900, ['unit_amount' => 14900, 'tax_behavior' => 'exclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive'], 'month');
         $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], null);
+        // The founding season's made yearly by mistake, its pounds wrong.
+        $this->prices['price_founding'] = [...self::founding(), 'type' => 'recurring', 'currency_options' => [...self::founding()['currency_options'], 'gbp' => ['unit_amount' => 9900, 'tax_behavior' => 'inclusive']]];
 
         $check = app(ChoirPrices::class)->check();
 
         $this->assertSame(Check::FAIL, $check->status);
-        $this->assertSame('choir_25: not yearly; choir_25: USD 14900 expected, it is 15900; choir_25: EUR tax behaviour inclusive expected; choir_60: GBP option 21900 expected, none set.', $check->message);
+        $this->assertSame('choir_25: not yearly; choir_25: USD 14900 expected, it is 15900; choir_25: EUR tax behaviour inclusive expected; choir_60: GBP option 21900 expected, none set; founding: not one-time; founding: GBP option 8900 expected, it is 9900.', $check->message);
         $this->assertStringNotContainsString('sk_test', $check->message.$check->fix);
     }
 
     public function test_a_missing_price_or_none_set_says_so(): void
     {
         $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_founding'] = self::founding();
         $this->assertSame('choir_60: Stripe can\'t find its price.', app(ChoirPrices::class)->check()->message);
 
-        config(['billing.choir.plans.choir_60.price' => '']);
+        config(['billing.choir.plans.choir_60.price' => '', 'billing.choir.founding.price' => '']);
         $unset = app(ChoirPrices::class)->check();
-        $this->assertSame([Check::WARN, 'Not set: choir_60. Choir plans can\'t be bought (choir_seats stays off until they are).'], [$unset->status, $unset->message]);
+        $this->assertSame([Check::WARN, 'Not set: choir_60, founding. Choir plans or the founding season can\'t be bought (choir_seats stays off until they are).'], [$unset->status, $unset->message]);
+    }
+
+    /** @return array<string, mixed> the founding season's one-time price, as config says */
+    private static function founding(): array
+    {
+        return ['id' => 'price_founding', 'object' => 'price', 'active' => true, 'type' => 'one_time', 'currency' => 'usd', 'unit_amount' => 9900, 'tax_behavior' => 'exclusive', 'recurring' => null,
+            'currency_options' => ['usd' => ['unit_amount' => 9900, 'tax_behavior' => 'exclusive'], 'eur' => ['unit_amount' => 9900, 'tax_behavior' => 'inclusive'], 'gbp' => ['unit_amount' => 8900, 'tax_behavior' => 'inclusive']]];
     }
 }

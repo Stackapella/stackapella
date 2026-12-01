@@ -762,7 +762,7 @@ return [
         'headline' => 'Rehearsals that start with the notes learned.',
         'lead' => 'Start a choir group and ask for one song you\'re rehearsing. We make part-by-part learning tracks of it for your singers, and the first song is free. Each singer learns their part at home, and you see who\'s ready.',
         'start' => 'Start a choir group',
-        'email' => 'Rather email us the song',
+        'email' => 'Email us the song',
         'note' => 'Starting a choir group is free, and your singers join free.',
         'pricing' => 'See pricing',
         'view' => [
@@ -10408,7 +10408,7 @@ return [
                     'title' => 'Name that leap',
                     'lead' => 'You already carry these leaps in songs you know. The guide sings a leap up, from a new note each round: is it a three, a four or a five? Stuck? Hear the song that starts with it.',
                     'songs_h' => 'Songs that start with each leap',
-                    'songs' => ['three' => 'Oh When the Saints: three', 'four' => 'Amazing Grace: four', 'five' => 'Twinkle, Twinkle: five'],
+                    'songs' => ['three' => 'When the Saints: three', 'four' => 'Amazing Grace: four', 'five' => 'Twinkle, Twinkle: five'],
                     'play' => 'Play the leap',
                     'stop' => 'Stop',
                     'picks_h' => 'Which leap was it?',

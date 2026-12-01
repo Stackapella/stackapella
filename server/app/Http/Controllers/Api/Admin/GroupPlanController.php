@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Actions\Groups\AdminPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Groups\AdminPlanRequest;
+use App\Http\Requests\Admin\Groups\FoundingInvoiceRequest;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -27,5 +28,10 @@ final class GroupPlanController extends Controller
         $data = $request->validated();
 
         return response()->json(['data' => $plan->update($admin, $group, $data, $request->ip())]);
+    }
+
+    public function founding(FoundingInvoiceRequest $request, string $group, AdminPlan $plan, #[CurrentUser] User $admin): JsonResponse
+    {
+        return response()->json(['data' => $plan->founding($admin, $group, $request->founding(), $request->ip())], 201);
     }
 }

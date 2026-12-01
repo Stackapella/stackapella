@@ -24,10 +24,13 @@ final class ChoirPrices
             $ids[$plan] = (string) config('billing.choir.plans.'.$plan.'.price');
         }
 
+        // The founding season's one-time price (Admin's invoice), checked beside them.
+        $ids['founding'] = (string) config('billing.choir.founding.price');
+
         if (in_array('', $ids, true)) {
             $unset = implode(', ', array_keys(array_filter($ids, static fn (string $id): bool => $id === '')));
 
-            return new Check('payments', 'choir_prices', $label, Check::WARN, "Not set: {$unset}. Choir plans can't be bought (choir_seats stays off until they are).", 'Set STRIPE_PRICE_CHOIR_25 and STRIPE_PRICE_CHOIR_60 (docs/choir-plans-go-live.md).');
+            return new Check('payments', 'choir_prices', $label, Check::WARN, "Not set: {$unset}. Choir plans or the founding season can't be bought (choir_seats stays off until they are).", 'Set STRIPE_PRICE_CHOIR_25, STRIPE_PRICE_CHOIR_60 and STRIPE_PRICE_FOUNDING (docs/choir-plans-go-live.md).');
         }
 
         $problems = [];
@@ -37,7 +40,7 @@ final class ChoirPrices
         }
 
         return $problems === []
-            ? Check::pass('payments', 'choir_prices', $label, 'Both prices match config: yearly, USD, EUR and GBP, with their tax behaviour.')
+            ? Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.')
             : new Check('payments', 'choir_prices', $label, Check::FAIL, implode('; ', $problems).'.', 'Fix the price in Stripe, or billing.choir.plan_amounts if the price is right (docs/choir-plans-go-live.md).');
     }
 
@@ -58,11 +61,11 @@ final class ChoirPrices
             $problems[] = "{$plan}: the price isn't active";
         }
 
-        if (($price->recurring->interval ?? null) !== 'year') {
-            $problems[] = "{$plan}: not yearly";
+        if ($plan === 'founding' ? $price->type !== 'one_time' : ($price->recurring->interval ?? null) !== 'year') {
+            $problems[] = $plan === 'founding' ? "{$plan}: not one-time" : "{$plan}: not yearly";
         }
 
-        $amounts = (array) config('billing.choir.plan_amounts');
+        $amounts = $plan === 'founding' ? self::founding() : (array) config('billing.choir.plan_amounts');
         $usd = (array) ($amounts['usd'] ?? []);
 
         if ($price->currency !== 'usd' || $price->unit_amount !== (int) ($usd[$plan] ?? 0)) {
@@ -96,5 +99,22 @@ final class ChoirPrices
         }
 
         return $problems;
+    }
+
+    /**
+     * The founding season's amounts in plan_amounts' shape (a currency's amount under the key "founding").
+     *
+     * @return array<string, array<string, int|bool>>
+     */
+    private static function founding(): array
+    {
+        $out = [];
+
+        foreach ((array) config('billing.choir.founding.amounts') as $currency => $row) {
+            $row = (array) $row;
+            $out[(string) $currency] = ['founding' => (int) ($row['amount'] ?? 0), 'tax_inclusive' => (bool) ($row['tax_inclusive'] ?? false)];
+        }
+
+        return $out;
     }
 }

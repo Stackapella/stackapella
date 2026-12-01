@@ -120,6 +120,15 @@ final class Prices
         ];
     }
 
+    /** The school class license's yearly price in a currency (config billing.choir.class_amounts), US dollars' if none. */
+    public static function schoolClass(string $currency): string
+    {
+        $amounts = (array) config('billing.choir.class_amounts');
+        $cents = $amounts[$currency] ?? null;
+
+        return is_int($cents) ? self::format($cents, $currency) : self::format((int) ($amounts['usd'] ?? 9900), 'usd');
+    }
+
     /** A currency's sign alone ("$", "€", "£"), for /pricing's currency switch. */
     public static function symbol(string $currency): string
     {
@@ -148,7 +157,11 @@ final class Prices
             $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, 0);
         }
         $words = $formatter->formatCurrency($cents / 100, strtoupper($currency));
+        if ($words === false) {
+            return null;
+        }
 
-        return $words === false ? null : $words;
+        // ICU writes pounds as "GBP" outside English ("129 GBP"); the sign reads as the other currencies' do ("129 £").
+        return $currency === 'gbp' ? str_replace('GBP', '£', $words) : $words;
     }
 }

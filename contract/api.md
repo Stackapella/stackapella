@@ -623,6 +623,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.groups.list` | `GET /api/admin/groups` | An admin | L |
 | `admin.groups.plan.show` | `GET /api/admin/groups/{id}/plan` | An admin | Choir plans |
 | `admin.groups.plan.update` | `POST /api/admin/groups/{id}/plan` | An admin, in sudo | Choir plans |
+| `admin.groups.founding.create` | `POST /api/admin/groups/{id}/founding` | An admin, in sudo | Choir plans |
 | `admin.reach.show` | `GET /api/admin/reach` | An admin, or a growth viewer | L |
 | `admin.revenue.show` | `GET /api/admin/revenue` | An admin | L |
 | `admin.live.show` | `GET /api/admin/live` | An admin | L |
@@ -4279,7 +4280,14 @@ choice (no pause, no trial-ending email). `plan.yearStartsAt` says the date: in 
 start ("Nothing is charged until <date>, when your choir's year starts."), null when the trial ends within 49 hours
 (Stripe needs 48), and the year then starts the day it's chosen; with a plan chosen in the trial, the trial's end. A
 first rehearsal set after the choice moves the trial's end and the paid year with it. The director's Plus from the plan
-starts with the paid year. `offer` says which plan sheet is
+starts with the paid year.
+
+**Renewal and the invoice's date** (the UX review's items 8 and 9, 2026-12-01): `plan.renewal` is `{ at, price,
+taxIncluded }` for a paid plan that renews: Stripe's period end (kept from the subscription's webhooks) and the plan's
+yearly price in the subscription's currency, in the request's language ("Renews December 13, 2027 at $249", "plus tax"
+when `taxIncluded` is false). It's null when nothing renews: canceled (`endsAt`), a plan set by hand, a plan chosen in the
+trial before its year starts (`yearStartsAt`), or before Stripe's first word. `plan.invoiceDueAt` is an invoiced plan's
+invoice's due date while `invoiced`; the billing email it went to stays on Stripe's side and is never returned. `offer` says which plan sheet is
 due: `trial_rehearsal` from the day after the rehearsal, `trial_end` in the last 3 days.
 
 **The backstop while paused:** the same three operations seats refused answer `403 plus_required` with `reason:
@@ -7442,6 +7450,26 @@ the reason; answers as `admin.groups.plan.show`.
 | 200 | | `admin.groups.plan.show.json` | `admin.groups.plan.update.200.json` |
 | 404 | `not_found` | `error.json` | `admin.groups.plan.update.not_found.json` |
 | 422 | `validation_failed` | `error.json` | `admin.groups.plan.update.validation_failed.json` |
+
+#### `admin.groups.founding.create`
+
+The founding season's invoice (Hillel, 2026-11-30; docs/plus-sales-plan.md section 4), sent by staff to a director Hillel
+emailed: a one-off Stripe invoice from `STRIPE_PRICE_FOUNDING` ($99 / €99 / £89), send_invoice, 30 days to pay, with
+automatic tax. Stripe sends it to the director, and the billing contact gets the server's invoice email with its link.
+Paid, the group is on Choir 60's singers until 2027-06-30 (`override` founding); voided or unpaid, nothing changes but
+`founding.status`. One per choir: an open or paid one refuses another. **Request:** `{ "currency": "usd" | "eur" | "gbp",
+"billingEmail": "<email>", "po": "<up to 64>" | null, "organisation": "<up to 100>" | null, "billingAddress": { "country",
+"postalCode", "line1", "city" } (as groups.plan.invoice), "reason": "<3 to 500>" }`. In sudo, audited; answers as
+`admin.groups.plan.show`, whose `founding` is `{ invoiceId, status: open | paid | void | uncollectible, hostedUrl }` or
+null, and `foundingOffer` `{ ready, amounts: { usd, eur, gbp } }` (cents) says whether it can be sent and for how much. Off (423 `paused`) until the price is set.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 201 | | `admin.groups.plan.show.json` | `admin.groups.founding.create.201.json` |
+| 404 | `not_found` | `error.json` | `admin.groups.founding.create.not_found.json` |
+| 409 | `founding_exists` | `error.json` | `admin.groups.founding.create.founding_exists.json` |
+| 422 | `validation_failed` | `error.json` | `admin.groups.founding.create.validation_failed.json` |
+| 423 | `paused` | `error.json` | `admin.groups.founding.create.paused.json` |
 
 #### `admin.revenue.show`
 

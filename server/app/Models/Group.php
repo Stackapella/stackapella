@@ -30,6 +30,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $plan_limit its singers
  * @property Carbon|null $plan_until its end, or null
  * @property Carbon|null $invoice_due_at an invoiced plan's open invoice's due date
+ * @property string|null $plan_currency its plan subscription's currency, as Stripe last said
+ * @property Carbon|null $plan_renews_at the end of its plan subscription's current period, as Stripe last said
+ * @property string|null $founding_invoice_id the founding season's Stripe invoice, once sent from Admin
+ * @property string|null $founding_invoice_status its state: open, paid, void or uncollectible
+ * @property string|null $founding_invoice_url Stripe's hosted page for it, shown to staff
  * @property int|null $es_connection_id
  * @property string|null $es_schedule
  * @property string|null $es_schedule_name
@@ -65,6 +70,7 @@ final class Group extends Model
             'rehearsal_weekly' => 'boolean',
             'plan_until' => 'datetime',
             'invoice_due_at' => 'datetime',
+            'plan_renews_at' => 'datetime',
             'link_token' => 'encrypted',
         ];
     }

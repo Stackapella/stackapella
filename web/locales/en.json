@@ -4022,7 +4022,7 @@
         "choirGroups": {
             "plan": {
                 "open": "Plan",
-                "title": "{name}'s plan",
+                "title": "The plan for {name}",
                 "failed": "The plan didn't load. Close this and try again.",
                 "used": "{used} of {limit} singers",
                 "director": "Directed by {name}",
@@ -4064,6 +4064,36 @@
                     "canceled": "Ending",
                     "paused": "Paused",
                     "off": "Plans off"
+                },
+                "founding": {
+                    "status": {
+                        "open": "Founding season invoice sent, not paid yet",
+                        "paid": "Founding season paid",
+                        "void": "Founding season invoice voided",
+                        "uncollectible": "Founding season invoice unpaid, written off"
+                    },
+                    "open": "Open the invoice",
+                    "send": "Send the founding invoice",
+                    "title": "Send the founding season's invoice",
+                    "summary": "Stripe sends the {amount} invoice to the director, and {email} gets our email with its link. Once it's paid, the choir is on the founding season (60 singers) until 30 June 2027. Unpaid or voided, nothing changes.",
+                    "theContact": "the billing contact",
+                    "go": "Send the {amount} invoice",
+                    "currency": "Currency",
+                    "currencyUsd": "USD ($)",
+                    "currencyEur": "EUR (€)",
+                    "currencyGbp": "GBP (£)",
+                    "email": "Billing contact's email",
+                    "emailHelp": "Who pays: the choir's treasurer or office. The director's own email stays as it is.",
+                    "organisation": "Organization",
+                    "organisationHelp": "Printed on the invoice: the choir, church or school.",
+                    "po": "PO number",
+                    "country": "Country",
+                    "countryHelp": "Of the organization billed, for tax and the invoice.",
+                    "pickCountry": "Choose a country",
+                    "postalCode": "Postal code",
+                    "city": "Town or city",
+                    "line1": "Street address",
+                    "sent": "Founding invoice sent"
                 }
             },
             "pausedCount": "{count, plural, one {1 is paused (its leader's Plus ended).} other {# are paused (their leaders' Plus ended).}}",
@@ -8011,7 +8041,7 @@
             "keepTitle": "Keep your choir going",
             "keepLead": "Your free trial runs until {date}, two weeks after your rehearsal on {rehearsal}. Choose a plan to keep everyone singing after that.",
             "endTitle": "Your free trial ends {date}",
-            "endLead": "Choose a plan to keep your choir singing. Without a plan, your singers can't practice or record the choir's own songs until one starts, but they still see the group and their parts, library songs still play, and nothing is deleted.",
+            "endLead": "Choose a plan to keep your choir singing.",
             "pausedTitle": "Your choir is paused",
             "pausedLead": "Without a plan, your singers can't practice or record the choir's own songs until one starts, but they still see the group and their parts, library songs still play, and nothing is deleted.",
             "usedWith": "Your free trial was used with {name}. Choose a plan to start this choir.",
@@ -8064,11 +8094,11 @@
                 "rateLimited": "That's a lot of tries. Wait a few minutes, then try again."
             },
             "nothingUntil": "Nothing is charged until {date}, when your choir's year starts.",
-            "startsToday": "Your choir's year starts today.",
+            "startsToday": "Your choir's year starts today, and the free trial ends now.",
             "invoiceOn": "We'll send the invoice on {date}, due 30 days later.",
             "yearStartsOn": "Your choir's year starts on {date}.",
             "invoicedLater": "The invoice goes to {email} on {date}, when your choir's year starts.",
-            "directorPlus": "With a plan, you get Plus for your own singing while it runs (not during the free trial).",
+            "directorPlus": "You get Plus for your own singing from the day your choir's year starts.",
             "buysPractice": "Every singer practices the choir's songs and records their part.",
             "buysSee": "You see who has started and who's ready, before rehearsal.",
             "buysTracks": "Learning tracks of the choir's songs for every singer, and we make your first piece's tracks free.",

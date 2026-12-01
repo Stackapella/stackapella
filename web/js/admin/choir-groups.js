@@ -11,6 +11,7 @@ import { formatDate, formatNumber, t, tk } from '../i18n.js';
 import { Field, StatusChip } from '../components/form.js';
 import { Modal, toast } from '../components/ui.js';
 import { ChangeSheet, errorsFrom, LoadFailed, refused, zoneName } from './common.js';
+import { countries, POSTAL_REQUIRED } from '../countries.js';
 
 const week = (date) => formatDate(`${date}T12:00:00Z`, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const sum = (weeks, key) => weeks.reduce((n, w) => n + (w[key] ?? 0), 0);
@@ -45,6 +46,8 @@ const PLAN_STATUS = {
     paused: { label: tk('admin.choirGroups.plan.status.paused'), tone: 'bad' },
     off: { label: tk('admin.choirGroups.plan.status.off'), tone: 'muted' }, // choir plans switched off
 };
+// The founding invoice's states, as Admin says them (the words checker reads each key).
+const FOUNDING_STATUS = { open: tk('admin.choirGroups.plan.founding.status.open'), paid: tk('admin.choirGroups.plan.founding.status.paid'), void: tk('admin.choirGroups.plan.founding.status.void'), uncollectible: tk('admin.choirGroups.plan.founding.status.uncollectible') };
 const PLAN_NAMES = { choir_25: tk('admin.choirGroups.plan.name.choir_25'), choir_60: tk('admin.choirGroups.plan.name.choir_60'), larger: tk('admin.choirGroups.plan.name.larger'), founding: tk('admin.choirGroups.plan.name.founding') };
 
 /**
@@ -56,8 +59,10 @@ const PlanSheet = {
     components: { ChangeSheet, Field, Modal, StatusChip },
     props: { group: { type: Object, required: true }, me: { type: Object, required: true } },
     emits: ['close'],
-    data: () => ({ info: null, failed: false, acting: null, plan: 'larger', limit: 120, until: '', busy: false, errors: null }),
-    setup: () => ({ PLAN_STATUS, PLAN_NAMES, formatNumber }),
+    data: () => ({ info: null, failed: false, acting: null, plan: 'larger', limit: 120, until: '', busy: false, errors: null,
+        // The founding season's invoice (admin.groups.founding.create): who's billed, where, and in what currency.
+        found: { currency: 'usd', billingEmail: '', organisation: '', po: '', country: '', postalCode: '', line1: '', city: '' } }),
+    setup: () => ({ PLAN_STATUS, PLAN_NAMES, FOUNDING_STATUS, formatNumber, COUNTRIES: countries(), FOUNDING_FIELDS: ['currency', 'billingEmail', 'organisation', 'po', 'billingAddress.country', 'billingAddress.postalCode', 'billingAddress.line1', 'billingAddress.city'] }),
     template: `
         <Modal :title="t('admin.choirGroups.plan.title', { name: group.name })" @close="$emit('close')">
             <div class="space-y-5" data-admin-plan>
@@ -70,6 +75,8 @@ const PlanSheet = {
                         <p v-if="p.invoiced" class="text-sm text-cream" data-admin-plan-invoice>{{ info.invoiceDueAt ? t('admin.choirGroups.plan.invoiceDue', { date: day(info.invoiceDueAt) }) : t('admin.choirGroups.plan.invoiced') }}</p>
                         <p v-if="info.override" class="text-sm text-cream" data-admin-plan-override>{{ info.override.until ? t('admin.choirGroups.plan.byHandUntil', { plan: t(PLAN_NAMES[info.override.plan]), limit: formatNumber(info.override.limit ?? 60), date: day(info.override.until) }) : t('admin.choirGroups.plan.byHand', { plan: t(PLAN_NAMES[info.override.plan]), limit: formatNumber(info.override.limit ?? 60) }) }}</p>
                         <a v-if="info.stripeUrl" :href="info.stripeUrl" target="_blank" rel="noopener noreferrer" class="link inline-flex min-h-11 items-center text-sm" data-admin-plan-stripe>{{ t('admin.choirGroups.plan.stripe') }}</a>
+                        <!-- The founding season's invoice, once sent: where it stands, and Stripe's page for it. -->
+                        <p v-if="info.founding" class="flex flex-wrap items-center gap-x-3 text-sm text-cream" :data-admin-plan-founding="info.founding.status"><span>{{ FOUNDING_STATUS[info.founding.status] ? t(FOUNDING_STATUS[info.founding.status]) : info.founding.status }}</span><a v-if="info.founding.hostedUrl" :href="info.founding.hostedUrl" target="_blank" rel="noopener noreferrer" class="link inline-flex min-h-11 items-center" data-admin-plan-founding-link>{{ t('admin.choirGroups.plan.founding.open') }}</a></p>
                     </div>
                     <!-- The director's one trial: from which group, counted from which rehearsal, to when. -->
                     <dl v-if="info.trial" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-xl bg-raised p-3 text-sm" data-admin-plan-trial>
@@ -79,13 +86,43 @@ const PlanSheet = {
                     </dl>
                     <div class="flex flex-wrap justify-end gap-3">
                         <button v-if="info.override" type="button" class="btn-secondary btn-sm" data-admin-plan-end @click="acting = 'none'">{{ t('admin.choirGroups.plan.end') }}</button>
+                        <button v-if="canFound" type="button" class="btn-secondary btn-sm" data-admin-plan-founding-send @click="openFounding">{{ t('admin.choirGroups.plan.founding.send') }}</button>
                         <button type="button" class="btn-secondary btn-sm" data-admin-plan-set @click="openSet">{{ t('admin.choirGroups.plan.set') }}</button>
                     </div>
                 </template>
             </div>
         </Modal>
-        <ChangeSheet v-if="acting" :title="acting === 'none' ? t('admin.choirGroups.plan.endTitle') : t('admin.choirGroups.plan.setTitle')" :me="me" :busy="busy" :errors="errors" :fields="['plan', 'limit', 'until']" :confirm-label="acting === 'none' ? t('admin.choirGroups.plan.endGo') : t('admin.choirGroups.plan.setGo')" @close="acting = null; errors = null" @confirm="act">
-            <template v-if="acting === 'set'">
+        <ChangeSheet v-if="acting" :title="sheetTitle" :me="me" :busy="busy" :errors="errors" :fields="acting === 'founding' ? FOUNDING_FIELDS : ['plan', 'limit', 'until']" :confirm-label="confirmLabel" @close="acting = null; errors = null" @confirm="act">
+            <template v-if="acting === 'founding'">
+                <p class="text-sm text-cream" data-admin-founding-summary>{{ t('admin.choirGroups.plan.founding.summary', { amount: foundingAmount, email: found.billingEmail.trim() || t('admin.choirGroups.plan.founding.theContact') }) }}</p>
+                <Field :label="t('admin.choirGroups.plan.founding.currency')" :error="errors?.currency" required v-slot="f">
+                    <select :id="f.id" v-model="found.currency" class="input w-44" required data-admin-founding-currency><option value="usd">{{ t('admin.choirGroups.plan.founding.currencyUsd') }}</option><option value="eur">{{ t('admin.choirGroups.plan.founding.currencyEur') }}</option><option value="gbp">{{ t('admin.choirGroups.plan.founding.currencyGbp') }}</option></select>
+                </Field>
+                <Field :label="t('admin.choirGroups.plan.founding.email')" :help="t('admin.choirGroups.plan.founding.emailHelp')" :error="errors?.billingEmail" required v-slot="f">
+                    <input :id="f.id" v-model="found.billingEmail" type="email" autocomplete="off" maxlength="254" required class="input" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-admin-founding-email />
+                </Field>
+                <Field :label="t('admin.choirGroups.plan.founding.organisation')" :help="t('admin.choirGroups.plan.founding.organisationHelp')" :error="errors?.organisation" v-slot="f">
+                    <input :id="f.id" v-model="found.organisation" type="text" maxlength="100" class="input" :aria-describedby="f.describedby" data-admin-founding-organisation />
+                </Field>
+                <Field :label="t('admin.choirGroups.plan.founding.po')" :error="errors?.po" v-slot="f">
+                    <input :id="f.id" v-model="found.po" type="text" maxlength="64" class="input w-44" data-admin-founding-po />
+                </Field>
+                <Field :label="t('admin.choirGroups.plan.founding.country')" :help="t('admin.choirGroups.plan.founding.countryHelp')" :error="errors?.['billingAddress.country']" required v-slot="f">
+                    <select :id="f.id" v-model="found.country" class="input" required :aria-describedby="f.describedby" data-admin-founding-country><option value="" disabled>{{ t('admin.choirGroups.plan.founding.pickCountry') }}</option><option v-for="c in COUNTRIES" :key="c.code" :value="c.code">{{ c.name }}</option></select>
+                </Field>
+                <div class="grid gap-x-4 sm:grid-cols-2">
+                    <Field :label="t('admin.choirGroups.plan.founding.postalCode')" :error="errors?.['billingAddress.postalCode']" :required="postalNeeded" v-slot="f">
+                        <input :id="f.id" v-model="found.postalCode" type="text" maxlength="20" autocomplete="off" class="input" :required="postalNeeded" data-admin-founding-postal />
+                    </Field>
+                    <Field :label="t('admin.choirGroups.plan.founding.city')" :error="errors?.['billingAddress.city']" v-slot="f">
+                        <input :id="f.id" v-model="found.city" type="text" maxlength="100" autocomplete="off" class="input" data-admin-founding-city />
+                    </Field>
+                </div>
+                <Field :label="t('admin.choirGroups.plan.founding.line1')" :error="errors?.['billingAddress.line1']" v-slot="f">
+                    <input :id="f.id" v-model="found.line1" type="text" maxlength="200" autocomplete="off" class="input" data-admin-founding-line1 />
+                </Field>
+            </template>
+            <template v-else-if="acting === 'set'">
                 <Field :label="t('admin.choirGroups.plan.which')" :error="errors?.plan" required v-slot="f">
                     <select :id="f.id" v-model="plan" class="input" required data-admin-plan-which><option value="larger">{{ t(PLAN_NAMES.larger) }}</option><option value="founding">{{ t(PLAN_NAMES.founding) }}</option></select>
                 </Field>
@@ -101,6 +138,25 @@ const PlanSheet = {
     computed: {
         p() {
             return this.info?.plan ?? {};
+        },
+        /** One founding invoice a choir: offered while its price is set and none is open or paid. */
+        canFound() {
+            return Boolean(this.info?.foundingOffer?.ready) && !['open', 'paid'].includes(this.info?.founding?.status);
+        },
+        foundingAmount() {
+            const cents = this.info?.foundingOffer?.amounts?.[this.found.currency] ?? 0;
+            // A whole amount with no cents, as every price is written ("$99", not "$99.00").
+            return formatNumber(cents / 100, { style: 'currency', currency: this.found.currency.toUpperCase(), ...(cents % 100 === 0 ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) });
+        },
+        postalNeeded() {
+            return POSTAL_REQUIRED.includes(this.found.country);
+        },
+        sheetTitle() {
+            return { none: t('admin.choirGroups.plan.endTitle'), founding: t('admin.choirGroups.plan.founding.title'), set: t('admin.choirGroups.plan.setTitle') }[this.acting];
+        },
+        confirmLabel() {
+            if (this.acting === 'founding') return t('admin.choirGroups.plan.founding.go', { amount: this.foundingAmount });
+            return this.acting === 'none' ? t('admin.choirGroups.plan.endGo') : t('admin.choirGroups.plan.setGo');
         },
     },
     created() {
@@ -122,10 +178,28 @@ const PlanSheet = {
             this.until = this.info.override?.until?.slice(0, 10) ?? '';
             this.acting = 'set';
         },
+        /** The director's country is chosen each time: staff's own browser says nothing about where the choir is. */
+        openFounding() {
+            this.found = { currency: 'usd', billingEmail: '', organisation: '', po: '', country: '', postalCode: '', line1: '', city: '' };
+            this.errors = null;
+            this.acting = 'founding';
+        },
+        async sendFounding(reason) {
+            const f = this.found;
+            const body = { currency: f.currency, billingEmail: f.billingEmail.trim(), organisation: f.organisation.trim() || null, po: f.po.trim() || null, reason,
+                billingAddress: { country: f.country, postalCode: f.postalCode.trim() || null, line1: f.line1.trim() || null, city: f.city.trim() || null } };
+            this.info = (await api.admin.groups.plan.founding(this.group.id, body)).data;
+            toast(t('admin.choirGroups.plan.founding.sent'));
+        },
         async act(reason) {
             this.busy = true;
             this.errors = null;
             try {
+                if (this.acting === 'founding') {
+                    await this.sendFounding(reason);
+                    this.acting = null;
+                    return;
+                }
                 const body = this.acting === 'none' ? { plan: 'none', reason } : { plan: this.plan, limit: this.limit || null, until: this.until ? `${this.until}T23:59:59Z` : null, reason };
                 this.info = (await api.admin.groups.plan.update(this.group.id, body)).data;
                 toast(this.acting === 'none' ? t('admin.choirGroups.plan.ended') : t('admin.choirGroups.plan.saved'));

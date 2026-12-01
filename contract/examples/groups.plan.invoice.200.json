@@ -96,6 +96,8 @@
             "endsAt": null,
             "invoiced": true,
             "yearStartsAt": null,
+            "invoiceDueAt": "2026-12-30T00:00:00Z",
+            "renewal": null,
             "offer": null
         }
     }

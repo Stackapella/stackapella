@@ -51,6 +51,17 @@ final class AdminPlan
     }
 
     /**
+     * admin.groups.founding.create: the founding season's invoice sent, and the plan as it now stands.
+     *
+     * @param  array{currency: string, billingEmail: string, po?: string|null, organisation?: string|null, address: array{country?: string, postal_code?: string, line1?: string, city?: string}, reason: string}  $data
+     * @return array<string, mixed>
+     */
+    public function founding(User $admin, string $sqid, array $data, ?string $ip): array
+    {
+        return $this->shown(app(FoundingInvoice::class)->send($admin, $this->group($sqid), $data, $ip));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function shown(Group $group): array
@@ -63,6 +74,10 @@ final class AdminPlan
             'group' => ['id' => $group->sqid(), 'name' => $group->name, 'director' => ['id' => $group->director->sqid(), 'name' => (string) $group->director->name]],
             'plan' => $this->plans->view($group, true) ?? ['status' => 'off'],
             'override' => $group->plan_override === null ? null : ['plan' => $group->plan_override, 'limit' => $group->plan_limit, 'until' => $group->plan_until?->utc()->toIso8601ZuluString()],
+            'founding' => $group->founding_invoice_id === null ? null : ['invoiceId' => $group->founding_invoice_id, 'status' => (string) $group->founding_invoice_status, 'hostedUrl' => $group->founding_invoice_url],
+            // Whether the founding invoice can be sent (its price set), and its amounts, for Admin's confirm to name.
+            'foundingOffer' => ['ready' => (string) config('billing.choir.founding.price') !== '' && (string) config('cashier.secret') !== '',
+                'amounts' => array_map(static fn (mixed $row): int => (int) ((array) $row)['amount'], (array) config('billing.choir.founding.amounts'))],
             'trial' => $trial === null ? null : ['startedAt' => $trial->started_at->utc()->toIso8601ZuluString(), 'endsAt' => $trial->ends_at->utc()->toIso8601ZuluString(), 'rehearsalOn' => $trial->rehearsal_on?->toDateString(), 'firstGroup' => $trial->firstGroup?->name],
             'invoiceDueAt' => $group->invoice_due_at?->utc()->toIso8601ZuluString(),
             'startedAt' => $subscription?->created_at?->utc()->toIso8601ZuluString(),

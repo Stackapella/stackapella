@@ -38,9 +38,11 @@ final class SendChoirInvoiceMail
 
         $group = Group::query()->find($groupId);
         $director = $group === null ? null : User::query()->find($group->director_id);
-        $plan = ChoirPlans::planOfPrice(self::price($invoice)) ?? ($group === null ? null : $this->plans->plan($group));
+        // The founding season's one-off invoice names itself (FoundingInvoice); a plan's comes from its price.
+        $founding = (($invoice['metadata'] ?? [])['kind'] ?? null) === FoundingInvoice::KIND;
+        $plan = $founding ? 'founding' : (ChoirPlans::planOfPrice(self::price($invoice)) ?? ($group === null ? null : $this->plans->plan($group)));
 
-        if ($group === null || $director === null || $plan === null || ! in_array($plan, ChoirPlans::PLANS, true)) {
+        if ($group === null || $director === null || $plan === null || (! $founding && ! in_array($plan, ChoirPlans::PLANS, true))) {
             return false;
         }
 
@@ -56,11 +58,12 @@ final class SendChoirInvoiceMail
             (string) $group->name,
             (string) $director->name,
             $plan,
-            ChoirPlans::singers($plan),
+            $founding ? (int) config('billing.choir.founding.singers') : ChoirPlans::singers($plan),
             Prices::format((int) ($invoice['amount_due'] ?? 0), (string) ($invoice['currency'] ?? 'usd'), $locale),
             Carbon::createFromTimestamp($due)->setTimezone($director->zone())->settings(['locale' => $locale])->isoFormat('LL'),
             $url,
             self::metadata($invoice, 'organisation'),
+            $founding ? Carbon::parse((string) config('billing.choir.founding.until'))->settings(['locale' => $locale])->isoFormat('LL') : null,
         ));
 
         return true;
@@ -73,7 +76,7 @@ final class SendChoirInvoiceMail
      */
     private static function billingEmail(array $invoice): ?string
     {
-        foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null] as $metadata) {
+        foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null, $invoice['metadata'] ?? null] as $metadata) {
             $email = is_array($metadata) ? ($metadata['billing_email'] ?? null) : null;
 
             if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
@@ -91,7 +94,7 @@ final class SendChoirInvoiceMail
      */
     private static function metadata(array $invoice, string $key): ?string
     {
-        foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null] as $metadata) {
+        foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null, $invoice['metadata'] ?? null] as $metadata) {
             $value = is_array($metadata) ? ($metadata[$key] ?? null) : null;
 
             if (is_string($value) && trim($value) !== '') {

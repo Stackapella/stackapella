@@ -19,6 +19,8 @@
             "endsAt": null,
             "invoiced": false,
             "yearStartsAt": null,
+            "invoiceDueAt": null,
+            "renewal": null,
             "offer": null
         },
         "override": {
@@ -34,6 +36,15 @@
         },
         "invoiceDueAt": null,
         "startedAt": null,
-        "stripeUrl": null
+        "stripeUrl": null,
+        "founding": null,
+        "foundingOffer": {
+            "ready": true,
+            "amounts": {
+                "usd": 9900,
+                "eur": 9900,
+                "gbp": 8900
+            }
+        }
     }
 }

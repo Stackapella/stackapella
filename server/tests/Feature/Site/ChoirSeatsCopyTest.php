@@ -71,6 +71,7 @@ final class ChoirSeatsCopyTest extends TestCase
         $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertSee('/contact?topic=plans', false)->assertDontSee('A free year for every member');
         $this->get('/for')->assertOk()->assertSee('one plan for every choir and class, by invoice')->assertDontSee('a free year of Plus for every member');
         $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it.')->assertSee('contact us for a class license (about $99 a class a year, by purchase order)')->assertDontSee('a class licence covers up to 60 students for a year')->assertSee('Ask about a class license')->assertSee('can have one plan for every choir and class, by invoice.')->assertDontSee('a free year for every member')->assertSee('/contact?topic=plans', false);
+        $this->get('/for/music-teachers?currency=gbp')->assertOk()->assertSee('(about £89 a class a year, by purchase order)');
         $this->get('/compare/choirmate')->assertOk()->assertSee('Choir plans: $149 a year for up to 25 singers, $249 for up to 60.');
         $this->get('/integrations/event-schedule')->assertOk()->assertSee('Singers join a choir group free')->assertDontSee('the warm-up builder and choir groups');
         $this->get('/features/choirs')->assertOk()->assertSee('Free to try, then one plan')->assertDontSee('Free for everyone');

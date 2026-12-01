@@ -56,6 +56,16 @@ interface BillingGateway
     public function extendChoirTrial(Subscription $subscription, CarbonInterface $until): void;
 
     /** A card plan moved to another price (Choir 25 to 60), prorated by Stripe. */
+    /**
+     * The founding season's one-off invoice (send_invoice, the days to pay), from its one-time price, finalized so Stripe
+     * sends it to the director; the address set on the customer only when it has none, the PO and organisation on it.
+     *
+     * @param  array{country?: string, postal_code?: string, line1?: string, city?: string}  $address
+     * @param  array<string, string>  $metadata
+     * @return array{id: string, status: string, hostedUrl: string|null}
+     */
+    public function foundingInvoice(User $user, string $price, string $currency, string $billingEmail, ?string $po, array $address, ?string $organisation, int $daysUntilDue, array $metadata): array;
+
     public function swapChoirPlan(Subscription $subscription, string $price): void;
 
     public function portalUrl(User $user, string $returnUrl): string;

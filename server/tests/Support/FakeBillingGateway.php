@@ -63,6 +63,9 @@ final class FakeBillingGateway implements BillingGateway
     /** @var list<array<string, mixed>> */
     public array $choirInvoices = [];
 
+    /** @var list<array<string, mixed>> */
+    public array $foundingInvoices = [];
+
     /** @var list<array{0: string, 1: string}> */
     public array $choirSwaps = [];
 
@@ -91,6 +94,14 @@ final class FakeBillingGateway implements BillingGateway
     {
         $this->choirTrialsExtended[] = [$subscription->stripe_id, $until->toIso8601ZuluString()];
         $subscription->forceFill(['trial_ends_at' => $until])->save();
+    }
+
+    public function foundingInvoice(User $user, string $price, string $currency, string $billingEmail, ?string $po, array $address, ?string $organisation, int $daysUntilDue, array $metadata): array
+    {
+        $this->foundingInvoices[] = compact('price', 'currency', 'billingEmail', 'po', 'address', 'organisation', 'daysUntilDue', 'metadata');
+        $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
+
+        return ['id' => 'in_founding_'.count($this->foundingInvoices), 'status' => 'open', 'hostedUrl' => 'https://invoice.stripe.com/i/test/founding_'.count($this->foundingInvoices)];
     }
 
     public function swapChoirPlan(Subscription $subscription, string $price): void

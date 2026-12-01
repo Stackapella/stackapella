@@ -103,8 +103,9 @@ final class ChoirPlansTest extends TestCase
             'status' => $status,
             'collection_method' => $invoiced ? 'send_invoice' : 'charge_automatically',
             'trial_end' => $trialEnd,
+            'currency' => 'usd',
             'metadata' => ['type' => 'choir_'.$group->id, 'name' => 'choir_'.$group->id, 'kind' => 'choir_plan'],
-            'items' => ['data' => [['id' => 'si_choir_'.$group->id, 'quantity' => 1, 'price' => ['id' => $price, 'product' => 'prod_choir']]]],
+            'items' => ['data' => [['id' => 'si_choir_'.$group->id, 'quantity' => 1, 'current_period_end' => $trialEnd ?? now()->addYear()->getTimestamp(), 'price' => ['id' => $price, 'product' => 'prod_choir']]]],
         ]);
     }
 
@@ -225,7 +226,10 @@ final class ChoirPlansTest extends TestCase
         $this->assertSame(1, $this->counted('checkout_started:choir_25'));
 
         $this->planEvent('customer.subscription.created', $c['group'])->assertOk();
-        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.plan', 'choir_25')->assertJsonPath('data.plan.limit', 25);
+        $this->getJson('/api/groups/'.$c['id'])->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.plan', 'choir_25')->assertJsonPath('data.plan.limit', 25)
+            // When it renews and at what, as Stripe says it (the UX review's item 8).
+            ->assertJsonPath('data.plan.renewal.price', '$149')->assertJsonPath('data.plan.renewal.taxIncluded', false)->assertJsonPath('data.plan.invoiceDueAt', null);
+        $this->assertStringStartsWith(now()->addYear()->utc()->toDateString(), (string) $this->getJson('/api/groups/'.$c['id'])->json('data.plan.renewal.at'));
         $this->assertSame(1, $this->counted('choir_paid:choir_25'));
         $this->assertSame('plus', app(Plans::class)->plan($c['director']->fresh()));
         $this->assertSame('free', app(Plans::class)->plan($c['members']['Sam']->fresh()));
@@ -264,7 +268,7 @@ final class ChoirPlansTest extends TestCase
         $this->planEvent('customer.subscription.created', $c['group'], status: 'trialing', trialEnd: $end->getTimestamp())->assertOk();
         $shown = $this->getJson('/api/groups/'.$c['id']);
         $this->assertMatchesContract($shown, 'groups.show', 200);
-        $shown->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.plan', 'choir_25')->assertJsonPath('data.plan.offer', null)
+        $shown->assertJsonPath('data.plan.status', 'active')->assertJsonPath('data.plan.plan', 'choir_25')->assertJsonPath('data.plan.offer', null)->assertJsonPath('data.plan.renewal', null)
             ->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString());
         $this->assertSame(1, $this->counted('choir_paid:choir_25'));
         $this->assertSame('free', app(Plans::class)->plan($c['director']->fresh()));
@@ -336,7 +340,8 @@ final class ChoirPlansTest extends TestCase
         // Chosen in the trial: the invoice comes at the trial's end (Stripe's trial on the subscription), due 30 days after.
         $end = ChoirTrial::query()->firstOrFail()->ends_at;
         $this->assertSame($end->toIso8601ZuluString(), $this->stripe->choirInvoices[0]['trialUntil']?->toIso8601ZuluString());
-        $made->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString());
+        $made->assertJsonPath('data.plan.yearStartsAt', $end->utc()->toIso8601ZuluString())->assertJsonPath('data.plan.invoiceDueAt', $end->copy()->addDays(30)->utc()->toIso8601ZuluString())
+            ->assertJsonPath('data.plan.renewal', null);
         $this->assertSame($end->copy()->addDays(30)->toDateString(), $c['group']->fresh()?->invoice_due_at?->toDateString());
         $this->assertSame(['price_choir_60', 'eur', 'office@choir.example.com', 'PO-4471', 30], [$this->stripe->choirInvoices[0]['price'], $this->stripe->choirInvoices[0]['currency'], $this->stripe->choirInvoices[0]['billingEmail'], $this->stripe->choirInvoices[0]['po'], $this->stripe->choirInvoices[0]['daysUntilDue']]);
         $this->assertSame(1, $this->counted('choir_invoice_requested'));

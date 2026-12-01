@@ -1939,7 +1939,7 @@ return [
                         [
                             'A choir director starts a choir group, sends the singers its link, shares songs, and says who sings which part. Choir groups are free.',
                             'Singers join free, and learn every song shared with the group.',
-                            'Choir groups are for people 18 and over for now. We ask once.',
+                            'Choir groups are for singers 18 and over for now. We ask once.',
                             'A group holds up to 60 singers, and one director can run up to 5 groups.',
                             'Directing a choir? [Learning tracks for your singers](/for/choir-directors?ref=for-choirs-help), and everything else for directors.',
                         ],

@@ -96,6 +96,8 @@
             "endsAt": null,
             "invoiced": false,
             "yearStartsAt": "2026-12-19T00:00:00Z",
+            "invoiceDueAt": null,
+            "renewal": null,
             "offer": "trial_rehearsal"
         }
     }

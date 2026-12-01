@@ -652,6 +652,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         // A choir's plan: staff see it; a larger or founding plan is set by hand in sudo, with a reason.
         Route::get('/groups/{group}/plan', [AdminGroupPlan::class, 'show'])->name('groups.plan.show');
         Route::post('/groups/{group}/plan', [AdminGroupPlan::class, 'update'])->middleware('sudo')->name('groups.plan.update');
+        Route::post('/groups/{group}/founding', [AdminGroupPlan::class, 'founding'])->middleware('sudo')->name('groups.founding.create');
         Route::get('/audit', AuditController::class)->name('audit.list');
         Route::get('/billing/disputes', DisputesController::class)->name('billing.disputes.list');
         Route::get('/reports', [AdminReports::class, 'index'])->name('reports.list');

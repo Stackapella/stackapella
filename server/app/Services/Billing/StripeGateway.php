@@ -117,6 +117,38 @@ final class StripeGateway implements BillingGateway
         $subscription->extendTrial($until);
     }
 
+    public function foundingInvoice(User $user, string $price, string $currency, string $billingEmail, ?string $po, array $address, ?string $organisation, int $daysUntilDue, array $metadata): array
+    {
+        $customer = $user->createOrGetStripeCustomer();
+        $fields = array_values(array_filter([
+            $po !== null && $po !== '' ? ['name' => 'PO number', 'value' => mb_substr($po, 0, 30)] : null,
+            $organisation !== null && $organisation !== '' ? ['name' => 'Organization', 'value' => mb_substr($organisation, 0, 140)] : null,
+        ]));
+
+        if ($customer->address === null && $address !== []) {
+            $user->updateStripeCustomer(['address' => $address]);
+        }
+
+        $meta = array_filter([...$metadata, 'billing_email' => $billingEmail, 'organisation' => $organisation], static fn (?string $v): bool => $v !== null && $v !== '');
+        // A draft invoice of its own (never a customer's other pending items), its one line from the one-time price, then
+        // finalized: Stripe sends it to the director, and invoice.finalized brings our email to the billing contact.
+        $invoice = Cashier::stripe()->invoices->create(array_filter([
+            'customer' => $customer->id,
+            'collection_method' => 'send_invoice',
+            'days_until_due' => $daysUntilDue,
+            'currency' => $currency,
+            'automatic_tax' => ['enabled' => true],
+            'pending_invoice_items_behavior' => 'exclude',
+            'custom_fields' => $fields === [] ? null : $fields,
+            'metadata' => $meta,
+        ]));
+        Cashier::stripe()->invoiceItems->create(['customer' => $customer->id, 'invoice' => $invoice->id, 'pricing' => ['price' => $price]]);
+        $finalized = Cashier::stripe()->invoices->finalizeInvoice($invoice->id);
+        Cashier::stripe()->invoices->sendInvoice($finalized->id);
+
+        return ['id' => (string) $finalized->id, 'status' => (string) $finalized->status, 'hostedUrl' => $finalized->hosted_invoice_url !== null ? (string) $finalized->hosted_invoice_url : null];
+    }
+
     public function swapChoirPlan(Subscription $subscription, string $price): void
     {
         $subscription->swap($price);

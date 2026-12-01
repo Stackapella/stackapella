@@ -163,6 +163,9 @@ export const PlanSheet = {
                             <button type="button" class="link inline-flex min-h-11 items-center text-sm" :disabled="!chosen" data-plan-invoice @click="openInvoice">{{ t('groups.plan.invoice') }}</button>
                             <button v-if="pushed" type="button" class="link inline-flex min-h-11 items-center text-sm text-muted" data-plan-not-now @click="close">{{ t('common.notNow') }}</button>
                         </div>
+                        <!-- What Not now means, beside it on the ending sheet, so the lead stays short and Pay by card stays above
+                             the fold on a phone (the UX second look, 2026-12-01). -->
+                        <p v-if="surface === 'trial_end'" class="t-hint" data-plan-end-pause>{{ t('groups.plan.pausedLead') }}</p>
                     </div>
                     <p class="t-hint" data-plan-renews>{{ t('groups.plan.renews') }}</p>
                     <p class="t-hint" data-plan-larger>{{ t('groups.plan.larger') }} <a :href="contactHref" class="link" data-plan-larger-link @click.prevent="writeToUs">{{ t('groups.plan.largerLink') }}</a></p>

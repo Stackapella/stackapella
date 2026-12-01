@@ -96,7 +96,8 @@ final class ForPagesController extends Controller
             return response()->view('public.page-gone', ['links' => ['app' => '/features']], 404, SongPagesController::headers());
         }
 
-        $page = SitePages::page('for', $who);
+        // The class license's price in the visitor's currency (music teachers' and organizations' words, with choir_seats on).
+        $page = SitePages::fill(SitePages::page('for', $who), [':class_price' => Prices::schoolClass(Prices::currency($request))]);
         // A page's questions, if it has them (choir directors').
         $page['faq'] = array_values(array_filter((array) ($page['faq'] ?? []), 'is_array'));
         // Arrived by one of the For choirs lead-ins (?ref=for-choirs-<place>, Hillel, 2026-11-12: For choirs left the header

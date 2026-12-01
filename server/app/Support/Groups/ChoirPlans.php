@@ -18,9 +18,11 @@ use App\Models\Template;
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
 use App\Support\Flags;
+use App\Support\Pages\Prices;
 use App\Support\Usage\Plans;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Laravel\Cashier\Subscription;
 use Laravel\Cashier\SubscriptionItem;
 use Throwable;
@@ -362,11 +364,58 @@ final class ChoirPlans
             'trialUsedWith' => $status === 'paused' && $trial !== null && $trial->first_group_id !== $group->id ? $trial->firstGroup?->name : null,
             'endsAt' => $status === 'canceled' ? $subscription?->ends_at?->utc()->toIso8601ZuluString() : null,
             'invoiced' => $status === 'active' && $group->invoice_due_at !== null,
+            // Its invoice's due date while it's invoiced (sent at the year's start; the billing email stays on Stripe's side).
+            'invoiceDueAt' => $status === 'active' && $group->invoice_due_at !== null ? $group->invoice_due_at->utc()->toIso8601ZuluString() : null,
+            'renewal' => $this->renewal($group, $status, $subscription),
             // When its paid year starts: in the trial, if a plan were chosen now (null: today); with a plan chosen in the
             // trial, the trial's end, when the card is charged or the invoice is sent.
             'yearStartsAt' => ($status === 'trial' ? $this->yearStartsAt($group) : ($subscription?->onTrial() === true ? $subscription->trial_ends_at : null))?->utc()->toIso8601ZuluString(),
             'offer' => $status === 'trial' ? $this->offer($trial) : null,
         ];
+    }
+
+    /**
+     * When a paid plan renews and at what (the UX review's item 8): Stripe's period end and the plan's price in the
+     * subscription's currency, written in the page's language. Null when nothing renews: canceled (endsAt says it), a plan
+     * set by hand, a plan chosen in the trial before its year starts (yearStartsAt says it), or before Stripe has said.
+     *
+     * @return array{at: string, price: string, taxIncluded: bool}|null
+     */
+    private function renewal(Group $group, string $status, ?Subscription $subscription): ?array
+    {
+        if (! in_array($status, ['active', 'past_due'], true) || $this->override($group) !== null || $subscription === null || $subscription->onTrial() || $subscription->onGracePeriod()) {
+            return null;
+        }
+
+        $plan = $this->plan($group);
+        $prices = $group->plan_currency === null ? null : Prices::choirPlans($group->plan_currency);
+
+        if ($group->plan_renews_at === null || $prices === null || ! in_array($plan, self::PLANS, true)) {
+            return null;
+        }
+
+        return [
+            'at' => $group->plan_renews_at->utc()->toIso8601ZuluString(),
+            'price' => $prices[$plan === 'choir_25' ? 'choir25' : 'choir60'],
+            'taxIncluded' => $prices['taxIncluded'],
+        ];
+    }
+
+    /**
+     * Stripe's word on a plan subscription (created or updated): its currency and its current period's end, for the
+     * renewal line. A period's end sits on its item in Stripe's newer shape, on the subscription in the older one.
+     *
+     * @param  array<string, mixed>  $subscription
+     */
+    public function keepPeriod(int $groupId, array $subscription): void
+    {
+        $currency = $subscription['currency'] ?? null;
+        $end = $subscription['items']['data'][0]['current_period_end'] ?? $subscription['current_period_end'] ?? null;
+
+        Group::query()->whereKey($groupId)->update(array_filter([
+            'plan_currency' => is_string($currency) && in_array($currency, Prices::CURRENCIES, true) ? $currency : null,
+            'plan_renews_at' => is_int($end) ? Carbon::createFromTimestamp($end) : null,
+        ], static fn (mixed $value): bool => $value !== null));
     }
 
     /** Which plan sheet is due in a trial: its last days, or the day after its rehearsal. */

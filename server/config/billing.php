@@ -84,10 +84,26 @@ return [
             'choir_25' => ['price' => env('STRIPE_PRICE_CHOIR_25'), 'singers' => 25],
             'choir_60' => ['price' => env('STRIPE_PRICE_CHOIR_60'), 'singers' => 60],
         ],
+        // The school class license, a class a year (docs/plus-sales-plan.md; sold by hand until its Stripe price is set):
+        // what the site quotes, "about", in the visitor's currency.
+        'class_amounts' => ['usd' => 9900, 'eur' => 9900, 'gbp' => 8900],
         'plan_amounts' => [
             'usd' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => false],
             'eur' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => true],
             'gbp' => ['choir_25' => 12900, 'choir_60' => 21900, 'tax_inclusive' => true],
+        ],
+        // The founding season (Hillel's emails to 30 to 50 directors, docs/plus-sales-plan.md section 4): a one-time price,
+        // invoiced from Admin; paid, the group is on Choir 60's limits until `until`.
+        'founding' => [
+            'price' => env('STRIPE_PRICE_FOUNDING'),
+            'until' => '2027-06-30',
+            'singers' => 60,
+            'amounts' => [
+                'usd' => ['amount' => 9900, 'tax_inclusive' => false],
+                'eur' => ['amount' => 9900, 'tax_inclusive' => true],
+                'gbp' => ['amount' => 8900, 'tax_inclusive' => true],
+            ],
+            'days_to_pay' => 30,
         ],
         'price' => env('STRIPE_PRICE_CHOIR'),
         'amounts' => [

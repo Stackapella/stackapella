@@ -96,6 +96,8 @@
             "endsAt": null,
             "invoiced": false,
             "yearStartsAt": null,
+            "invoiceDueAt": null,
+            "renewal": {"at": "2027-11-30T14:05:00Z", "price": "$249", "taxIncluded": false},
             "offer": null
         }
     }

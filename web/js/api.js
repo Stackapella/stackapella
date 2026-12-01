@@ -272,6 +272,7 @@ export const OPERATIONS = {
     // Choir plans for staff (docs/plus-sales-plan.md): a group's plan, and a larger or founding plan set by hand in sudo.
     'admin.groups.plan.show': ['GET', '/api/admin/groups/{id}/plan'],
     'admin.groups.plan.update': ['POST', '/api/admin/groups/{id}/plan'],
+    'admin.groups.founding.create': ['POST', '/api/admin/groups/{id}/founding'],
     'admin.reach.show': ['GET', '/api/admin/reach'],
     'admin.revenue.show': ['GET', '/api/admin/revenue'],
     'admin.corrections.list': ['GET', '/api/admin/corrections'],
@@ -985,6 +986,7 @@ export const api = {
                 show: (id) => call('admin.groups.plan.show', { params: { id } }),
                 // { plan: 'larger' | 'founding' | 'none', limit, until, reason }, in sudo.
                 update: (id, body) => call('admin.groups.plan.update', { params: { id }, body }),
+                founding: (id, body) => call('admin.groups.founding.create', { params: { id }, body }),
             },
         },
         reach: { show: () => call('admin.reach.show') },
