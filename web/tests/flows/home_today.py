@@ -55,6 +55,17 @@ def journey(f):
     home(f)
     f.wait(f"{LINE}?.dataset.today === 'gap'", what="the gap's warm-up")
     assert sk(f, "home.today.gap", "game.today.gap") in f.js(f"{LINE}.textContent"), f.js(f"{LINE}.textContent")
+    # Past week one the pick leads the card (the Home redesign): "Today", its button the card's one primary, the lesson's
+    # Continue stepped back to outline.
+    assert f.js(f"{LINE}.hasAttribute('data-today-leads')"), "the pick doesn't lead past week one"
+    assert f.js("document.querySelector('[data-today-eyebrow]').textContent.trim()") == t(f, "home.today.eyebrow")
+    # One primary on the screen: the pick's, or with a director's Your choir leading (this member directs Thursday Singers),
+    # Your choir's Open and the course card's buttons all outline.
+    primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")
+    if f.js("!!document.querySelector('[data-your-choir-card]')"):
+        assert primaries == 1 and f.js("!!document.querySelector('[data-your-choir] .btn-primary')"), f"{primaries} primaries, not Your choir's Open alone"
+    else:
+        assert primaries == 1 and f.js(f"!!{LINE}.querySelector('.btn-primary')"), "not one primary, the pick's"
     f.shot("home-today-gap")
     f.wait("document.querySelector('[data-workout-card], #band-workout')", what="the workout band, the gap's pick")
     f.click_t("home.today.gapGo")

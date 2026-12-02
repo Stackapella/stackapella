@@ -22,7 +22,7 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.run("sessionStorage.setItem('stackapella.mockAccount', JSON.stringify({ isAdult: true }))")
     # Someone in a group: no line (the mock member directs and sings in two).
-    f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-lead]') && document.querySelector('#band-groups, [aria-labelledby=band-groups]')")
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-lead]') && document.querySelector('#band-groups, [aria-labelledby=band-groups], [data-your-choir]')")
     assert not f.js(f"!!{LINE}"), "the director line for someone already in a group"
 
     # An adult with no group: one quiet line, never a card; it opens Start a group.

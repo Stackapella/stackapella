@@ -114,6 +114,10 @@ final class GroupsTest extends TestCase
         $list = $this->getJson('/api/groups');
         $this->assertMatchesContract($list, 'groups.list', 200);
         $list->assertJsonPath('data.0.members', 4)->assertJsonPath('data.0.songs', 1);
+        // Home's "Your choir" card: Sam recorded and Kim started, of the three singers (the director left out).
+        $list->assertJsonPath('data.0.progress', ['nextRehearsal' => null, 'started' => 2, 'singers' => 3]);
+        Group::query()->firstOrFail()->forceFill(['rehearsal_on' => now()->addDays(2)->toDateString()])->save();
+        $this->getJson('/api/groups')->assertJsonPath('data.0.progress.nextRehearsal', now()->addDays(2)->toDateString());
         $this->assertMatchesContract($this->patchJson('/api/groups/'.$id, ['name' => 'See www.x.com']), 'groups.update', 422);
         $this->assertMatchesContract($this->patchJson('/api/groups/'.$id, ['name' => 'Thursday Choir']), 'groups.update', 200);
     }

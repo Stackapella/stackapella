@@ -62,28 +62,32 @@ function readJson(key) {
 export const TodayLine = {
     components: { DailySheet },
     // `lessonId`: the next lesson (null when none waits); `finished`: every lesson open to them has stars.
-    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false } },
+    // quiet: a director's Your choir leads Home, so the pick's button is outline even when it leads.
+    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean },
     data: () => ({ stopped: lessonStopped(), left: songLeft(), watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
     setup: () => ({ dailyPick, game, localized, sk }),
     template: `
-        <div v-if="shown" class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4" :data-today="kase">
-            <p class="min-w-0 font-semibold text-cream">{{ line }}</p>
-            <div class="flex flex-wrap gap-2">
-                <button v-if="kase === 'gap'" type="button" class="btn-secondary btn-sm" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
-                <button v-else-if="kase === 'stuck'" type="button" class="btn-secondary btn-sm" @click="go('/learn/' + lessonId + '?slower=1')">{{ t('home.today.stuckGo') }}</button>
+        <!-- Past week one the pick leads the card (the Home redesign, 2026-12-02): an eyebrow, its words the title, its button the
+             card's one primary, and the course a quieter row under it. In week one it's the quiet line over the lesson. -->
+        <div v-if="shown" :class="leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
+            <p v-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
+            <p class="min-w-0 text-cream" :class="leads ? 't-title mt-2' : 'font-semibold'" data-today-line>{{ line }}</p>
+            <div class="flex flex-wrap gap-2" :class="leads ? 'mt-5' : ''">
+                <button v-if="kase === 'gap'" type="button" :class="button" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
+                <button v-else-if="kase === 'stuck'" type="button" :class="button" @click="go('/learn/' + lessonId + '?slower=1')">{{ t('home.today.stuckGo') }}</button>
                 <template v-else-if="kase === 'done'">
-                    <button v-if="song" type="button" class="btn-secondary btn-sm" data-today-song @click="go('/?song=' + song.id, 'song')"><span translate="no">{{ t('home.today.doneSong', { title: song.title }) }}</span></button>
+                    <button v-if="song" type="button" :class="button" data-today-song @click="go('/?song=' + song.id, 'song')"><span translate="no">{{ t('home.today.doneSong', { title: song.title }) }}</span></button>
                     <button v-if="course" type="button" class="btn-ghost btn-sm" data-today-course @click="go('/learn/c/' + course.id, 'course')"><span translate="no">{{ t('home.today.doneCourse', { title: localized(course.title) }) }}</span></button>
                 </template>
-                <button v-else-if="kase === 'daily' && game()" type="button" class="btn-secondary btn-sm" @click="tap(); sheet = true">{{ t('home.today.dailyGo') }}</button>
-                <button v-else-if="kase === 'daily'" type="button" class="btn-secondary btn-sm" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
+                <button v-else-if="kase === 'daily' && game()" type="button" :class="button" @click="tap(); sheet = true">{{ t('home.today.dailyGo') }}</button>
+                <button v-else-if="kase === 'daily'" type="button" :class="button" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
                 <!-- The next part of a song, and today's workout when nothing else is due (the UX review's item 14). -->
-                <button v-else-if="kase === 'phrases'" type="button" class="btn-secondary btn-sm" data-two-phrases-open @click="openPhrases">{{ t('home.today.nextGo') }}</button>
-                <button v-else-if="kase === 'next'" type="button" class="btn-secondary btn-sm" data-today-next @click="openNext">{{ t('home.today.nextGo') }}</button>
-                <button v-else-if="kase === 'workout'" type="button" class="btn-secondary btn-sm" data-today-workout @click="go('/workout')">{{ t('home.today.workoutGo') }}</button>
+                <button v-else-if="kase === 'phrases'" type="button" :class="button" data-two-phrases-open @click="openPhrases">{{ t('home.today.nextGo') }}</button>
+                <button v-else-if="kase === 'next'" type="button" :class="button" data-today-next @click="openNext">{{ t('home.today.nextGo') }}</button>
+                <button v-else-if="kase === 'workout'" type="button" :class="button" data-today-workout @click="go('/workout')">{{ t('home.today.workoutGo') }}</button>
                 <!-- Week one's returns: the lesson stopped in, from its step, and the last song's next phrase. -->
-                <button v-else-if="kase === 'resume' && !resumeHere" type="button" class="btn-secondary btn-sm" data-today-resume @click="resume">{{ t('plus.next.carryOn') }}</button>
-                <button v-else-if="kase === 'song'" type="button" class="btn-secondary btn-sm" data-today-song-next @click="singNext">{{ t('home.today.nextGo') }}</button>
+                <button v-else-if="kase === 'resume' && !resumeHere" type="button" :class="button" data-today-resume @click="resume">{{ t('plus.next.carryOn') }}</button>
+                <button v-else-if="kase === 'song'" type="button" :class="button" data-today-song-next @click="singNext">{{ t('home.today.nextGo') }}</button>
             </div>
             <DailySheet v-if="sheet && game() && dailyPick.today" :challenge="dailyPick.today" @close="sheet = false" />
         </div>`,
@@ -209,6 +213,15 @@ export const TodayLine = {
         /** The case's name in the counts: week one's workout apart from the workout past week one. */
         counts() {
             return this.kase === 'workout' && inFirstWeek() ? 'w1_workout' : this.kase;
+        },
+        /** Past week one, the pick leads Home's card: its button the one primary (week one keeps the lesson's). */
+        leads() {
+            return this.shown && !inFirstWeek();
+        },
+        /** The pick's button: the card's primary when it leads, else the quiet one beside the lesson's. */
+        button() {
+            if (this.leads && !this.quiet) return 'btn-primary w-full sm:w-auto';
+            return this.leads ? 'btn-secondary' : 'btn-secondary btn-sm';
         },
         /** Shown when there's something to say, and what it names is known. */
         shown() {

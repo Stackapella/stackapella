@@ -41,6 +41,17 @@ def journey(f):
     tiles = f.js("Object.fromEntries([...document.querySelectorAll('[data-home-growth] [data-tile]')].map((c) => [c.dataset.tile, c.querySelector('[data-tile-value]').textContent.trim()]))")
     assert tiles == {"signUps": "40", "upgrades": "6", "activeSingers": "85", "finished": "12", "secondSongs": "3"}, tiles
     f.shot("home")
+    # Nothing waiting: no number at all, and no count on Support in the menu (Hillel: "only when there are").
+    f.run("""const { api } = await import('/js/api.js'); const real = api.admin.overview;
+        api.admin.overview = async (...a) => { const r = await real(...a); return { ...r, data: { ...r.data, support: { open: 0, overdue: 0 } } }; };
+        (await import('/js/router.js')).navigate('/admin/feedback');""")
+    f.wait("location.pathname === '/admin/feedback'", what="another page")
+    f.run("(await import('/js/router.js')).navigate('/admin')")
+    f.wait("document.querySelector('[data-home-greeting]')", what="Home again")
+    f.js("new Promise((r) => setTimeout(r, 600))")
+    assert not f.js("!!document.querySelector('[data-support-waiting]')"), "a support number with nothing waiting"
+    badge = f.js("[...document.querySelectorAll('a[href=\"/admin/support\"]')].some((a) => /\\d/.test(a.textContent))")
+    assert not badge, "a count on Support with nothing waiting"
     f.click_t("admin.nav.safety")
     f.wait("document.querySelectorAll('[role=tab]').length === 5", what="the tabs")  # the singing test's held results the fifth
     f.wait_text(f.js(f"{I18N}.t('admin.flag.shield_mode')"))

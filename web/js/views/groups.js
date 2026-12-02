@@ -642,6 +642,8 @@ export const GroupView = {
                 this.group = (await api.groups.show(this.id)).data;
                 this.loadParts();
                 this.loadRequests();
+                // Home's Your choir card's Invite singers (?invite=1): the link open at once, for the director.
+                if (new URLSearchParams(location.search).get('invite') === '1' && this.director && !this.inviting) this.invite();
                 // A trial sheet the server says is due: once each on this device, inside the high-intent ask's cap.
                 const offer = plansOn() ? offerDue(this.group) : null;
                 if (offer && !this.offer) {

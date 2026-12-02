@@ -32,7 +32,9 @@ import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
 import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onDraftsChange, partsFor, singerOptions, templatePartName } from '../templates.js';
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
-import { HomeBand, HomeCourses, HomeLead, SongCover, WeekCard, WorkoutStrip } from '../components/home.js';
+import { HomeBand, HomeCourses, HomeLead, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
+import { HomeExplore } from '../components/home-explore.js';
+import { YourChoir, directed } from '../components/director-choir.js';
 import { PlayerChip } from '../game/title-screen.js';
 import { dailyState, lazyComponent, loadDaily } from '../game/modules.js';
 
@@ -115,7 +117,7 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
     data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
@@ -165,13 +167,17 @@ export const ProjectsView = {
                      stays as it is (mic2). -->
                 <div id="home-came-for" class="space-y-10 empty:hidden" data-came-for></div>
                 <RehearsalPlans v-if="cameFor === 'rehearsal'" lead />
-                <HomeLead :compact="order.compactCourse" :slim="!!cameFor">
+                <!-- A director's choir leads Home (the Home redesign, section 3 (d)); their own course follows. -->
+                <YourChoir :groups="groups ?? []" />
+                <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs">
                     <template #week><WeekCard v-if="learning.loaded && courseStarted" bare /></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
                 </HomeLead>
                 <!-- A rehearsal within a week (own or a group's): the most time-bound thing on Home, straight under the hero
                      (the coordinator, 2026-11-24: below the install card it sat under the fold on a phone). -->
                 <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
+                <!-- Your voice on a phone (the Home redesign): one row under the card; a wide screen has it in the side column. -->
+                <VoiceStrip v-if="learning.progress.home !== null && learning.progress.home !== undefined" row class="-mt-2" />
                 <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
                 <InstallCard v-if="!account.me" :songs="songsOnlyHere" :here="songsHere" />
@@ -204,7 +210,7 @@ export const ProjectsView = {
                     </HomeBand>
                     </Teleport>
                     <!-- Someone in a group with nothing to learn yet (no part given, or a director): their choir sits here too, above the library, not at the foot of Home (the choir singer's first-run walk). Nobody outside a group sees either band. -->
-                    <HomeBand v-if="groups?.length && !choirParts.length" id="band-groups" tone="green" :title="t('groups.homeTitle')" :color="paint(BAND_COLORS.beta)">
+                    <HomeBand v-if="groups?.length && !choirParts.length && !directs" id="band-groups" tone="green" :title="t('groups.homeTitle')" :color="paint(BAND_COLORS.beta)">
                         <template #aside><a href="/groups" class="btn-go" @click.prevent="navigate('/groups')">{{ t('home.seeAll') }}</a></template>
                         <ul class="card divide-y divide-line px-4" data-ui="rows">
                             <li v-for="(g, i) in groups" :key="g.id">
@@ -246,7 +252,7 @@ export const ProjectsView = {
                         <HomeBand v-else-if="band === 'songs' && templates.length" id="band-songs" tone="yellow" :title="firstVisit ? t('home.songs.first') : t('home.songs.library')" :count="trimmed && !songsOpen ? '' : t('home.songs.count', { count: allSongs.length })" :color="paint(BAND_COLORS.songs)">
                             <template #aside>
                                 <!-- Hillel (2026-10-30): after the first week, three picked for your range and Browse all; the filter only while browsing. -->
-                                <button v-if="trimmed && !songsOpen" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="'false'" data-browse-all @click="openSongs(true)">{{ t('home.songs.browseAllCount', { count: allSongs.length }) }}</button>
+                                <button v-if="trimmed && !songsOpen" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="'false'" data-browse-all @click="openSongs(true)">{{ t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </template>
                             <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its category, your part or its title. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
@@ -341,7 +347,11 @@ export const ProjectsView = {
                     </template>
 
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->
+                    <!-- Explore (the Home redesign, 2026-12-02): after week one, what there is to try, above More courses. -->
+                    <HomeExplore v-if="!firstWeek" :groups="groups ?? []" @gift="openCarols" />
                     <HomeCourses v-if="!firstWeek" />
+                    <!-- Week one's foot line (the Home redesign, (b)): behind auth.config homeWeekOne, off until after the 12-13 read. -->
+                    <p v-if="firstWeek && account.config?.homeWeekOne === true" class="text-sm text-muted" data-week-one-foot>{{ t('home.weekOneFoot') }}</p>
                     <!-- A director's way in (the whole-app UX review, item 11): one quiet line for an adult account with no choir
                          group yet, never a card; Start a group opens on its sheet. -->
                     <p v-if="choirWayShown" class="text-sm text-muted" data-home-choir-way>{{ t('home.choirWay.ask') }} <a href="/groups?start=1" class="link-quiet tap-44" @click.prevent="startChoirGroup">{{ t('home.choirWay.go') }}</a></p>
@@ -498,6 +508,10 @@ export const ProjectsView = {
          * A new singer's first week (Hillel: "Yes, hide in week one"): Plus's courses and the free-song
          * meter with Get Plus wait until a song is made, unit 4 is reached, or the week is over.
          */
+        /** Directs a choir group: Your choir leads, its Open the one primary, so the course card's buttons step back. */
+        directs() {
+            return directed(this.groups ?? []).length > 0;
+        },
         firstWeek() {
             // From the course's start (a device that hasn't started is new); a song made ends it too.
             const started = learning.progress.startedAt;
@@ -997,6 +1011,12 @@ export const ProjectsView = {
             const entry = this.templates.find((s) => s.id === versionsOf(song)[0].id || s.songVersions?.some((v) => v.id === id));
             this.stopPreview();
             this.pickTemplate(entry ? asVersion(entry, id) : { ...song, id, summary: true });
+        },
+        /** Explore's Send a carol (December, gifts on): the library open on its carols, where a song's sheet sends one. */
+        openCarols() {
+            this.libraryFilters = { group: 'christmas', voice: null, query: '' };
+            this.openSongs(true);
+            this.$nextTick(() => document.getElementById('band-songs')?.scrollIntoView({ block: 'start' }));
         },
         openSongs(open) {
             if (open) lookedNow(); // looked at the library: what opens after this is new

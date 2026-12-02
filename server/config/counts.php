@@ -160,6 +160,13 @@ return [
         // phrase, and the day's workout (w1, apart from the workout past week one).
         'home_today_resume_shown', 'home_today_resume_tap', 'home_today_song_shown', 'home_today_song_tap',
         'home_today_w1_workout_shown', 'home_today_w1_workout_tap',
+        // The Home redesign (shots-review/home-redesign-2026-12-02, Hillel's approval): Explore shown and each tile tapped,
+        // Your voice tapped, each one card shown, the singing test started from where, the Today line's test case, and
+        // the director's Your choir card.
+        'home_explore_shown', 'home_voice_tap', 'home_choir_card_tap', 'home_today_test_shown', 'home_today_test_tap',
+        ...array_map(static fn (string $t): string => 'home_explore_tap:'.$t, ['test', 'ai_choir', 'play_along', 'warmups', 'be_voice', 'lead_choir', 'tools', 'gift', 'requests', 'history']),
+        ...array_map(static fn (string $c): string => 'home_card_shown:'.$c, ['rehearsal', 'choir_panel', 'install', 'remind', 'first_week', 'plus', 'joined', 'your_choir', 'name']),
+        'st_start:home_today', 'st_start:explore', 'st_start:voice',
         // Melody first: what the app suggested, and whether the singer changed it.
         'sug_melody', 'sug_part', 'sug_switch',
         // Lesson 1's ways round a first try (frontend, 2026-11-12; experiments mic2 and wall2), once a lesson run: mic2's

@@ -50,13 +50,14 @@ export function homeCount(overview) {
  * Support messages waiting for an answer, big, at the top of Admin's Home and Numbers (Hillel: "make sure there is a big
  * number at the top of admin page showing pending support messages"): admin.overview's `support` ({ open, overdue }, an
  * admin's only), linked to the inbox's New, and red while any are past their answer time (1 working day for payments
- * and account access, else 2). Nothing until the overview says, so a 0 is a real 0.
+ * and account access, else 2). Shown only while one or more wait (Hillel: "if there are no support messages no need to
+ * show 0 messages at top of admin, only when there are").
  */
 export const SupportWaiting = {
     props: { support: { type: Object, default: null } },
     setup: () => ({ formatNumber }),
     template: `
-        <a v-if="support" href="/admin/support" class="card-interactive flex items-center gap-4 p-5" :class="support.overdue ? 'border-bad/60 bg-bad/10' : ''" data-support-waiting :data-overdue="support.overdue ? 'true' : 'false'" @click.prevent="navigate('/admin/support')">
+        <a v-if="support?.open > 0" href="/admin/support" class="card-interactive flex items-center gap-4 p-5" :class="support.overdue ? 'border-bad/60 bg-bad/10' : ''" data-support-waiting :data-overdue="support.overdue ? 'true' : 'false'" @click.prevent="navigate('/admin/support')">
             <span class="text-5xl font-bold leading-none tabular-nums" :class="support.overdue ? 'text-bad' : 'text-cream'" data-support-waiting-count>{{ formatNumber(support.open) }}</span>
             <span class="min-w-0">
                 <span class="block font-semibold text-cream">{{ t('admin.support.waiting') }}</span>

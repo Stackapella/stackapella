@@ -2320,8 +2320,7 @@
         "guest": {
             "title": "Guarda tu progreso",
             "body": "Crea una cuenta gratis y esta lección de {course} se guarda en todos los dispositivos donde entres."
-        },
-        "allCourses": "Todos los cursos"
+        }
     },
     "choose": {
         "round": "Ronda {round} de {total}",
@@ -2795,7 +2794,6 @@
                 "barbershop": "Barbershop, salón y musicales",
                 "more": "Más canciones"
             },
-            "browseAllCount": "{count, plural, one {Ver la canción} other {Ver las # canciones}}",
             "why": {
                 "fits": "La voz de {part} cabe en tu extensión"
             }
@@ -2825,7 +2823,8 @@
             "resume": "Retoma donde lo dejaste: {lesson}.",
             "songNext": "La canción de ayer: {song}. Ahora toca la frase {n}.",
             "songNextLast": "La canción de la última vez: {song}. Ahora toca la frase {n}.",
-            "resumeMain": "Seguir donde lo dejaste"
+            "resumeMain": "Seguir donde lo dejaste",
+            "eyebrow": "Hoy"
         },
         "lead": {
             "title": "Aprende a cantar a voces, voz por voz.",
@@ -2859,7 +2858,6 @@
             "days": "Esta semana",
             "dayDone": "{day}: cantado",
             "dayNot": "{day}: todavía no",
-            "voice": "Extensión, insignias e historial",
             "practised": "Práctica de esta semana",
             "daysThisWeek": "{count, plural, =0 {Aún ningún día esta semana} one {1 día esta semana} other {# días esta semana}}"
         },
@@ -2912,7 +2910,74 @@
             "save": "Guardar",
             "notNow": "Ahora no",
             "failed": "No se guardó. Inténtalo de nuevo."
-        }
+        },
+        "seeAllCount": "Ver todo ({count})",
+        "explore": {
+            "title": "Explorar",
+            "test": {
+                "name": "La prueba de canto",
+                "line": "Iguala, repite y sostén notas. Unos 4 minutos.",
+                "last": "Última: {band}, {total}",
+                "lastBand": "Última: {band}"
+            },
+            "aiChoir": {
+                "name": "Escúchate como un coro de IA",
+                "line": "Canta 30 segundos. La IA canta cada voz con una voz como la tuya."
+            },
+            "warmups": {
+                "name": "Calentamientos",
+                "line": "Crea tu propio calentamiento o canta el de tu profesor."
+            },
+            "beVoice": {
+                "name": "Sé la voz",
+                "line": "Canta una voz para la biblioteca y guía a otros cantantes."
+            },
+            "leadChoir": {
+                "name": "Dirige un coro",
+                "line": "Da a cada cantante su voz y mira quién está listo."
+            },
+            "playAlong": {
+                "name": "Tocar a la vez",
+                "line": "Acordes sobre la letra para guitarra o ukelele."
+            },
+            "requests": {
+                "name": "Peticiones de canciones",
+                "line": "Pide una canción que quieras cantar y mira qué pidieron otros."
+            },
+            "gift": {
+                "name": "Envía un villancico a alguien",
+                "line": "Una canción y una tarjeta para una persona."
+            },
+            "history": {
+                "name": "El historial de tu voz",
+                "line": "Tu rango, tus pruebas y tus insignias, con el tiempo."
+            },
+            "tools": {
+                "name": "Herramientas gratis",
+                "line": "Un afinador, una prueba de rango, un metrónomo y más."
+            }
+        },
+        "voice": {
+            "title": "Tu voz",
+            "soprano": "Rango de soprano",
+            "alto": "Rango de contralto",
+            "tenor": "Rango de tenor",
+            "bass": "Rango de bajo",
+            "test": "La prueba de canto",
+            "testNone": "Aún sin hacer",
+            "testLast": "{band}, {total}",
+            "testRow": "Prueba: {line}",
+            "days": "{count, plural, one {# día} other {# días}} esta semana"
+        },
+        "yourChoir": {
+            "eyebrow": "Tu coro",
+            "open": "Abrir {name}",
+            "invite": "Invitar cantantes",
+            "started": "{started} de {singers} cantantes han empezado su voz",
+            "rehearsal": "Ensayo: {date}",
+            "others": "Tus otros grupos:"
+        },
+        "weekOneFoot": "Después de tu primera semana, aquí se abre más: la prueba de canto, calentamientos y más."
     },
     "confirm": {
         "dontAsk": "No volver a preguntar",

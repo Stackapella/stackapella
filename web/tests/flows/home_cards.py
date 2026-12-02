@@ -15,6 +15,11 @@ from help_shots import AUDIO, SESSION, clear_projects, light_first, new_song, t 
 YOURS = "section[aria-labelledby=band-projects]"
 
 
+def t(f, key, values=None):
+    import json
+    return f.js(f"(await import('/js/i18n.js')).t({json.dumps(key)}, {json.dumps(values or {})})")
+
+
 def items(f):
     return f.js("[...document.querySelectorAll('[role=menu] [data-menu-item]')].map((b) => b.dataset.menuItem).join(' ')")
 
@@ -22,6 +27,16 @@ def items(f):
 def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-new-song]')")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
+    # Your choir (the Home redesign, section 3 (d)): the member directs Thursday Singers, so its card leads Home, with the
+    # next rehearsal and who has started their part (groups.list progress), Open as its primary and Invite singers.
+    f.wait("document.querySelector('[data-your-choir-card]')", what="Your choir's card")
+    assert f.js("document.querySelectorAll('[data-your-choir-card]').length") == 1, "a card for a group they only sing in"
+    line = f.js("document.querySelector('[data-your-choir-line]').textContent.trim()")
+    assert t(f, "home.yourChoir.started", {"started": 6, "singers": 14}) in line and line.startswith(t(f, "home.yourChoir.rehearsal", {"date": "~"}).split("~")[0]), line
+    assert f.js("document.querySelector('[data-your-choir]').compareDocumentPosition(document.querySelector('[data-lead]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Your choir isn't above the course"
+    assert f.js("document.querySelector('[data-your-choir-invite]').getAttribute('href')").endswith("?invite=1")
+    f.run("document.querySelector('[data-your-choir]').scrollIntoView({ block: 'start' })")
+    f.shot("your-choir")
     clear_projects(f)
     light_first(f)
     song = new_song(f)

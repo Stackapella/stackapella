@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
 
-CARDS = "[...document.querySelectorAll('[data-course-card]')]"
+CARDS = "[...document.querySelectorAll('[data-home-courses] [data-course-card]')]"
 
 
 def journey(f):
@@ -54,6 +54,20 @@ def journey(f):
     f.shot("courses-under-way")
     # Below the song library.
     assert f.js("document.querySelector('[data-home-courses]').getBoundingClientRect().top > document.querySelector('section[aria-labelledby=band-songs]').getBoundingClientRect().top"), "the courses aren't below the library"
+    # Explore (the Home redesign, 2026-12-02): after week one, between the library and More courses; on desktop its rows
+    # always full (the reserve fills a hidden tile's place) with Free tools last; a row that scrolls across on a phone;
+    # never a See all. Courses' chip is "See all" with the count.
+    tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].map((li) => li.dataset.exploreTile)")
+    assert tiles and tiles[-1] == "tools" and len(tiles) % 3 == 0 and len(tiles) == len(set(tiles)), f"Explore's tiles: {tiles}"
+    assert "warmups" in tiles, tiles
+    top = lambda sel: f.js(f"document.querySelector({sel!r}).getBoundingClientRect().top")
+    assert top("section[aria-labelledby=band-songs]") < top("[data-home-explore]") < top("[data-home-courses]"), "Explore isn't between the library and More courses"
+    assert not f.js("!!document.querySelector('[data-home-explore] .btn-go')"), "a See all on Explore"
+    assert f.js("document.querySelector('[data-all-courses]').textContent.trim()").startswith(t(f, "home.seeAllCount", {"count": 9}).split("9")[0]), "Courses' chip"
+    if f.size != "desktop":
+        assert f.js("(() => { const ul = document.querySelector('[data-home-explore] ul'); return ul.scrollWidth > ul.clientWidth; })()"), "Explore doesn't scroll across on a phone"
+    f.run("document.querySelector('[data-home-explore]').scrollIntoView({ block: 'start' })")
+    f.shot("explore")
     f.run("document.querySelector('[data-course-card=vibrato] a').click()")
     f.wait("location.pathname === '/learn/c/vibrato'", what="Vibrato's page")
 

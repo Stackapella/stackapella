@@ -11,7 +11,12 @@
             "members": 3,
             "songs": 2,
             "readOnly": false,
-            "planStatus": null
+            "planStatus": null,
+            "progress": {
+                "nextRehearsal": "2026-12-04",
+                "started": 6,
+                "singers": 14
+            }
         },
         {
             "id": "Gz7xWv",
@@ -24,7 +29,8 @@
             "members": 24,
             "songs": 5,
             "readOnly": false,
-            "planStatus": null
+            "planStatus": null,
+            "progress": null
         }
     ]
 }

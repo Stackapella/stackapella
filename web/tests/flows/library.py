@@ -35,8 +35,8 @@ def journey(f):
         head = f.js("document.querySelector('section[aria-labelledby=band-songs]').innerText")
         assert t(f, "home.songs.count", {"count": shown + hidden}) in head, f"the song count: {shown} + {hidden} in {head[:60]!r}"
     footer = f.js(f"{CARDS}[0].querySelector('[aria-label]').textContent.trim()")
-    assert " · " in footer and "singer" in footer, f"the footer reads {footer!r}"
-    assert "singers" in f.js(f"{CARDS}[0].querySelector('[aria-label]').getAttribute('aria-label')"), "the footer isn't said in full"
+    assert " · " in footer and "part" in footer, f"the footer reads {footer!r}"  # parts, never singers (b07238121)
+    assert "parts" in f.js(f"{CARDS}[0].querySelector('[aria-label]').getAttribute('aria-label')"), "the footer isn't said in full"
     f.js("document.querySelector('#band-songs').scrollIntoView({ block: 'start' })")
     f.shot("cards")
     # Hillel: the preview's Play at the picture's top right; it plays, and the sheet stays shut.

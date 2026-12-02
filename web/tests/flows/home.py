@@ -16,7 +16,7 @@ from flow import run  # noqa: E402
 I18N = "(await import('/js/i18n.js'))"
 # The bands js/home.js orders (choir groups, when someone has them, always come last, and the Plus
 # courses under the course card, are outside it).
-BANDS = "[...document.querySelectorAll('section[aria-labelledby^=band-]')].map((s) => s.getAttribute('aria-labelledby').slice(5)).filter((b) => b !== 'groups' && b !== 'courses').join(' ')"
+BANDS = "[...document.querySelectorAll('section[aria-labelledby^=band-]')].map((s) => s.getAttribute('aria-labelledby').slice(5)).filter((b) => b !== 'groups' && b !== 'courses' && b !== 'explore').join(' ')"
 
 
 def t(f, key, values=None):
@@ -98,7 +98,10 @@ def journey(f):
     f.wait(f"document.querySelector('[data-press-start]') || document.body.innerText.includes({t(f, 'home.lead.continueLesson')!r})", what="Continue lesson")
     # Nothing else waiting on a learner: today's workout comes second (42.png: a strip of its steps).
     f.wait(f"{BANDS} === 'workout projects songs'", what="workout, Your songs, the library")
-    f.wait("document.querySelector('section[aria-labelledby=band-groups]')", what="the choir groups the mock account sings in")
+    # The mock account directs Thursday Singers and sings in Church choir: Your choir leads, with the other group as its line
+    # (the Home redesign: the choir shows once, so no groups band).
+    f.wait("document.querySelector('[data-your-choir-card]') && document.querySelector('[data-your-choir-others] a')", what="the choir groups the mock account directs and sings in")
+    assert not f.js("!!document.querySelector('section[aria-labelledby=band-groups]')"), "the groups band beside Your choir"
     # No song slots on Home any more: the free plan's limit is storage, its meter only once it's 80% full (2026-11-07).
     assert not f.js("document.querySelector('[data-free-meter]')"), "no song slots"
     f.shot("mid-course")

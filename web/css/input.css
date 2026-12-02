@@ -17223,4 +17223,7 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] .cs-dots i[data-on] { box-shadow: 0 0 8px currentColor; }
 :root[data-skin='game'][data-gs] .cs .chord-box :is(.cb-dot, .cb-barre) { rx: 0; }
 @media (min-width: 900px) { :root[data-skin='game'][data-gs] .cs-name { font-size: 40px; } }
+/* Home's Today card past week one in the arcade (the Home redesign): the pick's line a step under a page title, so a long one
+   ("Today's song is live. Beat the board?") stays two or three lines on a phone, its button the card's one PRESS START-styled key. */
+:root[data-skin='game'][data-gs] [data-today-leads] [data-today-line] { font-size: clamp(17px, 4.4vw, 26px); line-height: 1.3; }
 /* game:end */

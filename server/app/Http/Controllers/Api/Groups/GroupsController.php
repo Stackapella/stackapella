@@ -37,7 +37,14 @@ final class GroupsController extends Controller
 
     public function index(ChoirPlans $choirPlans, #[CurrentUser] User $user): JsonResponse
     {
-        $groups = Group::query()->with('director.subscriptions')->withCount(['members', 'songs'])->whereHas('members', fn ($query) => $query->where('user_id', $user->id))->orderBy('name')->get();
+        $groups = Group::query()->with('director.subscriptions')->withCount(['members', 'songs', 'members as singers_count' => fn ($query) => $query->whereColumn('group_members.user_id', '!=', 'groups.director_id')])
+            ->whereHas('members', fn ($query) => $query->where('user_id', $user->id))->orderBy('name')->get();
+        // Home's "Your choir" card: the directed groups' part progress, worked out once for all of them.
+        $directed = $groups->where('director_id', $user->id);
+        $directed->load(['songs.template', 'songs.assignments']);
+        $songs = $directed->flatMap(fn (Group $group) => $group->songs)->values();
+        $assignments = $songs->flatMap(fn ($song) => $song->assignments)->values();
+        $progress = $this->view->progress($assignments, $songs);
 
         return response()->json(['data' => $groups->map(fn (Group $group): array => [
             'id' => $group->sqid(),
@@ -49,7 +56,29 @@ final class GroupsController extends Controller
             'readOnly' => $this->groups->readOnly($group),
             // The choir's plan status (docs/plus-sales-plan.md); null while the choir_seats switch is off.
             'planStatus' => $choirPlans->view($group, false)['status'] ?? null,
+            // Home's "Your choir" card (the Home redesign, 2026-12-02), the director's only.
+            'progress' => $group->director_id === $user->id ? self::progress($group, $progress) : null,
         ])->all()]);
+    }
+
+    /**
+     * A directed group's next rehearsal (today or later, as the director set it) and how many of its singers have
+     * started a part they were given (started or recorded, as the group's page counts them), of all its singers.
+     *
+     * @param  array<int, array{status: string, updatedAt: string|null, startedAt: string|null}>  $progress  by assignment id
+     * @return array{nextRehearsal: string|null, started: int, singers: int}
+     */
+    private static function progress(Group $group, array $progress): array
+    {
+        $assignments = $group->songs->flatMap(fn ($song) => $song->assignments);
+        $started = $assignments->filter(fn ($a): bool => ($progress[$a->id]['status'] ?? 'none') !== 'none')->pluck('user_id')->unique()->count();
+        $rehearsal = $group->rehearsal_on;
+
+        return [
+            'nextRehearsal' => $rehearsal !== null && $rehearsal->toDateString() >= now()->toDateString() ? $rehearsal->toDateString() : null,
+            'started' => $started,
+            'singers' => (int) $group->getAttribute('singers_count'),
+        ];
     }
 
     public function store(GroupNameRequest $request, #[CurrentUser] User $user): JsonResponse

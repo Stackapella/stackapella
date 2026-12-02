@@ -87,6 +87,12 @@ for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part'
 for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', 'came_keep']) KINDS.add(`${kind}:${why}`);
 // A part page's Sing it, then the app: a take recorded from that arrival (docs/next-batch-2026-11-30.md item 1).
 KINDS.add('ps_take');
+// The Home redesign (2026-12-02): Explore shown and each tile's tap, Your voice's tap, the one card shown, the singing test
+// started from Home, Today's test pick, and the director's Your choir card (ai-backend's kinds, the same names).
+for (const kind of ['home_explore_shown', 'home_voice_tap', 'home_choir_card_tap', 'home_today_test_shown', 'home_today_test_tap']) KINDS.add(kind);
+for (const tile of ['test', 'ai_choir', 'play_along', 'warmups', 'be_voice', 'lead_choir', 'tools', 'gift', 'requests', 'history']) KINDS.add(`home_explore_tap:${tile}`);
+for (const kind of ['home_card_shown:rehearsal', 'home_card_shown:choir_panel', 'home_card_shown:install', 'home_card_shown:remind', 'home_card_shown:first_week', 'home_card_shown:plus', 'home_card_shown:joined', 'home_card_shown:your_choir', 'home_card_shown:name']) KINDS.add(kind);
+for (const kind of ['st_start:home_today', 'st_start:explore', 'st_start:voice']) KINDS.add(kind);
 // The way a return came (back_via, js/usage.js backVia): the calendar entry, day one's welcome email, another link, or none.
 for (const way of ['calendar', 'welcome', 'link', 'direct']) KINDS.add(`back_via:${way}`);
 // Learn it by heart (docs/by-heart-plan.md): the step begun, each pass sung through, and all three.

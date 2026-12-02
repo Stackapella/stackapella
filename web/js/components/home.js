@@ -9,7 +9,8 @@ import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
 import { deviceOf } from '../mic-help.js';
 import { navigate } from '../router.js';
-import { dayOf, levelFor, nextLesson, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
+import { dayOf, levelFor, nextLesson, voiceType, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
+import { singingTestOn, singingTests } from '../singing-test/store.js';
 import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, setGoal, startCourse } from '../stores/learning.js';
 import { pickWorkout } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
@@ -30,6 +31,7 @@ import { ASK as WEEK_SONG_ASK, weekSongAskDue, weekSongNow } from '../week-song.
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { TodayLine } from './home-today-line.js';
+import { inFirstWeek } from './voice-care.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
 import { lazyView } from '../lazy.js';
 import { askSeen, lazyWall } from '../asks.js';
@@ -184,7 +186,8 @@ export const HomeLead = {
     components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, NameAsk, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
-    props: { compact: { type: Boolean, default: false }, slim: Boolean },
+    // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
+    props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean },
     setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
     data: () => ({ starting: false, wide: window.matchMedia('(min-width: 1024px)').matches, chordHere: false, chordDone: false }),
@@ -221,7 +224,7 @@ export const HomeLead = {
                     </li>
                 </ul>
                 <p class="t-lead mt-4">{{ t('home.lead.body') }}</p>
-                <button type="button" class="btn-primary btn-lg mt-5 w-full sm:w-auto" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }} <Icon name="arrow" :size="18" /></button>
+                <button type="button" class="mt-5 w-full sm:w-auto" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }} <Icon name="arrow" :size="18" /></button>
                 <!-- "I already sing" (js/already-sing.js): a quiet way past unit 1 for singers who can match a note, beside Start, never instead of it. -->
                 <p v-if="iasOffered" class="mt-2"><a href="/learn/already" class="link-quiet tap-44 text-sm" data-ias-link @click.prevent="navigate('/learn/already')">{{ t('ias.link') }}</a></p>
                 <!-- Never "no account needed" to someone signed in (the whole-app UX review's ★1). -->
@@ -237,7 +240,7 @@ export const HomeLead = {
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
                 <p v-if="welcome && !chordFirst" class="mb-4 font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <!-- Past the first week: Home's one suggestion for today (docs/home-returning-plan.md; the UX review's item 14). -->
-                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" />
                 <WeekSong v-if="weekSongShows" />
                 <!-- An account with no name: What should we call you?, once, never blocking (Hillel, 2026-12-02). -->
                 <NameAsk v-if="!chordFirst" />
@@ -252,7 +255,7 @@ export const HomeLead = {
                 </div>
                 <LessonPath class="mt-6" :unit="next.unit" :current="finished ? null : next.lesson.id" />
                 <p class="mt-8 text-sm text-muted">{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
-                <h1 id="lead-title" class="t-title mt-1 text-cream" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
+                <h1 id="lead-title" class="mt-1 text-cream" :class="todayLeads ? 'text-lg font-semibold' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
                 <div class="mt-5 flex max-w-md items-center gap-3" data-unit-progress>
                     <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-raised" role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="next.unit.lessons.length" :aria-label="t('home.lead.unitProgress', { done, total: next.unit.lessons.length })"><span class="block h-full rounded-full bg-accent" :style="{ width: (100 * done) / next.unit.lessons.length + '%' }"></span></span>
                     <span v-if="!finished && left" class="shrink-0 text-sm text-muted">{{ t('home.lead.left', { count: left }) }}</span>
@@ -261,8 +264,8 @@ export const HomeLead = {
                 <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
                 <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
                 <div v-else-if="!walled" class="mt-6">
-                    <button v-if="!finished && effect('title')" type="button" class="btn-primary w-full sm:w-auto" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
-                    <button v-else-if="!finished" type="button" class="btn-primary w-full sm:w-auto" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
+                    <button v-if="!finished && effect('title') && !todayLeads" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
+                    <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                     <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                 </div>
                 <!-- One level word per card (the UX check, 2026-11-29): the card says the stage and the lesson; the level and its
@@ -283,7 +286,7 @@ export const HomeLead = {
             <template v-else-if="next">
                 <!-- Short, so your own work stays above the fold on a phone, but still the unit's progress (Hillel: "why don't I see course progress"). -->
                 <p v-if="welcome && !chordFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
-                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
+                <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" />
                 <WeekSong v-if="weekSongShows" />
                 <NameAsk v-if="!chordFirst" />
                 <div class="flex items-start justify-between gap-3">
@@ -345,6 +348,9 @@ export const HomeLead = {
         this.media.removeEventListener('change', this.onMedia);
     },
     computed: {
+        /** Past week one the Today line's pick leads the card (the Home redesign), so the lesson's button steps back to outline. */
+        todayLeads: () => !!homeToday.pick && !inFirstWeek(),
+        lessonButton: (vm) => (vm.todayLeads || vm.quiet ? 'btn-secondary btn-sm' : 'btn-primary w-full sm:w-auto'),
         /** One song for the week (retention item 4): its ask, loaded only while it's due. The pick is the Today line's song. */
         weekSongShows: () => !weekSongNow() && weekSongAskDue({ days: daysSinceArrival() }),
         /** The week song's ask takes the card's top on the visit it shows: week one's Today pick waits (the UX look, 2026-12-01). */
@@ -462,9 +468,66 @@ export const HomeLead = {
 const DAY_LETTERS = [tk('course.day.mon'), tk('course.day.tue'), tk('course.day.wed'), tk('course.day.thu'), tk('course.day.fri'), tk('course.day.sat'), tk('course.day.sun')];
 const DAY_NAMES = [tk('course.day.monLong'), tk('course.day.tueLong'), tk('course.day.wedLong'), tk('course.day.thuLong'), tk('course.day.friLong'), tk('course.day.satLong'), tk('course.day.sunLong')];
 
-/** The home's week and level (42.png): the ring, "Sing 2 days this week", the day bars, the level and its XP, and Range, badges and history. */
+const RANGES = { soprano: tk('home.voice.soprano'), alto: tk('home.voice.alto'), tenor: tk('home.voice.tenor'), bass: tk('home.voice.bass') };
+const TEST_BANDS = { finding: tk('singingTest.band.finding'), closer: tk('singingTest.band.closer'), nearly: tk('singingTest.band.nearly'), inTune: tk('singingTest.band.inTune'), precise: tk('singingTest.band.precise') };
+
+/**
+ * Your voice (the Home redesign, 2026-12-02): the note, the range it suits and, once the singing test is on for them
+ * (after week one), its last result or "not taken yet". `row`: a phone's strip under the Today card (lg:hidden), with
+ * the days this week; otherwise the block in the desktop side column under the week. Either opens Your voice.
+ */
+export const VoiceStrip = {
+    components: { Icon },
+    props: { row: Boolean },
+    setup: () => ({ learning }),
+    template: `
+        <a v-if="row" href="/voice" class="card flex items-center gap-3 px-4 py-3 lg:hidden" data-voice-strip @click.prevent="open">
+            <span class="shrink-0 font-semibold text-cream">{{ t('home.voice.title') }}</span>
+            <span class="min-w-0 flex-1 text-sm text-muted [text-wrap:pretty]" translate="no">{{ rowLine }}</span>
+            <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
+        </a>
+        <div v-else class="space-y-3 border-t border-line pt-4" data-voice-side>
+            <a href="/voice" class="flex items-center justify-between gap-3 hover:text-accent-strong" @click.prevent="open">
+                <span class="min-w-0"><span class="block font-semibold text-cream">{{ t('home.voice.title') }}</span><span v-if="noteLine" class="block text-sm text-muted" translate="no">{{ noteLine }}</span></span>
+                <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
+            </a>
+            <p v-if="testOn"><span class="block font-semibold text-cream">{{ t('home.voice.test') }}</span><span class="block text-sm text-muted" data-voice-test>{{ testLine }}</span></p>
+        </div>`,
+    computed: {
+        /** "A3 · Alto range", or the note alone without a range of a fifth. */
+        noteLine() {
+            const home = learning.progress.home;
+            if (typeof home !== 'number') return '';
+            const type = voiceType(learning.progress.range);
+            return [midiName(Math.round(home)), type ? t(RANGES[type]) : ''].filter(Boolean).join(' · ');
+        },
+        testOn: () => singingTestOn(),
+        last: () => singingTests.tests.find((x) => (x.status === 'counted' || x.status === 'warmup') && x.band) ?? null,
+        testLine() {
+            const last = this.last;
+            if (!last) return t('home.voice.testNone');
+            const band = t(TEST_BANDS[last.band]);
+            return last.band === 'finding' ? band : t('home.voice.testLast', { band, total: last.total });
+        },
+        /** The phone's one line: the note and range, the days this week, the test once on. */
+        rowLine() {
+            const days = weekDays(learning.progress).filter((d) => d.done).length;
+            const parts = [this.noteLine, t('home.voice.days', { count: days })];
+            if (this.testOn) parts.push(t('home.voice.testRow', { line: this.testLine }));
+            return parts.filter(Boolean).join(' · ');
+        },
+    },
+    methods: {
+        open() {
+            count('home_voice_tap');
+            navigate('/voice');
+        },
+    },
+};
+
+/** The home's week and level (42.png): the ring, "Sing 2 days this week", the day bars, the level and its XP, and Your voice. */
 export const WeekCard = {
-    components: { GoalRing, Icon },
+    components: { GoalRing, Icon, VoiceStrip },
     props: { bare: Boolean }, // inside the course card on a wide screen: no card of its own
     setup: () => ({ learning, DAY_LETTERS, DAY_NAMES, navigate, game, stamped }),
     template: `
@@ -488,7 +551,7 @@ export const WeekCard = {
                 <p data-ui="facts" class="flex justify-between gap-3 text-sm"><span class="font-semibold text-cream">{{ t('course.levelName', { level: level.level, name: t(level.name) }) }}</span><span class="tabular-nums text-xs text-muted">{{ t('results.levelXp', { into: level.into, needed: level.needed }) }}</span></p>
                 <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" data-level-bar role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('course.xpLabel', { xp: level.into, needed: level.needed })"><div class="h-full rounded-full bg-accent" :style="{ width: Math.max(4, Math.round((level.into / level.needed) * 100)) + '%' }"></div></div>
             </div>
-            <a href="/voice" class="flex min-h-6 items-center justify-between text-sm text-cream hover:text-accent-strong" @click.prevent="navigate('/voice')">{{ t('home.week.voice') }}<Icon name="arrow" :size="16" /></a>
+            <VoiceStrip />
         </section>`,
     computed: {
         days: () => weekDays(learning.progress),
@@ -605,7 +668,8 @@ export const HomeCourses = {
         <section v-if="row.length && row.every((c) => !c.open || c.summary || tried[c.entry.id])" aria-labelledby="band-courses" data-home-courses>
             <div class="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ sk('courses.homeTitle', 'courses.homeTitleGame') }}</h2>
-                <a href="/learn" class="btn-go" data-all-courses @click.prevent="navigate('/learn')">{{ t('courses.allCourses') }}</a>
+                <!-- One See all, with the count, on a section showing part of a longer list (Hillel, 2026-12-02). -->
+                <a v-if="openCount > row.length" href="/learn" class="btn-go" data-all-courses @click.prevent="navigate('/learn')">{{ t('home.seeAllCount', { count: formatNumber(openCount) }) }}</a>
             </div>
             <ul class="mt-3 -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
                 <li v-for="c in row" :key="c.entry.id" class="w-64 shrink-0 snap-start md:w-auto" :data-course-card="c.entry.id">
@@ -631,6 +695,10 @@ export const HomeCourses = {
                 const started = open && startedIn(learning.progress, entry.id);
                 return { entry, open, summary, started, last: started ? lastSung(learning.progress, entry.id) : 0 };
             });
+        },
+        /** How many courses the Learn page lists (See all's count). */
+        openCount() {
+            return this.cards.length;
         },
         /** Three: the courses under way (the latest sung first), then the open ones by the featured and launch order, then the rest. */
         row() {

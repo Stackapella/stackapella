@@ -93,7 +93,7 @@ def journey(f):
     assert f.js("(await import('/js/stores/projects.js')).projects.list.filter((p) => p.template?.id === 'amazing-grace').length") == 1, "one copy of the song"
     # Someone who directs (no part of their own) keeps Home as it was.
     f.run("sessionStorage.removeItem('stackapella.mockChoirMember')")
-    f.go("/?api=mock&as=plus", "document.querySelector('section[aria-labelledby=band-groups]')")
+    f.go("/?api=mock&as=plus", "document.querySelector('section[aria-labelledby=band-groups], [data-your-choir]')")
     assert not f.js("!!document.querySelector('[data-choir-part]')"), "no parts to learn on a director's Home"
 
     # A choir's own song (choir learning tracks, stage 1): its link, opened signed out, asks to sign in and
@@ -195,9 +195,10 @@ def journey(f):
     f.wait("document.querySelector('[data-no-part-yet]')", what="no part yet, said")
     f.shot("no-part-yet")
     f.run("(await import('/js/router.js')).navigate('/')")
-    f.wait("document.querySelector('section[aria-labelledby=band-groups]')", what="the choir on Home")
-    first = f.js("document.querySelector('main section[aria-labelledby^=band-]')?.getAttribute('aria-labelledby')")
-    assert first == "band-groups", f"the choir before the library: {first}"
+    # The choir on Home before the library: the groups band, or a director's Your choir card (the Home redesign).
+    f.wait("document.querySelector('section[aria-labelledby=band-groups], [data-your-choir]')", what="the choir on Home")
+    choir = "document.querySelector('[data-your-choir]') ?? document.querySelector('section[aria-labelledby=band-groups]')"
+    assert f.js(f"({choir}).compareDocumentPosition(document.querySelector('section[aria-labelledby=band-songs]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the choir isn't before the library"
     f.run("sessionStorage.removeItem('stackapella.mockChoirMember'); sessionStorage.removeItem('stackapella.mockAccount')")
 
     # Send us your song (docs/choir-tracks-plan.md): one quiet line, the director's only. The form takes the piece, the

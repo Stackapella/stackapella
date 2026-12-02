@@ -18,7 +18,8 @@
                     "members",
                     "songs",
                     "readOnly",
-                    "planStatus"
+                    "planStatus",
+                    "progress"
                 ],
                 "properties": {
                     "id": {
@@ -74,6 +75,33 @@
                             null
                         ],
                         "description": "The group's plan status (groups.show's plan.status); null while choir_seats is off."
+                    },
+                    "progress": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": false,
+                        "required": [
+                            "nextRehearsal",
+                            "started",
+                            "singers"
+                        ],
+                        "description": "The director's only (null for a member): the next rehearsal (today or later), and how many singers have started a part they were given, of all the group's singers.",
+                        "properties": {
+                            "nextRehearsal": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "started": {
+                                "type": "integer"
+                            },
+                            "singers": {
+                                "type": "integer"
+                            }
+                        }
                     }
                 }
             }

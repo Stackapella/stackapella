@@ -5901,8 +5901,7 @@
         "guest": {
             "title": "Save your progress",
             "body": "Make a free account and this lesson of {course} is kept, on every device you sign in on."
-        },
-        "allCourses": "All courses"
+        }
     },
     "choose": {
         "round": "Round {round} of {total}",
@@ -6376,7 +6375,6 @@
                 "barbershop": "Barbershop, parlour and stage",
                 "more": "More songs"
             },
-            "browseAllCount": "{count, plural, one {Browse the # song} other {Browse all # songs}}",
             "why": {
                 "fits": "The {part} fits your range"
             }
@@ -6406,7 +6404,8 @@
         "resume": "Pick up where you stopped: {lesson}.",
         "songNext": "Yesterday's song: {song}. Next up: phrase {n}.",
         "songNextLast": "Last time's song: {song}. Next up: phrase {n}.",
-        "resumeMain": "Carry on where you stopped"
+        "resumeMain": "Carry on where you stopped",
+        "eyebrow": "Today"
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
@@ -6440,7 +6439,6 @@
             "days": "This week",
             "dayDone": "{day}: sung",
             "dayNot": "{day}: not yet",
-            "voice": "Range, badges and history",
             "practised": "Practiced this week",
             "daysThisWeek": "{count, plural, =0 {No days yet this week} one {1 day this week} other {# days this week}}"
         },
@@ -6493,7 +6491,74 @@
             "save": "Save",
             "notNow": "Not now",
             "failed": "That didn't save. Try again."
-        }
+        },
+        "seeAllCount": "See all {count}",
+        "explore": {
+            "title": "Explore",
+            "test": {
+                "name": "Singing test",
+                "line": "Match, sing back and hold notes. About 4 minutes.",
+                "last": "Last: {band}, {total}",
+                "lastBand": "Last: {band}"
+            },
+            "aiChoir": {
+                "name": "Hear yourself as an AI choir",
+                "line": "Sing 30 seconds. AI sings every part in a voice like yours."
+            },
+            "warmups": {
+                "name": "Warm-ups",
+                "line": "Make your own warm-up, or sing your teacher's."
+            },
+            "beVoice": {
+                "name": "Be the voice",
+                "line": "Sing a part for the library and guide other singers."
+            },
+            "leadChoir": {
+                "name": "Lead a choir",
+                "line": "Give each singer their part and see who's ready."
+            },
+            "playAlong": {
+                "name": "Play along",
+                "line": "Chords over the words for guitar or ukulele."
+            },
+            "requests": {
+                "name": "Song requests",
+                "line": "Ask for a song you want to sing, and see what others asked for."
+            },
+            "gift": {
+                "name": "Send a carol to someone",
+                "line": "A song and a card for one person."
+            },
+            "history": {
+                "name": "Your voice history",
+                "line": "Your range, your tests and your badges, over time."
+            },
+            "tools": {
+                "name": "Free tools",
+                "line": "A tuner, a range test, a metronome and more."
+            }
+        },
+        "voice": {
+            "title": "Your voice",
+            "soprano": "Soprano range",
+            "alto": "Alto range",
+            "tenor": "Tenor range",
+            "bass": "Bass range",
+            "test": "Singing test",
+            "testNone": "Not taken yet",
+            "testLast": "{band}, {total}",
+            "testRow": "Test: {line}",
+            "days": "{count, plural, one {# day} other {# days}} this week"
+        },
+        "yourChoir": {
+            "eyebrow": "Your choir",
+            "open": "Open {name}",
+            "invite": "Invite singers",
+            "started": "{started} of {singers} singers have started their part",
+            "rehearsal": "Rehearsal {date}",
+            "others": "Your other groups:"
+        },
+        "weekOneFoot": "After your first week, more opens here: the singing test, warm-ups and more."
     },
     "confirm": {
         "dontAsk": "Don't ask again",

@@ -1,0 +1,60 @@
+// Your choir (the Home redesign, 2026-12-02, section 3 (d); Hillel: "ship"): a director's choir leads Home, one card per
+// group they direct (two, then See all): the name, the next rehearsal and how many singers have started their part
+// (groups.list `progress`, the director's own), Open as the card's one primary and Invite singers as a link.
+
+import { formatDate, formatNumber, t } from '../i18n.js';
+import { navigate } from '../router.js';
+import { count } from '../usage.js';
+
+const SHOWN = 2;
+
+/** The groups this account directs, with their progress, as Home shows them (at most two). */
+export const directed = (groups = []) => groups.filter((g) => g?.role === 'director' && g.progress);
+
+export const YourChoir = {
+    props: { groups: { type: Array, default: () => [] } },
+    template: `
+        <section v-if="cards.length" class="space-y-3" aria-labelledby="your-choir-title" data-your-choir>
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+                <p id="your-choir-title" class="t-section">{{ t('home.yourChoir.eyebrow') }}</p>
+                <a v-if="more" href="/groups" class="btn-go" data-your-choir-all @click.prevent="navigate('/groups')">{{ t('home.seeAllCount', { count: formatNumber(all.length) }) }}</a>
+            </div>
+            <article v-for="g in cards" :key="g.id" class="relative overflow-hidden rounded-stage border border-edge bg-panel p-5 md:p-8" :data-your-choir-card="g.id">
+                <h2 class="t-title text-cream" translate="no">{{ g.name }}</h2>
+                <p class="mt-2 text-sm text-muted" data-your-choir-line>{{ line(g) }}</p>
+                <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <a :href="'/groups/' + g.id" class="btn-primary" data-your-choir-open @click.prevent="open(g)"><span translate="no">{{ t('home.yourChoir.open', { name: g.name }) }}</span></a>
+                    <a :href="'/groups/' + g.id + '?invite=1'" class="link tap-44" data-your-choir-invite @click.prevent="navigate('/groups/' + g.id + '?invite=1')">{{ t('home.yourChoir.invite') }}</a>
+                </div>
+            </article>
+            <!-- The groups they don't direct (or past the two cards), once, as a line: the old groups band goes while this shows. -->
+            <p v-if="others.length" class="text-sm text-muted" data-your-choir-others>{{ t('home.yourChoir.others') }}
+                <template v-for="(g, i) in others" :key="g.id"><a :href="'/groups/' + g.id" class="link" translate="no" @click.prevent="navigate('/groups/' + g.id)">{{ g.name }}</a>{{ i < others.length - 1 ? ', ' : '' }}</template>
+            </p>
+        </section>`,
+    setup: () => ({ formatNumber, navigate }),
+    computed: {
+        all: (vm) => directed(vm.groups),
+        cards: (vm) => vm.all.slice(0, SHOWN),
+        more: (vm) => vm.all.length > SHOWN,
+        /** Every other group: the ones they sing in, and directed ones past the two cards. */
+        others: (vm) => (vm.groups ?? []).filter((g) => g && !vm.cards.some((c) => c.id === g.id)),
+    },
+    mounted() {
+        if (this.cards.length) count('home_card_shown:your_choir');
+    },
+    methods: {
+        /** "Rehearsal Thursday 4 December · 6 of 14 singers have started their part", or the singers alone. */
+        line(g) {
+            const started = t('home.yourChoir.started', { started: formatNumber(g.progress.started), singers: formatNumber(g.progress.singers) });
+            const day = g.progress.nextRehearsal;
+            if (!day) return started;
+            const date = formatDate(`${day}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long' });
+            return `${t('home.yourChoir.rehearsal', { date })} · ${started}`;
+        },
+        open(g) {
+            count('home_choir_card_tap');
+            navigate('/groups/' + g.id);
+        },
+    },
+};

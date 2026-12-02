@@ -4087,7 +4087,10 @@ Plus, and everyone invited joins free): members join by the group's link, the di
 
 #### `groups.list`
 
-The groups the person directs or sings in. **Request:** none.
+The groups the person directs or sings in. **Request:** none. `progress` (since 2026-12-02, Home's "Your choir" card;
+the director's only, null for a member): `nextRehearsal` (the date the director set, today or later, else null),
+`started` (singers who have started or recorded a part they were given, as `groups.show` counts them) and `singers`
+(the group's members, the director left out).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

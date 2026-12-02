@@ -82,7 +82,7 @@ def journey(f):
         localStorage.setItem('stackapella.funnel', JSON.stringify({ ...k, arrived: new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }));""")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-today=phrases]')")
     words = f.js(f"{TP}.phrasesWords({json.dumps(kept['phrases'])})")
-    line = f.js("document.querySelector('[data-today=phrases] p').textContent.trim()")
+    line = f.js("document.querySelector('[data-today=phrases] [data-today-line]').textContent.trim()")
     assert line == t(f, "home.today.phrases", {"phrases": words, "song": "Amazing Grace", "minutes": kept["minutes"]}), line
     assert f.js("document.querySelectorAll('[data-two-phrases-open]').length") == 1, "the phrases said once, in the Today line, in week one too"
     f.run("document.querySelector('[data-today=phrases]').scrollIntoView({ block: 'center' })")
@@ -92,7 +92,7 @@ def journey(f):
     f.run("const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js'); const p = (await db.get('learning', 'progress')) ?? emptyProgress(); await db.put('learning', { ...p, startedAt: Date.now() - 30 * 86400000 }, 'progress');")
     f.run("localStorage.removeItem('stackapella.twoPhrasesShown')")  # counted once a day: week one's line counted it already
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-today=phrases]')")
-    line = f.js("document.querySelector('[data-today=phrases] p').textContent.trim()")
+    line = f.js("document.querySelector('[data-today=phrases] [data-today-line]').textContent.trim()")
     assert line == t(f, "home.today.phrases", {"phrases": words, "song": "Amazing Grace", "minutes": kept["minutes"]}), line
     assert f.js("document.querySelectorAll('[data-two-phrases-open]').length") == 1, "the phrases said once, in the Today line"
     assert not f.js("!!document.querySelector('[data-workout-card], #band-workout')"), "the workout band beside the phrases"
