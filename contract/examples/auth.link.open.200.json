@@ -65,7 +65,8 @@
         "aiFeatures": null,
         "aiFeaturesSource": null,
         "ageBand": null,
-        "choirEmail": true
+        "choirEmail": true,
+        "nameAsked": false
     },
     "created": true,
     "intended": "/choir/Xk9mQ2pL7vR4tB8nW3cJ5hYz",

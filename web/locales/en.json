@@ -1233,7 +1233,8 @@
             "choir": "Choir",
             "choirHint": "Hear yourself as a choir: the funnel, why clips fail, each capture song and part, day by day.",
             "choirGallery": "Choir gallery",
-            "choirGalleryHint": "AI choir songs singers added, heard before anyone else"
+            "choirGalleryHint": "AI choir songs singers added, heard before anyone else",
+            "supportCount": "{count} waiting"
         },
         "reach": {
             "title": "People using the app",
@@ -3003,7 +3004,11 @@
             "sent": "Reply sent.",
             "closeOne": "Close the message from {name}",
             "closed": "Message closed.",
-            "undo": "Undo"
+            "undo": "Undo",
+            "waiting": "Support messages waiting for an answer",
+            "overdue": "{count} past their answer time",
+            "inTime": "All within their answer time",
+            "noneWaiting": "Nothing waiting"
         },
         "invite": {
             "title": "Your invite link",
@@ -6481,6 +6486,13 @@
             "lineStart": "Your song this week: {title} ({part}), phrase {n}.",
             "lineWhole": "Your song this week: {title} ({part}), every phrase sung.",
             "singPhrase": "Sing phrase {n}"
+        },
+        "nameAsk": {
+            "title": "What should we call you?",
+            "hint": "Your name shows in your choir groups. You can change it in Settings.",
+            "save": "Save",
+            "notNow": "Not now",
+            "failed": "That didn't save. Try again."
         }
     },
     "confirm": {

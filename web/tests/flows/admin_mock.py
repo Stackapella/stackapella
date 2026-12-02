@@ -18,6 +18,15 @@ def journey(f):
     # Hillel's Home (2026-11-11): the day, a greeting by first name, the account at the right of the same row.
     f.wait("document.querySelector('[data-home-greeting]')?.textContent.trim().endsWith(', Hillel')", what="the greeting by first name")
     assert f.js("document.querySelector('[data-home-head]').innerText").count("hillel@example.com") == 1
+    # Support messages waiting, big and first (Hillel, 2026-12-02): the overview's own count, red while any are past
+    # their answer time, a link to the inbox, above What needs you now.
+    support = f.js("(async () => (await (await import('/js/api.js')).api.admin.overview()).data.support)()")
+    assert support and isinstance(support.get("open"), int), f"the overview's support: {support}"
+    f.wait("document.querySelector('[data-support-waiting-count]')", what="the support count")
+    assert f.js("document.querySelector('[data-support-waiting-count]').textContent.trim()") == str(support["open"])
+    assert f.js("document.querySelector('[data-support-waiting]').dataset.overdue") == ("true" if support["overdue"] else "false")
+    assert f.js("document.querySelector('[data-support-waiting]').getAttribute('href')") == "/admin/support"
+    assert f.js("document.querySelector('[data-support-waiting]').compareDocumentPosition(document.querySelector('[data-admin-needs]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the count isn't above What needs you now"
     # The example's second-factor check has run out: one line, with the way to confirm it.
     assert f.js("document.querySelector('[data-home-sudo] a').getAttribute('href')") == "/admin/second-factor?sudo=1&intended=%2Fadmin"
     # What needs you now: the total beside the title, and a card per kind; the five numbers as one panel.

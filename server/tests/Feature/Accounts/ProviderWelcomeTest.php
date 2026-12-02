@@ -42,6 +42,14 @@ final class ProviderWelcomeTest extends TestCase
         Queue::assertPushed(SendWelcomeNextLesson::class, 2);
     }
 
+    public function test_a_provider_that_gives_no_name_leaves_it_blank_never_the_email(): void
+    {
+        // A name is shown to a choir's members: an email standing in for it would show them the address.
+        $user = app(SignInWithProvider::class)->handle('apple', 'a-blank', "  \n ", 'quiet@example.com', 'en', null, null);
+        $this->assertSame('', $user->fresh()?->name);
+        $this->assertSame('quiet@example.com', $user->fresh()?->email);
+    }
+
     public function test_it_goes_only_if_the_account_is_there_and_hasnt_gone_on_and_is_counted_when_it_goes(): void
     {
         Mail::fake();

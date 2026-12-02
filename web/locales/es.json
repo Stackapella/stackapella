@@ -2905,6 +2905,13 @@
             "lineStart": "Tu canción de la semana: {title} ({part}), frase {n}.",
             "lineWhole": "Tu canción de la semana: {title} ({part}), todas las frases cantadas.",
             "singPhrase": "Cantar la frase {n}"
+        },
+        "nameAsk": {
+            "title": "¿Cómo te llamamos?",
+            "hint": "Tu nombre aparece en tus grupos de coro. Puedes cambiarlo en Ajustes.",
+            "save": "Guardar",
+            "notNow": "Ahora no",
+            "failed": "No se guardó. Inténtalo de nuevo."
         }
     },
     "confirm": {

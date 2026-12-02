@@ -84,6 +84,8 @@ final class UpdateAccountRequest extends FormRequest
             'play.instrument' => ['required_with:play', 'in:'.implode(',', User::PLAY_INSTRUMENTS)],
             'play.leftHanded' => ['sometimes', 'boolean'],
             // The device's own arrival day: the account keeps the earliest (a day in any zone may run one ahead of ours).
+            // Only ever true: the name was asked once (saved or skipped), never asked again.
+            'nameAsked' => ['sometimes', 'accepted'],
             'firstDay' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2026-01-01', 'before_or_equal:'.now()->addDay()->toDateString()],
             'appearance' => ['sometimes', 'array:mode,colour,accent,customAccent,skin'],
             'appearance.mode' => ['sometimes', 'string', Rule::in(User::APPEARANCE_MODES)],

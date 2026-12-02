@@ -18,6 +18,7 @@ use App\Models\Notice;
 use App\Models\Report;
 use App\Models\Setting;
 use App\Models\SocialPost;
+use App\Models\SupportMessage;
 use App\Notifications\Admin\OpsAlert;
 use App\Support\Admin\Admins;
 use App\Support\Ops\Check;
@@ -63,6 +64,8 @@ final class OpsDigest extends Command
 
         $waiting = array_filter([
             'support' => SupportInbox::overdue(),
+            // Maybe spam support messages aren't emailed as they come (SupportReceivedEmail): yesterday's, counted here.
+            'support_spam' => SupportMessage::query()->where('maybe_spam', true)->whereBetween('created_at', [$from, $to])->count(),
             'appeals' => Notice::query()->whereNotNull('appealed_at')->whereNull('decided_at')->count(),
             'reports' => Report::query()->where('status', Report::OPEN)->count(),
             'applications' => CoachApplication::query()->where('status', CoachApplication::SUBMITTED)->count(),

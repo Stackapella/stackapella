@@ -298,6 +298,7 @@
         '/js/week-song.js',
         '/js/components/home-today-line.js',
         '/js/components/lazy-lesson.js',
+        '/js/components/name-ask.js',
         '/js/voice-day.js',
         '/js/breaths.js',
         '/js/synth.js',

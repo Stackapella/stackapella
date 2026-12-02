@@ -115,6 +115,26 @@ return [
         ],
     ],
     // A choir plan's sale (ChoirSaleEmail): a plan chosen by card, an invoice requested or paid, the founding season paid.
+    // A support message, to the admins as it arrives (SupportReceivedEmail; Hillel, 2026-12-02).
+    'support_mail' => [
+        'subject' => 'Support, :topic: :first',
+        'title' => 'A support message',
+        'table' => 'The message',
+        'rows' => ['topic' => 'Topic', 'from' => 'From', 'plan' => 'Plan', 'account' => 'Account in Admin', 'reply' => 'Reply', 'context' => 'From the app'],
+        'topics' => ['account' => 'Account', 'payments' => 'Payments', 'recording' => 'Recording', 'coaching' => 'Coaching', 'other' => 'Other', 'diagnostics' => 'Diagnostics',
+            'bug' => 'Something broke', 'idea' => 'An idea', 'plans' => 'Choir or class plans', 'beta' => 'Beta note', 'tracks' => 'Learning tracks'],
+        'guest' => 'A guest',
+        'no_name' => 'An account with no name',
+        'free' => 'Free',
+        'can_reply' => 'Answer from Admin: it goes to their address',
+        'no_reply' => 'No reply address: keep a note in Admin',
+        'open' => 'Open it in Admin',
+        'rollup_subject' => 'Support: :count more messages',
+        'rollup_title' => 'More support messages',
+        'rollup_line' => ':count more support messages came in within :minutes minutes. Each is in Admin.',
+        'rollup_open' => 'Open the inbox',
+    ],
+
     'choir_sale' => [
         'subject' => [
             'card' => 'Choir plan chosen: :plan for :choir',
@@ -220,6 +240,7 @@ return [
         ],
         'waiting' => [
             'support' => ':count support messages are past their answer time.',
+            'support_spam' => ':count support messages marked Maybe spam came in yesterday (not emailed).',
             'appeals' => ':count people asked for a review.',
             'reports' => ':count reports to look at.',
             'applications' => ':count coach applications to decide.',

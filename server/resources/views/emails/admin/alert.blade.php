@@ -26,4 +26,7 @@
     @foreach ($lines as $line)
         <p class="sa-text" style="margin:0 0 12px;color:#211a15;">{{ $line }}</p>
     @endforeach
+    @if (($action ?? null) !== null)
+        <p style="margin:16px 0 4px;"><a href="{{ $action['url'] }}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#211a15;color:#ffffff;text-decoration:none;font-weight:600;">{{ $action['label'] }}</a></p>
+    @endif
 @endsection

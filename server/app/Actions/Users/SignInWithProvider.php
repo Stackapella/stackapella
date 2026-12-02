@@ -63,7 +63,8 @@ final class SignInWithProvider
             UnconfirmedAccounts::release($email);
             $emailFree = $email !== null && ! User::query()->where('email', $email)->exists();
 
-            $user = new User(['name' => $name !== '' ? $name : (string) $email, 'locale' => $locale]);
+            // No name from the provider stays blank, never the email: a name is shown to a choir (ai-voice, 2026-12-02).
+            $user = new User(['name' => $name, 'locale' => $locale]);
             $user->forceFill([
                 $column => $id,
                 'email' => $emailFree ? $email : null,

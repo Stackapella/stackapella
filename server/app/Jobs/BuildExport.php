@@ -120,6 +120,7 @@ final class BuildExport implements ShouldQueue
             'tried' => $user->tried,
             // The account's first day, and the last day a return was counted for it (anonymous counts; only that day is kept).
             'firstDay' => $user->firstDay(),
+            'nameAskedAt' => $user->name_asked_at?->utc()->toIso8601ZuluString(),
             'play' => isset($user->getAttributes()['play']) ? $user->play : null,
             'returnCountedOn' => isset($user->getAttributes()['back_on']) ? $user->back_on?->toDateString() : null,
             'ideaEmails' => (bool) ($user->getAttributes()['idea_emails'] ?? true),

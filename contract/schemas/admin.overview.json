@@ -16,7 +16,8 @@
                 "outreach",
                 "songsNotSynced",
                 "sitemapProblems",
-                "corrections"
+                "corrections",
+                "support"
             ],
             "properties": {
                 "beta": {
@@ -169,6 +170,26 @@
                         }
                     },
                     "description": "Readers' corrections still to read (Inbox > Corrections' badge, Home's row)."
+                },
+                "support": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "open",
+                        "overdue"
+                    ],
+                    "description": "For an admin: support messages waiting on an answer (open), and how many of them are past their answer time (overdue: a working day for payments and account, else two). Null for an editor.",
+                    "properties": {
+                        "open": {
+                            "type": "integer"
+                        },
+                        "overdue": {
+                            "type": "integer"
+                        }
+                    }
                 }
             }
         }

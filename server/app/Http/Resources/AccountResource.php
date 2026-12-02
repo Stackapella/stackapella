@@ -48,6 +48,8 @@ final class AccountResource extends JsonResource
             'tried' => (object) ($user->tried ?? []),
             // The account's first day (Y-m-d): a signed-in device's returns count from it (account.back.create).
             'firstDay' => $user->firstDay(),
+            // "What should we call you?" answered or skipped: asked once (Hillel, 2026-12-02).
+            'nameAsked' => ($user->getAttributes()['name_asked_at'] ?? null) !== null,
             // Play along's I play: { instrument, leftHanded }, or null for just singing.
             'play' => isset($user->getAttributes()['play']) ? $user->play : null,
             // The gallery (N1): their public profile, and what it lets them do (never their level).

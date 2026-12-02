@@ -42,6 +42,9 @@ def journey(f):
     f.run("Object.keys(localStorage).filter((k) => k.startsWith('stackapella.admin.')).forEach((k) => localStorage.removeItem(k))")
     open_growth(f, OLD_SERVER)
     f.wait("document.querySelector('[data-growth-tiles] li')", what="the cards of before")
+    # Support messages waiting, big at the top of Numbers too (Hillel, 2026-12-02), before the page's own title.
+    f.wait("document.querySelector('[data-growth] [data-support-waiting-count]')", what="the support count on Numbers")
+    assert f.js("document.querySelector('[data-support-waiting]').compareDocumentPosition(document.querySelector('#growth-h')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the count isn't at the top"
 
     # The cards, one layout: the number, its share of arrivals, then labelled rows against the same weekday last week
     # (first: Hillel, 2026-11-28, "a better comparison") and yesterday (a percentage from 20 up, a number under it), up

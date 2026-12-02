@@ -33,6 +33,10 @@
         "sitemapProblems": [],
         "corrections": {
             "new": 3
+        },
+        "support": {
+            "open": 3,
+            "overdue": 1
         }
     }
 }

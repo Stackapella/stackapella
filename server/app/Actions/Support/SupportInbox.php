@@ -68,6 +68,7 @@ final class SupportInbox
 
         // fb_sent:<topic>, or none when no topic was chosen: one a message, never who sent it.
         $this->counts->server(FeedbackCounts::sent($category), $user !== null, null);
+        app(SupportReceivedEmail::class)->send($message);
 
         return $message;
     }

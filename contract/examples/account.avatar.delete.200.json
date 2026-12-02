@@ -65,6 +65,7 @@
         "aiFeatures": null,
         "aiFeaturesSource": null,
         "ageBand": null,
-        "choirEmail": true
+        "choirEmail": true,
+        "nameAsked": false
     }
 }

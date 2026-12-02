@@ -20,8 +20,9 @@ final class OpsAlert extends Notification implements ShouldQueue
     /**
      * @param  list<string>  $lines
      * @param  list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int, wrap?: bool}>  $tables  shown before the lines (the digest's)
+     * @param  array{label: string, url: string}|null  $action  a button under the lines
      */
-    public function __construct(public string $subject, public string $title, public array $lines, public array $tables = []) {}
+    public function __construct(public string $subject, public string $title, public array $lines, public array $tables = [], public ?array $action = null) {}
 
     /**
      * @return list<string>
@@ -33,8 +34,10 @@ final class OpsAlert extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        // A reply goes to our own address, never to anyone an alert is about.
         return (new MailMessage)
             ->subject($this->subject)
-            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines, 'tables' => $this->tables]);
+            ->replyTo((string) config('mail.from.address'))
+            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines, 'tables' => $this->tables, 'action' => $this->action]);
     }
 }

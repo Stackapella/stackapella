@@ -84,6 +84,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property array<string, string>|null $tried each feature tried (config counts.features) and the day it was first used
  * @property Carbon|null $first_day the account's first day (its earliest device's), what a signed-in return counts from
  * @property Carbon|null $back_on the last day a return was counted for the account (one day, never a list)
+ * @property Carbon|null $name_asked_at when "What should we call you?" was answered or skipped (asked once)
  * @property array{instrument: string, leftHanded: bool}|null $play Play along's I play: the instrument and left-handed, null for just singing
  * @property int|null $early_access_link_id
  * @property bool $reminder_enabled
@@ -243,6 +244,7 @@ final class User extends Authenticatable implements PasskeyUser
             'appearance' => 'array',
             'tried' => 'array',
             'first_day' => 'date',
+            'name_asked_at' => 'datetime',
             'back_on' => 'date',
             'play' => 'array',
             'push_settings' => 'array',

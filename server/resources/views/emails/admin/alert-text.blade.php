@@ -11,5 +11,9 @@
 {!! $line !!}
 
 @endforeach
+@if (($action ?? null) !== null)
+{!! $action['label'] !!}: {!! $action['url'] !!}
+
+@endif
 ---
 {!! __('emails.sent_you', ['because' => __('emails.because.admin')]) !!}

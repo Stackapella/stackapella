@@ -49,7 +49,7 @@ import { LinksSection } from './links.js';
 import { PostsSection } from './posts.js';
 import { sendToSignIn } from './auth.js';
 import { StoreTestersCard } from './testers.js';
-import { NeedsCard, homeCount } from './needs.js';
+import { NeedsCard, SupportWaiting, homeCount } from './needs.js';
 
 // The menu by job (Hillel, 2026-11-10: "i find the admin header navigation confusing, for example why are switches under
 // people?"; he approved this structure): what's waiting for you, the accounts and groups, the songs and voices, getting
@@ -70,7 +70,7 @@ export const GROUPS = [
 const VIEWER_SECTIONS = ['growth', 'funnel', 'dropoffs', 'sources'];
 export const SECTIONS = [
     { name: 'home', group: 'inbox', path: '/admin', label: tk('admin.nav.home'), hint: null, icon: 'home', role: 'editor', count: (c) => c.home, words: tk('admin.needs.homeCount') },
-    { name: 'support', group: 'inbox', path: '/admin/support', label: tk('admin.nav.support'), hint: tk('admin.nav.supportHint'), icon: 'info', role: 'admin' },
+    { name: 'support', group: 'inbox', path: '/admin/support', label: tk('admin.nav.support'), hint: tk('admin.nav.supportHint'), icon: 'info', role: 'admin', count: (c) => c.support, words: tk('admin.nav.supportCount') },
     { name: 'feedback', group: 'inbox', path: '/admin/feedback', label: tk('admin.nav.feedback'), hint: tk('admin.nav.feedbackHint'), icon: 'info', role: 'editor', count: (c) => c.unread, words: tk('admin.nav.unreadCount') },
     { name: 'corrections', group: 'inbox', path: '/admin/corrections', label: tk('admin.nav.corrections'), hint: tk('admin.nav.correctionsHint'), icon: 'note', role: 'editor', count: (c) => c.corrections, words: tk('admin.nav.correctionsCount') },
     { name: 'appeals', group: 'inbox', path: '/admin/appeals', label: tk('admin.nav.appeals'), hint: tk('admin.nav.appealsHint'), icon: 'alert', role: 'admin' },
@@ -113,7 +113,7 @@ export const SECTIONS = [
 const GREETINGS = { morning: tk('admin.home.greeting.morning'), afternoon: tk('admin.home.greeting.afternoon'), evening: tk('admin.home.greeting.evening') };
 
 const HomeSection = {
-    components: { Icon, NeedsCard, StatusChip, StoreTestersCard },
+    components: { Icon, NeedsCard, StatusChip, StoreTestersCard, SupportWaiting },
     props: { me: { type: Object, required: true }, groups: { type: Array, required: true }, overview: { type: Object, default: null }, overviewFailed: { type: Boolean, default: false } },
     emits: ['retry'],
     setup: () => ({ formatNumber }),
@@ -137,6 +137,8 @@ const HomeSection = {
                 <span class="min-w-0 flex-1 text-cream">{{ t('admin.home.sudoNeeded') }}</span>
                 <a :href="sudoPath" class="tap-44 inline-flex items-center gap-1 font-semibold text-warn hover:underline">{{ t('admin.home.sudoConfirm') }}<span aria-hidden="true" class="rtl:-scale-x-100">→</span></a>
             </p>
+            <!-- Support messages waiting for an answer, big and first (Hillel, 2026-12-02); red once any are past their time. -->
+            <SupportWaiting v-if="me.role === 'admin'" :support="overview?.support ?? null" />
             <!-- What needs you now (admin/needs.js): a card for each kind that has something, side by side from 900 px. -->
             <NeedsCard :outreach="overview?.outreach ?? null" :not-synced="overview?.songsNotSynced ?? []" :sitemap="overview?.sitemapProblems ?? []" :corrections="overview?.corrections?.new ?? 0" :admin="me.role === 'admin'" :loaded="!!overview" :failed="overviewFailed" @retry="$emit('retry')" />
             <!-- The last 7 days against the 7 before (docs/admin-analytics-plan.md, slice 1), as Hillel drew it: one ruled
@@ -281,7 +283,7 @@ export const AdminView = {
                 <ReviewSection v-else-if="current === 'review'" :me="me" />
                 <SingersSection v-else-if="current === 'singers'" :me="me" />
                 <PeopleSection v-else-if="current === 'people'" :me="me" />
-                <OverviewSection v-else-if="current === 'growth'" :me="me" />
+                <OverviewSection v-else-if="current === 'growth'" :me="me" :support="overview?.support ?? null" />
                 <SourcesSection v-else-if="current === 'sources'" :me="me" />
                 <ChoirGroupsSection v-else-if="current === 'groups'" :me="me" />
                 <RevenueSection v-else-if="current === 'revenue'" :me="me" />
@@ -405,7 +407,7 @@ export const AdminView = {
         },
         countOf(s) {
             const b = this.overview?.beta;
-            return s.count?.({ waiting: b?.waiting ?? 0, unread: b?.unreadFeedback ?? 0, corrections: this.overview?.corrections?.new ?? 0, home: homeCount(this.overview) }) ?? 0;
+            return s.count?.({ waiting: b?.waiting ?? 0, unread: b?.unreadFeedback ?? 0, corrections: this.overview?.corrections?.new ?? 0, home: homeCount(this.overview), support: this.overview?.support?.open ?? 0 }) ?? 0;
         },
         closeAccount() {
             this.$refs.account?.removeAttribute('open');

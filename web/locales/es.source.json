@@ -2905,6 +2905,13 @@
             "lineStart": "Your song this week: {title} ({part}), phrase {n}.",
             "lineWhole": "Your song this week: {title} ({part}), every phrase sung.",
             "singPhrase": "Sing phrase {n}"
+        },
+        "nameAsk": {
+            "title": "What should we call you?",
+            "hint": "Your name shows in your choir groups. You can change it in Settings.",
+            "save": "Save",
+            "notNow": "Not now",
+            "failed": "That didn't save. Try again."
         }
     },
     "confirm": {

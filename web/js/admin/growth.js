@@ -29,6 +29,7 @@ import { GrowthChoirPlans } from './growth-choir-plans.js';
 import { GrowthAi } from './growth-ai.js';
 import { GrowthFirstWeek } from './growth-first-week.js';
 import { GrowthComingBack } from './growth-coming-back.js';
+import { SupportWaiting } from './needs.js';
 
 // Each period's days, for what still reads a day count (the reach chart, and the cards from an older server); 4 weeks and
 // This month read as 30 there, 12 weeks as 84 (the people chart a week at a time).
@@ -80,12 +81,14 @@ export function sortSources(rows, by, rate = false) {
 
 export const OverviewSection = {
     mixins: [remembers('growth', { period: PERIODS, sortBy: Object.keys(COLUMNS) })],
-    components: { CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthChoirPlans, GrowthAi, GrowthFirstWeek, GrowthComingBack },
-    props: { me: { type: Object, required: true } },
+    components: { SupportWaiting, CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthChoirPlans, GrowthAi, GrowthFirstWeek, GrowthComingBack },
+    // support: admin.overview's waiting support messages, which the shell loads (the big number at the top, as on Home).
+    props: { me: { type: Object, required: true }, support: { type: Object, default: null } },
     data: () => ({ period: 'today', showHow: false, growth: null, sources: null, funnel: null, failed: false, sortBy: 'day2', updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ zoneName, PERIODS, PERIOD_NAMES, METRIC_NAMES, FEW, TILES, STEPS, COLUMNS, SHORT, ARM_COLORS, formatNumber, pct, day, navigate, HOUR_MARGINS, COLUMN_MARGINS }),
     template: `
         <section class="space-y-6" aria-labelledby="growth-h" data-growth>
+            <SupportWaiting :support="support" />
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <h1 id="growth-h" class="t-title text-cream">{{ t('admin.growth.title') }}</h1>

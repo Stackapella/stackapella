@@ -1412,7 +1412,9 @@ Support; `id` is that message's. The old notes stay in `admin.beta.feedback.*`, 
 The numbers that matter, from our own records (never analytics). **Request:** none. `growth` is
 the last 7 days; `growth.previous` (when present) the same three over the 7 days before (8 to 14
 days back), for the change. `outreach` (an admin's only; null for an editor) is for "What needs you
-now": outreach follow-ups due, replies unread, and first emails whose send-by day is near (`sendBySoon`).
+now": outreach follow-ups due, replies unread, and first emails whose send-by day is near (`sendBySoon`). `support`
+(an admin's only; null for an editor): support messages waiting on an answer (`open`, status open) and how many of
+them are past their answer time (`overdue`: a working day for payments and account, else two).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -2061,7 +2063,9 @@ never with who), `name` (1 to 80), `handle`, `bio` (up to 300), `tried` (breadth
 from config/counts.php `features`; merged with the account's, each keeping its earliest day, never taken away), `play` (Play along's I play, since 2026-12-01: `{ "instrument": "guitar" | "ukulele" | "baritone",
 "leftHanded": false }`, or null for just singing; kept whole, a left-out `leftHanded` is false), `firstDay`
 (the device's own arrival day, `YYYY-MM-DD`, from 2026-01-01 to tomorrow: the account keeps the earliest its devices name;
-an account none has named yet reads the day it was made, and takes the first named within a day of that or before it),
+an account none has named yet reads the day it was made, and takes the first named within a day of that or before it), `nameAsked`
+(only `true`, since 2026-12-02: "What should we call you?" was answered or skipped, so `account.json`'s `nameAsked` is
+true and it isn't asked again; a name is saved with `name` as before),
 `locale` (`en`, `es` or `de`, the
 account's language: emails and pushes follow it, each sentence in English until it's translated; any of
 the three may be kept before its switch is on, so a draft can be checked), `timezone`, `xHandle`,

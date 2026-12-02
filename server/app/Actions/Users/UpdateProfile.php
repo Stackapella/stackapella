@@ -118,6 +118,11 @@ final class UpdateProfile
             $fields['play'] = is_array($play) && is_string($play['instrument'] ?? null) ? ['instrument' => $play['instrument'], 'leftHanded' => (bool) ($play['leftHanded'] ?? false)] : null;
         }
 
+        // "What should we call you?" answered or skipped: kept from the first time, so it's asked once.
+        if (($changes['nameAsked'] ?? false) && ($user->getAttributes()['name_asked_at'] ?? null) === null) {
+            $fields['name_asked_at'] = now();
+        }
+
         // The account's first day (the data read's point 2): a device's own arrival day, kept when it's earlier than the
         // account's, so a return on any of its devices counts from the earliest (account.back.create). An account no device
         // has named yet reads the day it was made, in our zone unless it has its own; the first device to name a day

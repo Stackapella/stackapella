@@ -46,6 +46,27 @@ export function homeCount(overview) {
     return listCount(overview?.songsNotSynced ?? []) + listCount(overview?.sitemapProblems ?? []);
 }
 
+/**
+ * Support messages waiting for an answer, big, at the top of Admin's Home and Numbers (Hillel: "make sure there is a big
+ * number at the top of admin page showing pending support messages"): admin.overview's `support` ({ open, overdue }, an
+ * admin's only), linked to the inbox's New, and red while any are past their answer time (1 working day for payments
+ * and account access, else 2). Nothing until the overview says, so a 0 is a real 0.
+ */
+export const SupportWaiting = {
+    props: { support: { type: Object, default: null } },
+    setup: () => ({ formatNumber }),
+    template: `
+        <a v-if="support" href="/admin/support" class="card-interactive flex items-center gap-4 p-5" :class="support.overdue ? 'border-bad/60 bg-bad/10' : ''" data-support-waiting :data-overdue="support.overdue ? 'true' : 'false'" @click.prevent="navigate('/admin/support')">
+            <span class="text-5xl font-bold leading-none tabular-nums" :class="support.overdue ? 'text-bad' : 'text-cream'" data-support-waiting-count>{{ formatNumber(support.open) }}</span>
+            <span class="min-w-0">
+                <span class="block font-semibold text-cream">{{ t('admin.support.waiting') }}</span>
+                <span v-if="support.overdue" class="block text-sm font-semibold text-bad">{{ t('admin.support.overdue', { count: formatNumber(support.overdue) }) }}</span>
+                <span v-else class="block text-sm text-muted">{{ support.open ? t('admin.support.inTime') : t('admin.support.noneWaiting') }}</span>
+            </span>
+        </a>`,
+    methods: { navigate },
+};
+
 /** A list of lines from the server as one item: its title, its lines on a tap. */
 const NeedLines = {
     props: { kind: { type: String, required: true }, title: { type: String, required: true }, show: { type: String, required: true }, note: { type: String, default: '' }, lines: { type: Array, required: true } },

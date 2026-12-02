@@ -35,6 +35,7 @@ import { lazyView } from '../lazy.js';
 import { askSeen, lazyWall } from '../asks.js';
 import { chordAgainDue } from '../chord-again.js';
 import { ChordAgain } from './lazy-lesson.js';
+import { NameAsk } from './name-ask.js';
 
 // The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
 // song page prefetches).
@@ -180,7 +181,7 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  * next, with the unit's path and place still in it.
  */
 export const HomeLead = {
-    components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, TodayLine, WeekSong },
+    components: { ChordAgain, CourseWall, Icon, LessonPath, GoalRing, NameAsk, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     props: { compact: { type: Boolean, default: false }, slim: Boolean },
@@ -225,6 +226,7 @@ export const HomeLead = {
                 <p v-if="iasOffered" class="mt-2"><a href="/learn/already" class="link-quiet tap-44 text-sm" data-ias-link @click.prevent="navigate('/learn/already')">{{ t('ias.link') }}</a></p>
                 <!-- Never "no account needed" to someone signed in (the whole-app UX review's ★1). -->
                 <p class="t-hint mt-3">{{ account.me ? t('home.lead.freeMember') : t('home.lead.free') }}</p>
+                <NameAsk />
               </div>
               <!-- A wide screen's side column (Hear yourself as a choir, from Home). -->
               <div v-if="$slots.side" class="hidden border-s border-line ps-10 lg:block"><slot name="side" /></div>
@@ -237,6 +239,8 @@ export const HomeLead = {
                 <!-- Past the first week: Home's one suggestion for today (docs/home-returning-plan.md; the UX review's item 14). -->
                 <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
                 <WeekSong v-if="weekSongShows" />
+                <!-- An account with no name: What should we call you?, once, never blocking (Hillel, 2026-12-02). -->
+                <NameAsk v-if="!chordFirst" />
                 <!-- 42.png and Hillel's Home design: the unit as an eyebrow, its path of glass gems, the lesson's label and title, the unit's progress, Continue lesson. -->
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
@@ -281,6 +285,7 @@ export const HomeLead = {
                 <p v-if="welcome && !chordFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" />
                 <WeekSong v-if="weekSongShows" />
+                <NameAsk v-if="!chordFirst" />
                 <div class="flex items-start justify-between gap-3">
                     <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
                     <a href="/learn" class="btn-go" @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
