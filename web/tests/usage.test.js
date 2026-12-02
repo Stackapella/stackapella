@@ -1,6 +1,6 @@
 // Usage counts (js/usage.js): only the allowlisted moments, added up into one batch with whether
 // someone was signed in and nothing else; none sent while the server hasn't turned counting on.
-import { addTried, count, countBreadth, countReturn, countShare, sangBack, send, shareRef, tried } from '/js/usage.js';
+import { addTried, backVia, count, countBreadth, countReturn, countShare, sangBack, send, shareRef, tried } from '/js/usage.js';
 import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
 
@@ -89,6 +89,37 @@ test('usage counts: a share counts as sh:<surface>.<method> only for the server\
     } finally {
         navigator.sendBeacon = beacon;
         Object.assign(account, had);
+    }
+});
+
+test('usage counts: the way back is the calendar\'s, the welcome email\'s, another link\'s, or direct', () => {
+    assert(backVia('?ref=back-calendar') === 'calendar', 'the calendar entry');
+    assert(backVia('?ref=welcome&x=1') === 'welcome', 'day one\'s welcome email');
+    assert(backVia('?ref=share-song') === 'link' && backVia('?song=x&ref=tool-drone') === 'link', 'any other ref is a link');
+    assert(backVia('') === 'direct' && backVia('?song=x') === 'direct' && backVia(undefined) === 'direct', 'no ref: direct');
+});
+
+test('usage counts: countReturn says when an open was the day\'s return, so its way back is counted once', () => {
+    const had = { config: account.config, me: account.me, funnel: localStorage.getItem('stackapella.funnel'), backDay: localStorage.getItem('stackapella.backDay'), returned: localStorage.getItem('stackapella.returned') };
+    try {
+        account.config = { usageCounts: true };
+        account.me = null;
+        localStorage.removeItem('stackapella.backDay');
+        const day = (n) => new Date(2026, 10, 1 + n, 12).getTime();
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01' }));
+        assert(countReturn(day(0)) === false, 'the arrival day is no return');
+        assert(countReturn(day(2)) === true, 'the first open of day 2 is');
+        assert(countReturn(day(2) + 3600000) === false, 'a second open that day isn\'t');
+        assert(countReturn(day(40)) === false, 'past day 30: no return counted');
+        localStorage.removeItem('stackapella.funnel');
+        assert(countReturn(day(3)) === false, 'no arrival kept: none');
+    } finally {
+        account.config = had.config;
+        account.me = had.me;
+        for (const [key, value] of [['stackapella.funnel', had.funnel], ['stackapella.backDay', had.backDay], ['stackapella.returned', had.returned]]) {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+        }
     }
 });
 
@@ -276,10 +307,10 @@ test('usage counts: a return counts on the local day after arriving even when th
         account.me = null;
         // New York (UTC-5): arrived 1 November 9pm (2 November 02:00 UTC), back 2 November 6pm (23:00 UTC).
         let got = await open({ offset: 300, arrived: '2026-11-01', first: '2026-11-02T02:00:00Z', back: '2026-11-02T23:00:00Z' });
-        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_w1","back_w1:desktop"]', `New York, the next evening: ${got}`);
+        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_via:direct","back_w1","back_w1:desktop"]', `New York, the next evening: ${got}`); // and its way back (back_via): the test page has no ref
         // Tokyo (UTC+9): arrived 1 November 11pm (14:00 UTC), back 2 November 8am (1 November 23:00 UTC).
         got = await open({ offset: -540, arrived: '2026-11-01', first: '2026-11-01T14:00:00Z', back: '2026-11-01T23:00:00Z' });
-        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_w1","back_w1:desktop"]', `Tokyo, the next morning: ${got}`);
+        assert(JSON.stringify(got) === '["back_d1","back_d1:desktop","back_via:direct","back_w1","back_w1:desktop"]', `Tokyo, the next morning: ${got}`); // and its way back (back_via): the test page has no ref
     } finally {
         navigator.sendBeacon = beacon;
         account.config = had.config;

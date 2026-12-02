@@ -3000,7 +3000,10 @@
             "closeAfter": "Close it once sent",
             "send": "Send reply",
             "sending": "Sending",
-            "sent": "Reply sent."
+            "sent": "Reply sent.",
+            "closeOne": "Close the message from {name}",
+            "closed": "Message closed.",
+            "undo": "Undo"
         },
         "invite": {
             "title": "Your invite link",

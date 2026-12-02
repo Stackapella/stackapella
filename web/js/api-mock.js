@@ -961,6 +961,12 @@ async function stateful(operation, params, body, cases, query = {}) {
         const account = row.from.account && { ...row.from.account, plan: { plus: false, source: null, until: null } };
         return respond(200, { data: { ...row, from: { ...row.from, account }, body: row.preview, context, replies: [], savedReplies: full.savedReplies } });
     }
+    // A status set (Close, Undo, Reopen): the row as it was asked to be, so Undo comes back as itself.
+    if (operation === 'admin.support.update' && !scenarios().some((s) => s.startsWith(operation + ':'))) {
+        const rows = (await example('admin.support.list.200.json')).data;
+        const row = rows.find((m) => m.id === params?.id) ?? (await example('admin.support.update.200.json')).data;
+        return respond(200, { data: { ...row, status: body?.status ?? row.status } });
+    }
     // The AI review (phase 1c): the example's parts, their decisions kept for the tab's state, filtered by ?status=.
     if (operation.startsWith('admin.aiGuides.') && !scenarios().some((s) => s.startsWith(operation + ':'))) {
         // Their audio is on a CDN the mock can't reach: the local 3-second fixture, as the catalogue's real voices are.

@@ -27,6 +27,20 @@ def journey(f):
     f.wait("window.mockCalls.includes('admin.support.reply')", what="the reply sent")
     f.wait_text(t(f, "admin.support.sent"))
 
+    # Close from a row (Hillel: "there should also be a close button"): no reply, the row leaves New, and Undo in the
+    # toast puts it back where it was, open again.
+    f.go("/admin/support?api=mock&as=admin", "document.querySelector('[data-support-close=\"Bt7nQ2\"]')")
+    f.run("window.mockCalls = [];")
+    f.run("document.querySelector('[data-support-close=\"Bt7nQ2\"]').click()")
+    f.wait("window.mockCalls.includes('admin.support.update') && !document.querySelector('main a[href=\"/admin/support/Bt7nQ2\"]')", what="the row closed and gone from New")
+    assert not f.js("window.mockCalls.includes('admin.support.reply')"), "a close sent a reply"
+    f.wait_text(t(f, "admin.support.closed"))
+    f.shot("row-closed")
+    f.click(t(f, "admin.support.undo"), "[data-toasts] button")
+    f.wait("document.querySelector('main a[href=\"/admin/support/Bt7nQ2\"]')", what="Undo: the row back in New")
+    rows = f.js("[...document.querySelectorAll('main li a[href^=\"/admin/support/\"]')].map((a) => a.getAttribute('href').split('/').pop())")
+    assert rows.index("Bt7nQ2") == 2, f"the row back in its place: {rows}"
+
     # A director's learning tracks request (backend e3af29f09): the piece, the score's files, what they confirmed, and
     # Give this song from the row, which sends the arranger's file with their confirmation and the request's id.
     f.go("/admin/support?api=mock&as=admin", "document.querySelector('[data-tracks-only]')")

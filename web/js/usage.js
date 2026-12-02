@@ -87,6 +87,8 @@ for (const kind of ['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part'
 for (const why of ['plan', 'group', 'page']) for (const kind of ['came_shown', 'came_keep']) KINDS.add(`${kind}:${why}`);
 // A part page's Sing it, then the app: a take recorded from that arrival (docs/next-batch-2026-11-30.md item 1).
 KINDS.add('ps_take');
+// The way a return came (back_via, js/usage.js backVia): the calendar entry, day one's welcome email, another link, or none.
+for (const way of ['calendar', 'welcome', 'link', 'direct']) KINDS.add(`back_via:${way}`);
 // Learn it by heart (docs/by-heart-plan.md): the step begun, each pass sung through, and all three.
 for (const kind of ['bh_start', 'bh_pass:1', 'bh_pass:2', 'bh_pass:3', 'bh_done']) KINDS.add(kind);
 // One song for the week (retention item 4): the ask shown, a pick, its Not now, its line at a lesson's end and Sing it.
@@ -392,7 +394,8 @@ export function countReach(at = Date.now(), offset) {
 }
 
 function reach(at, offset) {
-    countReturn(at, offset); // in the device's local days, with its own daily mark: not gated on the UTC day below
+    // In the device's local days, with its own daily mark: not gated on the UTC day below. And the way it came back.
+    if (countReturn(at, offset)) count(`back_via:${backVia(VISIT_SEARCH)}`);
     let kept = {};
     try {
         kept = JSON.parse(localStorage.getItem(REACH) || '{}') ?? {};
@@ -416,6 +419,21 @@ function reach(at, offset) {
 }
 
 const RETURNED = 'stackapella.returned'; // '1' once back_w1 has gone: nothing else
+// This visit's own address as it opened (read as this module loads, before any navigation): its ref says the way back.
+const VISIT_SEARCH = typeof location === 'undefined' ? '' : location.search;
+
+/**
+ * The way a return came (back_via, the coordinator's measure of whether the calendar way back works): from the calendar
+ * entry (?ref=back-calendar), day one's welcome email (?ref=welcome), any other link (another ref), or none (direct:
+ * the installed app, a bookmark, typed).
+ */
+export function backVia(search) {
+    const ref = new URLSearchParams(search ?? '').get('ref');
+    if (!ref) return 'direct';
+    if (ref === 'back-calendar') return 'calendar';
+    if (ref === 'welcome') return 'welcome';
+    return 'link';
+}
 const BACK_DAY = 'stackapella.backDay'; // the last local day countReturn ran ('YYYY-MM-DD'): nothing else
 const SANG_BACK = 'stackapella.sangBack'; // the last local day sang_back went ('YYYY-MM-DD'): nothing else
 
@@ -430,7 +448,8 @@ const SANG_BACK = 'stackapella.sangBack'; // the last local day sang_back went (
  * Signed in, the return is the account's (ai-backend's account.back.create, 2026-12-01): counted from the account's first
  * day, once a day whichever browser it comes back on, so a singer back on another browser isn't a new device that never
  * returns. The server counts it; this device counts nothing itself, unless the account can't be told (signed out
- * meanwhile, or offline), when it counts as a guest's.
+ * meanwhile, or offline), when it counts as a guest's. True when this open is the day's return (its first open of a
+ * local day 1 to 30 after the first day), so the caller can say how it came.
  */
 export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOffset()) {
     let funnel = null;
@@ -442,21 +461,21 @@ export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOf
     const arrived = funnel?.arrived ?? null;
     const me = account.me && !mockWanted() ? account.me : null;
     const first = me?.firstDay && (!arrived || me.firstDay < arrived) ? me.firstDay : arrived;
-    if (!first) return;
+    if (!first) return false;
     const local = new Date(at - offset * 60000).toISOString().slice(0, 10);
     const since = (day) => Math.round((Date.parse(local) - Date.parse(day)) / 86400000);
     const days = since(first);
-    if (days < 1 || days > 30) return;
+    if (days < 1 || days > 30) return false;
     try {
-        if (localStorage.getItem(BACK_DAY) === local) return;
+        if (localStorage.getItem(BACK_DAY) === local) return false;
         localStorage.setItem(BACK_DAY, local);
     } catch (error) {
         console.info('The return day was not kept', error?.message ?? error);
-        return; // without the mark it would count on every open
+        return false; // without the mark it would count on every open
     }
     if (!me) {
         countBack(days);
-        return;
+        return true;
     }
     // Day one's step is this device's: sent only when its arrival is the account's first day.
     const step = arrived === first && !funnel?.accountDay ? returnTail()?.split('.')[0] ?? null : null;
@@ -467,6 +486,7 @@ export function countReturn(at = Date.now(), offset = new Date(at).getTimezoneOf
         }
         if (arrived && since(arrived) >= 1) countBack(since(arrived)); // no account to tell: this device's own return
     });
+    return true;
 }
 
 /** A guest's return, `days` after this device arrived: back_dN with day one's tail, the week song's, and back_w1 once. */

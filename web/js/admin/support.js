@@ -302,8 +302,9 @@ export const SupportSection = {
                     <p v-else-if="!messages" class="text-muted" role="status">{{ t('admin.loading') }}</p>
                     <EmptyState v-else-if="!messages.length" icon="info" :title="t('admin.support.none')" />
                     <ul v-else class="space-y-2">
-                        <li v-for="m in messages" :key="m.id">
-                            <a :href="'/admin/support/' + m.id" class="card-interactive block p-4" :class="open?.id === m.id ? 'border-accent' : ''" @click.prevent="navigate('/admin/support/' + m.id)">
+                        <!-- Close from the row (Hillel: "there should also be a close button"): no reply sent, Undo in the toast. -->
+                        <li v-for="m in messages" :key="m.id" class="flex items-stretch gap-2">
+                            <a :href="'/admin/support/' + m.id" class="card-interactive block min-w-0 flex-1 p-4" :class="open?.id === m.id ? 'border-accent' : ''" @click.prevent="navigate('/admin/support/' + m.id)">
                                 <span class="flex items-center justify-between gap-2"><span class="truncate font-bold text-cream" :translate="m.from.account || m.from.email ? 'no' : null">{{ sender(m) }}</span><StatusChip :tone="STATUS[m.status].tone" :label="t(STATUS[m.status].label)" /></span>
                                 <span class="mt-1 block truncate text-sm text-cream" translate="no">{{ m.preview }}</span>
                                 <span v-if="m.tracks" class="mt-1.5 flex flex-wrap items-center gap-2 text-xs" :data-tracks-row="m.id"><StatusChip :tone="TRACK_STATUS[m.tracks.status]?.tone ?? 'muted'" :label="t(TRACK_STATUS[m.tracks.status]?.label ?? TRACK_STATUS.received.label)" /><span class="truncate text-muted" translate="no">{{ m.tracks.group }}</span></span>
@@ -313,6 +314,7 @@ export const SupportSection = {
                                     <span v-if="m.maybeSpam" data-maybe-spam>{{ t('admin.support.maybeSpam') }}</span><template v-if="m.maybeSpam && m.canReply === false"> · </template><span v-if="m.canReply === false" data-no-reply>{{ t('admin.support.noReply') }}</span>
                                 </span>
                             </a>
+                            <button v-if="m.status !== 'closed'" type="button" class="btn-ghost btn-sm shrink-0 self-center" :aria-label="t('admin.support.closeOne', { name: sender(m) })" :data-support-close="m.id" @click="setStatus('closed', m)">{{ t('admin.support.close') }}</button>
                         </li>
                     </ul>
                     <button v-if="cursor && !failed" type="button" class="btn-secondary mt-3" :disabled="loadingMore" @click="load(true)">{{ loadingMore ? t('admin.loading') : t('admin.loadMore') }}</button>
@@ -437,9 +439,35 @@ export const SupportSection = {
                 this.sending = false;
             }
         },
-        async setStatus(status) {
+        /**
+         * A message's status set (`message`: the open one by default). Closing says so with Undo, which puts back the status
+         * it had; a message closed from a list it no longer belongs in (New, Replied) leaves that list, and Undo returns it.
+         */
+        async setStatus(status, message = this.open, { undo = true } = {}) {
+            const before = message.status;
+            const at = this.messages?.findIndex((m) => m.id === message.id) ?? -1;
             try {
-                this.keep((await api.admin.support.update({ params: { id: this.open.id }, body: { status } })).data);
+                const changed = (await api.admin.support.update({ params: { id: message.id }, body: { status } })).data;
+                if (this.open?.id === changed.id) this.open = changed;
+                if (at >= 0) {
+                    const stays = this.filter === 'all' || this.filter === changed.status;
+                    this.messages.splice(at, 1, ...(stays ? [changed] : []));
+                }
+                if (status === 'closed' && undo) {
+                    toast(t('admin.support.closed'), { seconds: 10, actions: [{ label: t('admin.support.undo'), run: () => this.reopen(changed, before, at) }] });
+                }
+            } catch (error) {
+                refused(error);
+            }
+        },
+        /** Undo a close: the status it had, back in its place in the list it left. */
+        async reopen(message, status, at) {
+            try {
+                const back = (await api.admin.support.update({ params: { id: message.id }, body: { status } })).data;
+                if (this.open?.id === back.id) this.open = back;
+                const i = this.messages?.findIndex((m) => m.id === back.id) ?? -1;
+                if (i >= 0) this.messages.splice(i, 1, back);
+                else if (this.messages && (this.filter === 'all' || this.filter === back.status)) this.messages.splice(Math.max(0, Math.min(at, this.messages.length)), 0, back);
             } catch (error) {
                 refused(error);
             }

@@ -139,6 +139,61 @@ final class OpsTest extends TestCase
         config(['database.restore_drill_database' => '']);
     }
 
+    public function test_a_table_with_generated_columns_dumps_and_loads_back_and_an_older_dump_with_their_values_loads_too(): void
+    {
+        if (! DatabaseDump::toolsInstalled()) {
+            $this->markTestSkipped('mysqldump isn\'t installed here (MYSQL_CLIENT_PATH).');
+        }
+
+        // The 2026-12-02 drill: MariaDB's mysqldump wrote template_guides.default_slot's value, which MySQL refuses (3105).
+        $live = (string) DB::connection()->getDatabaseName();
+        config(['database.connections.gen_check' => config('database.connections.'.config('database.default'))]);
+        $ddl = DB::connection('gen_check');
+        $this->beforeApplicationDestroyed(function () use ($live): void {
+            $c = DB::connection('gen_check');
+            $c->statement("drop database if exists `{$live}_gen`");
+            $c->statement("drop database if exists `{$live}_old`");
+            $c->statement("drop table if exists `{$live}`.`zz_gen`");
+        });
+        $ddl->statement("create table `{$live}`.`zz_gen` (id int primary key, a int null, raw varbinary(8) null, made timestamp null default current_timestamp, b int as (a * 2) virtual,
+            s varchar(12) as (concat('x', a)) stored, unique key zz_gen_s (s))");
+        $ddl->statement("insert into `{$live}`.`zz_gen` (id, a, raw, made) values (1, 5, 0x00ff, null), (2, 7, '', null), (3, null, null, null)");
+        $this->assertSame(['zz_gen' => ['stored' => ['id', 'a', 'raw', 'made'], 'binary' => ['raw']]], array_intersect_key(DatabaseDump::generated($live), ['zz_gen' => true]));
+
+        // A DEFAULT CURRENT_TIMESTAMP column (EXTRA "DEFAULT_GENERATED", as prod's created_at columns) is data: kept.
+        // A new dump names the stored columns, and loads back with the generated ones worked out again.
+        DB::setDefaultConnection('gen_check');
+        $file = tempnam(sys_get_temp_dir(), 'gen').'.sql.gz';
+        app(DatabaseDump::class)->dump($file);
+        $text = (string) gzdecode((string) file_get_contents($file));
+        $this->assertStringStartsWith(DatabaseDump::MARK, $text);
+        $this->assertStringContainsString("INSERT INTO `zz_gen` (`id`,`a`,`raw`,`made`) VALUES (1,5,0x00ff,NULL),(2,7,'',NULL),(3,NULL,NULL,NULL);", str_replace(["'1'", "'5'", "'2'", "'7'", "'3'"], ['1', '5', '2', '7', '3'], $text));
+        $ddl->statement("create database `{$live}_gen`");
+        app(DatabaseDump::class)->load($file, $live.'_gen');
+        @unlink($file);
+        $rows = $ddl->select("select id, a, hex(raw) as raw, b, s from `{$live}_gen`.`zz_gen` order by id");
+        $this->assertSame([[1, 5, '00FF', 10, 'x5'], [2, 7, '', 14, 'x7'], [3, null, null, null, null]], array_map(static fn (object $r): array => [(int) $r->id, $r->a === null ? null : (int) $r->a, $r->raw, $r->b === null ? null : (int) $r->b, $r->s], $rows));
+
+        // An older dump (no mark): its CREATE TABLE has the generated column and its INSERT that column's value. It loads,
+        // and the table ends as it should be: the column generated again, its own foreign key and unique key kept.
+        $old = "SET FOREIGN_KEY_CHECKS=0;\nCREATE TABLE `zz_parent` (\n  `id` int NOT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB;\n"
+            ."INSERT INTO `zz_parent` VALUES (1);\n"
+            ."CREATE TABLE `zz_old` (\n  `id` int NOT NULL,\n  `parent_id` int DEFAULT NULL,\n  `a` int DEFAULT NULL,\n"
+            ."  `b` int GENERATED ALWAYS AS ((`a` * 2)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `zz_old_b` (`b`),\n"
+            ."  CONSTRAINT `zz_old_parent` FOREIGN KEY (`parent_id`) REFERENCES `zz_parent` (`id`)\n) ENGINE=InnoDB;\n"
+            ."INSERT INTO `zz_old` VALUES (1,1,5,10),(2,NULL,7,14);\nSET FOREIGN_KEY_CHECKS=1;\n";
+        $file = tempnam(sys_get_temp_dir(), 'old').'.sql.gz';
+        file_put_contents($file, (string) gzencode($old));
+        $ddl->statement("create database `{$live}_old`");
+        app(DatabaseDump::class)->load($file, $live.'_old');
+        @unlink($file);
+        $this->assertSame([[1, 10], [2, 14]], array_map(static fn (object $r): array => [(int) $r->id, (int) $r->b], $ddl->select("select id, b from `{$live}_old`.`zz_old` order by id")));
+        $this->assertStringContainsString('GENERATED', (string) $ddl->selectOne("select extra as extra from information_schema.columns where table_schema = ? and table_name = 'zz_old' and column_name = 'b'", [$live.'_old'])->extra);
+        $this->assertSame(1, (int) $ddl->selectOne("select count(*) as n from information_schema.referential_constraints where constraint_schema = ? and constraint_name = 'zz_old_parent'", [$live.'_old'])->n);
+        $this->assertNull($ddl->selectOne("select 1 as x from information_schema.tables where table_schema = ? and table_name = 'zz_old__generated'", [$live.'_old']));
+        DB::setDefaultConnection((string) config('database.default'));
+    }
+
     public function test_the_drill_finds_rows_a_backup_lost_and_keys_that_point_at_nothing(): void
     {
         $live = DB::connection()->getDatabaseName();

@@ -88,8 +88,10 @@ def journey(f):
         for (let i = 0; i < samples.length; i++) samples[i] = 0.2 * Math.sin(2 * Math.PI * 220 * i / sr);
         await db.put('meta', { samples, sampleRate: sr, note: 57, at: Date.now() - 6 * 86400000 }, 'dayOneNote');
         await db.get('meta', 'dayOneNote'); // committed before the reload (the 2 seconds are ~380 KB; a loaded Mac's reload dropped them)
-        localStorage.removeItem('stackapella.firstWeekSeen');""")
-    f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-first-week]')")
+        localStorage.removeItem('stackapella.firstWeekSeen');
+        localStorage.removeItem('stackapella.backDay'); /* day 2's open above took today's return: day 7 is its own day */""")
+    # Day 7 comes back by the calendar entry's link (next-up.js: ?ref=back-calendar): its return says so (back_via).
+    f.go("/?ref=back-calendar&api=mock&scenario=&as=member", "document.querySelector('[data-first-week]')")
     f.wait("document.querySelector('[data-week-then-now] [data-week-then-now-play]')", what="Hear day one beside today")
     f.run("document.querySelector('[data-first-week]').scrollIntoView({ block: 'center' })")
     f.shot("day-seven")
@@ -123,6 +125,7 @@ def journey(f):
     f.wait("window.saved.length >= 1", what="the card made")
     sent = f.js(SENT)
     assert "wk_share_shown" in sent and "wk_share_sent" in sent, sent
+    assert sent.count("back_via:calendar") == 1, f"day 7's way back, the calendar, once: {sorted(k for k in sent if k.startswith('back_via'))}"
     f.press("Escape")
     f.wait("!document.querySelector('[data-share-result]')", what="the share closed")
     # Got it puts the card away, and day one's note with it.
