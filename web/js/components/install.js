@@ -9,6 +9,7 @@
 // offer (sign in there and the account comes along); to a guest with songs here, the ask is a free
 // account; a guest with nothing recorded isn't asked at all (the session wrap asks for the account).
 
+import { homeCardSlot } from '../home-card-slot.js';
 import { reactive } from 'vue';
 import { askNot, askShown, askYes, daysSinceArrival, first } from '../funnel.js';
 import { formatList, t } from '../i18n.js';
@@ -62,13 +63,14 @@ export function riskShows({ safari, isInstalled, persisted, signedIn, value, awa
 }
 
 export const InstallCard = {
+    mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     components: { Icon },
     // songs: a song recorded only here; here: the guest's songs and takes on this device, for N2's line.
     props: { songs: { type: Boolean, default: false }, here: { type: Object, default: null } },
     setup: () => ({ install }),
     data: () => ({ answered: false, iphone: iphone(), mac: macSafari(), installed: installed(), persisted: null }),
     template: `
-        <section v-if="shown" class="card flex flex-wrap items-center gap-4 p-5" aria-labelledby="install-title" data-install data-ask :data-form="form">
+        <section v-if="cardShown" class="card flex flex-wrap items-center gap-4 p-5" aria-labelledby="install-title" data-install data-ask :data-form="form">
             <Icon :name="{ offer: 'download', risk: 'shield' }[form] ?? 'lock'" :size="24" class="text-part-4" />
             <div class="min-w-52 flex-1">
                 <h2 id="install-title" class="font-semibold text-cream">{{ form === 'offer' ? t('install.title') : form === 'risk' ? t('install.riskTitle') : t('install.safeTitle') }}</h2>

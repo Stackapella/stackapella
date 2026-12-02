@@ -4,6 +4,7 @@
 // the offer (one muted line, Try it). It replaces Home's old ready card, so a choir is never said twice. On a wide screen
 // it sits in the course card's side column (`side`: no card of its own); on a phone, its own card after the course.
 
+import { homeCardSlot } from '../home-card-slot.js';
 import { t } from '../i18n.js';
 import { aiOn } from '../ai-choice.js';
 import { AiHide } from './ai-hide.js';
@@ -37,6 +38,7 @@ export function choirPanelShown() {
 }
 
 export const ChoirPanel = {
+    mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     components: { AiHide },
     props: { side: Boolean },
     computed: {
@@ -44,6 +46,10 @@ export const ChoirPanel = {
         /** A song on its way (the newest), when nothing is waiting to be heard. */
         making: () => (ownChoirOn() ? (ownChoir.data?.requests ?? []).filter((r) => isOpen(r)).at(-1) ?? null : null),
         shown: () => choirPanelShown(),
+        /** On Home its news (a song ready or being made) leads the one card; the plain offer waits last of all. */
+        cardKey() {
+            return this.homeCard && this.state === 'try' ? 'choir_offer' : this.homeCard;
+        },
         state() {
             return this.rows.length ? 'ready' : this.making ? 'making' : 'try';
         },
@@ -67,7 +73,7 @@ export const ChoirPanel = {
         },
     },
     template: `
-        <section v-if="shown" :class="side ? '' : 'card p-5'" aria-labelledby="choir-panel-title" data-choir-panel :data-choir-panel-state="state">
+        <section v-if="cardShown" :class="side ? '' : 'card p-5'" aria-labelledby="choir-panel-title" data-choir-panel :data-choir-panel-state="state">
             <p class="t-section">{{ t('ownChoir.home.label') }}</p>
             <h2 id="choir-panel-title" class="mt-1.5 text-lg font-semibold leading-snug text-cream">{{ t('ownChoir.title') }}</h2>
             <ul v-if="rows.length" class="mt-2 divide-y divide-line" role="status" data-choir-ready>

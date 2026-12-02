@@ -21,6 +21,8 @@ def t(f, key, values=None):
 def as_account(f, fields):
     """Home again with the mock's account as `fields` say (this tab only)."""
     f.run(f"sessionStorage.setItem('stackapella.mockAccount', {json.dumps(json.dumps(fields))})")
+    # One card a visit (the Home redesign): Install and Remind me come before the name ask, so they're put away here.
+    f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install', 'remind'] }))")
     f.go(HOME, "document.querySelector('#app header')")
     f.wait("(await import('/js/stores/account.js')).account.me", what="the account")
 

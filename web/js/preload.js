@@ -108,6 +108,7 @@
         '/js/components/mic.js',
         '/js/game/effects.js',
         '/js/game/arcade.js',
+        '/js/home-card-slot.js',
         '/js/wav.js',
         '/js/automated.js',
         '/js/experiments.js',

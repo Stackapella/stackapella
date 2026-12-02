@@ -353,6 +353,7 @@ const SHELL = [
     '/js/components/mic.js',
     '/js/components/mic-help.js',
     '/js/components/chord-moment.js',
+    '/js/home-card-slot.js',
     '/js/components/home-explore.js',
     '/js/components/director-choir.js',
     '/js/components/name-ask.js',

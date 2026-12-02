@@ -16,6 +16,7 @@ from flow import run  # noqa: E402
 I18N = "(await import('/js/i18n.js'))"
 # The bands js/home.js orders (choir groups, when someone has them, always come last, and the Plus
 # courses under the course card, are outside it).
+ONE_CARD = "[...document.querySelectorAll('main [data-install], main [data-remind-ask], main [data-first-week], main [data-choir-panel], main [data-name-ask]')].filter((e) => e.getClientRects().length && !(e.matches('[data-choir-panel]') && e.closest('[data-lead]'))).length"
 BANDS = "[...document.querySelectorAll('section[aria-labelledby^=band-]')].map((s) => s.getAttribute('aria-labelledby').slice(5)).filter((b) => b !== 'groups' && b !== 'courses' && b !== 'explore').join(' ')"
 
 
@@ -104,6 +105,8 @@ def journey(f):
     assert not f.js("!!document.querySelector('section[aria-labelledby=band-groups]')"), "the groups band beside Your choir"
     # No song slots on Home any more: the free plan's limit is storage, its meter only once it's 80% full (2026-11-07).
     assert not f.js("document.querySelector('[data-free-meter]')"), "no song slots"
+    # One card for you a visit (the Home redesign, 3.4): never two of Home's cards at once.
+    assert f.js(ONE_CARD) <= 1, f"{f.js(ONE_CARD)} cards for you at once"
     f.shot("mid-course")
 
     # 3. They sang in a project this week: it comes second, under a compact course band.

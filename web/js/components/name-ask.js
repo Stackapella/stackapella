@@ -4,6 +4,7 @@
 // it's a line among Home's, never a sheet, and singing goes on around it. The name then shows where names show (a
 // choir group's members, the boards).
 
+import { homeCardSlot } from '../home-card-slot.js';
 import { api, ApiError } from '../api.js';
 import { t } from '../i18n.js';
 import { account } from '../stores/account.js';
@@ -14,9 +15,10 @@ const MOST = 80; // account.update's name, 1 to 80
 export const nameAskDue = (me) => !!me && !String(me.name ?? '').trim() && me.nameAsked !== true;
 
 export const NameAsk = {
+    mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     data: () => ({ name: '', saving: false, error: '', gone: false }),
     template: `
-        <form v-if="shown" class="mt-4 flex max-w-md flex-col gap-2 rounded-2xl border border-edge bg-panel p-4" data-name-ask @submit.prevent="save">
+        <form v-if="cardShown" class="mt-4 flex max-w-md flex-col gap-2 rounded-2xl border border-edge bg-panel p-4" data-name-ask @submit.prevent="save">
             <label for="name-ask-input" class="font-semibold text-cream">{{ t('home.nameAsk.title') }}</label>
             <p class="text-sm text-muted">{{ t('home.nameAsk.hint') }}</p>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">

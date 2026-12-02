@@ -18,6 +18,7 @@ from first_week_real import VIEW, dismiss_title, finish_scored, lesson_open, wal
 from help_shots import AUDIO, SESSION, clear_projects, sung_takes  # noqa: E402
 from first_week_a11y import check  # noqa: E402
 
+ONE_CARD = "[...document.querySelectorAll('main [data-install], main [data-remind-ask], main [data-first-week], main [data-choir-panel], main [data-name-ask]')].filter((e) => e.getClientRects().length && !(e.matches('[data-choir-panel]') && e.closest('[data-lead]'))).length"
 SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()"
 TODAY = "(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()"
 
@@ -93,6 +94,8 @@ def journey(f):
     # Day 7 comes back by the calendar entry's link (next-up.js: ?ref=back-calendar): its return says so (back_via).
     f.go("/?ref=back-calendar&api=mock&scenario=&as=member", "document.querySelector('[data-first-week]')")
     f.wait("document.querySelector('[data-week-then-now] [data-week-then-now-play]')", what="Hear day one beside today")
+    # The first week card is Home's one card this visit (the Home redesign, 3.4): Remind me and the rest wait.
+    assert f.js(ONE_CARD) == 1, f"{f.js(ONE_CARD)} cards for you at once"
     f.run("document.querySelector('[data-first-week]').scrollIntoView({ block: 'center' })")
     f.shot("day-seven")
     # Day 7, how far you've come: no offer until today beats day one by 20 points; then a numbers-only card, linked to

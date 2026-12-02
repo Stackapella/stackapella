@@ -8,6 +8,7 @@
 // course hub, where a tap sets it, so the wrap gained nothing in length. "Not now" is a real answer, kept in the ask ledger
 // (js/asks.js): every ask waits 14 days, and after three Not nows they stop.
 
+import { homeCardSlot } from '../home-card-slot.js';
 import { chordChange, SkillLine } from './skill-line.js';
 import { CHORD_SECONDS } from '../chord-again.js';
 import { inFirstWeek } from './voice-care.js';
@@ -144,9 +145,10 @@ export const SessionWrap = {
  * Not now as every ask's (js/asks.js): 14 days, and never after three.
  */
 export const RemindAsk = {
+    mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     data: () => ({ due: false, answered: false }),
     template: `
-        <section v-if="shown" class="flex flex-wrap items-center gap-4 rounded-3xl border border-edge bg-panel p-5" aria-labelledby="remind-ask-title" data-remind-ask data-ask>
+        <section v-if="cardShown" class="flex flex-wrap items-center gap-4 rounded-3xl border border-edge bg-panel p-5" aria-labelledby="remind-ask-title" data-remind-ask data-ask>
             <div class="min-w-52 flex-1">
                 <h2 id="remind-ask-title" class="font-semibold text-cream">{{ t('wrap.remindTitle') }}</h2>
                 <p class="text-sm text-muted">{{ t('wrap.remindWhy') }}</p>
@@ -218,13 +220,14 @@ const SHARE_POINTS = 20; // day 7's share: today beats day one by this many poin
  * card away (in place of Got it). Within the ask ledger's caps; never in week one.
  */
 export const FirstWeek = {
+    mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     // Day one beside today (docs/first-week-plan.md change 4): loaded only when day one's note is kept.
     components: { SkillLine, ShareResult: defineAsyncComponent(() => import('./share-result.js').then((m) => m.ShareResult)), WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)) },
     props: { songs: { type: Boolean, default: false } }, // a song recorded on this device
     data: () => ({ seen: local.get(WEEK_SEEN) === '1', dayOne: null }),
     setup: () => ({ learning, sk }),
     template: `
-        <section v-if="shown" class="rounded-3xl border border-edge bg-panel p-5" aria-labelledby="first-week-title" data-first-week>
+        <section v-if="cardShown" class="rounded-3xl border border-edge bg-panel p-5" aria-labelledby="first-week-title" data-first-week>
             <div class="flex flex-wrap items-center gap-4">
                 <div class="min-w-52 flex-1">
                     <h2 id="first-week-title" class="font-semibold text-cream">{{ t('wrap.week.title') }}</h2>

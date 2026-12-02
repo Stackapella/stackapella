@@ -43,7 +43,7 @@ def journey(f):
     # to hide forever", then: "When we first show a user the AI they can dismiss it. After that the option should only be
     # in profile settings."): an older account's "existing" on, and undecided, both see the offer, Try it; only AI's first
     # showing on this device carries the quiet Not for me.
-    f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockAiOptional', '1'); sessionStorage.setItem('stackapella.mockAiFeatures', '1'); sessionStorage.setItem('stackapella.mockAiSource', 'existing'); localStorage.removeItem('stackapella.aiFirstShown');")
+    f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockAiOptional', '1'); sessionStorage.setItem('stackapella.mockAiFeatures', '1'); sessionStorage.setItem('stackapella.mockAiSource', 'existing'); localStorage.removeItem('stackapella.aiFirstShown'); localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install', 'remind'] }));")  # one card a visit: Install and Remind me put away, so the offer is Home's card
     f.go("/?api=mock&scenario=&as=member", f"{PANEL}?.querySelector('[data-ai-hide=home_choir]')")
     assert f.js(f"{PANEL}.dataset.choirPanelState") == "try"
     f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")

@@ -178,11 +178,11 @@ export const ProjectsView = {
                 <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
                 <!-- Your voice on a phone (the Home redesign): one row under the card; a wide screen has it in the side column. -->
                 <VoiceStrip v-if="learning.progress.home !== null && learning.progress.home !== undefined" row class="-mt-2" />
-                <ChoirPanel v-if="!choirInLead && !choirLate" />
+                <ChoirPanel v-if="!choirInLead && !choirLate" home-card="choir_panel" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
-                <InstallCard v-if="!account.me" :songs="songsOnlyHere" :here="songsHere" />
-                <RemindAsk />
-                <FirstWeek :songs="songsOnlyHere" />
+                <InstallCard v-if="!account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
+                <RemindAsk home-card="remind" />
+                <FirstWeek home-card="first_week" :songs="songsOnlyHere" />
                 <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first AI choir song played through. -->
                 <PlusHighCard v-if="choirFirst" surface="choir_first" next="/" @close="choirFirst = false" />
                 <JoinedChoirs v-if="aiOn()" /><!-- AI features off: the joined choirs hidden (docs/ai-optional-plan.md) -->
@@ -341,9 +341,9 @@ export const ProjectsView = {
                             </div>
                         </HomeBand>
                         </Teleport>
-                        <InstallCard v-if="band === 'projects' && account.me" :songs="songsOnlyHere" :here="songsHere" />
+                        <InstallCard v-if="band === 'projects' && account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
                         <!-- AI never leads (the UX check, 2026-11-29): until the course has started, the choir card waits here, after Your songs. -->
-                        <ChoirPanel v-if="band === 'projects' && choirLate" />
+                        <ChoirPanel v-if="band === 'projects' && choirLate" home-card="choir_panel" />
                     </template>
 
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->
