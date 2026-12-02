@@ -1,11 +1,8 @@
-// Explore (the Home redesign, 2026-12-02, shots-review/home-redesign-2026-12-02/home-redesign.md section 3, approved by
-// Hillel: "build and ship"): after week one, under the library and above More courses, what there is to try, each a
-// name, one line and an arrow, the whole tile the link. The Courses row's own row: it scrolls across with snap on a phone
-// (Hillel: "a sideways scrolling row on phones, like Song library and Courses"), 3 across from md. No See all (Hillel:
-// only a section showing part of a longer list has one). A fixed order, never shuffled; a tile shows only when its
-// feature is on and fits the person. On desktop the rows are always full (Hillel: "if AI is hidden we'll need a card to
-// slot in instead so it's balanced"): the tiles that fit, then the ordered reserve until a row of three closes, with
-// Free tools always last.
+// Explore (Home v2, 2026-12-02, shots-review/home-redesign-2026-12-02/home-v2-spec.md section 5, from Hillel's mockup):
+// after week one, under Songs and above Courses, what there is to try in groups: Practice, Sing and share, and Lead (a tall
+// tile) or Also try. Desktop: the groups as columns, each two tiles high, so the rows always close, with AI on or off;
+// a phone: one sideways row, each tile with its group's name over it. Fixed order, no See all. The singing test is the
+// side column's (the plan), not a tile here.
 
 import { aiOn } from '../ai-choice.js';
 import { giftsOn } from '../gift-kind.js';
@@ -14,36 +11,37 @@ import { playAlongOffered } from '../play-along.js';
 import { clipSongs, ownChoirOn } from '../own-choir-state.js';
 import { choirOfferShowing } from './choir-panel.js';
 import { navigate } from '../router.js';
-import { singingTestOn, singingTests } from '../singing-test/store.js';
+import { singingTests } from '../singing-test/store.js';
 import { account } from '../stores/account.js';
 import { count } from '../usage.js';
 
 const BANDS = { finding: tk('singingTest.band.finding'), closer: tk('singingTest.band.closer'), nearly: tk('singingTest.band.nearly'), inTune: tk('singingTest.band.inTune'), precise: tk('singingTest.band.precise') };
 const TOOLS = '/tools';
-const PER_ROW = 3;
 
 /**
- * The tiles, in order, for these facts: `{ test, ai, play, adult, lend, directs, groups, gifts, december, requests }`.
- * The fixed tiles that fit, then the reserve (Play along, Song requests, Send a carol, Your voice history) until the row
- * with Free tools in it is full; short of that, whole rows without Free tools. Pure: keys only.
+ * Explore in groups (Home v2, home-v2-spec.md section 5): `{ groups: [{ key, tiles, tall }] }` on desktop's columns, each
+ * two tiles high (Lead's one tall tile), or `{ flat: [keys] }`, one row of three with no headings when Sing and share has
+ * fewer than two. Practice: Warm-ups and Free tools. Sing and share: the first two that fit of the AI choir (AI on, its
+ * offer not showing), Be the voice (18+, lend_voice and AI: /voices turns off with AI), Send a carol (December, gifts),
+ * Song requests, Play along, Your voice history. The third: Lead (an adult in no group), else Also try (the next two),
+ * else none, the two groups at halves. Pure: keys only. `f`: { ai, play, adult, lend, groups, requests, gifts, december }.
  */
-export function exploreTiles(f) {
-    const fixed = [
-        f.test && 'test',
-        f.ai && 'ai_choir',
-        'warmups',
-        f.adult && f.lend && f.ai && 'be_voice',
-        f.adult && !f.groups && 'lead_choir',
-    ].filter(Boolean);
-    const reserve = [f.play && 'play_along', f.requests && 'requests', f.gifts && f.december && 'gift', 'history'].filter(Boolean);
-    const tiles = [...fixed];
-    while ((tiles.length + 1) % PER_ROW && reserve.length) tiles.push(reserve.shift());
-    if ((tiles.length + 1) % PER_ROW === 0) return [...tiles, 'tools'];
-    // The reserve ran short (Your voice history its last, always there): whole rows without Free tools, which may drop
-    // (the redesign: "last; drops when seven fit"), giving back reserve tiles until the rows close.
-    while (tiles.length % PER_ROW && tiles.length > fixed.length) tiles.pop();
-    return tiles.length % PER_ROW === 0 ? tiles : [...tiles, 'tools'];
+export function exploreGroups(f) {
+    const share = [f.ai && 'ai_choir', f.adult && f.lend && f.ai && 'be_voice', f.gifts && f.december && 'gift', f.requests && 'requests', f.play && 'play_along', 'history'].filter(Boolean);
+    const lead = f.adult && !f.groups;
+    // Short of two: one row of three. Your voice history always shows; with Lead too, Free tools gives way (as in v1).
+    if (share.length < 2) return { flat: lead ? ['warmups', share[0], 'lead_choir'] : ['warmups', 'tools', share[0]] };
+    const groups = [{ key: 'practice', tiles: ['warmups', 'tools'] }, { key: 'share', tiles: share.slice(0, 2) }];
+    if (lead) groups.push({ key: 'lead', tiles: ['lead_choir'], tall: true });
+    else if (share.length >= 4) groups.push({ key: 'also', tiles: share.slice(2, 4) });
+    return { groups };
 }
+
+/** Every tile shown, in order (the phone's one row). */
+export const exploreKeys = (layout) => layout.flat ?? layout.groups.flatMap((g) => g.tiles);
+
+const GROUPS = { practice: tk('home.explore.group.practice'), share: tk('home.explore.group.share'), lead: tk('home.explore.group.lead'), also: tk('home.explore.group.also') };
+const TICKS = [tk('home.explore.leadChoir.tick1'), tk('home.explore.leadChoir.tick2'), tk('home.explore.leadChoir.tick3')];
 
 const WORDS = {
     test: { name: tk('home.explore.test.name'), line: tk('home.explore.test.line') },
@@ -63,25 +61,55 @@ export const HomeExplore = {
     // groups: the choir groups this account sings in or directs (Lead a choir is for someone in none).
     props: { groups: { type: Array, default: () => [] } },
     emits: ['gift'],
-    setup: () => ({ WORDS }),
+    setup: () => ({ WORDS, GROUPS, TICKS }),
     template: `
         <section aria-labelledby="band-explore" data-home-explore>
             <h2 id="band-explore" class="text-lg font-semibold text-cream">{{ t('home.explore.title') }}</h2>
-            <ul class="mt-3 -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-                <li v-for="key in tiles" :key="key" class="w-64 shrink-0 snap-start md:w-auto" data-course-card="explore" :data-explore-tile="key">
+            <!-- A phone: one row across, each tile with its group's name over it (Home v2). -->
+            <ul class="mt-3 -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:hidden">
+                <li v-for="item in phoneRow" :key="item.key" class="w-64 shrink-0 snap-start" data-course-card="explore" :data-explore-tile="item.key">
+                    <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
+                        <span v-if="item.group" class="t-section">{{ t(GROUPS[item.group]) }}</span>
+                        <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[item.key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="text-sm text-muted">{{ line(item.key) }}</span>
+                    </a>
+                </li>
+            </ul>
+            <!-- Wider: the groups as columns, each two tiles high (Lead's one tall tile), so the rows always close; or one row of three. -->
+            <ul v-if="layout.flat" class="mt-3 hidden gap-3 md:grid md:grid-cols-3">
+                <li v-for="key in layout.flat" :key="key" data-course-card="explore" :data-explore-tile="key">
                     <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
                         <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                         <span class="text-sm text-muted">{{ line(key) }}</span>
                     </a>
                 </li>
             </ul>
+            <div v-else class="mt-3 hidden gap-3 md:grid" :class="layout.groups.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'">
+                <section v-for="g in layout.groups" :key="g.key" class="flex flex-col gap-3" :aria-labelledby="'explore-' + g.key" :data-explore-group="g.key">
+                    <h3 :id="'explore-' + g.key" class="t-section">{{ t(GROUPS[g.key]) }}</h3>
+                    <ul class="grid flex-1 gap-3" :class="g.tall ? 'grid-rows-1' : 'grid-rows-2'">
+                        <li v-for="key in g.tiles" :key="key" data-course-card="explore" :data-explore-tile="key">
+                            <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
+                                <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                <span class="text-sm text-muted">{{ line(key) }}</span>
+                                <!-- Lead's tall tile: what a director gets, and its way in at the foot. -->
+                                <template v-if="g.tall">
+                                    <ul class="mt-2 space-y-1.5 text-sm text-cream">
+                                        <li v-for="(tick, i) in TICKS" :key="i" class="flex items-start gap-2"><span aria-hidden="true" class="text-accent">✓</span><span>{{ t(tick) }}</span></li>
+                                    </ul>
+                                    <span class="mt-auto pt-3 text-sm font-semibold text-accent-strong">{{ t('home.choirWay.go') }} <span aria-hidden="true" class="rtl:-scale-x-100">→</span></span>
+                                </template>
+                            </a>
+                        </li>
+                    </ul>
+                </section>
+            </div>
         </section>`,
     computed: {
-        tiles() {
+        layout() {
             const me = account.me;
-            return exploreTiles({
-                test: singingTestOn(),
-                // Not while ChoirPanel's own Try it offer is on Home (the AI choir offered once; the reserve fills in).
+            return exploreGroups({
+                // Not while ChoirPanel's own Try it offer is on Home (the AI choir offered once).
                 ai: aiOn() && ownChoirOn() && !choirOfferShowing(),
                 play: playAlongOffered(),
                 adult: !!me?.isAdult,
@@ -91,6 +119,11 @@ export const HomeExplore = {
                 gifts: giftsOn(),
                 december: new Date().getMonth() === 11,
             });
+        },
+        /** The phone's one row: every tile, its group's name over it (none in the flat row). */
+        phoneRow() {
+            if (this.layout.flat) return this.layout.flat.map((key) => ({ key, group: null }));
+            return this.layout.groups.flatMap((g) => g.tiles.map((key) => ({ key, group: g.key })));
         },
         /** The AI choir's song: Try it's, the first tune's own song (Happy Birthday by default), as ChoirPanel opens it. */
         trySong() {

@@ -57,9 +57,12 @@ def journey(f):
     # Explore (the Home redesign, 2026-12-02): after week one, between the library and More courses; on desktop its rows
     # always full (the reserve fills a hidden tile's place) with Free tools last; a row that scrolls across on a phone;
     # never a See all. Courses' chip is "See all" with the count.
-    tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].map((li) => li.dataset.exploreTile)")
-    assert tiles and tiles[-1] == "tools" and len(tiles) % 3 == 0 and len(tiles) == len(set(tiles)), f"Explore's tiles: {tiles}"
-    assert "warmups" in tiles, tiles
+    # Home v2: Explore in groups (Practice, Sing and share, Lead or Also try), each column whole; a phone's one row.
+    tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].filter((li) => li.getClientRects().length).map((li) => li.dataset.exploreTile)")
+    assert "warmups" in tiles and "tools" in tiles and len(tiles) == len(set(tiles)), f"Explore's tiles: {tiles}"
+    if f.size == "desktop":
+        groups = f.js("[...document.querySelectorAll('[data-explore-group]')].filter((g) => g.getClientRects().length).map((g) => g.dataset.exploreGroup)")
+        assert groups[:2] == ["practice", "share"] or not groups, f"Explore's groups: {groups}"
     top = lambda sel: f.js(f"document.querySelector({sel!r}).getBoundingClientRect().top")
     assert top("section[aria-labelledby=band-songs]") < top("[data-home-explore]") < top("[data-home-courses]"), "Explore isn't between the library and More courses"
     assert not f.js("!!document.querySelector('[data-home-explore] .btn-go')"), "a See all on Explore"
@@ -68,6 +71,13 @@ def journey(f):
         assert f.js("(() => { const ul = document.querySelector('[data-home-explore] ul'); return ul.scrollWidth > ul.clientWidth; })()"), "Explore doesn't scroll across on a phone"
     f.run("document.querySelector('[data-home-explore]').scrollIntoView({ block: 'start' })")
     f.shot("explore")
+    # AI on: the AI choir joins Sing and share, the columns as whole (Hillel: "balanced with/without AI options").
+    f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockAiFeatures', '1')")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-explore] [data-explore-tile]')")
+    f.run("document.querySelector('[data-home-explore]').scrollIntoView({ block: 'start' })")
+    f.shot("explore-ai")
+    f.run("sessionStorage.removeItem('stackapella.mockOwnChoir'); sessionStorage.removeItem('stackapella.mockAiFeatures')")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-explore]')")
     # The singing test in Your voice (Hillel, live: "I can't click it to take the test"): on and not taken yet, its row is
     # a link that opens the test, at 44 px (the phone strip's Take the test beside the row, the side column's row).
     f.run("sessionStorage.setItem('stackapella.mockSingingTest', '1'); localStorage.removeItem('stackapella.singingTests')")

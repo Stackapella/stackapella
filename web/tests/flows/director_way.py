@@ -31,7 +31,7 @@ def journey(f):
     f.wait("location.pathname === '/settings'", what="away from Home")
     f.run("(await import('/js/router.js')).navigate('/')")
     # Past week one Explore's Lead a choir tile says it, never the line as well (the Home redesign); in week one, the line.
-    TILE = "document.querySelector('[data-explore-tile=lead_choir] a')"
+    TILE = "[...document.querySelectorAll('[data-explore-tile=lead_choir] a')].find((a) => a.getClientRects().length)"
     f.wait(f"{LINE} || {TILE}", what="Lead a choir: the line, or Explore's tile")
     if f.js(f"!!{TILE}"):
         assert not f.js(f"!!{LINE}"), "the line beside Explore's Lead a choir tile"

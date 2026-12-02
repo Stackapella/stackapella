@@ -181,7 +181,7 @@ export const ProjectsView = {
                 <ChoirPanel v-if="!choirInLead && !choirLate" home-card="choir_panel" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
                 <InstallCard v-if="!account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
-                <RemindAsk home-card="remind" />
+                <RemindAsk v-if="firstWeek" home-card="remind" />
                 <FirstWeek home-card="first_week" :songs="songsOnlyHere" />
                 <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first AI choir song played through. -->
                 <PlusHighCard v-if="choirFirst" surface="choir_first" next="/" @close="choirFirst = false" />
@@ -341,7 +341,7 @@ export const ProjectsView = {
                             </div>
                         </HomeBand>
                         </Teleport>
-                        <InstallCard v-if="band === 'projects' && account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
+                        <InstallCard v-if="band === 'projects' && account.me && firstWeek" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
                         <!-- AI never leads (the UX check, 2026-11-29): until the course has started, the choir card waits here, after Your songs. -->
                         <ChoirPanel v-if="band === 'projects' && choirLate" home-card="choir_panel" />
                     </template>
@@ -350,6 +350,9 @@ export const ProjectsView = {
                     <!-- Explore (the Home redesign, 2026-12-02): after week one, what there is to try, above More courses. -->
                     <HomeExplore v-if="!firstWeek" :groups="groups ?? []" @gift="openCarols" />
                     <HomeCourses v-if="!firstWeek" />
+                    <!-- Past week one the one card for you sits at Home's foot (Home v2, home-v2-spec.md section 6). -->
+                    <InstallCard v-if="!firstWeek && account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
+                    <RemindAsk v-if="!firstWeek" home-card="remind" />
                     <!-- Week one's foot line (the Home redesign, (b)): behind auth.config homeWeekOne, off until after the 12-13 read. -->
                     <p v-if="firstWeek && account.config?.homeWeekOne === true" class="text-sm text-muted" data-week-one-foot>{{ t('home.weekOneFoot') }}</p>
                     <!-- A director's way in (the whole-app UX review, item 11): one quiet line for an adult account with no choir

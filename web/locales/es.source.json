@@ -2934,7 +2934,10 @@
             },
             "leadChoir": {
                 "name": "Lead a choir",
-                "line": "Give each singer their part and see who's ready."
+                "line": "Give each singer their part and see who's ready.",
+                "tick1": "Invite your singers with one link",
+                "tick2": "Each singer gets their own part",
+                "tick3": "See who's ready before rehearsal"
             },
             "playAlong": {
                 "name": "Play along",
@@ -2955,6 +2958,12 @@
             "tools": {
                 "name": "Free tools",
                 "line": "A tuner, a range test, a metronome and more."
+            },
+            "group": {
+                "practice": "Practice",
+                "share": "Sing and share",
+                "lead": "Lead",
+                "also": "Also try"
             }
         },
         "voice": {

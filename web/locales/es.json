@@ -2934,7 +2934,10 @@
             },
             "leadChoir": {
                 "name": "Dirige un coro",
-                "line": "Da a cada cantante su voz y mira quién está listo."
+                "line": "Da a cada cantante su voz y mira quién está listo.",
+                "tick1": "Invita a tus cantantes con un enlace",
+                "tick2": "Cada cantante recibe su propia voz",
+                "tick3": "Mira quién está listo antes del ensayo"
             },
             "playAlong": {
                 "name": "Tocar a la vez",
@@ -2955,6 +2958,12 @@
             "tools": {
                 "name": "Herramientas gratis",
                 "line": "Un afinador, una prueba de rango, un metrónomo y más."
+            },
+            "group": {
+                "practice": "Practicar",
+                "share": "Cantar y compartir",
+                "lead": "Dirigir",
+                "also": "Prueba también"
             }
         },
         "voice": {
