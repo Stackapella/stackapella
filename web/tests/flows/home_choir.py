@@ -46,6 +46,9 @@ def journey(f):
     f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockAiOptional', '1'); sessionStorage.setItem('stackapella.mockAiFeatures', '1'); sessionStorage.setItem('stackapella.mockAiSource', 'existing'); localStorage.removeItem('stackapella.aiFirstShown'); localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install', 'remind'] }));")  # one card a visit: Install and Remind me put away, so the offer is Home's card
     f.go("/?api=mock&scenario=&as=member", f"{PANEL}?.querySelector('[data-ai-hide=home_choir]')")
     assert f.js(f"{PANEL}.dataset.choirPanelState") == "try"
+    # Offered once (the Home redesign): while this offer shows, Explore leaves its AI choir tile out, its rows still whole.
+    tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].map((li) => li.dataset.exploreTile)")
+    assert "ai_choir" not in tiles and len(tiles) % 3 == 0, f"Explore beside the AI offer: {tiles}"  # (no Explore in week one)
     f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")
     f.shot("first")
     f.run("sessionStorage.removeItem('stackapella.mockAiFeatures'); sessionStorage.removeItem('stackapella.mockAiSource');")

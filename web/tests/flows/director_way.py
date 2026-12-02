@@ -30,17 +30,28 @@ def journey(f):
         (await import('/js/router.js')).navigate('/settings'); """)
     f.wait("location.pathname === '/settings'", what="away from Home")
     f.run("(await import('/js/router.js')).navigate('/')")
-    f.wait(LINE, what="Lead a choir? Start a choir group")
-    assert f.js(f"{LINE}.tagName") == "P" and not f.js(f"!!{LINE}.closest('.card')"), "a card, not one line"
-    assert f.js(f"{LINE}.textContent.replace(/\\s+/g, ' ').trim()") == f"{t(f, 'home.choirWay.ask')} {t(f, 'home.choirWay.go')}"
-    # The library below draws in after Home's first frame and can push the line down: scrolled to once it has settled.
-    f.wait("document.querySelector('#home-songs [data-song-card]')", what="the library drawn")
-    f.js("new Promise((r) => setTimeout(r, 600))")
-    f.run(f"{LINE}.scrollIntoView({{ block: 'center' }})")
-    f.js("new Promise((r) => setTimeout(r, 300))")
-    f.shot("home-line")
-    f.run(f"{LINE}.querySelector('a').click()")
-    f.wait("location.pathname === '/groups' && new URLSearchParams(location.search).get('start') === '1'", what="Start a group")
+    # Past week one Explore's Lead a choir tile says it, never the line as well (the Home redesign); in week one, the line.
+    TILE = "document.querySelector('[data-explore-tile=lead_choir] a')"
+    f.wait(f"{LINE} || {TILE}", what="Lead a choir: the line, or Explore's tile")
+    if f.js(f"!!{TILE}"):
+        assert not f.js(f"!!{LINE}"), "the line beside Explore's Lead a choir tile"
+        assert f.js(f"{TILE}.getAttribute('href')") == "/groups?start=1", "the tile doesn't open Start a group"
+        f.run(f"{TILE}.scrollIntoView({{ block: 'center' }})")
+        f.shot("home-line")
+        f.run(f"{TILE}.click()")
+        f.wait("location.pathname === '/groups' && new URLSearchParams(location.search).get('start') === '1'", what="Start a group")
+    else:
+        f.wait(LINE, what="Lead a choir? Start a choir group")
+        assert f.js(f"{LINE}.tagName") == "P" and not f.js(f"!!{LINE}.closest('.card')"), "a card, not one line"
+        assert f.js(f"{LINE}.textContent.replace(/\\s+/g, ' ').trim()") == f"{t(f, 'home.choirWay.ask')} {t(f, 'home.choirWay.go')}"
+        # The library below draws in after Home's first frame and can push the line down: scrolled to once it has settled.
+        f.wait("document.querySelector('#home-songs [data-song-card]')", what="the library drawn")
+        f.js("new Promise((r) => setTimeout(r, 600))")
+        f.run(f"{LINE}.scrollIntoView({{ block: 'center' }})")
+        f.js("new Promise((r) => setTimeout(r, 300))")
+        f.shot("home-line")
+        f.run(f"{LINE}.querySelector('a').click()")
+        f.wait("location.pathname === '/groups' && new URLSearchParams(location.search).get('start') === '1'", what="Start a group")
 
     # Under 18: never the line.
     f.run("sessionStorage.setItem('stackapella.mockAccount', JSON.stringify({ isAdult: false }))")

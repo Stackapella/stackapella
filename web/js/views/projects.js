@@ -535,9 +535,12 @@ export const ProjectsView = {
          * on), `choir` (a part given in a choir group, with no plan yet), `song` (a member who came by a song link and kept that song), or
          * null. A guest is never `song`, so a brand-new guest's Home stays as it is (mic2).
          */
-        /** Lead a choir? Start a choir group: an adult account, its groups known and none, nor a part given in one. */
+        /**
+         * Lead a choir? Start a choir group: an adult account, its groups known and none, nor a part given in one. In week one
+         * only: after it, Explore's Lead a choir tile says the same (the Home redesign: never both).
+         */
         choirWayShown() {
-            return account.me?.isAdult === true && Array.isArray(this.groups) && !this.groups.length && !this.choirParts.length;
+            return this.firstWeek && account.me?.isAdult === true && Array.isArray(this.groups) && !this.groups.length && !this.choirParts.length;
         },
         cameFor() {
             // A rehearsal plan first: its row says the part, the song and the days left ("Tenor, Amazing Grace · 4 days to

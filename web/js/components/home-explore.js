@@ -12,6 +12,7 @@ import { giftsOn } from '../gift-kind.js';
 import { formatNumber, t, tk } from '../i18n.js';
 import { playAlongOffered } from '../play-along.js';
 import { clipSongs, ownChoirOn } from '../own-choir-state.js';
+import { choirOfferShowing } from './choir-panel.js';
 import { navigate } from '../router.js';
 import { singingTestOn, singingTests } from '../singing-test/store.js';
 import { account } from '../stores/account.js';
@@ -56,7 +57,7 @@ const WORDS = {
     history: { name: tk('home.explore.history.name'), line: tk('home.explore.history.line') },
     tools: { name: tk('home.explore.tools.name'), line: tk('home.explore.tools.line') },
 };
-const PATHS = { test: '/voice/test', warmups: '/warmup', be_voice: '/voices', lead_choir: '/groups', play_along: '/settings#play', requests: '/requests', history: '/voice', tools: TOOLS };
+const PATHS = { test: '/voice/test', warmups: '/warmup', be_voice: '/voices', lead_choir: '/groups?start=1', play_along: '/settings#play', requests: '/requests', history: '/voice', tools: TOOLS };
 
 export const HomeExplore = {
     // groups: the choir groups this account sings in or directs (Lead a choir is for someone in none).
@@ -80,7 +81,8 @@ export const HomeExplore = {
             const me = account.me;
             return exploreTiles({
                 test: singingTestOn(),
-                ai: aiOn() && ownChoirOn(),
+                // Not while ChoirPanel's own Try it offer is on Home (the AI choir offered once; the reserve fills in).
+                ai: aiOn() && ownChoirOn() && !choirOfferShowing(),
                 play: playAlongOffered(),
                 adult: !!me?.isAdult,
                 lend: !!account.config?.lendVoice,

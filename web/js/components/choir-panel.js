@@ -5,6 +5,7 @@
 // it sits in the course card's side column (`side`: no card of its own); on a phone, its own card after the course.
 
 import { homeCardSlot } from '../home-card-slot.js';
+import { reactive } from 'vue';
 import { t } from '../i18n.js';
 import { aiOn } from '../ai-choice.js';
 import { AiHide } from './ai-hide.js';
@@ -37,8 +38,24 @@ export function choirPanelShown() {
     return choirReady().length > 0 || ownChoirOn();
 }
 
+// The plain Try it offer showing on Home right now (side column or the one card), by instance: Explore leaves its AI choir
+// tile out meanwhile, so the AI choir is offered once (the Home redesign); dismissed or tried, the tile is back.
+const offers = reactive({});
+export const choirOfferShowing = () => Object.values(offers).some(Boolean);
+
 export const ChoirPanel = {
     mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
+    watch: {
+        offerShowing: {
+            immediate: true,
+            handler(on) {
+                offers[this.$.uid] = !!on;
+            },
+        },
+    },
+    unmounted() {
+        delete offers[this.$.uid];
+    },
     components: { AiHide },
     props: { side: Boolean },
     computed: {
@@ -46,6 +63,10 @@ export const ChoirPanel = {
         /** A song on its way (the newest), when nothing is waiting to be heard. */
         making: () => (ownChoirOn() ? (ownChoir.data?.requests ?? []).filter((r) => isOpen(r)).at(-1) ?? null : null),
         shown: () => choirPanelShown(),
+        /** Its plain offer on screen: in the side column, or as Home's one card. */
+        offerShowing() {
+            return this.state === 'try' && (this.side ? !!this.shown : !!this.homeCard && this.cardShown);
+        },
         /** On Home its news (a song ready or being made) leads the one card; the plain offer waits last of all. */
         cardKey() {
             return this.homeCard && this.state === 'try' ? 'choir_offer' : this.homeCard;
