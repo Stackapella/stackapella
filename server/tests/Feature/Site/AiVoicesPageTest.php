@@ -74,7 +74,8 @@ final class AiVoicesPageTest extends TestCase
         $on = $this->get('/about/ai-voices')->assertOk()->assertHeaderMissing('X-Robots-Tag');
         $this->assertStringNotContainsString('<meta name="robots" content="noindex">', (string) $on->getContent());
 
-        foreach (['/', '/about', '/songs', '/features/real-voices', '/sitemap.xml'] as $path) {
+        // Still not in the site's own navigation; the sitemap lists it once on (AiVoicesSitemapTest), since the AI harmony page links it.
+        foreach (['/', '/about', '/songs', '/features/real-voices'] as $path) {
             $this->assertStringNotContainsString('/about/ai-voices', (string) $this->get($path)->getContent(), $path);
         }
     }

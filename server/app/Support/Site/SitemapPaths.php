@@ -12,6 +12,7 @@ use App\Models\Choir;
 use App\Models\PageVersion;
 use App\Models\Template;
 use App\Models\TemplateVersion;
+use App\Support\Flags;
 use App\Support\Languages\Languages;
 use App\Support\Languages\SiteLanguages;
 use App\Support\OwnChoir\ChoirGallery;
@@ -118,6 +119,15 @@ final class SitemapPaths
         }
 
         // Open source's pages, once the flag is on (docs/open-source-plan.md, 5.1).
+        // About AI voices, indexed while either feature it explains is live (SitePagesController::aiVoices); its pages link here.
+        $flags = app(Flags::class);
+        foreach (['ai_voices', 'own_choir'] as $feature) {
+            if ($flags->exists($feature) && $flags->on($feature)) {
+                $paths[] = '/about/ai-voices';
+                break;
+            }
+        }
+
         $legal = DocumentPagesController::LEGAL;
         if (OpenSource::on()) {
             $paths = [...$paths, ...OpenSource::PAGES];
