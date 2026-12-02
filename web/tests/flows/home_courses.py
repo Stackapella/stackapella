@@ -68,6 +68,23 @@ def journey(f):
         assert f.js("(() => { const ul = document.querySelector('[data-home-explore] ul'); return ul.scrollWidth > ul.clientWidth; })()"), "Explore doesn't scroll across on a phone"
     f.run("document.querySelector('[data-home-explore]').scrollIntoView({ block: 'start' })")
     f.shot("explore")
+    # The singing test in Your voice (Hillel, live: "I can't click it to take the test"): on and not taken yet, its row is
+    # a link that opens the test, at 44 px (the phone strip's Take the test beside the row, the side column's row).
+    f.run("sessionStorage.setItem('stackapella.mockSingingTest', '1'); localStorage.removeItem('stackapella.singingTests')")
+    # A found note, for Your voice's row (a phone's strip shows once there's a note).
+    f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
+        const p = (await db.get('learning', 'progress')) ?? emptyProgress(); await db.put('learning', { ...p, home: 57 }, 'progress'); await db.get('learning', 'progress');""")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses]')")
+    link = "[...document.querySelectorAll('[data-voice-test-link]')].find((a) => a.getClientRects().length)"
+    f.wait(f"{link}", what="the singing test's link in Your voice")
+    assert f.js(f"{link}.getAttribute('href')") == "/voice/test"
+    assert f.js(f"{link}.getBoundingClientRect().height") >= 43.5, "the test's link under 44 px"
+    f.run(f"{link}.scrollIntoView({{ block: 'center' }})")
+    f.shot("voice-test-link")
+    f.run(f"{link}.click()")
+    f.wait("location.pathname === '/voice/test'", what="the singing test")
+    f.run("sessionStorage.removeItem('stackapella.mockSingingTest')")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-course-card=vibrato] a')")
     f.run("document.querySelector('[data-course-card=vibrato] a').click()")
     f.wait("location.pathname === '/learn/c/vibrato'", what="Vibrato's page")
 

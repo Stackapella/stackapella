@@ -481,17 +481,25 @@ export const VoiceStrip = {
     props: { row: Boolean },
     setup: () => ({ learning }),
     template: `
-        <a v-if="row" href="/voice" class="card flex items-center gap-3 px-4 py-3 lg:hidden" data-voice-strip @click.prevent="open">
-            <span class="shrink-0 font-semibold text-cream">{{ t('home.voice.title') }}</span>
-            <span class="min-w-0 flex-1 text-sm text-muted [text-wrap:pretty]" translate="no">{{ rowLine }}</span>
-            <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
-        </a>
+        <!-- A phone's row opens Your voice; with the test not taken yet, Take it is its own link beside (never one inside another). -->
+        <div v-if="row" class="card flex items-center gap-3 px-4 py-2 lg:hidden" data-voice-strip>
+            <a href="/voice" class="flex min-h-11 min-w-0 flex-1 items-center gap-3" @click.prevent="open">
+                <span class="shrink-0 font-semibold text-cream">{{ t('home.voice.title') }}</span>
+                <span class="min-w-0 flex-1 text-sm text-muted [text-wrap:pretty]" translate="no">{{ rowLine }}</span>
+                <Icon v-if="!takeIt" name="arrow" :size="16" class="shrink-0 text-muted" />
+            </a>
+            <a v-if="takeIt" href="/voice/test" class="link inline-flex min-h-11 shrink-0 items-center text-sm" data-voice-test-link @click.prevent="openTest">{{ t('home.voice.takeIt') }}</a>
+        </div>
         <div v-else class="space-y-3 border-t border-line pt-4" data-voice-side>
             <a href="/voice" class="flex items-center justify-between gap-3 hover:text-accent-strong" @click.prevent="open">
                 <span class="min-w-0"><span class="block font-semibold text-cream">{{ t('home.voice.title') }}</span><span v-if="noteLine" class="block text-sm text-muted" translate="no">{{ noteLine }}</span></span>
                 <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
             </a>
-            <p v-if="testOn"><span class="block font-semibold text-cream">{{ t('home.voice.test') }}</span><span class="block text-sm text-muted" data-voice-test>{{ testLine }}</span></p>
+            <!-- The singing test (Hillel: "I can't click it to take the test"): not taken yet, it opens the test; taken, its history. -->
+            <a v-if="testOn" :href="takeIt ? '/voice/test' : '/voice'" class="flex min-h-11 items-center justify-between gap-3 hover:text-accent-strong" data-voice-test-link @click.prevent="takeIt ? openTest() : open()">
+                <span class="min-w-0"><span class="block font-semibold text-cream">{{ t('home.voice.test') }}</span><span class="block text-sm text-muted" data-voice-test>{{ takeIt ? t('home.voice.testTake') : testLine }}</span></span>
+                <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
+            </a>
         </div>`,
     computed: {
         /** "A3 · Alto range", or the note alone without a range of a fifth. */
@@ -501,7 +509,9 @@ export const VoiceStrip = {
             const type = voiceType(learning.progress.range);
             return [midiName(Math.round(home)), type ? t(RANGES[type]) : ''].filter(Boolean).join(' · ');
         },
-        testOn: () => singingTestOn(),
+        testOn: () => singingTestOn(), // off in a singer's first week too (singing-test/store.js)
+        /** The test is on and not taken yet: the row is the way in to it. */
+        takeIt: (vm) => vm.testOn && !vm.last,
         last: () => singingTests.tests.find((x) => (x.status === 'counted' || x.status === 'warmup') && x.band) ?? null,
         testLine() {
             const last = this.last;
@@ -521,6 +531,10 @@ export const VoiceStrip = {
         open() {
             count('home_voice_tap');
             navigate('/voice');
+        },
+        openTest() {
+            count('st_start:voice');
+            navigate('/voice/test');
         },
     },
 };

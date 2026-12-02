@@ -2967,7 +2967,9 @@
             "testNone": "Not taken yet",
             "testLast": "{band}, {total}",
             "testRow": "Test: {line}",
-            "days": "{count, plural, one {# day} other {# days}} this week"
+            "days": "{count, plural, one {# day} other {# days}} this week",
+            "testTake": "Not taken yet · Take it",
+            "takeIt": "Take the test"
         },
         "yourChoir": {
             "eyebrow": "Your choir",

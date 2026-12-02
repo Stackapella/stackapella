@@ -2967,7 +2967,9 @@
             "testNone": "Aún sin hacer",
             "testLast": "{band}, {total}",
             "testRow": "Prueba: {line}",
-            "days": "{count, plural, one {# día} other {# días}} esta semana"
+            "days": "{count, plural, one {# día} other {# días}} esta semana",
+            "testTake": "Aún sin hacer · Hazla",
+            "takeIt": "Hacer la prueba"
         },
         "yourChoir": {
             "eyebrow": "Tu coro",
