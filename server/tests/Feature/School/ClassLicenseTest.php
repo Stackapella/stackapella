@@ -10,6 +10,7 @@ use App\Models\SchoolTeacher;
 use App\Models\User;
 use App\Notifications\Admin\OpsAlert;
 use App\Support\Flags;
+use App\Support\Stats\DigestTables;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -79,6 +80,8 @@ final class ClassLicenseTest extends TestCase
         $this->assertMatchesContract($checkout, 'school.licenses.checkout', 201);
         $license = SchoolLicense::query()->sole();
         $this->assertSame(['type' => 'school_'.$license->id, 'price' => 'price_school', 'kind' => 'school_class'], ['type' => $this->stripe->choirCheckouts[0]['type'], 'price' => $this->stripe->choirCheckouts[0]['price'], 'kind' => $this->stripe->choirCheckouts[0]['metadata']['kind']]);
+        // Back to the teacher's class codes page (the app's /settings/classes).
+        $this->assertStringEndsWith('/settings/classes?licence=bought', $this->stripe->choirCheckouts[0]['successUrl']);
         $this->assertSame([], $this->getJson('/api/school/licenses')->json('data.licences'), 'an unfinished Checkout is not a licence');
 
         $teacher = $this->teacher->fresh();
@@ -137,5 +140,29 @@ final class ClassLicenseTest extends TestCase
         $this->getJson('/api/school/licenses')->assertJsonPath('data.holding', 1);
         $this->assertSame(1, $this->counted('class_license_invoice_paid'));
         Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class licence invoice paid: Ms Lee');
+    }
+
+    public function test_admins_revenue_and_the_digest_show_licences_only_while_the_switch_is_on(): void
+    {
+        $this->actingAsAdmin($this->admin);
+        $this->getJson('/api/admin/revenue')->assertJsonPath('data.licences', null);
+        $this->assertNotContains('Class licences bought by card', array_column(DigestTables::choirPlans(now()->subDay()->toDateString())['rows'], 0));
+
+        app(Flags::class)->set('class_license', 'on', null, 'test');
+        // One by card in euros, one by invoice in dollars with its invoice open, one overdue (adds nothing).
+        foreach ([['card', 'eur', null], ['invoice', 'usd', now()->addDays(10)], ['invoice', 'usd', now()->subDay()]] as $i => [$method, $currency, $due]) {
+            $licence = SchoolLicense::factory()->create(['teacher_id' => $this->teacher->id, 'method' => $method, 'currency' => $currency]);
+            $licence->forceFill(['invoice_due_at' => $due])->save();
+            $this->teacher->subscriptions()->create(['type' => $licence->type(), 'stripe_id' => 'sub_lic_'.$i, 'stripe_status' => 'active', 'stripe_price' => 'price_school', 'quantity' => 1]);
+        }
+        DB::table('usage_counts')->insert(['day' => now()->subDay()->toDateString(), 'kind' => 'class_license_card', 'audience' => 'account', 'country' => '', 'variant' => '', 'source' => '', 'count' => 2]);
+
+        $revenue = $this->getJson('/api/admin/revenue');
+        $this->assertMatchesContract($revenue, 'admin.revenue.show', 200);
+        $revenue->assertJsonPath('data.licences', ['licences' => 2, 'card' => 1, 'invoice' => 1, 'invoiceOpen' => 1, 'arr' => [['currency' => 'eur', 'cents' => 9900], ['currency' => 'usd', 'cents' => 9900]]]);
+
+        $rows = collect(DigestTables::choirPlans(now()->subDay()->toDateString())['rows'])->keyBy(0);
+        $this->assertSame(['2', '0', '▲ +2 (new)'], array_slice($rows['Class licences bought by card'], 1));
+        $this->assertSame('€99, $99', $rows["Class licences' revenue a year (now, 2 holding)"][1]);
     }
 }

@@ -248,6 +248,11 @@ return [
                 'offer' => 'Plan offer, :where (shown / tapped)',
                 'surfaces' => ['set' => 'from a set', 'group_new' => 'new group', 'trial_rehearsal' => 'after the rehearsal', 'trial_end' => 'trial ending'],
                 'arr' => 'Plans\' revenue a year (now)',
+                // Class licences' rows, while class_license is on (docs/class-license-plan.md).
+                'licence_card' => 'Class licences bought by card',
+                'licence_invoice_requested' => 'Class licence invoices requested',
+                'licence_invoice_paid' => 'Class licence invoices paid',
+                'licence_arr' => 'Class licences\' revenue a year (now, :count holding)',
                 'note' => 'Trials at the day\'s end. An offer\'s change is in taps. Revenue a year is today\'s, at each plan\'s price before tax, by the plan\'s currency; plans set by hand aren\'t in it.',
             ],
         ],

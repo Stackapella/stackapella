@@ -559,7 +559,7 @@ const growth = api.admin.growth.show; api.admin.growth.show = async (q) => { con
     assert f.js(f"[...{tools}.querySelectorAll('[data-day]')].map((b) => b.dataset.n).join(',')") == "31,36,41,46,51,56,61"
     assert all(w >= 8 for w in f.js(f"[...{tools}.querySelectorAll('[data-day]')].map((b) => b.getBoundingClientRect().width)")), "the bars are drawn"
     assert f.js("document.querySelector('[data-growth-site-total]').textContent.trim()") == "366", "every public page's total"
-    assert f.js("document.querySelectorAll('[data-growth-site-table] tbody tr').length") == 9, "every section, quiet ones too"
+    assert f.js("document.querySelectorAll('[data-growth-site-table] tbody tr').length") == 10, "every section, quiet ones too (the AI harmony page its own since 2026-12-03)"
     assert f.js("document.querySelector('[data-growth-site-table] [data-section=sv_part] [data-col=week]').textContent.trim()") == "10", "song part pages"
     assert f.js("document.querySelector('[data-growth-part-plays]').textContent") == t(f, "admin.growth.sections.partPlays", {"plays": "3", "visits": "10"}), "parts played, against those pages' visits"
     assert t(f, "admin.growth.step.visits") == "Home page visits"

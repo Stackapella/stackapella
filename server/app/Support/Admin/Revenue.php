@@ -9,8 +9,10 @@ use App\Models\CoachingPayment;
 use App\Models\Engagement;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\SchoolLicense;
 use App\Models\StoreSubscription;
 use App\Support\Groups\ChoirPlans;
+use App\Support\School\ClassLicenses;
 use App\Support\Stats\ReportDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -91,6 +93,44 @@ final class Revenue
             'months' => $months,
             'oneOff' => $this->oneOff($first),
             'seats' => $this->seats(),
+            'licences' => $this->licences(),
+        ];
+    }
+
+    /**
+     * Class licences (docs/class-license-plan.md), beside the choir plans, while class_license is on (else null): the
+     * licences holding now (a valid subscription and no invoice past its due date), how many by card and by invoice,
+     * those with an invoice still open, and what they bill a year at the licence's price in each one's own currency.
+     *
+     * @return array{licences: int, card: int, invoice: int, invoiceOpen: int, arr: list<array{currency: string, cents: int}>}|null
+     */
+    public function licences(): ?array
+    {
+        if (! app(ClassLicenses::class)->on()) {
+            return null;
+        }
+
+        $types = DB::table('subscriptions')->where('type', 'like', SchoolLicense::TYPE.'%')->whereIn('stripe_status', ['active', 'trialing', 'past_due'])
+            ->where(static fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->pluck('type');
+        $ids = array_values(array_filter($types->map(static fn (mixed $t): ?int => SchoolLicense::idOf(is_string($t) ? $t : null))->all()));
+        // Holding: an invoice not past its due date (an overdue one adds nothing, as ClassLicenses says).
+        $holding = SchoolLicense::query()->whereIn('id', $ids)->where(static fn ($q) => $q->whereNull('invoice_due_at')->orWhere('invoice_due_at', '>', now()))->get(['method', 'currency', 'invoice_due_at']);
+        $arr = [];
+
+        foreach ($holding as $licence) {
+            $cents = (int) config('billing.choir.class_amounts.'.$licence->currency, 0);
+
+            if ($cents > 0) {
+                $arr[$licence->currency] = ($arr[$licence->currency] ?? 0) + $cents;
+            }
+        }
+
+        return [
+            'licences' => $holding->count(),
+            'card' => $holding->where('method', SchoolLicense::CARD)->count(),
+            'invoice' => $holding->where('method', SchoolLicense::INVOICE)->count(),
+            'invoiceOpen' => $holding->whereNotNull('invoice_due_at')->count(),
+            'arr' => self::money($arr),
         ];
     }
 

@@ -291,7 +291,8 @@ final class QueryBudgetTest extends TestCase
         // The overview's 33: the song sync's and the weekly sitemap check's kept problems are a Setting each (2026-11-09),
         // the corrections still to read one count (2026-11-13), and Growth's fresh start the switches' one read (2026-11-15; Growth's 15 too).
         // The overview's support count is two (open, and those past their answer time; 2026-12-02).
-        foreach (['/api/admin/overview' => 35, '/api/admin/growth?days=84' => 15, '/api/admin/reach' => 14, '/api/admin/active' => 18, '/api/admin/revenue' => 15, '/api/admin/churn' => 13, '/api/admin/cohorts' => 17, '/api/admin/activity' => 24] as $path => $ceiling) {
+        // Revenue reads the class_license switch for its licences (2026-12-03).
+        foreach (['/api/admin/overview' => 35, '/api/admin/growth?days=84' => 15, '/api/admin/reach' => 14, '/api/admin/active' => 18, '/api/admin/revenue' => 16, '/api/admin/churn' => 13, '/api/admin/cohorts' => 17, '/api/admin/activity' => 24] as $path => $ceiling) {
             $this->assertFlat($path, $people, function () use ($admin, $path): TestResponse {
                 $this->actingAsAdmin($admin);
 

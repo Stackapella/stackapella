@@ -220,6 +220,18 @@
                 "founding": 1,
                 "larger": 0
             }
+        },
+        "licences": {
+            "licences": 3,
+            "card": 2,
+            "invoice": 1,
+            "invoiceOpen": 1,
+            "arr": [
+                {
+                    "currency": "usd",
+                    "cents": 29700
+                }
+            ]
         }
     }
 }

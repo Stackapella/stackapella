@@ -15,7 +15,7 @@
                 "url": {
                     "type": "string",
                     "format": "uri",
-                    "description": "Stripe Checkout's page; it returns to /school?licence=bought or ?licence=cancelled."
+                    "description": "Stripe Checkout's page; it returns to /settings/classes?licence=bought or ?licence=cancelled."
                 }
             }
         }

@@ -181,6 +181,7 @@ final class DigestTables
         $surfaces = ['set', 'group_new', 'trial_rehearsal', 'trial_end'];
         // Every count the table reads, both days, in one query.
         $kinds = ['choir_trial_started', 'choir_card_chosen', 'choir_invoice_requested', 'choir_invoice_paid', 'choir_paid:founding',
+            'class_license_card', 'class_license_invoice_requested', 'class_license_invoice_paid',
             ...array_map(static fn (string $s): string => 'plan_offer_shown:'.$s, $surfaces), ...array_map(static fn (string $s): string => 'plan_offer_tap:'.$s, $surfaces)];
         $sums = DB::table('usage_counts')->whereIn('day', [$day, $week])->whereIn('kind', $kinds)->selectRaw('day, kind, sum(count) as total')->groupBy('day', 'kind')->get();
         $n = static fn (string $on, string $kind): int => (int) ($sums->first(static fn (object $r): bool => (string) $r->day === $on && $r->kind === $kind)->total ?? 0);
@@ -205,6 +206,17 @@ final class DigestTables
         $arr = app(Revenue::class)->seats()['arr'];
         $rows[] = [$t('arr'), $arr === [] ? '-' : implode(', ', array_map(static fn (array $a): string => Prices::format($a['cents'], $a['currency'], 'en'), $arr)), '-', '-'];
         $tones[] = 'flat';
+
+        // Class licences (docs/class-license-plan.md), their own rows, while class_license is on.
+        $licences = app(Revenue::class)->licences();
+
+        if ($licences !== null) {
+            $row($t('licence_card'), ...$both('class_license_card'));
+            $row($t('licence_invoice_requested'), ...$both('class_license_invoice_requested'));
+            $row($t('licence_invoice_paid'), ...$both('class_license_invoice_paid'));
+            $rows[] = [(string) __('ops.digest.table.choir.licence_arr', ['count' => $licences['licences']]), $licences['arr'] === [] ? '-' : implode(', ', array_map(static fn (array $a): string => Prices::format($a['cents'], $a['currency'], 'en'), $licences['arr'])), '-', '-'];
+            $tones[] = 'flat';
+        }
 
         return [
             'title' => $t('title'),

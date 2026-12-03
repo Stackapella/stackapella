@@ -78,6 +78,13 @@ export const RevenueSection = {
                         <p class="mt-auto pt-4 text-sm text-muted">{{ t('admin.revenue.choirPlansUsed', { used: formatNumber(report.seats.used), bought: formatNumber(report.seats.bought) }) }}</p>
                         <p v-if="byHand" class="text-sm text-muted" data-tile-by-hand>{{ t('admin.revenue.choirPlansByHand', { founding: formatNumber(report.seats.byHand.founding), larger: formatNumber(report.seats.byHand.larger) }) }}</p>
                     </li>
+                    <!-- Class licences (docs/class-license-plan.md; the report's licences field, null while class_license is off): those
+                         holding, their yearly value by currency, and how they were bought. -->
+                    <li v-if="report.licences" class="card flex flex-col p-4 sm:col-span-2 sm:p-5" data-tile="licences">
+                        <p class="text-sm text-muted">{{ t('admin.revenue.classLicences', { count: report.licences.licences }) }}</p>
+                        <p v-for="a in report.licences.arr" :key="a.currency" class="mt-2 text-3xl font-bold tabular-nums text-cream sm:text-4xl" :data-currency="a.currency">{{ money(a.cents, a.currency) }}</p>
+                        <p class="mt-auto pt-4 text-sm text-muted">{{ t('admin.revenue.classLicencesHow', { card: formatNumber(report.licences.card), invoice: formatNumber(report.licences.invoice), open: formatNumber(report.licences.invoiceOpen) }) }}</p>
+                    </li>
                 </ul>
 
                 <section class="card p-5 md:p-6" aria-labelledby="revenue-subs-h" data-subscribers>

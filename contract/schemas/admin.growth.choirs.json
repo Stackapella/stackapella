@@ -234,12 +234,43 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
+                        "steps",
                         "captureStarted",
                         "made",
                         "rate",
                         "rateBefore"
                     ],
                     "properties": {
+                        "steps": {
+                            "type": "array",
+                            "description": "The steps before the take, in order (oc_step:<step>, each a device's once a day): terms, signin, headphones, ready; this period and the one before.",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "step",
+                                    "n",
+                                    "before"
+                                ],
+                                "properties": {
+                                    "step": {
+                                        "type": "string",
+                                        "enum": [
+                                            "terms",
+                                            "signin",
+                                            "headphones",
+                                            "ready"
+                                        ]
+                                    },
+                                    "n": {
+                                        "type": "integer"
+                                    },
+                                    "before": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        },
                         "captureStarted": {
                             "type": "object",
                             "additionalProperties": false,

@@ -1118,7 +1118,7 @@ plan's. **Request:** none.
 
 An approved teacher buys a class licence by card: Stripe Checkout, yearly, in the currency (a customer's first
 Checkout's currency wins). **Request:** `{ "currency": "usd" | "eur" | "gbp", "startNowConsent": true }` (the EU, EEA and
-UK start-now consent, required there). It returns to `/school?licence=bought` (poll `school.licenses.list` until the new
+UK start-now consent, required there). It returns to `/settings/classes?licence=bought` (the teacher's class codes page) (poll `school.licenses.list` until the new
 licence is listed `active`) or `?licence=cancelled`. Each purchase is another licence: a teacher with three classes buys
 three.
 
@@ -7469,7 +7469,9 @@ own songs made (not a friend's parts, not a remake), split by their plan when it
 the part-minutes the renderer took on (the daily meter's measure, on the day it first took each song). `failedTake`:
 songs whose recording couldn't be used (`clip_unusable`); `failedOurs`: songs that failed on our side (the upload's
 check, the quality gates, the render). A song its singer abandoned or whose voice they deleted is neither. `funnel`:
-recordings started in the app (`choir_take_started`) to songs made, with `rate` (null with none started). A number
+recordings started in the app (`choir_take_started`) to songs made, with `rate` (null with none started), and before them
+`steps` (since 2026-12-03): the terms, sign-in and headphones steps reached and the take ready (`oc_step:<step>`, each
+a device's once a day), this period and the one before. A number
 over a total under `floor` reads as too few to tell. Counted from 2026-11-24 as they happen, and filled once before that
 from the songs still on the server (so a song deleted before then is missing, and a past song's free or comped is its
 singer's plan at the fill). Numbers only, nothing about anyone. **Request:** none.
@@ -7620,6 +7622,9 @@ currency with nothing in it is left out.
 - `seats` (since 2026-11-26; choir plans since 2026-11-28, in the same shape): `choirs` (plans paid and valid by card
   or invoice), `bought` (the singers they hold), `used` (the singers in those groups), and `arr`, what they bill a
   year at each plan's price by the currency of the director's first Checkout.
+- `licences` (since 2026-12-03, while `class_license` is on, else null; docs/class-license-plan.md): class licences
+  holding now (`licences`; `card` and `invoice` by how they were bought; `invoiceOpen` with an invoice not yet paid) and
+  `arr`, what they bill a year at the licence's price in each one's currency.
 - `oneOff`: coaching (`kind` `coaching`: reviews, lessons, packages) and pack sales (`packs`) by
   `month` and `currency`: `payments` (sales), `gross` (what singers paid, refunds taken off) and
   `ours` (our commission). A coach's backfilled sales are theirs, never counted.

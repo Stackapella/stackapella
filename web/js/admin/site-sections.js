@@ -18,6 +18,7 @@ export const SECTIONS = {
     sv_songs: tk('admin.growth.sections.songs'),
     sv_part: tk('admin.growth.sections.part'),
     sv_guides: tk('admin.growth.sections.guides'),
+    sv_ai: tk('admin.growth.sections.ai'),
     sv_other: tk('admin.growth.sections.other'),
 };
 const day = (date) => formatDate(`${date}T12:00:00Z`, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });

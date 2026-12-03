@@ -30,6 +30,9 @@ final class ChoirGrowth
 
     private const STARTED = 'choir_take_started';
 
+    /** Before the take, in order (oc_step:<step>, once a device a day): terms, sign-in, headphones, ready. */
+    public const STEPS = ['terms', 'signin', 'headphones', 'ready'];
+
     /**
      * @return array<string, mixed>
      */
@@ -72,6 +75,8 @@ final class ChoirGrowth
             'days' => $list,
             'totals' => $totals,
             'funnel' => [
+                // The steps before the take (ai-voice, 2026-12-03), each a device's once a day: where the half that never starts goes.
+                'steps' => array_map(static fn (string $s): array => ['step' => $s, 'n' => $now['total']['oc_step:'.$s] ?? 0, 'before' => $before['total']['oc_step:'.$s] ?? 0], self::STEPS),
                 'captureStarted' => $started,
                 'made' => $made,
                 'rate' => $rate($made['n'], $started['n']),
@@ -87,7 +92,7 @@ final class ChoirGrowth
      */
     private function read(string $from, string $to): array
     {
-        $kinds = [...array_merge(...array_values(self::METRICS)), self::STARTED];
+        $kinds = [...array_merge(...array_values(self::METRICS)), self::STARTED, ...array_map(static fn (string $s): string => 'oc_step:'.$s, self::STEPS)];
         $out = ['days' => [], 'total' => []];
 
         foreach (app(GrowthStart::class)->counts()->whereBetween('day', [$from, $to])->whereIn('kind', $kinds)

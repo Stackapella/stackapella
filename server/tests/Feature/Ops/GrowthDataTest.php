@@ -205,7 +205,7 @@ final class GrowthDataTest extends TestCase
         $this->assertSame(['acct_course_home', 'acct_course_lesson', 'acct_course_map', 'acct_course_page'], $asks->keys()->filter(static fn (string $ask): bool => str_starts_with($ask, 'acct_course_'))->values()->all());
 
         // Every public page's loads by section, each section listed, at nothing too.
-        $this->assertSame(['home' => 0, 'courses' => 8, 'course' => 0, 'lesson' => 0, 'tools' => 1, 'songs' => 0, 'part' => 9, 'guides' => 0, 'other' => 0], array_column($data['siteSections'], 'visits', 'section'));
+        $this->assertSame(['home' => 0, 'courses' => 8, 'course' => 0, 'lesson' => 0, 'tools' => 1, 'songs' => 0, 'part' => 9, 'guides' => 0, 'ai' => 0, 'other' => 0], array_column($data['siteSections'], 'visits', 'section'));
         // A part page's loads, and those that played its part.
         $this->assertSame(['visits' => 9, 'plays' => 4], $data['partPlays']);
 

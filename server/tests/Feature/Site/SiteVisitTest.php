@@ -24,6 +24,7 @@ final class SiteVisitTest extends TestCase
             '/' => 'home', 'courses' => 'courses', 'courses/vibrato' => 'course', 'courses/harmony' => 'course', 'courses/vibrato/what-vibrato-is' => 'lesson',
             'tools' => 'tools', 'tools/tuner' => 'tools', 'tools/embed' => 'tools', 'songs' => 'songs', 'songs/amazing-grace' => 'songs', 'songs/amazing-grace/alto' => 'part', 'choirs/amazing-grace' => 'songs',
             'guides' => 'guides', 'guides/how-to-learn-a-harmony-part' => 'guides', 'pricing' => 'other', 'intervals/perfect-fifth' => 'other', 'courses-like' => 'other',
+            'ai-harmony-singing' => 'ai', 'ai-harmony-singing/about-ai-voices' => 'ai', 'es/armonias-con-ia' => 'ai', 'es/canciones' => 'other',
         ];
 
         foreach ($paths as $path => $section) {

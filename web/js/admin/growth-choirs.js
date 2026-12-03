@@ -68,6 +68,8 @@ export const GrowthChoirs = {
                         <span v-if="report.funnel.rate !== null" data-rate> · <b class="font-semibold">{{ t('admin.growth.choirs.rate', { rate: pct(report.funnel.rate) }) }}</b></span>
                         <span v-if="fewToTell" class="chip-tag ms-1" data-few>{{ t('admin.growth.choirs.few') }}</span>
                     </p>
+                    <!-- The steps before the take (oc_step, each a device's once a day), once any is counted: where the half that never starts goes. -->
+                    <p v-if="report.funnel.steps?.some((s) => s.n > 0)" class="t-hint" data-choirs-steps>{{ t('admin.growth.choirs.steps', { terms: formatNumber(stepN('terms')), signin: formatNumber(stepN('signin')), headphones: formatNumber(stepN('headphones')), ready: formatNumber(stepN('ready')) }) }}</p>
                     <p class="t-hint" data-rate-before>{{ report.funnel.rateBefore === null ? t('admin.growth.choirs.rateBeforeNone') : t('admin.growth.choirs.rateBefore', { rate: pct(report.funnel.rateBefore), started: formatNumber(report.funnel.captureStarted.before) }) }}</p>
                 </div>
 
@@ -138,6 +140,10 @@ export const GrowthChoirs = {
         this.load();
     },
     methods: {
+        /** A step's count this period (funnel.steps), 0 when not sent. */
+        stepN(step) {
+            return this.report?.funnel?.steps?.find((s) => s.step === step)?.n ?? 0;
+        },
         pick(period) {
             if (period === this.shown) return;
             this.shown = period;

@@ -67,7 +67,7 @@ return [
         'site_visit',
         // Every public page's load by its section only (App\Support\Site\SiteVisit; the footer carries it, site.js
         // sends it): no source, no path beyond the section.
-        'sv_home', 'sv_courses', 'sv_course', 'sv_lesson', 'sv_tools', 'sv_songs', 'sv_part', 'sv_guides', 'sv_other',
+        'sv_home', 'sv_courses', 'sv_course', 'sv_lesson', 'sv_tools', 'sv_songs', 'sv_part', 'sv_guides', 'sv_ai', 'sv_other',
         // (The next landing page's candidates each had a kind of their own, sv_next_*, 2026-11-15 to 16: no longer
         // taken, since the pages are gone; what was counted stays stored.)
         // A song part page's player played, once a page load at its first play (js/public/song-part-page.js):
@@ -261,6 +261,9 @@ return [
         // The choir's steps as the app sees them (Hillel, 2026-11-23: "make sure this is all tracked so we can analyze
         // over time to improve"): the tune chosen, the first note, headphones, the level check, the take, a failure
         // read, the ready song, the view chosen, the settings and the Plus sheet from each choir moment.
+        // Between the choir's start screen and the take (ai-voice, 2026-12-03, from the AI harmony funnel read): the terms,
+        // sign-in and headphones steps reached and the take ready, each once a device a day (the app's).
+        'oc_step:terms', 'oc_step:signin', 'oc_step:headphones', 'oc_step:ready',
         'choir_intro_seen', 'choir_song_voice_capture', 'choir_song_silent_night', 'choir_song_amazing_grace', 'choir_song_joy_to_the_world',
         'choir_first_note_done', 'choir_first_note_skipped', 'choir_headphones_yes', 'choir_headphones_no',
         'choir_level_low', 'choir_level_loud', 'choir_level_ok', 'choir_take_started', 'choir_take_warned_quiet', 'choir_take_warned_clipped', 'choir_take_sent',

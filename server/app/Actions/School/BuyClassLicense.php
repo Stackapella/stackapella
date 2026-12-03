@@ -44,8 +44,8 @@ final class BuyClassLicense
                 $license->type(),
                 ClassLicenses::price(),
                 $currency,
-                url('/school').'?licence=bought',
-                url('/school').'?licence=cancelled',
+                url('/settings/classes').'?licence=bought',
+                url('/settings/classes').'?licence=cancelled',
                 ['user' => $teacher->sqid(), 'license' => (string) $license->id, 'kind' => 'school_class'],
                 self::terms($currency, $teacher),
             );

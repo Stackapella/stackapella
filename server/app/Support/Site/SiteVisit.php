@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 final class SiteVisit
 {
     /** Each section's kind is sv_<section> (config counts.kinds). */
-    public const SECTIONS = ['home', 'courses', 'course', 'lesson', 'tools', 'songs', 'part', 'guides', 'other'];
+    public const SECTIONS = ['home', 'courses', 'course', 'lesson', 'tools', 'songs', 'part', 'guides', 'ai', 'other'];
 
     /** The section a public path belongs to (as Request::path() gives it: "/" for the home, else no leading slash). */
     public static function section(string $path): string
@@ -36,6 +36,8 @@ final class SiteVisit
             $parts[0] === 'songs' && count($parts) === 3 => 'part',
             in_array($parts[0], ['songs', 'choirs'], true) => 'songs',
             $parts[0] === 'guides' => 'guides',
+            // The AI harmony page, in English and Spanish, and what's under it (ai-voice, 2026-12-03: its visits on their own).
+            $parts[0] === 'ai-harmony-singing', $parts[0] === 'es' && ($parts[1] ?? null) === 'armonias-con-ia' => 'ai',
             default => 'other',
         };
     }

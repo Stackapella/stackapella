@@ -17,7 +17,8 @@
                 "months",
                 "oneOff",
                 "ifAllConvert",
-                "seats"
+                "seats",
+                "licences"
             ],
             "properties": {
                 "mrr": {
@@ -318,6 +319,54 @@
                                 },
                                 "larger": {
                                     "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                },
+                "licences": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "licences",
+                        "card",
+                        "invoice",
+                        "invoiceOpen",
+                        "arr"
+                    ],
+                    "description": "Class licences (docs/class-license-plan.md), while class_license is on, else null: those holding now, by card and by invoice, those with an invoice still open, and their revenue a year at the licence's price in each one's currency.",
+                    "properties": {
+                        "licences": {
+                            "type": "integer"
+                        },
+                        "card": {
+                            "type": "integer"
+                        },
+                        "invoice": {
+                            "type": "integer"
+                        },
+                        "invoiceOpen": {
+                            "type": "integer"
+                        },
+                        "arr": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "currency",
+                                    "cents"
+                                ],
+                                "properties": {
+                                    "currency": {
+                                        "type": "string"
+                                    },
+                                    "cents": {
+                                        "type": "integer"
+                                    }
                                 }
                             }
                         }
