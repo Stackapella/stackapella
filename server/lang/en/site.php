@@ -16,6 +16,9 @@ return [
             'description' => 'Learn a harmony part with a guide voice, take the course, stack every part exactly in time, and share it. Everything Stackapella does, and what\'s coming.',
             'headline' => 'Everything you need to sing harmony',
             'lead' => 'Learn a part with a guide voice, record it, then stack the next one on top. Here\'s what the app does today, and what\'s on the way.',
+            // Play along's quiet line, only while play_along is on (features.blade.php).
+            'play_along' => 'Play guitar or ukulele? The chords and their shapes sit over the words as you sing.',
+            'play_along_link' => 'Play along',
         ],
         'pages' => [
             'learn-a-part' => [
@@ -6122,7 +6125,7 @@ return [
                     'up' => 'Amazing Grace; Here Comes the Bride',
                     'down' => 'Eine kleine Nachtmusik',
                     'eyebrow' => '5 semitones · pure 4:3',
-                    'title' => 'Perfect Fourth Interval: Hear It, With Songs',
+                    'title' => 'Perfect Fourth Interval Songs: Hear the Leap',
                     'description' => 'The perfect fourth is 5 semitones, the leap that opens Amazing Grace and Here Comes the Bride. Hear it up, down and together, on a piano and tuned pure.',
                     'headline' => 'The perfect fourth',
                     'lead' => 'Five semitones, an open, strong leap. A huge number of tunes begin with a fourth going up, from the note before the beat to the note on it.',
@@ -7051,7 +7054,7 @@ return [
                     'eyebrow' => 'Usual range E2 to E4 · sings Bass',
                     'title' => 'What Is a Bass Voice? Bass Range and Part',
                     'description' => 'A bass is the lowest of the usual voices, about E2 to E4, and sings the bottom part in a choir. Hear its notes and tell a bass from a baritone.',
-                    'headline' => 'The bass voice',
+                    'headline' => 'What is a bass voice?',
                     'lead' => 'A bass is the lowest of the usual voices, with a usual range from E2 to E4. It sounds deep and dark, and in a choir it sings the Bass part, the bottom line that holds up the chords.',
                     'guide' => [
                         [
@@ -7091,7 +7094,7 @@ return [
                     'eyebrow' => 'Usual range G2 to G4 · sings Bass or Tenor 2',
                     'title' => 'What Is a Baritone? Baritone Range and Part',
                     'description' => 'A baritone is the middle men\'s voice, between bass and tenor, usually G2 to G4. Hear its notes, tell it from a tenor or a bass, and find your choir part.',
-                    'headline' => 'The baritone voice',
+                    'headline' => 'What is a baritone?',
                     'lead' => 'A baritone is the middle men\'s voice, between bass and tenor, with a usual range from G2 to G4. It sounds warm and full through the middle, and in a choir it sings Bass or Tenor 2.',
                     'guide' => [
                         [
@@ -7131,7 +7134,7 @@ return [
                     'eyebrow' => 'Usual range C3 to A4 · sings Tenor',
                     'title' => 'What Is a Tenor? Tenor Vocal Range and Part',
                     'description' => 'A tenor is the highest of the usual men\'s voices, about C3 to A4, and sings the higher men\'s part in a choir. Hear its notes and tell it from a baritone.',
-                    'headline' => 'The tenor voice',
+                    'headline' => 'What is a tenor?',
                     'lead' => 'A tenor is the highest of the usual men\'s voices, with a usual range from C3 to A4. It sounds bright and ringing near the top, and in a choir it sings the Tenor part, the higher of the two men\'s parts.',
                     'guide' => [
                         [
@@ -7171,7 +7174,7 @@ return [
                     'eyebrow' => 'Usual range F3 to D5 · sings Alto',
                     'title' => 'What Is an Alto? Alto Vocal Range and Part',
                     'description' => 'An alto sings the lower of the two women\'s parts in a choir, the harmony just below the tune, about F3 to D5. Hear its notes and tell an alto from a mezzo.',
-                    'headline' => 'The alto voice',
+                    'headline' => 'What is an alto?',
                     'lead' => 'An alto sings the lower of the two women\'s parts in a choir, the harmony just below the tune, with a usual range from F3 to D5. It\'s the lowest of the usual women\'s voices, and it sounds rich and warm low down.',
                     'guide' => [
                         [
@@ -7211,7 +7214,7 @@ return [
                     'eyebrow' => 'Usual range A3 to F5 · sings Soprano 2 or Alto 1',
                     'title' => 'What Is a Mezzo-Soprano? Vocal Range and Part',
                     'description' => 'A mezzo-soprano is the middle women\'s voice, between alto and soprano, about A3 to F5. Hear its notes, tell it from a soprano or alto, and find your part.',
-                    'headline' => 'The mezzo-soprano voice',
+                    'headline' => 'What is a mezzo-soprano?',
                     'lead' => 'A mezzo-soprano, or mezzo, is the middle women\'s voice, between alto and soprano, with a usual range from A3 to F5. It sounds warm and full through the middle, and in a choir it sings Soprano 2 or Alto 1.',
                     'guide' => [
                         [
@@ -7251,7 +7254,7 @@ return [
                     'eyebrow' => 'Usual range C4 to A5 · sings Soprano',
                     'title' => 'What Is a Soprano? Soprano Range and Part',
                     'description' => 'A soprano is the highest of the usual voices, about C4 to A5, and in a choir most often sings the tune. Hear its notes and tell a soprano from a mezzo.',
-                    'headline' => 'The soprano voice',
+                    'headline' => 'What is a soprano?',
                     'lead' => 'A soprano is the highest of the usual voices, with a usual range from C4 to A5, and sings the top part in a choir, usually the tune. It sounds bright and clear at the top.',
                     'guide' => [
                         [

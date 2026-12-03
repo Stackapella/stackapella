@@ -37,23 +37,6 @@ final class BillingState
     }
 
     /**
-     * A choir's seats (docs/choir-seats-plan.md): each currency's price a seat a year, the fewest a pack has, and the
-     * whole choir's free days on a group's first pack.
-     *
-     * @return array{min: int, trialDays: int, prices: list<array{currency: string, amountCents: int, taxInclusive: bool}>}
-     */
-    public static function seats(): array
-    {
-        $prices = [];
-
-        foreach ((array) config('billing.choir.amounts') as $currency => $amounts) {
-            $prices[] = ['currency' => (string) $currency, 'amountCents' => (int) $amounts['seat'], 'taxInclusive' => (bool) $amounts['tax_inclusive']];
-        }
-
-        return ['min' => (int) config('billing.choir.min_seats'), 'trialDays' => (int) config('billing.choir.trial_days'), 'prices' => $prices];
-    }
-
-    /**
      * The flat choir plans' yearly prices (docs/plus-sales-plan.md section 1) in each currency, as billing.prices says
      * them: they must match Stripe's.
      *

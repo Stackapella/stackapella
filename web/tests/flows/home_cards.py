@@ -35,6 +35,9 @@ def journey(f):
     assert t(f, "home.yourChoir.started", {"started": 6, "singers": 14}) in line and line.startswith(t(f, "home.yourChoir.rehearsal", {"date": "~"}).split("~")[0]), line
     assert f.js("document.querySelector('[data-your-choir]').compareDocumentPosition(document.querySelector('[data-lead]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Your choir isn't above the course"
     assert f.js("document.querySelector('[data-your-choir-invite]').getAttribute('href')").endswith("?invite=1")
+    # One primary with Your choir leading, whichever form the course card takes (the full plan or the compact card).
+    primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")
+    assert primaries == 1 and f.js("!!document.querySelector('[data-your-choir] .btn-primary')"), f"{primaries} primaries beside Your choir's Open"
     f.run("document.querySelector('[data-your-choir]').scrollIntoView({ block: 'start' })")
     f.shot("your-choir")
     clear_projects(f)

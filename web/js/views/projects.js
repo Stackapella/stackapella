@@ -178,7 +178,8 @@ export const ProjectsView = {
                 <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
                 <!-- Your voice on a phone (the Home redesign): one row under the card; a wide screen has it in the side column. -->
                 <VoiceStrip v-if="learning.progress.home !== null && learning.progress.home !== undefined" row class="-mt-2" />
-                <ChoirPanel v-if="!choirInLead && !choirLate" home-card="choir_panel" />
+                <!-- The AI choir under the plan where the side slot isn't shown (a phone): part of the plan, never the one card. -->
+                <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
                 <InstallCard v-if="!account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
                 <RemindAsk v-if="firstWeek" home-card="remind" />
@@ -343,7 +344,7 @@ export const ProjectsView = {
                         </Teleport>
                         <InstallCard v-if="band === 'projects' && account.me && firstWeek" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
                         <!-- AI never leads (the UX check, 2026-11-29): until the course has started, the choir card waits here, after Your songs. -->
-                        <ChoirPanel v-if="band === 'projects' && choirLate" home-card="choir_panel" />
+                        <ChoirPanel v-if="band === 'projects' && choirLate" />
                     </template>
 
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->

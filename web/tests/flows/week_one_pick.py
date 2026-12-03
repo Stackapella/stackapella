@@ -37,7 +37,8 @@ def seed(f, days, practice_today=0):
             practice: {{ [{local_day(0)}]: {practice_today} }},
             lessons: {{ '1-comfortable': {{ stars: 3, bestPercent: 95, at: Date.now() - {days} * 86400000 }} }} }}, 'progress');
         const d = new Date(Date.now() - {days} * 86400000); const arrived = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-        localStorage.setItem('stackapella.funnel', JSON.stringify({{ firsts: {{}}, variant: null, arrived, free: false }}));""")
+        localStorage.setItem('stackapella.funnel', JSON.stringify({{ firsts: {{}}, variant: null, arrived, free: false }}));
+        localStorage.setItem('stackapella.weekSongAsked', '1');""")  # the week song's ask answered (Not now): it would take the day, and the Today line steps aside for it
 
 
 def home(f):

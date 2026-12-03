@@ -37,6 +37,9 @@ import { homeToday, resumeLesson } from '../home-today-store.js';
 import { phraseAddress, phrasesWords } from '../two-phrases.js';
 import { openWeekSong, weekSongNow, weekSongWhole } from '../week-song.js';
 
+// Each case's kind, Step 2's eyebrow in Home v2's plan ("Step 2 · Today's song").
+const KINDS = { daily: tk('home.plan.kind.daily'), song: tk('home.plan.kind.weekSong'), phrases: tk('home.plan.kind.yourSong'), next: tk('home.plan.kind.yourSong'), workout: tk('home.plan.kind.workout'), gap: tk('home.plan.kind.workout'), done: tk('home.plan.kind.next') };
+
 // Each case's line: serious mode's, then game mode's.
 const LINES = {
     gap: [tk('home.today.gap'), tk('game.today.gap')],
@@ -63,16 +66,19 @@ export const TodayLine = {
     components: { DailySheet },
     // `lessonId`: the next lesson (null when none waits); `finished`: every lesson open to them has stars.
     // quiet: a director's Your choir leads Home, so the pick's button is outline even when it leads.
-    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean },
+    // plan (Home v2's plan for today): 'step', a step card of its own (Step `number`), or 'carried', the quiet line inside
+    // the lesson's step (resume, stuck); `primary`: the plan gives this step the one primary (js/home-today.js planSteps).
+    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean, plan: { type: String, default: '' }, number: { type: Number, default: 2 }, primary: Boolean },
     data: () => ({ stopped: lessonStopped(), left: songLeft(), watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
-    setup: () => ({ dailyPick, game, localized, sk }),
+    setup: () => ({ dailyPick, game, localized, sk, KINDS }),
     template: `
         <!-- Past week one the pick leads the card (the Home redesign, 2026-12-02): an eyebrow, its words the title, its button the
              card's one primary, and the course a quieter row under it. In week one it's the quiet line over the lesson. -->
-        <div v-if="shown" :class="leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
-            <p v-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
-            <p class="min-w-0 text-cream" :class="leads ? 't-title mt-2' : 'font-semibold'" data-today-line>{{ line }}</p>
-            <div class="flex flex-wrap gap-2" :class="leads ? 'mt-5' : ''">
+        <div v-if="shown" :class="plan === 'step' ? 'flex h-full flex-col' : leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
+            <p v-if="plan === 'step'" class="t-section" data-today-eyebrow>{{ t('home.plan.step', { n: number, kind: t(KINDS[kase] ?? KINDS.next) }) }}</p>
+            <p v-else-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
+            <p class="min-w-0 text-cream" :class="plan === 'step' ? 'mt-2 text-xl font-semibold leading-snug' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line>{{ line }}</p>
+            <div class="flex flex-wrap gap-2" :class="plan === 'step' ? 'mt-auto pt-5' : leads ? 'mt-5' : ''">
                 <button v-if="kase === 'gap'" type="button" :class="button" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
                 <button v-else-if="kase === 'stuck'" type="button" :class="button" @click="go('/learn/' + lessonId + '?slower=1')">{{ t('home.today.stuckGo') }}</button>
                 <template v-else-if="kase === 'done'">
@@ -216,10 +222,12 @@ export const TodayLine = {
         },
         /** Past week one, the pick leads Home's card: its button the one primary (week one keeps the lesson's). */
         leads() {
+            if (this.plan) return this.plan === 'step' && this.shown;
             return this.shown && !inFirstWeek();
         },
-        /** The pick's button: the card's primary when it leads, else the quiet one beside the lesson's. */
+        /** The pick's button: as the plan says when there is one (primary or outline), else the pre-plan rule. */
         button() {
+            if (this.plan) return this.primary ? 'btn-primary w-full sm:w-auto' : this.plan === 'step' ? 'btn-secondary' : 'btn-secondary btn-sm';
             if (this.leads && !this.quiet) return 'btn-primary w-full sm:w-auto';
             return this.leads ? 'btn-secondary' : 'btn-secondary btn-sm';
         },

@@ -371,7 +371,8 @@ def chord(base, size):
         alone = f.js(rows)
         assert alone == {"top": "wait", "you": "on", "low": "wait"}, f"the middle voice alone first, the guides waiting: {alone}"
         assert "middle" in f.js(said), f"a screen reader hears it: {f.js(said)!r}"
-        assert f.js("document.querySelector('[data-chord-play]').getAttribute('aria-label')") == "Stop the chord", "the button stops it now"
+        stop = f.js("(() => { const b = document.querySelector('[data-chord-play]'); return { text: b.textContent.trim(), label: b.getAttribute('aria-label'), h: Math.round(b.getBoundingClientRect().height) }; })()")
+        assert stop["text"] == "Stop" and stop["label"] is None and stop["h"] <= button["h"], f"the button says Stop, its name what it shows, no taller: {stop}"
         assert f.js("window.__workers") == [], "never the practice voice"
         assert not f.js("document.getElementById('lnf').hasAttribute('data-playing')"), "the song's player stays quiet"
         f.wait(f"{rows}.top === 'on' && {rows}.low === 'on' && {rows}.you === 'on'", timeout=8, what="the chord, all three")
@@ -380,6 +381,7 @@ def chord(base, size):
         f.no_sideways("the chord playing")
         f.wait(f"!{card}.hasAttribute('data-playing')", timeout=8, what="the chord ending by itself")
         assert set(f.js(rows).values()) == {""}, f"the rows at rest again: {f.js(rows)}"
+        assert f.js("document.querySelector('[data-chord-play]').textContent.trim()") == "Hear a chord from Amazing Grace", "its words back when it ends"
         # Again, from what's already here: at once; Stop stops it.
         f.run("document.querySelector('[data-chord-play]').click()")
         f.wait(f"{card}.hasAttribute('data-playing')", timeout=3, what="again, at once")

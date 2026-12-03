@@ -174,7 +174,11 @@ def new_song(f, template="amazing-grace"):
     return f.js(f"""(async () => {{
         const {{ startFromTemplate }} = await import('/js/stores/projects.js');
         const {{ loadTemplate }} = await import('/js/templates.js');
-        return (await startFromTemplate(await loadTemplate('{template}'), {{ singers: 4 }})).id;
+        const id = (await startFromTemplate(await loadTemplate('{template}'), {{ singers: 4 }})).id;
+        // db.put resolves before its transaction commits: a read waits for it, so a reload that follows keeps the song
+        // (home_cards once reloaded into week one, the new song lost, on a loaded Mac).
+        await (await import('/js/db.js')).get('projects', id);
+        return id;
     }})()""")
 
 

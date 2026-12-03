@@ -57,26 +57,8 @@ return [
     // Stripe's settings (Stripe refuses it before).
     'terms_checkbox' => (bool) env('STRIPE_TERMS_CHECKBOX', false),
 
-    // Learning tracks one-offs (Hillel, 2026-11-28, docs/plus-sales-plan.md; behind tracks_plus): after the first song's
-    // practice tracks (free with an account), one song's every part, or the December pass until its last day. What the
-    // app and the site show before Checkout, in each currency: they must match Stripe's prices.
-    'tracks' => [
-        'song_price' => env('STRIPE_PRICE_TRACKS_SONG'),
-        'pass_price' => env('STRIPE_PRICE_TRACKS_DECEMBER'),
-        // The pass's last day as the words say it, and the moment it ends: the end of that day, 2027-01-01 00:00 UTC
-        // (sold, and taking tracks, only before then).
-        'pass_until' => '2026-12-31',
-        'pass_ends_at' => '2027-01-01T00:00:00Z',
-        'amounts' => [
-            'usd' => ['song' => 299, 'pass' => 499, 'tax_inclusive' => false],
-            'eur' => ['song' => 299, 'pass' => 499, 'tax_inclusive' => true],
-            'gbp' => ['song' => 249, 'pass' => 449, 'tax_inclusive' => true],
-        ],
-    ],
-    // Choir seats (docs/choir-seats-plan.md; Hillel, 2026-11-18): every member of a choir group needs a seat, bought
-    // by the group's leader, yearly, per seat, from 10 seats. A third Stripe price, "Choir seats" (per unit, yearly,
-    // with the same currency options as Plus), made in Stripe by Hillel: unset, the seats Checkout is simply off.
-    // The amounts are what the app shows before Checkout, and must match Stripe's.
+    // Choir plans (Hillel, 2026-11-28; docs/plus-sales-plan.md, behind choir_seats): Choir 25 and Choir 60, yearly, by
+    // card or invoice, and the founding season. The amounts are what the app shows before Checkout and must match Stripe's.
     'choir' => [
         // The flat choir plans (Hillel, 2026-11-28, docs/plus-sales-plan.md section 1; they replace per-singer seats): a
         // yearly Stripe price each, with Plus's currency options. What the app and site show must match Stripe's.
@@ -105,20 +87,6 @@ return [
             ],
             'days_to_pay' => 30,
         ],
-        'price' => env('STRIPE_PRICE_CHOIR'),
-        'amounts' => [
-            'usd' => ['seat' => 1500, 'tax_inclusive' => false],
-            'eur' => ['seat' => 1500, 'tax_inclusive' => true],
-            'gbp' => ['seat' => 1300, 'tax_inclusive' => true],
-        ],
-        // A pack is at least this many seats, and at most a group's members (config usage.group_members).
-        'min_seats' => 10,
-        // No choir trial (the coordinator for Hillel, 2026-11-21, matching "charged from the start"): 0 turns it off.
-        // Above 0, the whole choir's days once a group: its first seats' trial, or from the day the switch went on for
-        // a group made before it.
-        'trial_days' => 0,
-        // A group's seats move from one member to another at most this many times in 30 days, each move logged.
-        'moves_a_month' => 3,
     ],
 
 ];

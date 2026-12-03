@@ -2945,7 +2945,7 @@
             },
             "requests": {
                 "name": "Song requests",
-                "line": "Ask for a song you want to sing, and see what others asked for."
+                "line": "Ask for a song you'd like to sing, and see what others have asked for."
             },
             "gift": {
                 "name": "Send a carol to someone",
@@ -2953,7 +2953,7 @@
             },
             "history": {
                 "name": "Your voice history",
-                "line": "Your range, your tests and your badges, over time."
+                "line": "Your range, singing tests and badges, over time."
             },
             "tools": {
                 "name": "Free tools",
@@ -2988,7 +2988,24 @@
             "rehearsal": "Rehearsal {date}",
             "others": "Your other groups:"
         },
-        "weekOneFoot": "After your first week, more opens here: the singing test, warm-ups and more."
+        "weekOneFoot": "After your first week, more opens here: the singing test, warm-ups and more.",
+        "plan": {
+            "title": "Your plan for today",
+            "twoSteps": "Two steps · about {minutes} min",
+            "oneStep": "One step · about {minutes} min",
+            "allDone": "Done for today",
+            "step": "Step {n} · {kind}",
+            "doneToday": "Done today",
+            "fromLesson": "From your last lesson",
+            "kind": {
+                "lesson": "Lesson",
+                "daily": "Today's song",
+                "weekSong": "This week's song",
+                "yourSong": "Your song",
+                "workout": "Today's workout",
+                "next": "Next up"
+            }
+        }
     },
     "confirm": {
         "dontAsk": "Don't ask again",

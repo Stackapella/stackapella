@@ -295,6 +295,11 @@
                         @if (\App\Support\Pages\Carols::linked())
                             <a href="{{ \App\Support\Pages\Carols::PATH }}" class="lnf-arrow lnf-carols"><span>{{ __('pages.landing.carols') }}</span></a>
                         @endif
+                        {{-- Play along's one line, only while guitar and ukulele players' page is there (the play_along switch;
+                             docs/play-along-plan.md), laid out as the carols line is. --}}
+                        @if (\App\Support\Site\SitePages::forOpen('guitarists-and-ukulele-players'))
+                            <a href="/for/guitarists-and-ukulele-players" class="lnf-arrow lnf-carols" data-play-along-line><span>{{ __('landing.free.play_along') }}</span></a>
+                        @endif
                         <a href="/for/learners" class="lnf-arrow lnf-more"><span>{{ __('landing.paths.learn.go') }}</span><x-site.icon name="arrow" size="16" /></a>
                     </div>
                     {{-- (No Game mode card: the top line's switch is the one way in, Hillel, 2026-11-24.) --}}

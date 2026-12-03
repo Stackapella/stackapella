@@ -81,6 +81,24 @@ export function weekOnePick({ stopped = false, phrases = false, song = false, da
     return dayDone ? 'workout' : null;
 }
 
+/**
+ * Home v2's plan for today (home-v2-spec.md section 2): its steps in order and which holds the one primary. `pick`: the
+ * Today line's case (onePick or weekOnePick) or null; `lessonDone`: a lesson finished today; `pickDone`: the pick's own
+ * record says done today; `finished`: no lesson waits; `director`: Your choir leads, so nothing here is primary.
+ * Step 1 is the lesson and Step 2 the pick; back after days away (gap) the workout comes first. resume and stuck are
+ * the lesson itself, so they ride inside its step (`carried`) and the plan is one step. The primary is the first step
+ * not done today; both done, the lesson's (Next lesson). Pure.
+ */
+export function planSteps({ pick = null, lessonDone = false, pickDone = false, finished = false, director = false } = {}) {
+    const carried = pick === 'resume' || pick === 'stuck';
+    const steps = !pick || carried ? ['lesson'] : pick === 'gap' ? ['pick', 'lesson'] : ['lesson', 'pick'];
+    if (director) return { steps, carried, primary: null };
+    if (carried) return { steps, carried, primary: pick === 'stuck' ? 'pick' : 'lesson' };
+    if (!pick) return { steps, carried, primary: finished ? null : 'lesson' };
+    const done = { lesson: finished || lessonDone, pick: pickDone };
+    return { steps, carried, primary: steps.find((step) => !done[step]) ?? (finished ? 'pick' : 'lesson') };
+}
+
 /** The step to pick a lesson up at: where it was left, never past its last scored step (`lastScored`), so it still earns stars. */
 export const resumeAt = (step, lastScored) => (lastScored >= 0 ? Math.min(step, lastScored) : step);
 

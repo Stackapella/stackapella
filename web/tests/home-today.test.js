@@ -1,6 +1,6 @@
 // Home's Today line (js/home-today.js; docs/home-returning-plan.md): the first case that fits, the
 // stuck watch, and the slower tempo.
-import { isStuck, nextPhrase, onePick, resumeAt, slowed, todayCase, watchNext, weekOnePick, workoutPicked } from '/js/home-today.js';
+import { isStuck, nextPhrase, onePick, planSteps, resumeAt, slowed, todayCase, watchNext, weekOnePick, workoutPicked } from '/js/home-today.js';
 import { assert, test } from './harness.js';
 
 test('home today: a gap of four days or more offers the warm-up, while a workout can be had', () => {
@@ -99,3 +99,18 @@ test("home today: a song's next phrase follows Coach's phrase, or the first a ta
     assert(nextPhrase({ ends, upTo: 7.8 }) === 2, 'a take a moment short of a phrase end has sung it');
     assert(nextPhrase({ ends, upTo: 16 }) === null, "a take to the song's end: none left");
 });
+
+test('home today: the plan is the lesson then the pick, its one primary the first step not done today', () => {
+    const plan = (o) => { const p = planSteps(o); return `${p.steps.join('+')}:${p.primary}${p.carried ? ':carried' : ''}`; };
+    assert(plan({ pick: 'daily' }) === 'lesson+pick:lesson', plan({ pick: 'daily' }));
+    assert(plan({ pick: 'daily', lessonDone: true }) === 'lesson+pick:pick', 'a lesson done today hands the primary to Step 2');
+    assert(plan({ pick: 'daily', lessonDone: true, pickDone: true }) === 'lesson+pick:lesson', 'both done: Next lesson again');
+    assert(plan({ pick: 'gap' }) === 'pick+lesson:pick', 'back after days away: the workout first');
+    assert(plan({ pick: 'gap', pickDone: true }) === 'pick+lesson:lesson', 'its workout done: the lesson');
+    assert(plan({ pick: 'resume' }) === 'lesson:lesson:carried', 'resume rides on the lesson');
+    assert(plan({ pick: 'stuck' }) === 'lesson:pick:carried', 'stuck: Try it slower is the primary, inside the lesson');
+    assert(plan({ pick: 'done', finished: true }) === 'lesson+pick:pick', 'no lesson waits: the pick (a song, a course)');
+    assert(plan({}) === 'lesson:lesson', 'no pick: one step, the lesson');
+    assert(plan({ pick: 'daily', director: true }) === 'lesson+pick:null', 'a director: nothing primary, Your choir leads');
+});
+

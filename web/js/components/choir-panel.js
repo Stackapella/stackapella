@@ -63,13 +63,9 @@ export const ChoirPanel = {
         /** A song on its way (the newest), when nothing is waiting to be heard. */
         making: () => (ownChoirOn() ? (ownChoir.data?.requests ?? []).filter((r) => isOpen(r)).at(-1) ?? null : null),
         shown: () => choirPanelShown(),
-        /** Its plain offer on screen: in the side column, or as Home's one card. */
+        /** Its plain offer on screen (the plan's side slot, or under the plan on a phone). */
         offerShowing() {
-            return this.state === 'try' && (this.side ? !!this.shown : !!this.homeCard && this.cardShown);
-        },
-        /** On Home its news (a song ready or being made) leads the one card; the plain offer waits last of all. */
-        cardKey() {
-            return this.homeCard && this.state === 'try' ? 'choir_offer' : this.homeCard;
+            return this.state === 'try' && !!this.cardShown;
         },
         state() {
             return this.rows.length ? 'ready' : this.making ? 'making' : 'try';

@@ -135,7 +135,6 @@
     "Lesson 1 finds the note that's comfortable for you. Then two guide voices sing around it, and your own voice is inside a chord.": "La lección 1 encuentra la nota que te resulta cómoda. Luego dos voces guía cantan a su alrededor, y tu propia voz queda dentro de un acorde.",
     "Guide": "Guía",
     "You": "Tú",
-    "Stop the chord": "Parar el acorde",
     "One voice: the note in the middle.": "Una voz: la nota del medio.",
     "Now two guide voices around it: a chord.": "Ahora dos voces guía a su alrededor: un acorde.",
     "Then": "Después",
@@ -145,5 +144,6 @@
     "A guide voice sings it with you, slower while it's new. Your notes light up as you hit them, and you never need to read music.": "Una voz guía la canta contigo, más despacio mientras es nueva. Tus notas se iluminan al acertarlas, y nunca necesitas leer partituras.",
     "Sing every part yourself.": "Canta todas las voces.",
     "Record each part while you hear the ones before, until the whole song is you. Share a link, or keep it to yourself.": "Graba cada voz mientras oyes las anteriores, hasta que toda la canción eres tú. Comparte un enlace o guárdala para ti.",
-    "Hear a chord from :song": "Oír un acorde de :song"
+    "Hear a chord from :song": "Oír un acorde de :song",
+    "Play guitar or ukulele? Sing while you play, with the chords over the words.": "¿Tocas guitarra o ukelele? Canta mientras tocas, con los acordes sobre la letra."
 }

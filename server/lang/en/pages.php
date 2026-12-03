@@ -361,7 +361,7 @@ return [
         'featured_kick' => 'Start here',
         'read' => 'Read the guide',
         'groups' => [
-            ['The basics', ['what-is-harmony', 'how-to-hear-harmony', 'what-is-a-cappella', 'satb-explained', 'choir-voicings', 'what-is-a-descant', 'find-your-voice-type']],
+            ['The basics', ['what-is-harmony', 'how-to-hear-harmony', 'what-is-a-cappella', 'how-to-sing-a-cappella', 'satb-explained', 'choir-voicings', 'what-is-a-descant', 'find-your-voice-type']],
             ['Learn your part', ['find-your-part', 'find-your-starting-note', 'hold-your-part', 'practise-a-choir-part', 'a-round-for-beginners', 'sing-harmony-with-yourself', 'free-satb-learning-tracks']],
             ['Skills', ['ear-training', 'sight-reading-for-singers', 'singing-in-tune', 'how-to-sing-with-vibrato', 'breathing-basics', 'arranging-a-cappella', 'record-vocal-harmonies-at-home', 'vocal-percussion']],
             ['Singing together', ['how-to-blend-in-a-choir', 'how-to-run-a-sectional', 'how-to-start-an-a-cappella-group', 'barbershop-tags', 'choir-audition-tips', 'hanukkah-songs-for-choir', 'easy-christmas-carols-for-choir', 'messiah-sing-along']],
@@ -1419,6 +1419,7 @@ return [
                         'The course comes first, with **Start singing**. It teaches harmony from your very first note.',
                         'Under it is **Your songs**: everything of yours, newest first, with **New song** as its first card. Then the songs to learn, under **Hear a harmony first** on your first visit and **Song library** after that.',
                         'Every song card has a **Play** at the top right of its picture, to hear it before you open it.',
+                        'After your first week, Home adds **Explore**: more to try, in groups. **Practice** has warm-ups and the free tools, **Sing and share** more ways to sing, and **Lead** starting a choir group, or **Also try**. Each tile says in a line what it does.',
                         ['shot' => 'getting-started--home', 'alt' => 'The home on a first visit: the course with its four parts and Start singing, then Your songs with New song and Nothing yet.'],
                     ]],
                     ['Your first lesson', [

@@ -3029,8 +3029,8 @@ made.
 #### `billing.prices`
 
 Plus's prices and the trial, for anyone (the pricing page, signed out). `choir` is the flat choir plans'
-prices (since 2026-11-28): each plan's singers and each currency's yearly amount. `seats` is the old seat price, kept
-for the pricing page until its words move to the plans. `startNowConsent` is true
+prices (since 2026-11-28): each plan's singers and each currency's yearly amount (the old seat price, `seats`, went
+2026-12-03). `startNowConsent` is true
 for a visitor in the EU, EEA or UK: the upgrade sheet then asks, before Checkout, for consent to
 start Plus at once, which affects their 14-day right of withdrawal. Since 2026-11-26 the words are the server's, one
 source for Plus and a choir's seats: `startNowWords` `{ version, text }` in the request's language whenever
@@ -8896,7 +8896,7 @@ notes as made, the same shape. Counted as numbers per day; the numbers are kept 
 The PUT is done: size, SHA-256 and format checked, and it becomes the singer's saved voice, replacing the old one,
 unless the job also carried a saved reference that ranks above it (`ownChoir.voice.useNew` says how): then it's held
 for the singer's choice and the saved voice stays. `voiceUsed`: `new` or `saved`, the one to render this job's song
-from. **Request:** none.
+from: `saved` exactly when the reference's `status` is `held`, else `new` (promised to ai-modal). **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

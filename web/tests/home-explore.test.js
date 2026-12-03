@@ -3,7 +3,7 @@ import { exploreGroups, exploreKeys } from '/js/components/home-explore.js';
 import { assert, test } from './harness.js';
 
 const show = (layout) => (layout.flat ? `flat:${layout.flat.join()}` : layout.groups.map((g) => `${g.key}:${g.tiles.join('+')}`).join(' '));
-const base = { ai: true, play: false, adult: true, lend: true, groups: false, requests: true, gifts: false, december: false };
+const base = { ai: true, play: false, adult: true, lend: true, groups: false, requests: true, gifts: false, december: false, test: true };
 
 test('explore groups: an adult with AI on gets Practice, Sing and share (AI choir, Be the voice) and Lead', () => {
     assert(show(exploreGroups(base)) === 'practice:warmups+tools share:ai_choir+be_voice lead:lead_choir', show(exploreGroups(base)));
@@ -38,7 +38,15 @@ test('explore groups: every column is whole (two tiles, or Lead\'s one tall tile
     for (const ai of [true, false]) for (const adult of [true, false]) for (const groups of [true, false]) for (const requests of [true, false]) {
         const layout = exploreGroups({ ...base, ai, adult, groups, requests });
         const facts = JSON.stringify({ ai, adult, groups, requests });
-        if (layout.flat) assert(layout.flat.length === 3 && layout.flat.every(Boolean), `${facts}: ${show(layout)}`);
+        if (layout.flat) assert(layout.flat.length >= 2 && layout.flat.every(Boolean), `${facts}: ${show(layout)}`);
         else assert(layout.groups.every((g) => (g.tall ? g.tiles.length === 1 : g.tiles.length === 2)) && layout.groups.length >= 2, `${facts}: ${show(layout)}`);
     }
 });
+
+test('explore groups: Your voice history only while the singing test is open; none left for Sing and share is Practice and Lead', () => {
+    const noTest = exploreGroups({ ...base, ai: false, requests: false, test: false });
+    assert(show(noTest) === 'flat:warmups,tools,lead_choir', show(noTest));
+    assert(show(exploreGroups({ ...base, ai: false, requests: false, test: false, adult: false })) === 'flat:warmups,tools');
+    assert(!exploreKeys(exploreGroups({ ...base, test: false })).includes('history'), 'history without the test');
+});
+

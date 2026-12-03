@@ -426,6 +426,8 @@ return [
         'uke-tuner', 'guitar-tuner', 'chords-page', 'for-players',
         // A part page's Welcome back line into the app, where the singer left off (ai-choir-page, 2026-12-01).
         'part-back',
+        // The site's /singing-test page's "Take the test" into the app (ai-choir-page, for ai-voice, 2026-12-03).
+        'singing-test-page',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
         // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).

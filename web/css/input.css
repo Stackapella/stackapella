@@ -16169,9 +16169,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] [data-paused-note] { border: var(--arc-edge-w) dashed var(--arc-line); background: var(--arc-panel); }
 :root[data-skin='game'][data-gs] [data-diag-details] { background: var(--arc-well); }
 /* Sing's coach and chooser, game skin: the screen font runs wider, so a phrase's words take two lines instead of an
-   ellipsis, a step's name stays on one line, and a way's tag drops under its name rather than breaking it. */
+   ellipsis, a step's name breaks between its words, balanced (five steps since By heart: one line ran each name into the
+   next, on a phone and in the desktop's coach column alike), and a way's tag drops under its name rather than breaking it. */
 :root[data-skin='game'][data-gs] [data-phrase-line] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.15; }
-:root[data-skin='game'][data-gs] [data-step-name] { white-space: nowrap; }
+:root[data-skin='game'][data-gs] [data-step-name] { text-wrap: balance; overflow-wrap: normal; }
 :root[data-skin='game'][data-gs] [data-way-head] { flex-wrap: wrap; row-gap: 6px; }
 :root[data-skin='game'][data-gs] [data-way-name] { white-space: nowrap; }
 /* The course's account wall where it's compact (components/course-wall.js: the course map's picked lesson, Home's ask): its
@@ -16241,6 +16242,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] #app .card[data-came-for-lead] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
 :root[data-skin='game'][data-gs] #app [data-ui='cartridge'][data-came-for-lead] { box-shadow: inset 0 0 0 var(--arc-frame) var(--color-accent), var(--arc-shadow-lg); }
 :root[data-skin='game'][data-gs] [data-lead] h1 { max-width: 42rem; font-size: var(--arc-title); line-height: 1.12; text-shadow: 0.06em 0.06em 0 var(--arc-shade); }
+/* The compact course card (under Your choir, or the week song's ask): its lesson's title beside the ring wraps, a step under a
+   page title, never cut to "Your comfort..." by the arcade's wider face. */
+:root[data-skin='game'][data-gs] [data-lead] h1[data-lead-title-compact] { overflow: visible; white-space: normal; text-overflow: clip; font-size: clamp(16px, 4.4vw, 22px); line-height: 1.25; }
 /* The slim course line under what they came for (★1): the HUD's size, not the title's, so the unit and lesson fit. */
 :root[data-skin='game'][data-gs] [data-lead-slim] h1 { font-family: var(--a-hud, var(--arc-pixel)); font-size: 0.8125rem; line-height: 1.5; text-shadow: none; font-size-adjust: var(--arc-ex, none); }
 @media (min-width: 48rem) { :root[data-skin='game'][data-gs] [data-lead] h1 { font-size-adjust: 0.74; line-height: 1.3; --arc-ex: 0.74; } :root[data-skin='game'][data-gs] [data-lead] :is(.btn-primary, .btn-lg) { min-height: 3.4rem; padding-inline: 1.6rem; font-size-adjust: 0.6; --arc-ex: 0.6; } :root[data-skin='game'][data-gs] [data-lead-lanes] > li { min-height: 2.6rem; } :root[data-skin='game'][data-gs] [data-lead-lanes] svg { height: 2.2rem; } :root[data-skin='game'][data-gs] #app h2 { font-size-adjust: 0.66; --arc-ex: 0.66; } :root[data-skin='game'][data-gs] #app [data-ask] h2 { font-size-adjust: 0.5; --arc-ex: 0.5; } }

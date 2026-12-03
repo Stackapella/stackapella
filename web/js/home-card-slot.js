@@ -1,14 +1,13 @@
 // One card for you (the Home redesign, 2026-12-02, section 3.4; Hillel's "ship"): Home shows at most one of its cards a
-// visit, the first that fits in this order: an AI choir song ready (ChoirPanel's news), Install, Remind me, the first week
-// card, What should we call you?, then ChoirPanel's plain offer. Each card mounted on Home with a `home-card`
+// visit, the first that fits in this order: Install, Remind me, the first week card, What should we call you? (The AI
+// choir's news and offer are the plan's side slot since Home v2.) Each card mounted on Home with a `home-card`
 // key says whether it would show; only the first wanting one in ORDER renders. Off Home (no key) a card is as it was.
 
 import { reactive } from 'vue';
 import { count } from './usage.js';
 
-// choir_offer: ChoirPanel's plain Try it, kept on Home last of all for AI's first showing and its Not for me (Hillel,
-// 2026-11-26), beside Explore's tile.
-export const ORDER = ['choir_panel', 'install', 'remind', 'first_week', 'name', 'choir_offer'];
+// The AI choir's news and offer left this list for the plan's side slot (Home v2, home-v2-spec.md section 3).
+export const ORDER = ['install', 'remind', 'first_week', 'name'];
 const wants = reactive({}); // { key: { [instance uid]: true } }: a card mounted twice (Install) claims once per copy
 
 const turn = reactive({ held: null }); // the card that showed this visit: it keeps the place while it still wants it

@@ -69,6 +69,7 @@
         '/js/sw-update.js',
         '/js/components/install.js',
         '/js/components/controls.js',
+        '/js/face-refit.js',
         '/js/ai-choice.js',
         '/js/stores/account.js',
         '/js/stores/cloud.js',

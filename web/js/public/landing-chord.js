@@ -129,7 +129,7 @@ function setUp(card) {
             }
         }
         card.removeAttribute('data-playing');
-        button.setAttribute('aria-label', label);
+        words.textContent = label; // its name is what it shows: no aria-label to drift from it (WCAG 2.5.3)
         light({ on: [], heard: [], playing: false });
         status.textContent = '';
     }
@@ -153,7 +153,7 @@ function setUp(card) {
             }
         }
         card.setAttribute('data-playing', '');
-        button.setAttribute('aria-label', button.dataset.labelStop);
+        words.textContent = button.dataset.labelStop; // its stop words while it plays, seen and heard alike
         status.textContent = card.dataset.alone;
         let said = 0;
         const frame = () => {

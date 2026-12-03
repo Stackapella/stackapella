@@ -24,6 +24,7 @@ import { checkVersion, newVersionFound, version, watchVersion } from './version.
 import { servedBuild, updateAtLaunch } from './sw-update.js';
 import { listenForInstall } from './components/install.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
+import { watchFace } from './face-refit.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
 import { account, keepLinkToken, loadAccount, loadAuthConfig, rememberRef } from './stores/account.js';
 import { signedInSync, startSync } from './stores/cloud.js';
@@ -282,6 +283,7 @@ noteArrival(); // a lesson page's Sing this lesson: its one lesson, granted as i
 listenForInstall();
 radioArrows();
 fitSegments(); // a segmented control too wide for its row becomes a grid, never a wrapped pill
+watchFace(); // game mode's pixel face sized again once it's in (js/face-refit.js)
 loadAccount();
 // AI optional's returns by choice and band (js/ai-counts.js): once the account, its settings and progress are known,
 // loaded after the first screen.

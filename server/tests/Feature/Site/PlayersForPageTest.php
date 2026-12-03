@@ -34,6 +34,19 @@ final class PlayersForPageTest extends TestCase
         $this->get('/for/instrumentalists')->assertOk()->assertSee('href="'.self::PAGE.'"', false);
     }
 
+    public function test_the_home_page_and_features_carry_its_line_only_while_play_along_is_on(): void
+    {
+        foreach (['/', '/features'] as $path) {
+            $this->get($path)->assertOk()->assertDontSee('data-play-along-line', false);
+        }
+
+        app(Flags::class)->set('play_along', 'on', null, 'Play along');
+        $this->get('/')->assertOk()->assertSee('href="'.self::PAGE.'" class="lnf-arrow lnf-carols" data-play-along-line', false)
+            ->assertSee(e((string) __('landing.free.play_along')), false);
+        $this->get('/features')->assertOk()->assertSee('data-play-along-line', false)->assertSee('href="'.self::PAGE.'"', false)
+            ->assertSee(e((string) __('site.features.index.play_along')), false);
+    }
+
     public function test_its_words_fit_search_and_its_way_in_is_play_along_on_amazing_grace(): void
     {
         app(Flags::class)->set('play_along', 'on', null, 'Play along');

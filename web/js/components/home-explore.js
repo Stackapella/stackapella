@@ -11,7 +11,7 @@ import { playAlongOffered } from '../play-along.js';
 import { clipSongs, ownChoirOn } from '../own-choir-state.js';
 import { choirOfferShowing } from './choir-panel.js';
 import { navigate } from '../router.js';
-import { singingTests } from '../singing-test/store.js';
+import { singingTestOn, singingTests } from '../singing-test/store.js';
 import { account } from '../stores/account.js';
 import { count } from '../usage.js';
 
@@ -24,13 +24,16 @@ const TOOLS = '/tools';
  * fewer than two. Practice: Warm-ups and Free tools. Sing and share: the first two that fit of the AI choir (AI on, its
  * offer not showing), Be the voice (18+, lend_voice and AI: /voices turns off with AI), Send a carol (December, gifts),
  * Song requests, Play along, Your voice history. The third: Lead (an adult in no group), else Also try (the next two),
- * else none, the two groups at halves. Pure: keys only. `f`: { ai, play, adult, lend, groups, requests, gifts, december }.
+ * else none, the two groups at halves. Pure: keys only. `f`: { ai, play, adult, lend, groups, requests, gifts, december, test }.
  */
 export function exploreGroups(f) {
-    const share = [f.ai && 'ai_choir', f.adult && f.lend && f.ai && 'be_voice', f.gifts && f.december && 'gift', f.requests && 'requests', f.play && 'play_along', 'history'].filter(Boolean);
+    // Your voice history only while the singing test is open (ai-marketing: each tile while its feature is).
+    const share = [f.ai && 'ai_choir', f.adult && f.lend && f.ai && 'be_voice', f.gifts && f.december && 'gift', f.requests && 'requests', f.play && 'play_along', f.test && 'history'].filter(Boolean);
     const lead = f.adult && !f.groups;
-    // Short of two: one row of three. Your voice history always shows; with Lead too, Free tools gives way (as in v1).
-    if (share.length < 2) return { flat: lead ? ['warmups', share[0], 'lead_choir'] : ['warmups', 'tools', share[0]] };
+    // Short of two: one row. With one from Sing and share and Lead too, Free tools gives way (as in v1); with none, the
+    // row is Practice's two and Lead, or Practice's two alone, at halves.
+    if (share.length === 1) return { flat: lead ? ['warmups', share[0], 'lead_choir'] : ['warmups', 'tools', share[0]] };
+    if (!share.length) return { flat: lead ? ['warmups', 'tools', 'lead_choir'] : ['warmups', 'tools'] };
     const groups = [{ key: 'practice', tiles: ['warmups', 'tools'] }, { key: 'share', tiles: share.slice(0, 2) }];
     if (lead) groups.push({ key: 'lead', tiles: ['lead_choir'], tall: true });
     else if (share.length >= 4) groups.push({ key: 'also', tiles: share.slice(2, 4) });
@@ -76,7 +79,7 @@ export const HomeExplore = {
                 </li>
             </ul>
             <!-- Wider: the groups as columns, each two tiles high (Lead's one tall tile), so the rows always close; or one row of three. -->
-            <ul v-if="layout.flat" class="mt-3 hidden gap-3 md:grid md:grid-cols-3">
+            <ul v-if="layout.flat" class="mt-3 hidden gap-3 md:grid" :class="layout.flat.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'">
                 <li v-for="key in layout.flat" :key="key" data-course-card="explore" :data-explore-tile="key">
                     <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
                         <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -118,6 +121,7 @@ export const HomeExplore = {
                 requests: !!account.config?.songRequests,
                 gifts: giftsOn(),
                 december: new Date().getMonth() === 11,
+                test: singingTestOn(),
             });
         },
         /** The phone's one row: every tile, its group's name over it (none in the flat row). */

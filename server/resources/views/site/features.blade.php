@@ -36,6 +36,10 @@
             @if (app(\App\Support\Flags::class)->on('compare_pages'))
                 <p class="s-more">{{ __('site.compare.index.from_features') }} <a href="/compare" class="s-lk"><x-site.arrow-end :text="__('site.compare.index.from_features_link')" size="16" /></a></p>
             @endif
+            {{-- Play along, one quiet line while guitar and ukulele players' page is there (the play_along switch). --}}
+            @if (\App\Support\Site\SitePages::forOpen('guitarists-and-ukulele-players'))
+                <p class="s-more" data-play-along-line>{{ __('site.features.index.play_along') }} <a href="/for/guitarists-and-ukulele-players" class="s-lk"><x-site.arrow-end :text="__('site.features.index.play_along_link')" size="16" /></a></p>
+            @endif
         </section>
 
         @if ($coming !== [])

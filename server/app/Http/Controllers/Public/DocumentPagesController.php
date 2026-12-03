@@ -71,6 +71,9 @@ final class DocumentPagesController extends Controller
         // December's part searches (2026-11-29): "and the glory of the lord alto part", "for unto us a child is born alto
         // part" and the Hallelujah's parts, for singers getting ready for a Messiah sing-along.
         'messiah-sing-along',
+        // "how to sing a cappella" (2026-12-03): the home page and /for are shown for it just off page one, with no page
+        // that answers it; the habits of singing with no instruments, linked from what-is-a-cappella.
+        'how-to-sing-a-cappella',
     ];
 
     /**

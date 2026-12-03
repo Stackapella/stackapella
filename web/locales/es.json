@@ -2945,7 +2945,7 @@
             },
             "requests": {
                 "name": "Peticiones de canciones",
-                "line": "Pide una canción que quieras cantar y mira qué pidieron otros."
+                "line": "Pide una canción que te gustaría cantar y mira lo que han pedido otros."
             },
             "gift": {
                 "name": "Envía un villancico a alguien",
@@ -2953,7 +2953,7 @@
             },
             "history": {
                 "name": "El historial de tu voz",
-                "line": "Tu rango, tus pruebas y tus insignias, con el tiempo."
+                "line": "Tu extensión, tus pruebas de canto y tus insignias, a lo largo del tiempo."
             },
             "tools": {
                 "name": "Herramientas gratis",
@@ -2988,7 +2988,24 @@
             "rehearsal": "Ensayo: {date}",
             "others": "Tus otros grupos:"
         },
-        "weekOneFoot": "Después de tu primera semana, aquí se abre más: la prueba de canto, calentamientos y más."
+        "weekOneFoot": "Después de tu primera semana, aquí se abre más: la prueba de canto, calentamientos y más.",
+        "plan": {
+            "title": "Tu plan para hoy",
+            "twoSteps": "Dos pasos · unos {minutes} min",
+            "oneStep": "Un paso · unos {minutes} min",
+            "allDone": "Hecho por hoy",
+            "step": "Paso {n} · {kind}",
+            "doneToday": "Hecho hoy",
+            "fromLesson": "De tu última lección",
+            "kind": {
+                "lesson": "Lección",
+                "daily": "La canción de hoy",
+                "weekSong": "La canción de esta semana",
+                "yourSong": "Tu canción",
+                "workout": "El entrenamiento de hoy",
+                "next": "Lo siguiente"
+            }
+        }
     },
     "confirm": {
         "dontAsk": "No volver a preguntar",

@@ -45,40 +45,6 @@ final class Prices
     }
 
     /**
-     * A choir seat's yearly price in a currency, as the billing config says it (config/billing.php's choir amounts,
-     * which must match Stripe's), written as the page's language writes prices; null where the currency has none.
-     */
-    public static function seat(string $currency): ?string
-    {
-        $cents = config('billing.choir.amounts.'.$currency.'.seat');
-
-        return is_int($cents) ? self::format($cents, $currency) : null;
-    }
-
-    /**
-     * The learning tracks one-offs in a currency (config/billing.php's tracks amounts, which must match Stripe's): one
-     * song's tracks, and the December pass with its last day; null where the currency has none.
-     *
-     * @return array{currency: string, song: string, pass: string, passUntil: string, taxIncluded: bool}|null
-     */
-    public static function tracks(string $currency): ?array
-    {
-        $amounts = config('billing.tracks.amounts.'.$currency);
-
-        if (! is_array($amounts) || ! is_int($amounts['song'] ?? null) || ! is_int($amounts['pass'] ?? null)) {
-            return null;
-        }
-
-        return [
-            'currency' => $currency,
-            'song' => self::format($amounts['song'], $currency),
-            'pass' => self::format($amounts['pass'], $currency),
-            'passUntil' => (string) config('billing.tracks.pass_until'),
-            'taxIncluded' => (bool) ($amounts['tax_inclusive'] ?? false),
-        ];
-    }
-
-    /**
      * The flat choir plans' yearly prices in a currency (config/billing.php's choir plan_amounts, which must match
      * Stripe's), with each plan's singers; null where the currency has none.
      *

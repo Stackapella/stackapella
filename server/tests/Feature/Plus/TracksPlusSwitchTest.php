@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Plus;
 
 use App\Support\Flags;
-use App\Support\Pages\Prices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -35,11 +34,8 @@ final class TracksPlusSwitchTest extends TestCase
         $this->assertEqualsCanonicalizing(['plus_sheet_shown', 'plus_sheet_shown:track', 'plus_sheet_tap:track'], DB::table('usage_counts')->pluck('kind')->all());
     }
 
-    public function test_the_one_offs_prices_come_from_the_config_in_each_currency(): void
+    public function test_the_part_pages_track_and_plus_lines_are_counted(): void
     {
-        $this->assertSame(['currency' => 'usd', 'song' => '$2.99', 'pass' => '$4.99', 'passUntil' => '2026-12-31', 'taxIncluded' => false], Prices::tracks('usd'));
-        $this->assertNotNull(Prices::tracks('gbp'));
-        $this->assertNull(Prices::tracks('jpy'));
         foreach (['pp_take_shown', 'pp_take_tap', 'pp_plus_shown', 'pp_plus_tap', 'plus_sheet_tap:course_end', 'plus_sheet_shown:plan_end'] as $kind) {
             $this->assertContains($kind, (array) config('counts.kinds'));
         }

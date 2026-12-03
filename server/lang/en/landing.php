@@ -73,7 +73,8 @@ return [
         'guide' => 'Guide',
         'you' => 'You',
         'hear' => 'Hear a chord from :song',
-        'stop' => 'Stop the chord',
+        // While it plays, the button's own words (short, so nothing wraps in game mode); its accessible name is the same.
+        'stop' => 'Stop',
         // What a screen reader is told as it plays: the middle voice alone, then the chord.
         'alone' => 'One voice: the note in the middle.',
         'chord' => 'Now two guide voices around it: a chord.',
@@ -153,6 +154,8 @@ return [
         'em' => 'Start here.',
         'after' => '',
         'body' => 'Every course is always free. Learn by ear with short lessons and a guide voice to follow.',
+        // Play along's line, only while play_along is on (landing.blade.php).
+        'play_along' => 'Play guitar or ukulele? Sing while you play, with the chords over the words.',
         'courses' => ['Courses, every one free', 'Pitch, harmony, vibrato, barbershop and more.'],
         'songs' => ['Songs to learn, part by part', 'Hymns, carols, folk songs and rounds.'],
         'tools' => ['Free tools, no account', 'A tuner, a metronome, a range test, a drone.'],

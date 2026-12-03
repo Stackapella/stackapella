@@ -1,6 +1,6 @@
 ---
-title: ¿Qué es a cappella? Significado, estilos y cómo cantarlo
-description: A cappella significa cantar sin instrumentos, solo con voces. Qué significa la palabra, de dónde viene, sus estilos principales y cómo empezar a cantar armonías a cappella.
+title: A cappella: qué significa, sus estilos y cómo cantarlo
+description: A cappella (o acapella) significa cantar sin instrumentos, solo con voces. De dónde viene la palabra, sus estilos y cómo empezar a cantar en armonía.
 song: amazing-grace
 version: 1
 reviewed: false
@@ -17,6 +17,9 @@ pop con una voz en el bajo y otra en el ritmo: todo eso es a cappella.
 "A cappella" es italiano y significa "a la manera de la capilla". Al principio se refería a la música
 de iglesia cantada solo con voces, sin los instrumentos que se oían en otra música de la época. Hoy
 significa cualquier canto sin acompañamiento, religioso o no.
+
+También lo verás escrito "acapella", "acapela" o "a capela". La RAE recomienda "a capela", pero "a
+cappella", a la italiana, es la forma más extendida en la música coral.
 
 ## Cómo funciona a cappella
 
@@ -52,6 +55,9 @@ que cantas se oye junto a las demás.
 3. **Cántala por tu cuenta o en compañía.** Busca unas cuantas voces, o graba tú cada voz, una sobre
    otra; la guía para [cantar armonías por tu cuenta](/guides/sing-harmony-with-yourself) explica
    cómo.
+
+Afinar y llevar el tiempo sin instrumentos pide unos hábitos propios: la guía para
+[cantar a cappella](/guides/how-to-sing-a-cappella) tiene siete.
 
 Cada canción de la [biblioteca de Stackapella](/songs) es un arreglo a cappella, con cada voz gratis
 para aprender de oído. [Amazing Grace](/songs/amazing-grace) es una buena primera.

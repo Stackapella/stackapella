@@ -96,6 +96,7 @@ const SHELL = [
     '/js/components/card-menu.js',
     '/js/components/contact-link.js',
     '/js/components/controls.js',
+    '/js/face-refit.js',
     '/js/components/count-in.js',
     '/js/game/effects.js',
     '/js/game/modules.js',

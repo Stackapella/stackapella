@@ -23,6 +23,13 @@ def journey(f):
     f.run("localStorage.removeItem('stackapella.gameEffects')")
     progress(f, ["1-comfortable", "1-match", "1-high-low"], 150)
     home(f, "member")
+    # A learner in no choir group (the mock member directs one, and a director's Home has Your choir's Open as its one
+    # primary, so no Press start): the groups list emptied, then Home again.
+    f.run("""const { api } = await import('/js/api.js'); api.groups.list = async () => ({ data: [] });
+        (await import('/js/router.js')).navigate('/settings');""")
+    f.wait("location.pathname === '/settings'", what="away from Home")
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("document.querySelector('[data-lead]') && !document.querySelector('[data-your-choir]')", what="Home, no choir to direct")
     unit = t(f, "home.lead.unit", {"number": 1, "title": "Find your voice"})
     if f.skin == "serious":
         assert f.js(f"!{PRESS} && !document.querySelector('[data-game-player]')"), "serious mode: today's Home"

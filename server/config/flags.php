@@ -103,12 +103,9 @@ return [
     // Learning tracks to take away are Plus (Hillel, 2026-11-28: "we still haven't had any sales"): a library song's
     // practice-track MP3 needs Plus (a seat counts) while it's on; playing stays free. The app's gate (auth.config tracksPlus).
     'tracks_plus' => ['kind' => 'feature', 'values' => ['off', 'on']],
-    // Choir seats (Hillel, 2026-11-18; docs/choir-seats-plan.md): every member of a choir group needs a seat, bought by its
-    // leader at $15 a singer a year from 10 seats; a seat is Plus, so a member's own Plus counts, and learning alone stays
-    // free. On, an unseated member sees the group but can't practise or record in it (403 plus_required, reason
-    // seat_needed), and the leader's own Plus no longer covers the members. Paid from the start (Hillel, 2026-11-21: no
-    // free days; billing.choir.trial_days is 0, the trial code kept for later). Off, today's rule (plus_teams). Off until
-    // the app's screens and the site say so; Hillel switches it on.
+    // Choir plans (Hillel, 2026-11-28; docs/plus-sales-plan.md), under the seats' old switch name: Choir 25 and Choir 60,
+    // yearly, by card or by invoice, a first-rehearsal trial, a group's songs and tracks in the plan. Off, the old rule
+    // (plus_teams: the leader's Plus covers the group). On in prod since 2026-12-01 03:03 UTC.
     'choir_seats' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Growth's fresh start (Hillel, 2026-11-15; App\Support\Stats\GrowthStart): on, every growth view in Admin and the
     // growth export count only from the start of the day (Jerusalem time) it was turned on; nothing is deleted. Saving
