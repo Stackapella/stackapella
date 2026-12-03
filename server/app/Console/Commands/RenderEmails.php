@@ -10,6 +10,7 @@ use App\Mail\Account\ChoirInvoiceMail;
 use App\Mail\Account\ChoirReadyMail;
 use App\Mail\Account\ChoirTrialMail;
 use App\Mail\Account\ClassCodesReady;
+use App\Mail\Account\ClassLicenseInvoiceMail;
 use App\Mail\Account\ConfirmNewEmail;
 use App\Mail\Account\EmailChanging;
 use App\Mail\Account\ExportReady;
@@ -210,6 +211,7 @@ final class RenderEmails extends Command
             ['trial-ending', 'Three days before a Plus trial ends', 'A Plus subscriber on a trial', fn () => $this->mail(new TrialEnding('1 November'))],
             ['choir-trial-started', 'A director\'s choir trial starts (once a director)', 'The director', fn () => $this->mail(new ChoirTrialMail('started', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027'))],
             ['choir-invoice', 'An invoiced choir plan\'s invoice is issued (once an invoice)', 'The billing contact the director gave', fn () => $this->mail(new ChoirInvoiceMail('Thursday Singers', 'Ana Ruiz', 'choir_25', 25, '$149', '12 January 2027', 'https://invoice.stripe.com/i/acct_test/test_inv'))],
+            ['class-invoice', 'An invoiced class licence\'s invoice is issued (once an invoice)', 'The billing contact the teacher gave', fn () => $this->mail(new ClassLicenseInvoiceMail('Ms Lee', 60, '$99', '12 January 2027', 'https://invoice.stripe.com/i/acct_test/test_inv', 'Hill School'))],
             ['choir-trial-ending', 'Three days before a director\'s choir trial ends, a group still on it (once)', 'The director', fn () => $this->mail(new ChoirTrialMail('ending', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027', true, ['choir25' => '$149', 'choir60' => '$249']))],
             ['payment-failed', 'A Plus renewal payment failed', 'A Plus subscriber', fn () => $this->mail(new PaymentFailed)],
             ['notice-suspended', 'A suspended account\'s statement of reasons', 'A suspended person', fn () => $this->mail(new NoticeIssued(__('notices.kinds.account_suspended'), __('notices.rules.terms'), Hosts::appLink('/notice?token=abc'), 'Links to a spam site in every song title.'))],

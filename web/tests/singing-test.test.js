@@ -276,3 +276,65 @@ test('singing test: a run sings every item, offers unheard ones again, and sends
     assert(body.match.every((m) => m.centsOff !== null), 'the retried note kept its last, heard try');
     assert(body.score.band === 'precise' && body.score.total >= 95, `score ${JSON.stringify(body.score)}`);
 });
+
+test("singing test: a device that came from the site's page may take it in its first week; the app's own places still wait", async () => {
+    const { account } = await import('/js/stores/account.js');
+    const { learning } = await import('/js/stores/learning.js');
+    const { local } = await import('/js/storage.js');
+    const store = await import('/js/singing-test/store.js');
+    const FLAG = 'stackapella.singingTest.fromSite';
+    const had = { config: account.config, progress: learning.progress, flag: local.get(FLAG) };
+    try {
+        account.config = { ...(account.config ?? {}), singingTest: true };
+        local.remove(FLAG);
+        learning.progress = { ...(learning.progress ?? {}), startedAt: Date.now() - 2 * 86400000 }; // day 3 of week one
+        assert(!store.singingTestOn() && !store.singingTestOpen(), 'week one, no site arrival: closed everywhere');
+        store.noteSiteArrival('?ref=tools');
+        assert(!store.fromSite(), "another source isn't the test page");
+        store.noteSiteArrival(`?ref=${store.SITE_REF}`);
+        assert(store.fromSite() && store.singingTestOpen(), 'from the site page: the test opens in week one');
+        assert(!store.singingTestOn(), "the app's own places (Your voice, Home, Explore) still wait for the week");
+        learning.progress = { ...learning.progress, startedAt: undefined };
+        assert(store.singingTestOpen(), 'from the site page before any lesson too');
+        account.config = { ...account.config, singingTest: false };
+        assert(!store.singingTestOpen(), 'never while the switch is off');
+        account.config = { ...account.config, singingTest: true };
+        local.remove(FLAG);
+        learning.progress = { ...learning.progress, startedAt: Date.now() - 9 * 86400000 };
+        assert(store.singingTestOn() && store.singingTestOpen(), 'past the first week: open, as before');
+    } finally {
+        account.config = had.config;
+        learning.progress = had.progress;
+        if (had.flag === null) local.remove(FLAG);
+        else local.set(FLAG, had.flag);
+    }
+});
+
+test('singing test: a device that came for the test stays out of mic2, as an app browser does', async () => {
+    const { learning } = await import('/js/stores/learning.js');
+    const { local } = await import('/js/storage.js');
+    const store = await import('/js/singing-test/store.js');
+    const FLAG = 'stackapella.singingTest.fromSite';
+    const had = { progress: learning.progress, flag: local.get(FLAG), tests: store.singingTests.tests };
+    try {
+        local.remove(FLAG);
+        store.singingTests.tests = [];
+        learning.progress = { ...(learning.progress ?? {}), startedAt: undefined };
+        assert(!store.cameForTest(), 'a plain newcomer: mic2 may draw them');
+        store.noteSiteArrival(`?ref=${store.SITE_REF}`);
+        assert(store.cameForTest(), 'arrived from the site page: out of mic2');
+        local.remove(FLAG);
+        const day = Date.parse('2026-12-03T10:00:00Z');
+        store.singingTests.tests = [{ id: 't1', takenAt: new Date(day).toISOString() }];
+        assert(store.cameForTest(), 'a test and no lesson yet: out');
+        learning.progress = { ...learning.progress, startedAt: day + 3600000 };
+        assert(store.cameForTest(), 'a test before the lessons began: out');
+        learning.progress = { ...learning.progress, startedAt: day - 86400000 };
+        assert(!store.cameForTest(), 'lessons first, the test later: mic2 as for anyone (already drawn on lesson 1)');
+    } finally {
+        learning.progress = had.progress;
+        store.singingTests.tests = had.tests;
+        if (had.flag === null) local.remove(FLAG);
+        else local.set(FLAG, had.flag);
+    }
+});

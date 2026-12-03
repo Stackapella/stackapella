@@ -66,9 +66,13 @@ return [
             'choir_25' => ['price' => env('STRIPE_PRICE_CHOIR_25'), 'singers' => 25],
             'choir_60' => ['price' => env('STRIPE_PRICE_CHOIR_60'), 'singers' => 60],
         ],
-        // The school class license, a class a year (docs/plus-sales-plan.md; sold by hand until its Stripe price is set):
-        // what the site quotes, "about", in the visitor's currency.
+        // The school class licence, a class a year (docs/plus-sales-plan.md section 3; docs/class-license-plan.md): what the
+        // site quotes and Checkout charges in each currency (tax as plan_amounts says, per currency), its Stripe price
+        // ("School class licence", yearly, USD with EUR and GBP options), and the students a licence adds to the teacher's
+        // seat allowance. Bought by the teacher behind class_license; sold by hand until then.
         'class_amounts' => ['usd' => 9900, 'eur' => 9900, 'gbp' => 8900],
+        'class_price' => env('STRIPE_PRICE_SCHOOL_CLASS'),
+        'class_seats' => 60,
         'plan_amounts' => [
             'usd' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => false],
             'eur' => ['choir_25' => 14900, 'choir_60' => 24900, 'tax_inclusive' => true],

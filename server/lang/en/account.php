@@ -163,6 +163,22 @@ return [
             'what_founding' => 'It\'s for the founding season: practice for the whole choir until :until, up to :singers singers, where each singer learns their part at home before rehearsal.',
             'plans' => ['choir_25' => 'Choir 25', 'choir_60' => 'Choir 60'],
         ],
+        // A class licence's invoice, to the billing contact the teacher gave (docs/class-license-plan.md).
+        'class_invoice' => [
+            'subject' => 'Invoice for a Stackapella class licence',
+            'title' => 'An invoice for a class licence',
+            'body' => ':requester asked us to send you this invoice for a class licence on Stackapella.',
+            'body_teacher' => 'A teacher asked us to send you this invoice for a class licence on Stackapella.',
+            'body_org' => ':requester asked us to send this invoice to :organisation, for a class licence on Stackapella.',
+            'body_org_teacher' => 'A teacher asked us to send this invoice to :organisation, for a class licence on Stackapella.',
+            'what' => 'It\'s for a year of Stackapella for one class, up to :students students, where each student learns their part at home.',
+            'amount' => 'Amount: :amount',
+            'due' => 'Due: :due',
+            'button' => 'View and pay the invoice',
+            'how' => 'You can pay by card or bank transfer, and download the invoice as a PDF, on that page.',
+            'because' => ':requester gave this address for class licence invoices',
+            'because_teacher' => 'this address was given for class licence invoices',
+        ],
         'class_codes_ready' => [
             'subject' => 'Your Stackapella class codes work now',
             'title' => 'Your class codes work now',

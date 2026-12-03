@@ -1,0 +1,166 @@
+{
+    "$id": "school.licenses.json",
+    "title": "A teacher's class licences, what they add, and the prices",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "licences",
+                "holding",
+                "seatsEach",
+                "seatAllowance",
+                "licensedSeats",
+                "seatsTaken",
+                "approved",
+                "prices"
+            ],
+            "properties": {
+                "licences": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "id",
+                            "status",
+                            "method",
+                            "seats",
+                            "currency",
+                            "renewsAt",
+                            "endsAt",
+                            "invoiceDueAt",
+                            "createdAt"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "active",
+                                    "canceled",
+                                    "past_due",
+                                    "unpaid",
+                                    "ended"
+                                ],
+                                "description": "active; canceled (still holding to endsAt); past_due (a card failed, Stripe retrying, still holding); unpaid (an invoice past its due date, not holding); ended."
+                            },
+                            "method": {
+                                "type": "string",
+                                "enum": [
+                                    "card",
+                                    "invoice"
+                                ]
+                            },
+                            "seats": {
+                                "type": "integer",
+                                "description": "The students it adds to the seat allowance while it holds (60)."
+                            },
+                            "currency": {
+                                "type": "string",
+                                "enum": [
+                                    "usd",
+                                    "eur",
+                                    "gbp"
+                                ]
+                            },
+                            "renewsAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "While active: when its year renews."
+                            },
+                            "endsAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "While canceled: when it stops."
+                            },
+                            "invoiceDueAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "An invoiced licence's open invoice's due date; null once paid."
+                            },
+                            "createdAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
+                        }
+                    },
+                    "description": "Bought ones, newest first (a Checkout left unfinished isn't listed)."
+                },
+                "holding": {
+                    "type": "integer",
+                    "description": "Licences adding their students now (active, canceled or past_due)."
+                },
+                "seatsEach": {
+                    "type": "integer"
+                },
+                "seatAllowance": {
+                    "type": "integer",
+                    "description": "The whole allowance now: Admin's plus licensedSeats."
+                },
+                "licensedSeats": {
+                    "type": "integer"
+                },
+                "seatsTaken": {
+                    "type": "integer"
+                },
+                "approved": {
+                    "type": "boolean",
+                    "description": "Admin has approved the teacher; until then a licence can't be bought (403 school_not_approved)."
+                },
+                "prices": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "currency",
+                            "amountCents",
+                            "price",
+                            "taxInclusive"
+                        ],
+                        "properties": {
+                            "currency": {
+                                "type": "string",
+                                "enum": [
+                                    "usd",
+                                    "eur",
+                                    "gbp"
+                                ]
+                            },
+                            "amountCents": {
+                                "type": "integer"
+                            },
+                            "price": {
+                                "type": "string",
+                                "description": "Written in the account's language."
+                            },
+                            "taxInclusive": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

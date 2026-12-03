@@ -98,7 +98,8 @@
             "lesson": "La lección “{lesson}” lo entrena",
             "warmUp": "Esa fue de calentamiento: no la cuentes",
             "countIt": "Contarla al final",
-            "done": "Hecho"
+            "done": "Hecho",
+            "lessonOne": "Encuentra tu nota cómoda: lección 1, unos 2 minutos"
         },
         "start": {
             "lead": "Unos 4 minutos, en tu propio registro, en “u”. Sin letra que cantar y sin nada que preparar.",
@@ -6612,7 +6613,7 @@
         "intro": {
             "one": "Canta {song} dos veces, en la octava que te resulte cómoda.",
             "oneSong": "Canta {song} durante 30 segundos, en la octava que te resulte cómoda.",
-            "oneBody": "En la octava que te resulte cómoda. No hace falta cantar bien: solo escuchamos cómo suena tu voz, y la guardamos en privado para tus próximas canciones.",
+            "oneBody": "En la octava que te resulte cómoda. No hace falta que sea perfecto, pero canta las notas de la melodía: así es como oímos tu voz. La guardamos en privado para tus próximas canciones.",
             "choose": "¿Qué vas a cantar?",
             "whole": "Cantar la canción entera",
             "wholeHint": "Cántala entera y oye la tuya junto al coro de IA.",

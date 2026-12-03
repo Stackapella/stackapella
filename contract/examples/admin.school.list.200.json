@@ -12,7 +12,9 @@
                 "email": "teacher@example.com",
                 "approved": true,
                 "seatAllowance": 300,
-                "seatsTaken": 30
+                "seatsTaken": 30,
+                "licences": 0,
+                "licensedSeats": 0
             },
             "seats": 30,
             "used": 12,

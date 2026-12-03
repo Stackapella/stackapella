@@ -486,4 +486,32 @@ final class StructuredData
             ]),
         ];
     }
+
+    /**
+     * The singing test's page: the test as a free web app (as the tools' pages say theirs), and the trail to it, under the
+     * site (it runs in the app, so not under the tools' hub).
+     *
+     * @param  array{title: string, description: string, url: string}  $meta
+     * @return list<array<string, mixed>>
+     */
+    public static function singingTest(string $name, array $meta): array
+    {
+        return [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebApplication',
+                'name' => $name,
+                'description' => $meta['description'],
+                'url' => $meta['url'],
+                'applicationCategory' => 'MultimediaApplication',
+                'operatingSystem' => 'Any',
+                'browserRequirements' => 'Requires a current web browser and a microphone',
+                'isAccessibleForFree' => true,
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
+                'publisher' => ['@type' => 'Organization', 'name' => (string) __('meta.brand'), 'url' => Hosts::publicUrl().'/'],
+                'inLanguage' => app()->getLocale(),
+            ],
+            self::breadcrumbs([[$name, $meta['url']]]),
+        ];
+    }
 }

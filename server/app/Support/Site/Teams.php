@@ -43,12 +43,12 @@ final class Teams
         return $flags->exists('tracks_plus') && $flags->on('tracks_plus');
     }
 
-    /** The words at `$key`, with teaming up's change laid over them while its switch is on, then choir seats', then tracks'. */
+    /** The words at `$key`, with teaming up's change laid over them while its switch is on, then choir seats', class licences', then tracks'. */
     public static function words(string $key): mixed
     {
         $words = Lang::get($key);
 
-        foreach ([self::change($key), self::seatsChange($key), self::tracksChange($key)] as $change) {
+        foreach ([self::change($key), self::seatsChange($key), self::classesChange($key), self::tracksChange($key)] as $change) {
             if ($change !== null) {
                 $words = is_array($words) && is_array($change) ? array_replace_recursive($words, $change) : $change;
             }
@@ -76,6 +76,28 @@ final class Teams
             return null;
         }
         $changes = Lang::get('seats');
+
+        return is_array($changes) ? ($changes[$key] ?? null) : null;
+    }
+
+    /**
+     * Whether a teacher can buy a class licence in the app (docs/class-license-plan.md): schools and class_license both
+     * on, as the server's own check and auth.config's classLicense.
+     */
+    public static function classes(): bool
+    {
+        $flags = app(Flags::class);
+
+        return $flags->on('schools') && $flags->on('class_license');
+    }
+
+    /** The class licence's change (lang/<locale>/classes.php), laid over choir seats', while a teacher can buy one. */
+    private static function classesChange(string $key): mixed
+    {
+        if (! self::classes()) {
+            return null;
+        }
+        $changes = Lang::get('classes');
 
         return is_array($changes) ? ($changes[$key] ?? null) : null;
     }

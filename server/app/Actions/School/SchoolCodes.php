@@ -14,6 +14,7 @@ use App\Models\SchoolTeacher;
 use App\Models\User;
 use App\Support\Flags;
 use App\Support\Gallery\Gallery;
+use App\Support\School\ClassLicenses;
 use App\Support\Stats\ReportDay;
 use App\Support\Usage\Plans;
 use Illuminate\Database\QueryException;
@@ -72,12 +73,14 @@ final class SchoolCodes
             // A teacher waits for Admin's approval before their codes work (Hillel, 2026-11-01).
             $record = SchoolTeacher::query()->firstOrCreate(['user_id' => $teacher->id], ['seat_allowance' => SchoolTeacher::defaultAllowance()]);
             $open = SchoolClass::query()->where('teacher_id', $teacher->id)->whereNull('closed_at')->where('expires_at', '>', now())->get(['id', 'seats']);
+            // Each class licence holding adds its students to the allowance and the open seats, and a code to the open codes.
+            [$licences, $licensed] = self::licensed($teacher);
 
-            if ($open->count() >= self::OPEN_CODES || $open->sum('seats') + $seats > self::OPEN_SEATS) {
+            if ($open->count() >= self::OPEN_CODES + $licences || $open->sum('seats') + $seats > self::OPEN_SEATS + $licensed) {
                 throw new Refusal(409, 'school_too_many_codes');
             }
 
-            if (self::seatsTaken($teacher->id) + $seats > $record->seat_allowance) {
+            if (self::seatsTaken($teacher->id) + $seats > $record->seat_allowance + $licensed) {
                 throw new Refusal(409, 'school_seat_allowance');
             }
 
@@ -177,13 +180,15 @@ final class SchoolCodes
 
                 $others = SchoolClass::query()->where('teacher_id', $class->teacher_id)->whereKeyNot($class->id)->whereNull('closed_at')->where('expires_at', '>', now())->sum('seats');
 
-                if ($class->closed_at === null && (int) $others + $seats > self::OPEN_SEATS) {
+                [, $licensed] = self::licensed($teacher);
+
+                if ($class->closed_at === null && (int) $others + $seats > self::OPEN_SEATS + $licensed) {
                     throw new Refusal(409, 'school_too_many_codes');
                 }
 
                 $allowance = SchoolTeacher::query()->where('user_id', $class->teacher_id)->value('seat_allowance') ?? SchoolTeacher::defaultAllowance();
 
-                if ($class->closed_at === null && self::seatsTaken((int) $class->teacher_id) - $class->allowanceTaken() + $seats > (int) $allowance) {
+                if ($class->closed_at === null && self::seatsTaken((int) $class->teacher_id) - $class->allowanceTaken() + $seats > (int) $allowance + $licensed) {
                     throw new Refusal(409, 'school_seat_allowance');
                 }
 
@@ -320,6 +325,18 @@ final class SchoolCodes
         AuditLog::record('school.teacher', $teacher, $admin, before: $before, after: ['approved' => $record->approved_at !== null, 'seatAllowance' => $record->seat_allowance], reason: $reason);
 
         return $record;
+    }
+
+    /**
+     * The teacher's class licences holding now, and the students they add (docs/class-license-plan.md).
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function licensed(User $teacher): array
+    {
+        $licences = app(ClassLicenses::class)->holding($teacher);
+
+        return [$licences, $licences * ClassLicenses::seatsEach()];
     }
 
     /** Seats a teacher's codes take of their allowance: all of an open code's, the used of a closed one's. */

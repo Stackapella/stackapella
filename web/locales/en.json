@@ -98,7 +98,8 @@
             "lesson": "The lesson “{lesson}” trains it",
             "warmUp": "That one was a warm-up: don't count it",
             "countIt": "Count it after all",
-            "done": "Done"
+            "done": "Done",
+            "lessonOne": "Find your comfortable note: lesson 1, about 2 minutes"
         },
         "start": {
             "lead": "About 4 minutes, in your own range, on “oo”. No words to sing, and nothing to prepare.",
@@ -1550,6 +1551,7 @@
             "own_choir_songs": "Your own choir on your own songs",
             "own_choir_together": "A choir with friends",
             "choir_seats": "Choir plans",
+            "class_license": "Class licences",
             "schools": "Schools",
             "compare_pages": "Comparison pages",
             "open_source": "Open source",
@@ -1613,6 +1615,7 @@
             "own_choir_songs": "Singers hear their own songs from the creator in a voice like theirs too, a hummed one from the humming itself. Needs Your own choir on.",
             "own_choir_together": "Invite friends to sing the parts that suit their voice in your choir song. Per account while it's tested.",
             "choir_seats": "Choir groups get a free trial for the whole choir, then a yearly plan the director buys: Choir 25 or Choir 60, by card or by invoice. Off until the live prices and the terms are in.",
+            "class_license": "Approved teachers buy class licences themselves, by card or by invoice: each adds 60 students to their seat allowance for a year. Off: teachers contact us and staff sell them by hand. Needs Schools on and the licence's live price.",
             "schools": "Teachers make class codes that give students a free year of Plus. Off until its terms and privacy lines are read.",
             "compare_pages": "/compare pages in search, the sitemap and the footer. They answer either way; this only lets them be found.",
             "open_source": "/open-source, /selfhost, the self-hosting terms and every mention of it on the site. Only true once the repos are public.",
@@ -10193,7 +10196,7 @@
         "intro": {
             "one": "Sing {song} twice, in whatever octave feels comfortable.",
             "oneSong": "Sing {song} for 30 seconds, in whatever octave feels comfortable.",
-            "oneBody": "Any octave that feels comfortable. It needn't be good: we only listen for what your voice sounds like, and keep it private for your next songs.",
+            "oneBody": "Any octave that feels comfortable. It needn't be perfect, but sing the tune's notes: that's how we hear your voice. We keep it private for your next songs.",
             "choose": "What will you sing?",
             "best": "Best for your voice",
             "slowLine": "Slow, held notes give the closest voice.",

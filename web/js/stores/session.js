@@ -693,6 +693,9 @@ function loadHearing() {
     session.hearing = { off: Array.isArray(kept.off) ? kept.off : [], recordGuide: !!kept.recordGuide, guideLevel: prefs.guideLevel ?? GUIDE_LEVELS.medium };
 }
 
+/** This song's What you hear is kept on this device: the singer (or an earlier take) has set it. */
+export const hearingKept = () => !!session.project && local.get(hearingKey()) !== null;
+
 function saveHearing() {
     local.set(hearingKey(), JSON.stringify({ off: session.hearing.off, recordGuide: session.hearing.recordGuide }));
 }

@@ -1,6 +1,6 @@
 ---
-title: What Do SSA, SSAA, TTBB and SAB Mean? Choir Voicings Explained
-description: Each letter is a part, top to bottom: SSA is soprano, soprano, alto. What SSA, SSAA, TTBB, SAB and SATB mean, who sings them, and which fits your choir.
+title: SSA Choir Meaning: SSA, SSAA, TTBB and SAB Explained
+description: What SSA means in a choir, and SSAA, TTBB, SAB and SATB: which parts each one has, who usually sings them, and which voicing fits your choir.
 song: the-water-is-wide
 version: 1
 reviewed: false

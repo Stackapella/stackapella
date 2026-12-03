@@ -219,6 +219,8 @@ return [
         // A part page's "Welcome back: pick up <song>, <part>, where you left off" (ai-choir-page, for ai-voice, 2026-12-01; the
         // part_welcome_back switch): shown, once, after a person's first touch (js/public/count.js). Its taps arrive as ref=part-back.
         'part_back_shown',
+        // The class licence's buy sheet in the teacher's school page (docs/class-license-plan.md): shown, and each way chosen.
+        'class_license_shown', 'class_license_tap:card', 'class_license_tap:invoice',
         // The song sheet's What you'll hear: My voice chosen, for a singer with a saved voice (the sheet's UX review, 2026-11-29).
         'sheet_my_voice',
         // Home's quiet director line, Lead a choir? Start a choir group, tapped (the whole-app UX review, item 11).
@@ -358,6 +360,8 @@ return [
     'server_kinds' => [
         // A Google or Apple sign-up's one "Your next lesson" email, sent (docs/coming-back-plan.md, decision 1).
         'welcome_sent:google', 'welcome_sent:apple',
+        // The class licence (docs/class-license-plan.md): bought by card, asked for by invoice, and an invoice paid.
+        'class_license_card', 'class_license_invoice_requested', 'class_license_invoice_paid',
         // The singing test: the device's score wasn't the server's (docs/singing-test-v1.md; the server's is kept).
         'st_mismatch',
         // Learning tracks: a first song's practice tracks taken free with an account (tracks.claim).

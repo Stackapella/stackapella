@@ -1575,7 +1575,10 @@ return [
         // `lead` without own_choir_hum, `lead_hum` with it (the hummed-song path's own switch).
         'lead' => 'AI harmony from a real choir arrangement: sing about 30 seconds of a song you know, like Happy Birthday or Silent Night, and hear every part sung by AI in a voice like yours. Your first choir is free; more songs from our library come with Plus.',
         'lead_hum' => 'Sing about 30 seconds of a song you know, like Happy Birthday or Silent Night, and hear that song come back as a whole choir, every part sung by AI in a voice like yours. Your first choir is free; more songs from our library, or a tune you hum, come with Plus.',
-        'start' => 'Try it with Silent Night',
+        // The tune the app offers first (ClipTune::recommended), named: what the button opens.
+        'start' => 'Try it with :song',
+        // Before the tap: what makes a take work (the top rejections are noise and not following the tune).
+        'start_tips' => 'Somewhere quiet, with headphones if you have them. Sing the tune to the words shown: it starts on an easy note you sing first.',
         // The hero's main button on the page without the audio demo (Hillel: "support starting track B without A"); the
         // same link as `start`.
         'start_voice' => 'Try it with your voice',
@@ -2817,6 +2820,56 @@ return [
             'sungNext' => 'Now hear yourself with the other parts.',
         ],
     ],
+    // The singing test's page, /singing-test (docs/singing-test-v1.md, "later"; ai-voice's task, 2026-12-03; ai-marketing's
+    // words, checked against web/js/singing-test/ and App\Support\SingingTest\Scoring). Live while singing_test is on.
+    'singing_test' => [
+        'title' => 'Singing Test Online: Test Your Singing Free in 4 Minutes',
+        'description' => 'A free online singing test: match notes, sing back short patterns and hold a note in your range. About 4 minutes, scored out of 100, never recorded.',
+        'crumb' => 'Singing test',
+        'headline' => 'The singing test',
+        'lead' => 'Match a note, sing back four-note patterns, and hold a note steady. About 4 minutes, in your own range, on “oo”. No words to sing, nothing to prepare.',
+        'take' => 'Take the test',
+        // Hillel's design (2026-12-03, shots-review/singing-test-page/hillel-mock): beside Take the test, then the privacy line.
+        'meta_line' => 'Free · about 4 minutes · in your browser',
+        'take_note' => 'Your voice is never recorded: only the numbers are kept, on your device, or in your account if you have one.',
+        'parts_h' => 'What you\'ll sing',
+        'parts_lead' => 'Five short parts, in this order.',
+        'not_scored' => 'Not scored',
+        'points' => ':points points',
+        // Each part's name is the app's own (singingTest.start.part.*, through AppWords), so the page and the test always
+        // say the same, in every language.
+        'parts' => [
+            'warmup' => ['body' => 'A 20-second glide on “oo”. Nothing is measured.'],
+            'note' => ['body' => 'Hold an easy note for a few seconds. The test is built around it, so a bass and a soprano sing equally hard tests.'],
+            'match' => ['body' => 'Hear a note, sing it back. One practice note, then twelve.'],
+            'back' => ['body' => 'Hear four notes, sing them back. Your own key is fine. One practice pattern, then six.'],
+            'hold' => ['body' => 'Hold a note steady for 4 seconds, twice.'],
+        ],
+        'quiet' => 'Somewhere quiet helps. Nothing plays while you sing, so speakers or headphones are both fine.',
+        'score_h' => 'What your score means',
+        'score' => 'Your score is out of 100: :match is worth 45, :back 40 and :hold 15. Each part is measured in cents: 100 cents make a semitone, the step from one piano key to the next.',
+        'bands_kick' => 'By how far off your notes are on average',
+        'bands' => [
+            'precise' => ['name' => 'Precise', 'edge' => 'under 15 cents'],
+            'inTune' => ['name' => 'In tune', 'edge' => 'under 35'],
+            'nearly' => ['name' => 'Nearly in tune', 'edge' => 'under 60'],
+            'closer' => ['name' => 'Getting closer', 'edge' => 'under 100'],
+            'finding' => ['name' => 'Finding your notes', 'edge' => 'shown in words only, never a number'],
+        ],
+        'the_example' => '← the example',
+        'end_h' => 'Four minutes. One number.',
+        'end_line' => 'Match a note, sing back four-note patterns, and hold a note steady. In your own range, on “oo”.',
+        'result_line' => 'Your result starts with what went well, then one thing to work on, and the lesson that trains it.',
+        // The example result card: its numbers scored by the real rule (App\Support\SingingTest\Scoring, in the controller).
+        'sample' => [
+            'kick' => 'An example result',
+            'of' => 'out of 100',
+            'match' => ':cents cents off on average',
+            'back' => ':cents cents off on average, in your key',
+            'hold' => 'wavered about :cents cents',
+        ],
+        'early' => 'Early version. This test is new, and its scoring will get more accurate as we check it against real singers. Small changes between tests can just be a different day.',
+    ],
     // A song's chord page, /songs/<song>/chords (App\Support\Pages\ChordPages, site.song-chords; ai-marketing's words of
     // 2026-12-01). English only until phase 3. Chord names stay letters ("G", "D7"): they're what a player reads.
     'song_chords' => [
@@ -3367,6 +3420,9 @@ return [
                 // A neighbouring tool, shown once it's listed.
                 // The reference pages about the same things, after the guide (frontend2's /intervals, /chords, /voice-types).
                 'reference' => ['Every voice type, its range and its part', '/voice-types'],
+                // The singing test's page, one quiet line after the reference line, only while the test is on for everyone
+                // (SitePages::singingTestLive): range found, then how in tune you sing.
+                'singing_test' => ['line' => 'Want to know how in tune you sing?', 'link' => 'Take the singing test'],
                 'related' => ['Found your range? See how steadily you hold a note with the tuner', 'tuner'],
                 'try_link' => 'Find your easy range, free',
                 'try_to' => '/learn/range-1-span',

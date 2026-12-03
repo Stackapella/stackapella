@@ -75,7 +75,9 @@
                             "email",
                             "approved",
                             "seatAllowance",
-                            "seatsTaken"
+                            "seatsTaken",
+                            "licences",
+                            "licensedSeats"
                         ],
                         "properties": {
                             "id": {
@@ -98,6 +100,14 @@
                             },
                             "seatsTaken": {
                                 "type": "integer"
+                            },
+                            "licences": {
+                                "type": "integer",
+                                "description": "Their class licences holding now (docs/class-license-plan.md)."
+                            },
+                            "licensedSeats": {
+                                "type": "integer",
+                                "description": "The students those add on top of seatAllowance."
                             }
                         }
                     },

@@ -12,11 +12,14 @@ use App\Actions\Counts\RecordCounts;
 use App\Actions\Groups\ChoirSaleEmail;
 use App\Actions\Groups\FoundingInvoice;
 use App\Actions\Groups\SendChoirInvoiceMail;
+use App\Actions\School\SendClassLicenseInvoiceMail;
 use App\Models\Engagement;
+use App\Models\SchoolLicense;
 use App\Models\StripeEvent;
 use App\Models\User;
 use App\Services\Billing\BillingGateway;
 use App\Support\Groups\ChoirPlans;
+use App\Support\School\ClassLicenses;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Laravel\Cashier\Http\Controllers\WebhookController;
@@ -123,6 +126,13 @@ final class StripeWebhookController extends WebhookController
         $new = $user !== null && ! $user->subscriptions()->where('stripe_id', (string) ($payload['data']['object']['id'] ?? ''))->exists();
         $response = parent::handleCustomerSubscriptionCreated($payload) ?? $this->successMethod();
 
+        // A class licence: never Plus (docs/class-license-plan.md).
+        if (($license = self::schoolLicense($payload)) !== null) {
+            app(ClassLicenses::class)->subscriptionChanged($license, (array) $payload['data']['object'], $new);
+
+            return $response;
+        }
+
         if (($group = self::choirGroup($payload)) !== null) {
             $invoiced = ($payload['data']['object']['collection_method'] ?? null) === 'send_invoice';
             app(ChoirPlans::class)->subscriptionChanged($group, $new, self::status($payload), self::price($payload), $invoiced);
@@ -162,6 +172,12 @@ final class StripeWebhookController extends WebhookController
 
         $response = parent::handleCustomerSubscriptionUpdated($payload) ?? $this->successMethod();
 
+        if (($license = self::schoolLicense($payload)) !== null) {
+            app(ClassLicenses::class)->subscriptionChanged($license, (array) $payload['data']['object'], false);
+
+            return $response;
+        }
+
         if (($group = self::choirGroup($payload)) !== null) {
             app(ChoirPlans::class)->subscriptionChanged($group, false, self::status($payload), self::price($payload));
             app(ChoirPlans::class)->keepPeriod($group, (array) $payload['data']['object']);
@@ -191,8 +207,8 @@ final class StripeWebhookController extends WebhookController
 
         $response = parent::handleCustomerSubscriptionDeleted($payload) ?? $this->successMethod();
 
-        // A choir's seats ended: its rows stay, so the same singers are seated when seats return.
-        if (self::choirGroup($payload) !== null) {
+        // A choir's plan or a class licence ended: never Plus's ending.
+        if (self::choirGroup($payload) !== null || self::schoolLicense($payload) !== null) {
             return $response;
         }
 
@@ -210,8 +226,8 @@ final class StripeWebhookController extends WebhookController
      */
     protected function handleCustomerSubscriptionTrialWillEnd(array $payload): Response
     {
-        // A choir's seats: Plus's trial email isn't theirs (Stripe's own reminder, if set up, says it).
-        if (self::choirGroup($payload) !== null) {
+        // A choir's plan or a class licence: Plus's trial email isn't theirs.
+        if (self::choirGroup($payload) !== null || self::schoolLicense($payload) !== null) {
             return $this->successMethod();
         }
 
@@ -231,7 +247,7 @@ final class StripeWebhookController extends WebhookController
     protected function handleInvoicePaymentFailed(array $payload): Response
     {
         // A package's failed month: Stripe retries, and ends the subscription if it never pays.
-        if (self::coachingInvoice($payload) || self::choirInvoiceGroup($payload) !== null || FoundingInvoice::groupOf((array) ($payload['data']['object'] ?? [])) !== null || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
+        if (self::coachingInvoice($payload) || self::choirInvoiceGroup($payload) !== null || self::schoolInvoiceLicense($payload) !== null || FoundingInvoice::groupOf((array) ($payload['data']['object'] ?? [])) !== null || Engagement::query()->where('stripe_subscription', self::invoiceSubscription($payload))->exists()) {
             return $this->successMethod();
         }
 
@@ -252,6 +268,11 @@ final class StripeWebhookController extends WebhookController
         // An invoiced choir plan's invoice, or the founding season's: its link to the billing contact the director gave.
         if (($choir = self::choirInvoiceGroup($payload) ?? FoundingInvoice::groupOf((array) ($payload['data']['object'] ?? []))) !== null) {
             app(SendChoirInvoiceMail::class)->handle($choir, (array) ($payload['data']['object'] ?? []));
+        }
+
+        // An invoiced class licence's invoice: its link to the billing contact the teacher gave.
+        if (($license = self::schoolInvoiceLicense($payload)) !== null) {
+            app(SendClassLicenseInvoiceMail::class)->handle($license, (array) ($payload['data']['object'] ?? []));
         }
 
         return $this->successMethod();
@@ -322,7 +343,14 @@ final class StripeWebhookController extends WebhookController
 
             // A choir's plan: never Plus's first payment. Paid by invoice, it's no longer due; never by the $0 invoice Stripe
             // opens a plan chosen in the trial with (its real one comes when the trial ends).
-            if (($choir = self::choirInvoiceGroup($payload)) !== null) {
+            $license = self::schoolInvoiceLicense($payload);
+
+            if ($license !== null) {
+                // A class licence's invoice: never Plus's. Paid by invoice, it's no longer due.
+                if ((int) ($invoice['amount_paid'] ?? 0) > 0) {
+                    app(ClassLicenses::class)->invoicePaid($license, $invoice);
+                }
+            } elseif (($choir = self::choirInvoiceGroup($payload)) !== null) {
                 if ((int) ($invoice['amount_paid'] ?? 0) > 0) {
                     app(ChoirPlans::class)->invoicePaid($choir, $invoice);
                 }
@@ -330,8 +358,9 @@ final class StripeWebhookController extends WebhookController
                 app(BillingEvents::class)->paid($user, $invoice);
             }
 
-            // Stackapella's own books (when Hillel has connected Invoice Ninja): a choir's plan under its own words.
-            app(Books::class)->plusPaid($user, $invoice, $choir !== null);
+            // Stackapella's own books (when Hillel has connected Invoice Ninja): a choir's plan or a class licence under its
+            // own words.
+            app(Books::class)->plusPaid($user, $invoice, $license !== null ? 'school' : (($choir ?? null) !== null ? 'seats' : 'plus'));
         }
 
         return $this->successMethod();
@@ -475,6 +504,38 @@ final class StripeWebhookController extends WebhookController
         $metadata = (array) ($payload['data']['object']['metadata'] ?? []);
 
         return ChoirPlans::groupIdOf(is_string($metadata['type'] ?? null) ? $metadata['type'] : (is_string($metadata['name'] ?? null) ? $metadata['name'] : null));
+    }
+
+    /**
+     * The class licence a subscription event is for (its type school_<id>), or null.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private static function schoolLicense(array $payload): ?int
+    {
+        $metadata = (array) ($payload['data']['object']['metadata'] ?? []);
+
+        return SchoolLicense::idOf(is_string($metadata['type'] ?? null) ? $metadata['type'] : (is_string($metadata['name'] ?? null) ? $metadata['name'] : null));
+    }
+
+    /**
+     * The class licence an invoice is for, by its subscription's metadata (Stripe's older and newer shapes, or its lines).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private static function schoolInvoiceLicense(array $payload): ?int
+    {
+        $invoice = (array) ($payload['data']['object'] ?? []);
+
+        foreach ([$invoice['subscription_details']['metadata'] ?? null, $invoice['parent']['subscription_details']['metadata'] ?? null, $invoice['lines']['data'][0]['metadata'] ?? null] as $found) {
+            $license = is_array($found) ? SchoolLicense::idOf(is_string($found['type'] ?? null) ? $found['type'] : null) : null;
+
+            if ($license !== null) {
+                return $license;
+            }
+        }
+
+        return null;
     }
 
     /**

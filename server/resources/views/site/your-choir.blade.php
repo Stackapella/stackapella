@@ -81,11 +81,13 @@
                             </div>
                             <div>
                                 <p class="yc-say">{{ $own !== null ? __('site.your_choir.lead_hum') : __('site.your_choir.lead') }}</p>
+                                {{-- What makes a take work, before the tap (ai-choir-page's read, 2026-12-03: noise and the tune not followed). --}}
+                                <p class="yc-note yc-tips">{{ __('site.your_choir.start_tips') }}</p>
                                 <div class="yc-go">
                                     @if ($stage !== null)
                                         {{-- What a press commits to: one real voice, then AI, and how long. --}}
                                         <button type="button" class="yc-play" data-yc-go><span class="yc-orb bubble" aria-hidden="true"><span class="yc-i-play"><x-site.icon name="play" size="22" /></span><span class="yc-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="yc-play-w"><span class="yc-i-play">{{ __('site.your_choir.stage.play') }}</span><span class="yc-i-stop">{{ __('site.your_choir.stage.stop') }}</span><small class="yc-meta">{{ __('site.your_choir.stage.play_meta', ['length' => $stage['length']]) }}</small><small class="yc-load" data-yc-load data-loading="{{ __('site.your_choir.stage.loading') }}" data-failed="{{ __('site.your_choir.stage.failed') }}"></small></span></button>
-                                        <a href="{{ $try }}" class="yc-quiet" data-your-choir-try>{{ __('site.your_choir.start') }}</a>
+                                        <a href="{{ $try }}" class="yc-quiet" data-your-choir-try>{{ __('site.your_choir.start', ['song' => $startSong]) }}</a>
                                     @else
                                         {{-- No demo to hear: the way in is the page's first press (the coordinator, 2026-11-21). --}}
                                         <a href="{{ $try }}" class="yc-prim" data-your-choir-try>{{ __('site.your_choir.start_voice') }} <x-site.icon name="arrow" size="18" /></a>
@@ -407,7 +409,7 @@
                     <span class="yc-load" aria-hidden="true" data-yc-load="dock" data-loading="{{ __('site.your_choir.stage.loading') }}" data-failed="{{ __('site.your_choir.stage.failed') }}"></span>
                 </div>
                 <p class="yc-who" aria-hidden="true" data-yc-who></p>
-                <a href="{{ $try }}" class="yc-start" data-your-choir-try>{{ __('site.your_choir.start') }}</a>
+                <a href="{{ $try }}" class="yc-start" data-your-choir-try>{{ __('site.your_choir.start', ['song' => $startSong]) }}</a>
             </div>
             <p class="yc-sr" role="status" aria-live="polite" data-yc-live data-playing="{{ __('site.your_choir.live.playing') }}" data-stopped="{{ __('site.your_choir.live.stopped') }}"></p>
         @endif

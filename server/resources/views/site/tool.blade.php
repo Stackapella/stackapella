@@ -108,6 +108,9 @@
         @if (is_array($page['reference'] ?? null))
             <p class="s-wrap s-tool-related s-tool-ref"><a href="{{ $page['reference'][1] }}" class="s-lk">{{ $page['reference'][0] }}</a></p>
         @endif
+        @if (is_array($page['singing_test'] ?? null) && \App\Support\Site\SitePages::singingTestLive())
+            <p class="s-wrap s-tool-related s-tool-ref" data-singing-test-line>{{ $page['singing_test']['line'] }} <a href="/singing-test" class="s-lk">{{ $page['singing_test']['link'] }}</a></p>
+        @endif
 
         {{-- About Stackapella: the page's one accent block, after the tool has proved itself and its guide has answered
              the search (docs/tools/below-the-fold.md). A tool that reports a result (the range test's voice type) can

@@ -182,5 +182,14 @@
     "Morning": "Por la mañana",
     "Evening": "Por la tarde",
     "Stackapella: your note in a chord, about a minute": "Stackapella: tu nota en un acorde, un minuto más o menos",
-    "Your next lesson on Stackapella.": "Tu próxima lección en Stackapella."
+    "Your next lesson on Stackapella.": "Tu próxima lección en Stackapella.",
+    "Invoice for a Stackapella class licence": "Factura de una licencia de clase de Stackapella",
+    "An invoice for a class licence": "Una factura de una licencia de clase",
+    ":requester asked us to send you this invoice for a class licence on Stackapella.": ":requester nos pidió que te enviáramos esta factura de una licencia de clase en Stackapella.",
+    "A teacher asked us to send you this invoice for a class licence on Stackapella.": "Un docente nos pidió que te enviáramos esta factura de una licencia de clase en Stackapella.",
+    ":requester asked us to send this invoice to :organisation, for a class licence on Stackapella.": ":requester nos pidió que enviáramos esta factura a :organisation, por una licencia de clase en Stackapella.",
+    "A teacher asked us to send this invoice to :organisation, for a class licence on Stackapella.": "Un docente nos pidió que enviáramos esta factura a :organisation, por una licencia de clase en Stackapella.",
+    "It's for a year of Stackapella for one class, up to :students students, where each student learns their part at home.": "Es por un año de Stackapella para una clase, hasta :students estudiantes, en el que cada estudiante aprende su parte en casa.",
+    ":requester gave this address for class licence invoices": ":requester dio esta dirección para las facturas de la licencia de clase",
+    "this address was given for class licence invoices": "esta dirección se dio para las facturas de la licencia de clase"
 }

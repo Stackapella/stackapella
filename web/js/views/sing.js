@@ -1128,7 +1128,10 @@ export const SingView = {
         }
         this.clipReady = true; // a choir take's way and part are set (or it has none): Sing may show it now
         // After a take with no reference pitch, with headphones: the guide sings along this time (it gives the starting note).
-        if (this.guideFix && !session.project?.choir?.noHeadphones) sessionStore.setRecordGuide(true);
+        // A choir take's first time sings with the guide too (ai-voice, 2026-12-03, from the funnel: failed takes outnumbered
+        // songs made 4 to 1, most "We couldn't follow the tune", and takes with the guide off failed far more); once this
+        // song's What you hear is kept, the singer's own choice stands.
+        if (!session.project?.choir?.noHeadphones && (this.guideFix || (choirClip && !sessionStore.hearingKept()))) sessionStore.setRecordGuide(true);
         // A beta take is recorded in the studio's beta mode (the sound check, Check and send).
         if (session.project?.beta) {
             navigate(`/p/${this.id}`, { replace: true });

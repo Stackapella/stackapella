@@ -7,9 +7,11 @@ import { mountGameToggles } from './game-toggle.js';
 import { showHats } from './season.js';
 import { automated, whenHuman } from '../automated.js';
 import { siteBack } from './site-back.js';
+import { watchFace } from '../face-refit.js';
 
 // The logo's Santa hat on the visitor's own Christmas Eve and Day (season.js); the carols page wears it all season.
 showHats();
+watchFace(); // game mode's pixel face sized again once it's in (js/face-refit.js), as the app does
 
 // Each skin keeps its own light or dark (game mode's is `gameMode`), as the app's Theme menu does.
 for (const button of document.querySelectorAll('[data-theme-toggle]')) {

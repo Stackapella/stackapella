@@ -15,11 +15,13 @@ use App\Support\Languages\SiteLanguages;
 use App\Support\Languages\SongWords;
 use App\Support\Legal\LegalText;
 use App\Support\OwnChoir\ChoirGallery;
+use App\Support\OwnChoir\ClipTune;
 use App\Support\Pages\Landing;
 use App\Support\Pages\MudeoArrival;
 use App\Support\Pages\Prices;
 use App\Support\Pages\YourChoirStage;
 use App\Support\Rights\RightsHere;
+use App\Support\SingingTest\Scoring;
 use App\Support\Site\HelpGuide;
 use App\Support\Site\OpenSource;
 use App\Support\Site\SitePages;
@@ -107,6 +109,54 @@ final class SitePagesController extends Controller
     }
 
     /**
+     * The singing test's page (/singing-test, /es/singing-test; docs/singing-test-v1.md, "later"; ai-voice's task,
+     * 2026-12-03): what the test is, what its score means, an example result scored by the real rule, and Take the test
+     * into the app (?ref=singing-test-page, which also opens the test in a newcomer's first week: singing-test/store.js).
+     * Not found while the test isn't on for everyone (singing_test), so its button always works.
+     */
+    public function singingTest(Request $request): Response
+    {
+        if (! SitePages::singingTestLive()) {
+            return response()->view('public.page-gone', ['links' => ['app' => '/']], 404, [...SongPagesController::headers(), 'X-Robots-Tag' => 'noindex']);
+        }
+
+        return response()->view('site.singing-test', [
+            ...$this->frame('singing_test', '/singing-test', Landing::ref($request->query('ref'))),
+            'take' => Hosts::app('/voice/test?'.http_build_query(['ref' => self::SINGING_TEST_REF])),
+            'sample' => self::singingTestSample(),
+        ], 200, SongPagesController::headers());
+    }
+
+    /** The source a singing test page's Take the test counts as (config counts.sources; singing-test/store.js SITE_REF). */
+    public const SINGING_TEST_REF = 'singing-test-page';
+
+    /**
+     * The page's example result: one made-up singer's items, scored by the test's own rule (Scoring), so the card can
+     * never say what the test wouldn't. Each row's cents are the items' own averages.
+     *
+     * @return array{total: int|null, band: string|null, scores: array{match: float|null, back: float|null, hold: float|null}, cents: array{match: int, back: int, hold: int}}
+     */
+    public static function singingTestSample(): array
+    {
+        $match = array_map(static fn (int $c): array => ['centsOff' => $c], [25, -31, 28, -26, 30, -27, 29, -28, 26, -30, 27, -29]);
+        $back = array_fill(0, 6, ['notes' => array_map(static fn (int $c): array => ['centsOff' => $c], [30, -36, 35, -35])]);
+        $hold = [['spreadCents' => 11, 'driftCents' => 6], ['spreadCents' => 11, 'driftCents' => -6]];
+        $mean = static fn (array $xs): int => (int) round(array_sum(array_map('abs', $xs)) / count($xs));
+        $scored = Scoring::score($match, $back, $hold, false);
+
+        return [
+            'total' => $scored['total'],
+            'band' => $scored['band'],
+            'scores' => $scored['scores'],
+            'cents' => [
+                'match' => $mean(array_column($match, 'centsOff')),
+                'back' => $mean(array_merge(...array_map(static fn (array $p): array => array_column($p['notes'], 'centsOff'), $back))),
+                'hold' => $mean(array_map(static fn (array $h): float => $h['spreadCents'] + abs($h['driftCents']) / 2, $hold)),
+            ],
+        ];
+    }
+
+    /**
      * Hear yourself as a choir (docs/ai-voices-build-plan.md, phase 3's launch page): ready but unpublished. While the
      * own_choir switch is off (or not yet defined) it is not found, except on an admin's device, which sees it kept out
      * of search and kept by nobody, as About AI voices is.
@@ -138,8 +188,11 @@ final class SitePagesController extends Controller
             ...$frame,
             'indexed' => $on,
             // Silent Night in the app, ready to hear yourself as a choir (the app's `choir` link, agreed with the frontend).
-            // The choir page on the song most singers start with: their voice and their free choir in one (the frontend).
-            'try' => self::forAi(Hosts::app('/?'.http_build_query(['song' => YourChoirStage::PICTURE_SONG, 'choir' => 1, 'ref' => $ref]))),
+            // The choir page on the tune the app offers first (ClipTune::recommended, Amazing Grace all year: slow tunes make
+            // a better voice, and Happy Birthday's quick capture failed most takes; ai-choir-page's read, 2026-12-03), named
+            // on the button; the picture and the demo stay PICTURE_SONG's.
+            'try' => self::forAi(Hosts::app('/?'.http_build_query(['song' => $startSong = ClipTune::recommended() ?? YourChoirStage::PICTURE_SONG, 'choir' => 1, 'ref' => $ref]))),
+            'startSong' => SongWords::title((string) (Template::query()->where('slug', $startSong)->value('title') ?? ''), $startSong),
             // The stage: one real voice becoming the AI's two parts, then four (YourChoirStage, from VoiceDemo's own
             // voices and gating); null, and the page shows no demo, until every voice is there.
             'stage' => $shown = $stage->stage(),

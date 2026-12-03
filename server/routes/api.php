@@ -115,6 +115,7 @@ use App\Http\Controllers\Api\Projects\TakesController;
 use App\Http\Controllers\Api\Projects\UsageController;
 use App\Http\Controllers\Api\Requests\RequestsController as RequestsApi;
 use App\Http\Controllers\Api\Rights\RightsHereController;
+use App\Http\Controllers\Api\School\ClassLicenseController as SchoolLicenses;
 use App\Http\Controllers\Api\School\SchoolController as SchoolApi;
 use App\Http\Controllers\Api\Sets\SetsController;
 use App\Http\Controllers\Api\Sharing\HarmoniesController;
@@ -508,6 +509,10 @@ Route::middleware('auth')->prefix('school')->name('school.')->group(function ():
     Route::post('/classes', [SchoolApi::class, 'store'])->middleware('age')->name('classes.create');
     Route::patch('/classes/{class}', [SchoolApi::class, 'update'])->name('classes.update');
     Route::post('/redeem', [SchoolApi::class, 'redeem'])->middleware(['age', 'throttle:school-redeem'])->name('redeem');
+    // A teacher's class licences (docs/class-license-plan.md), behind class_license.
+    Route::get('/licenses', [SchoolLicenses::class, 'index'])->name('licenses.list');
+    Route::post('/licenses/checkout', [SchoolLicenses::class, 'checkout'])->middleware(['throttle:checkout', 'paused:checkout'])->name('licenses.checkout');
+    Route::post('/licenses/invoice', [SchoolLicenses::class, 'invoice'])->middleware(['throttle:checkout', 'paused:checkout'])->name('licenses.invoice');
 });
 
 // The beta singers: an invite attaches the singer to their own account; then their parts and takes.

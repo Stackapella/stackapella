@@ -177,6 +177,7 @@ final class ArchitectureTest extends TestCase
         'Mail/Account/PlusWelcomeMail.php' => 'a new Plus subscriber, once an account, on its first payment',
         'Mail/Account/TrialEnding.php' => 'a Plus subscriber, before their trial turns into a charge',
         'Mail/Account/ChoirInvoiceMail.php' => 'a choir\'s billing contact, the address its director gave, once an invoice for an invoiced choir plan',
+        'Mail/Account/ClassLicenseInvoiceMail.php' => 'a school\'s billing contact, the address its teacher gave, once an invoice for an invoiced class licence',
         'Mail/Account/ChoirTrialMail.php' => 'a choir director, twice a trial at most: when it starts, and a few days before it ends with a group still on it',
         'Mail/Account/PaymentFailed.php' => 'a Plus subscriber whose payment failed',
         'Mail/Account/ClassCodesReady.php' => 'a teacher, once, when Admin first approves them',

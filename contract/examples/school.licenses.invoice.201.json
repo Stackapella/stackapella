@@ -1,0 +1,54 @@
+{
+    "data": {
+        "licences": [
+            {
+                "id": 8,
+                "status": "active",
+                "method": "invoice",
+                "seats": 60,
+                "currency": "usd",
+                "renewsAt": null,
+                "endsAt": null,
+                "invoiceDueAt": "2027-01-02T10:00:00Z",
+                "createdAt": "2026-12-03T10:05:00Z"
+            },
+            {
+                "id": 7,
+                "status": "active",
+                "method": "card",
+                "seats": 60,
+                "currency": "usd",
+                "renewsAt": "2027-12-03T10:00:00Z",
+                "endsAt": null,
+                "invoiceDueAt": null,
+                "createdAt": "2026-12-03T10:00:00Z"
+            }
+        ],
+        "holding": 2,
+        "seatsEach": 60,
+        "seatAllowance": 270,
+        "licensedSeats": 120,
+        "seatsTaken": 95,
+        "approved": true,
+        "prices": [
+            {
+                "currency": "usd",
+                "amountCents": 9900,
+                "price": "$99",
+                "taxInclusive": false
+            },
+            {
+                "currency": "eur",
+                "amountCents": 9900,
+                "price": "€99",
+                "taxInclusive": true
+            },
+            {
+                "currency": "gbp",
+                "amountCents": 8900,
+                "price": "£89",
+                "taxInclusive": true
+            }
+        ]
+    }
+}

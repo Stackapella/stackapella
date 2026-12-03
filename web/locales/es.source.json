@@ -6579,7 +6579,7 @@
         "intro": {
             "one": "Sing {song} twice, in whatever octave feels comfortable.",
             "oneSong": "Sing {song} for 30 seconds, in whatever octave feels comfortable.",
-            "oneBody": "Any octave that feels comfortable. It needn't be good: we only listen for what your voice sounds like, and keep it private for your next songs.",
+            "oneBody": "Any octave that feels comfortable. It needn't be perfect, but sing the tune's notes: that's how we hear your voice. We keep it private for your next songs.",
             "choose": "What will you sing?",
             "whole": "Sing the whole song",
             "wholeHint": "Sing it all, and hear yours beside the AI choir.",

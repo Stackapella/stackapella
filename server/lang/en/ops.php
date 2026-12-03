@@ -115,6 +115,19 @@ return [
         ],
     ],
     // A choir plan's sale (ChoirSaleEmail): a plan chosen by card, an invoice requested or paid, the founding season paid.
+    // A class licence's sale, to the admins (SchoolSaleEmail; docs/class-license-plan.md).
+    'school_sale' => [
+        'subject' => ['card' => 'Class licence bought by card: :teacher', 'invoice' => 'Class licence by invoice asked for: :teacher', 'invoice_paid' => 'Class licence invoice paid: :teacher'],
+        'title' => ['card' => 'A class licence, by card', 'invoice' => 'A class licence, by invoice', 'invoice_paid' => 'A class licence invoice, paid'],
+        'kept' => 'The teacher has 60 more students on their seat allowance for a year. Nothing to do.',
+        'sale' => 'The licence',
+        'rows' => ['event' => 'What', 'amount' => 'Amount', 'currency' => 'Currency', 'organisation' => 'School billed', 'licences' => 'Their licences', 'stripe' => 'Stripe'],
+        'events' => ['card' => 'Bought by card', 'invoice' => 'Invoice asked for (due in 30 days)', 'invoice_paid' => 'Invoice paid'],
+        'plus_tax' => ' plus tax',
+        'licences' => ':count holding, :seats students licensed, :taken seats used',
+        'open' => 'Open the teacher in Admin',
+    ],
+
     // A support message, to the admins as it arrives (SupportReceivedEmail; Hillel, 2026-12-02).
     'support_mail' => [
         'subject' => 'Support, :topic: :first',

@@ -13,6 +13,8 @@ return [
         'plus' => 'Stackapella Plus',
         // A choir's plan (Choir 25 or 60, since 2026-11-28; the key is the seats' it replaced).
         'seats' => 'Stackapella choir plan',
+        // A school class licence (docs/class-license-plan.md).
+        'school' => 'Stackapella class licence',
         'plus_year' => 'Stackapella Plus, :months months',
         'commission' => 'Commission on coaching sales, :month',
         'commission_sale' => ':description (:amount)',

@@ -166,6 +166,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/features/{slug}', [FeaturePagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,40}')->middleware(['nexus', 'throttle:public-pages'])->name('features.page');
             Route::get('/compare', [ComparePagesController::class, 'index'])->middleware(['nexus', 'throttle:public-pages'])->name('compare.index');
             Route::get('/compare/{slug}', [ComparePagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,40}')->middleware(['nexus', 'throttle:public-pages'])->name('compare.page');
+            // The singing test's page (SitePagesController::singingTest): not found while the test isn't on for everyone.
+            Route::get('/singing-test', [SitePagesController::class, 'singingTest'])->middleware(['nexus', 'throttle:public-pages'])->name('singing-test.page');
             Route::get('/about', [SitePagesController::class, 'about'])->middleware(['nexus', 'throttle:public-pages'])->name('about.page');
             // About AI voices (docs/ai-voices-build-plan.md): unlisted, noindex until ai_voices is on.
             Route::get('/about/ai-voices', [SitePagesController::class, 'aiVoices'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-voices.page');

@@ -545,6 +545,7 @@
     "/js/public/season.js",
     "/js/automated.js",
     "/js/public/site-back.js",
+    "/js/face-refit.js",
     "/js/storage.js"
   ],
   "/js/public/song-chords.js": [

@@ -17,7 +17,7 @@ from safari_risk import away  # noqa: E402
 FONT = "/fonts/stackapella-pixel.woff2"
 # Each visible pixel-face button: its label's width as drawn, then as laid out afresh (font-size-adjust nudged by a
 # hair, which makes the browser size the face again), and the difference.
-STALE = """JSON.stringify([...document.querySelectorAll('#app button, #app a[class*="btn"]')].filter((b) => b.offsetParent && /Stackapella Pixel/.test(getComputedStyle(b).fontFamily) && b.textContent.trim())
+STALE = """JSON.stringify([...document.querySelectorAll('SCOPE button, SCOPE a[class*="btn"]')].filter((b) => b.offsetParent && /Stackapella Pixel/.test(getComputedStyle(b).fontFamily) && b.textContent.trim())
   .map((b) => { const r = document.createRange(); r.selectNodeContents(b); const drawn = r.getBoundingClientRect().width;
     const was = b.style.fontSizeAdjust; b.style.fontSizeAdjust = String(parseFloat(getComputedStyle(b).fontSizeAdjust.replace(/[^0-9.]/g, '')) + 0.0001);
     const fresh = r.getBoundingClientRect().width; b.style.fontSizeAdjust = was;
@@ -25,10 +25,9 @@ STALE = """JSON.stringify([...document.querySelectorAll('#app button, #app a[cla
   .filter((x) => x.fresh > 0 && Math.abs(x.drawn - x.fresh) / x.fresh > 0.05))"""
 
 
-def journey(f):
-    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    f.run(SEED % 12)
-    away(f, 1)
+def late_face(f, path, ready, scope="#app"):
+    """Opens `path` with the pixel face held until it's laid out, lets the face through, and checks every pixel-face
+    button in `scope` is drawn at its fresh size."""
     chrome = f.chrome
     serve = chrome.answer_cdn
     held = []
@@ -48,7 +47,7 @@ def journey(f):
         patterns.append({"urlPattern": "https://cdn.jsdelivr.net/*", "requestStage": "Request"})
     chrome.send("Fetch.enable", {"patterns": patterns})
     try:
-        f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-plan], [data-lead]')")
+        f.go(path, ready)
         deadline = time.time() + 15
         while not held and time.time() < deadline:
             f.js("1")
@@ -61,13 +60,20 @@ def journey(f):
             chrome.send("Fetch.continueRequest", {"requestId": request})
         f.wait("document.fonts.check('16px \"Stackapella Pixel\"')", timeout=15, what="the pixel face, let through")
         time.sleep(1.0)
-        stale = json.loads(f.js(STALE))
+        stale = json.loads(f.js(STALE.replace("SCOPE", scope)))
         f.shot("face-late")
         assert stale == [], f"buttons still sized for the fallback face after the pixel face came in: {stale}"
     finally:
         holding[0] = False
         chrome.answer_cdn = serve
         chrome.send("Fetch.disable") if not chrome.cdn else chrome.send("Fetch.enable", {"patterns": [{"urlPattern": "https://cdn.jsdelivr.net/*", "requestStage": "Request"}]})
+
+
+def journey(f):
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    f.run(SEED % 12)
+    away(f, 1)
+    late_face(f, "/?api=mock&scenario=&as=member", "document.querySelector('[data-plan], [data-lead]')")
 
 
 if __name__ == "__main__":

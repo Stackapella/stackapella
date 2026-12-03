@@ -83,12 +83,12 @@ final class Books
 
     /**
      * A paid Plus invoice (Stripe's `invoice.paid`), in Stackapella's books: what was paid, its tax
-     * on a line of its own, and the charge and PaymentIntent it was paid by (to match refunds). A choir's seats are
-     * booked the same way, under their own words.
+     * on a line of its own, and the charge and PaymentIntent it was paid by (to match refunds). A choir's plan and a
+     * class licence are booked the same way, under their own words (`$line`: plus, seats or school).
      *
      * @param  array<string, mixed>  $invoice
      */
-    public function plusPaid(User $user, array $invoice, bool $seats = false): void
+    public function plusPaid(User $user, array $invoice, string $line = 'plus'): void
     {
         $connection = self::platformBooks();
         $id = $invoice['id'] ?? null;
@@ -103,9 +103,9 @@ final class Books
         $paidAt = $invoice['status_transitions']['paid_at'] ?? null;
 
         $this->note($connection, InvoiceNinjaRecord::PLUS, 'plus:'.$id, $cents, (string) ($invoice['currency'] ?? 'usd'), [
-            'description' => __($seats ? 'books.line.seats' : 'books.line.plus'),
+            'description' => __('books.line.'.(in_array($line, ['plus', 'seats', 'school'], true) ? $line : 'plus')),
             'lines' => array_values(array_filter([
-                ['description' => __($seats ? 'books.line.seats' : 'books.line.plus'), 'cents' => $cents - $tax],
+                ['description' => __('books.line.'.(in_array($line, ['plus', 'seats', 'school'], true) ? $line : 'plus')), 'cents' => $cents - $tax],
                 $tax > 0 ? ['description' => __('books.line.tax'), 'cents' => $tax] : null,
             ])),
             'name' => $user->name,

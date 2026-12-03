@@ -26,6 +26,8 @@ final class ChoirPrices
 
         // The founding season's one-time price (Admin's invoice), checked beside them.
         $ids['founding'] = (string) config('billing.choir.founding.price');
+        // The school class licence's yearly price (docs/class-license-plan.md).
+        $ids['school_class'] = (string) config('billing.choir.class_price');
 
         // What a missing price blocks, named one by one (ai-voice, 2026-12-01: "Not set: founding" once said choir plans
         // couldn't be bought while both of theirs passed). The prices that are set are still checked against Stripe.
@@ -45,11 +47,11 @@ final class ChoirPrices
             return new Check('payments', 'choir_prices', $label, Check::WARN, self::unset($unset), 'Set '.implode(' and ', array_map(static fn (string $plan): string => self::ENV[$plan], $unset)).' (docs/choir-plans-go-live.md).');
         }
 
-        return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.');
+        return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60, the founding season and the class licence match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.');
     }
 
     /** Each price's setting. */
-    private const ENV = ['choir_25' => 'STRIPE_PRICE_CHOIR_25', 'choir_60' => 'STRIPE_PRICE_CHOIR_60', 'founding' => 'STRIPE_PRICE_FOUNDING'];
+    private const ENV = ['choir_25' => 'STRIPE_PRICE_CHOIR_25', 'choir_60' => 'STRIPE_PRICE_CHOIR_60', 'founding' => 'STRIPE_PRICE_FOUNDING', 'school_class' => 'STRIPE_PRICE_SCHOOL_CLASS'];
 
     /**
      * "Not set: founding. The founding season's invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.", and for
@@ -69,6 +71,10 @@ final class ChoirPrices
 
         if (in_array('founding', $unset, true)) {
             $said[] = "The founding season's invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set.";
+        }
+
+        if (in_array('school_class', $unset, true)) {
+            $said[] = "Teachers can't buy a class licence (and class_license shouldn't go on) until STRIPE_PRICE_SCHOOL_CLASS is set.";
         }
 
         return implode(' ', $said);
@@ -95,7 +101,11 @@ final class ChoirPrices
             $problems[] = $plan === 'founding' ? "{$plan}: not one-time" : "{$plan}: not yearly";
         }
 
-        $amounts = $plan === 'founding' ? self::founding() : (array) config('billing.choir.plan_amounts');
+        $amounts = match ($plan) {
+            'founding' => self::founding(),
+            'school_class' => self::schoolClass(),
+            default => (array) config('billing.choir.plan_amounts'),
+        };
         $usd = (array) ($amounts['usd'] ?? []);
 
         if ($price->currency !== 'usd' || $price->unit_amount !== (int) ($usd[$plan] ?? 0)) {
@@ -129,6 +139,22 @@ final class ChoirPrices
         }
 
         return $problems;
+    }
+
+    /**
+     * The class licence's amounts in plan_amounts' shape (a currency's amount under "school_class", its tax as the plans').
+     *
+     * @return array<string, array<string, int|bool>>
+     */
+    private static function schoolClass(): array
+    {
+        $out = [];
+
+        foreach ((array) config('billing.choir.class_amounts') as $currency => $cents) {
+            $out[(string) $currency] = ['school_class' => (int) $cents, 'tax_inclusive' => (bool) config('billing.choir.plan_amounts.'.$currency.'.tax_inclusive', false)];
+        }
+
+        return $out;
     }
 
     /**

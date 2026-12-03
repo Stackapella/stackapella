@@ -437,6 +437,8 @@ body { margin: 0; background: var(--ground); }
 .yc-h3 { margin: 0; font-size: clamp(30px, 3.6vw, 52px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 .yc-say { margin: 0 0 20px; font-size: clamp(16.5px, 1.4vw, 20px); line-height: 1.45; color: color-mix(in srgb, var(--ink) 86%, transparent); max-width: 32em; }
 .yc-note { margin: 14px 0 0; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--mute); max-width: 32em; }
+/* What makes a take work, said before the start (ai-choir-page's read, 2026-12-03): room before the buttons under it. */
+.yc-tips { margin: 18px 0 18px; }
 .yc-lk { text-decoration: underline !important; text-underline-offset: 4px; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .yc-kick { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
 .yc-eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--c1); }

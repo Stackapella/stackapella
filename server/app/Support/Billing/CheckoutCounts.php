@@ -15,9 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class CheckoutCounts
 {
-    public const KIND = ['plus', 'choir_25', 'choir_60'];
+    public const KIND = ['plus', 'choir_25', 'choir_60', 'school_class'];
 
-    public const REFUSED = ['paused', 'email_unverified', 'already_plus', 'consent', 'trial_used', 'checkout_pending', 'plan_active', 'too_many_singers', 'invalid'];
+    public const REFUSED = ['paused', 'email_unverified', 'already_plus', 'consent', 'trial_used', 'checkout_pending', 'plan_active', 'too_many_singers', 'school_not_approved', 'invalid'];
 
     /**
      * Run a checkout, counting how it went.

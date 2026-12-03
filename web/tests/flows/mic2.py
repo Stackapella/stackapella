@@ -2,7 +2,8 @@
 lesson 1 opens on Hear it first (one tap plays lesson 1's three-voice chord, then the two guides round a gap, "That gap is for your voice"), one
 "oo" tip, Turn on my mic with the privacy line at body size, and a quiet "Can't sing right now?" offering Listen through
 it or a way back later. A refusal is a choice ("No problem", Listen through it, the steps behind Show me how), and Skip
-shows on finding your note only once the mic has failed. Arm a is today's lesson 1; an app's own browser never sees b.
+shows on finding your note only once the mic has failed. Arm a is today's lesson 1; an app's own browser never sees b,
+nor does a device that came for the singing test.
 """
 import json
 import sys
@@ -119,6 +120,14 @@ def journey(f):
     fresh(f, "a")
     f.wait("document.querySelector('[data-step-line]')", what="lesson 1 as written")
     assert f.js("!document.querySelector('[data-hear-first]')"), "arm a shows Hear it first"
+
+    # A device that came for the singing test (the site's page): never drawn, lesson 1 as written (singing-test/store.js
+    # cameForTest; the planner's recommendation, 2026-12-03).
+    f.run("localStorage.setItem('stackapella.singingTest.fromSite', '1')")
+    fresh(f)
+    f.wait("document.querySelector('[data-step-line]')", what="lesson 1 as written, for a singing test arrival")
+    assert f.js("!document.querySelector('[data-hear-first]')"), "a singing test arrival in arm b"
+    f.run("localStorage.removeItem('stackapella.singingTest.fromSite')")
 
     # An app's own browser: never arm b (its in-app card, as in both arms).
     ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0"

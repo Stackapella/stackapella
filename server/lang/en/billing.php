@@ -31,4 +31,6 @@ return [
     // A choir's plan (docs/plus-sales-plan.md section 1), above Stripe's Checkout button: its own words, as a choir plan
     // is canceled from its group's page (Billing), never in Settings (the UX review's item 10, 2026-11-30).
     'choir_terms' => 'Your choir, up to :singers singers: :price a year, renewing until you cancel. Cancel online any time from your choir group\'s page, under Billing.',
+    // The class licence's Checkout terms (docs/class-license-plan.md).
+    'class_terms' => 'A class licence, up to :students students: :price a year, renewing until you cancel. Cancel online any time from your class codes page, under Billing.',
 ];

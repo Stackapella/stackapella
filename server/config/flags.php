@@ -73,6 +73,10 @@ return [
     // The school offer (docs/school-offer-plan.md): teachers' class codes for a free year of Plus.
     // Off until Hillel has read its terms and privacy lines.
     'schools' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // The class licence, self-serve (docs/class-license-plan.md; Hillel's 2026-11-28 decision 3): an approved teacher buys
+    // a class licence by card or invoice, each adding 60 students to their seat allowance for a year. Off: "contact us",
+    // sold by hand. Needs schools on and STRIPE_PRICE_SCHOOL_CLASS.
+    'class_license' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // The comparison pages (docs/compare-pages-plan.md): /compare and /compare/<slug> answer either
     // way, but stay out of search and the sitemap, with no footer link, until it's on.
     'compare_pages' => ['kind' => 'feature', 'values' => ['off', 'on']],

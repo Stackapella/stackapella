@@ -74,7 +74,10 @@ def journey(f):
     assert left[0] <= left[1] <= left[0] + 1, f"the header isn't on the content's column: {left}"
     assert f.js("document.querySelectorAll('[data-choir-step]').length") == 2
     assert f.js("document.querySelector('[data-choir-step=\"1\"] [data-choir-start]') && document.querySelectorAll('.btn-primary').length === 1"), "one main action, inside step 1"
-    assert f.js("document.querySelector('[data-choir-step=\"1\"] [data-step-body]')?.textContent.includes(\"needn't be good\")"), "step 1 has no muted body"
+    body = f.js("document.querySelector('[data-choir-step=\"1\"] [data-step-body]')?.textContent.trim() ?? ''")
+    assert body == t(f, "ownChoir.intro.oneBody"), f"step 1's muted body, asking for the tune's notes: {body!r}"
+    sent = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()")
+    assert "oc_step:headphones" in sent, f"the funnel's headphones step counted: {[k for k in sent if k.startswith('oc_')]}"
     assert f.js("!!document.querySelector('[data-choir-foot] [data-choir-quota]')"), "the free line isn't in the footer"
     assert f.js("document.querySelector('[data-choir-foot] [data-choir-help]')?.getAttribute('href')?.endsWith('/help/your-choir')"), "no help link in the footer"
     # The smallest words are 13 px (Hillel).

@@ -11,6 +11,7 @@ import { loadPrices } from '../stores/plan.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { count } from '../usage.js';
+import { localDay } from '../week-song.js';
 import { local, session as tabStorage } from '../storage.js';
 import { formatDate, formatNumber, locale, t, tk } from '../i18n.js';
 import { siteHelpUrl } from '../hosts.js';
@@ -80,6 +81,19 @@ const NOISY_HINTS = { quietSinger: tk('ownChoir.failed.detail.noisyQuiet'), near
 // sing along with the guide, which gives the starting note. Its key is also the next take's fix (views/sing.js guideFix).
 // The choir songs the choir ask has shown on, on this device (docs/feedback-plan.md: the first two, once each).
 const CHOIR_ASK_KEY = 'stackapella.choirAsk';
+
+/**
+ * The AI choir's steps before a take, for its funnel (ai-voice, from ai-choir-page's read, 2026-12-03): oc_step:signin,
+ * :terms, :headphones and :ready, each once a device a local day as it's shown; a step skipped (signed in, terms agreed)
+ * sends nothing.
+ */
+export function stepShown(step) {
+    const key = `stackapella.ocStep.${step}`;
+    const today = localDay();
+    if (local.get(key) === today) return;
+    local.set(key, today);
+    count(`oc_step:${step}`);
+}
 
 export const NOTES_GUIDE = tk('ownChoir.failed.detail.notesGuide');
 // The second take problem in a row: the next fix, headphones if they sang without, else another tune.
@@ -281,6 +295,10 @@ export const OwnChoirView = {
             return q.plus ? t('ownChoir.failed.cost.minutes') : t('ownChoir.failed.cost.free');
         },
         /** Step 1's choices (the tune, headphones) and Start singing: singing is the way and nothing stops it. */
+        /** Step 1's headphones choice is on screen (HeadphonesPick, as the template shows it). */
+        headphonesShown() {
+            return this.state === 'ready' && this.singing && !this.guiding && !(this.guidedOn && this.captureWay === 'notes');
+        },
         singing() {
             return this.canStart && !this.songTooLong && !this.needEmail && !this.freeHad && !this.savedStep && !(this.hum && !this.resing);
         },
@@ -752,6 +770,9 @@ export const OwnChoirView = {
         this.stopClip();
     },
     watch: {
+        // The funnel's last two steps before a take: the headphones choice in step 1, and the first note just before it.
+        headphonesShown: { immediate: true, handler(on) { if (on) stepShown('headphones'); } },
+        firstNote: { handler(on) { if (on) stepShown('ready'); } },
         // The tunes' titles (the two ways name the recommended one) once the server's list is here.
         'ownChoir.data.clipSongs'() {
             loadClipTitles();
@@ -906,6 +927,7 @@ export const OwnChoirView = {
                 this.state = 'off';
                 // A fresh page offline can't tell who's signed in: it says it's offline, never "sign in".
                 this.offReason = navigator.onLine === false ? 'offline' : 'signedOut';
+                if (this.offReason === 'signedOut') stepShown('signin');
                 return;
             }
             // AI features off (docs/ai-optional-plan.md): the choir isn't reachable; it says so, with the way to turn them on.
@@ -948,6 +970,7 @@ export const OwnChoirView = {
                 if (open && termsNeeded()) {
                     this.terms = (await api.beta.agreement.show({ lang: 'en', for: 'own_choir' })).data;
                     this.state = 'terms';
+                    stepShown('terms');
                     return;
                 }
             } catch (error) {

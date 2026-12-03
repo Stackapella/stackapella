@@ -12,6 +12,7 @@ use App\Models\SchoolRedemption;
 use App\Models\SchoolTeacher;
 use App\Models\User;
 use App\Support\Ids;
+use App\Support\School\ClassLicenses;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,10 @@ final class SchoolController extends Controller
         // Each teacher's seats over all their codes (within the 500 listed).
         $taken = $codes->groupBy('teacher_id')->map(fn ($theirs): int => (int) $theirs->sum(fn (SchoolClass $c): int => $c->allowanceTaken()))->all();
 
-        return response()->json(['data' => $codes->map(fn (SchoolClass $c): array => self::row($c, $taken[$c->teacher_id] ?? null))->values()]);
+        // Each teacher's class licences holding, read once for all of them (docs/class-license-plan.md).
+        $licences = app(ClassLicenses::class)->holdingFor(array_values(array_unique(array_filter($codes->pluck('teacher_id')->all(), 'is_int'))));
+
+        return response()->json(['data' => $codes->map(fn (SchoolClass $c): array => self::row($c, $taken[$c->teacher_id] ?? null, $licences[$c->teacher_id] ?? 0))->values()]);
     }
 
     public function show(SchoolClass $class): JsonResponse
@@ -100,16 +104,20 @@ final class SchoolController extends Controller
     /**
      * @return array{id: string, name: string, email: string|null, approved: bool, seatAllowance: int, seatsTaken: int}
      */
-    private static function teacherView(User $teacher, ?SchoolTeacher $record, int $taken): array
+    private static function teacherView(User $teacher, ?SchoolTeacher $record, int $taken, ?int $licences = null): array
     {
+        // Their class licences holding, and the students those add on top of the allowance Admin sets.
+        $licences ??= app(ClassLicenses::class)->holding($teacher);
+
         return ['id' => $teacher->sqid(), 'name' => $teacher->name, 'email' => $teacher->email, 'approved' => $record?->approved_at !== null,
-            'seatAllowance' => $record->seat_allowance ?? SchoolTeacher::defaultAllowance(), 'seatsTaken' => $taken];
+            'seatAllowance' => $record->seat_allowance ?? SchoolTeacher::defaultAllowance(), 'seatsTaken' => $taken,
+            'licences' => $licences, 'licensedSeats' => $licences * ClassLicenses::seatsEach()];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private static function row(SchoolClass $class, ?int $taken): array
+    private static function row(SchoolClass $class, ?int $taken, ?int $licences = null): array
     {
         return [
             'id' => $class->sqid(),
@@ -117,7 +125,7 @@ final class SchoolController extends Controller
             'name' => $class->name,
             'partner' => $class->partner !== null ? ['id' => $class->partner->sqid(), 'name' => $class->partner->name] : null,
             'code' => $class->shown(),
-            'teacher' => $class->teacher !== null ? self::teacherView($class->teacher, $class->teacherRecord, $taken ?? 0) : null,
+            'teacher' => $class->teacher !== null ? self::teacherView($class->teacher, $class->teacherRecord, $taken ?? 0, $licences) : null,
             'seats' => $class->seats,
             'used' => $class->used,
             'status' => $class->status(),

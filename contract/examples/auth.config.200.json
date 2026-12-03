@@ -86,6 +86,7 @@
         "choirGallery": {
             "on": false,
             "consentVersion": 1
-        }
+        },
+        "classLicense": false
     }
 }

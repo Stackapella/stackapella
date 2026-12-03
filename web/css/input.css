@@ -4598,8 +4598,8 @@ main:has(> .s-close) .s-ink:not(.s-close) { padding-block: var(--k-sec); margin-
 .s-rowtitle + .s-lede { margin-top: 16px; }
 .s-details { display: grid; gap: 28px; }
 .s-details article { padding-top: 20px; border-top: 1px solid var(--color-line); }
-.s-details h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
-.s-details h2 .gem { --gem: var(--c); flex: none; width: 16px; height: 16px; border-radius: 99px; }
+.s-details :is(h2, h3) { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.s-details :is(h2, h3) .gem { --gem: var(--c); flex: none; width: 16px; height: 16px; border-radius: 99px; }
 .s-details p { margin-top: 10px; font-size: 16px; line-height: 1.55; color: var(--color-muted); max-width: 60ch; }
 .s-details .s-ticks { margin-top: 14px; font-size: 15.5px; }
 .s-featurehead .s-actions.s-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -14665,6 +14665,77 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-set-whole .s-set-qr-svg { width: 34mm; height: 34mm; }
     .s-set-code span i, .s-set-whole small { color: #000; }
 }
+
+/* The singing test's page (site/singing-test.blade.php), to Hillel's design (2026-12-03, shots-review/singing-test-page/
+   hillel-mock): his colours are the part tokens (--st-c: a part's colour, --st-ink: its ink), so every theme and the game
+   skin repaint them (--st-f*: the fills, below). The hero beside the example card; the five parts as numbered steps under a heavy rule; what the score
+   means on a soft band, the weights as one bar, the example's band filled; the closing band's button light on dark. */
+/* The parts' fills (dots and bars): each part's own colour, and in a light theme its dark twin's, the bright one Hillel's
+   design draws with (as the light themes' dark band does); words keep the light theme's readable inks. */
+.s-st { --st-f1: var(--color-part-1); --st-f2: var(--color-part-2); --st-f3: var(--color-part-3); --st-f4: var(--color-part-4); }
+:root[data-theme="warm-light"] .s-st { --st-f1: #e6955f; --st-f2: #f1ce59; --st-f3: #9ad081; --st-f4: #01967b; }
+:root[data-theme="midnight-light"] .s-st { --st-f1: #ed8641; --st-f2: #fed756; --st-f3: #35dcab; --st-f4: #957ee5; }
+:root[data-theme="graphite-light"] .s-st { --st-f1: #f47b31; --st-f2: #fddc5b; --st-f3: #2cdcaf; --st-f4: #4f91f2; }
+:root[data-theme="stage-light"] .s-st { --st-f1: #ff9139; --st-f2: #ffea6b; --st-f3: #45eca4; --st-f4: #968dfd; }
+.s-st-hero { display: grid; gap: 48px; align-items: center; padding-top: clamp(40px, 7vw, 72px); padding-bottom: clamp(56px, 8vw, 96px); }
+.s-st-hero h1 { font-size: clamp(42px, 6vw, 72px); line-height: 1; font-weight: 900; letter-spacing: -0.035em; }
+.s-st-lede { margin-top: 24px; max-width: 30em; font-size: 19px; line-height: 1.55; color: var(--color-muted); text-wrap: pretty; }
+.s-st-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 32px; }
+.s-st-meta { font-size: 14px; font-weight: 600; color: var(--color-muted); }
+.s-st-note { margin-top: 28px; padding-top: 20px; max-width: 34em; border-top: 1px solid var(--color-edge); font-size: 14px; line-height: 1.55; color: var(--color-muted); text-wrap: pretty; }
+.s-st-card { padding: 28px; border-radius: 20px; background: var(--color-panel); border: 1px solid var(--color-edge); box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--color-ink) 40%, transparent); scroll-margin-top: 24px; }
+.s-st-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.s-st-kick { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); }
+.s-st-score { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
+.s-st-score b { font-size: 64px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; }
+.s-st-score span { font-size: 15px; color: var(--color-muted); }
+.s-st-band { flex: none; margin-top: 4px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; background: color-mix(in srgb, var(--st-f4) 18%, transparent); color: var(--color-part-ink-4); }
+.s-st-parts { display: grid; gap: 18px; margin-top: 28px; }
+.s-st-part { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.s-st-part b { font-size: 15px; font-weight: 700; }
+.s-st-part span { flex: none; white-space: nowrap; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.s-st-part i { font-style: normal; font-weight: 500; color: var(--color-muted); }
+.s-st-bar { display: block; height: 6px; margin-top: 8px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--color-cream) 10%, transparent); }
+.s-st-bar span { display: block; height: 100%; border-radius: 999px; background: var(--st-c); }
+.s-st-line { margin-top: 6px; font-size: 13px; color: var(--color-muted); }
+.s-st-steps { padding-bottom: clamp(64px, 9vw, 112px); }
+.s-st-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.s-st h2 { font-size: clamp(32px, 4vw, 44px); line-height: 1.05; font-weight: 900; letter-spacing: -0.03em; }
+.s-st-head p { max-width: 28em; font-size: 15px; color: var(--color-muted); }
+.s-st-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); margin-top: 36px; border-top: 2px solid var(--color-cream); }
+.s-st-list li { padding: 20px 20px 24px 0; border-bottom: 1px solid var(--color-edge); --st-c: color-mix(in srgb, var(--color-muted) 55%, transparent); --st-ink: var(--color-muted); }
+.s-st-num { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.s-st-num i { width: 10px; height: 10px; border-radius: 50%; background: var(--st-c); }
+.s-st-list h3 { margin-top: 14px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.s-st-list p:not([class]) { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--color-muted); text-wrap: pretty; }
+.s-st-tag { margin-top: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-ink); }
+.s-st-tag-off { color: var(--color-muted); }
+.s-st-quiet { margin-top: 28px; max-width: 40em; font-size: 15px; line-height: 1.55; color: var(--color-muted); }
+.s-st-means { background: color-mix(in srgb, var(--color-cream) 5%, var(--color-ink)); }
+.s-st-means-in { display: grid; gap: 56px; padding-block: clamp(64px, 8vw, 96px); }
+.s-st-means-in > div > p:not([class]) { margin-top: 20px; font-size: 16px; line-height: 1.6; color: var(--color-muted); text-wrap: pretty; }
+.s-st-means-in > div > p:not([class]) + p:not([class]) { margin-top: 14px; }
+.s-st-weights { display: flex; gap: 3px; height: 10px; max-width: 420px; margin-top: 28px; border-radius: 999px; overflow: hidden; }
+.s-st-weights span { background: var(--st-c); }
+.s-st-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--color-muted); }
+.s-st-bands-k { padding-bottom: 12px; border-bottom: 2px solid var(--color-cream); }
+.s-st-bands > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 12px; margin-inline: -12px; border-bottom: 1px solid var(--color-edge); }
+.s-st-bands dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; font-weight: 700; }
+.s-st-bands dd { font-size: 14px; text-align: right; color: var(--color-muted); }
+.s-st-band-ex { border-radius: 8px; background: color-mix(in srgb, var(--st-f4) 16%, transparent); }
+.s-st-ex { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-part-ink-4); text-decoration: none; }
+.s-st-ex:hover, .s-st-ex:focus-visible { text-decoration: underline; }
+.s-st-early { display: flex; gap: 10px; margin-top: 24px; font-size: 13px; line-height: 1.55; color: var(--color-muted); }
+.s-st-early i { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--st-f1); }
+.s-st-end { margin-top: 0; }
+:root:not([data-skin="game"]) .s-st-end .btn-primary { --primary: var(--color-cream); --primary-ink: var(--color-ink); }
+@media (min-width: 900px) {
+    .s-st-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+    .s-st-means-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* Game mode: the same pieces, squared, in the arcade's ink. */
+:root[data-skin="game"] body.s-arcade :is(.s-st-card, .s-st-band, .s-st-band-ex, .s-st-bar, .s-st-bar span, .s-st-weights) { border-radius: 0; }
+:root[data-skin="game"] body.s-arcade .s-st-num i { border-radius: 0; }
 
 /* A song's chord page (site/song-chords.blade.php, js/public/song-chords.js; docs/play-along-plan.md, section 6): the key
    and capo line, I play as a segmented control with Left-handed beside it, Play along in the app and Print; then the

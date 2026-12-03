@@ -1,5 +1,6 @@
 """The singing test (docs/singing-test-v1.md), on Your voice, every answer as on speakers (the prompt's tail heard first):
-- hidden in the first week (no card; its address goes back to Your voice);
+- hidden in the first week (no card; its address goes back to Your voice), except to a device that came from the site's
+  singing test page (?ref=singing-test-page), whose result offers lesson 1 next;
 - an account: the start screen's early-version line, the warm-up (skipped), the note found (a held A3 by loopback),
   the three parts (a synthetic voice standing in for the turns, with the mock API only, as the engine's unit tests do),
   a note map after each part, then the result: band, total, what went well, one thing to work on, the early line;
@@ -47,11 +48,14 @@ def started(f, days_ago):
         await db.put('learning', {{ ...emptyProgress(), startedAt: Date.now() - {days_ago} * 86400000 }}, 'progress');""")
 
 
-def take(f, cents=12, quiet=False, shots=False):
-    """One whole test from Your voice's card to the result."""
-    f.go("/voice", "document.querySelector('[data-st-card]')")
-    f.run("document.querySelector('[data-st-take]').click()")
-    f.wait("document.querySelector('[data-st-start]')", what="the start")
+def take(f, cents=12, quiet=False, shots=False, entry=None):
+    """One whole test from Your voice's card (or `entry`, an address that opens the test) to the result."""
+    if entry:
+        f.go(entry, "document.querySelector('[data-st-start]')")
+    else:
+        f.go("/voice", "document.querySelector('[data-st-card]')")
+        f.run("document.querySelector('[data-st-take]').click()")
+        f.wait("document.querySelector('[data-st-start]')", what="the start")
     assert f.js("document.querySelector('[data-st-start] [data-st-early]').textContent.trim()") == t(f, "singingTest.early"), "the early-version line"
     if shots:
         f.no_sideways("the start")
@@ -157,6 +161,21 @@ def journey(f):
     started(f, 10)
     take(f, cents=40)
     assert f.js("JSON.parse(localStorage.getItem('stackapella.singingTests') || '[]').every((x) => !x.synced)"), "a guest's test sent"
+
+    # From the site's singing test page (the coordinator's decision, 2026-12-03): a new guest, no lesson begun, takes it in
+    # their first week, and the result's next step is lesson 1; the app's own places still hide it that week.
+    f.run("localStorage.removeItem('stackapella.singingTests'); localStorage.removeItem('stackapella.singingTest.fromSite')")
+    f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js'); await db.put('learning', emptyProgress(), 'progress');""")
+    take(f, cents=12, entry="/voice/test?ref=singing-test-page")
+    assert f.js("document.querySelector('[data-st-result]').dataset.status") == "counted", "the site arrival's test not counted"
+    lesson = f.js("(() => { const a = document.querySelector('[data-st-lesson-one]'); return a && { primary: a.classList.contains('btn-primary'), text: a.textContent.trim(), href: a.getAttribute('href') }; })()")
+    assert lesson and lesson["primary"] and lesson["href"] == "/learn/1-comfortable" and lesson["text"] == t(f, "singingTest.result.lessonOne"), f"lesson 1, the result's next step: {lesson}"
+    assert not f.js("document.querySelector('[data-st-done]').classList.contains('btn-primary')"), "one primary: Done steps down"
+    f.no_sideways("the site arrival's result")
+    f.shot("site-arrival-result")
+    f.go("/voice", "document.querySelector('[data-voice-range]')")
+    assert not f.js("document.querySelector('[data-st-card]')"), "Your voice shows the test in week one to a site arrival"
+    f.run("localStorage.removeItem('stackapella.singingTest.fromSite')")
     f.run("localStorage.removeItem('stackapella.singingTests');" + "".join(f"sessionStorage.removeItem({json.dumps(k)});" for k in FLAGS))
     f.js(f"{AUDIO}.engine.setLoopback(false)")
 

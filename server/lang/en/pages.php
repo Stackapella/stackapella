@@ -381,6 +381,13 @@ return [
         // Its song's part pages, each a link, while they're open.
         'song_parts' => 'Hear each part of :song on its own',
         'part_link' => ':part part',
+        // The singing test's page, one line after these guides' words, only while the test is on for everyone
+        // (SitePages::singingTestLive).
+        'singing_test' => [
+            'guides' => ['singing-in-tune', 'find-your-voice-type'],
+            'line' => 'Want to know how in tune you sing?',
+            'link' => 'Take the singing test',
+        ],
         'faq_title' => 'Questions',
         // A guide's questions (shown after its words, with FAQPage data for search).
         'faqs' => [

@@ -185,6 +185,9 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `school.classes.create` | `POST /api/school/classes` | Anyone signed in | L |
 | `school.classes.update` | `PATCH /api/school/classes/{id}` | Anyone signed in | L |
 | `school.redeem` | `POST /api/school/redeem` | Anyone signed in | L |
+| `school.licenses.list` | `GET /api/school/licenses` | Anyone signed in | Class licences |
+| `school.licenses.checkout` | `POST /api/school/licenses/checkout` | An approved teacher | Class licences |
+| `school.licenses.invoice` | `POST /api/school/licenses/invoice` | An approved teacher | Class licences |
 | `beta.agreement.show` | `GET /api/beta/agreement` | Anyone signed in | M2 |
 | `beta.consent.create` | `POST /api/beta/consent` | A beta singer | M2 |
 | `beta.credit.update` | `PUT /api/beta/credit` | A beta singer who has consented | M2 |
@@ -1094,6 +1097,61 @@ an hour per account, then `429 rate_limited`.
 | 409 | `school_already_plus` | `error.json` | `school.redeem.school_already_plus.json` |
 | 409 | `school_code_full` | `error.json` | `school.redeem.school_code_full.json` |
 | 429 | `rate_limited` | `error.json` | `school.redeem.rate_limited.json` |
+
+#### `school.licenses.list`
+
+A teacher's class licences (docs/class-license-plan.md; behind `class_license`, `auth.config`'s `classLicense`; `404`
+while it's off). Each licence is a yearly Stripe subscription of its own, by card or by invoice, and while it holds
+(`active`, `canceled` to its `endsAt`, or `past_due` while Stripe retries a card) it adds `seatsEach` (60) students to the
+teacher's seat allowance, open seats and one open code; `unpaid` (an invoice past its due date) and `ended` add nothing.
+`seatAllowance` is the whole allowance now (Admin's plus `licensedSeats`), as `school.classes.create` checks it.
+`approved`: until Admin approves the teacher, a licence can't be bought. `prices`: each currency's yearly price, written
+in the account's language. Cancelling and the card are Stripe's billing portal (`billing.portal`), as Plus's and a choir
+plan's. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `school.licenses.json` | `school.licenses.list.200.json` |
+| 404 | `not_found` | `error.json` | `school.licenses.list.not_found.json` |
+
+#### `school.licenses.checkout`
+
+An approved teacher buys a class licence by card: Stripe Checkout, yearly, in the currency (a customer's first
+Checkout's currency wins). **Request:** `{ "currency": "usd" | "eur" | "gbp", "startNowConsent": true }` (the EU, EEA and
+UK start-now consent, required there). It returns to `/school?licence=bought` (poll `school.licenses.list` until the new
+licence is listed `active`) or `?licence=cancelled`. Each purchase is another licence: a teacher with three classes buys
+three.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 201 |  | `school.licenses.checkout.json` | `school.licenses.checkout.201.json` |
+| 403 | `email_unverified` | `error.json` | `school.licenses.checkout.email_unverified.json` |
+| 403 | `adult_required` | `error.json` | `school.licenses.checkout.adult_required.json` |
+| 403 | `school_not_approved` | `error.json` | `school.licenses.checkout.school_not_approved.json` |
+| 404 | `not_found` | `error.json` | `school.licenses.checkout.not_found.json` |
+| 422 | `validation_failed` | `error.json` | `school.licenses.checkout.validation_failed.json` |
+| 423 | `paused` | `error.json` | `school.licenses.checkout.paused.json` |
+
+#### `school.licenses.invoice`
+
+An approved teacher buys a class licence by invoice or purchase order, with 30 days to pay; it holds from the request
+(`invoiceDueAt` set until it's paid; past it, `unpaid` and it adds nothing). As `groups.plan.invoice`: Stripe's invoice
+goes to the teacher, and the server sends `billingEmail` one email of its own with the invoice's link when Stripe issues
+it. **Request:** `{ "currency": "usd" | "eur" | "gbp", "po": "<up to 64>" | null, "billingEmail": "<email>",
+"billingAddress": { "country": "<ISO 3166 two letters, capitals>", "postalCode": "<up to 20>" | null, "line1": "<up to
+200>" | null, "city": "<up to 100>" | null }, "organisation": "<up to 100>" | null, "startNowConsent": true }`
+(`postalCode` required for `US` and `CA`; `organisation`, the school billed, printed on the invoice). It returns the
+teacher's licences, the new one first. Its refusals are checkout's.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 201 |  | `school.licenses.json` | `school.licenses.invoice.201.json` |
+| 403 | `email_unverified` | `error.json` | `school.licenses.invoice.email_unverified.json` |
+| 403 | `adult_required` | `error.json` | `school.licenses.invoice.adult_required.json` |
+| 403 | `school_not_approved` | `error.json` | `school.licenses.invoice.school_not_approved.json` |
+| 404 | `not_found` | `error.json` | `school.licenses.invoice.not_found.json` |
+| 422 | `validation_failed` | `error.json` | `school.licenses.invoice.validation_failed.json` |
+| 423 | `paused` | `error.json` | `school.licenses.invoice.paused.json` |
 
 ### Lend your voice
 

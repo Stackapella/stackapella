@@ -296,6 +296,9 @@ export const OPERATIONS = {
     'school.classes.create': ['POST', '/api/school/classes'],
     'school.classes.update': ['PATCH', '/api/school/classes/{id}'],
     'school.redeem': ['POST', '/api/school/redeem'],
+    'school.licenses.list': ['GET', '/api/school/licenses'],
+    'school.licenses.checkout': ['POST', '/api/school/licenses/checkout'],
+    'school.licenses.invoice': ['POST', '/api/school/licenses/invoice'],
     'admin.people.show': ['GET', '/api/admin/people/{id}'],
     'admin.people.suspend': ['POST', '/api/admin/people/{id}/suspend'],
     'admin.people.unsuspend': ['POST', '/api/admin/people/{id}/unsuspend'],
@@ -1133,6 +1136,12 @@ export const api = {
             update: (id, fields) => call('school.classes.update', { params: { id }, body: fields }),
         },
         redeem: (fields) => call('school.redeem', { body: fields }),
+        // A teacher's class licences (docs/class-license-plan.md), behind auth.config's classLicense.
+        licenses: {
+            list: () => call('school.licenses.list'),
+            checkout: ({ currency, startNowConsent = false }) => call('school.licenses.checkout', { body: { currency, startNowConsent } }),
+            invoice: (fields) => call('school.licenses.invoice', { body: fields }),
+        },
     },
     groups: {
         list: () => call('groups.list'),

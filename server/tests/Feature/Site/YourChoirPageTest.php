@@ -52,7 +52,11 @@ final class YourChoirPageTest extends TestCase
 
         $html = (string) $this->get('/ai-harmony-singing')->assertOk()->assertHeaderMissing('X-Robots-Tag')->getContent();
         $this->assertStringContainsString(e(__('site.your_choir.headline_em')), $html);
-        $this->assertStringContainsString('song=happy-birthday&amp;choir=1', $html);
+        // The way in is the tune the app offers first (ClipTune::recommended), not Happy Birthday's quick capture, and what
+        // makes a take work is said before the tap (ai-choir-page's read, 2026-12-03).
+        $this->assertStringContainsString('song=amazing-grace&amp;choir=1', $html);
+        $this->assertStringNotContainsString('song=happy-birthday&amp;choir=1', $html);
+        $this->assertStringContainsString(e(__('site.your_choir.start_tips')), $html);
         // Its links into the app say it's AI the visitor came for (the app turns AI on by either), and a visitor's own ref
         // stays the source.
         $this->assertStringContainsString('choir=1&amp;ref=ai-harmony-singing&amp;for=ai', $html);
@@ -214,7 +218,7 @@ final class YourChoirPageTest extends TestCase
         // The way in on the first screen, in the hero, before anything else.
         $hero = (string) strstr((string) strstr($html, 'data-s="hero"'), 'data-s="four"', true);
         $this->assertStringContainsString(e(__('site.your_choir.start_voice')), $hero);
-        $this->assertStringContainsString('song=happy-birthday&amp;choir=1', $hero);
+        $this->assertStringContainsString('song=amazing-grace&amp;choir=1', $hero);
         // The scenes: the first screen, the four parts, now yours.
         $this->assertSame(['hero', 'four', 'lead', 'yours'], array_values(array_filter(array_map(static fn (string $s): string => $s, (array) (preg_match_all('/data-s="([a-z]+)"/', $html, $m) ? $m[1] : [])))));
         // You + choir: the voice line is named as the singer's own recording there.

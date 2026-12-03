@@ -12,6 +12,7 @@ use App\Support\Pages\Landing;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongParts;
 use App\Support\Site\OpenSource;
+use App\Support\Site\SitePages;
 use App\Support\Templates\Catalogue;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
@@ -132,6 +133,9 @@ final class DocumentPagesController extends Controller
                 'faq' => array_values(array_filter((array) Lang::get('pages.guides.faqs.'.$slug, []), 'is_array')),
                 // The section a panel of the four parts' ranges follows (pages.guides.ranges.after.<slug>), if any.
                 'ranges' => Lang::has('pages.guides.ranges.after.'.$slug) ? (string) Lang::get('pages.guides.ranges.after.'.$slug) : null,
+                // One line to the singing test's page after the words of the guides it suits, while that page is live.
+                'test' => SitePages::singingTestLive() && in_array($slug, (array) Lang::get('pages.guides.singing_test.guides'), true)
+                    ? ['line' => (string) __('pages.guides.singing_test.line'), 'link' => (string) __('pages.guides.singing_test.link')] : null,
                 'next' => array_map(fn (string $other): array => ['slug' => $other, 'title' => (string) ($this->read($text, $other, 'guides', app()->getLocale())['title'] ?? $other)], $next),
             ],
             // The guide's own song plays beside it whenever it's open ($song is null otherwise): Hillel's "Yes, play for

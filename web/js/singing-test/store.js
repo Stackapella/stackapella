@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { account } from '../stores/account.js';
 import { local } from '../storage.js';
 import { inFirstWeek } from '../components/voice-care.js';
+import { learning } from '../stores/learning.js';
 import { compare, result } from './score.js';
 
 const KEY = 'stackapella.singingTests';
@@ -36,6 +37,38 @@ export async function readyToDecide() {
 /** The singing test is open to them: its switch (auth.config's singingTest), and past their first week. */
 export function singingTestOn() {
     return account.config?.singingTest === true && !inFirstWeek();
+}
+
+/** The site's singing test page tags its Take the test link with this (/voice/test?ref=singing-test-page). */
+export const SITE_REF = 'singing-test-page';
+const FROM_SITE = 'stackapella.singingTest.fromSite';
+
+/** Keeps, on this device, that it came to the test from the site's page (the coordinator's decision, 2026-12-03). */
+export function noteSiteArrival(search = location.search) {
+    if (new URLSearchParams(search).get('ref') === SITE_REF) local.set(FROM_SITE, '1');
+}
+
+/** Whether this device came to the test from the site's page. */
+export const fromSite = () => local.get(FROM_SITE) === '1';
+
+/**
+ * Whether lesson 1's experiments (mic2) leave this device out: it came for the singing test from the site's page, or it
+ * took a test before its lessons began (the planner's recommendation, accepted 2026-12-03). Such a device reaches
+ * lesson 1 through the test, so it would skew mic2's read; it sees lesson 1 as written, as an app's own browser does.
+ */
+export function cameForTest() {
+    if (fromSite()) return true;
+    const started = learning.progress?.startedAt;
+    return singingTests.tests.some((test) => !started || Date.parse(test.takenAt) < started);
+}
+
+/**
+ * Whether the test's own screen opens: as singingTestOn(), and also in the first week for a device that came for the
+ * test from the site's page. Discovery in the app (Your voice, Home, Explore) reads singingTestOn() and stays hidden in
+ * week one; only someone who came for the test gets it.
+ */
+export function singingTestOpen() {
+    return account.config?.singingTest === true && (!inFirstWeek() || fromSite());
 }
 
 /** A finished test, scored here first (the server's score replaces it once it answers). */

@@ -140,6 +140,7 @@ final class PersonalData
         'reports.resolved_by' => [null, "Staff's own actions."],
         'review_media.user_id' => ['records/review-recordings-you-made.json', null],
         'school_classes.teacher_id' => ['records/school-classes.json', null],
+        'school_licenses.teacher_id' => ['records/school-licences.json', null],
         'ai_uploads.reviewed_by' => [null, "Staff's own actions."],
         'own_choir_consents.user_id' => ['records/own-choir-consent.json', null],
         'own_choir_requests.user_id' => ['records/own-choir.json', null],

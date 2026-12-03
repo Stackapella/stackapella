@@ -23,9 +23,11 @@ final class ChoirPricesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['cashier.secret' => 'sk_test_recorded', 'billing.choir.plans.choir_25.price' => 'price_25', 'billing.choir.plans.choir_60.price' => 'price_60', 'billing.choir.founding.price' => 'price_founding']);
+        config(['cashier.secret' => 'sk_test_recorded', 'billing.choir.plans.choir_25.price' => 'price_25', 'billing.choir.plans.choir_60.price' => 'price_60', 'billing.choir.founding.price' => 'price_founding', 'billing.choir.class_price' => 'price_school']);
         $this->sent = new \ArrayObject;
         $this->prices = new \ArrayObject;
+        // The class licence's price as config says (docs/class-license-plan.md), in every case below unless one says otherwise.
+        $this->prices['price_school'] = self::price('price_school', 9900, ['unit_amount' => 9900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 8900, 'tax_behavior' => 'inclusive']);
         ApiRequestor::setHttpClient(new class($this->sent, $this->prices) implements ClientInterface
         {
             /**
@@ -77,7 +79,23 @@ final class ChoirPricesTest extends TestCase
         $check = app(ChoirPrices::class)->check();
 
         $this->assertSame(Check::PASS, $check->status, $check->message);
-        $this->assertSame(['get', 'get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
+        $this->assertSame(['get', 'get', 'get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
+    }
+
+    public function test_the_class_licence_price_unset_warns_and_a_wrong_one_names_it(): void
+    {
+        $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_founding'] = self::founding();
+
+        config(['billing.choir.class_price' => '']);
+        $unset = app(ChoirPrices::class)->check();
+        $this->assertSame([Check::WARN, 'Not set: school_class. Teachers can\'t buy a class licence (and class_license shouldn\'t go on) until STRIPE_PRICE_SCHOOL_CLASS is set.', 'Set STRIPE_PRICE_SCHOOL_CLASS (docs/choir-plans-go-live.md).'],
+            [$unset->status, $unset->message, $unset->fix]);
+
+        config(['billing.choir.class_price' => 'price_school']);
+        $this->prices['price_school'] = self::price('price_school', 9900, ['unit_amount' => 9900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 9900, 'tax_behavior' => 'inclusive']);
+        $this->assertSame('school_class: GBP option 8900 expected, it is 9900.', app(ChoirPrices::class)->check()->message);
     }
 
     public function test_a_wrong_price_names_the_plan_and_the_field_and_never_a_key(): void

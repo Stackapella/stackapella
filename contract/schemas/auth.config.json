@@ -57,7 +57,8 @@
                 "practiceSet",
                 "songPieces",
                 "nextPart",
-                "playAlong"
+                "playAlong",
+                "classLicense"
             ],
             "properties": {
                 "methods": {
@@ -512,6 +513,10 @@
                 "guidedCapture": {
                     "type": "boolean",
                     "description": "The guided_capture switch (Hillel, 2026-11-28: \"rework the voice capture\"): while on, a choir clip may be six held notes (ownChoir.requests.create's guided) beside singing Amazing Grace's opening."
+                },
+                "classLicense": {
+                    "type": "boolean",
+                    "description": "Teachers buy class licences themselves (schools and class_license on; docs/class-license-plan.md): the school page shows Buy a class licence instead of Contact us."
                 }
             }
         }

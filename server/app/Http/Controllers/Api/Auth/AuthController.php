@@ -182,6 +182,8 @@ final class AuthController extends Controller
             // Choir seats (the choir_seats switch, docs/choir-seats-plan.md): the app shows the director's seat panel, the
             // seats moment before Start a group and an unseated member's "Ask your director", only while it's on.
             'choirSeats' => $flags->on('choir_seats'),
+            // Teachers buy class licences themselves (docs/class-license-plan.md): both switches on.
+            'classLicense' => $flags->on('schools') && $flags->on('class_license'),
             // The browser error reporter's DSN (public by design: its envelopes come to /log/errors).
             'sentryDsn' => is_string($dsn = config('sentry.browser_dsn')) && $dsn !== '' ? $dsn : null,
         ]]);

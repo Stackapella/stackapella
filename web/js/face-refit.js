@@ -4,13 +4,14 @@
 // fallback: "Open Thursday Singers" drew 140 px wide where it should be 210 (tests/flows/game_font_late.py holds the face
 // to see it). Nothing in our code fits labels to a width; the fix is the browser's sizing: each element in the pixel
 // face gets its font-size-adjust nudged by a hair and put back, which makes Chrome size the face afresh. Once per load of
-// the face (its loadingdone, and document.fonts.ready for one already in), game mode only, the app's screen only.
+// the face (its loadingdone, and document.fonts.ready for one already in), game mode only: the app's screen, and the public
+// site's arcade pages (js/public/site.js calls it too; there's no #app there, so the page's body).
 
 const FACE = /Stackapella Pixel/;
 
 /** Sizes every element drawn in the pixel face again, against the face now loaded. */
-export function refitFace(root = document.getElementById('app')) {
-    if (!root || !document.documentElement.hasAttribute('data-gs')) return 0;
+export function refitFace(root = document.getElementById('app') ?? document.body) {
+    if (!root || document.documentElement.dataset.skin !== 'game') return 0;
     const els = [...root.querySelectorAll('*')].filter((el) => FACE.test(getComputedStyle(el).fontFamily));
     const nudged = [];
     for (const el of els) {

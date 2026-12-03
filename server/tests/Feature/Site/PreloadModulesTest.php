@@ -46,8 +46,9 @@ final class PreloadModulesTest extends TestCase
         $have = '<head><link rel="modulepreload" href="/js/public/site.js"></head><script type="module" src="/js/public/site.js?v=abc"></script>';
         $lacks = array_values(array_diff(ToolPreloads::for('/js/public/site.js'), ['/js/public/site.js']));
         // automated.js: the human-only gate for its counts (js/automated.js, 2026-11-14); site-back.js and storage.js: the
-        // site's own return counts (site_back_d1 and site_back_d7, 2026-12-01).
-        $this->assertSame(['/js/public/game-toggle.js', '/js/public/season.js', '/js/automated.js', '/js/public/site-back.js', '/js/storage.js'], $lacks, "site.js's imports");
+        // site's own return counts (site_back_d1 and site_back_d7, 2026-12-01); face-refit.js: the arcade pages size the pixel
+        // face again once it's in (9fefccb0f).
+        $this->assertSame(['/js/public/game-toggle.js', '/js/public/season.js', '/js/automated.js', '/js/public/site-back.js', '/js/face-refit.js', '/js/storage.js'], $lacks, "site.js's imports");
         $this->assertSame(array_map(static fn (string $m): string => '<link rel="modulepreload" href="'.$m.'">'."\n", $lacks), PreloadModules::links($have), 'only what the page lacks, a ?v= read past');
         $this->assertSame([], PreloadModules::links('<script type="module" src="/js/nothing-here.js"></script>'));
         $this->assertSame([], PreloadModules::links('<script type="module" src="https://example.org/js/x.js"></script>'), 'only our own addresses');

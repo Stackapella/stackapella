@@ -18,7 +18,7 @@ import { anchorFor, SCORING_VERSION, TEST_VERSION } from '../singing-test/items.
 import { createRun } from '../singing-test/run.js';
 import { cancelTurn, turn } from '../singing-test/play.js';
 import { glide, WARMUP_SECONDS } from '../singing-test/warmup.js';
-import { canMarkWarmUp, anchorHistory, keepTest, markWarmUp, progressOf, readyToDecide, singingTestOn, singingTests, syncTests } from '../singing-test/store.js';
+import { canMarkWarmUp, anchorHistory, fromSite, keepTest, markWarmUp, noteSiteArrival, progressOf, readyToDecide, singingTestOpen, singingTests, syncTests } from '../singing-test/store.js';
 import { EVENTS as POINTS, errors } from '../singing-test/score.js';
 
 const EVENT_NAMES = { match: tk('singingTest.event.match'), back: tk('singingTest.event.back'), hold: tk('singingTest.event.hold') };
@@ -79,7 +79,9 @@ export const SingingTestView = {
     data: () => ({ step: 'start', event: null, phase: null, current: null, marks: [], maps: {}, run: null, anchor: null, found: null, moved: false, said: '', warm: null, warmLeft: 0, test: null, leaving: false, saving: false, failed: '' }),
     setup: () => ({ formatNumber, ORDER, EVENT_NAMES, EVENT_HOW, START_PARTS, navigate }),
     computed: {
-        on: () => singingTestOn(),
+        on: () => singingTestOpen(),
+        /** Came for the test from the site and hasn't started the lessons: lesson 1 is the next step, the result's primary. */
+        lessonOne: () => fromSite() && !learning.progress?.startedAt,
         /** The step's place out of five: the warm-up, the note, then each event. */
         part() {
             if (this.step === 'warmup') return 1;
@@ -142,9 +144,11 @@ export const SingingTestView = {
         },
     },
     async created() {
-        // Off, or still in their first week: Your voice (once the switches and the course progress are known).
+        // Off, or still in their first week: Your voice (once the switches and the course progress are known). A device
+        // that came for the test from the site's page may take it in its first week (singingTestOpen).
+        noteSiteArrival();
         await readyToDecide();
-        if (!singingTestOn()) navigate('/voice', { replace: true });
+        if (!singingTestOpen()) navigate('/voice', { replace: true });
     },
     beforeUnmount() {
         this.leaving = true;
@@ -349,7 +353,8 @@ export const SingingTestView = {
                 </template>
                 <p class="alert-inline" style="--alert-c: var(--color-accent)" data-st-early><span>{{ t('singingTest.early') }}</span></p>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <button type="button" class="btn-primary h-[52px] px-7 text-[17px] max-sm:w-full" data-st-done @click="navigate('/voice')">{{ t('singingTest.result.done') }}</button>
+                    <a v-if="lessonOne" href="/learn/1-comfortable" class="btn-primary inline-flex h-[52px] items-center justify-center px-7 text-[17px] max-sm:w-full" data-st-lesson-one @click.prevent="navigate('/learn/1-comfortable')">{{ t('singingTest.result.lessonOne') }}</a>
+                    <button type="button" :class="lessonOne ? 'link inline-flex min-h-11 items-center' : 'btn-primary h-[52px] px-7 text-[17px] max-sm:w-full'" data-st-done @click="navigate('/voice')">{{ t('singingTest.result.done') }}</button>
                     <a href="/voice/test/how" class="link inline-flex min-h-11 items-center" data-st-how @click.prevent="navigate('/voice/test/how')">{{ t('singingTest.how.link') }}</a>
                 </div>
             </section>

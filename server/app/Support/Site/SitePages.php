@@ -15,6 +15,7 @@ use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
 use App\Support\Pages\Warmups;
 use App\Support\Pages\YourChoirStage;
+use App\Support\SingingTest\SingingTests;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\View;
 
@@ -545,6 +546,8 @@ final class SitePages
             ':plans_contact' => Hosts::app('/contact?topic=plans'),
             // The app's home, for a page's `try` button with its own query (guitar and ukulele players' Play along).
             ':app_home' => Hosts::app('/'),
+            // A teacher's Class codes in the app, where a class licence is bought (Teams::classes).
+            ':app_classes' => Hosts::app('/settings/classes'),
         ]);
 
         return [
@@ -809,13 +812,20 @@ final class SitePages
      */
     public static function paths(): array
     {
+        $singing = self::singingTestLive() ? ['/singing-test'] : [];
         $courses = self::courses();
         $how = self::hasHowItWorks() ? ['/how-it-works'] : [];
 
         return ['/features', ...array_map(static fn (string $s): string => '/features/'.$s, self::FEATURES), '/for', ...array_map(static fn (string $s): string => '/for/'.$s, self::forPages()),
             ...(self::hubLive() ? ['/tools'] : []), ...(self::embedLive() ? ['/tools/embed'] : []), ...array_map(static fn (string $s): string => '/tools/'.$s, [...self::TOOLS, ...self::variants()]),
             ...($courses === [] ? [] : ['/courses', ...array_map(static fn (string $s): string => '/courses/'.$s, $courses)]), '/about', ...$how, '/press', '/whats-new', '/guides',
-            '/integrations', ...array_map(static fn (string $s): string => '/integrations/'.$s, self::INTEGRATIONS)];
+            '/integrations', ...array_map(static fn (string $s): string => '/integrations/'.$s, self::INTEGRATIONS), ...$singing];
+    }
+
+    /** Whether the singing test's page is live: the test is on for everyone (singing_test), so its button can be kept. */
+    public static function singingTestLive(): bool
+    {
+        return SingingTests::on(null);
     }
 
     /**

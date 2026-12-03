@@ -72,6 +72,7 @@ import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-u
 import { HearFirst } from '../components/hear-first.js';
 import { EarRounds } from '../components/ear-rounds.js';
 import { keptWithheldList, mayFallBack, notHereLine } from '../withheld.js';
+import { cameForTest } from '../singing-test/store.js';
 
 const CONFIG_WAIT_MS = 1500; // the most a first visit's lesson waits for the withheld list
 
@@ -535,9 +536,10 @@ export const LearnView = {
         lessonOne: (vm) => !!vm.entry && !vm.entry.course && vm.entry.unitIndex === 0 && vm.entry.unit.lessons[0]?.id === vm.entry.lesson.id,
         /**
          * Experiment mic2 (docs/improvement-log.md row 11): lesson 1's first screen, drawn as lesson 1 first shows. An
-         * app's own browser stays out (its in-app card is the same in both arms).
+         * app's own browser stays out (its in-app card is the same in both arms), and so does a device that came for the
+         * singing test (the site's page, or a test before its lessons: singing-test/store.js cameForTest).
          */
-        mic2: (vm) => (vm.lessonOne && !vm.inApp ? experiment('mic2') : { arm: null, ready: true }),
+        mic2: (vm) => (vm.lessonOne && !vm.inApp && !cameForTest() ? experiment('mic2') : { arm: null, ready: true }),
         /**
          * A very first visit, before auth.config (and its withheld list) has come: a lesson that could sing another song where
          * the singer is waits for it, at most CONFIG_WAIT_MS, so a withheld song never shows and then swaps. Lessons with no
