@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from first_week_real import VIEW, dismiss_title, finish_scored, lesson_open, walk_steps  # noqa: E402
 from help_shots import AUDIO, SESSION, clear_projects, sung_takes  # noqa: E402
-from first_week_a11y import check  # noqa: E402
+from first_week_a11y import check, checked  # noqa: E402
 
 ONE_CARD = "[...document.querySelectorAll('main [data-install], main [data-remind-ask], main [data-first-week], main [data-choir-panel], main [data-name-ask]')].filter((e) => e.getClientRects().length && !(e.matches('[data-choir-panel]') && e.closest('[data-lead]'))).length"
 SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()"
@@ -62,6 +62,7 @@ def journey(f):
     f.wait("document.querySelector('[data-chord-again][data-phase=offer]')", what="your chord again, offered")
     f.run("document.querySelector('[data-chord-again]').scrollIntoView({ block: 'center' })")
     f.shot("chord-offer")
+    checked(f, "first_week-chord-offer")
     f.run(f"const a = {AUDIO}; await a.unlock(); a.engine.setLoopback(true);")
     f.run("document.querySelector('[data-chord-again-start]').click()")
     f.wait("document.querySelector('[data-chord-again][data-phase=result]')", timeout=30, what="the chord's result")
@@ -76,6 +77,7 @@ def journey(f):
     f.wait("window.saved.length === 1 && window.saved[0].endsWith('.ics')", what="the day 7 entry")
     f.no_sideways("the chord's result")
     f.shot("chord-result")
+    checked(f, "first_week-chord-result")
 
     # 2. The skill line, week one: your note in a chord against day one (a later result, kept for the line).
     f.run("""const { keepChordAgain } = await import('/js/stores/learning.js'); const d = new Date();

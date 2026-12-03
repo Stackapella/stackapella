@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Ops;
 
 use App\Support\Groups\ChoirPlans;
+use App\Support\School\ClassLicenses;
 use Laravel\Cashier\Cashier;
 use Throwable;
 
@@ -15,6 +16,8 @@ use Throwable;
  */
 final class ChoirPrices
 {
+    public function __construct(private readonly ClassLicenses $licences) {}
+
     public function check(): Check
     {
         $label = 'Choir plan prices';
@@ -32,6 +35,15 @@ final class ChoirPrices
         // What a missing price blocks, named one by one (ai-voice, 2026-12-01: "Not set: founding" once said choir plans
         // couldn't be bought while both of theirs passed). The prices that are set are still checked against Stripe.
         $unset = array_keys(array_filter($ids, static fn (string $id): bool => $id === ''));
+        // The class licence's price is needed only once teachers can buy one (ai-voice, 2026-12-03: "Not set:
+        // school_class" emailed Hillel while class_license was off). Unset then, it passes and says why.
+        $idle = '';
+
+        if (in_array('school_class', $unset, true) && ! $this->licences->on()) {
+            $unset = array_values(array_diff($unset, ['school_class']));
+            $idle = ' Not set: school_class, not needed while class_license is off.';
+        }
+
         $problems = [];
 
         foreach (array_filter($ids, static fn (string $id): bool => $id !== '') as $plan => $id) {
@@ -39,12 +51,16 @@ final class ChoirPrices
         }
 
         if ($problems !== []) {
-            return new Check('payments', 'choir_prices', $label, Check::FAIL, implode('; ', $problems).'.'.($unset === [] ? '' : ' '.self::unset($unset)),
+            return new Check('payments', 'choir_prices', $label, Check::FAIL, implode('; ', $problems).'.'.($unset === [] ? '' : ' '.self::unset($unset)).$idle,
                 'Fix the price in Stripe, or billing.choir.plan_amounts if the price is right (docs/choir-plans-go-live.md).');
         }
 
         if ($unset !== []) {
-            return new Check('payments', 'choir_prices', $label, Check::WARN, self::unset($unset), 'Set '.implode(' and ', array_map(static fn (string $plan): string => self::ENV[$plan], $unset)).' (docs/choir-plans-go-live.md).');
+            return new Check('payments', 'choir_prices', $label, Check::WARN, self::unset($unset).$idle, 'Set '.implode(' and ', array_map(static fn (string $plan): string => self::ENV[$plan], $unset)).' (docs/choir-plans-go-live.md).');
+        }
+
+        if ($idle !== '') {
+            return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.'.$idle);
         }
 
         return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60, the founding season and the class licence match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.');

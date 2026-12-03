@@ -205,7 +205,7 @@ export const TakeBest = {
                 <button type="button" class="link ms-2" :disabled="challenging" @click="challenge">{{ t('boards.challenge.button') }}</button></p>
             <p v-else class="text-muted">{{ WHY[result.why] ? t(WHY[result.why]) : t('boards.why.other') }}</p>
             <!-- Game mode's arcade initials, offered on a new record (docs/game-elements-plan.md) -->
-            <button v-if="recordShown && account.me && account.me.boardsName !== 'initials'" type="button" class="link" data-enter-initials @click="naming = true">{{ t('game.initials.enter') }}</button>
+            <button v-if="recordShown && account.me && account.me.boardsName !== 'initials'" type="button" class="link tap-44" data-enter-initials @click="naming = true">{{ t('game.initials.enter') }}</button>
             <InitialsPicker v-if="naming" @close="naming = false" />
             <GlobalSheet v-if="asking" @close="asking = false" />
         </div>`,

@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from first_week_a11y import checked  # noqa: E402
 from sing import new_project, step_action, t  # noqa: E402
 
 SESSION = "(await import('/js/stores/session.js'))"
@@ -45,12 +46,14 @@ def journey(f):
     assert f.js("document.querySelectorAll('[data-heart-passes] [data-pass]').length") == 3, "three passes"
     f.no_sideways("By heart")
     f.shot("step")
+    checked(f, "by_heart-step")
 
     # Pass 1: the guide quieter, sung through.
     step_action(f, "sing.coach.action.heart", {"part": alto, "number": 1})
     to_the_end(f, 1)
     assert f.js("!!document.querySelector('[data-heart-lit]')"), "the notes lit"
     f.shot("pass-1")
+    checked(f, "by_heart-pass-1")
     # Pass 2: the guide in windows on the audio clock.
     f.run("document.querySelector('[data-heart-next]').click()")
     f.wait(f"{SESSION}.session.playing && {SESSION}.session.practice.heartPass === 2", timeout=40, what="pass 2 playing")
@@ -68,6 +71,7 @@ def journey(f):
     assert kept and kept["pass"] == 3 and kept.get("doneAt"), kept
     assert f.js(f"{SESSION}.session.practice.heartPass") == 0, "the pass outlived the run"
     f.shot("done")
+    checked(f, "by_heart-done")
 
 
 if __name__ == "__main__":

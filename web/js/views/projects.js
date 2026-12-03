@@ -170,7 +170,8 @@ export const ProjectsView = {
                 <!-- A director's choir leads Home (the Home redesign, section 3 (d)); their own course follows. -->
                 <YourChoir :groups="groups ?? []" />
                 <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs">
-                    <template #week><WeekCard v-if="learning.loaded && courseStarted" bare /></template>
+                    <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
+                    <template #week><template v-if="learning.loaded && courseStarted"><WeekCard bare /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
                 </HomeLead>
                 <!-- A rehearsal within a week (own or a group's): the most time-bound thing on Home, straight under the hero
@@ -227,7 +228,7 @@ export const ProjectsView = {
                         </ul>
                     </HomeBand>
 
-                    <template v-for="band in order.bands" :key="band">
+                    <template v-for="band in bands" :key="band">
                         <HomeBand v-if="band === 'beta' && betaParts?.length" id="band-beta" :title="t('projects.betaParts')" :color="paint(BAND_COLORS.beta)">
                             <template #aside><a href="/beta" class="btn-go" @click.prevent="navigate('/beta')">{{ t('home.seeAll') }}</a></template>
                             <ul class="card divide-y divide-line px-4">
@@ -250,15 +251,23 @@ export const ProjectsView = {
                             </a>
                         </HomeBand>
 
-                        <HomeBand v-else-if="band === 'songs' && templates.length" id="band-songs" tone="yellow" :title="firstVisit ? t('home.songs.first') : t('home.songs.library')" :count="trimmed && !songsOpen ? '' : t('home.songs.count', { count: allSongs.length })" :color="paint(BAND_COLORS.songs)">
+                        <HomeBand v-else-if="band === 'songs' && templates.length" id="band-songs" tone="yellow" :sub="songsMerged" :sr-title="songsMerged && !yourSongs.length" :title="songsMerged ? t('home.songs.library') : firstVisit ? t('home.songs.first') : t('home.songs.library')" :count="trimmed && !songsOpen ? '' : t('home.songs.count', { count: allSongs.length })" :color="paint(BAND_COLORS.songs)">
                             <template #aside>
                                 <!-- Hillel (2026-10-30): after the first week, three picked for your range and Browse all; the filter only while browsing. -->
-                                <button v-if="trimmed && !songsOpen" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="'false'" data-browse-all @click="openSongs(true)">{{ t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
+                                <!-- Hillel, 2026-12-03: "an expander that shows more can always show less": open, it reads See less. -->
+                                <button v-if="trimmed && !songsMerged" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </template>
                             <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its category, your part or its title. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
                             <p v-if="songsOpen && !songRows.length" class="py-6 text-center text-muted" role="status" data-library-none>{{ t('home.songs.filter.none') }} <button type="button" class="link tap-44" @click="libraryFilters = { group: null, voice: null, query: '' }">{{ t('home.songs.filter.clear') }}</button></p>
-                            <ul id="home-songs" class="gap-3" :class="(songsOpen ? 'grid grid-cols-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0') + (trimmed ? '' : ' lg:grid-cols-4')">
+                            <ul id="home-songs" class="gap-3" :class="(songsOpen ? 'grid grid-cols-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0') + (trimmed && !songsMerged ? '' : ' lg:grid-cols-4')">
+                                <!-- Home v2 with no songs of your own: New song leads the library's row (one row, no labels). -->
+                                <li v-if="songsMerged && !yourSongs.length && !songsOpen" class="w-40 shrink-0 snap-start md:w-auto">
+                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
+                                        <span class="flex h-28 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line font-semibold text-cream"><span class="bubble bubble-sm grid size-8 place-items-center" style="--bubble: var(--primary); --bubble-ink: var(--primary-ink)" aria-hidden="true" data-ui="plus-disc"><Icon name="plus" :size="18" /></span>{{ t('projects.new') }}</span>
+                                        <span class="t-hint px-1">{{ t('home.yours.newHint') }}</span>
+                                    </button>
+                                </li>
                                 <template v-for="item in songRows" :key="item.key">
                                 <!-- A category's heading, over its songs, while the whole library shows by category. -->
                                 <li v-if="item.heading" class="col-span-full mt-3 first:mt-0" :data-library-heading="item.group"><h3 class="t-section">{{ t(GROUP_WORDS[item.group] ?? GROUP_WORDS.more) }} <span class="tabular-nums">{{ item.count }}</span></h3></li>
@@ -297,15 +306,32 @@ export const ProjectsView = {
                             <!-- The end of the full library: ask for the song that isn't here (song requests, N7; while it's on, and staff before). -->
                             <p v-if="songsOpen && requestsOn" class="t-hint mt-4 text-center" data-request-song>{{ t('requests.notHere') }} <a href="/requests?ask" class="link tap-44" @click.prevent="navigate('/requests?ask')">{{ t('requests.askLink') }}</a></p>
                             <div v-if="songsOpen" class="mt-3 flex justify-center">
-                                <button type="button" class="btn-secondary btn-sm" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" @click="openSongs(!songsOpen)">{{ t('home.songs.showFewer') }}</button>
+                                <button type="button" class="btn-secondary btn-sm" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" @click="closeSongs()">{{ t('home.songs.showFewer') }}</button>
                             </div>
                         </HomeBand>
 
                         <Teleport v-else-if="band === 'projects'" defer to="#home-came-for" :disabled="cameFor !== 'song'">
-                        <HomeBand id="band-projects" :title="t('projects.title')" :color="paint(BAND_COLORS.projects)">
+                        <!-- Home v2 (home-v2-spec.md section 4): one Songs section, your songs and the library as two rows under it,
+                             one See all opening both. -->
+                        <div v-if="songsMerged" class="mb-4 space-y-2" data-home-songs>
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <h2 id="songs-title" class="text-lg font-semibold text-cream">{{ t('home.songs.title') }}</h2>
+                                <!-- Open, it reads See less and closes both (Hillel: "an expander that shows more can always show less"). -->
+                                <button v-if="trimmed" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="allOpen ? 'true' : 'false'" :data-browse-all="allOpen ? null : ''" :data-yours-all="allOpen ? null : ''" data-songs-toggle @click="allOpen ? closeSongs() : openAllSongs()">{{ allOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(yourCards.length + allSongs.length) }) }}</button>
+                            </div>
+                            <p v-if="!yourSongs.length" class="text-sm text-muted" data-songs-empty>{{ t('home.songs.emptyMerged') }}</p>
+                        </div>
+                        <HomeBand v-if="!songsMerged || yourSongs.length" id="band-projects" :sub="songsMerged" :title="t('projects.title')" :color="paint(BAND_COLORS.projects)">
                             <!-- The free plan's limit is storage (Hillel, 2026-11-07): its meter here once it's 80% full, with the way to Plus. -->
                             <StorageMeter v-if="storageNear" :usage="storageUsage" link class="mb-4" data-storage-meter />
-                            <ul class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed ? '' : 'lg:grid-cols-4'">
+                            <ul class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed && !songsMerged ? '' : 'lg:grid-cols-4'">
+                                <!-- Home v2: New song first, then your three latest. -->
+                                <li v-if="songsMerged" class="w-40 shrink-0 snap-start md:w-auto">
+                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
+                                        <span class="flex h-28 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line font-semibold text-cream"><span class="bubble bubble-sm grid size-8 place-items-center" style="--bubble: var(--primary); --bubble-ink: var(--primary-ink)" aria-hidden="true" data-ui="plus-disc"><Icon name="plus" :size="18" /></span>{{ t('projects.new') }}</span>
+                                        <span class="t-hint px-1">{{ t('home.yours.newHint') }}</span>
+                                    </button>
+                                </li>
                                 <li v-for="c in shownYours" :key="c.key" class="group relative w-40 shrink-0 snap-start md:w-auto" :data-kind="c.kind">
                                     <!-- Hillel: every song of yours looks the same, like a library song (the picture, its title and details underneath); only its tag differs. A tap opens it. -->
                                     <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" :data-came-for-lead="c.key === cameForCard ? '' : null" :aria-label="t('projects.open', { title: c.title })" @click="c.open()">
@@ -328,7 +354,7 @@ export const ProjectsView = {
                                 </li>
                                 <!-- Yours first, then a blank one with a plus (New song) as the last card (the UX check, 2026-11-29: the song you came
                                      for sat second); after the first week, the two latest, and See all. -->
-                                <li class="w-40 shrink-0 snap-start md:w-auto">
+                                <li v-if="!songsMerged" class="w-40 shrink-0 snap-start md:w-auto">
                                     <!-- Hillel's design: "+ New song" in a dashed card, how to start under it. -->
                                     <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
                                         <span class="flex h-28 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line font-semibold text-cream"><span class="bubble bubble-sm grid size-8 place-items-center" style="--bubble: var(--primary); --bubble-ink: var(--primary-ink)" aria-hidden="true" data-ui="plus-disc"><Icon name="plus" :size="18" /></span>{{ t('projects.new') }}</span>
@@ -336,8 +362,8 @@ export const ProjectsView = {
                                     </button>
                                 </li>
                             </ul>
-                            <p v-if="!yourSongs.length" class="mt-3 text-sm text-muted">{{ t('home.yours.empty') }}</p>
-                            <div v-if="trimmed && yourCards.length > 2" class="mt-3 flex justify-center">
+                            <p v-if="!yourSongs.length && !songsMerged" class="mt-3 text-sm text-muted">{{ t('home.yours.empty') }}</p>
+                            <div v-if="trimmed && yourCards.length > 2 && !songsMerged" class="mt-3 flex justify-center">
                                 <button type="button" class="btn-secondary btn-sm" :aria-expanded="yoursOpen ? 'true' : 'false'" data-yours-all @click="yoursOpen = !yoursOpen">{{ yoursOpen ? t('home.yours.showFewer') : t('home.yours.seeAll', { count: yourCards.length }) }}</button>
                             </div>
                         </HomeBand>
@@ -423,6 +449,8 @@ export const ProjectsView = {
             </div>
         </div>`,
     computed: {
+        /** The one Songs section open in full: your songs and the library (its toggle then reads See less). */
+        allOpen: (vm) => vm.songsOpen && vm.yoursOpen,
         /** The guest's Settings icon on phones too (auth.config's feedback2). */
         feedback2: () => !!account.config?.feedback2,
         h1Shown() {
@@ -634,21 +662,39 @@ export const ProjectsView = {
         },
         /** Your songs, trimmed: the two latest beside New song, the rest under See all. */
         shownYours() {
-            return this.trimmed && !this.yoursOpen ? this.yourCards.slice(0, 2) : this.yourCards;
+            return this.trimmed && !this.yoursOpen ? this.yourCards.slice(0, this.songsMerged ? 3 : 2) : this.yourCards;
         },
         /**
-         * Three from the library for this singer: songs you can start first, then the ones whose
+         * Home v2's Songs (home-v2-spec.md section 4): your songs and the library as one section, past a guest's first visit,
+         * unless your songs lead Home (a song link's came-for moves them up).
+         */
+        songsMerged() {
+            return !this.firstVisit && this.cameFor !== 'song' && this.templates.length > 0;
+        },
+        /** The bands in Home's order, the library right after your songs when they're one section. */
+        bands() {
+            const list = this.order.bands;
+            if (!this.songsMerged || !list.includes('projects') || !list.includes('songs')) return list;
+            const rest = list.filter((b) => b !== 'songs');
+            rest.splice(rest.indexOf('projects') + 1, 0, 'songs');
+            return rest;
+        },
+        /**
+         * Three (four under Your songs) from the library for this singer: songs you can start first, then the ones whose
          * best part sits closest to your range (how far outside it, in semitones), in the library's order.
          */
         picked() {
             const sorted = this.ranked;
-            // Game mode's daily challenge: today's song is among the three (its TODAY tag is the way in), first when it wasn't.
+            // Home v2's Songs (the coordinator, 2026-12-03, Hillel's balanced rule): under Your songs' four (New song and three),
+            // the library's row is four too, so both rows close; with none of your own, New song leads its row of three.
+            const n = this.songsMerged && this.yourSongs.length ? 4 : 3;
+            // Game mode's daily challenge: today's song is among them (its TODAY tag is the way in), first when it wasn't.
             const today = this.dailyItem;
-            let three = sorted.slice(0, 3);
-            if (today && !three.includes(today)) three = [today, ...three.slice(0, 2)];
+            let picks = sorted.slice(0, n);
+            if (today && !picks.includes(today)) picks = [today, ...picks.slice(0, n - 1)];
             // At most one Carol season song (song-news.js), last, when it isn't among them already.
-            if (this.news && !three.includes(this.news.item)) three = [...three.slice(0, 2), this.news.item];
-            return three;
+            if (this.news && !picks.includes(this.news.item)) picks = [...picks.slice(0, n - 1), this.news.item];
+            return picks;
         },
         /** The library in Home's order for this singer: songs you can start first, then the closest to your range. */
         ranked() {
@@ -1025,11 +1071,30 @@ export const ProjectsView = {
             this.openSongs(true);
             this.$nextTick(() => document.getElementById('band-songs')?.scrollIntoView({ block: 'start' }));
         },
+        /** The Songs section's See all: your songs and the whole library, both open. */
+        openAllSongs() {
+            this.yoursOpen = true;
+            this.openSongs(true);
+        },
         openSongs(open) {
             if (open) lookedNow(); // looked at the library: what opens after this is new
             this.songsOpen = open;
             tabStorage.set('stackapella.songsOpen', open ? '1' : '');
-            if (!open) document.getElementById('band-songs')?.scrollIntoView({ block: 'nearest' });
+        },
+        /**
+         * See less (Hillel, 2026-12-03: "an expander that shows more can always show less"): back to the first few, your songs
+         * too in the one Songs section. Focus stays on the section's toggle (moved there from the list's foot), and the
+         * section's top comes back into view if it scrolled away.
+         */
+        closeSongs() {
+            if (this.songsMerged) this.yoursOpen = false;
+            this.openSongs(false);
+            this.$nextTick(() => {
+                const toggle = document.querySelector('[data-songs-toggle]');
+                const top = (this.songsMerged ? document.querySelector('[data-home-songs]') : document.getElementById('band-songs')?.closest('section')) ?? toggle;
+                if (toggle && document.activeElement !== toggle) toggle.focus({ preventScroll: true });
+                if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+            });
         },
         /** The choir groups you sing in or direct, for their band (left out quietly if they can't load). */
         async loadGroups() {

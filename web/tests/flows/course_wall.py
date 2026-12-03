@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from first_week_a11y import checked  # noqa: E402
 
 AUDIO = "(await import('/js/audio.js'))"
 WALL = "document.querySelector('[data-needs-account]')"
@@ -148,11 +149,13 @@ def guest_sings_first(f):
     f.no_sideways("the chord before the wall")
     f.run(f"{lead}.querySelector('[data-chord-again]').scrollIntoView({{ block: 'center' }})")
     f.shot("home-chord-first")
+    checked(f, "course_wall-home-chord-first")
     f.run(f"const a = {AUDIO}; await a.unlock(); a.engine.setLoopback(true);")
     f.run(f"{lead}.querySelector('[data-chord-again-start]').click()")
     f.wait(f"{lead}.querySelector('[data-chord-again][data-phase=result]')", timeout=30, what="the chord's result on Home")
     f.wait(f"{lead}.querySelector('[data-needs-account]')", what="the wall after the chord")
     f.shot("home-chord-then-wall")
+    checked(f, "course_wall-home-chord-then-wall")
     # Not today: the wall at once, and the chord not offered again today.
     f.run("""const db = await import('/js/db.js'); const p = await db.get('learning', 'progress'); p.chordAgain = p.chordAgain.slice(0, 1); await db.put('learning', p, 'progress');""")
     f.go("/", "document.querySelector('[data-lead] [data-chord-again]')")

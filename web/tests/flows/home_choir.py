@@ -21,7 +21,7 @@ def place(f):
     once it has, inside the course card's side column (desktop), or after the course card (phone)."""
     if not f.js(STARTED):
         f.wait(f"{PANEL} && !document.querySelector('[data-lead]').contains({PANEL})", what="the panel out of the course card")
-        assert f.js(f"!!(document.querySelector('#band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING)"), "not after Your songs before the course has started"
+        assert f.js(f"!!(document.querySelector('[data-home-songs], #band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING)"), "not after Your songs before the course has started"
     elif f.size == "desktop":
         assert f.js(f"!!document.querySelector('[data-lead]').contains({PANEL})"), "not in the course card on a wide screen"
         box = f.js(f"(() => {{ const p = {PANEL}.getBoundingClientRect(), l = document.querySelector('[data-lead]').getBoundingClientRect(); return {{ right: l.right - p.right, left: p.left - l.left, width: l.width }}; }})()")
@@ -62,7 +62,7 @@ def journey(f):
     f.shot("new-singer")
     # The course started: the panel back at the top, beside or under the course card.
     f.js("(async () => { const { learning } = await import('/js/stores/learning.js'); learning.progress.lessons = { l0: { stars: 2 } }; return true; })()")
-    f.wait(f"{PANEL} && (document.querySelector('[data-lead]').contains({PANEL}) || !(document.querySelector('#band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING))", what="the panel at the top once the course started")
+    f.wait(f"{PANEL} && (document.querySelector('[data-lead]').contains({PANEL}) || !(document.querySelector('[data-home-songs], #band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING))", what="the panel at the top once the course started")
     place(f)
     f.no_sideways("Home with the choir panel")
     f.run(f"{PANEL}.scrollIntoView({{ block: 'center' }})")

@@ -2752,7 +2752,7 @@
             "empty": "Nothing yet. Learn one from the library, or start your own.",
             "newHint": "Start blank or from a library song",
             "seeAll": "{count, plural, one {See your song} other {See all # of your songs}}",
-            "showFewer": "Show fewer"
+            "showFewer": "See less"
         },
         "plus": "Plus",
         "seeAll": "See all",
@@ -2768,7 +2768,7 @@
             "browseAll": "Browse all songs",
             "count": "{count, plural, one {# song} other {# songs}}",
             "more": "{count, plural, one {# more song} other {# more songs}}",
-            "showFewer": "Show fewer",
+            "showFewer": "See less",
             "filter": {
                 "all": "All",
                 "free": "Free",
@@ -2796,7 +2796,9 @@
             },
             "why": {
                 "fits": "The {part} fits your range"
-            }
+            },
+            "title": "Songs",
+            "emptyMerged": "You have no songs yet. Start your own, or learn one from the library."
         },
         "projects": {
             "fromCourse": "From the course"
@@ -3004,7 +3006,8 @@
                 "yourSong": "Your song",
                 "workout": "Today's workout",
                 "next": "Next up"
-            }
+            },
+            "dailyPart": "The {part} part"
         }
     },
     "confirm": {

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from first_week_a11y import checked  # noqa: E402
 from help_shots import t  # noqa: E402
 from song_offer import lesson_end  # noqa: E402
 
@@ -47,6 +48,7 @@ def journey(f):
     f.no_sideways("the week's song ask")
     f.run(f"{ASK}.scrollIntoView({{ block: 'center' }})")
     f.shot("ask")
+    checked(f, "week_song-ask")
     first = f.js(f"{ASK}.querySelector('[data-week-song-pick]').dataset.weekSongPick")
     f.run(f"{ASK}.querySelector('[data-week-song-pick]').click()")
     f.wait(LINE, what="the song as the card's line")
@@ -62,6 +64,7 @@ def journey(f):
     line = t(f, "home.weekSong.line", {"title": kept["title"], "part": kept["partName"], "n": 1, "total": kept["total"]})
     f.wait(f"{LINE}.textContent.trim() === {json.dumps(line)}", what="phrase 1 of the song's phrases on the line")
     f.shot("line")
+    checked(f, "week_song-line")
     # Never asked again. On the next visit the song is Home's one pick (the Today line's song case, ai-design's one pick in
     # week one), with its Sing it; no line of its own beside it.
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
@@ -82,6 +85,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-week-song-sing]').textContent.trim()") == t(f, "home.weekSong.singPhrase", {"n": 1}), "the button names the phrase"
     f.run("document.querySelector('[data-week-song-end]').scrollIntoView({ block: 'center' })")
     f.shot("lesson-end")
+    checked(f, "week_song-lesson-end")
     f.run("document.querySelector('[data-week-song-sing]').click()")
     f.wait("/^\\/p\\/[^/]+\\/sing$/.test(location.pathname)", timeout=30, what="Sing on the week's song")
     # Sing loads its parts after the address changes: the part in focus is read once there is one.

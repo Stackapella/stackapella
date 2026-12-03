@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from first_week_a11y import check  # noqa: E402
+from first_week_a11y import check, checked  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 AUDIO = "(await import('/js/audio.js'))"
@@ -69,6 +69,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-two-phrases]').textContent.trim()") == words, words
     f.run("document.querySelector('[data-two-phrases]').scrollIntoView({ block: 'center' })")
     f.shot("report")
+    checked(f, "two_phrases-report")
     # The wrap's calendar entry, the day they're kept, names them.
     entry = f.js("(async () => (await import('/js/next-up.js')).calendarEntry('1-comfortable', 'evening').replace(/\\r\\n /g, ''))()")
     assert "Amazing Grace" in entry, entry

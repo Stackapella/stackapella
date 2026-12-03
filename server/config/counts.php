@@ -547,6 +547,15 @@ return [
             ['kinds' => ['week_song_*'],
                 'note' => 'the week song\'s counts begin (deploy a66c692e, about 18:18 UTC); 2 December is the first whole day'],
         ],
+        '2026-12-03' => [
+            // Deploy 3bf55353, live about 12:41 UTC (ai-voice), with 719ec04c3: the AI harmony page's visits are their own
+            // site section, sv_ai, where they counted as sv_other.
+            ['kinds' => ['sv_other', 'sv_ai'],
+                'note' => 'the AI harmony page counts as its own section, sv_ai, so sv_other reads lower and sv_ai begins (deploy 3bf55353, about 12:41 UTC); 4 December is the first whole day'],
+            // With it, ai-design's 7722567fa: the AI choir's steps before the take.
+            ['kinds' => ['oc_step:*'],
+                'note' => 'the AI choir\'s steps before the take (terms, sign-in, headphones, ready) begin (deploy 3bf55353, about 12:41 UTC); 4 December is the first whole day'],
+        ],
     ],
 
     // At most this many of one kind, and this many kinds, in one request.

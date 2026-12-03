@@ -114,6 +114,18 @@ def check(f, screen, failures):
     f.chrome.errors.clear()
 
 
+
+def checked(f, screen):
+    """check() on one screen under reduced motion, failing the flow with what it found (the coming back screens' pass,
+    2026-12-03: each screen's own flow checks it where it opens, rather than a second walk to reach it)."""
+    failures = []
+    f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        check(f, screen, failures)
+    finally:
+        f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
+    assert not failures, "\n".join(failures)
+
 # Where focus is, and whether the tab is named for the screen's one heading (the first-week a11y pass, 2026-11-14).
 FOCUS_ON_HEADING = """(() => { const h = [...document.querySelectorAll('#app h1')]; const e = document.activeElement;
     const words = h[0]?.textContent.trim().replace(/\\s+/g, ' ') ?? '';

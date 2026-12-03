@@ -98,7 +98,8 @@ def journey(f):
     # Continue lesson, or game mode's title screen's Press start (the same button, reskinned).
     f.wait(f"document.querySelector('[data-press-start]') || document.body.innerText.includes({t(f, 'home.lead.continueLesson')!r})", what="Continue lesson")
     # Nothing else waiting on a learner: today's workout comes second (42.png: a strip of its steps).
-    f.wait(f"{BANDS} === 'workout projects songs'", what="workout, Your songs, the library")
+    # Songs (Home v2): none of their own yet, so its line and the library's one row, no Your songs row.
+    f.wait(f"{BANDS} === 'workout songs' && document.querySelector('[data-home-songs] [data-songs-empty]') && document.querySelector('section[aria-labelledby=band-songs] [data-new-song]')", what="workout, then Songs with none of their own")
     # The mock account directs Thursday Singers and sings in Church choir: Your choir leads, with the other group as its line
     # (the Home redesign: the choir shows once, so no groups band).
     f.wait("document.querySelector('[data-your-choir-card]') && document.querySelector('[data-your-choir-others] a')", what="the choir groups the mock account directs and sings in")

@@ -73,7 +73,7 @@ def journey(f):
     assert f" · {today} " in line, line
     install = "document.querySelector('[data-install-card], [data-install]')"
     if f.js(f"!!{install}"):
-        assert before(f, "document.querySelector('#band-projects, section[aria-labelledby=band-projects]')", install), "Install above a member's own songs"
+        assert before(f, "document.querySelector('[data-home-songs], #band-projects, section[aria-labelledby=band-projects]')", install), "Install above a member's own songs"
     f.no_sideways("Home with a rehearsal first")
     f.shot("rehearsal-first")
     f.js(f"(async () => {{ const s = {LEARNING}; await s.setRehearsals([]); return true; }})()")

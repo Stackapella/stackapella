@@ -2797,7 +2797,9 @@
             },
             "why": {
                 "fits": "La voz de {part} cabe en tu extensión"
-            }
+            },
+            "title": "Canciones",
+            "emptyMerged": "Aún no tienes canciones. Empieza la tuya o aprende una de la biblioteca."
         },
         "projects": {
             "fromCourse": "Del curso"
@@ -3005,7 +3007,8 @@
                 "yourSong": "Tu canción",
                 "workout": "El entrenamiento de hoy",
                 "next": "Lo siguiente"
-            }
+            },
+            "dailyPart": "La voz de {part}"
         }
     },
     "confirm": {

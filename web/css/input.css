@@ -14888,6 +14888,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .kl-gap .kl-chord { inset-inline-start: 50%; translate: -50% 0; }
 .kl-chord[data-on] { color: var(--color-cream); }
 
+/* Home v2's plan (home-v2-spec.md): a song's step shows the song's shape, the library cover's lanes without its frame, so
+   the step is one card, never a box in a box; its button sits at the step's foot, level with the lesson's. */
+[data-plan-step] [data-cover] { height: auto; padding: 0; border: 0; background: none; }
+
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the
       skin's control tokens (corners, primary, focus ring). A theme or a change to the look starts here.
@@ -16399,6 +16403,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* A song card as a game cartridge (data-ui="cartridge"): a chunky frame and a hard drop shadow, the cover a dark
    window on top, the title and details on the label under it. A hover lifts it and a blinking cursor shows on it. */
 :root[data-skin='game'][data-gs] [data-ui='cartridge'] { position: relative; gap: 0; padding: 0; background: var(--arc-panel); box-shadow: inset 0 0 0 var(--arc-chunk) var(--arc-line), var(--arc-shadow); transition: transform 120ms steps(2), box-shadow 120ms steps(2); }
+/* A row of cartridges (Home's Songs, the library) ends level: each fills its row's height, so a title that wraps never leaves
+   its neighbours' frames short. */
+:root[data-skin='game'][data-gs] li > [data-ui='cartridge'] { height: 100%; }
 :root[data-skin='game'][data-gs] [data-ui='cartridge']:hover { background: var(--arc-panel); }
 :root[data-skin='game'][data-gs] [data-ui='cartridge'] [data-cover] { border: 0; border-bottom: var(--arc-chunk) solid var(--arc-line); margin: var(--arc-chunk) var(--arc-chunk) 0; background: var(--arc-well); }
 :root[data-skin='game'][data-gs] [data-ui='cartridge'] > :not(:first-child) { padding-inline: 0.75rem; }
@@ -17301,4 +17308,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* Home's Today card past week one in the arcade (the Home redesign): the pick's line a step under a page title, so a long one
    ("Today's song is live. Beat the board?") stays two or three lines on a phone, its button the card's one PRESS START-styled key. */
 :root[data-skin='game'][data-gs] [data-today-leads] [data-today-line] { font-size: clamp(17px, 4.4vw, 26px); line-height: 1.3; }
+/* Home v2's plan in the arcade (home-v2-spec.md, the game line): both steps' titles in the pixel face at one size, a step
+   under a page title, so the lesson's never towers over today's song beside it. */
+:root[data-skin='game'][data-gs] [data-plan-steps='2'] [data-plan-step='lesson'] h1,
+:root[data-skin='game'][data-gs] [data-plan-step='pick'] [data-today-line] { font-family: var(--arc-pixel); font-weight: 400; font-size: 1.375rem; font-size-adjust: 0.5; --arc-ex: 0.5; line-height: 1.4; text-shadow: 0.06em 0.06em 0 var(--arc-shade); }
 /* game:end */

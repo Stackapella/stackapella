@@ -9,6 +9,7 @@
 // too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else tomorrow's
 // phrases, else the last song's next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
+import { defineAsyncComponent } from 'vue';
 import { localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
@@ -63,7 +64,8 @@ function readJson(key) {
 }
 
 export const TodayLine = {
-    components: { DailySheet },
+    // SongCover is home.js's (which imports this module): loaded when first drawn, so neither waits on the other.
+    components: { DailySheet, SongCover: defineAsyncComponent(() => import('./home.js').then((m) => m.SongCover)) },
     // `lessonId`: the next lesson (null when none waits); `finished`: every lesson open to them has stars.
     // quiet: a director's Your choir leads Home, so the pick's button is outline even when it leads.
     // plan (Home v2's plan for today): 'step', a step card of its own (Step `number`), or 'carried', the quiet line inside
@@ -77,8 +79,15 @@ export const TodayLine = {
         <div v-if="shown" :class="plan === 'step' ? 'flex h-full flex-col' : leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
             <p v-if="plan === 'step'" class="t-section" data-today-eyebrow>{{ t('home.plan.step', { n: number, kind: t(KINDS[kase] ?? KINDS.next) }) }}</p>
             <p v-else-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
-            <p class="min-w-0 text-cream" :class="plan === 'step' ? 'mt-2 text-xl font-semibold leading-snug' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line>{{ line }}</p>
-            <div class="flex flex-wrap gap-2" :class="plan === 'step' ? 'mt-auto pt-5' : leads ? 'mt-5' : ''">
+            <p class="min-w-0 text-cream" :class="plan === 'step' ? 'mt-2 text-xl font-semibold leading-snug' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
+            <!-- Today's song as a step (home-v2-spec.md section 2): the song its title, the part under it (the same part for
+                 everyone that day, so never "fits your range"); game mode's challenge line instead. -->
+            <p v-if="dailyStep" class="mt-1 text-sm text-muted" data-today-sub>{{ game() ? t('game.today.daily') : t('home.plan.dailyPart', { part: dailyPart }) }}</p>
+            <!-- Hillel's plan (home-v2-spec.md): a song's step shows its shape, the library cover's lanes, unframed. -->
+            <SongCover v-if="plan === 'step' && songStep" class="mt-5" :song="kase === 'daily' ? dailySong : null" :parts="4" :seed="coverSeed" data-plan-shape />
+            <!-- A song's step: its button at the foot, level with the lesson's (its shape fills the middle). Any other step's sits
+                 straight under its words, never under a tall empty middle (the coordinator, 2026-12-02). -->
+            <div class="flex flex-wrap gap-2" :class="plan === 'step' ? (songStep ? 'mt-auto pt-5' : 'mt-5') : leads ? 'mt-5' : ''">
                 <button v-if="kase === 'gap'" type="button" :class="button" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
                 <button v-else-if="kase === 'stuck'" type="button" :class="button" @click="go('/learn/' + lessonId + '?slower=1')">{{ t('home.today.stuckGo') }}</button>
                 <template v-else-if="kase === 'done'">
@@ -152,6 +161,12 @@ export const TodayLine = {
         },
     },
     computed: {
+        /** A song's step (today's song, the week's, your next part or phrases): it shows the song's shape. */
+        songStep: (vm) => ['daily', 'song', 'phrases', 'next'].includes(vm.kase),
+        /** Today's song as a plan step, its song known (and, in serious mode, its part): the title and a line under it. */
+        dailyStep: (vm) => vm.plan === 'step' && vm.kase === 'daily' && !!vm.dailySong && (game() || !!vm.dailyPart),
+        /** A plain cover's pattern, steady for the song the line names. */
+        coverSeed: (vm) => [...(vm.line ?? '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7),
         /** Today's challenge's song, as picked now. */
         dailyId: () => dailyPick.today?.templateId ?? null,
         /** The case for today. In a new singer's first week the first-week card speaks, so only the challenge, and only once it may be offered. */

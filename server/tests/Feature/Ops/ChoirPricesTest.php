@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ops;
 
+use App\Support\Flags;
 use App\Support\Ops\Check;
 use App\Support\Ops\ChoirPrices;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Stripe\HttpClient\CurlClient;
@@ -14,6 +16,8 @@ use Tests\TestCase;
 /** The doctor's choir price check (docs/choir-plans-go-live.md): reads Stripe, names the plan and the field. */
 final class ChoirPricesTest extends TestCase
 {
+    use RefreshDatabase;
+
     /** @var \ArrayObject<int, array{method: string, url: string}> */
     private \ArrayObject $sent;
 
@@ -82,11 +86,32 @@ final class ChoirPricesTest extends TestCase
         $this->assertSame(['get', 'get', 'get', 'get'], array_column($this->sent->getArrayCopy(), 'method'));
     }
 
-    public function test_the_class_licence_price_unset_warns_and_a_wrong_one_names_it(): void
+    public function test_the_class_licence_price_unset_passes_while_its_switch_is_off(): void
     {
         $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
         $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
         $this->prices['price_founding'] = self::founding();
+        config(['billing.choir.class_price' => '']);
+
+        // The readiness email Hillel got (2026-12-03): class_license off, its price unset, so nothing to warn about.
+        $off = app(ChoirPrices::class)->check();
+        $this->assertSame([Check::PASS, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour. Not set: school_class, not needed while class_license is off.'],
+            [$off->status, $off->message]);
+
+        // Another price unset still warns, naming only that one.
+        config(['billing.choir.founding.price' => '']);
+        $founding = app(ChoirPrices::class)->check();
+        $this->assertSame([Check::WARN, 'Not set: founding. The founding season\'s invoice stays hidden in Admin until STRIPE_PRICE_FOUNDING is set. Not set: school_class, not needed while class_license is off.', 'Set STRIPE_PRICE_FOUNDING (docs/choir-plans-go-live.md).'],
+            [$founding->status, $founding->message, $founding->fix]);
+    }
+
+    public function test_the_class_licence_price_unset_warns_while_its_switch_is_on_and_a_wrong_one_names_it(): void
+    {
+        $this->prices['price_25'] = self::price('price_25', 14900, ['unit_amount' => 14900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 12900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_60'] = self::price('price_60', 24900, ['unit_amount' => 24900, 'tax_behavior' => 'inclusive'], ['unit_amount' => 21900, 'tax_behavior' => 'inclusive']);
+        $this->prices['price_founding'] = self::founding();
+        app(Flags::class)->set('schools', 'on', null, 'test');
+        app(Flags::class)->set('class_license', 'on', null, 'test');
 
         config(['billing.choir.class_price' => '']);
         $unset = app(ChoirPrices::class)->check();

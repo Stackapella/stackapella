@@ -15,7 +15,7 @@ export const TimingLine = {
     template: `
         <p v-if="reason" class="text-sm text-muted" role="status" data-timing-recheck :data-reason="reason">
             {{ reason === 'estimated' ? t('timing.recheck.estimated') : reason === 'reconnect' ? t('timing.recheck.reconnect') : t('timing.recheck.takes') }}
-            <button type="button" class="link" data-timing-recheck-open @click="$emit('check')">{{ t('timing.recheck.check') }}</button>
+            <button type="button" class="link tap-44" data-timing-recheck-open @click="$emit('check')">{{ t('timing.recheck.check') }}</button>
         </p>`,
     mounted() {
         // Read once, as the take ends: the line never appears or changes mid-screen.

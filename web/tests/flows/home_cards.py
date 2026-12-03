@@ -48,10 +48,27 @@ def journey(f):
         const tpl = await loadTemplate('happy-birthday');
         mine.list.push({ id: 'cards-written', state: 'device', updatedAt: Date.now() - 3600e3, template: { ...tpl, id: 'cards-written', title: 'My Birthday' } });
         mine.drafts.push({ id: 'cards-draft', updatedAt: Date.now() - 7200e3, template: { title: 'Evening Song' } });""")
-    # Past the first week Home shows the two latest beside New song (Hillel, 2026-10-30), and See all the rest.
-    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 2 && document.querySelector('[data-yours-all]')", what="the two latest, and See all")
+    # Past the first week, Songs (Home v2) shows New song and the three latest, and one See all opens your songs and the library.
+    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && document.querySelector('[data-home-songs] [data-yours-all][data-browse-all]')", what="the three latest, and Songs' one See all")
     f.run("document.querySelector('[data-yours-all]').click()")
-    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3", what="a recording, a written song and a draft")
+    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && !document.querySelector('[data-yours-all]')", what="a recording, a written song and a draft, See all spent")
+    # Hillel, 2026-12-03: "an expander that shows more can always show less". Open, the toggle reads See less; the list's
+    # own See less at its foot closes both too, focus back on the toggle and the section's top in view.
+    toggle = "document.querySelector('[data-home-songs] [data-songs-toggle]')"
+    assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer") and f.js(f"{toggle}.getAttribute('aria-expanded')") == "true", "no See less once open"
+    opened = f.js("document.querySelectorAll('#home-songs > li').length")
+    f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').scrollIntoView({ block: 'end' })")
+    f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').click()")
+    f.wait(f"{toggle}.hasAttribute('data-browse-all') && {toggle}.getAttribute('aria-expanded') === 'false' && document.querySelectorAll('#home-songs > li').length < {opened}", what="back to the first few")
+    f.wait(f"document.activeElement === {toggle} && document.querySelector('[data-home-songs]').getBoundingClientRect().top >= -1", what="focus on See all, the section's top in view")
+    assert f.js(f"{toggle}.textContent.trim()").startswith(t(f, "home.seeAllCount", {"count": "~"}).split("~")[0]), "See all again"
+    # And the toggle itself: open, then See less closes in place.
+    f.run(f"{toggle}.click()")
+    f.wait(f"{toggle}.getAttribute('aria-expanded') === 'true'", what="open again")
+    f.run(f"{toggle}.click()")
+    f.wait(f"{toggle}.getAttribute('aria-expanded') === 'false' && document.activeElement === {toggle}", what="See less, focus kept")
+    f.run(f"{toggle}.click()")
+    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && !document.querySelector('[data-yours-all]')", what="open for the rest")
     light_first(f)
     title = f.js(f"{SESSION}.session.project?.title || (await import('/js/stores/projects.js')).projects.list.find((p) => p.id === '{song}').title")
     f.js(f"document.querySelector('{YOURS}').scrollIntoView({{ block: 'start' }})")
@@ -77,7 +94,9 @@ def journey(f):
     play = f"document.querySelector('{YOURS} [data-song-play]')"
     f.run(f"{play}.click()")
     f.wait(f"{SESSION}.session.playing && {play}.getAttribute('aria-pressed') === 'true'", timeout=20, what="the recording playing")
-    # A library song's Play (in its sheet) stops it: one thing at a time.
+    # A library song's Play (in its sheet) stops it: one thing at a time. Show fewer first: See all opened the library too.
+    f.run("document.querySelector('button[aria-controls=home-songs][aria-expanded=true]')?.click()")
+    f.wait("document.querySelectorAll('#home-songs [data-song-card]').length <= 4", what="the library's few again")
     f.run("document.querySelector('#home-songs [data-song-card] button').click()")
     f.wait("document.querySelector('[role=dialog] [data-song-play]')", what="the song's sheet")
     f.run("document.querySelector('[role=dialog] [data-song-play]').click()")

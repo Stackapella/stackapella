@@ -278,7 +278,7 @@ export const HomeLead = {
                 <div class="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-3">
                   <div class="grid gap-x-8 gap-y-6 lg:col-span-2" :class="plan.steps.length === 2 ? 'md:grid-cols-2' : ''">
                     <!-- Step 1, the lesson (Step 2 back after days away, the workout first). -->
-                    <div class="min-w-0" :class="pickFirst ? 'md:border-s md:border-line md:ps-8' : ''" :style="{ order: pickFirst ? 2 : 1 }" data-plan-step="lesson" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
+                    <div class="flex min-w-0 flex-col" :class="pickFirst ? 'md:border-s md:border-line md:ps-8' : ''" :style="{ order: pickFirst ? 2 : 1 }" data-plan-step="lesson" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
                         <p class="t-section mb-3" data-plan-step-label>{{ t('home.plan.step', { n: pickFirst ? 2 : 1, kind: t('home.plan.kind.lesson') }) }}<template v-if="lessonDoneToday"> · {{ t('home.plan.doneToday') }}</template></p>
                     <!-- 42.png and Hillel's Home design: the unit as an eyebrow, its path of glass gems, the lesson's label and title, the unit's progress, Continue lesson. -->
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -299,16 +299,10 @@ export const HomeLead = {
                     <!-- A returning guest sings first (docs/coming-back-plan.md change 2): their chord again, then the wall as now. -->
                     <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
                     <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
-                    <div v-else-if="!walled" class="mt-6">
+                    <div v-else-if="!walled" class="mt-auto pt-6" data-plan-go>
                         <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
                         <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                         <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
-                    </div>
-                    <!-- One level word per card (the UX check, 2026-11-29): the card says the stage and the lesson; the level and its
-                         XP live in the P1 chip, so this row is the week alone. -->
-                    <div v-if="game()" class="mt-6 flex items-center gap-3 border-t border-line pt-4 lg:hidden">
-                        <GoalRing :color="color" />
-                        <p class="text-sm font-semibold text-cream" data-lead-week>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}</p>
                     </div>
                     </div>
                     <!-- Step 2, the Today line's pick (its own words and button keys); resume and stuck are the lesson itself, so
@@ -316,9 +310,16 @@ export const HomeLead = {
                     <div v-show="plan.steps.includes('pick') || plan.carried" class="min-w-0" :class="plan.carried || pickFirst ? '' : 'md:border-s md:border-line md:ps-8'" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" data-plan-step="pick" :data-plan-primary="plan.primary === 'pick' ? '' : null">
                         <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="pickFirst ? 1 : 2" :primary="plan.primary === 'pick'" />
                     </div>
+                    <!-- The game's week row, on a phone under both steps (the side panel holds the week from 1024 px; the UX check
+                         2026-11-29: the level and its XP live in the P1 chip, so this row is the week alone). -->
+                    <div v-if="game()" class="flex items-center gap-3 border-t border-line pt-4 md:col-span-2 lg:hidden" :style="{ order: 3 }" data-plan-week>
+                        <GoalRing :color="color" />
+                        <p class="text-sm font-semibold text-cream" data-lead-week>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}</p>
+                    </div>
                   </div>
                   <!-- The side panel: the week, Your voice, then the slot (AI choir news or offer, else the last lesson's fact). -->
-                  <div class="hidden border-s border-line ps-8 lg:flex lg:flex-col lg:gap-6" data-plan-side>
+                  <!-- Its blocks spread to the plan's height (home-v2-spec.md section 3), so it never ends short, with no fact too. -->
+                  <div class="hidden border-s border-line ps-8 lg:flex lg:flex-col lg:justify-between lg:gap-6" data-plan-side>
                     <slot name="week" />
                     <div v-if="$slots.side" class="border-t border-line pt-6" data-side-slot="choir"><slot name="side" /></div>
                     <FactSlot v-else class="border-t border-line pt-6" />
@@ -626,7 +627,7 @@ export const WeekCard = {
                 <p data-ui="facts" class="flex justify-between gap-3 text-sm"><span class="font-semibold text-cream">{{ t('course.levelName', { level: level.level, name: t(level.name) }) }}</span><span class="tabular-nums text-xs text-muted">{{ t('results.levelXp', { into: level.into, needed: level.needed }) }}</span></p>
                 <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" data-level-bar role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('course.xpLabel', { xp: level.into, needed: level.needed })"><div class="h-full rounded-full bg-accent" :style="{ width: Math.max(4, Math.round((level.into / level.needed) * 100)) + '%' }"></div></div>
             </div>
-            <VoiceStrip />
+            <VoiceStrip v-if="!bare" />
         </section>`,
     computed: {
         days: () => weekDays(learning.progress),
@@ -808,18 +809,21 @@ function lastSung(progress, courseId) {
 
 /** One band of the stack: a small bar in a part colour, the title, and something on the right. */
 export const HomeBand = {
-    props: { title: { type: String, required: true }, color: { type: String, required: true }, id: { type: String, required: true }, count: { type: String, default: null }, tone: { type: String, default: null } },
+    props: { title: { type: String, required: true }, color: { type: String, required: true }, id: { type: String, required: true }, count: { type: String, default: null }, sub: Boolean, srTitle: Boolean, tone: { type: String, default: null } },
     template: `
-        <section :aria-labelledby="id" data-ui="band" :data-tone="tone">
-            <div class="flex flex-wrap items-center gap-3">
+        <section :aria-labelledby="title ? id : null" data-ui="band" :data-tone="tone" :data-sub="sub ? '' : null">
+            <!-- srTitle: Songs' one row when you have none of your own; it keeps its name for a screen reader (and its anchor), unseen. -->
+            <div v-if="title || !sub" :class="srTitle ? 'sr-only' : 'flex flex-wrap items-center gap-3'">
                 <!-- The count wraps under a long title (a language up to 40% longer: language_fit), never off the edge. -->
                 <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-                    <h2 :id="id" class="text-lg font-semibold text-cream">{{ title }}</h2>
+                    <!-- sub: a row inside Home v2's Songs section, its name a small-caps label under the section's own heading. -->
+                    <h3 v-if="sub" :id="id" class="t-section">{{ title }}</h3>
+                    <h2 v-else :id="id" class="text-lg font-semibold text-cream">{{ title }}</h2>
                     <span v-if="count" class="t-hint tabular-nums">{{ count }}</span>
                 </div>
                 <slot name="aside" />
             </div>
-            <div class="mt-3"><slot /></div>
+            <div :class="(title && !srTitle) || !sub ? 'mt-3' : ''"><slot /></div>
         </section>`,
 };
 
