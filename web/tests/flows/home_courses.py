@@ -97,7 +97,8 @@ def journey(f):
     f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
         const p = (await db.get('learning', 'progress')) ?? emptyProgress(); await db.put('learning', { ...p, home: 57 }, 'progress'); await db.get('learning', 'progress');""")
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses]')")
-    link = "[...document.querySelectorAll('[data-voice-test-link]')].find((a) => a.getClientRects().length)"
+    # The plan's Your voice: its test half's link, or on a phone the row's Take it (Hillel: "I can't click it to take the test").
+    link = "[...document.querySelectorAll('[data-voice-test-link], [data-voice-test-take]')].find((a) => a.getClientRects().length)"
     f.wait(f"{link}", what="the singing test's link in Your voice")
     assert f.js(f"{link}.getAttribute('href')") == "/voice/test"
     assert f.js(f"{link}.getBoundingClientRect().height") >= 43.5, "the test's link under 44 px"

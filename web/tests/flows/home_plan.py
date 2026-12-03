@@ -48,22 +48,60 @@ def journey(f):
     assert f.js(f"!!{plan}.querySelector('[data-plan-step=lesson][data-plan-primary] .btn-primary')"), "the lesson doesn't hold the primary"
     label = f.js(f"{plan}.querySelector('[data-plan-step-label] .sr-only').textContent.trim()")
     assert label.startswith(t(f, "home.plan.step", {"n": 1, "kind": t(f, "home.plan.kind.lesson")})), label
+    # The eyebrow never breaks inside a name (Hillel, 2026-12-03: "it breaks oddly"): "Unit 2 · Steady notes", each part
+    # whole, a break only after a dot; one line from 900 px.
+    parts = "document.querySelector('[data-eyebrow-parts]')"
+    lines = "((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size)"
+    assert f.js(f"[...{parts}.children].every((s) => {lines}(s) === 1)"), f"a name broken in the eyebrow: {f.js(parts + '.innerText')}"
+    assert not f.js(f"{parts}.innerText").upper().startswith(t(f, "home.plan.kind.lesson").upper()), "the eyebrow still says Lesson"
     if f.size == "desktop":
-        # The side panel's slot with AI off: the last lesson's fact, said where it comes from.
-        f.wait("document.querySelector('[data-plan-side] [data-side-slot=fact]')", what="From your last lesson")
-        assert t(f, "home.plan.fromLesson") in f.js("document.querySelector('[data-side-slot=fact]').textContent"), "the slot's heading"  # textContent: the eyebrow is capitals by CSS
+        assert f.js(f"{lines}({parts})") == 1, f"the eyebrow on two lines: {f.js(parts + '.innerText')}"
+    # The featured panel with AI off (Hillel, 2026-12-03: "if AI is disabled have a backup panel instead"): its first
+    # backup, the last lesson's fact, said where it comes from.
+    f.wait("document.querySelector('[data-plan-featured] [data-side-slot=fact]')", what="From your last lesson")
+    assert t(f, "home.plan.fromLesson") in f.js("document.querySelector('[data-side-slot=fact]').textContent"), "the slot's heading"  # textContent: the eyebrow is capitals by CSS
+    box = lambda sel: f.js(f"(() => {{ const r = document.querySelector({sel!r}).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; }})()")
+    # The lesson and a 2x2 (Hillel, 2026-12-03: "the first column is full height ... four panels 2x2 next to it"): the
+    # grid's panels and their parts, so input.css can line them up (row 1: head, band, foot; row 2: label, figure, band,
+    # text, foot), and always four beside the lesson.
+    parts = lambda sel: f.js(f"[...document.querySelector({sel!r}).children].map((c) => Object.keys(c.dataset).find((k) => k.startsWith('plan')) ?? c.tagName)")
+    assert parts("[data-plan-col]") == ["planHead", "planBand", "planFoot"], parts("[data-plan-col]")
+    assert parts("[data-plan-featured]") == ["planHead", "planBand", "planFoot"], parts("[data-plan-featured]")
+    for sel in ("[data-week-rail]", "[data-voice-tile]"):
+        assert parts(sel) == ["planLabel", "planFigure", "planBand", "planText", "planFoot"], (sel, parts(sel))
+    beside = f.js("[...document.querySelector('[data-plan-grid]').children].filter((c) => c.matches('[data-plan-panel]:not([data-plan-col])')).length")
+    assert beside == 4, f"{beside} panels beside the lesson"
+    # Your voice's detail: the parts this range suits (D3 to G4: tenor and alto).
+    suits = f.js("document.querySelector('[data-voice-tile] [data-plan-text]')?.textContent ?? ''")
+    assert t(f, "parts.tenor") in suits and t(f, "parts.alto") in suits, suits
+    if f.size == "desktop":
+        pass
     else:
         f.no_sideways("the plan")
     f.run(f"{plan}.scrollIntoView({{ block: 'start' }})")
     f.shot("plan-ai-off")
+
+    # The second backup: with no fact yet (unit 1's first four lessons carry none), this week's song, picked today.
+    f.run(f"""const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
+        const lessons = Object.fromEntries(Object.entries(p.lessons).filter(([id]) => id !== '1-challenge'));
+        await db.put('learning', {{ ...p, lessons }}, 'progress'); await db.get('learning', 'progress');
+        const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        localStorage.setItem('stackapella.weekSong', JSON.stringify({{ song: 'amazing-grace', part: 'tenor', title: 'Amazing Grace', partName: 'Tenor', picked: day, phrase: 0 }}));""")
+    learner_home(f)
+    f.wait("document.querySelector('[data-plan-featured][data-featured=week-song]')", what="this week's song as the backup")
+    assert "Amazing Grace" in f.js("document.querySelector('[data-plan-featured]').textContent"), "the week song's title"
+    assert f.js("!!document.querySelector('[data-plan-featured] [data-featured-go]')"), "its one action"
+    f.run(f"{plan}.scrollIntoView({{ block: 'start' }})")
+    f.shot("plan-ai-off-week-song")
+    f.run("localStorage.removeItem('stackapella.weekSong')")
 
     # AI on: the AI choir's offer is the slot (desktop) or under the plan (a phone), never a card, never Explore's tile too.
     f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '1'); sessionStorage.setItem('stackapella.mockAiFeatures', '1'); localStorage.removeItem('stackapella.aiFirstShown')")
     learner_home(f)
     f.wait("document.querySelector('[data-choir-panel]')", what="the AI choir's offer")
     if f.size == "desktop":
-        assert f.js("!!document.querySelector('[data-plan-side] [data-side-slot=choir] [data-choir-panel]')"), "the offer isn't the side slot"
-        assert not f.js("!!document.querySelector('[data-plan-side] [data-side-slot=fact]')"), "the fact beside the AI offer"
+        assert f.js("!!document.querySelector('[data-plan-featured] [data-side-slot=choir] [data-choir-panel]')"), "the AI choir isn't the featured panel"
+        assert not f.js("!!document.querySelector('[data-plan-featured] [data-side-slot=fact]')"), "the fact beside the AI choir"
     # The mock's AI choir has a song ready: the slot's news (as Hillel saw it, 2026-12-03), and Explore leaves its AI choir
     # tile out then too, as beside the offer, the reserve in its place.
     f.wait("document.querySelector('[data-choir-panel]')?.dataset.choirPanelState === 'ready'", what="the AI choir's ready news")

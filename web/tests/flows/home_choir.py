@@ -18,16 +18,16 @@ STARTED = "(async () => { const s = (await import('/js/stores/learning.js')).lea
 
 def place(f):
     """Where the panel is: before the course has started, after Your songs (never in or straight under the course card);
-    once it has, inside the course card's side column (desktop), or after the course card (phone)."""
+    once it has, the plan's featured panel, row 1's third (Hillel, 2026-12-03: "2 rows of 3 panels"), on a phone too; in
+    the short card on a phone, at its foot."""
     if not f.js(STARTED):
         f.wait(f"{PANEL} && !document.querySelector('[data-lead]').contains({PANEL})", what="the panel out of the course card")
         assert f.js(f"!!(document.querySelector('[data-home-songs], #band-projects, section[aria-labelledby=band-projects]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING)"), "not after Your songs before the course has started"
-    elif f.size == "desktop":
-        assert f.js(f"!!document.querySelector('[data-lead]').contains({PANEL})"), "not in the course card on a wide screen"
-        box = f.js(f"(() => {{ const p = {PANEL}.getBoundingClientRect(), l = document.querySelector('[data-lead]').getBoundingClientRect(); return {{ right: l.right - p.right, left: p.left - l.left, width: l.width }}; }})()")
-        assert box["left"] > box["width"] / 2, f"not on the right: {box}"
-    else:
-        assert f.js(f"!document.querySelector('[data-lead]').contains({PANEL}) && !!(document.querySelector('[data-lead]').compareDocumentPosition({PANEL}) & Node.DOCUMENT_POSITION_FOLLOWING)"), "not after the course card on a phone"
+        return
+    assert f.js(f"!!document.querySelector('[data-lead]').contains({PANEL})"), "not in the plan once the course has started"
+    if f.js("!!document.querySelector('[data-plan]')"):
+        assert f.js(f"!!document.querySelector('[data-plan-featured]')?.contains({PANEL})"), "not the plan's featured panel"
+
     assert f.js("document.querySelectorAll('[data-choir-panel]').length") == 1, "the panel twice"
 
 

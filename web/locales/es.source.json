@@ -2858,7 +2858,11 @@
             "dayNot": "{day}: not yet",
             "daysThisWeek": "{count, plural, =0 {No days yet this week} one {1 day this week} other {# days this week}}",
             "thisWeek": "This week",
-            "summary": "{count, plural, =0 {No days yet} one {1 day} other {# days}}"
+            "summary": "{count, plural, =0 {No days yet} one {1 day} other {# days}}",
+            "summaryMinutes": "{count, plural, =0 {No days yet} one {1 day} other {# days}} · {minutes} min",
+            "todayPart": "Today: {minutes} min · a day counts at {goal}",
+            "todayDone": "Today: {minutes} min",
+            "countsAfter": "A day counts after {goal} minutes"
         },
         "workout": {
             "warmUp": "Warm-up",
@@ -2976,8 +2980,15 @@
             "testLast": "{band}, {total}",
             "testRow": "Test: {line}",
             "days": "{count, plural, one {# day} other {# days}} this week",
-            "testTake": "Not taken yet · Take it",
-            "takeIt": "Take the test"
+            "takeIt": "Take the test",
+            "suits": "{parts} parts suit you",
+            "found": "Found {when}",
+            "takeShort": "Take it",
+            "takeAgain": "Take it again",
+            "testOn": "{line} · {date}",
+            "comfortable": "Comfortable {note}",
+            "testAbout": "Not taken yet · about 4 min",
+            "notFound": "Not found yet"
         },
         "yourChoir": {
             "eyebrow": "Your choir",
@@ -3004,7 +3015,8 @@
                 "workout": "Today's workout",
                 "next": "Next up"
             },
-            "dailyPart": "{part} part"
+            "dailyPart": "{part} part",
+            "weekSongGo": "Sing this week's song"
         }
     },
     "confirm": {

@@ -3,14 +3,14 @@
 // logo's stacked parts. The course band carries its unit's colour in the path, the ring and a soft
 // glow, never as a stripe down an edge (Hillel's rule).
 
-import { defineAsyncComponent } from 'vue';
-import { formatList, localized, t, tk } from '../i18n.js';
+import { defineAsyncComponent, reactive } from 'vue';
+import { formatDate, formatList, formatNumber, localized, t, timeAgo, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
 import { deviceOf } from '../mic-help.js';
 import { navigate } from '../router.js';
-import { dayOf, levelFor, nextLesson, voiceType, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
-import { singingTestOn, singingTests } from '../singing-test/store.js';
+import { DAY_SECONDS, VOICE_TYPES, dayOf, levelFor, nextLesson, voiceType, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
+import { loadTests, progressOf, singingTestOn, singingTests } from '../singing-test/store.js';
 import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, setGoal, startCourse } from '../stores/learning.js';
 import { pickWorkout } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
@@ -27,9 +27,11 @@ import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
 import { stamped } from '../game/modules.js';
 import { daysSinceArrival, funnelRecord } from '../funnel.js';
-import { ASK as WEEK_SONG_ASK, weekSongAskDue, weekSongNow } from '../week-song.js';
+import { ASK as WEEK_SONG_ASK, openWeekSong, weekSongAskDue, weekSongNow } from '../week-song.js';
+import { phraseAddress, phrasesWords } from '../two-phrases.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
+import { rangeChange } from '../progress-measures.js';
 import { TodayLine } from './home-today-line.js';
 import { inFirstWeek } from './voice-care.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
@@ -129,19 +131,20 @@ export const CourseStats = {
 /** A unit's lessons in a row: done (filled), the next one (bigger, glowing), the rest, the challenge last. */
 export const LessonPath = {
     components: { Icon },
-    props: { unit: { type: Object, required: true }, current: { type: String, default: null } },
+    // small: the plan's foot, gems a size down (40 and 32 px).
+    props: { unit: { type: Object, required: true }, current: { type: String, default: null }, small: Boolean },
     setup: () => ({ learning, localized, game }),
     template: `
         <ol class="flex items-center" :aria-label="t('home.lead.path')" data-lesson-path>
             <template v-for="(lesson, i) in unit.lessons" :key="lesson.id">
-                <li v-if="i" class="mx-1.5 h-0.5 min-w-3 flex-1 rounded-full" :style="{ background: stars(unit.lessons[i - 1]) ? color : 'var(--color-line)' }" aria-hidden="true"></li>
+                <li v-if="i" class="h-0.5 flex-1 rounded-full" :class="small ? 'mx-1 min-w-2' : 'mx-1.5 min-w-3'" :style="{ background: stars(unit.lessons[i - 1]) ? color : 'var(--color-line)' }" aria-hidden="true"></li>
                 <li class="shrink-0">
                     <!-- Game mode: glass gems (2.6a), done and the one now; the rest hollow; the challenge a diamond. Serious
                          mode: bubbles (docs/bubble-circles-plan.md), done and the one now filled (the one now with its halo),
                          the rest clear pearls, the challenge with a cream rim. -->
-                    <button type="button" class="grid place-items-center transition" :class="[lesson.id === current ? 'size-12' : 'size-9', game() ? gameLook(lesson) : bubbleLook(lesson)]" :style="lesson.id === current && game() ? { boxShadow: '0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent)' } : null"
+                    <button type="button" class="grid place-items-center transition" :class="[lesson.id === current ? (small ? 'size-10' : 'size-12') : small ? 'size-8' : 'size-9', game() ? gameLook(lesson) : bubbleLook(lesson)]" :style="lesson.id === current && game() ? { boxShadow: '0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent)' } : null"
                         :aria-label="game() ? t('course.lessonLabel', { title: localized(lesson.title), stars: stars(lesson) }) : stars(lesson) ? t('course.lessonDone', { title: localized(lesson.title) }) : localized(lesson.title)" :aria-current="lesson.id === current ? 'step' : null" :data-node="stars(lesson) ? 'done' : lesson.id === current ? 'now' : lesson.challenge ? 'challenge' : 'next'" @click="navigate('/learn/' + lesson.id)">
-                        <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : lesson.challenge && game() ? 'starFilled' : 'note'" :size="lesson.id === current ? 20 : 15" :class="lesson.challenge && !stars(lesson) && game() ? '-rotate-45' : ''" />
+                        <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : lesson.challenge && game() ? 'starFilled' : 'note'" :size="lesson.id === current ? (small ? 18 : 20) : small ? 14 : 15" :class="lesson.challenge && !stars(lesson) && game() ? '-rotate-45' : ''" />
                     </button>
                 </li>
             </template>
@@ -188,6 +191,17 @@ const laneBars = (seed) => Array.from({ length: BARS }, (_, i) => 0.25 + 0.75 * 
  * last lesson", the newest finished lesson's checked fact (FactCard's words) with its source quietly under it. Never an
  * ask; no fact yet, nothing (the panel's blocks spread).
  */
+/** The newest finished lesson's checked fact (FactCard's words), or null. */
+function lastFact() {
+    const byId = new Map(allLessons().map(({ lesson }) => [lesson.id, lesson]));
+    const done = Object.entries(learning.progress.lessons ?? {}).filter(([, l]) => l?.stars).sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0));
+    for (const [id] of done) {
+        const fact = byId.get(id)?.fact;
+        if (fact?.text) return fact;
+    }
+    return null;
+}
+
 export const FactSlot = {
     setup: () => ({ localized }),
     template: `
@@ -197,15 +211,7 @@ export const FactSlot = {
             <p class="mt-1 text-xs text-muted">{{ t('course.fact.source', { source: localized(fact.source) }) }}</p>
         </div>`,
     computed: {
-        fact() {
-            const byId = new Map(allLessons().map(({ lesson }) => [lesson.id, lesson]));
-            const done = Object.entries(learning.progress.lessons ?? {}).filter(([, l]) => l?.stars).sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0));
-            for (const [id] of done) {
-                const fact = byId.get(id)?.fact;
-                if (fact?.text) return fact;
-            }
-            return null;
-        },
+        fact: () => lastFact(),
     },
 };
 
@@ -213,13 +219,153 @@ export const FactSlot = {
  * right"; a laptop window or an iPad on its side), the rail narrowing rather than dropping under. projects.js's WIDE too. */
 export const PLAN_WIDE = '(min-width: 900px)';
 
+/** The featured backups in order (Hillel, 2026-12-03: "if AI is disabled have a backup panel instead"). */
+const BACKUPS = ['fact', 'week-song', 'phrases', 'warmups'];
+
+/**
+ * The first backup that's real and fits, never what a step already offers (`skip`: a kind already shown, for the stand-in):
+ * the last lesson's fact; this week's song or tomorrow's two phrases; the warm-ups, which are always there.
+ */
+export function backupKind(skip = null) {
+    const fits = {
+        fact: () => !!lastFact(),
+        'week-song': () => homeToday.pick !== 'song' && !!weekSongNow(),
+        phrases: () => homeToday.pick !== 'phrases' && !!homeToday.phrasesUp,
+        warmups: () => true,
+    };
+    return BACKUPS.find((kind) => kind !== skip && fits[kind]()) ?? 'warmups';
+}
+
+/**
+ * A backup in the featured panel's one frame: head (eyebrow, title, one line), band (a real mark of its kind), foot (one quiet
+ * link; the fact's source). Three parts, so it lines up on the plan's grid.
+ */
+export const FeaturedBackup = {
+    // PartLanes is defined further down this module: read when first drawn.
+    components: {
+        get PartLanes() {
+            return PartLanes;
+        },
+    },
+    props: { skip: { type: String, default: null } },
+    setup: () => ({ localized }),
+    template: `
+        <div data-plan-head :data-side-slot="kind === 'fact' ? 'fact' : null" :data-fact="kind === 'fact' ? fact.id : null">
+            <p class="t-section" data-plan-eyebrow>{{ t(item.eyebrow) }}</p>
+            <p v-if="item.title" class="mt-2 font-semibold leading-snug text-cream" translate="no" data-plan-title>{{ item.title }}</p>
+            <p v-else-if="item.name" class="mt-2 font-semibold leading-snug text-cream" data-plan-title>{{ t(item.name) }}</p>
+            <p v-if="item.line" class="mt-1 text-sm text-muted">{{ item.line }}</p>
+        </div>
+        <div data-plan-band :data-featured-band="kind">
+            <p v-if="kind === 'fact'" class="text-sm text-cream" data-fact-figure>{{ localized(fact.text) }}</p>
+            <PartLanes v-else-if="kind === 'week-song' || kind === 'phrases'" :mine="mine" />
+        </div>
+        <div data-plan-foot>
+            <p v-if="kind === 'fact'" class="text-xs text-muted">{{ t('course.fact.source', { source: localized(fact.source) }) }}</p>
+            <a v-else :href="item.href" class="link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold" data-featured-go @click.prevent="go">{{ t(item.action) }} <span aria-hidden="true" class="rtl:-scale-x-100">→</span></a>
+        </div>`,
+    computed: {
+        kind: (vm) => backupKind(vm.skip),
+        fact: () => lastFact(),
+        item() {
+            if (this.kind === 'fact') return { eyebrow: 'home.plan.fromLesson' };
+            if (this.kind === 'week-song') {
+                const kept = weekSongNow();
+                // Its own words, never a second "Sing it" beside step 2's (the coordinator's call on the spec's open point).
+                return { eyebrow: 'home.plan.kind.weekSong', title: kept.title, line: t('home.plan.dailyPart', { part: kept.partName }), action: tk('home.plan.weekSongGo'), href: '/' };
+            }
+            if (this.kind === 'phrases') {
+                const up = homeToday.phrasesUp;
+                return { eyebrow: 'home.plan.kind.yourSong', title: up.title, line: t('home.today.phrases', { phrases: phrasesWords(up.entry.phrases), song: up.title, minutes: up.entry.minutes }), action: 'home.today.nextGo', href: phraseAddress(up.projectId, up.entry) };
+            }
+            return { eyebrow: 'home.explore.group.practice', name: 'home.explore.warmups.name', line: t('home.explore.warmups.line'), action: 'home.explore.warmups.name', href: '/warmup' };
+        },
+        mine: (vm) => (vm.kind === 'week-song' ? [weekSongNow()?.part].filter(Boolean) : null),
+    },
+    methods: {
+        go() {
+            if (this.kind === 'week-song') return void openWeekSong().catch((error) => console.warn('The song for the week did not open', error));
+            navigate(this.item.href);
+        },
+    },
+};
+
+/** Which of Your voice's parts the plan shows elsewhere: the test stands in top-left when there's no step 2. */
+export const planLayout = reactive({ testStandsIn: false });
+
+/** The singing test's lines, for Your voice's lower half and the stand-in panel: its last result, how it compares, the trend. */
+const testData = {
+    // The account's tests, once the test is on for them (after the account loads; a test taken on another device shows here
+    // too); this device's are kept already.
+    watch: {
+        // Both the switch and the account: loadTests marks itself done without asking when there's no account yet.
+        testsReady: {
+            immediate: true,
+            handler(ready) {
+                if (ready && !singingTests.loaded) loadTests();
+            },
+        },
+    },
+    computed: {
+        testOn: () => singingTestOn(), // off in a singer's first week too (singing-test/store.js)
+        testsReady: (vm) => vm.testOn && !!account.me,
+        last: () => singingTests.tests.find((x) => (x.status === 'counted' || x.status === 'warmup') && x.band) ?? null,
+        /** The test is on and not taken yet: its way in. */
+        takeIt: (vm) => vm.testOn && !vm.last,
+        testLine() {
+            const last = this.last;
+            if (!last) return t('home.voice.testNone');
+            const band = t(TEST_BANDS[last.band]);
+            return last.band === 'finding' ? band : t('home.voice.testLast', { band, total: last.total });
+        },
+        /** The last result with its day: "In tune, 72 · Dec 2". */
+        testDated() {
+            const at = Date.parse(this.last?.takenAt ?? '');
+            return Number.isFinite(at) ? t('home.voice.testOn', { line: this.testLine, date: formatDate(at, { month: 'short', day: 'numeric' }) }) : this.testLine;
+        },
+        /** "improved" or "same" against the last counted test of its version, else null. */
+        progress: (vm) => (vm.last ? progressOf(vm.last) : null),
+        /** The last three counted totals in the last test's version, oldest first. */
+        trend: (vm) => (vm.last ? singingTests.tests.filter((x) => x.status === 'counted' && x.testVersion === vm.last.testVersion && Number.isFinite(x.total)).slice(0, 3).map((x) => x.total).reverse() : []),
+        trendMax: (vm) => Math.max(1, ...vm.trend),
+    },
+    methods: {
+        openVoice() {
+            count('home_voice_tap');
+            navigate('/voice');
+        },
+        openTest() {
+            count('st_start:voice');
+            navigate('/voice/test');
+        },
+    },
+};
+
+/** The singing test as the plan's stand-in panel, top-left when there's no step 2: head, band (its trend), foot. */
+export const TestPanel = {
+    mixins: [testData],
+    setup: () => ({ game, formatNumber }),
+    template: `
+        <a :href="takeIt ? '/voice/test' : '/voice'" class="block" data-plan-head data-voice-test-link @click.prevent="takeIt ? openTest() : openVoice()">
+            <span class="block font-semibold text-cream" data-plan-title>{{ t('home.voice.test') }}</span>
+            <span class="mt-1 block text-sm text-muted" data-voice-test>{{ takeIt ? t('home.voice.testAbout') : testDated }}</span>
+            <span v-if="progress" class="mt-1 block text-sm text-cream" data-voice-test-progress>{{ progress === 'improved' ? t('singingTest.result.improved') : t('singingTest.result.same') }}</span>
+        </a>
+        <div data-plan-band>
+            <span v-if="trend.length >= 2" class="flex items-end gap-3" aria-hidden="true" data-voice-trend>
+                <span v-for="(x, i) in trend" :key="i" class="flex flex-col items-center gap-1"><span class="w-3 bg-accent/70" :style="{ '--v': x / trendMax }" data-trend-bar></span><span class="text-xs tabular-nums text-muted">{{ formatNumber(x) }}</span></span>
+            </span>
+        </div>
+        <div data-plan-foot><a href="/voice/test" class="link tap-44 text-sm font-semibold" data-voice-test-take @click.prevent="openTest">{{ takeIt ? t('home.voice.takeShort') : t('home.voice.takeAgain') }}</a></div>`,
+};
+
 export const HomeLead = {
-    components: { ChordAgain, CourseWall, FactSlot, Icon, LessonPath, GoalRing, NameAsk, TodayLine, WeekSong },
+    components: { ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, GoalRing, NameAsk, TestPanel, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean },
-    setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate }),
+    setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
     data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false }),
     template: `
@@ -282,48 +428,59 @@ export const HomeLead = {
                 <WeekSong v-if="weekSongShows" />
                 <!-- An account with no name: What should we call you?, once, never blocking (Hillel, 2026-12-02). -->
                 <NameAsk v-if="!chordFirst" home-card="name" />
-                <div class="mt-6 grid gap-4 lg:gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_18.125rem]" data-plan-steps-row>
-                    <!-- Step 1, the lesson (Step 2 back after days away, the workout first): its number and one eyebrow, the title,
-                         the path of glass gems, then Continue lesson and the course map at the panel's foot. -->
-                    <div class="flex min-w-0 flex-col rounded-[1.75rem] border p-5 lg:p-7" data-plan-panel :class="[panelClass('lesson'), plan.steps.length === 2 ? '' : 'min-[900px]:col-span-2']" :style="{ order: pickFirst ? 2 : 1 }" data-plan-step="lesson" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
+                <!-- Hillel, 2026-12-03: "I like that the first column is full height, leave it just like this. Then have four panels
+                     2x2 next to it" (shots-review/plan-card-2026-12-03/lesson-2x2-design.md). One grid of siblings, laid out by
+                     input.css: the first step full height ([data-plan-col]), then today's song (or a stand-in) and the featured
+                     panel, then This week and Your voice from the week slot. Row 1 panels are head, band and foot; row 2's are
+                     label, figure, band, text and foot, so their lines meet across the row. -->
+                <div data-plan-grid>
+                    <!-- Step 1, the lesson (back after days away the workout is step 1 and takes the column): number and eyebrow,
+                         title and meta; the band for a returning guest's chord or the wall; the foot, its gems and Continue. -->
+                    <div class="min-w-0" data-plan-panel data-plan-step="lesson" :data-plan-col="pickFirst ? null : ''" data-plan-row="1" :style="{ order: pickFirst ? 2 : 1 }" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
+                        <div data-plan-head>
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                            <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.step', { n: stepNumber('lesson'), kind: lessonEyebrow }) }}</span><span aria-hidden="true">{{ lessonEyebrow }}</span></p>
+                            <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.step', { n: stepNumber('lesson'), kind: lessonEyebrow }) }}</span><span class="min-w-0" aria-hidden="true" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
                             <!-- The arcade screen: your high score, as the first-day hero has it in its corner (the eyebrow already names the stage) -->
                             <p v-if="effect('arcade')" class="gs-score hidden"><span aria-hidden="true">{{ t('game.arcade.hi', { score: String(learning.progress.xp.total).padStart(6, '0') }) }}</span><span class="sr-only">{{ t('game.arcade.hiLabel', { stage: unitNumber, xp: learning.progress.xp.total }) }}</span></p>
                         </div>
-                        <h1 id="lead-title" class="mt-5 text-cream" :class="plan.steps.length === 2 ? 'text-2xl font-semibold leading-tight md:text-[1.75rem]' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
+                        <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
                         <p class="mt-1.5 text-muted">{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
-                        <!-- The unit's progress: its gems, done ones checked. -->
-                        <LessonPath class="mt-5" :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
+                        </div>
+                        <div data-plan-band>
                         <!-- A returning guest sings first (docs/coming-back-plan.md change 2): their chord again, then the wall as now. -->
                         <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
                         <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
-                        <div v-else-if="!walled" class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6" data-plan-go>
+                        </div>
+                        <div data-plan-foot>
+                        <LessonPath :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
+                        <div v-if="!walled" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-plan-go>
                             <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
                             <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
                             <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                             <a href="/learn" class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }} <span aria-hidden="true" class="rtl:-scale-x-100">›</span></a>
                         </div>
+                        </div>
                     </div>
-                    <!-- Step 2, the Today line's pick (its own words and button keys), its own panel. Resume and stuck are the lesson
-                         itself, so their quiet line sits over the lesson's panel, unnumbered (one step). One TodayLine either way: it
-                         tells the plan its pick. -->
-                    <div v-show="plan.steps.includes('pick') || plan.carried" class="min-w-0" :class="plan.carried ? 'min-[900px]:col-span-2' : ['flex flex-col rounded-[1.75rem] border p-5 lg:p-7', panelClass('pick')]" :data-plan-panel="plan.carried ? null : ''" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" data-plan-step="pick" :data-plan-primary="plan.primary === 'pick' ? '' : null">
+                    <!-- Step 2, the Today line's pick, its own panel (its head, its song's lanes, its button). Resume and stuck are the
+                         lesson itself: then this is their quiet line over the grid, unnumbered ([data-plan-carried]). One TodayLine,
+                         always mounted: it tells the plan its pick. -->
+                    <div v-show="pickPanel || plan.carried" class="min-w-0" :data-plan-carried="plan.carried ? '' : null" :data-plan-panel="pickPanel ? '' : null" :data-plan-step="pickPanel ? 'pick' : null" :data-plan-col="pickPanel && pickFirst ? '' : null" :data-plan-row="pickPanel ? '1' : null" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" :data-plan-primary="plan.primary === 'pick' ? '' : null">
                         <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="stepNumber('pick')" :mark="plan.carried ? '' : markClass('pick')" :primary="plan.primary === 'pick'" />
                     </div>
-                    <!-- The rail (layout 1a): plain beside the panels, the week, Your voice and the singing test, then the slot (AI
-                         choir news or offer, else the last lesson's fact). -->
-                    <div class="hidden py-2 ps-1 min-[900px]:col-start-3 min-[900px]:row-start-1 min-[900px]:flex min-[900px]:flex-col min-[900px]:gap-6" :class="plan.carried ? 'min-[900px]:row-span-2' : ''" style="order: 3" data-plan-side>
-                        <slot name="week" />
-                        <div v-if="$slots.side" data-side-slot="choir"><slot name="side" /></div>
-                        <FactSlot v-else />
+                    <!-- No step 2 (resume or stuck carried, a director's plan): there are always four panels. The singing test stands
+                         in (Your voice then without its lower half), else the next backup of another kind than the featured one. -->
+                    <div v-if="!pickPanel" class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-standin style="order: 2">
+                        <TestPanel v-if="testOn" />
+                        <FeaturedBackup v-else :skip="$slots.side ? null : backupKind()" />
                     </div>
-                </div>
-                <!-- The game's week row, on a phone under the steps (the rail holds the week from 900 px; the UX check
-                     2026-11-29: the level and its XP live in the P1 chip, so this row is the week alone). -->
-                <div v-if="game()" class="mt-6 flex items-center gap-3 border-t border-line pt-4 min-[900px]:hidden" data-plan-week>
-                    <GoalRing :color="color" />
-                    <p class="text-sm font-semibold text-cream" data-lead-week>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}</p>
+                    <!-- The featured panel (Hillel: "if AI is disabled have a backup panel instead"): the AI choir's news or offer,
+                         else the next backup that's real and fits; it always holds something. -->
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-featured="$slots.side ? 'ai' : backupKind()" style="order: 3">
+                        <template v-if="$slots.side"><div data-plan-head data-side-slot="choir"><slot name="side" /></div><div data-plan-band></div><div data-plan-foot></div></template>
+                        <FeaturedBackup v-else />
+                    </div>
+                    <!-- This week and Your voice (projects.js's week slot): row 2, quiet. -->
+                    <slot name="week" />
                 </div>
             </div>
 
@@ -348,6 +505,8 @@ export const HomeLead = {
                 <ChordAgain v-if="chordFirst" home screen="home" class="mt-4" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
                 <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
                 <button v-else-if="!walled" type="button" class="mt-4 w-full sm:w-auto" :class="finished || quiet ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
+                <!-- The AI choir in the short card too (a phone, once the course has started), as the plan's featured panel has it. -->
+                <div v-if="$slots.side" class="mt-4 border-t border-line pt-4" data-side-slot="choir"><slot name="side" /></div>
             </template>
         </section>`,
     created() {
@@ -357,6 +516,12 @@ export const HomeLead = {
         loadLearning();
     },
     watch: {
+        testStandsIn: {
+            immediate: true,
+            handler(now) {
+                planLayout.testStandsIn = now;
+            },
+        },
         chordFirst: {
             immediate: true,
             handler(shown) {
@@ -399,6 +564,13 @@ export const HomeLead = {
             return planSteps({ pick: homeToday.pick, lessonDone: this.lessonDoneToday, finished: this.finished, director: this.quiet });
         },
         pickFirst: (vm) => vm.plan.steps[0] === 'pick',
+        /** No step 2 and the test open: it stands in top-left (Your voice then without its lower half). */
+        testStandsIn: (vm) => vm.planShown && !vm.pickPanel && vm.testOn,
+        /** Today's pick as its own panel (not resume or stuck's line over the lesson). */
+        pickPanel: (vm) => vm.plan.steps.includes('pick') && !vm.plan.carried,
+        testOn: () => singingTestOn(),
+        /** A checked fact from the last lessons, for the featured panel when the AI choir has nothing to say. */
+        hasFact: () => !!lastFact(),
         /** The plan for today is up (the "next && !short" branch): HomeLead is then no card, its step panels the cards. */
         planShown: (vm) => learning.loaded && !learning.failed && !vm.slim && vm.started && !!vm.next && !vm.short,
         /** A lesson finished today (its result kept today): Step 1 says Done today and hands the primary on. */
@@ -415,11 +587,19 @@ export const HomeLead = {
             return two ? t('home.plan.twoSteps', { minutes }) : t('home.plan.oneStep', { minutes });
         },
         lessonButton: (vm) => (vm.plan.primary === 'lesson' ? 'btn-primary w-full sm:w-auto' : 'btn-secondary btn-sm'),
-        /** The lesson step's one eyebrow (layout 1b): "Lesson · Unit 2 · Steady notes" (game: the stage), "· Done today" once sung. */
-        lessonEyebrow() {
+        /**
+         * The lesson step's eyebrow as seen, in parts (Hillel, 2026-12-03: "'Lesson · Unit 2 · Steady notes', it breaks oddly"):
+         * "Unit 2", "Steady notes" (game: the stage), "Done today" once sung. No "Lesson": the step's number and its "Lesson 4
+         * of 4" line say it. Each part stays whole; a line breaks only after a " · ".
+         */
+        eyebrowParts() {
             const unit = effect('title') ? t('game.home.stage', { number: this.unitNumber, title: localized(this.next.unit.title) }) : t('home.lead.unit', { number: this.unitNumber, title: localized(this.next.unit.title) });
-            return [t('home.plan.kind.lesson'), unit, this.lessonDoneToday ? t('home.plan.doneToday') : ''].filter(Boolean).join(' · ');
+            const at = unit.indexOf(' · ');
+            const parts = at > 0 ? [unit.slice(0, at), unit.slice(at + 3)] : [unit];
+            return this.lessonDoneToday ? [...parts, t('home.plan.doneToday')] : parts;
         },
+        /** What a screen reader hears: "Lesson · Unit 2 · Steady notes" (its "Step 1" from home.plan.step around it). */
+        lessonEyebrow: (vm) => [t('home.plan.kind.lesson'), ...vm.eyebrowParts].join(' · '),
         /** The step the timeline marks as now: the one holding the primary, else (a director's plan) the first not done. */
         markedStep() {
             if (this.plan.primary) return this.plan.primary;
@@ -557,6 +737,7 @@ export const HomeLead = {
 const DAY_LETTERS = [tk('course.day.mon'), tk('course.day.tue'), tk('course.day.wed'), tk('course.day.thu'), tk('course.day.fri'), tk('course.day.sat'), tk('course.day.sun')];
 const DAY_NAMES = [tk('course.day.monLong'), tk('course.day.tueLong'), tk('course.day.wedLong'), tk('course.day.thuLong'), tk('course.day.friLong'), tk('course.day.satLong'), tk('course.day.sunLong')];
 
+const PART_NAMES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
 const RANGES = { soprano: tk('home.voice.soprano'), alto: tk('home.voice.alto'), tenor: tk('home.voice.tenor'), bass: tk('home.voice.bass') };
 const TEST_BANDS = { finding: tk('singingTest.band.finding'), closer: tk('singingTest.band.closer'), nearly: tk('singingTest.band.nearly'), inTune: tk('singingTest.band.inTune'), precise: tk('singingTest.band.precise') };
 
@@ -565,10 +746,17 @@ const TEST_BANDS = { finding: tk('singingTest.band.finding'), closer: tk('singin
  * (after week one), its last result or "not taken yet". `row`: a phone's strip under the Today card (under 900 px), with
  * the days this week; otherwise the block in the desktop side column under the week. Either opens Your voice.
  */
+/** A note span on the range bar's C2 to C6 scale (MIDI 36 to 84), as percentages: `{ x, w }`. */
+function scaled(low, high) {
+    const at = (midi) => Math.max(0, Math.min(100, ((midi - 36) / 48) * 100));
+    return { x: at(low), w: Math.max(1.5, at(high) - at(low)) };
+}
+
 export const VoiceStrip = {
+    mixins: [testData],
     components: { Icon },
     props: { row: Boolean },
-    setup: () => ({ learning }),
+    setup: () => ({ learning, game, midiName, formatNumber }),
     template: `
         <!-- A phone's row opens Your voice; with the test not taken yet, Take it is its own link beside (never one inside another). -->
         <div v-if="row" class="card flex items-center gap-3 px-4 py-2 min-[900px]:hidden" data-voice-strip>
@@ -579,17 +767,39 @@ export const VoiceStrip = {
             </a>
             <a v-if="takeIt" href="/voice/test" class="link inline-flex min-h-11 shrink-0 items-center text-sm" data-voice-test-link @click.prevent="openTest">{{ t('home.voice.takeIt') }}</a>
         </div>
-        <!-- The rail's rows (layout 1b): Your voice, then the singing test, each a row between hairlines. -->
-        <div v-else class="flex flex-col border-t border-line" data-voice-side>
-            <a href="/voice" class="flex min-h-11 items-center justify-between gap-3 border-b border-line py-3.5 hover:text-accent-strong" @click.prevent="open">
-                <span class="min-w-0"><span class="block font-semibold text-cream">{{ t('home.voice.title') }}</span><span v-if="noteLine" class="block text-sm text-muted" translate="no">{{ noteLine }}</span></span>
-                <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
-            </a>
-            <!-- The singing test (Hillel: "I can't click it to take the test"): not taken yet, it opens the test; taken, its history. -->
-            <a v-if="testOn" :href="takeIt ? '/voice/test' : '/voice'" class="flex min-h-11 items-center justify-between gap-3 border-b border-line py-3.5 hover:text-accent-strong" data-voice-test-link @click.prevent="takeIt ? openTest() : open()">
-                <span class="min-w-0"><span class="block font-semibold text-cream">{{ t('home.voice.test') }}</span><span class="block text-sm text-muted" data-voice-test>{{ takeIt ? t('home.voice.testTake') : testLine }}</span></span>
-                <Icon name="arrow" :size="16" class="shrink-0 text-muted" />
-            </a>
+        <!-- Your voice in the plan's 2x2 (bottom right; lesson-2x2-design.md): label, figure (the comfortable note and its range's name), band
+             (the range on C2 to C6: the type's outlined, yours filled, your note a dot, and its notes), text (the parts it suits),
+             foot: the singing test as its lower half, or when the test is off or stands in top-left, how the range changed or
+             when it was found. Links only, never one inside another. -->
+        <div v-else class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-voice-side data-voice-tile style="order: 5">
+            <a href="/voice" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="openVoice">{{ t('home.voice.title') }} <Icon name="arrow" :size="16" class="shrink-0 text-muted" /></a>
+            <p class="text-sm text-muted" translate="no" data-plan-figure><template v-if="note">{{ comfortable[0] }}<span>{{ note.letter }}<sub data-octave>{{ note.octave }}</sub></span>{{ comfortable[1] }}<template v-if="typeName"> · {{ typeName }}</template></template><template v-else>{{ t('home.voice.notFound') }}</template></p>
+            <div data-plan-band>
+                <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="block h-2.5 w-full" aria-hidden="true" data-voice-bar>
+                    <template v-if="range">
+                        <rect v-if="typeBox" :x="typeBox.x" y="1" :width="typeBox.w" height="8" :rx="game() ? 0 : 4" fill="none" stroke="currentColor" stroke-width="0.6" vector-effect="non-scaling-stroke" class="text-line" />
+                        <rect :x="rangeBox.x" y="2.5" :width="rangeBox.w" height="5" :rx="game() ? 0 : 2.5" class="fill-accent" />
+                        <circle v-if="homeX !== null" :cx="homeX" cy="5" r="2.2" class="fill-cream" />
+                    </template>
+                    <!-- No range yet: a dashed track. -->
+                    <rect v-else x="0.5" y="4" width="99" height="2" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" class="text-line" />
+                </svg>
+                <span v-if="range" class="mt-1 block text-xs text-muted" translate="no" data-voice-span>{{ t('voice.rangeSpan', { low: midiName(range.low), high: midiName(range.high) }) }}</span>
+            </div>
+            <p class="text-sm text-muted" data-plan-text>{{ range ? suits : t('voice.noRangeHint') }}</p>
+            <div data-plan-foot>
+                <div v-if="testOn && !standsIn" data-voice-test-half>
+                    <a :href="takeIt ? '/voice/test' : '/voice'" class="block min-h-11 hover:text-accent-strong" data-voice-test-link @click.prevent="takeIt ? openTest() : openVoice()">
+                        <span class="block text-sm font-semibold text-cream">{{ t('home.voice.test') }}</span>
+                        <span class="block text-sm text-muted" data-voice-test>{{ takeIt ? t('home.voice.testAbout') : testDated }}</span>
+                    </a>
+                    <span v-if="trend.length >= 2" class="mt-1.5 flex items-end gap-2.5" aria-hidden="true" data-voice-trend>
+                        <span v-for="(x, i) in trend" :key="i" class="flex flex-col items-center gap-1"><span class="w-2.5 bg-accent/70" :style="{ '--v': x / trendMax }" data-trend-bar></span><span class="text-xs tabular-nums text-muted">{{ formatNumber(x) }}</span></span>
+                    </span>
+                    <a href="/voice/test" class="link tap-44 mt-1 inline-flex text-sm font-semibold" data-voice-test-take @click.prevent="openTest">{{ takeIt ? t('home.voice.takeShort') : t('home.voice.takeAgain') }}</a>
+                </div>
+                <p v-else-if="changed || found" class="text-xs text-muted" data-voice-found>{{ changed || found }}</p>
+            </div>
         </div>`,
     computed: {
         /** "A3 · Alto range", or the note alone without a range of a fifth. */
@@ -597,17 +807,54 @@ export const VoiceStrip = {
             const home = learning.progress.home;
             if (typeof home !== 'number') return '';
             const type = voiceType(learning.progress.range);
-            return [midiName(Math.round(home)), type ? t(RANGES[type]) : ''].filter(Boolean).join(' · ');
+            return [t('home.voice.comfortable', { note: midiName(Math.round(home)) }), type ? t(RANGES[type]) : ''].filter(Boolean).join(' · ');
         },
-        testOn: () => singingTestOn(), // off in a singer's first week too (singing-test/store.js)
-        /** The test is on and not taken yet: the row is the way in to it. */
-        takeIt: (vm) => vm.testOn && !vm.last,
-        last: () => singingTests.tests.find((x) => (x.status === 'counted' || x.status === 'warmup') && x.band) ?? null,
-        testLine() {
-            const last = this.last;
-            if (!last) return t('home.voice.testNone');
-            const band = t(TEST_BANDS[last.band]);
-            return last.band === 'finding' ? band : t('home.voice.testLast', { band, total: last.total });
+        range: () => learning.progress.range ?? null,
+        /** The test stands in top-left (no step 2): Your voice's foot is the range's line then. */
+        standsIn: () => planLayout.testStandsIn,
+        /** The comfortable note in parts, for its small octave: { letter, octave }, or null before it's found. */
+        note() {
+            const home = learning.progress.home;
+            if (typeof home !== 'number') return null;
+            const name = midiName(Math.round(home));
+            const at = name.search(/-?\d+$/);
+            return at > 0 ? { letter: name.slice(0, at), octave: name.slice(at) } : { letter: name, octave: '' };
+        },
+        /** "Comfortable {note}" around the note: [before, after]. */
+        comfortable: () => t('home.voice.comfortable', { note: '\u0000' }).split('\u0000'),
+        typeName() {
+            const type = voiceType(learning.progress.range);
+            return type ? t(RANGES[type]) : '';
+        },
+        /** The range bar's boxes on a C2 to C6 scale (MIDI 36 to 84, Change range's bounds), as percentages. */
+        rangeBox: (vm) => scaled(vm.range.low, vm.range.high),
+        typeBox: (vm) => {
+            const type = voiceType(vm.range);
+            return type ? scaled(VOICE_TYPES[type].low, VOICE_TYPES[type].high) : null;
+        },
+        homeX: () => (typeof learning.progress.home === 'number' ? scaled(learning.progress.home, learning.progress.home).x : null),
+        /** "Up a whole step at the top since Nov 19" (Your voice's own words), when the kept range days show it. */
+        changed() {
+            const change = rangeChange(learning.progress.rangeHistory ?? []);
+            if (!change) return '';
+            const date = formatDate(Date.parse(`${change.since}T12:00:00`), { month: 'short', day: 'numeric' });
+            const by = (n) => (n === 2 ? t('voice.rangeChange.wholeStep') : t('voice.rangeChange.halfSteps', { count: n }));
+            if (change.top && change.bottom) return t('voice.rangeChange.widerBoth', { top: by(change.top), bottom: by(change.bottom), date });
+            return change.top ? t('voice.rangeChange.upTop', { by: by(change.top), date }) : t('voice.rangeChange.downBottom', { by: by(change.bottom), date });
+        },
+        /** The voice parts this range suits: its own type, and any other whose usual range it covers two thirds of. */
+        suits() {
+            const range = learning.progress.range;
+            const best = voiceType(range);
+            if (!best) return '';
+            const cover = (type) => Math.max(0, Math.min(range.high, type.high) - Math.max(range.low, type.low)) / (type.high - type.low);
+            const keys = Object.entries(VOICE_TYPES).filter(([key, type]) => key === best || cover(type) >= 2 / 3).sort(([, a], [, b]) => cover(b) - cover(a)).map(([key]) => key);
+            return t('home.voice.suits', { parts: formatList(keys.map((key) => t(PART_NAMES[key]))) });
+        },
+        /** When the range was last found (kept with it), else nothing. */
+        found() {
+            const at = learning.progress.rangeAt;
+            return at && learning.progress.range ? t('home.voice.found', { when: timeAgo(at) }) : '';
         },
         /** The phone's one line: the note and range, the days this week, the test once on. */
         rowLine() {
@@ -635,14 +882,15 @@ export const VoiceStrip = {
  * reskins the same days as its bulbs (input.css, [data-week-day]).
  */
 export const WeekCard = {
-    setup: () => ({ DAY_LETTERS, DAY_NAMES, game, stamped }),
+    components: { Icon },
+    setup: () => ({ DAY_LETTERS, DAY_NAMES, game, stamped, navigate }),
     template: `
-        <section :aria-label="t('home.week.thisWeek')" data-week-rail>
-            <div class="flex items-baseline justify-between gap-2">
-                <p class="font-semibold text-cream">{{ t('home.week.thisWeek') }}</p>
-                <p class="text-sm text-muted" data-week-summary>{{ t('home.week.summary', { count: sungDays }) }}</p>
-            </div>
-            <ol class="mt-3 grid grid-cols-7 gap-1.5" :aria-label="t('home.week.days')">
+        <!-- This week in the plan's 2x2 (bottom left; lesson-2x2-design.md): label (opens the course map, where the goal lives),
+             figure ("2 days · 14 min"), band (the seven days), text (today's minutes and when a day counts), foot (game only). -->
+        <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-week-rail style="order: 4">
+            <a href="/learn" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="navigate('/learn')">{{ t('home.week.thisWeek') }} <Icon name="arrow" :size="16" class="shrink-0 text-muted" /></a>
+            <p class="text-sm text-muted" data-plan-figure data-week-summary>{{ summary }}</p>
+            <ol class="grid grid-cols-7 gap-1.5" data-plan-band :aria-label="t('home.week.days')">
                 <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5" data-week-day :data-day-done="d.done ? '' : null" :data-day-today="d.today ? '' : null" :data-daily-stamp="stamped(d.day) ? '' : null">
                     <span class="relative aspect-square w-full max-w-[1.625rem] overflow-hidden rounded-full" :class="game() ? '' : mark(d)" data-day-mark>
                         <!-- Today's part of a day, before it counts, fills from the start. -->
@@ -652,10 +900,28 @@ export const WeekCard = {
                     <span v-if="stamped(d.day)" class="sr-only">{{ t('game.daily.stamped') }}</span>
                 </li>
             </ol>
-        </section>`,
+            <!-- Today, which explains today's half-filled ring: its minutes, and when a day counts. -->
+            <p class="text-sm text-muted" data-plan-text data-week-today>{{ todayLine }}</p>
+            <!-- Game mode only (skins-plan row 7: serious shows no streak and no goal fraction): the goal, and weeks in a row. -->
+            <div data-plan-foot><p v-if="game()" class="text-sm text-muted" data-week-goal>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}<template v-if="weeks >= 2"> · {{ t('course.weeksInARow', { count: weeks }) }}</template></p></div>
+        </div>`,
     computed: {
         days: () => weekDays(learning.progress),
         sungDays: (vm) => vm.days.filter((d) => d.done).length,
+        /** Minutes sung this week, from the seconds kept for each day. */
+        minutes: (vm) => Math.round(vm.days.reduce((sum, d) => sum + (learning.progress.practice?.[d.day] ?? 0), 0) / 60),
+        weeks: () => weeksInARow(learning.progress),
+        ring: () => weekRing(learning.progress),
+        // The week's minutes once a day counts; before that today's line says them (so never "No days yet · 3 min").
+        summary: (vm) => (vm.sungDays && vm.minutes ? t('home.week.summaryMinutes', { count: vm.sungDays, minutes: vm.minutes }) : t('home.week.summary', { count: vm.sungDays })),
+        /** "Today: 3 min · a day counts at 5", "Today: 12 min" once it counts, or "A day counts after 5 minutes" before any. */
+        todayLine() {
+            const seconds = learning.progress.practice?.[dayOf()] ?? 0;
+            const goal = DAY_SECONDS / 60;
+            if (!seconds) return t('home.week.countsAfter', { goal });
+            const minutes = Math.floor(seconds / 60);
+            return seconds >= DAY_SECONDS ? t('home.week.todayDone', { minutes }) : t('home.week.todayPart', { minutes, goal });
+        },
     },
     methods: {
         /** Serious mode's day: filled once practised (today's ringed too), today a bold ring, any other a dashed one. */
@@ -898,6 +1164,29 @@ function coverRow(seed, row) {
  * plain dashes, varied by `seed`. `mine` (part keys) marks the parts that are your takes: game mode lights those rows
  * and leaves the others hollow, like bulbs filling.
  */
+/**
+ * A song's part lanes in the plan (Hillel's target, 2026-12-03): one row per part in its colour, four even bars across, your
+ * part lit (`mine`, its key) and the rest quieter (input.css, [data-mine]). `parts`: the song's part keys, else the four voices.
+ */
+export const PartLanes = {
+    props: { parts: { type: Array, default: null }, mine: { type: Array, default: null } },
+    template: `
+        <span class="flex flex-col gap-2.5" aria-hidden="true" data-part-lanes>
+            <span v-for="row in rows" :key="row.key" class="grid grid-cols-4 gap-3" data-lane-row :data-part="row.key" :data-mine="mine ? (mine.includes(row.key) ? 'yes' : 'no') : null">
+                <span v-for="n in 4" :key="n" class="h-1.5 rounded-full" :style="{ background: row.color }"></span>
+            </span>
+        </span>`,
+    computed: {
+        rows() {
+            const keys = (this.parts?.length ? this.parts : VOICE_KEYS).slice(0, 4);
+            return keys.map((key, i) => {
+                const place = VOICE_KEYS.indexOf(key);
+                return { key, color: paint(PART_COLORS[(place >= 0 ? place : i) % PART_COLORS.length]) };
+            });
+        },
+    },
+};
+
 export const SongCover = {
     props: { parts: { type: Number, default: 0 }, voices: { type: Array, default: null }, seed: { type: Number, default: 0 }, song: { type: Object, default: null }, mine: { type: Array, default: null } },
     template: `

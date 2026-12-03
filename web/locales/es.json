@@ -2859,7 +2859,11 @@
             "dayNot": "{day}: todavía no",
             "daysThisWeek": "{count, plural, =0 {Aún ningún día esta semana} one {1 día esta semana} other {# días esta semana}}",
             "thisWeek": "Esta semana",
-            "summary": "{count, plural, =0 {Aún ningún día} one {1 día} other {# días}}"
+            "summary": "{count, plural, =0 {Aún ningún día} one {1 día} other {# días}}",
+            "summaryMinutes": "{count, plural, =0 {Aún ningún día} one {1 día} other {# días}} · {minutes} min",
+            "todayPart": "Hoy: {minutes} min · un día cuenta a los {goal}",
+            "todayDone": "Hoy: {minutes} min",
+            "countsAfter": "Un día cuenta tras {goal} minutos"
         },
         "workout": {
             "warmUp": "Calentamiento",
@@ -2977,8 +2981,15 @@
             "testLast": "{band}, {total}",
             "testRow": "Prueba: {line}",
             "days": "{count, plural, one {# día} other {# días}} esta semana",
-            "testTake": "Aún sin hacer · Hazla",
-            "takeIt": "Hacer la prueba"
+            "takeIt": "Hacer la prueba",
+            "suits": "Te van las voces de {parts}",
+            "found": "Encontrada {when}",
+            "takeShort": "Hazla",
+            "takeAgain": "Repetirla",
+            "testOn": "{line} · {date}",
+            "comfortable": "Nota cómoda: {note}",
+            "testAbout": "Aún sin hacer · unos 4 min",
+            "notFound": "Aún sin encontrar"
         },
         "yourChoir": {
             "eyebrow": "Tu coro",
@@ -3005,7 +3016,8 @@
                 "workout": "El entrenamiento de hoy",
                 "next": "Lo siguiente"
             },
-            "dailyPart": "La voz de {part}"
+            "dailyPart": "La voz de {part}",
+            "weekSongGo": "Canta la canción de la semana"
         }
     },
     "confirm": {

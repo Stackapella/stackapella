@@ -14890,7 +14890,211 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 
 /* Home v2's plan (home-v2-spec.md): a song's step shows the song's shape, the library cover's lanes without its frame, so
    the step is one card, never a box in a box; its button sits at the step's foot, level with the lesson's. */
-[data-plan-step] [data-cover] { height: auto; padding: 0; border: 0; background: none; }
+:is([data-plan-step], [data-plan-featured]) [data-cover] { height: auto; padding: 0; border: 0; background: none; }
+
+/* Your plan for today (Hillel, 2026-12-03: "the most important part of the whole app"; his "Layout spacing improvements"
+   mockup, shots-review/plan-card-2026-12-03/spacing-mock/today-plan.dc.html, over the lesson-and-2x2 build). home.js gives
+   the panels as siblings in [data-plan-grid] and their parts as hooks; the layout and the look are all here. From 900 px
+   three tracks and a 20 px rhythm: the two steps side by side (the first about 625 of 1120 px), their head / band / foot on
+   shared lines; then This week beside the wider Your voice, the singing test as Your voice's right-hand column; then the
+   featured item as one slim band across the foot. Under 900 the panels stack in that order; a phone keeps its compact
+   step 2 and the week and Your voice as rows. */
+#app [data-plan-grid] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 1.25rem; }
+#app [data-plan-grid] > [data-plan-carried] { grid-column: 1 / -1; }
+#app [data-plan-grid] > :is([data-plan-panel], [data-plan-col]) { display: flex; flex-direction: column; min-width: 0; }
+/* The featured item comes last everywhere (his mockup's band under the rest), over home.js's inline order. */
+#app [data-plan-grid] > [data-plan-featured] { order: 9 !important; }
+@media (min-width: 900px) {
+    /* Three tracks, 19 : 6 : 19, as the mockup's panels share the width (380 and 300 px bases growing 7 to 5): the first
+       step takes the first two (about 625 of 1120 px), the other the third; row 2 mirrors it. */
+    #app [data-plan-grid] { grid-template-columns: minmax(0, 19fr) minmax(0, 6fr) minmax(0, 19fr); grid-template-rows: [carried] auto [one] repeat(3, auto) [two] auto [three] auto; column-gap: 1.25rem; row-gap: 0; }
+    #app [data-plan-grid] > [data-plan-carried] { grid-row: carried; margin-bottom: 1.25rem; }
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-featured]) { grid-row: one / span 3; grid-column: 3; display: grid; grid-template-rows: subgrid; }
+    #app [data-plan-grid] > [data-plan-row='1'][data-plan-col]:not([data-plan-featured]) { grid-column: 1 / 3; }
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-featured]) [data-plan-band] { align-self: center; }
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-featured]) [data-plan-foot] { align-self: end; }
+    /* The lesson's band is empty unless a chord or the wall shows: its gems and buttons (its foot) then take the band's
+       and the foot's lines together, the gems beside the song's lanes and Continue on Sing it's line, no hole. */
+    #app [data-plan-grid] > [data-plan-step]:not(:has(> [data-plan-band] > *)) > [data-plan-band] { display: none; }
+    #app [data-plan-grid] > [data-plan-step]:not(:has(> [data-plan-band] > *)) > [data-plan-foot] { grid-row: 2 / 4; }
+    #app [data-plan-grid] > [data-week-rail] { grid-row: two; grid-column: 1; margin-top: 1.25rem; }
+    #app [data-plan-grid] > [data-voice-tile] { grid-row: two; grid-column: 2 / -1; margin-top: 1.25rem; }
+    #app [data-plan-grid] > [data-plan-featured] { grid-row: three; grid-column: 1 / -1; margin-top: 1.25rem; }
+}
+
+/* Surfaces: every panel 28 px corners and 28 px in (24 from 900 to 1023, 20 on a phone). The two steps are the framed
+   ones (a 1 px edge), the now step an accent edge and a soft ring (state, never size, so "now" can move without anything
+   reflowing); the week, Your voice and the featured band are the same panel colour with no edge. No left stripes. */
+#app [data-plan-grid] > :is([data-plan-step], [data-plan-quiet]) { border-radius: var(--radius-stage); padding: 1.25rem; background-color: var(--color-panel); }
+#app [data-plan-grid] > [data-plan-step] { border: 1px solid var(--color-edge); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
+#app [data-plan-grid] > [data-plan-step][data-plan-primary] { border: 1.5px solid color-mix(in srgb, var(--color-accent) 72%, var(--color-panel)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent); }
+:root[data-theme$='-light'] #app [data-plan-grid] > [data-plan-step] { border-color: var(--color-line); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6); }
+:root[data-theme$='-light'] #app [data-plan-grid] > [data-plan-step][data-plan-primary] { border-color: color-mix(in srgb, var(--color-accent) 72%, var(--color-line)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent); }
+#app [data-plan-grid] > [data-plan-quiet] { position: relative; border: 0; box-shadow: none; transition: background-color 150ms; }
+:root[data-theme$='-light'] #app [data-plan-grid] > [data-plan-quiet] { background-color: color-mix(in srgb, var(--color-raised) 70%, transparent); }
+#app [data-plan-grid] > a[data-plan-quiet]:hover, #app [data-plan-grid] > [data-plan-quiet]:has(> a:hover) { background-color: color-mix(in srgb, var(--color-raised) 70%, var(--color-panel)); }
+@media (min-width: 900px) {
+    #app [data-plan-grid] > :is([data-plan-step], [data-plan-quiet]) { padding: 1.5rem; }
+}
+@media (min-width: 1024px) {
+    #app [data-plan-grid] > :is([data-plan-step], [data-plan-quiet]) { padding: 1.75rem; }
+    /* The lesson's gems as his image draws them: the one to sing 52 px, the rest 42. */
+    #app [data-plan-grid] > [data-plan-step] [data-lesson-path] li > button { width: 2.625rem; height: 2.625rem; }
+    #app [data-plan-grid] > [data-plan-step] [data-lesson-path] li > button[aria-current] { width: 3.25rem; height: 3.25rem; }
+}
+
+/* The steps' parts, 24 px apart: the head (eyebrow, 12 px, the title, 12 px, the line), the band (the gems, the lanes), the
+   foot (the buttons). */
+#app [data-plan-grid] > [data-plan-row='1'] [data-plan-band] { margin-top: 1.5rem; min-height: 3rem; }
+#app [data-plan-grid] > [data-plan-row='1'] [data-plan-foot] { margin-top: auto; padding-top: 1.5rem; }
+#app [data-plan-grid] > [data-plan-step] :is(h1#lead-title + p, [data-today-sub]) { margin-top: 0.75rem; font-size: 1rem; }
+#app [data-plan-grid] > [data-plan-step] [data-plan-go] { column-gap: 1.5rem; }
+/* The steps' buttons as his image draws them: 52 px tall, 16 px words, 24 px in. */
+:root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-step] [data-plan-foot] button { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1rem; }
+
+/* This week and Your voice: a 17 px label with its arrow (a 44 px link), the figure 8 px under its words, then 24 px to the band and the line at the foot. */
+#app [data-plan-grid] > [data-plan-row='2'] [data-plan-label] { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; color: var(--color-cream); }
+#app [data-plan-grid] > [data-plan-row='2'] [data-plan-figure] { margin-top: -0.25rem; font-size: 0.9375rem; line-height: 1.45; color: var(--color-muted); }
+#app [data-plan-grid] > [data-plan-row='2'] [data-plan-band] { margin-top: 1.5rem; }
+#app [data-plan-grid] > [data-plan-row='2'] [data-plan-text] { margin-top: auto; padding-top: 1.5rem; font-size: 0.9375rem; line-height: 1.45; color: var(--color-muted); }
+#app [data-plan-grid] > [data-plan-row='2'] [data-plan-foot] { padding-top: 0.75rem; font-size: 0.8125rem; color: var(--color-muted); }
+#app [data-plan-grid] > [data-plan-row] :is([data-plan-band], [data-plan-text], [data-plan-foot], [data-plan-figure]):empty { margin-top: 0; padding-top: 0; min-height: 0; }
+/* The week's days: 32 px rings, their letters 8 px under, 6 px between. */
+#app [data-plan-grid] > [data-week-rail] [data-week-day] { gap: 0.5rem; }
+#app [data-plan-grid] > [data-week-rail] [data-week-day] > [data-day-mark] { max-width: 2rem; }
+/* Your voice: the range bar 6 px with its span 10 px under; from 900 px the singing test is its right-hand column (2 to its
+   3), its result, its bars and Take it spread down the panel's height. */
+#app [data-plan-grid] [data-voice-span] { margin-top: 0.625rem; }
+#app [data-plan-grid] [data-voice-test-half] { margin-top: 1.5rem; border-top: 1px solid var(--color-line); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 900px) {
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto auto 1fr; column-gap: 1.75rem; }
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > :not([data-plan-foot]) { grid-column: 1; }
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > [data-plan-text] { align-self: end; }
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > [data-plan-foot] { grid-column: 2; grid-row: 1 / -1; margin: 0; padding: 0; display: flex; }
+    #app [data-plan-grid] [data-voice-test-half] { flex: 1; margin: 0; border: 0; padding: 0; gap: 0; }
+    #app [data-plan-grid] [data-voice-test-half] [data-voice-trend] { margin-top: 1.5rem; }
+    #app [data-plan-grid] [data-voice-test-half] [data-voice-test-take] { margin-top: auto; padding-top: 1.5rem; align-self: start; }
+}
+#app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { font-size: 1.0625rem; }
+/* Its title on Your voice's label line (that label is a 44 px link). */
+@media (min-width: 900px) {
+    #app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { display: flex; align-items: center; min-height: 2.75rem; }
+}
+#app [data-plan-grid] [data-voice-test-half] [data-voice-test] { margin-top: -0.25rem; font-size: 0.9375rem; }
+#app [data-plan-grid] [data-voice-test-take] { margin-top: 0; font-size: 0.9375rem; }
+/* The trend: 15 px bars 11 px apart, up to 36 px tall, the newest the brightest. */
+#app [data-plan-grid] [data-voice-trend] { gap: 0.6875rem; margin: 0; }
+#app [data-plan-grid] [data-voice-trend] > span { gap: 0.375rem; }
+#app [data-plan-grid] [data-trend-bar] { width: 15px; border-radius: 2px; background-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-panel)); }
+#app [data-plan-grid] [data-voice-trend] > span:last-child [data-trend-bar] { background-color: var(--color-accent); }
+/* Its height from its share of the best of the three (--v, set by home.js), steep so the change reads. */
+#app [data-plan-grid] [data-trend-bar] { height: max(6px, calc(36px * pow(var(--v, 1), 3))); }
+
+/* The featured band, from 900 px: one row across the foot, 20 px by 28 px in, its eyebrow, title and line on one baseline
+   and its action at the right. */
+@media (min-width: 900px) {
+    #app [data-plan-grid] > [data-plan-featured] { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding: 1.25rem 1.75rem; }
+    #app [data-plan-grid] > [data-plan-featured] > * { margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+    #app [data-plan-grid] > [data-plan-featured] > [data-plan-head] { flex: 1 1 20rem; min-width: 0; }
+    #app [data-plan-grid] > [data-plan-featured] > [data-plan-band] { flex: 0 1 16rem; }
+    #app [data-plan-grid] > [data-plan-featured] > [data-plan-band]:empty, #app [data-plan-grid] > [data-plan-featured] > [data-plan-foot]:empty { display: none; }
+    #app [data-plan-grid] > [data-plan-featured]:has([data-featured-band='fact']) > [data-plan-band] { flex: 1 1 24rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-plan-head] > * + * { margin-top: 0.25rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-plan-head]:has(> [data-plan-title]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 1rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-plan-head]:has(> [data-plan-title]) > * { margin: 0; }
+    /* The AI choir's news or offer (ChoirPanel's markup): the same one row. */
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem 1rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] > * { margin: 0; }
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] h2 { font-size: 1.0625rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] > :is(ul, p:not(:first-child), [data-choir-panel-making]) { flex: 1 1 18rem; }
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] [data-choir-notice] { flex-wrap: nowrap; padding-block: 0; }
+    #app [data-plan-grid] > [data-plan-featured] [data-choir-panel] [data-choir-notice] > p { font-size: 0.9375rem; }
+}
+/* A song's part lanes in the plan (PartLanes): four even bars a row across the full width, your part lit, the rest at
+   35%; game squares the bars and leaves the others hollow, like bulbs not yet lit. */
+:root:not([data-skin='game']) #app [data-plan-grid] [data-part-lanes] [data-lane-row][data-mine='no'] { opacity: 0.35; }
+/* The range bar's whole scale (C2 to C6) as a hairline track, so your range reads as a part of it. */
+#app [data-plan-grid] [data-voice-bar] { height: 0.75rem; background: linear-gradient(var(--color-line), var(--color-line)) center / 100% 2px no-repeat; }
+
+/* One eyebrow style: 12 px caps, wide tracking, muted; number bubbles on the steps only. Featured's eyebrow is the warm
+   accent the marketing pages use for a key phrase (never pink). */
+:root:not([data-skin='game']) #app [data-plan-grid] :is([data-lead-eyebrow], [data-today-eyebrow], [data-plan-eyebrow]) { font-size: 0.75rem; font-weight: 600; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
+:root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-featured] :is([data-plan-eyebrow], [data-today-eyebrow]) { color: var(--s-hl-em); }
+/* Titles: the steps' 30 px (26 px from 900 to 1023, 24 on a phone), on one line where they fit; featured's 17 px. */
+:root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-step] :is(h1#lead-title, [data-today-line]) { font-size: 1.5rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+:root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-quiet] [data-plan-title] { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+@media (min-width: 1024px) {
+    :root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-step] :is(h1#lead-title, [data-today-line]) { font-size: 1.875rem; }
+}
+@media (min-width: 900px) and (max-width: 1023.98px) {
+    :root:not([data-skin='game']) #app [data-plan-grid] > [data-plan-step] :is(h1#lead-title, [data-today-line]) { font-size: 1.625rem; }
+    /* The narrow columns: the lesson's path keeps inside its panel, its links between gems shorter. */
+    #app [data-plan-grid] > [data-plan-col] [data-lesson-path] > li[aria-hidden] { min-width: 0.5rem; margin-inline: 0.25rem; }
+    /* The narrow columns: the eyebrow's tracking tightens so a long unit name (Spanish unit 8) fits the lesson's column. */
+    :root:not([data-skin='game']) #app [data-plan-grid] :is([data-lead-eyebrow], [data-today-eyebrow], [data-plan-eyebrow]) { letter-spacing: 0.06em; }
+}
+/* The fact, when it's the featured tile: its words set large in the band. */
+#app [data-plan-grid] [data-fact-figure] { font-size: 1.125rem; font-weight: 600; line-height: 1.35; color: var(--color-cream); }
+/* Numbers: tabular figures, the value at 600 and its unit at 400 ("3 min"), the octave a step smaller (C3). */
+#app [data-plan] { font-variant-numeric: tabular-nums; }
+#app [data-plan] [data-unit] { font-weight: 400; }
+#app [data-plan] sub[data-octave] { position: relative; top: 0.12em; font-size: 0.68em; line-height: 0; vertical-align: baseline; }
+/* The old phone strip (projects.js) gives way to the plan's own rows. */
+#app:has([data-plan-grid]) [data-voice-strip] { display: none; }
+
+/* A phone: the song compact (its button at the right, no lanes), featured compact (a 56 px band square, its link), then the
+   week and Your voice as two 56 px rows: label, the band, the figure. */
+@media (max-width: 599.98px) {
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-col]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: center; padding: 1rem; }
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-col]) [data-plan-head] { grid-column: 1; grid-row: 1; }
+    #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-col]) [data-plan-foot] { grid-column: 2; grid-row: 1; margin: 0; padding-top: 0; }
+    #app [data-plan-grid] > [data-plan-step]:not([data-plan-col]) [data-plan-band] { display: none; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] { grid-template-columns: 3.5rem minmax(0, 1fr) auto; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] [data-plan-band] { grid-column: 1; grid-row: 1; margin: 0; min-height: 0; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: 0.75rem; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-plan-band]:empty) { grid-template-columns: minmax(0, 1fr) auto; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] [data-plan-band]:empty { display: none; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-plan-band]:empty) > [data-plan-head] { grid-column: 1; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-plan-band]:empty) > [data-plan-foot] { grid-column: 2; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] [data-plan-head] { grid-column: 2; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] [data-plan-foot] { grid-column: 3; }
+    #app [data-plan-grid] > [data-plan-row='2'] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; min-height: 3.5rem; padding: 0.5rem 1rem; border-radius: 1rem; }
+    #app [data-plan-grid] > [data-plan-row='2'] [data-plan-label] { grid-column: 1; grid-row: 1; }
+    #app [data-plan-grid] > [data-plan-row='2'] [data-plan-band] { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; }
+    #app [data-plan-grid] > [data-plan-row='2'] [data-plan-figure] { grid-column: 3; grid-row: 1; margin: 0; white-space: nowrap; }
+    #app [data-plan-grid] > [data-plan-row='2'] > :is([data-plan-text], [data-plan-foot]) { display: none; }
+    /* The fact has no mark to square: it stays a short tile, its words under the eyebrow. */
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-featured-band='fact']) { display: flex; flex-direction: column; align-items: stretch; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] > [data-featured-band='fact'] { width: auto; height: auto; margin-top: 0.5rem; overflow: visible; border-radius: 0; }
+    #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-featured-band='fact']) > [data-plan-foot] { margin-top: 0.5rem; }
+    #app [data-plan-grid] [data-featured-band='fact'] [data-fact-figure] { font-size: 1rem; }
+    /* Your voice's row: its words say it (the comfortable note, the voice), no bar. */
+    #app [data-plan-grid] > [data-voice-tile] > [data-plan-band] { display: none; }
+    #app [data-plan-grid] > [data-voice-tile] > [data-plan-figure] { grid-column: 2 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: end; }
+    /* The test not taken yet (its link goes to the test): Take it stays at the row's end, a 44 px link (Hillel: "I can't
+       click it to take the test"); once taken, the row's words say the result. */
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-link][href='/voice/test']) > [data-plan-figure] { grid-column: 2; }
+    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-link][href='/voice/test']) > [data-plan-foot] { display: block; grid-column: 3; grid-row: 1; margin: 0; padding: 0; }
+    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-half] { margin: 0; border: 0; padding: 0; }
+    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-half] > :not([data-voice-test-take]) { display: none; }
+    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-take] { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0; white-space: nowrap; }
+}
+
+/* Motion on now only, on first view: the now gem's halo breathes twice and stops, the week's days fill left to right, the
+   range bar grows out. None under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    #app [data-plan-primary] [data-lesson-path] button[aria-current] { outline: 0 solid transparent; outline-offset: 3px; animation: plan-halo 1.4s ease-in-out 0.3s 2; }
+    #app [data-plan-grid] [data-week-day] > [data-day-mark] { animation: plan-day 360ms cubic-bezier(.2, .8, .2, 1) both; }
+    #app [data-plan-grid] [data-week-day]:nth-child(2) > [data-day-mark] { animation-delay: 40ms; }
+    #app [data-plan-grid] [data-week-day]:nth-child(3) > [data-day-mark] { animation-delay: 80ms; }
+    #app [data-plan-grid] [data-week-day]:nth-child(4) > [data-day-mark] { animation-delay: 120ms; }
+    #app [data-plan-grid] [data-week-day]:nth-child(5) > [data-day-mark] { animation-delay: 160ms; }
+    #app [data-plan-grid] [data-week-day]:nth-child(6) > [data-day-mark] { animation-delay: 200ms; }
+    #app [data-plan-grid] [data-week-day]:nth-child(7) > [data-day-mark] { animation-delay: 240ms; }
+    #app [data-plan-grid] [data-voice-bar] rect { transform-box: fill-box; transform-origin: center; animation: plan-grow 600ms cubic-bezier(.2, .8, .2, 1) 200ms both; }
+}
+@keyframes plan-halo { 50% { outline-width: 6px; outline-color: color-mix(in srgb, var(--color-accent) 30%, transparent); } }
+@keyframes plan-day { from { opacity: 0; transform: scale(0.6); } }
+@keyframes plan-grow { from { transform: scaleX(0); } }
 
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the
@@ -16320,6 +16524,30 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'] #app [data-lead]:has([data-plan])::after { content: none; }
 :root[data-skin='game'][data-gs] #app [data-plan-panel] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background-color: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] #app [data-plan-panel][data-plan-primary] { border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
+/* The plan's lesson column and 2x2 (lesson-2x2-design.md §5), reskinned: the L's two steps neon frames (the now one pink),
+   the quiet tiles arcade boxes in the line colour with no drop, their labels in the HUD face and figures in score yellow;
+   featured's NEW in cyan; the week's bulbs square (today keeps its pink ring); the range bar one pixel cell per semitone
+   (C2 to C6, 48), the test's trend pixel bars. Gems stay glass. */
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-step] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background-color: var(--arc-panel); box-shadow: var(--arc-shadow); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-step][data-plan-primary] { border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-quiet] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background-color: var(--arc-panel); box-shadow: none; }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > a[data-plan-quiet]:hover, :root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-quiet]:has(> a:hover) { border-color: var(--arc-purple); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-row='2'] > [data-plan-label] { font: 400 10px/1.6 var(--ge-hud); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-cream); font-size-adjust: var(--arc-ex, none); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-row='2'] > [data-plan-figure] { color: var(--arc-yellow); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-featured] :is([data-plan-eyebrow], [data-today-eyebrow]) { font: 400 10px/1.5 var(--ge-hud); letter-spacing: 0.06em; color: var(--arc-cyan); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] { border-top: 2px dashed var(--arc-line); }
+/* The test's title and result read as Your voice's label and figure: the HUD face, score yellow. */
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { font: 400 10px/1.6 var(--ge-hud); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-cream); font-size-adjust: var(--arc-ex, none); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] [data-voice-test] { color: var(--arc-yellow); }
+/* From 900 px the test is Your voice's right-hand column: its dashed divider runs down the gutter's middle instead. */
+@media (min-width: 900px) {
+    :root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] { border-top: 0; border-inline-start: 2px dashed var(--arc-line); margin-inline-start: -0.875rem; padding-inline-start: calc(0.875rem - 2px); }
+}
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-week-day] > [data-day-mark] { border-radius: 0; }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-bar] { -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 48 - 1px), transparent calc(100% / 48 - 1px) calc(100% / 48)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 48 - 1px), transparent calc(100% / 48 - 1px) calc(100% / 48)); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-part-lanes] [data-lane-row] > * { border-radius: 0; }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-part-lanes] [data-lane-row][data-mine='no'] > * { background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-muted) 75%, transparent); }
+:root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-trend] > span > span:first-child { border-radius: 0; background: var(--arc-yellow); -webkit-mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px); mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px); }
 :root[data-skin='game'][data-gs] #app .card[data-came-for-lead] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
 :root[data-skin='game'][data-gs] #app [data-ui='cartridge'][data-came-for-lead] { box-shadow: inset 0 0 0 var(--arc-frame) var(--color-accent), var(--arc-shadow-lg); }
 :root[data-skin='game'][data-gs] [data-lead] h1 { max-width: 42rem; font-size: var(--arc-title); line-height: 1.12; text-shadow: 0.06em 0.06em 0 var(--arc-shade); }

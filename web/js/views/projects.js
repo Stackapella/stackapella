@@ -500,10 +500,13 @@ export const ProjectsView = {
             }
             return null;
         },
-        /** The choir panel in the course card's side column: a wide screen, once the course has loaded, when there's a panel. */
+        /**
+         * The choir panel in the course card: its side column on a wide screen, and once the course has started, the plan's
+         * featured panel on a phone too (Hillel, 2026-12-03: "a panel under today's song"). Once the course has loaded.
+         */
         choirInLead() {
             // Not while the course is one slim line (what they came for leads, ★1): the panel takes its own card then.
-            return this.wide && learning.loaded && !learning.failed && !this.cameFor && !this.choirLate && choirPanelShown();
+            return (this.wide || this.courseStarted) && learning.loaded && !learning.failed && !this.cameFor && !this.choirLate && choirPanelShown();
         },
         /** Until the course has started, the choir panel sits after Your songs, never near the top (AI never leads). */
         choirLate() {
