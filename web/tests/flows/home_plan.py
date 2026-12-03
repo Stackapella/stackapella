@@ -64,11 +64,23 @@ def journey(f):
     if f.size == "desktop":
         assert f.js("!!document.querySelector('[data-plan-side] [data-side-slot=choir] [data-choir-panel]')"), "the offer isn't the side slot"
         assert not f.js("!!document.querySelector('[data-plan-side] [data-side-slot=fact]')"), "the fact beside the AI offer"
-    tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].filter((li) => li.getClientRects().length).map((li) => li.dataset.exploreTile)")
-    assert "ai_choir" not in tiles, f"Explore's AI tile beside the offer: {tiles}"
+    # The mock's AI choir has a song ready: the slot's news (as Hillel saw it, 2026-12-03), and Explore leaves its AI choir
+    # tile out then too, as beside the offer, the reserve in its place.
+    f.wait("document.querySelector('[data-choir-panel]')?.dataset.choirPanelState === 'ready'", what="the AI choir's ready news")
+    TILES = "[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].filter((li) => li.getClientRects().length).map((li) => li.dataset.exploreTile)"
+    f.wait(f"document.querySelector('[data-home-explore]') && !{TILES}.includes('ai_choir')", what="Explore without its AI tile beside the ready news")
+    tiles = f.js(TILES)
+    assert len(tiles) >= 2, f"Explore's row short with the ready news: {tiles}"
     f.run(f"{plan}.scrollIntoView({{ block: 'start' }})")
     f.shot("plan-ai-on")
     f.run("sessionStorage.removeItem('stackapella.mockOwnChoir'); sessionStorage.removeItem('stackapella.mockAiFeatures')")
+
+    # A director (the mock member directs a group): Your choir leads, so the plan has no primary, the steps still numbered.
+    f.go(HOME, "document.querySelector('[data-plan]') && document.querySelector('[data-your-choir]')")
+    assert f.js(f"{plan}.querySelectorAll('.btn-primary').length") == 0, "a primary in a director's plan"
+    assert f.js(f"{plan}.querySelectorAll('[data-plan-mark]').length") >= 1, "the steps' numbers"
+    f.run(f"{plan}.scrollIntoView({{ block: 'start' }})")
+    f.shot("plan-director")
 
 
 if __name__ == "__main__":

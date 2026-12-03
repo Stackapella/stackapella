@@ -302,6 +302,7 @@ const SHELL = [
     '/js/views/early.js',
     '/js/views/groups.js',
     '/js/components/choir-plan.js',
+    '/js/components/class-licence.js',
     '/js/views/practice-set.js',
     '/js/components/set-player.js',
     '/js/views/practise-away.js',

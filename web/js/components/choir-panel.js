@@ -38,8 +38,9 @@ export function choirPanelShown() {
     return choirReady().length > 0 || ownChoirOn();
 }
 
-// The plain Try it offer showing on Home right now (side column or the one card), by instance: Explore leaves its AI choir
-// tile out meanwhile, so the AI choir is offered once (the Home redesign); dismissed or tried, the tile is back.
+// The plain Try it offer, or the AI choir's "ready" news, showing on Home right now (side column or the one card), by
+// instance: Explore leaves its AI choir tile out meanwhile, so the AI choir is on Home once (the Home redesign; the ready
+// news too, the coordinator for Hillel, 2026-12-03); dismissed, tried or heard, the tile is back.
 const offers = reactive({});
 export const choirOfferShowing = () => Object.values(offers).some(Boolean);
 
@@ -63,9 +64,9 @@ export const ChoirPanel = {
         /** A song on its way (the newest), when nothing is waiting to be heard. */
         making: () => (ownChoirOn() ? (ownChoir.data?.requests ?? []).filter((r) => isOpen(r)).at(-1) ?? null : null),
         shown: () => choirPanelShown(),
-        /** Its plain offer on screen (the plan's side slot, or under the plan on a phone). */
+        /** Its plain offer, or the ready news, on screen (the plan's side slot, or under the plan on a phone). */
         offerShowing() {
-            return this.state === 'try' && !!this.cardShown;
+            return (this.state === 'try' || this.state === 'ready') && !!this.cardShown;
         },
         state() {
             return this.rows.length ? 'ready' : this.making ? 'making' : 'try';
@@ -91,8 +92,8 @@ export const ChoirPanel = {
     },
     template: `
         <section v-if="cardShown" :class="side ? '' : 'card p-5'" aria-labelledby="choir-panel-title" data-choir-panel :data-choir-panel-state="state">
-            <p class="t-section">{{ t('ownChoir.home.label') }}</p>
-            <h2 id="choir-panel-title" class="mt-1.5 text-lg font-semibold leading-snug text-cream">{{ t('ownChoir.title') }}</h2>
+            <p class="t-section" :class="side ? 'text-accent-strong' : ''">{{ t('ownChoir.home.label') }}</p>
+            <h2 id="choir-panel-title" class="mt-1.5 font-semibold leading-snug text-cream" :class="side ? 'text-base' : 'text-lg'">{{ t('ownChoir.title') }}</h2>
             <ul v-if="rows.length" class="mt-2 divide-y divide-line" role="status" data-choir-ready>
                 <li v-for="r in rows" :key="r.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3" data-choir-notice>
                     <p class="min-w-0 flex-1 basis-40 text-sm text-cream">{{ line(r) }}</p>
@@ -107,7 +108,8 @@ export const ChoirPanel = {
                 <p class="mt-1.5 text-sm text-muted">{{ t('ownChoir.home.body') }}</p>
                 <!-- Not for me beside Try it, as the install card's Not now (AI's first showing only). -->
                 <div class="mt-4 flex flex-wrap items-center gap-3">
-                    <button type="button" class="btn-secondary btn-sm min-h-11" data-choir-try @click="tryIt">{{ t('ownChoir.home.try') }}</button>
+                    <!-- The plan's rail is quieter (layout 1b): Try it a link there, a button on its own card. -->
+                    <button type="button" :class="side ? 'link inline-flex min-h-11 items-center gap-1.5 font-semibold' : 'btn-secondary btn-sm min-h-11'" data-choir-try @click="tryIt">{{ t('ownChoir.home.try') }}<span v-if="side" aria-hidden="true" class="rtl:-scale-x-100">→</span></button>
                     <AiHide where="home_choir" />
                 </div>
             </template>

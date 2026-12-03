@@ -15,7 +15,8 @@ from home import home, progress, t  # noqa: E402
 from help_shots import clear_projects  # noqa: E402
 
 PRESS = "document.querySelector('[data-press-start]')"
-EYEBROW = "document.querySelector('[data-lead-eyebrow]').innerText"
+# The lesson step's eyebrow as seen (layout 1b: "Lesson · Stage 1 · ..."; its "Step 1" is for a screen reader).
+EYEBROW = "(e => (e.querySelector('[aria-hidden]') ?? e).innerText)(document.querySelector('[data-lead-eyebrow]'))"
 
 
 def journey(f):
@@ -33,10 +34,10 @@ def journey(f):
     unit = t(f, "home.lead.unit", {"number": 1, "title": "Find your voice"})
     if f.skin == "serious":
         assert f.js(f"!{PRESS} && !document.querySelector('[data-game-player]')"), "serious mode: today's Home"
-        assert f.js(EYEBROW).upper() == unit.upper(), "the unit's own words"
+        assert f.js(EYEBROW).upper().endswith(unit.upper()), "the unit's own words"
         return
     f.wait(PRESS, what="Press start")
-    assert f.js(EYEBROW).upper() == t(f, "game.home.stage", {"number": 1, "title": "Find your voice"}).upper(), f.js(EYEBROW)
+    assert f.js(EYEBROW).upper().endswith(t(f, "game.home.stage", {"number": 1, "title": "Find your voice"}).upper()), f.js(EYEBROW)
     assert t(f, "home.lead.continueLesson") in f.js(f"{PRESS}.innerText") or f.js(f"{PRESS}.textContent").startswith(t(f, "home.lead.continueLesson")), "its name still says what it does"
     level = f.js("(await import('/js/course.js')).levelFor(150).level")
     if f.size == "desktop":
@@ -66,7 +67,7 @@ def journey(f):
     # The Title screen switch off: today's Home.
     f.run("(await import('/js/game/effects.js')).effects.title = false")
     f.wait(f"!{PRESS}", what="Continue lesson back")
-    assert f.js(EYEBROW).upper() == unit.upper() and f.js("!document.querySelector('[data-game-player]')"), "the switch turns it all off"
+    assert f.js(EYEBROW).upper().endswith(unit.upper()) and f.js("!document.querySelector('[data-game-player]')"), "the switch turns it all off"
     f.run("(await import('/js/game/effects.js')).effects.title = true")
     # Before a first song (the first-session review, proposal 5): no STAGE 01 or HI 000000, a score for a game not
     # yet played.

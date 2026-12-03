@@ -30,6 +30,8 @@ KINDS.add('ai_heard');
 for (const kind of ['set_play', 'set_repeat']) KINDS.add(kind);
 // Choir plans (docs/plus-sales-plan.md, "The counts"): a plan sheet shown and its plan tapped, by where it showed.
 for (const surface of ['set', 'group_new', 'trial_rehearsal', 'trial_end']) for (const kind of ['plan_offer_shown', 'plan_offer_tap']) KINDS.add(`${kind}:${surface}`);
+// Class licences (docs/class-license-plan.md, components/class-licence.js): the panel shown, and card or invoice tapped.
+for (const kind of ['class_license_shown', 'class_license_tap:card', 'class_license_tap:invoice']) KINDS.add(kind);
 // The Plus sheet (components/plus-moment.js): shown, and Get Plus tapped. The server counts the checkouts started and refused.
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
 // Practise away (views/practise-away.js): the set started (Plus, or the free song). The server counts away_free_used.

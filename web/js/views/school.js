@@ -21,6 +21,7 @@ import { Icon } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { confirmAction } from '../components/confirm.js';
 import { count } from '../usage.js';
+import { LicencePanel, licencesOn } from '../components/class-licence.js';
 
 const MOST_SEATS = 60;
 // The refusals that say to write to us, with the way to Contact us beside them (feedback2; docs/feedback-plan.md).
@@ -60,9 +61,9 @@ export function classState(c, now = Date.now()) {
 const STATES = { pending: tk('school.state.pending'), open: tk('school.state.open'), full: tk('school.state.full'), closed: tk('school.state.closed'), expired: tk('school.state.expired') };
 
 export const ClassesView = {
-    components: { AccountWall, AppScreen, Notice, Icon, ContactLink },
+    components: { AccountWall, AppScreen, Notice, Icon, ContactLink, LicencePanel },
     data: () => ({ classes: null, failed: false, name: '', seats: 30, making: false, error: null, errorCode: null, editing: null, editName: '', editSeats: 0, saving: false, editError: null, editErrorCode: null }),
-    setup: () => ({ account, MOST_SEATS, STATES, classState, formatNumber, WRITE_TO_US }),
+    setup: () => ({ account, MOST_SEATS, STATES, classState, formatNumber, WRITE_TO_US, licencesOn }),
     template: `
         <AppScreen :title="t('school.classes.title')" back="/settings" :measure="account.me ? '' : 'max-w-3xl'" data-classes>
             <AccountWall v-if="account.loaded && !account.me" reason="settings" next="/settings/classes" />
@@ -87,7 +88,10 @@ export const ClassesView = {
                         <button type="submit" class="btn-primary" :disabled="making || !name" data-class-make>{{ making ? t('common.saving') : t('school.classes.make') }}</button>
                     </form>
 
-                    <section class="mt-8 space-y-3 min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1 min-[900px]:mt-0" aria-labelledby="classes-h">
+                    <!-- Class licences (docs/class-license-plan.md), behind classLicense: what they hold, and buying another. -->
+                    <LicencePanel v-if="licencesOn()" class="mt-6 min-[900px]:col-start-2 min-[900px]:row-start-3 min-[900px]:mt-0" />
+
+                    <section class="mt-8 space-y-3 min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:mt-0" :class="licencesOn() ? 'min-[900px]:row-span-4' : 'min-[900px]:row-span-3'" aria-labelledby="classes-h">
                         <h2 id="classes-h" class="text-lg font-bold text-cream">{{ t('school.classes.yours') }}</h2>
                         <p v-if="failed" class="text-muted" role="status">{{ t('school.classes.failed') }} <button type="button" class="link" @click="load">{{ t('common.tryAgain') }}</button></p>
                         <p v-else-if="!classes" class="text-muted" role="status">{{ t('common.loading') }}</p>
@@ -122,7 +126,7 @@ export const ClassesView = {
                             </li>
                         </ul>
                     </section>
-                    <p class="mt-8 max-w-prose text-sm text-muted min-[900px]:col-start-2 min-[900px]:row-start-3 min-[900px]:mt-0">{{ t('school.classes.daily') }} {{ t('school.classes.privacy') }}</p>
+                    <p class="mt-8 max-w-prose text-sm text-muted min-[900px]:col-start-2 min-[900px]:mt-0" :class="licencesOn() ? 'min-[900px]:row-start-4' : 'min-[900px]:row-start-3'">{{ t('school.classes.daily') }} {{ t('school.classes.privacy') }}</p>
                 </template>
             </div>
         </AppScreen>`,

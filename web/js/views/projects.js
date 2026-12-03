@@ -171,7 +171,7 @@ export const ProjectsView = {
                 <YourChoir :groups="groups ?? []" />
                 <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs">
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
-                    <template #week><template v-if="learning.loaded && courseStarted"><WeekCard bare /><VoiceStrip /></template></template>
+                    <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
                 </HomeLead>
                 <!-- A rehearsal within a week (own or a group's): the most time-bound thing on Home, straight under the hero
@@ -1219,13 +1219,24 @@ export const ProjectsView = {
                 await this.previewChoir(made);
                 return;
             }
-            // A Plus song without Plus: its short clip, a finished mix (never its parts).
-            if (this.locked) {
-                this.clip = new Audio(this.openTemplate.previewUrl);
-                this.clip.onended = () => this.stopPreview();
-                this.clip.play().catch((error) => console.warn('The preview did not play', error));
+            // A song a guest can't start yet: its short clip, a finished mix, when it has one. The server sends none, so
+            // without one it plays from its notes as any song does: a guest may hear every song (templates.show's grant is
+            // open). Before (12-03, Hillel: "when i click play ... i'm not hearing anything"), Audio(null) fetched /null and
+            // failed silently while the card said Stop.
+            // A clip that won't load (gone, or offline) falls back to the notes the same way.
+            if (this.locked && this.openTemplate.previewUrl) {
+                const clip = (this.clip = new Audio(this.openTemplate.previewUrl));
+                clip.onended = () => this.stopPreview();
                 this.previewing = true;
-                return;
+                try {
+                    await clip.play();
+                    return;
+                } catch (error) {
+                    console.warn('The preview clip did not play, so the song plays from its notes', error);
+                    if (this.clip !== clip) return; // stopped, or another song, meanwhile
+                    this.clip = null;
+                    this.previewing = false;
+                }
             }
             let t = this.openTemplate;
             await unlock();
@@ -1236,7 +1247,10 @@ export const ProjectsView = {
                 try {
                     const song = await loadTemplate(t.id);
                     if (this.openTemplate !== t) return; // another song meanwhile
-                    t = this.openTemplate = t.songVersions?.length ? { ...song, songVersions: t.songVersions } : song;
+                    this.openTemplate = t.songVersions?.length ? { ...song, songVersions: t.songVersions } : song;
+                    // Read back: Vue hands back its reactive copy, so the raw object would never match this.openTemplate below
+                    // and the preview stopped quietly before it played (12-03, a summary song's Play was silent).
+                    t = this.openTemplate;
                 } catch (error) {
                     console.warn('The song did not load to play', error);
                     this.preparingPreview = false;

@@ -66,21 +66,25 @@ def still(f, screen, failures):
     failures += [f"{screen}: moves under reduced motion: {m}" for m in f.chrome.evaluate(MOVING)]
 
 
-# Today's dot in the week row (Hillel, "Dot under today"): there, under today's letter, at 3:1 against what's
-# behind it (WCAG 1.4.11), so today isn't told by colour alone.
+# Today in the week row (Hillel, "Dot under today"; layout 1b, 2026-12-03: today bold-ringed): today's mark, a dot or a
+# ring, at 3:1 against what's behind it (WCAG 1.4.11), so today isn't told by colour alone.
 TODAY_DOT = """(() => {
     const day = document.querySelector('[data-week-day][data-day-today]');
     if (!day || !day.offsetParent) return [];
-    const dot = day.querySelector('[data-today-dot]');
-    if (!dot || !dot.offsetWidth) return ['no dot under today'];
+    const mark = day.querySelector('[data-today-dot]') ?? day.querySelector('[data-day-mark]');
+    if (!mark || !mark.offsetWidth) return ['nothing marks today'];
+    const css = getComputedStyle(mark);
+    const ring = css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) > 0 ? css.outlineColor : parseFloat(css.borderTopWidth) > 0 && css.borderTopStyle !== 'none' ? css.borderTopColor : null;
+    const color = mark.matches('[data-today-dot]') ? css.backgroundColor : ring;
+    if (!color) return ['today has no ring'];
     const rgb = (c) => (c.match(/[\\d.]+/g) || []).map(Number);
     const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-    let el = dot.parentElement, back = null;
+    let el = mark.parentElement, back = null;
     while (el) { const c = rgb(getComputedStyle(el).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0.5) { back = c; break; } el = el.parentElement; }
     back ??= rgb(getComputedStyle(document.body).backgroundColor);
-    const a = lum(rgb(getComputedStyle(dot).backgroundColor)), b = lum(back);
+    const a = lum(rgb(color)), b = lum(back);
     const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    return ratio < 3 ? [`today's dot at ${ratio.toFixed(2)}:1`] : [];
+    return ratio < 3 ? [`today's mark at ${ratio.toFixed(2)}:1`] : [];
 })()"""
 
 

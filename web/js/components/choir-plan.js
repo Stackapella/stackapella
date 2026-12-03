@@ -72,12 +72,67 @@ function counted(kind, surface) {
 }
 
 /**
+ * An invoice's billing fields (groups.plan.invoice's, and a class licence's): the billing email, the organisation and its
+ * address (for Stripe Tax and printed on the invoice; a postal code required in the US and Canada) and a PO number. Each
+ * a v-model; `errors` the server's, by field.
+ */
+export const BillingFields = {
+    components: { Field },
+    props: { billingEmail: String, organisation: String, country: String, postalCode: String, line1: String, city: String, po: String, errors: { type: Object, default: () => ({}) } },
+    emits: ['update:billingEmail', 'update:organisation', 'update:country', 'update:postalCode', 'update:line1', 'update:city', 'update:po'],
+    setup: () => ({ game }),
+    template: `
+        <div class="space-y-4" data-billing-fields>
+                <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
+                    <input :id="f.id" :value="billingEmail" @input="$emit('update:billingEmail', $event.target.value)" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-billing-email />
+                </Field>
+                <!-- The billing organisation's address, for Stripe Tax and printed on the invoice (Hillel's A, 2026-11-30): the
+                     country from the browser's region or the plan's currency, a postal code required in the US and Canada. -->
+                <div class="grid gap-4 sm:grid-cols-2" data-plan-address>
+                    <Field :label="t('groups.plan.organisation')" :help="t('groups.plan.organisationHelp')" :error="errors.organisation" class="sm:col-span-2" v-slot="f">
+                        <input :id="f.id" :value="organisation" @input="$emit('update:organisation', $event.target.value)" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-organisation />
+                    </Field>
+                    <!-- Game mode's wider type clips a country in half a row (the UX check): there it takes the whole row, with
+                         the postal code beside the town and the street after them, in that order for the keyboard too. -->
+                    <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" :class="game() ? 'sm:col-span-2' : ''" v-slot="f">
+                        <select :id="f.id" :value="country" @change="$emit('update:country', $event.target.value)" class="input" required autocomplete="country" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-country>
+                            <option value="" disabled>{{ t('groups.plan.countryPick') }}</option>
+                            <option v-for="c in countryList" :key="c.code" :value="c.code">{{ c.name }}</option>
+                        </select>
+                    </Field>
+                    <Field :label="t('groups.plan.postalCode')" :help="postalRequired ? t('groups.plan.postalHelp') : null" :required="postalRequired" :error="errors.postalCode" v-slot="f">
+                        <input :id="f.id" :value="postalCode" @input="$emit('update:postalCode', $event.target.value)" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-postal />
+                    </Field>
+                    <Field v-if="!game()" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
+                        <input :id="f.id" :value="line1" @input="$emit('update:line1', $event.target.value)" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
+                    </Field>
+                    <Field :label="t('groups.plan.city')" :error="errors.city" v-slot="f">
+                        <input :id="f.id" :value="city" @input="$emit('update:city', $event.target.value)" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-city />
+                    </Field>
+                    <Field v-if="game()" class="sm:col-span-2" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
+                        <input :id="f.id" :value="line1" @input="$emit('update:line1', $event.target.value)" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
+                    </Field>
+                </div>
+                <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
+                    <input :id="f.id" :value="po" @input="$emit('update:po', $event.target.value)" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-po />
+                </Field>
+        </div>`,
+    computed: {
+        /** Every country, named in the page's language (js/countries.js). */
+        countryList: () => countries(),
+        postalRequired() {
+            return POSTAL_REQUIRED.includes(this.country);
+        },
+    },
+};
+
+/**
  * The plan sheet: the two plans, chosen as two cards, then card (Stripe) or invoice (a PO and a billing email). `surface`
  * says where it was opened (and what it's counted as); `group` is groups.show's. The trial's sheets lead with their own
  * line (after the rehearsal; three days before the end), a paused choir's with what it means; Not now on a pushed one.
  */
 export const PlanSheet = {
-    components: { Field, Modal },
+    components: { BillingFields, Modal },
     props: { group: { type: Object, required: true }, surface: { type: String, default: null }, pushed: Boolean },
     setup: () => ({ game }),
     emits: ['close', 'updated'],
@@ -117,39 +172,7 @@ export const PlanSheet = {
                 </div>
                 <form v-else-if="step === 'invoice'" class="space-y-4" novalidate data-plan-invoice-form @submit.prevent="invoice">
                     <p class="text-sm text-muted" data-plan-invoice-hint>{{ invoiceHint }}</p>
-                    <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
-                        <input :id="f.id" v-model="billingEmail" type="email" autocomplete="email" class="input" required :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-billing-email />
-                    </Field>
-                    <!-- The billing organisation's address, for Stripe Tax and printed on the invoice (Hillel's A, 2026-11-30): the
-                         country from the browser's region or the plan's currency, a postal code required in the US and Canada. -->
-                    <div class="grid gap-4 sm:grid-cols-2" data-plan-address>
-                        <Field :label="t('groups.plan.organisation')" :help="t('groups.plan.organisationHelp')" :error="errors.organisation" class="sm:col-span-2" v-slot="f">
-                            <input :id="f.id" v-model="organisation" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-organisation />
-                        </Field>
-                        <!-- Game mode's wider type clips a country in half a row (the UX check): there it takes the whole row, with
-                             the postal code beside the town and the street after them, in that order for the keyboard too. -->
-                        <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" :class="game() ? 'sm:col-span-2' : ''" v-slot="f">
-                            <select :id="f.id" v-model="country" class="input" required autocomplete="country" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-country>
-                                <option value="" disabled>{{ t('groups.plan.countryPick') }}</option>
-                                <option v-for="c in countryList" :key="c.code" :value="c.code">{{ c.name }}</option>
-                            </select>
-                        </Field>
-                        <Field :label="t('groups.plan.postalCode')" :help="postalRequired ? t('groups.plan.postalHelp') : null" :required="postalRequired" :error="errors.postalCode" v-slot="f">
-                            <input :id="f.id" v-model="postalCode" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-postal />
-                        </Field>
-                        <Field v-if="!game()" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
-                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
-                        </Field>
-                        <Field :label="t('groups.plan.city')" :error="errors.city" v-slot="f">
-                            <input :id="f.id" v-model="city" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-city />
-                        </Field>
-                        <Field v-if="game()" class="sm:col-span-2" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
-                            <input :id="f.id" v-model="line1" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
-                        </Field>
-                    </div>
-                    <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
-                        <input :id="f.id" v-model="po" maxlength="64" class="input" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-po />
-                    </Field>
+                    <BillingFields v-model:billingEmail="billingEmail" v-model:organisation="organisation" v-model:country="country" v-model:postalCode="postalCode" v-model:line1="line1" v-model:city="city" v-model:po="po" :errors="errors" />
                     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
                     <div class="flex flex-wrap items-center justify-end gap-3">
                         <button type="button" class="btn-secondary" @click="step = 'choose'">{{ t('common.back') }}</button>
@@ -176,8 +199,6 @@ export const PlanSheet = {
             </div>
         </Modal>`,
     computed: {
-        /** Every country, named in the page's language (js/countries.js). */
-        countryList: () => countries(),
         /** A postal code is required for the US and Canada (groups.plan.invoice). */
         postalRequired() {
             return POSTAL_REQUIRED.includes(this.country);

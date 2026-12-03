@@ -2844,8 +2844,6 @@
             "failed": "El curso no se pudo cargar ahora. Comprueba tu conexión y vuelve a intentarlo.",
             "lessonOf": "Lección {place} de {total} · unos {minutes} min",
             "continueLesson": "Continuar lección",
-            "unitProgress": "{done} de {total} lecciones de esta unidad cantadas",
-            "left": "{count, plural, one {Queda 1 lección en esta unidad} other {Quedan # lecciones en esta unidad}}",
             "welcomeYesterday": "Hola de nuevo. Ayer: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
             "welcomeLast": "Hola de nuevo. La última vez: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
             "welcomeYesterdaySerious": "Hola de nuevo. Ayer: tu nota {note} y {lessons, plural, one {1 lección} other {# lecciones}}.",
@@ -2856,13 +2854,12 @@
         "accountLink": "{name}: tu cuenta y ajustes",
         "accountLinkPlus": "{name}, con Plus: tu cuenta y ajustes",
         "week": {
-            "title": "Meta semanal",
-            "goal": "{count, plural, one {Canta 1 día esta semana} other {Canta # días esta semana}}",
             "days": "Esta semana",
             "dayDone": "{day}: cantado",
             "dayNot": "{day}: todavía no",
-            "practised": "Práctica de esta semana",
-            "daysThisWeek": "{count, plural, =0 {Aún ningún día esta semana} one {1 día esta semana} other {# días esta semana}}"
+            "daysThisWeek": "{count, plural, =0 {Aún ningún día esta semana} one {1 día esta semana} other {# días esta semana}}",
+            "thisWeek": "Esta semana",
+            "summary": "{count, plural, =0 {Aún ningún día} one {1 día} other {# días}}"
         },
         "workout": {
             "warmUp": "Calentamiento",
@@ -5921,6 +5918,32 @@
             "full": "Esa clase está completa. Pide a tu docente que añada plazas.",
             "tooFast": "Demasiados intentos. Espera una hora y vuelve a intentarlo.",
             "other": "No funcionó. Vuelve a intentarlo en un momento."
+        },
+        "licence": {
+            "title": "Licencias de clase",
+            "lead": "Una licencia de clase añade una clase durante un año: {seats} plazas más para estudiantes y un código de clase más.",
+            "item": "Licencia de clase, {seats} plazas",
+            "renews": "se renueva el {date}",
+            "ends": "termina el {date}",
+            "ended": "terminó el {date}",
+            "invoiceDue": "factura con vencimiento el {date}",
+            "pastDue": "el pago no se realizó: actualiza tu tarjeta en Facturación",
+            "unpaid": "su factura está vencida, así que sus plazas están en pausa hasta que se pague",
+            "places": "{taken} de {allowance} plazas para estudiantes en uso",
+            "buy": "Comprar una licencia de clase",
+            "billing": "Facturación",
+            "waiting": "Terminando tu compra…",
+            "bought": "Tu licencia de clase está lista: {seats} plazas más para estudiantes.",
+            "invoiced": "Tu licencia de clase está lista. La factura va de camino a {email}.",
+            "buyTitle": "Comprar una licencia de clase",
+            "buyLead": "Una clase durante un año, con tarjeta o con factura.",
+            "currency": "Moneda",
+            "invoiceHint": "Enviamos la factura por correo con 30 días para pagar. Las plazas se abren ya.",
+            "renewsEach": "Se renueva cada año hasta que la canceles. Cancela cuando quieras desde tu página de códigos de clase, en Facturación.",
+            "refused": {
+                "notApproved": "Podrás comprar una licencia de clase cuando hayamos aprobado tu cuenta de docente.",
+                "paused": "Ahora mismo no se pueden comprar licencias de clase. Inténtalo más tarde."
+            }
         }
     },
     "boards": {
