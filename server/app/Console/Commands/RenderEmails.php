@@ -228,7 +228,10 @@ final class RenderEmails extends Command
             ['ops-digest', 'Every morning', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), $digest, $tables))],
             ['plus-sale', 'A Plus sale (an account\'s first payment, or a fresh subscription)', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.sale.subject', ['name' => 'Ana Ruiz', 'plan' => __('ops.sale.plans.year')]), __('ops.sale.title'), [__('ops.sale.kept')], self::saleTables()))],
             ['ops-digest-quiet', 'Every morning, a quiet day', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.digest.subject', ['date' => '27 Oct']), __('ops.digest.title'), [__('ops.digest.all_clear')], [[...$tables[0], 'rows' => array_map(static fn (array $row): array => [$row[0], '0', '0', '0'], $tables[0]['rows']), 'tones' => array_fill(0, count($tables[0]['rows']), 'flat')], [...$tables[2], 'rows' => [[$t('no_arrivals'), '', '', '']]]]))],
-            ['ops-readiness', 'When a launch readiness check changes', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.readiness.subject', ['count' => 1]), __('ops.readiness.title'), ['FAIL Backups: the last backup is 30 hours old.']))],
+            ['ops-readiness', 'When a launch readiness check changes', 'The admins', fn () => $this->notify(new OpsAlert(__('ops.readiness.subject_both', ['better' => 1, 'worse' => 1]), __('ops.readiness.title'), [], changes: [
+                ['label' => 'Backups', 'from' => 'pass', 'to' => 'fail', 'better' => false, 'message' => 'The last backup is 30 hours old.', 'fix' => 'Check the backup job in the scheduler.'],
+                ['label' => 'Choir plan prices', 'from' => 'warn', 'to' => 'pass', 'better' => true, 'message' => 'Choir 25, Choir 60 and the founding season match config.', 'fix' => ''],
+            ]))],
             ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once: its next lesson and the calendar', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana'))],
         ];
     }

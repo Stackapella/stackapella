@@ -10,6 +10,7 @@ use App\Console\Commands\BackupRun;
 use App\Enums\SecurityEventType;
 use App\Models\EmailSuppression;
 use App\Models\SecurityEvent;
+use App\Models\Setting;
 use App\Models\Take;
 use App\Models\User;
 use App\Notifications\Admin\OpsAlert;
@@ -60,7 +61,9 @@ final class OpsTest extends TestCase
         $this->artisan('app:readiness --json')->assertFailed();
         // On the schedule, the email is the alarm: the job itself succeeds.
         $this->artisan('app:readiness --alert')->assertSuccessful();
-        Notification::assertSentTo($admin, OpsAlert::class, fn (OpsAlert $alert): bool => collect($alert->lines)->contains(fn (string $line): bool => str_contains($line, 'Scheduler went from new to fail')));
+        Notification::assertSentTo($admin, OpsAlert::class, fn (OpsAlert $alert): bool => str_contains($alert->subject, 'got worse')
+            && collect($alert->changes)->contains(fn (array $c): bool => $c['label'] === 'Scheduler' && $c['from'] === null && $c['to'] === 'fail' && ! $c['better'])
+            && collect($alert->changes)->contains(fn (array $c): bool => str_contains(OpsAlert::changeText($c), 'worse: Scheduler went from new to fail')));
 
         // Nothing changed: no email. The scheduler beats: one email, saying so.
         Notification::fake();
@@ -68,8 +71,59 @@ final class OpsTest extends TestCase
         Notification::assertNothingSent();
         $this->artisan('app:heartbeat')->assertSuccessful();
         $this->artisan('app:readiness --alert');
-        Notification::assertSentTo($admin, OpsAlert::class, fn (OpsAlert $alert): bool => collect($alert->lines)->contains(fn (string $line): bool => str_contains($line, 'Scheduler went from fail to pass')));
+        Notification::assertSentTo($admin, OpsAlert::class, fn (OpsAlert $alert): bool => $alert->subject === 'Stackapella: a readiness check got better'
+            && collect($alert->changes)->contains(fn (array $c): bool => $c['better'] && OpsAlert::changeText($c) === 'better: Scheduler went from fail to pass: '.$c['message'].($c['fix'] !== '' ? ' Fix: '.$c['fix'] : '')));
         $this->artisan('app:doctor')->expectsOutputToContain('Environment');
+    }
+
+    public function test_readiness_changes_say_better_or_worse_in_colour_with_an_arrow_and_a_word(): void
+    {
+        $admin = $this->admin();
+        $alert = new OpsAlert(__('ops.readiness.subject_both', ['better' => 1, 'worse' => 1]), __('ops.readiness.title'), [], changes: [
+            ['label' => 'Backups', 'from' => 'pass', 'to' => 'fail', 'better' => false, 'message' => 'The last backup is 30 hours old.', 'fix' => 'Check the job.'],
+            ['label' => 'Choir plan prices', 'from' => 'warn', 'to' => 'pass', 'better' => true, 'message' => 'They match.', 'fix' => ''],
+        ]);
+        $this->assertSame('Stackapella: readiness checks changed, 1 better, 1 worse', $alert->subject);
+
+        $html = (string) $alert->toMail($admin)->render();
+        // Worse: a red badge with a down arrow and the word; pass in green, fail in red.
+        $this->assertMatchesRegularExpression('/class="sa-bad"[^>]*color:#b42318;[^>]*>▼ worse</u', $html);
+        $this->assertMatchesRegularExpression('/class="sa-good"[^>]*color:#17703f;[^>]*>▲ better</u', $html);
+        $this->assertMatchesRegularExpression('/class="sa-good"[^>]*>pass<\/span>\s*&rarr;\s*<span class="sa-bad"[^>]*>fail</u', $html);
+        // Warn in amber.
+        $this->assertMatchesRegularExpression('/class="sa-warn" style="color:#8a5300;[^>]*>warn</u', $html);
+
+        $text = view('emails.admin.alert-text', ['title' => $alert->title, 'lines' => [], 'tables' => [], 'action' => null, 'changes' => $alert->changes])->render();
+        $this->assertStringContainsString('worse: Backups went from pass to fail: The last backup is 30 hours old. Fix: Check the job.', $text);
+        $this->assertStringContainsString('better: Choir plan prices went from warn to pass: They match.', $text);
+    }
+
+    public function test_readiness_subject_counts_both_ways_when_both_happen(): void
+    {
+        Notification::fake();
+        $admin = $this->admin();
+        $this->artisan('app:readiness --alert');
+        $state = (array) Setting::query()->where('key', 'ops.readiness_state')->sole()->value;
+        $keys = array_keys($state);
+        $this->assertGreaterThanOrEqual(2, count($keys));
+
+        // One check was failing and now passes; another was passing and now fails (as stored before this run).
+        $now = $state;
+        $passing = array_keys(array_filter($now, static fn (string $s): bool => $s === 'pass'));
+        $failing = array_keys(array_filter($now, static fn (string $s): bool => $s === 'fail'));
+        $this->assertNotSame([], $passing);
+        $this->assertNotSame([], $failing);
+        Readiness::stamp('ops.readiness_state', [...$now, $passing[0] => 'fail', $failing[0] => 'pass']);
+
+        Notification::fake();
+        $this->artisan('app:readiness --alert');
+        Notification::assertSentTo($admin, OpsAlert::class, function (OpsAlert $alert): bool {
+            $this->assertSame('Stackapella: readiness checks changed, 1 better, 1 worse', $alert->subject);
+            // What got worse comes first.
+            $this->assertSame([false, true], array_column($alert->changes, 'better'));
+
+            return true;
+        });
     }
 
     public function test_alerts_go_once_past_their_line_and_the_digest_says_whats_waiting(): void

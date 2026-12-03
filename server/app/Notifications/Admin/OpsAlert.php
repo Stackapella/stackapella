@@ -21,8 +21,22 @@ final class OpsAlert extends Notification implements ShouldQueue
      * @param  list<string>  $lines
      * @param  list<array{title: string, head: list<string>, rows: list<list<string>>, numbers: list<int>, note?: string, tones?: list<string>, toneColumn?: int, wrap?: bool}>  $tables  shown before the lines (the digest's)
      * @param  array{label: string, url: string}|null  $action  a button under the lines
+     * @param  list<array{label: string, from: string|null, to: string, better: bool, message: string, fix: string}>  $changes  readiness
+     *                                                                                                                          checks that changed, each marked better or worse (shown before the lines)
      */
-    public function __construct(public string $subject, public string $title, public array $lines, public array $tables = [], public ?array $action = null) {}
+    public function __construct(public string $subject, public string $title, public array $lines, public array $tables = [], public ?array $action = null, public array $changes = []) {}
+
+    /**
+     * A change in plain text: "worse: Backups went from pass to fail: the last backup is 30 hours old. Fix: ...".
+     *
+     * @param  array{label: string, from: string|null, to: string, better: bool, message: string, fix: string}  $change
+     */
+    public static function changeText(array $change): string
+    {
+        return __('ops.readiness.'.($change['better'] ? 'better' : 'worse')).': '
+            .__('ops.readiness.line', ['label' => $change['label'], 'from' => $change['from'] ?? __('ops.readiness.new'), 'to' => $change['to'], 'message' => $change['message']])
+            .($change['fix'] !== '' ? ' '.__('ops.readiness.fix', ['fix' => $change['fix']]) : '');
+    }
 
     /**
      * @return list<string>
@@ -38,6 +52,6 @@ final class OpsAlert extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject($this->subject)
             ->replyTo((string) config('mail.from.address'))
-            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines, 'tables' => $this->tables, 'action' => $this->action]);
+            ->view(['emails.admin.alert', 'emails.admin.alert-text'], ['title' => $this->title, 'lines' => $this->lines, 'tables' => $this->tables, 'action' => $this->action, 'changes' => $this->changes]);
     }
 }

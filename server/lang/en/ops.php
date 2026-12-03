@@ -7,10 +7,17 @@ declare(strict_types=1);
 return [
     'readiness' => [
         'subject' => 'Stackapella: :count readiness checks changed',
+        // Which way the changes went (Hillel, 2026-12-03: "make it clear with colors if we went from good to bad or bad
+        // to good"): the subject says so, and each change is marked better or worse, in colour, with an arrow and word.
+        'subject_better' => '{1} Stackapella: a readiness check got better|[2,*] Stackapella: :count readiness checks got better',
+        'subject_worse' => '{1} Stackapella: a readiness check got worse|[2,*] Stackapella: :count readiness checks got worse',
+        'subject_both' => 'Stackapella: readiness checks changed, :better better, :worse worse',
         'title' => 'Readiness checks changed',
         'line' => ':label went from :from to :to: :message',
         'fix' => 'Fix: :fix',
         'new' => 'new',
+        'better' => 'better',
+        'worse' => 'worse',
     ],
     // A song's new version (CarryVoicesOver): what became of each part's earlier recorded voices.
     'voices_carried' => [

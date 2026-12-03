@@ -26,6 +26,7 @@
             .sa-muted, .sa-muted a { color: #a1968b !important; }
             .sa-good { color: #6fdc9b !important; }
             .sa-bad { color: #ff8f85 !important; }
+            .sa-warn { color: #f2b45a !important; }
             .sa-flat { color: #a1968b !important; }
         }
         @endif

@@ -7,6 +7,10 @@
 @endforeach
 
 @endforeach
+@foreach ($changes ?? [] as $change)
+{!! \App\Notifications\Admin\OpsAlert::changeText($change) !!}
+
+@endforeach
 @foreach ($lines as $line)
 {!! $line !!}
 
