@@ -121,5 +121,36 @@ def journey(f):
     f.shot("plan-director")
 
 
+# Nothing in a plan panel wider than its panel (Hillel's 364 px phone, 2026-12-04: "on mobile the steps are too wide for
+# screen"): every visible descendant inside its panel's edges.
+OVER = """(() => [...document.querySelectorAll('[data-plan-panel], [data-week-rail], [data-voice-tile]')].filter((p) => p.getClientRects().length).flatMap((p) => {
+    const r = p.getBoundingClientRect();
+    return [...p.querySelectorAll('*')].filter((el) => { if (!el.getClientRects().length) return false; const b = el.getBoundingClientRect(); return b.width && (b.left < r.left - 0.5 || b.right > r.right + 0.5); })
+        .map((el) => el.tagName + ' ' + Object.keys(el.dataset).join(','));
+}).slice(0, 6))()"""
+
+
+def narrow(f):
+    """At 320 and 360 px, with a unit of 4 lessons (unit 2) and of 5 (unit 1), nothing sticks out of its panel."""
+    for width in (320, 360):
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 800, "deviceScaleFactor": 2, "mobile": True})
+        for starred in (UNIT1, []):
+            f.go(HOME, "document.querySelector('#app header')")
+            f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const db = await import('/js/db.js');
+                const lessons = Object.fromEntries({json.dumps(starred)}.map((id, i) => [id, {{ stars: 2, bestPercent: 80, at: Date.now() - 7 * 86400000 + i * 60000 }}]));
+                await db.put('learning', {{ ...emptyProgress(), startedAt: Date.now() - 12 * 86400000, home: 57, range: {{ low: 50, high: 67 }}, lessons, xp: {{ total: 300, days: {{}} }} }}, 'progress');
+                await db.get('learning', 'progress');""")
+            learner_home(f)
+            gems = f.js("document.querySelectorAll('[data-plan-col] [data-lesson-path] > li:not([aria-hidden])').length")
+            over = f.js(OVER)
+            assert not over, f"wider than its panel at {width} px with {gems} gems: {over}"
+
+
+def journeys(f):
+    journey(f)
+    if f.size != "desktop":
+        narrow(f)
+
+
 if __name__ == "__main__":
-    run("home_plan", journey)
+    run("home_plan", journeys)

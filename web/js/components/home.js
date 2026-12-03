@@ -135,7 +135,8 @@ export const LessonPath = {
     props: { unit: { type: Object, required: true }, current: { type: String, default: null }, small: Boolean },
     setup: () => ({ learning, localized, game }),
     template: `
-        <ol class="flex items-center" :aria-label="t('home.lead.path')" data-lesson-path>
+        <!-- min-w-0: the path never wider than its panel (Hillel's 364 px phone, 2026-12-04: "the steps are too wide for screen"). -->
+        <ol class="flex min-w-0 items-center" :aria-label="t('home.lead.path')" data-lesson-path>
             <template v-for="(lesson, i) in unit.lessons" :key="lesson.id">
                 <li v-if="i" class="h-0.5 flex-1 rounded-full" :class="small ? 'mx-1 min-w-2' : 'mx-1.5 min-w-3'" :style="{ background: stars(unit.lessons[i - 1]) ? color : 'var(--color-line)' }" aria-hidden="true"></li>
                 <li class="shrink-0">
