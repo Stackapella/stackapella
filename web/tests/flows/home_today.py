@@ -61,8 +61,8 @@ def journey(f):
     # Home v2: back after days away the workout is the plan's Step 1, the lesson Step 2.
     # One eyebrow, the kind (layout 1b); its step's number said to a screen reader.
     assert f.js("document.querySelector('[data-today-eyebrow] .sr-only').textContent.trim()") == t(f, "home.plan.step", {"n": 1, "kind": t(f, "home.plan.kind.workout")})
-    assert f.js("document.querySelector('[data-today-eyebrow] [aria-hidden]').textContent.trim()") == t(f, "home.plan.kind.workout")
-    assert f.js("document.querySelector('[data-plan-step-label]').textContent.trim()").startswith(t(f, "home.plan.step", {"n": 2, "kind": t(f, "home.plan.kind.lesson")}))
+    assert f.js("document.querySelector('[data-today-eyebrow] [aria-hidden]:not([data-plan-mark])').textContent.trim()") == t(f, "home.plan.kind.workout")
+    assert f.js("document.querySelector('[data-plan-step-label] .sr-only').textContent.trim()").startswith(t(f, "home.plan.step", {"n": 2, "kind": t(f, "home.plan.kind.lesson")}))
     # One primary on the screen: the pick's, or with a director's Your choir leading (this member directs Thursday Singers),
     # Your choir's Open and the course card's buttons all outline.
     primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")

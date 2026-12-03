@@ -46,7 +46,7 @@ def journey(f):
     # One primary in the plan, on the first step not done today: nothing sung today, so the lesson's.
     assert f.js(f"{plan}.querySelectorAll('.btn-primary').length") == 1, "not one primary in the plan"
     assert f.js(f"!!{plan}.querySelector('[data-plan-step=lesson][data-plan-primary] .btn-primary')"), "the lesson doesn't hold the primary"
-    label = f.js(f"{plan}.querySelector('[data-plan-step-label]').textContent.trim()")
+    label = f.js(f"{plan}.querySelector('[data-plan-step-label] .sr-only').textContent.trim()")
     assert label.startswith(t(f, "home.plan.step", {"n": 1, "kind": t(f, "home.plan.kind.lesson")})), label
     if f.size == "desktop":
         # The side panel's slot with AI off: the last lesson's fact, said where it comes from.

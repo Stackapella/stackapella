@@ -188,9 +188,9 @@ export const ComingBackSteps = {
     data: () => ({ split: false }),
     setup: () => ({ STEP_RETURNS, STEP_WORDS, COLUMN_WORDS, day, pct, formatNumber }),
     template: `
-        <section class="space-y-3" aria-labelledby="growth-steps-h" data-coming-back-steps>
+        <section class="space-y-3" aria-labelledby="growth-cb-steps-h" data-coming-back-steps>
             <div class="space-y-1">
-                <h3 id="growth-steps-h" class="font-semibold text-cream">{{ t('admin.growth.comingBack.steps.title') }}</h3>
+                <h3 id="growth-cb-steps-h" class="font-semibold text-cream">{{ t('admin.growth.comingBack.steps.title') }}</h3>
                 <p class="t-hint">{{ t('admin.growth.comingBack.steps.sub') }}</p>
                 <p class="t-hint" data-steps-meaning>{{ t('admin.growth.comingBack.steps.meaning') }}</p>
             </div>

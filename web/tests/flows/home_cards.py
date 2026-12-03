@@ -5,6 +5,7 @@ with what that card can do, the destructive one last: a recording's Share, Invit
 Open in the studio, Rename and Delete; a written song's Edit and Delete; a draft's Resume and
 Discard. Escape and a tap outside close the menu. Shot in Warm light for Hillel's review.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -48,27 +49,39 @@ def journey(f):
         const tpl = await loadTemplate('happy-birthday');
         mine.list.push({ id: 'cards-written', state: 'device', updatedAt: Date.now() - 3600e3, template: { ...tpl, id: 'cards-written', title: 'My Birthday' } });
         mine.drafts.push({ id: 'cards-draft', updatedAt: Date.now() - 7200e3, template: { title: 'Evening Song' } });""")
-    # Past the first week, Songs (Home v2) shows New song and the three latest, and one See all opens your songs and the library.
-    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && document.querySelector('[data-home-songs] [data-yours-all][data-browse-all]')", what="the three latest, and Songs' one See all")
-    f.run("document.querySelector('[data-yours-all]').click()")
-    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && !document.querySelector('[data-yours-all]')", what="a recording, a written song and a draft, See all spent")
-    # Hillel, 2026-12-03: "an expander that shows more can always show less". Open, the toggle reads See less; the list's
-    # own See less at its foot closes both too, focus back on the toggle and the section's top in view.
-    toggle = "document.querySelector('[data-home-songs] [data-songs-toggle]')"
-    assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer") and f.js(f"{toggle}.getAttribute('aria-expanded')") == "true", "no See less once open"
+    # Past the first week, Songs (Home v2) shows New song and the three latest, and each row has its own See all (Hillel,
+    # 2026-12-03: "change from one see all button to two, one for your songs and one for all songs"), only where there's more.
+    lib = "document.querySelector('section[aria-labelledby=band-songs] [data-songs-toggle]')"
+    yours = "document.querySelector('[data-yours-toggle]')"
+    cards = f"document.querySelectorAll('{YOURS} [data-card-menu]').length"
+    f.wait(f"{cards} === 3 && {lib}?.hasAttribute('data-browse-all')", what="the three latest, and the library's own See all")
+    assert not f.js(f"!!{yours}"), "Your songs' See all with nothing more to see"
+    assert not f.js("!!document.querySelector('[data-home-songs] [data-songs-toggle]')"), "a See all in Songs' heading beside the rows' own"
+    # A fourth of your own: Your songs' See all 4 opens in place, and See less goes back to three, focus kept.
+    f.run("(await import('/js/stores/templates.js')).mine.drafts.push({ id: 'cards-draft-2', updatedAt: Date.now() - 9000e3, template: { title: 'Night Song' } })")
+    f.wait(f"{yours} && {yours}.textContent.trim() === {json.dumps(t(f, 'home.seeAllCount', {'count': 4}))}", what="Your songs' See all 4")
+    f.run(f"{yours}.click()")
+    f.wait(f"{cards} === 4 && {yours}.getAttribute('aria-expanded') === 'true' && {yours}.textContent.trim() === {json.dumps(t(f, 'home.yours.showFewer'))}", what="all four, See less")
+    f.run(f"{yours}.click()")
+    f.wait(f"{cards} === 3 && {yours}.getAttribute('aria-expanded') === 'false' && document.activeElement === {yours}", what="three again, focus kept")
+    f.run("const { mine } = await import('/js/stores/templates.js'); mine.drafts.splice(mine.drafts.findIndex((d) => d.id === 'cards-draft-2'), 1)")
+    f.wait(f"{cards} === 3 && !{yours}", what="three of your own, no See all")
+    # The library's See all: open, it reads See less (Hillel: "an expander that shows more can always show less"); the list's
+    # own See less at its foot closes it too, focus back on the toggle and the row's top in view.
+    f.run(f"{lib}.click()")
+    f.wait(f"{lib}.getAttribute('aria-expanded') === 'true' && {lib}.textContent.trim() === {json.dumps(t(f, 'home.songs.showFewer'))}", what="the library open, See less")
     opened = f.js("document.querySelectorAll('#home-songs > li').length")
     f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').scrollIntoView({ block: 'end' })")
     f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').click()")
-    f.wait(f"{toggle}.hasAttribute('data-browse-all') && {toggle}.getAttribute('aria-expanded') === 'false' && document.querySelectorAll('#home-songs > li').length < {opened}", what="back to the first few")
-    f.wait(f"document.activeElement === {toggle} && document.querySelector('[data-home-songs]').getBoundingClientRect().top >= -1", what="focus on See all, the section's top in view")
-    assert f.js(f"{toggle}.textContent.trim()").startswith(t(f, "home.seeAllCount", {"count": "~"}).split("~")[0]), "See all again"
-    # And the toggle itself: open, then See less closes in place.
-    f.run(f"{toggle}.click()")
-    f.wait(f"{toggle}.getAttribute('aria-expanded') === 'true'", what="open again")
-    f.run(f"{toggle}.click()")
-    f.wait(f"{toggle}.getAttribute('aria-expanded') === 'false' && document.activeElement === {toggle}", what="See less, focus kept")
-    f.run(f"{toggle}.click()")
-    f.wait(f"document.querySelectorAll('{YOURS} [data-card-menu]').length === 3 && !document.querySelector('[data-yours-all]')", what="open for the rest")
+    f.wait(f"{lib}.hasAttribute('data-browse-all') && {lib}.getAttribute('aria-expanded') === 'false' && document.querySelectorAll('#home-songs > li').length < {opened}", what="back to the first few")
+    f.wait(f"document.activeElement === {lib} && document.querySelector('section[aria-labelledby=band-songs]').getBoundingClientRect().top >= -1", what="focus on See all, the row's top in view")
+    assert f.js(f"{lib}.textContent.trim()").startswith(t(f, "home.seeAllCount", {"count": "~"}).split("~")[0]), "See all again"
+    f.run(f"{lib}.click()")
+    f.wait(f"{lib}.getAttribute('aria-expanded') === 'true'", what="open again")
+    f.run(f"{lib}.click()")
+    f.wait(f"{lib}.getAttribute('aria-expanded') === 'false' && document.activeElement === {lib}", what="See less, focus kept")
+    f.run(f"document.querySelector('{YOURS}').scrollIntoView({{ block: 'start' }})")
+    f.shot("see-alls")
     light_first(f)
     title = f.js(f"{SESSION}.session.project?.title || (await import('/js/stores/projects.js')).projects.list.find((p) => p.id === '{song}').title")
     f.js(f"document.querySelector('{YOURS}').scrollIntoView({{ block: 'start' }})")

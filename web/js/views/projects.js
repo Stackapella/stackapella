@@ -32,7 +32,7 @@ import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
 import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onDraftsChange, partsFor, singerOptions, templatePartName } from '../templates.js';
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
-import { HomeBand, HomeCourses, HomeLead, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
+import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
 import { YourChoir, directed } from '../components/director-choir.js';
 import { PlayerChip } from '../game/title-screen.js';
@@ -88,8 +88,8 @@ function keptFilters() {
 }
 /** The songs grid's columns (as its classes: 3 from md, 4 from xl), or 0 on a phone, where the band scrolls. */
 // Hillel: three songs a row from a tablet up (Your songs and the library alike); a phone's band scrolls.
-/** A wide screen (the course card's side column shows from here: HomeLead's lg). */
-const WIDE = window.matchMedia('(min-width: 1024px)');
+/** A wide screen (the plan's rail, and the course card's side column, show from here: HomeLead's PLAN_WIDE). */
+const WIDE = window.matchMedia(PLAN_WIDE);
 /** The words function, by another name where a method's local `t` (a template) hides it. */
 const say = (key, values) => t(key, values);
 const songColumns = () => (window.matchMedia('(min-width: 1024px)').matches ? 4 : window.matchMedia('(min-width: 768px)').matches ? 3 : 0);
@@ -255,7 +255,9 @@ export const ProjectsView = {
                             <template #aside>
                                 <!-- Hillel (2026-10-30): after the first week, three picked for your range and Browse all; the filter only while browsing. -->
                                 <!-- Hillel, 2026-12-03: "an expander that shows more can always show less": open, it reads See less. -->
-                                <button v-if="trimmed && !songsMerged" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
+                                <!-- Hillel, 2026-12-03: "change from one see all button to two, one for your songs and one for all songs": the library's
+                                     own at its label (with none of your own its label is a screen reader's, so it's Songs' heading's). -->
+                                <button v-if="trimmed && (!songsMerged || yourSongs.length)" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </template>
                             <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its category, your part or its title. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
@@ -312,19 +314,23 @@ export const ProjectsView = {
 
                         <Teleport v-else-if="band === 'projects'" defer to="#home-came-for" :disabled="cameFor !== 'song'">
                         <!-- Home v2 (home-v2-spec.md section 4): one Songs section, your songs and the library as two rows under it,
-                             one See all opening both. -->
+                             each with its own See all (Hillel, 2026-12-03). -->
                         <div v-if="songsMerged" class="mb-4 space-y-2" data-home-songs>
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <h2 id="songs-title" class="text-lg font-semibold text-cream">{{ t('home.songs.title') }}</h2>
-                                <!-- Open, it reads See less and closes both (Hillel: "an expander that shows more can always show less"). -->
-                                <button v-if="trimmed" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="allOpen ? 'true' : 'false'" :data-browse-all="allOpen ? null : ''" :data-yours-all="allOpen ? null : ''" data-songs-toggle @click="allOpen ? closeSongs() : openAllSongs()">{{ allOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(yourCards.length + allSongs.length) }) }}</button>
+                                <!-- With none of your own, the one row is the library: its See all here (See less once open). -->
+                                <button v-if="trimmed && !yourSongs.length" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </div>
                             <p v-if="!yourSongs.length" class="text-sm text-muted" data-songs-empty>{{ t('home.songs.emptyMerged') }}</p>
                         </div>
                         <HomeBand v-if="!songsMerged || yourSongs.length" id="band-projects" :sub="songsMerged" :title="t('projects.title')" :color="paint(BAND_COLORS.projects)">
+                            <!-- Your songs' own See all, only with more than the three shown; open in place, See less. -->
+                            <template v-if="songsMerged && trimmed && yourCards.length > 3" #aside>
+                                <button type="button" class="btn-go" aria-controls="home-yours" :aria-expanded="yoursOpen ? 'true' : 'false'" :data-yours-all="yoursOpen ? null : ''" data-yours-toggle @click="yoursOpen ? closeYours() : (yoursOpen = true)">{{ yoursOpen ? t('home.yours.showFewer') : t('home.seeAllCount', { count: formatNumber(yourCards.length) }) }}</button>
+                            </template>
                             <!-- The free plan's limit is storage (Hillel, 2026-11-07): its meter here once it's 80% full, with the way to Plus. -->
                             <StorageMeter v-if="storageNear" :usage="storageUsage" link class="mb-4" data-storage-meter />
-                            <ul class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed && !songsMerged ? '' : 'lg:grid-cols-4'">
+                            <ul id="home-yours" class="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0" :class="trimmed && !songsMerged ? '' : 'lg:grid-cols-4'">
                                 <!-- Home v2: New song first, then your three latest. -->
                                 <li v-if="songsMerged" class="w-40 shrink-0 snap-start md:w-auto">
                                     <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
@@ -413,6 +419,20 @@ export const ProjectsView = {
                         <span class="bubble grid size-10 shrink-0 place-items-center"><Icon name="mic" :size="20" /></span>
                         <span><span class="block font-semibold text-cream">{{ t('home.new.record') }}</span><span class="text-sm text-muted">{{ t('home.new.recordHint') }}</span></span>
                     </button>
+                    <!-- Open a file (Hillel, 2026-12-03: "move 'open a file' from the 2nd step to the 1st step"): a third way in here. -->
+                    <label class="card-interactive flex w-full cursor-pointer items-start gap-3 p-4 text-start has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--ring)" data-new-open>
+                        <span class="bubble grid size-10 shrink-0 place-items-center"><Icon name="arrowDown" :size="20" /></span>
+                        <span><span class="block font-semibold text-cream">{{ t('create.home.import') }}</span><span class="text-sm text-muted">{{ sheetMusic ? t('create.home.importHintSheet') : t('create.home.importHint') }}</span></span>
+                        <!-- Sheet music too (docs/sheet-music-plan.md), after the first week -->
+                        <input type="file" :accept="sheetMusic ? '.json,application/json,.musicxml,.mxl,.xml,.mid,.midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,audio/midi' : '.json,application/json'" class="sr-only" data-open-file @change="importFile($event.target.files[0]); $event.target.value = ''" />
+                    </label>
+                    <div v-if="importProblems" class="space-y-2">
+                        <Notice tone="warn">
+                            <p>{{ t('create.home.importBroken') }}</p>
+                            <ul class="mt-1 list-disc ps-5 text-sm"><li v-for="(p, i) in importProblems.problems.slice(0, 5)" :key="i">{{ p }}</li></ul>
+                        </Notice>
+                        <button type="button" class="btn-secondary" @click="openBroken">{{ t('create.home.openAnyway') }}</button>
+                    </div>
                     <!-- Ideas (docs/ideas-app-plan.md), once open: someone's tune, waiting for your voice -->
                     <a v-if="ideas.open" href="/ideas" class="card-interactive flex w-full items-start gap-3 p-4 text-start" data-new-ideas @click.prevent="navigate('/ideas')">
                         <span class="bubble grid size-10 shrink-0 place-items-center"><Icon name="note" :size="20" /></span>
@@ -428,20 +448,6 @@ export const ProjectsView = {
                         <span class="min-w-0 flex-1"><span class="block font-semibold text-cream" data-ui="option-title">{{ t(way.title) }}</span><span class="block text-sm text-muted">{{ t(way.hint) }}</span></span>
                         <Icon name="chevron" :size="18" class="shrink-0 -rotate-90 text-muted rtl:rotate-90" aria-hidden="true" />
                     </button>
-                    <label class="card-interactive flex min-h-11 w-full cursor-pointer items-center gap-3 p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--ring)" data-make-option>
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden="true" data-make-icon><Icon name="arrowDown" :size="20" /></span>
-                        <span class="min-w-0 flex-1"><span class="block font-semibold text-cream" data-ui="option-title">{{ t('create.home.import') }}</span><span class="block text-sm text-muted">{{ sheetMusic ? t('create.home.importHintSheet') : t('create.home.importHint') }}</span></span>
-                        <Icon name="chevron" :size="18" class="shrink-0 -rotate-90 text-muted rtl:rotate-90" aria-hidden="true" />
-                        <!-- Sheet music too (docs/sheet-music-plan.md), after the first week -->
-                        <input type="file" :accept="sheetMusic ? '.json,application/json,.musicxml,.mxl,.xml,.mid,.midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,audio/midi' : '.json,application/json'" class="sr-only" data-open-file @change="importFile($event.target.files[0]); $event.target.value = ''" />
-                    </label>
-                    <div v-if="importProblems" class="space-y-2">
-                        <Notice tone="warn">
-                            <p>{{ t('create.home.importBroken') }}</p>
-                            <ul class="mt-1 list-disc ps-5 text-sm"><li v-for="(p, i) in importProblems.problems.slice(0, 5)" :key="i">{{ p }}</li></ul>
-                        </Notice>
-                        <button type="button" class="btn-secondary" @click="openBroken">{{ t('create.home.openAnyway') }}</button>
-                    </div>
                 </div>
             </Modal>
             <component :is="sheetView" v-if="sheetScore && sheetView" :score="sheetScore" :busy="sheetSaving" @close="sheetScore = null" @make="makeFromSheet" />
@@ -450,7 +456,6 @@ export const ProjectsView = {
         </div>`,
     computed: {
         /** The one Songs section open in full: your songs and the library (its toggle then reads See less). */
-        allOpen: (vm) => vm.songsOpen && vm.yoursOpen,
         /** The guest's Settings icon on phones too (auth.config's feedback2). */
         feedback2: () => !!account.config?.feedback2,
         h1Shown() {
@@ -1071,30 +1076,29 @@ export const ProjectsView = {
             this.openSongs(true);
             this.$nextTick(() => document.getElementById('band-songs')?.scrollIntoView({ block: 'start' }));
         },
-        /** The Songs section's See all: your songs and the whole library, both open. */
-        openAllSongs() {
-            this.yoursOpen = true;
-            this.openSongs(true);
-        },
         openSongs(open) {
             if (open) lookedNow(); // looked at the library: what opens after this is new
             this.songsOpen = open;
             tabStorage.set('stackapella.songsOpen', open ? '1' : '');
         },
         /**
-         * See less (Hillel, 2026-12-03: "an expander that shows more can always show less"): back to the first few, your songs
-         * too in the one Songs section. Focus stays on the section's toggle (moved there from the list's foot), and the
-         * section's top comes back into view if it scrolled away.
+         * See less (Hillel, 2026-12-03: "an expander that shows more can always show less"): the library back to the first few.
+         * Focus stays on its toggle (moved there from the list's foot), and the row's top comes back into view if it scrolled away.
          */
         closeSongs() {
-            if (this.songsMerged) this.yoursOpen = false;
             this.openSongs(false);
-            this.$nextTick(() => {
-                const toggle = document.querySelector('[data-songs-toggle]');
-                const top = (this.songsMerged ? document.querySelector('[data-home-songs]') : document.getElementById('band-songs')?.closest('section')) ?? toggle;
-                if (toggle && document.activeElement !== toggle) toggle.focus({ preventScroll: true });
-                if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
-            });
+            this.$nextTick(() => this.backTo(document.querySelector('[data-songs-toggle]')));
+        },
+        /** Your songs' See less: back to the three latest, the same way. */
+        closeYours() {
+            this.yoursOpen = false;
+            this.$nextTick(() => this.backTo(document.querySelector('[data-yours-toggle]')));
+        },
+        backTo(toggle) {
+            if (!toggle) return;
+            if (document.activeElement !== toggle) toggle.focus({ preventScroll: true });
+            const top = toggle.closest('[data-home-songs], section') ?? toggle;
+            if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
         },
         /** The choir groups you sing in or direct, for their band (left out quietly if they can't load). */
         async loadGroups() {
@@ -1545,7 +1549,7 @@ export const ProjectsView = {
                 return;
             }
             const record = await saveTemplate({ ...result.template, version: 1 });
-            this.making = false;
+            this.newing = false;
             toast(t('create.home.imported', { title: record.template.title }));
             navigate(`/t/${record.id}`);
         },
@@ -1565,7 +1569,7 @@ export const ProjectsView = {
             else if (score.unsupported === 'metreChange') toast(t('sheet.error.metreChange', { metre: score.metre ?? '?' }), { tone: 'error' });
             else if (score.unsupported) toast(t('sheet.error.empty'), { tone: 'error' });
             else {
-                this.making = false;
+                this.newing = false;
                 this.sheetScore = score;
             }
         },

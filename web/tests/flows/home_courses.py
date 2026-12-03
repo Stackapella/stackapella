@@ -47,6 +47,18 @@ def journey(f):
     shown = f.js(f"{CARDS}.map((c) => c.dataset.courseCard)")
     assert len(shown) == 3 and shown[0] == "vibrato", f"one row of three, Vibrato first: {shown}"
     assert f.js("!!document.querySelector('[data-all-courses]')"), "All courses"
+    # See all opens every course here (Hillel, 2026-12-03: "clicking see all courses should expand to show all on the main app
+    # page"), not the Learn page, and reads See less; See less goes back to the row, focus kept on it.
+    toggle = "document.querySelector('[data-all-courses]')"
+    total = int(f.js(f"{toggle}.textContent.match(/\\d+/)[0]"))
+    f.run(f"{toggle}.click()")
+    f.wait(f"location.pathname === '/' && {CARDS}.length === {total} && {toggle}.getAttribute('aria-expanded') === 'true'", what="every course on Home")
+    assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer"), "no See less once open"
+    f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
+    f.shot("courses-all")
+    f.run(f"window.scrollBy(0, 1200); {toggle}.click()")
+    f.wait(f"{CARDS}.length === 3 && {toggle}.getAttribute('aria-expanded') === 'false' && document.activeElement === {toggle}", what="the row again, focus kept")
+    f.wait("document.querySelector('[data-home-courses]').getBoundingClientRect().top >= -1", what="the section's top in view")
     # A course under way comes first.
     f.run("""const s = await import('/js/stores/learning.js'); await s.loadLearning();
         const p = s.learning.progress; s.learning.progress = { ...p, courses: { ...(p.courses ?? {}), counterpoint: { lessons: { [Object.keys((await s.loadPlusCourses(), s.learning.courses.counterpoint.units[0].lessons.reduce((o, l) => ({ ...o, [l.id]: 1 }), {})))[0]]: { stars: 2, bestPercent: 80, at: Date.now() } } } } };""")

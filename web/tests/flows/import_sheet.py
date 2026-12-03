@@ -24,7 +24,6 @@ def t(f, key, values=None):
 def open_file_sheet(f):
     f.wait("(await import('/js/stores/account.js')).account.loaded", what="the account")
     f.run("document.querySelector('[data-new-song]').click()")
-    f.click(t(f, "home.new.make"), "[data-new-sheet] button")
     f.wait("document.querySelector('[data-open-file]')", what="Open a file")
 
 

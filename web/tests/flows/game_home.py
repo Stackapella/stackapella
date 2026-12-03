@@ -16,7 +16,7 @@ from help_shots import clear_projects  # noqa: E402
 
 PRESS = "document.querySelector('[data-press-start]')"
 # The lesson step's eyebrow as seen (layout 1b: "Lesson · Stage 1 · ..."; its "Step 1" is for a screen reader).
-EYEBROW = "(e => (e.querySelector('[aria-hidden]') ?? e).innerText)(document.querySelector('[data-lead-eyebrow]'))"
+EYEBROW = "(e => (e.querySelector('[aria-hidden]:not([data-plan-mark])') ?? e).innerText)(document.querySelector('[data-lead-eyebrow]'))"
 
 
 def journey(f):

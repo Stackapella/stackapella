@@ -237,7 +237,6 @@ def audit(f):
         # Open a file takes sheet music for staff (the switch is off): wait for the account to say so.
         f.wait("(await import('/js/stores/account.js')).account.me?.staff", what="the staff account")
         f.run("document.querySelector('[data-new-song]').click()")
-        f.click(t(f, "home.new.make"), "[data-new-sheet] button")
         f.wait("document.querySelector('[data-open-file]')", what="Open a file")
         f.run(OPEN_FILE.replace("NAME", "old-hundredth.mxl"))
         f.wait("document.querySelectorAll('[data-sheet-line]').length === 4", what="the chorale's lines")

@@ -68,25 +68,26 @@ export const TodayLine = {
     // quiet: a director's Your choir leads Home, so the pick's button is outline even when it leads.
     // plan (Home v2's plan for today): 'step', a step card of its own (Step `number`), or 'carried', the quiet line inside
     // the lesson's step (resume, stuck); `primary`: the plan gives this step the one primary (js/home-today.js planSteps).
-    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean, plan: { type: String, default: '' }, number: { type: Number, default: 2 }, primary: Boolean },
+    // `mark`: the classes of the step's number beside its eyebrow (layout 1a's panel), from HomeLead's markClass.
+    props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean, plan: { type: String, default: '' }, number: { type: Number, default: 2 }, mark: { type: String, default: '' }, primary: Boolean },
     data: () => ({ stopped: lessonStopped(), left: songLeft(), watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
     setup: () => ({ dailyPick, game, localized, sk, KINDS }),
     template: `
         <!-- Past week one the pick leads the card (the Home redesign, 2026-12-02): an eyebrow, its words the title, its button the
              card's one primary, and the course a quieter row under it. In week one it's the quiet line over the lesson. -->
-        <div v-if="shown" :class="plan === 'step' ? '' : leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
-            <!-- A step's one eyebrow, its kind (layout 1b; the timeline numbers it, said in words to a screen reader). -->
-            <p v-if="plan === 'step'" class="t-section leading-[2.125rem]" data-today-eyebrow><span class="sr-only">{{ t('home.plan.step', { n: number, kind: t(KINDS[kase] ?? KINDS.next) }) }}</span><span aria-hidden="true">{{ t(KINDS[kase] ?? KINDS.next) }}</span></p>
+        <div v-if="shown" :class="plan === 'step' ? 'flex h-full flex-col' : leads ? 'mb-6 border-b border-line pb-6' : 'mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4'" :data-today="kase" :data-today-leads="leads ? '' : null">
+            <!-- A step's number and its one eyebrow, its kind (the number said in words to a screen reader). -->
+            <p v-if="plan === 'step'" class="t-section flex items-center gap-2.5" data-today-eyebrow><span v-if="mark" :class="mark" aria-hidden="true" data-plan-mark>{{ number }}</span><span class="sr-only">{{ t('home.plan.step', { n: number, kind: t(KINDS[kase] ?? KINDS.next) }) }}</span><span aria-hidden="true">{{ t(KINDS[kase] ?? KINDS.next) }}</span></p>
             <p v-else-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
-            <!-- A step: its words, then its button beside them (under them on a phone). -->
-            <div :class="plan === 'step' ? 'mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-4' : 'contents'">
-            <div :class="plan === 'step' ? 'min-w-0' : 'contents'">
-            <p class="min-w-0 text-cream" :class="plan === 'step' ? 'text-xl font-semibold leading-snug md:text-2xl' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
+            <!-- A step's panel (layout 1a): its words, then its button at the panel's foot, level with the lesson's. -->
+            <div :class="plan === 'step' ? 'flex flex-1 flex-col' : 'contents'">
+            <div :class="plan === 'step' ? 'mt-5 min-w-0' : 'contents'">
+            <p class="min-w-0 text-cream" :class="plan === 'step' ? 'text-2xl font-semibold leading-tight md:text-[1.75rem]' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
             <!-- Today's song as a step (layout 1b): the song its own title, its part under it, never the eyebrow's words again
                  (the same part for everyone that day, so never "fits your range"); game mode's challenge line instead. -->
             <p v-if="dailyStep" class="mt-1.5 text-muted" data-today-sub>{{ game() ? t('game.today.daily') : t('home.plan.dailyPart', { part: dailyPart }) }}</p>
             </div>
-            <div class="flex flex-wrap gap-2" :class="plan === 'step' ? 'shrink-0' : leads ? 'mt-5' : ''">
+            <div class="flex flex-wrap gap-2" :class="plan === 'step' ? 'mt-auto pt-6' : leads ? 'mt-5' : ''">
                 <button v-if="kase === 'gap'" type="button" :class="button" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
                 <button v-else-if="kase === 'stuck'" type="button" :class="button" @click="go('/learn/' + lessonId + '?slower=1')">{{ t('home.today.stuckGo') }}</button>
                 <template v-else-if="kase === 'done'">
