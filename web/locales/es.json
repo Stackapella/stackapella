@@ -3018,7 +3018,8 @@
                 "next": "Lo siguiente"
             },
             "dailyPart": "La voz de {part}",
-            "weekSongGo": "Canta la canción de la semana"
+            "weekSongGo": "Canta la canción de la semana",
+            "fromNext": "De tus próximas lecciones"
         }
     },
     "confirm": {

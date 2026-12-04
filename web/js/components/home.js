@@ -206,6 +206,15 @@ function lastFact() {
     return null;
 }
 
+/** A fact still to come, for a singer with none finished yet: the next lesson's, else the next one with a fact in the course. */
+function nextFact() {
+    const next = learning.course ? nextLesson(learning.course.units, learning.progress) : null;
+    if (!next) return null;
+    const lessons = allLessons().map(({ lesson }) => lesson);
+    const from = lessons.findIndex((l) => l.id === next.lesson.id);
+    return lessons.slice(Math.max(0, from)).find((l) => l.fact?.text && !learning.progress.lessons?.[l.id]?.stars)?.fact ?? null;
+}
+
 export const FactSlot = {
     setup: () => ({ localized }),
     template: `
@@ -224,7 +233,7 @@ export const FactSlot = {
 export const PLAN_WIDE = '(min-width: 900px)';
 
 /** The featured backups in order (Hillel, 2026-12-03: "if AI is disabled have a backup panel instead"). */
-const BACKUPS = ['fact', 'week-song', 'phrases', 'warmups'];
+const BACKUPS = ['fact', 'week-song', 'phrases', 'warmups', 'next-fact'];
 
 /**
  * The first backup that's real and fits, never what a step already offers (`skip`: a kind already shown, for the stand-in):
@@ -235,7 +244,9 @@ export function backupKind(skip = null) {
         fact: () => !!lastFact(),
         'week-song': () => homeToday.pick !== 'song' && !!weekSongNow(),
         phrases: () => homeToday.pick !== 'phrases' && !!homeToday.phrasesUp,
-        warmups: () => true,
+        // Never what step 1 already offers: back after days away the workout (which starts with a warm-up) leads the plan.
+        warmups: () => homeToday.pick !== 'gap' && homeToday.pick !== 'workout',
+        'next-fact': () => !!nextFact(),
     };
     return BACKUPS.find((kind) => kind !== skip && fits[kind]()) ?? 'warmups';
 }
@@ -254,25 +265,27 @@ export const FeaturedBackup = {
     props: { skip: { type: String, default: null } },
     setup: () => ({ localized }),
     template: `
-        <div data-plan-head :data-side-slot="kind === 'fact' ? 'fact' : null" :data-fact="kind === 'fact' ? fact.id : null">
+        <div data-plan-head :data-side-slot="isFact ? 'fact' : null" :data-fact="isFact ? fact.id : null">
             <p class="t-section" data-plan-eyebrow>{{ t(item.eyebrow) }}</p>
             <p v-if="item.title" class="mt-2 font-semibold leading-snug text-cream" translate="no" data-plan-title>{{ item.title }}</p>
             <p v-else-if="item.name" class="mt-2 font-semibold leading-snug text-cream" data-plan-title>{{ t(item.name) }}</p>
             <p v-if="item.line" class="mt-1 text-sm text-muted">{{ item.line }}</p>
         </div>
-        <div data-plan-band :data-featured-band="kind">
-            <p v-if="kind === 'fact'" class="text-sm text-cream" data-fact-figure>{{ localized(fact.text) }}</p>
+        <div data-plan-band :data-featured-band="isFact ? 'fact' : kind">
+            <p v-if="isFact" class="text-sm text-cream" data-fact-figure>{{ localized(fact.text) }}</p>
             <PartLanes v-else-if="kind === 'week-song' || kind === 'phrases'" :mine="mine" />
         </div>
         <div data-plan-foot>
-            <p v-if="kind === 'fact'" class="text-xs text-muted">{{ t('course.fact.source', { source: localized(fact.source) }) }}</p>
+            <p v-if="isFact" class="text-xs text-muted">{{ t('course.fact.source', { source: localized(fact.source) }) }}</p>
             <a v-else :href="item.href" class="link inline-flex min-h-11 items-center text-sm font-semibold" :class="kind === 'warmups' ? 'go' : ''" data-featured-go @click.prevent="go">{{ t(item.action) }}</a>
         </div>`,
     computed: {
         kind: (vm) => backupKind(vm.skip),
-        fact: () => lastFact(),
+        isFact: (vm) => vm.kind === 'fact' || vm.kind === 'next-fact',
+        fact: (vm) => (vm.kind === 'next-fact' ? nextFact() : lastFact()),
         item() {
             if (this.kind === 'fact') return { eyebrow: 'home.plan.fromLesson' };
+            if (this.kind === 'next-fact') return { eyebrow: tk('home.plan.fromNext') };
             if (this.kind === 'week-song') {
                 const kept = weekSongNow();
                 // Its own words, never a second "Sing it" beside step 2's (the coordinator's call on the spec's open point).
@@ -497,7 +510,7 @@ export const HomeLead = {
                     </div>
                     <!-- The featured panel (Hillel: "if AI is disabled have a backup panel instead"): the AI choir's news or offer,
                          else the next backup that's real and fits; it always holds something. -->
-                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :data-featured="settled ? ($slots.side ? 'ai' : backupKind()) : null" style="order: 3">
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :data-featured="settled ? ($slots.side ? 'ai' : backupKind().replace('next-fact', 'fact')) : null" style="order: 3">
                         <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="pill" aria-hidden="true"></span></div></template>
                         <template v-else-if="$slots.side"><div data-plan-head data-side-slot="choir"><slot name="side" /></div><div data-plan-band></div><div data-plan-foot></div></template>
                         <FeaturedBackup v-else />

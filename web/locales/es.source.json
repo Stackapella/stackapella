@@ -3017,7 +3017,8 @@
                 "next": "Next up"
             },
             "dailyPart": "{part} part",
-            "weekSongGo": "Sing this week's song"
+            "weekSongGo": "Sing this week's song",
+            "fromNext": "From your next lessons"
         }
     },
     "confirm": {

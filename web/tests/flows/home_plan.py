@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from safari_risk import away  # noqa: E402
 
 HOME = "/?api=mock&scenario=&as=member"
 UNIT1 = ["1-comfortable", "1-match", "1-high-low", "1-breath", "1-challenge"]
@@ -147,10 +148,58 @@ def narrow(f):
             assert not over, f"wider than its panel at {width} px with {gems} gems: {over}"
 
 
+# No two text or gem boxes inside one plan panel overlap (Hillel's iPhone, 2026-12-04: the lesson as step 2 had its gems
+# drawn over its title): every element with its own words, and every gem, against every other, ancestors aside.
+OVERLAP = """(() => [...document.querySelectorAll('[data-plan-grid] > [data-plan-panel]')].filter((p) => p.getClientRects().length).flatMap((p) => {
+    const boxes = [...p.querySelectorAll('*')].filter((el) => el.getClientRects().length && (el.matches('[data-node]') || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())))
+        .filter((el) => !el.closest('.sr-only')).map((el) => {
+            // Words by their own extent (a Range), which a word too long for its column overflows past the element's box.
+            if (el.matches('[data-node]')) return { el, r: el.getBoundingClientRect() };
+            const range = document.createRange(); range.selectNodeContents(el); return { el, r: range.getBoundingClientRect() };
+        }).filter((b) => b.r.width > 1 && b.r.height > 1);
+    const hits = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (x > 2 && y > 2) hits.push((a.el.textContent.trim().slice(0, 20) || a.el.tagName) + ' / ' + (b.el.textContent.trim().slice(0, 20) || b.el.tagName));
+    }
+    return hits;
+}).slice(0, 6))()"""
+
+
+def back_after_days(f):
+    """Back after days away (the workout is step 1 and takes the column, the lesson is step 2), unit 1's five gems, at 320,
+    360 and 390 px: the lesson panel as it is when it's step 1, nothing out of its panel and nothing over anything."""
+    for width in (320, 360, 390):
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 800, "deviceScaleFactor": 2, "mobile": True})
+        f.go(HOME, "document.querySelector('#app header')")
+        f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const db = await import('/js/db.js');
+            await db.put('learning', {{ ...emptyProgress(), startedAt: Date.now() - 12 * 86400000, home: 57, range: {{ low: 50, high: 67 }}, lessons: {{}}, xp: {{ total: 0, days: {{}} }} }}, 'progress');
+            await db.get('learning', 'progress');""")
+        away(f, 5)
+        learner_home(f)
+        f.wait("document.querySelector('[data-plan-col][data-plan-step=pick]') && document.querySelector('[data-plan-step=lesson]:not([data-plan-col])')", what=f"the workout first, the lesson second, at {width}")
+        f.wait("!document.querySelector('[data-plan-grid] [data-loading]')", what="the plan settled")
+        over, hits = f.js(OVER), f.js(OVERLAP)
+        assert not over, f"wider than its panel at {width} px, back after days away: {over}"
+        assert not hits, f"overlapping at {width} px, back after days away: {hits}"
+        # The featured band never offers what step 1 does: the workout starts with a warm-up, so no Warm-ups backup; with no
+        # lesson finished yet, a fact from the lessons ahead.
+        kind = f.js("document.querySelector('[data-plan-featured]').dataset.featured")
+        assert kind in ("fact", "week-song", "phrases") and not f.js("!!document.querySelector('[data-plan-featured] a[href=\"/warmup\"]')"), f"Warm-ups beside the workout at {width} px: {kind}"
+        # The lesson as step 2 stacks as it does as step 1: its foot (gems, Continue) under its head, never beside it.
+        side = f.js("(() => { const p = document.querySelector('[data-plan-step=lesson]'); const h = p.querySelector('[data-plan-head]').getBoundingClientRect(), g = p.querySelector('[data-plan-foot]').getBoundingClientRect(); return [Math.round(h.bottom), Math.round(g.top)]; })()")
+        assert side[1] >= side[0] - 1, f"the lesson's foot beside its head at {width} px: head ends {side[0]}, foot starts {side[1]}"
+        f.run("document.querySelector('[data-plan]').scrollIntoView({ block: 'start' })")
+        f.shot(f"gap-w{width}")
+
+
 def journeys(f):
     journey(f)
     if f.size != "desktop":
         narrow(f)
+        back_after_days(f)
 
 
 if __name__ == "__main__":
