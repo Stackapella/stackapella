@@ -109,7 +109,7 @@ export const ChoirPanel = {
                 <!-- Not for me beside Try it, as the install card's Not now (AI's first showing only). -->
                 <div class="mt-4 flex flex-wrap items-center gap-3">
                     <!-- The plan's rail is quieter (layout 1b): Try it a link there, a button on its own card. -->
-                    <button type="button" :class="side ? 'link inline-flex min-h-11 items-center gap-1.5 font-semibold' : 'btn-secondary btn-sm min-h-11'" data-choir-try @click="tryIt">{{ t('ownChoir.home.try') }}<span v-if="side" aria-hidden="true" class="rtl:-scale-x-100">→</span></button>
+                    <button type="button" :class="side ? 'link inline-flex min-h-11 items-center font-semibold' : 'btn-secondary btn-sm min-h-11'" data-choir-try @click="tryIt">{{ t('ownChoir.home.try') }}</button>
                     <AiHide where="home_choir" />
                 </div>
             </template>

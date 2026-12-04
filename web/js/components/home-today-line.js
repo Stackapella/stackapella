@@ -9,8 +9,8 @@
 // too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else tomorrow's
 // phrases, else the last song's next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
-import { defineAsyncComponent } from 'vue';
 import { localized, t, tk } from '../i18n.js';
+import { PartLanes } from './home.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { findLesson, learning, loadPlusCourses } from '../stores/learning.js';
@@ -64,8 +64,14 @@ function readJson(key) {
 }
 
 export const TodayLine = {
-    // PartLanes is home.js's (which imports this module): loaded when first drawn, so neither waits on the other.
-    components: { DailySheet, PartLanes: defineAsyncComponent(() => import('./home.js').then((m) => m.PartLanes)) },
+    // PartLanes is home.js's, which imports this module: read when first drawn (the import's live binding), never an async
+    // component, whose one empty frame dropped step 2's row 10 px as Home settled (2026-12-04).
+    components: {
+        DailySheet,
+        get PartLanes() {
+            return PartLanes;
+        },
+    },
     // `lessonId`: the next lesson (null when none waits); `finished`: every lesson open to them has stars.
     // quiet: a director's Your choir leads Home, so the pick's button is outline even when it leads.
     // plan (Home v2's plan for today): 'step', a step card of its own (Step `number`), or 'carried', the quiet line inside
@@ -120,6 +126,7 @@ export const TodayLine = {
         if (this.left && this.returnDay) loadProjects().catch((error) => console.warn("Yesterday's song not found", error));
     },
     unmounted() {
+        homeToday.pending = false;
         homeToday.pick = null; // off Home, or the slim lead: no pick for Home's bands to follow
         homeToday.resume = null;
     },
@@ -146,6 +153,13 @@ export const TodayLine = {
                 homeToday.resume = now;
             },
         },
+        /** A pick decided but not drawable yet (today's song still loading): the plan holds its skeleton meanwhile. */
+        pending: {
+            immediate: true,
+            handler(now) {
+                homeToday.pending = now;
+            },
+        },
         shown: {
             immediate: true,
             handler(now) {
@@ -169,6 +183,8 @@ export const TodayLine = {
         },
     },
     computed: {
+        /** A pick decided whose words aren't known yet (today's song still loading). */
+        pending: (vm) => !!vm.kase && !vm.shown,
         /** A song's step (today's song, the week's, your next part or phrases): its band shows the song's part lanes. */
         songStep: (vm) => ['daily', 'song', 'phrases', 'next'].includes(vm.kase),
         /** The part that's yours, lit in the lanes: today's song's part, the week's, your next. */

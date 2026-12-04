@@ -32,6 +32,9 @@ import { phraseAddress, phrasesWords } from '../two-phrases.js';
 import { count } from '../usage.js';
 import { midiName } from '../dsp.js';
 import { rangeChange } from '../progress-measures.js';
+import { dailyPick } from '../daily-pick.js';
+import { ownChoir, ownChoirOn } from '../own-choir-state.js';
+import { projects } from '../stores/projects.js';
 import { TodayLine } from './home-today-line.js';
 import { inFirstWeek } from './voice-care.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
@@ -263,7 +266,7 @@ export const FeaturedBackup = {
         </div>
         <div data-plan-foot>
             <p v-if="kind === 'fact'" class="text-xs text-muted">{{ t('course.fact.source', { source: localized(fact.source) }) }}</p>
-            <a v-else :href="item.href" class="link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold" data-featured-go @click.prevent="go">{{ t(item.action) }} <span aria-hidden="true" class="rtl:-scale-x-100">→</span></a>
+            <a v-else :href="item.href" class="link inline-flex min-h-11 items-center text-sm font-semibold" :class="kind === 'warmups' ? 'go' : ''" data-featured-go @click.prevent="go">{{ t(item.action) }}</a>
         </div>`,
     computed: {
         kind: (vm) => backupKind(vm.skip),
@@ -360,6 +363,8 @@ export const TestPanel = {
         <div data-plan-foot><a href="/voice/test" class="link tap-44 text-sm font-semibold" data-voice-test-take @click.prevent="openTest">{{ takeIt ? t('home.voice.takeShort') : t('home.voice.takeAgain') }}</a></div>`,
 };
 
+const PLAN_SEEN = 'stackapella.homePlanSeen'; // this device's Home last showed the plan (its skeleton next load)
+
 export const HomeLead = {
     components: { ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, GoalRing, NameAsk, TestPanel, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
@@ -368,12 +373,25 @@ export const HomeLead = {
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean },
     setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
-    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false }),
+    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, planBefore: local.get(PLAN_SEEN) === '1' }),
     template: `
         <!-- With the plan for today, no card of its own (Hillel, 2026-12-03: "just two panels on their own"): its heading is a
              section's, as Songs' and Explore's, and its two step panels are the cards. -->
-        <section :class="planShown ? '' : ['relative overflow-hidden rounded-stage border border-edge bg-panel', slim && learning.loaded && !learning.failed ? 'px-5 py-4' : 'p-5 md:p-8']" :style="planShown ? null : { backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
-            <div v-if="!learning.loaded" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
+        <section :class="planShown || planSkel ? '' : ['relative overflow-hidden rounded-stage border border-edge bg-panel', slim && learning.loaded && !learning.failed ? 'px-5 py-4' : 'p-5 md:p-8']" :style="planShown || planSkel ? null : { backgroundImage: glow }" aria-labelledby="lead-title" data-lead>
+            <!-- Home loading (Hillel, 2026-12-04: Home moves too much): where this device last had the plan, its skeleton in
+                 the plan's own grid and parts from the first frame ([data-plan-skel], so nothing waiting for the plan matches it),
+                 each panel the size the plan fills, so nothing under it moves when it does. -->
+            <div v-if="planSkel" data-plan-skel data-loading aria-busy="true">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2 class="text-lg font-semibold text-cream">{{ t('home.plan.title') }}</h2><span data-skel="meta" aria-hidden="true"></span></div>
+                <div data-plan-grid>
+                    <div class="min-w-0" data-plan-panel data-plan-step="lesson" data-plan-col data-plan-row="1" style="order: 1"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="gems" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></div></div>
+                    <div class="min-w-0" data-plan-panel data-plan-step="pick" data-plan-row="1" style="order: 2"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band><span data-skel="lanes" aria-hidden="true"></span></div><div data-plan-foot><span data-skel="button" aria-hidden="true"></span></div></div>
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured style="order: 3"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="pill" aria-hidden="true"></span></div></div>
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-week-rail style="order: 4"><span data-plan-label><span data-skel="eyebrow" aria-hidden="true"></span></span><span data-plan-figure><span data-skel="line" aria-hidden="true"></span></span><span data-plan-band><span data-skel="rings" aria-hidden="true"></span></span><span data-plan-text><span data-skel="line" aria-hidden="true"></span></span><span data-plan-foot></span></div>
+                    <div class="min-w-0" data-voice-pair data-plan-row="2" style="order: 5"><span class="block min-w-0" data-plan-quiet data-voice-card><span data-voice-head><span data-skel="eyebrow" aria-hidden="true"></span></span><span data-voice-type><span data-skel="title" aria-hidden="true"></span></span><span data-voice-range><span data-skel="range" aria-hidden="true"></span></span></span><span class="min-w-0" data-plan-quiet data-test-card><span data-test-label><span data-skel="eyebrow" aria-hidden="true"></span></span><span data-test-result><span data-skel="title" aria-hidden="true"></span></span><span data-test-sub><span data-skel="line" aria-hidden="true"></span></span><span data-test-take><span data-skel="pill" aria-hidden="true"></span></span></span></div>
+                </div>
+            </div>
+            <div v-else-if="!learning.loaded" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
 
             <div v-else-if="learning.failed" class="space-y-3">
                 <h1 id="lead-title" class="t-title text-cream">{{ t('course.title') }}</h1>
@@ -386,7 +404,7 @@ export const HomeLead = {
                     <h1 id="lead-title" class="font-semibold leading-snug text-cream" translate="no"><template v-if="!started">{{ t('home.lead.title') }}</template><template v-else-if="next">{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) : t('home.lead.unit', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) }}</template></h1>
                 </div>
                 <button v-if="!started" type="button" class="btn-secondary btn-sm" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }}</button>
-                <button v-else-if="next && !finished" type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + next.lesson.id)" :aria-label="t('home.lead.continueLesson')">{{ t('course.continue') }} <Icon name="arrow" :size="14" /></button>
+                <button v-else-if="next && !finished" type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + next.lesson.id)" :aria-label="t('home.lead.continueLesson')">{{ t('course.continue') }}</button>
                 <button v-else type="button" class="btn-secondary btn-sm" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
             </div>
 
@@ -404,7 +422,7 @@ export const HomeLead = {
                     </li>
                 </ul>
                 <p class="t-lead mt-4">{{ t('home.lead.body') }}</p>
-                <button type="button" class="mt-5 w-full sm:w-auto" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }} <Icon name="arrow" :size="18" /></button>
+                <button type="button" class="mt-5 w-full sm:w-auto" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }}</button>
                 <!-- "I already sing" (js/already-sing.js): a quiet way past unit 1 for singers who can match a note, beside Start, never instead of it. -->
                 <p v-if="iasOffered" class="mt-2"><a href="/learn/already" class="link-quiet tap-44 text-sm" data-ias-link @click.prevent="navigate('/learn/already')">{{ t('ias.link') }}</a></p>
                 <!-- Never "no account needed" to someone signed in (the whole-app UX review's ★1). -->
@@ -456,28 +474,32 @@ export const HomeLead = {
                         <LessonPath :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
                         <div v-if="!walled" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-plan-go>
                             <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
-                            <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }} <Icon name="arrow" :size="16" /></button>
+                            <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}</button>
                             <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
-                            <a href="/learn" class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }} <span aria-hidden="true" class="rtl:-scale-x-100">›</span></a>
+                            <a href="/learn" class="link go inline-flex min-h-11 items-center font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
                         </div>
                         </div>
                     </div>
                     <!-- Step 2, the Today line's pick, its own panel (its head, its song's lanes, its button). Resume and stuck are the
                          lesson itself: then this is their quiet line over the grid, unnumbered ([data-plan-carried]). One TodayLine,
                          always mounted: it tells the plan its pick. -->
-                    <div v-show="pickPanel || plan.carried" class="min-w-0" :data-plan-carried="plan.carried ? '' : null" :data-plan-panel="pickPanel ? '' : null" :data-plan-step="pickPanel ? 'pick' : null" :data-plan-col="pickPanel && pickFirst ? '' : null" :data-plan-row="pickPanel ? '1' : null" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" :data-plan-primary="plan.primary === 'pick' ? '' : null">
-                        <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="stepNumber('pick')" :mark="plan.carried ? '' : markClass('pick')" :primary="plan.primary === 'pick'" />
+                    <div v-show="pickShown || plan.carried" class="min-w-0" :data-plan-carried="plan.carried && settled ? '' : null" :data-plan-panel="pickShown ? '' : null" :data-plan-step="pickShown ? 'pick' : null" :data-plan-col="pickShown && pickFirst ? '' : null" :data-plan-row="pickShown ? '1' : null" :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" :data-plan-primary="plan.primary === 'pick' ? '' : null">
+                        <!-- Until what decides the pick is in (Hillel, 2026-12-04: Home moves too much as Home loads): its skeleton,
+                             the Today line mounted but hidden, so the panel fills once and never changes kind. -->
+                        <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band><span data-skel="lanes" aria-hidden="true"></span></div><div data-plan-foot><span data-skel="button" aria-hidden="true"></span></div></template>
+                        <div v-show="settled" class="contents"><TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="stepNumber('pick')" :mark="plan.carried ? '' : markClass('pick')" :primary="plan.primary === 'pick'" /></div>
                     </div>
                     <!-- No step 2 (resume or stuck carried, a director's plan): there are always four panels. The singing test stands
                          in (Your voice then without its lower half), else the next backup of another kind than the featured one. -->
-                    <div v-if="!pickPanel" class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-standin style="order: 2">
+                    <div v-if="!pickShown" class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-standin style="order: 2">
                         <TestPanel v-if="testOn" />
                         <FeaturedBackup v-else :skip="$slots.side ? null : backupKind()" />
                     </div>
                     <!-- The featured panel (Hillel: "if AI is disabled have a backup panel instead"): the AI choir's news or offer,
                          else the next backup that's real and fits; it always holds something. -->
-                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-featured="$slots.side ? 'ai' : backupKind()" style="order: 3">
-                        <template v-if="$slots.side"><div data-plan-head data-side-slot="choir"><slot name="side" /></div><div data-plan-band></div><div data-plan-foot></div></template>
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :data-featured="settled ? ($slots.side ? 'ai' : backupKind()) : null" style="order: 3">
+                        <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="pill" aria-hidden="true"></span></div></template>
+                        <template v-else-if="$slots.side"><div data-plan-head data-side-slot="choir"><slot name="side" /></div><div data-plan-band></div><div data-plan-foot></div></template>
                         <FeaturedBackup v-else />
                     </div>
                     <!-- This week and Your voice (projects.js's week slot): row 2, quiet. -->
@@ -505,7 +527,7 @@ export const HomeLead = {
                 </div>
                 <ChordAgain v-if="chordFirst" home screen="home" class="mt-4" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
                 <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
-                <button v-else-if="!walled" type="button" class="mt-4 w-full sm:w-auto" :class="finished || quiet ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }} <Icon v-if="!finished" name="arrow" :size="16" /></button>
+                <button v-else-if="!walled" type="button" class="mt-4 w-full sm:w-auto" :class="finished || quiet ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }}</button>
                 <!-- The AI choir in the short card too (a phone, once the course has started), as the plan's featured panel has it. -->
                 <div v-if="$slots.side" class="mt-4 border-t border-line pt-4" data-side-slot="choir"><slot name="side" /></div>
             </template>
@@ -517,6 +539,13 @@ export const HomeLead = {
         loadLearning();
     },
     watch: {
+        /** Remembered on the device once the course is in: whether Home shows the plan, so the next load draws its skeleton. */
+        planShown: {
+            immediate: true, // the course may be in before Home mounts
+            handler(now) {
+                if (learning.loaded) local.set(PLAN_SEEN, now ? '1' : '');
+            },
+        },
         testStandsIn: {
             immediate: true,
             handler(now) {
@@ -550,11 +579,13 @@ export const HomeLead = {
         },
     },
     mounted() {
+        this.waitTimer = setTimeout(() => (this.waited = true), 2500); // a slow call never holds the plan's skeleton longer
         this.media = window.matchMedia(PLAN_WIDE);
         this.onMedia = (event) => (this.wide = event.matches);
         this.media.addEventListener('change', this.onMedia);
     },
     unmounted() {
+        clearTimeout(this.waitTimer);
         this.media.removeEventListener('change', this.onMedia);
     },
     computed: {
@@ -565,6 +596,21 @@ export const HomeLead = {
             return planSteps({ pick: homeToday.pick, lessonDone: this.lessonDoneToday, finished: this.finished, director: this.quiet });
         },
         pickFirst: (vm) => vm.plan.steps[0] === 'pick',
+        /** Before the course loads, where this device's Home last showed the plan: its skeleton instead of two bars. */
+        planSkel: (vm) => !learning.loaded && vm.planBefore,
+        /**
+         * What decides step 2's kind and the featured band's is in (Hillel, 2026-12-04: Home "moves too much" as it loads):
+         * the account and its switches, today's pick and its song, the songs (tomorrow's phrases, the next part) and the AI
+         * choir. Until then both hold a skeleton; after 2.5 s they fill whatever is known, so nothing waits on a slow call.
+         */
+        settled() {
+            if (this.waited) return true;
+            const pick = !!dailyPick.asked && !dailyPick.loading && !homeToday.pending;
+            const choir = !ownChoirOn() || ownChoir.loaded;
+            return learning.loaded && account.loaded && pick && projects.loaded && choir;
+        },
+        /** Step 2's panel: its pick, or its skeleton while the pick isn't known yet. */
+        pickShown: (vm) => (vm.settled ? vm.pickPanel : !vm.plan.carried),
         /** No step 2 and the test open: it stands in top-left (Your voice then without its lower half). */
         testStandsIn: (vm) => vm.planShown && !vm.pickPanel && vm.testOn,
         /** Today's pick as its own panel (not resume or stuck's line over the lesson). */
@@ -757,14 +803,14 @@ export const VoiceStrip = {
     mixins: [testData],
     components: { Icon },
     props: { row: Boolean },
-    setup: () => ({ learning, game, midiName, formatNumber }),
+    setup: () => ({ learning, account, game, midiName, formatNumber }),
     template: `
         <!-- A phone's row opens Your voice; with the test not taken yet, Take it is its own link beside (never one inside another). -->
         <div v-if="row" class="card flex items-center gap-3 px-4 py-2 min-[900px]:hidden" data-voice-strip>
             <a href="/voice" class="flex min-h-11 min-w-0 flex-1 items-center gap-3" @click.prevent="open">
                 <span class="shrink-0 font-semibold text-cream">{{ t('home.voice.title') }}</span>
                 <span class="min-w-0 flex-1 text-sm text-muted [text-wrap:pretty]" translate="no">{{ rowLine }}</span>
-                <Icon v-if="!takeIt" name="arrow" :size="16" class="shrink-0 text-muted" />
+                <span v-if="!takeIt" class="go-corner" aria-hidden="true"></span>
             </a>
             <a v-if="takeIt" href="/voice/test" class="link inline-flex min-h-11 shrink-0 items-center text-sm" data-voice-test-link @click.prevent="openTest">{{ t('home.voice.takeIt') }}</a>
         </div>
@@ -774,7 +820,7 @@ export const VoiceStrip = {
              off, or standing in top-left, the voice card alone takes the slot. -->
         <div v-else class="min-w-0" data-voice-pair data-plan-row="2" data-voice-side style="order: 5">
             <a href="/voice" class="block min-w-0" data-plan-quiet data-voice-card data-voice-tile @click.prevent="openVoice">
-                <span data-voice-head><span data-voice-label>{{ t('home.voice.title') }}</span><span data-voice-more>{{ t('home.voice.details') }} <Icon name="arrow" :size="14" class="inline rtl:-scale-x-100" /></span></span>
+                <span data-voice-head><span data-voice-label>{{ t('home.voice.title') }}</span><span class="go-corner" data-voice-more>{{ t('home.voice.details') }}</span></span>
                 <span data-voice-type>
                     <span data-voice-name>{{ range ? (typePart || noteText) : t('home.voice.notFound') }}</span>
                     <span v-if="range" translate="no" data-voice-span>{{ t('voice.rangeSpan', { low: midiName(range.low), high: midiName(range.high) }) }}</span>
@@ -784,7 +830,10 @@ export const VoiceStrip = {
                     <span data-voice-home><template v-if="!range">{{ t('range.findTitle') }}</template><template v-else-if="note">{{ comfortableAt[0] }}<span translate="no">{{ note.letter }}<sub data-octave>{{ note.octave }}</sub></span>{{ comfortableAt[1] }}</template></span>
                 </span>
             </a>
-            <div v-if="testOn && !standsIn" class="min-w-0" data-plan-quiet data-test-card>
+            <!-- Whether the test is on isn't known until the account's switches are in: its card's slot held meanwhile, so Your voice never
+                 narrows after it's drawn. -->
+            <div v-if="!account.config" class="min-w-0" data-plan-quiet data-test-card data-loading aria-busy="true"><span data-test-label><span data-skel="eyebrow" aria-hidden="true"></span></span><span data-test-result><span data-skel="title" aria-hidden="true"></span></span><span data-test-sub><span data-skel="line" aria-hidden="true"></span></span><span data-test-take><span data-skel="pill" aria-hidden="true"></span></span></div>
+            <div v-else-if="testOn && !standsIn" class="min-w-0" data-plan-quiet data-test-card>
                 <span data-test-label>{{ t('home.voice.test') }}</span>
                 <span data-test-result data-voice-test>{{ takeIt ? t('home.voice.testNone') : testLine }}</span>
                 <span data-test-sub>{{ takeIt ? t('home.voice.about') : testSub }}</span>
@@ -864,7 +913,7 @@ export const WeekCard = {
         <!-- This week in the plan's 2x2 (bottom left; lesson-2x2-design.md): label (opens the course map, where the goal lives),
              figure ("2 days · 14 min"), band (the seven days), text (today's minutes and when a day counts), foot (game only). -->
         <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-week-rail style="order: 4">
-            <a href="/learn" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="navigate('/learn')">{{ t('home.week.thisWeek') }} <Icon name="arrow" :size="16" class="shrink-0 text-muted" /></a>
+            <a href="/learn" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="navigate('/learn')">{{ t('home.week.thisWeek') }} <span class="go-corner" aria-hidden="true"></span></a>
             <p class="text-sm text-muted" data-plan-figure data-week-summary>{{ summary }}</p>
             <ol class="grid grid-cols-7 gap-1.5" data-plan-band :aria-label="t('home.week.days')">
                 <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5" data-week-day :data-day-done="d.done ? '' : null" :data-day-today="d.today ? '' : null" :data-daily-stamp="stamped(d.day) ? '' : null">
@@ -943,7 +992,7 @@ export const WorkoutStrip = {
                 <p class="mt-1 text-sm text-cream/80" data-workout-why>{{ why }}</p>
             </div>
             <!-- The course card's Continue is Home's one primary; this is the second way in. -->
-            <button v-if="start" type="button" class="btn-secondary shrink-0" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></button>
+            <button v-if="start" type="button" class="btn-secondary shrink-0" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }}</button>
         </section>
         <section v-else aria-labelledby="band-workout">
             <div class="flex flex-wrap items-baseline justify-between gap-3">
@@ -964,7 +1013,7 @@ export const WorkoutStrip = {
                     <p class="mt-1.5 truncate font-semibold text-cream">{{ what(step) }}</p>
                 </li>
                 <li v-if="start" class="min-w-0">
-                    <button type="button" class="h-full min-h-14 w-full rounded-[var(--radius-card)]" :class="firstDay ? 'btn-secondary' : 'btn-primary'" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></button>
+                    <button type="button" class="h-full min-h-14 w-full rounded-[var(--radius-card)]" :class="firstDay ? 'btn-secondary' : 'btn-primary'" data-start-workout @click="navigate('/workout')">{{ t('home.workout.start') }}</button>
                 </li>
             </ol>
         </section>`,

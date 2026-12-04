@@ -98,6 +98,15 @@ export async function mockFetch(url, init = {}) {
     }
     const cases = operations[operation] ?? [];
     await new Promise((resolve) => setTimeout(resolve, 120)); // like a network, so loading states show
+    // Some answers later than others, for the flows that watch Home load (stackapella.mockSlow, this tab: { operation: ms }).
+    const slow = (() => {
+        try {
+            return JSON.parse(tabStorage.get('stackapella.mockSlow') || '{}')[operation] ?? 0;
+        } catch {
+            return 0;
+        }
+    })();
+    if (slow > 0) await new Promise((resolve) => setTimeout(resolve, slow));
     const wanted = scenarios().map((s) => s.split(':')).find(([op, code]) => (code ? op === operation : true));
     const code = wanted ? wanted[wanted.length - 1] : null;
     if (code) {

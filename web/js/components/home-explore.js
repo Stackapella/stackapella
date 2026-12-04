@@ -73,7 +73,7 @@ export const HomeExplore = {
                 <li v-for="item in phoneRow" :key="item.key" class="w-64 shrink-0 snap-start" data-course-card="explore" :data-explore-tile="item.key">
                     <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
                         <span v-if="item.group" class="t-section">{{ t(GROUPS[item.group]) }}</span>
-                        <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[item.key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[item.key].name) }}</span><span class="go-corner" aria-hidden="true"></span></span>
                         <span class="text-sm text-muted">{{ line(item.key) }}</span>
                     </a>
                 </li>
@@ -82,7 +82,7 @@ export const HomeExplore = {
             <ul v-if="layout.flat" class="mt-3 hidden gap-3 md:grid" :class="layout.flat.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'">
                 <li v-for="key in layout.flat" :key="key" data-course-card="explore" :data-explore-tile="key">
                     <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
-                        <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><span class="go-corner" aria-hidden="true"></span></span>
                         <span class="text-sm text-muted">{{ line(key) }}</span>
                     </a>
                 </li>
@@ -93,14 +93,14 @@ export const HomeExplore = {
                     <ul class="grid flex-1 gap-3" :class="g.tall ? 'grid-rows-1' : 'grid-rows-2'">
                         <li v-for="key in g.tiles" :key="key" data-course-card="explore" :data-explore-tile="key">
                             <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
-                                <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><svg class="mt-0.5 shrink-0 text-muted rtl:-scale-x-100" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[key].name) }}</span><span class="go-corner" aria-hidden="true"></span></span>
                                 <span class="text-sm text-muted">{{ line(key) }}</span>
                                 <!-- Lead's tall tile: what a director gets, and its way in at the foot. -->
                                 <template v-if="g.tall">
                                     <ul class="mt-2 space-y-1.5 text-sm text-cream">
                                         <li v-for="(tick, i) in TICKS" :key="i" class="flex items-start gap-2"><span aria-hidden="true" class="text-accent">✓</span><span>{{ t(tick) }}</span></li>
                                     </ul>
-                                    <span class="mt-auto pt-3 text-sm font-semibold text-accent-strong">{{ t('home.choirWay.go') }} <span aria-hidden="true" class="rtl:-scale-x-100">→</span></span>
+                                    <span class="mt-auto pt-3 text-sm font-semibold text-accent-strong">{{ t('home.choirWay.go') }}</span>
                                 </template>
                             </a>
                         </li>

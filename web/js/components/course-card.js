@@ -23,6 +23,7 @@ export const CourseCard = {
                 <span v-if="preview" class="chip ms-auto">{{ t('courses.preview') }}</span>
                 <!-- Not yet in the person's language (docs/languages-plan.md): its English, said plainly, never half translated. -->
                 <span v-if="english" class="chip" :class="preview ? '' : 'ms-auto'" data-in-english>{{ t('courses.inEnglish') }}</span>
+                <span class="go-corner" :class="preview || english ? '' : 'ms-auto'" aria-hidden="true"></span>
             </span>
             <span class="text-lg font-bold leading-snug tracking-tight text-cream" translate="no" :lang="english ? 'en' : null">{{ localized(entry.title) }}</span>
             <span class="line-clamp-2 text-sm text-muted" translate="no" :lang="english ? 'en' : null">{{ localized(entry.line) }}</span>
@@ -30,7 +31,7 @@ export const CourseCard = {
                 <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: percent + '%', backgroundColor: colour }"></span></span>
                 <span class="tabular-nums text-xs text-muted">{{ t('courses.progress', { done: summary.done, total: summary.total }) }}</span>
             </span>
-            <span class="mt-auto flex items-center gap-1.5 pt-2 text-sm font-semibold text-accent-strong" data-course-status>{{ action }}<Icon name="arrow" :size="16" class="transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" /></span>
+            <span class="mt-auto block pt-2 text-sm font-semibold text-accent-strong" data-course-status>{{ action }}</span>
         </a>
         <div v-else class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)]" aria-disabled="true">
             <span class="font-bold text-cream/80" translate="no">{{ localized(entry.title) }}</span>

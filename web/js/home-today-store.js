@@ -9,7 +9,7 @@ import { reactive } from 'vue';
 import { navigate } from './router.js';
 import { session as tabStorage } from './storage.js';
 
-export const homeToday = reactive({ nextUp: null, phrasesUp: null, pick: null, resume: null });
+export const homeToday = reactive({ nextUp: null, phrasesUp: null, pick: null, resume: null, pending: false });
 
 /** Opens a lesson at step `at` (as back from Sing: js/views/learn.js reads the tab's kept step), or at its start. */
 export function resumeLesson(lessonId, at) {

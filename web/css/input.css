@@ -1337,8 +1337,8 @@ select:disabled {
 
 /* A link for a quiet action beside a form (Forgot password?, Create an account): the words alone,
    underlined in the accent on hover and focus. `link` (always underlined) is for links in prose. */
-/* A "go to" action (Course map, See all, Your voice): a small button with a chevron, never an
-   underlined link (Hillel's call; underlines are for links inside sentences). */
+/* A go chip (Course map, See all): a small tinted button to another page or to more of a list. Its mark comes from
+   the one `go` rule below: an arrow to a page, a chevron when it expands in place (aria-expanded). */
 @utility btn-go {
     @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 px-3.5 text-sm font-semibold text-cream transition;
     border-radius: var(--r-pill);
@@ -1346,18 +1346,67 @@ select:disabled {
     box-shadow: var(--btn-go-edge, var(--btn-outline));
     &:hover, &:focus-visible { background-color: var(--btn-go-hover, color-mix(in oklab, var(--color-cream) 14%, transparent)); }
     &:active:not(:disabled) { transform: var(--btn-press); box-shadow: var(--btn-go-edge, var(--btn-outline-pressed)); }
-    &::after {
-        content: '';
-        width: 0.45em;
-        height: 0.45em;
-        border-top: 2px solid currentColor;
-        border-inline-end: 2px solid currentColor;
-        transform: rotate(45deg);
-        opacity: 0.7;
-    }
-    &:dir(rtl)::after {
-        transform: rotate(-45deg);
-    }
+}
+
+/* Home's link marks, one standard (Hillel, 2026-12-04: "some links have >, some have -> and some none", and "it looks odd
+   that the > or -> had an underline"; ~/Code/shots-review/home-links-2026-12-04/link-standard.md). The mark says what
+   happens: an arrow goes to a place, a chevron opens more here (down, up once open, read from aria-expanded), a verb has
+   none, a pill never has one. It is only ever this text-less ::after: never typed in words or templates, never an inline
+   SVG copy, so an underline covers the words alone. 1em after the words and 0.375rem from them (so no flex gap on the
+   link), the Icon set's own arrow and chevron as a mask in the text colour, mirrored right to left; hover or focus nudges
+   it 2 px forward (150 ms; none with reduced motion).
+   - go: the mark after a text link's words (Course map, Details) and on every btn-go.
+   - go-corner: a whole-card link's one mark, muted, at its top-end corner or a one-line row's end; on an element inside
+     the card link (an empty span, or the row that ends with it), turning accent and nudging when the card is hovered. */
+:root {
+    --go-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h13m-5-5.5L18.5 12 13 17.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --go-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --go-ease: ease;
+}
+:is(.go, .btn-go, .go-corner)::after {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-inline-start: 0.375rem;
+    vertical-align: -0.15em;
+    background-color: currentColor;
+    -webkit-mask: var(--go-arrow) center / contain no-repeat;
+    mask: var(--go-arrow) center / contain no-repeat;
+    transition: translate 150ms var(--go-ease), background-color 150ms;
+}
+:is(.go, .btn-go, .go-corner):dir(rtl)::after { scale: -1 1; }
+:is(.go, .btn-go):is(:hover, :focus-visible)::after,
+:is(a, button):is(:hover, :focus-visible) .go-corner::after,
+.go-corner:is(a, button):is(:hover, :focus-visible)::after { translate: 2px 0; }
+:is(.go, .btn-go):dir(rtl):is(:hover, :focus-visible)::after,
+:is(a, button):is(:hover, :focus-visible) .go-corner:dir(rtl)::after,
+.go-corner:is(a, button):dir(rtl):is(:hover, :focus-visible)::after { translate: -2px 0; }
+/* Opens more here: the chevron, down, turned up once open; the nudge goes the way it points. */
+:is(.go, .btn-go)[aria-expanded]::after { -webkit-mask-image: var(--go-chevron); mask-image: var(--go-chevron); transition: translate 150ms var(--go-ease), rotate 150ms var(--go-ease); }
+:is(.go, .btn-go)[aria-expanded='true']::after { rotate: 180deg; }
+:is(.go, .btn-go)[aria-expanded]:is(:hover, :focus-visible)::after { translate: 0 2px; }
+:is(.go, .btn-go)[aria-expanded='true']:is(:hover, :focus-visible)::after { translate: 0 -2px; }
+/* A chevron on words inside a bigger control (Songs' Browse all tile: the words a span, the button its box): data-go="more"
+   on the span, turned and nudged by the nearest control's aria-expanded and hover. */
+.go[data-go='more']::after { -webkit-mask-image: var(--go-chevron); mask-image: var(--go-chevron); transition: translate 150ms var(--go-ease), rotate 150ms var(--go-ease); }
+[aria-expanded='true'] .go[data-go='more']::after { rotate: 180deg; }
+:is(a, button):is(:hover, :focus-visible) .go[data-go='more']::after { translate: 0 2px; }
+:is(a, button)[aria-expanded='true']:is(:hover, :focus-visible) .go[data-go='more']::after { translate: 0 -2px; }
+/* The corner mark: muted, the accent when its card is hovered or focused; alone (an empty span) it keeps no gap. */
+.go-corner::after { background-color: var(--color-muted); }
+.go-corner:empty::after { margin-inline-start: 0; }
+/* The chip's own flex gap is the 0.375rem. */
+.btn-go::after { margin-inline-start: 0; }
+:is(a, button):is(:hover, :focus-visible) .go-corner::after, .go-corner:is(a, button):is(:hover, :focus-visible)::after { background-color: var(--color-accent-strong); }
+@media (prefers-reduced-motion: reduce) {
+    :is(.go, .btn-go, .go-corner)::after { transition: none; }
+    :is(.go, .btn-go, .go-corner):is(:hover, :focus-visible)::after, :is(a, button):is(:hover, :focus-visible) :is(.go-corner, .go[data-go='more'])::after { translate: none !important; }
+}
+@media (forced-colors: active) {
+    :is(.go, .btn-go, .go-corner)::after { forced-color-adjust: none; background-color: CanvasText; }
+    :is(a, button) :is(.go-corner)::after, a:is(.go, .btn-go)::after { background-color: LinkText; }
 }
 
 @utility link-quiet {
@@ -15035,7 +15084,7 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The fact, when it's the featured tile: its words set large in the band. */
 #app [data-plan-grid] [data-fact-figure] { font-size: 1.125rem; font-weight: 600; line-height: 1.35; color: var(--color-cream); }
 /* Numbers: tabular figures, the value at 600 and its unit at 400 ("3 min"), the octave a step smaller (C3). */
-#app [data-plan] { font-variant-numeric: tabular-nums; }
+#app :is([data-plan], [data-plan-skel]) { font-variant-numeric: tabular-nums; }
 #app [data-plan] [data-unit] { font-weight: 400; }
 #app [data-plan] sub[data-octave] { position: relative; top: 0.12em; font-size: 0.68em; line-height: 0; vertical-align: baseline; }
 /* The old phone strip (projects.js) gives way to the plan's own rows. */
@@ -15148,6 +15197,133 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 @media (max-width: 599.98px) {
     #app [data-voice-pair] > [data-plan-quiet] { padding: 1.25rem; }
 }
+
+/* Home as it loads (Hillel, 2026-12-04: "I don't like how the main app home page looks as it loads ... Things move too
+   much"; the films in ~/Code/shots-review/home-load-2026-12-04/). Where this device last had the plan, its skeleton is the
+   plan's own grid and panels from the first frame ([data-plan-skel]); inside the drawn plan, step 2, the featured band and
+   the test card hold theirs ([data-loading]) until what decides them is in. Each skeleton panel is the height the plan
+   fills it to (the min-heights below, measured from the plan at each width, both skins), so nothing under it moves when
+   it fills; the placeholders ([data-skel], aria-hidden) are only marks in it, the shapes of what comes: an eyebrow, a
+   title, a line, the gems, the lanes, a button. The content then fades in where it stands, by opacity only. Serious:
+   soft tints breathing slowly; game: square blocks blinking in two steps. Reduced motion: still tints, no fade. */
+#app [data-skel] { position: relative; display: block; max-width: 100%; }
+#app [data-skel]::before { content: ''; position: absolute; inset-block: var(--skel-y, 0.3em); inset-inline-start: 0; width: var(--skel-w, 100%); border-radius: var(--skel-r, 0.375rem); background: var(--skel-paint, var(--skel-c)); }
+#app { --skel-c: color-mix(in srgb, var(--color-cream) 8%, transparent); }
+:root[data-skin='game'][data-gs] #app { --skel-c: color-mix(in srgb, var(--arc-line) 60%, transparent); }
+#app [data-skel='meta'] { width: 10rem; height: 1.25rem; --skel-y: 0.3rem; }
+#app [data-skel='eyebrow'] { height: 1.625rem; --skel-w: min(11rem, 70%); --skel-y: 0.5rem; }
+#app [data-skel='title'] { height: 2.25rem; margin-top: 0.75rem; --skel-w: 78%; --skel-y: 0.4rem; }
+#app [data-skel='line'] { height: 1.5rem; margin-top: 0.5rem; --skel-w: 48%; --skel-y: 0.375rem; }
+#app [data-skel='button'] { height: 3.25rem; margin-top: 1rem; --skel-w: min(11rem, 100%); --skel-y: 0px; --skel-r: 999px; }
+#app [data-skel='pill'] { height: 2.75rem; --skel-w: min(8rem, 100%); --skel-y: 0px; --skel-r: 999px; }
+#app [data-test-card] [data-skel='pill'] { --skel-w: 100%; }
+#app [data-skel='range'] { height: 2.25rem; --skel-y: 0px; --skel-r: 4px; --skel-paint: linear-gradient(var(--skel-c), var(--skel-c)) 0 3px / 100% 2px no-repeat, linear-gradient(var(--skel-c), var(--skel-c)) 30% 0 / 36% 8px no-repeat; }
+/* The gems: four round marks along the row; the lanes: four rows of bars; the week: seven rings. */
+#app [data-skel='gems'] { height: 3.25rem; --skel-y: 0px; --skel-r: 0; --skel-paint: radial-gradient(circle closest-side, var(--skel-c) 96%, transparent) 0 50% / 25% 100% repeat-x; }
+#app [data-skel='lanes'] { height: 3.375rem; --skel-y: 0px; --skel-r: 0; --skel-paint: repeating-linear-gradient(180deg, var(--skel-c) 0 4px, transparent 4px 16px); }
+#app [data-skel='rings'] { height: 3.125rem; --skel-y: 0px; --skel-r: 0; --skel-paint: radial-gradient(circle closest-side, var(--skel-c) 96%, transparent) 0 0 / calc(100% / 7) 2rem repeat-x; }
+:root[data-skin='game'][data-gs] #app [data-skel] { --skel-r: 0 !important; }
+:root[data-skin='game'][data-gs] #app [data-skel='gems'] { --skel-paint: linear-gradient(90deg, var(--skel-c) 0 2.25rem, transparent 2.25rem) 0 50% / 25% 2.25rem repeat-x; }
+:root[data-skin='game'][data-gs] #app [data-skel='rings'] { --skel-paint: linear-gradient(90deg, var(--skel-c) 0 1.5rem, transparent 1.5rem) 0 0 / calc(100% / 7) 1.5rem repeat-x; }
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-skin='game']) #app [data-skel]::before { animation: skel-breathe 1.8s ease-in-out infinite; }
+    :root[data-skin='game'][data-gs] #app [data-skel]::before { animation: skel-blink 1.2s steps(1, end) infinite; }
+    /* What fills a skeleton fades in where it stands. */
+    #app [data-plan] [data-plan-grid] > :is([data-plan-panel], [data-voice-pair] > *):not([data-loading]) > *,
+    #app [data-plan] [data-voice-pair] > :not([data-loading]) > * { animation: skel-in 200ms ease-out both; }
+}
+@keyframes skel-breathe { 50% { opacity: 0.55; } }
+@keyframes skel-blink { 50% { opacity: 0.45; } }
+@keyframes skel-in { from { opacity: 0; } }
+/* Each skeleton panel at the plan's height: a singer's plan measured at each width in both skins (--skel-<panel>; Home may
+   set the ones this device last measured on [data-plan-skel] or [data-plan], which win). The placeholders inside stay
+   shorter than these, so the panel's height is this one. */
+#app :is([data-plan-skel] [data-plan-step='lesson']) { min-height: var(--skel-lesson); }
+#app :is([data-plan-skel] [data-plan-step='pick'], [data-plan-panel][data-plan-step='pick'][data-loading]) { min-height: var(--skel-pick); }
+#app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) { min-height: var(--skel-featured); }
+#app :is([data-plan-skel] [data-week-rail]) { min-height: var(--skel-week); }
+#app :is([data-plan-skel] [data-voice-card]) { min-height: var(--skel-voice); }
+#app :is([data-plan-skel] [data-test-card], [data-test-card][data-loading]) { min-height: var(--skel-test); }
+/* Phones (serious, then game). */
+#app { --skel-lesson: 22rem; --skel-pick: 10.1875rem; --skel-featured: 9.375rem; --skel-week: 3.75rem; --skel-voice: 10.375rem; --skel-test: 15.875rem; }
+:root[data-skin='game'][data-gs] #app { --skel-lesson: 23.3125rem; --skel-pick: 12.25rem; --skel-featured: 10.3125rem; --skel-week: 7.375rem; --skel-test: 17.1875rem; }
+@media (max-width: 374.98px) { :root[data-skin='game'][data-gs] #app { --skel-pick: 14.125rem; --skel-featured: 12.5625rem; } }
+/* From 900 px the rows: row 1 (the two steps), row 2 (This week and the two cards), the featured band. */
+@media (min-width: 900px) {
+    #app { --skel-lesson: 21.125rem; --skel-pick: 21.125rem; --skel-week: 19rem; --skel-voice: 19rem; --skel-test: 19rem; --skel-featured: 5.3125rem; }
+    :root[data-skin='game'][data-gs] #app { --skel-lesson: 20.5rem; --skel-pick: 20.5rem; --skel-week: 21.5625rem; --skel-voice: 21.5625rem; --skel-test: 21.5625rem; --skel-featured: 7.125rem; }
+}
+@media (min-width: 1024px) {
+    #app { --skel-lesson: 22.1875rem; --skel-pick: 22.1875rem; --skel-featured: 5.25rem; }
+    :root[data-skin='game'][data-gs] #app { --skel-lesson: 19.6875rem; --skel-pick: 19.6875rem; --skel-week: 19rem; --skel-voice: 19rem; --skel-test: 19rem; --skel-featured: 6.75rem; }
+}
+@media (min-width: 1280px) {
+    #app { --skel-lesson: 20.0625rem; --skel-pick: 20.0625rem; --skel-week: 17.6875rem; --skel-voice: 17.6875rem; --skel-test: 17.6875rem; }
+    :root[data-skin='game'][data-gs] #app { --skel-featured: 5.5rem; }
+}
+/* 600 to 899 px: the lesson across, the rest under it. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+    #app { --skel-lesson: 17.75rem; --skel-pick: 18.625rem; --skel-featured: 9.875rem; --skel-week: 14.25rem; --skel-voice: 17.1875rem; --skel-test: 17.1875rem; }
+    :root[data-skin='game'][data-gs] #app { --skel-lesson: 17.8125rem; --skel-pick: 16.1875rem; --skel-featured: 9.8125rem; --skel-week: 16.0625rem; --skel-voice: 17.1875rem; --skel-test: 17.1875rem; }
+}
+/* The skeleton's steps are plain columns, not the subgrid: a subgrid's rows take their size from its parts alone, so its
+   own min-height would not hold the row. */
+@media (min-width: 900px) {
+    #app [data-plan-skel] [data-plan-grid] > [data-plan-row='1']:not([data-plan-featured]) { display: flex; flex-direction: column; }
+    #app [data-plan-skel] [data-plan-grid] > [data-plan-row='1']:not([data-plan-featured]) > * { align-self: stretch; }
+}
+/* The placeholders kept short: a button right after the gems only; the cards' labels at their 14 px line; the featured band
+   one line from 900 px (its eyebrow, title and line side by side), as the band it becomes. */
+#app [data-plan-foot] > [data-skel='button']:first-child { margin-top: 0; }
+#app :is([data-voice-card], [data-test-card]) [data-skel='eyebrow'] { height: 1.25rem; --skel-y: 0.375rem; }
+#app :is([data-voice-card], [data-test-card]) [data-skel='title'] { height: 2.125rem; margin-top: 0; }
+#app [data-test-card] [data-skel='line'] { margin-top: 0; }
+#app [data-skel='meta'] { width: 8.5rem; }
+/* Placeholders in a flex row take a width of their own. */
+#app :is([data-voice-head], [data-voice-type]) > [data-skel] { flex: 0 1 auto; width: 100%; }
+#app [data-voice-head] > [data-skel] { --skel-w: 6rem; }
+#app [data-voice-type] > [data-skel] { --skel-w: 70%; }
+#app [data-test-take] > [data-skel] { flex: 1 1 auto; width: 100%; }
+@media (max-width: 599.98px) {
+    #app [data-plan-row='2'] > :is([data-plan-label], [data-plan-figure]) > [data-skel] { width: 5.5rem; --skel-w: 100%; }
+}
+/* An empty band holds no line in a skeleton. */
+#app :is([data-plan-skel] [data-plan-panel], [data-plan-panel][data-loading]) > [data-plan-band]:empty { display: none; }
+@media (min-width: 900px) {
+    :root[data-skin='game'][data-gs] #app [data-plan-skel] [data-plan-step] [data-plan-head] > [data-skel='line'] { margin-top: 0; }
+}
+@media (min-width: 600px) and (max-width: 899.98px) {
+    #app [data-plan-step='pick'] [data-plan-head] > [data-skel='line'] { margin-top: 0; }
+    #app [data-plan-step] [data-plan-head] > [data-skel='title'] { height: 1.875rem; }
+    #app [data-skel='gems'] { height: 3rem; }
+    #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) > [data-plan-foot] { display: none; }
+    :root[data-skin='game'][data-gs] #app [data-plan-step='pick'] [data-plan-head] > [data-skel='line'] { display: none; }
+    :root[data-skin='game'][data-gs] #app [data-plan-step='pick'] [data-skel='lanes'] { height: 1.5rem; }
+}
+@media (max-width: 599.98px) {
+    #app [data-week-rail] [data-skel='rings'] { height: 2.75rem; }
+    :root[data-skin='game'][data-gs] #app [data-voice-card] [data-skel='title'] { height: 1.875rem; }
+    :root[data-skin='game'][data-gs] #app [data-plan-step='pick'] [data-plan-head] > [data-skel='title'] { height: 1.75rem; }
+    :root[data-skin='game'][data-gs] #app [data-plan-step='pick'] [data-plan-head] > [data-skel='line'] { margin-top: 0; }
+}
+@media (min-width: 900px) {
+    #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) > [data-plan-head] { display: flex; align-items: center; gap: 1rem; flex: 1 1 auto; min-width: 0; }
+    #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) > [data-plan-head] > [data-skel] { flex: 0 1 auto; width: 9rem; height: 1.5rem; margin: 0; --skel-w: 100%; --skel-y: 0.3rem; }
+    #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) > [data-plan-head] > [data-skel='title'] { width: 16rem; }
+    #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) > [data-plan-head] > [data-skel='eyebrow'] { width: 4rem; }
+}
+/* A director's choir card, held at its height until the groups are in. */
+#app [data-your-choir-skel] { display: flex; flex-direction: column; min-height: var(--skel-choir); }
+#app [data-your-choir-skel-card] { display: block; flex: 1 1 auto; padding: 1.5rem; border-radius: var(--radius-stage); background-color: var(--color-panel); }
+#app [data-your-choir-skel-card] > [data-skel='title']:first-child { margin-top: 0; }
+/* Its block's height (a director's one choir, the Thursday Singers' card, measured): serious, then game. */
+#app { --skel-choir: 15.4375rem; }
+:root[data-skin='game'][data-gs] #app { --skel-choir: 19.625rem; }
+@media (max-width: 374.98px) { #app { --skel-choir: 17.6875rem; } :root[data-skin='game'][data-gs] #app { --skel-choir: 20.875rem; } }
+@media (min-width: 600px) { #app { --skel-choir: 14.1875rem; } :root[data-skin='game'][data-gs] #app { --skel-choir: 14.0625rem; } }
+@media (min-width: 900px) { #app { --skel-choir: 15.6875rem; } :root[data-skin='game'][data-gs] #app { --skel-choir: 15.5625rem; } }
+:root[data-skin='game'][data-gs] #app [data-your-choir-skel-card] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background-color: var(--arc-panel); }
+#app [data-your-choir-skel] > [data-skel='eyebrow'] { --skel-w: 7rem; }
 
 /* Motion on now only, on first view: the now gem's halo breathes twice and stops, the week's days fill left to right, the
    range bar grows out. None under reduced motion. */
@@ -16441,6 +16617,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    Reduced motion: no scanlines, no sweep, no press movement. Serious mode never sees it. */
 :root[data-skin='game'][data-gs] {
     /* The buttons' shape (the primitives read these): a hard drop, an outlined secondary, a press into the shadow. */
+    /* The link marks in pixels (8 x 8 cells, 2 px each at 16 px) and a nudge that jumps (link-standard.md). */
+    --go-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M1 4h6v1H1zM4 2h1v1H4zM5 3h1v1H5zM5 5h1v1H5zM4 6h1v1H4z'/%3E%3C/svg%3E");
+    --go-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v1H0zM1 3h1v1H1zM2 4h1v1H2zM3 5h2v1H3zM5 4h1v1H5zM6 3h1v1H6zM7 2h1v1H7z'/%3E%3C/svg%3E");
+    --go-ease: steps(1, end);
     --btn-drop: var(--arc-shadow);
     --btn-outline: inset 0 0 0 var(--arc-edge-w) var(--arc-purple), var(--arc-shadow);
     --btn-outline-pressed: inset 0 0 0 var(--arc-edge-w) var(--arc-purple);
@@ -16590,8 +16770,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] #app [data-lead]:has([data-lead-slim]) { border: var(--arc-edge-w) solid var(--arc-purple); box-shadow: var(--arc-shadow); }
 /* The plan for today has no card of its own (Hillel, 2026-12-03: "just two panels on their own"): the lead is bare and its
    two step panels are the cards, framed as stages: the one to do now pink, the other a plain card's purple. Restyle only. */
-:root[data-skin='game'] #app [data-lead]:has([data-plan]) { border: 0; border-radius: 0; box-shadow: none; background: none !important; }
-:root[data-skin='game'] #app [data-lead]:has([data-plan])::after { content: none; }
+:root[data-skin='game'] #app [data-lead]:has(:is([data-plan], [data-plan-skel])) { border: 0; border-radius: 0; box-shadow: none; background: none !important; }
+:root[data-skin='game'] #app [data-lead]:has(:is([data-plan], [data-plan-skel]))::after { content: none; }
 :root[data-skin='game'][data-gs] #app [data-plan-panel] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background-color: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] #app [data-plan-panel][data-plan-primary] { border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow-lg); }
 /* The plan's lesson column and 2x2 (lesson-2x2-design.md §5), reskinned: the L's two steps neon frames (the now one pink),
@@ -16669,8 +16849,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] [data-lead-lanes]::after { content: ''; position: absolute; top: 0.45rem; bottom: 0.45rem; inset-inline-start: calc(2rem + var(--gs-label)); width: 3px; background: color-mix(in srgb, var(--color-accent) 75%, white); box-shadow: 0 0 8px 2px var(--color-accent); animation: gs-sweep 7s linear infinite; pointer-events: none; }
 @keyframes gs-sweep { from { transform: translateX(0); } to { transform: translateX(calc(100cqw - 2rem - var(--gs-label) - 3px)); } }
 @media (prefers-reduced-motion: reduce) { :root[data-skin='game'][data-gs] [data-lead-lanes]::after { animation: none; transform: translateX(calc((100cqw - 2rem - var(--gs-label)) * 0.55)); } }
-:root[data-skin='game'][data-gs] [data-lead] .btn-primary:not(:has(.ge-press-arrow)) > svg { display: none; }
-:root[data-skin='game'][data-gs] [data-lead] .btn-primary:not(:has(.ge-press-arrow))::before { content: '\25B8'; }
 
 /* Asks (data-ask: install, the reminder nudge) in the arcade's plain panel frame, padded clear of it (Hillel, 2026-11-02:
    the hazard frame was a second loud block, its words touching the stripes), the title in yellow, an icon in a purple block. */

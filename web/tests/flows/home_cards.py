@@ -86,6 +86,12 @@ def journey(f):
     title = f.js(f"{SESSION}.session.project?.title || (await import('/js/stores/projects.js')).projects.list.find((p) => p.id === '{song}').title")
     f.js(f"document.querySelector('{YOURS}').scrollIntoView({{ block: 'start' }})")
     f.shot("cards")
+    # One link standard (Hillel, 2026-12-04: "some links have >, some have -> and some none", "it looks odd to me that the >
+    # or -> had an underline"): no link or button on Home types an arrow or ›, and no drawn arrow sits in underlined words.
+    typed = f.js("[...document.querySelectorAll('#app a, #app button')].filter((el) => el.getClientRects().length && /[→›]/.test(el.textContent)).map((el) => el.textContent.trim().slice(0, 40))")
+    assert not typed, f"a typed arrow in a Home link: {typed}"
+    under = f.js("""[...document.querySelectorAll('#app a svg, #app button svg')].filter((svg) => svg.getClientRects().length && (() => { for (let el = svg.parentElement; el && el.id !== 'app'; el = el.parentElement) { if (getComputedStyle(el).textDecorationLine.includes('underline')) return true; } return false; })()).map((svg) => svg.closest('a, button').textContent.trim().slice(0, 40))""")
+    assert not under, f"an arrow inside underlined words: {under}"
     # Hillel: on a mouse the tools show on hover (or keyboard focus); a touch screen always shows them.
     tools = f"getComputedStyle(document.querySelector('{YOURS} li:not(:first-child) .card-tools')).opacity"
     if f.size == "desktop":
