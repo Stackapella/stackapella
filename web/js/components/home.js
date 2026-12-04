@@ -768,38 +768,30 @@ export const VoiceStrip = {
             </a>
             <a v-if="takeIt" href="/voice/test" class="link inline-flex min-h-11 shrink-0 items-center text-sm" data-voice-test-link @click.prevent="openTest">{{ t('home.voice.takeIt') }}</a>
         </div>
-        <!-- Your voice in the plan's 2x2 (bottom right; lesson-2x2-design.md): label, figure (the comfortable note and its range's name), band
-             (the range on C2 to C6: the type's outlined, yours filled, your note a dot, and its notes), text (the parts it suits),
-             foot: the singing test as its lower half, or when the test is off or stands in top-left, how the range changed or
-             when it was found. Links only, never one inside another. -->
-        <div v-else class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-voice-side data-voice-tile style="order: 5">
-            <a href="/voice" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="openVoice">{{ t('home.voice.title') }} <Icon name="arrow" :size="16" class="shrink-0 text-muted" /></a>
-            <p class="text-sm text-muted" translate="no" data-plan-figure><template v-if="note">{{ comfortable[0] }}<span>{{ note.letter }}<sub data-octave>{{ note.octave }}</sub></span>{{ comfortable[1] }}<template v-if="typeName"> · {{ typeName }}</template></template><template v-else>{{ t('home.voice.notFound') }}</template></p>
-            <div data-plan-band>
-                <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="block h-2.5 w-full" aria-hidden="true" data-voice-bar>
-                    <template v-if="range">
-                        <rect v-if="typeBox" :x="typeBox.x" y="1" :width="typeBox.w" height="8" :rx="game() ? 0 : 4" fill="none" stroke="currentColor" stroke-width="0.6" vector-effect="non-scaling-stroke" class="text-line" />
-                        <rect :x="rangeBox.x" y="2.5" :width="rangeBox.w" height="5" :rx="game() ? 0 : 2.5" class="fill-accent" />
-                        <circle v-if="homeX !== null" :cx="homeX" cy="5" r="2.2" class="fill-cream" />
-                    </template>
-                    <!-- No range yet: a dashed track. -->
-                    <rect v-else x="0.5" y="4" width="99" height="2" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" class="text-line" />
-                </svg>
-                <span v-if="range" class="mt-1 block text-xs text-muted" translate="no" data-voice-span>{{ t('voice.rangeSpan', { low: midiName(range.low), high: midiName(range.high) }) }}</span>
-            </div>
-            <p class="text-sm text-muted" data-plan-text>{{ range ? suits : t('voice.noRangeHint') }}</p>
-            <div data-plan-foot>
-                <div v-if="testOn && !standsIn" data-voice-test-half>
-                    <a :href="takeIt ? '/voice/test' : '/voice'" class="block min-h-11 hover:text-accent-strong" data-voice-test-link @click.prevent="takeIt ? openTest() : openVoice()">
-                        <span class="block text-sm font-semibold text-cream">{{ t('home.voice.test') }}</span>
-                        <span class="block text-sm text-muted" data-voice-test>{{ takeIt ? t('home.voice.testAbout') : testDated }}</span>
-                    </a>
-                    <span v-if="trend.length >= 2" class="mt-1.5 flex items-end gap-2.5" aria-hidden="true" data-voice-trend>
-                        <span v-for="(x, i) in trend" :key="i" class="flex flex-col items-center gap-1"><span class="w-2.5 bg-accent/70" :style="{ '--v': x / trendMax }" data-trend-bar></span><span class="text-xs tabular-nums text-muted">{{ formatNumber(x) }}</span></span>
-                    </span>
-                    <a href="/voice/test" class="link tap-44 mt-1 inline-flex text-sm font-semibold" data-voice-test-take @click.prevent="openTest">{{ takeIt ? t('home.voice.takeShort') : t('home.voice.takeAgain') }}</a>
-                </div>
-                <p v-else-if="changed || found" class="text-xs text-muted" data-voice-found>{{ changed || found }}</p>
+        <!-- Your voice and the singing test as two cards (Hillel's 1c, 2026-12-04: "1c for app home page"; range-options/voice-card.dc.html),
+             one pair in Your voice's slot: the voice card all one link to Your voice (label, Details, the type and its notes, the
+             range with the comfortable note marked under it); the test card its own, its pill the one link in it. With the test
+             off, or standing in top-left, the voice card alone takes the slot. -->
+        <div v-else class="min-w-0" data-voice-pair data-plan-row="2" data-voice-side style="order: 5">
+            <a href="/voice" class="block min-w-0" data-plan-quiet data-voice-card data-voice-tile @click.prevent="openVoice">
+                <span data-voice-head><span data-voice-label>{{ t('home.voice.title') }}</span><span data-voice-more>{{ t('home.voice.details') }} <Icon name="arrow" :size="14" class="inline rtl:-scale-x-100" /></span></span>
+                <span data-voice-type>
+                    <span data-voice-name>{{ range ? (typePart || noteText) : t('home.voice.notFound') }}</span>
+                    <span v-if="range" translate="no" data-voice-span>{{ t('voice.rangeSpan', { low: midiName(range.low), high: midiName(range.high) }) }}</span>
+                </span>
+                <span :data-voice-range="range ? '' : 'none'" :style="range ? { '--lo': rangeBox.x + '%', '--w': rangeBox.w + '%', '--home': homeX === null ? null : homeX + '%' } : null">
+                    <template v-if="range"><span data-voice-fill></span><span v-if="homeX !== null" data-voice-dot></span></template>
+                    <span data-voice-home><template v-if="!range">{{ t('range.findTitle') }}</template><template v-else-if="note">{{ comfortableAt[0] }}<span translate="no">{{ note.letter }}<sub data-octave>{{ note.octave }}</sub></span>{{ comfortableAt[1] }}</template></span>
+                </span>
+            </a>
+            <div v-if="testOn && !standsIn" class="min-w-0" data-plan-quiet data-test-card>
+                <span data-test-label>{{ t('home.voice.test') }}</span>
+                <span data-test-result data-voice-test>{{ takeIt ? t('home.voice.testNone') : testLine }}</span>
+                <span data-test-sub>{{ takeIt ? t('home.voice.about') : testSub }}</span>
+                <span v-if="trend.length >= 2" aria-hidden="true" data-voice-trend>
+                    <span v-for="(x, i) in trend" :key="i"><span :style="{ '--v': x / trendMax }" data-trend-bar></span><span class="tabular-nums">{{ formatNumber(x) }}</span></span>
+                </span>
+                <a href="/voice/test" class="btn-secondary" data-test-take data-voice-test-take data-voice-test-link @click.prevent="openTest">{{ takeIt ? t('home.voice.takeIt') : t('home.voice.takeAgain') }}</a>
             </div>
         </div>`,
     computed: {
@@ -821,42 +813,25 @@ export const VoiceStrip = {
             const at = name.search(/-?\d+$/);
             return at > 0 ? { letter: name.slice(0, at), octave: name.slice(at) } : { letter: name, octave: '' };
         },
-        /** "Comfortable {note}" around the note: [before, after]. */
-        comfortable: () => t('home.voice.comfortable', { note: '\u0000' }).split('\u0000'),
-        typeName() {
+        /** The voice type's own name (soprano to bass), for the voice card's big word. */
+        typePart() {
             const type = voiceType(learning.progress.range);
-            return type ? t(RANGES[type]) : '';
+            return type ? t(PART_NAMES[type]) : '';
+        },
+        /** A range under a fifth has no type: the comfortable note then. */
+        noteText: (vm) => (vm.note ? vm.note.letter + vm.note.octave : ''),
+        /** "Most comfortable at {note}" around the note: [before, after]. */
+        comfortableAt: () => t('home.voice.mostComfortable', { note: '\u0000' }).split('\u0000'),
+        /** Under the result: its day, then how it compares ("Dec 3 · You've improved since last time."). */
+        testSub() {
+            const at = Date.parse(this.last?.takenAt ?? '');
+            const day = Number.isFinite(at) ? formatDate(at, { month: 'short', day: 'numeric' }) : '';
+            const progress = this.progress ? t(this.progress === 'improved' ? 'singingTest.result.improved' : 'singingTest.result.same') : '';
+            return [day, progress].filter(Boolean).join(' · ');
         },
         /** The range bar's boxes on a C2 to C6 scale (MIDI 36 to 84, Change range's bounds), as percentages. */
         rangeBox: (vm) => scaled(vm.range.low, vm.range.high),
-        typeBox: (vm) => {
-            const type = voiceType(vm.range);
-            return type ? scaled(VOICE_TYPES[type].low, VOICE_TYPES[type].high) : null;
-        },
         homeX: () => (typeof learning.progress.home === 'number' ? scaled(learning.progress.home, learning.progress.home).x : null),
-        /** "Up a whole step at the top since Nov 19" (Your voice's own words), when the kept range days show it. */
-        changed() {
-            const change = rangeChange(learning.progress.rangeHistory ?? []);
-            if (!change) return '';
-            const date = formatDate(Date.parse(`${change.since}T12:00:00`), { month: 'short', day: 'numeric' });
-            const by = (n) => (n === 2 ? t('voice.rangeChange.wholeStep') : t('voice.rangeChange.halfSteps', { count: n }));
-            if (change.top && change.bottom) return t('voice.rangeChange.widerBoth', { top: by(change.top), bottom: by(change.bottom), date });
-            return change.top ? t('voice.rangeChange.upTop', { by: by(change.top), date }) : t('voice.rangeChange.downBottom', { by: by(change.bottom), date });
-        },
-        /** The voice parts this range suits: its own type, and any other whose usual range it covers two thirds of. */
-        suits() {
-            const range = learning.progress.range;
-            const best = voiceType(range);
-            if (!best) return '';
-            const cover = (type) => Math.max(0, Math.min(range.high, type.high) - Math.max(range.low, type.low)) / (type.high - type.low);
-            const keys = Object.entries(VOICE_TYPES).filter(([key, type]) => key === best || cover(type) >= 2 / 3).sort(([, a], [, b]) => cover(b) - cover(a)).map(([key]) => key);
-            return t('home.voice.suits', { parts: formatList(keys.map((key) => t(PART_NAMES[key]))) });
-        },
-        /** When the range was last found (kept with it), else nothing. */
-        found() {
-            const at = learning.progress.rangeAt;
-            return at && learning.progress.range ? t('home.voice.found', { when: timeAgo(at) }) : '';
-        },
         /** The phone's one line: the note and range, the days this week, the test once on. */
         rowLine() {
             const days = weekDays(learning.progress).filter((d) => d.done).length;

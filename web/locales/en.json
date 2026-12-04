@@ -6569,14 +6569,15 @@
             "testRow": "Test: {line}",
             "days": "{count, plural, one {# day} other {# days}} this week",
             "takeIt": "Take the test",
-            "suits": "{parts} parts suit you",
-            "found": "Found {when}",
             "takeShort": "Take it",
             "takeAgain": "Take it again",
             "testOn": "{line} · {date}",
             "comfortable": "Comfortable {note}",
             "testAbout": "Not taken yet · about 4 min",
-            "notFound": "Not found yet"
+            "notFound": "Not found yet",
+            "details": "Details",
+            "mostComfortable": "Most comfortable at {note}",
+            "about": "About 4 min"
         },
         "yourChoir": {
             "eyebrow": "Your choir",

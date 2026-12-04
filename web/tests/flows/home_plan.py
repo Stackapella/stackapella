@@ -67,13 +67,14 @@ def journey(f):
     parts = lambda sel: f.js(f"[...document.querySelector({sel!r}).children].map((c) => Object.keys(c.dataset).find((k) => k.startsWith('plan')) ?? c.tagName)")
     assert parts("[data-plan-col]") == ["planHead", "planBand", "planFoot"], parts("[data-plan-col]")
     assert parts("[data-plan-featured]") == ["planHead", "planBand", "planFoot"], parts("[data-plan-featured]")
-    for sel in ("[data-week-rail]", "[data-voice-tile]"):
-        assert parts(sel) == ["planLabel", "planFigure", "planBand", "planText", "planFoot"], (sel, parts(sel))
-    beside = f.js("[...document.querySelector('[data-plan-grid]').children].filter((c) => c.matches('[data-plan-panel]:not([data-plan-col])')).length")
+    assert parts("[data-week-rail]") == ["planLabel", "planFigure", "planBand", "planText", "planFoot"], parts("[data-week-rail]")
+    beside = f.js("[...document.querySelector('[data-plan-grid]').children].filter((c) => c.matches('[data-plan-panel]:not([data-plan-col]), [data-voice-pair]')).length")
     assert beside == 4, f"{beside} panels beside the lesson"
-    # Your voice's detail: the parts this range suits (D3 to G4: tenor and alto).
-    suits = f.js("document.querySelector('[data-voice-tile] [data-plan-text]')?.textContent ?? ''")
-    assert t(f, "parts.tenor") in suits and t(f, "parts.alto") in suits, suits
+    # Your voice and the singing test as two cards (Hillel's 1c): the voice card one link, its type and notes (D3 to G4:
+    # Tenor), and where it's most comfortable; the test card beside it with its one pill.
+    assert f.js("document.querySelector('[data-voice-card]').tagName") == "A", "the voice card isn't one link"
+    assert f.js("document.querySelector('[data-voice-name]').textContent.trim()") == t(f, "parts.tenor"), f.js("document.querySelector('[data-voice-name]').textContent")
+    assert f.js("!document.querySelector('[data-voice-card] a, [data-voice-card] button')"), "a link inside the voice card"
     if f.size == "desktop":
         pass
     else:

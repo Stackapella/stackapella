@@ -2982,14 +2982,15 @@
             "testRow": "Prueba: {line}",
             "days": "{count, plural, one {# día} other {# días}} esta semana",
             "takeIt": "Hacer la prueba",
-            "suits": "Te van las voces de {parts}",
-            "found": "Encontrada {when}",
             "takeShort": "Hazla",
             "takeAgain": "Repetirla",
             "testOn": "{line} · {date}",
             "comfortable": "Nota cómoda: {note}",
             "testAbout": "Aún sin hacer · unos 4 min",
-            "notFound": "Aún sin encontrar"
+            "notFound": "Aún sin encontrar",
+            "details": "Detalles",
+            "mostComfortable": "Más cómoda en {note}",
+            "about": "Unos 4 min"
         },
         "yourChoir": {
             "eyebrow": "Tu coro",
