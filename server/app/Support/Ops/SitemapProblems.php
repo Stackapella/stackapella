@@ -26,6 +26,8 @@ final class SitemapProblems
         Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => [
             'at' => now()->utc()->toIso8601ZuluString(),
             'base' => $base,
+            // The build that ran it: a deploy's own check (--if-new-build) runs once per build.
+            'build' => config('app.build'),
             'problems' => $problems,
         ]]);
     }
@@ -44,6 +46,23 @@ final class SitemapProblems
         $problems = is_array($value['problems'] ?? null) ? $value['problems'] : [];
 
         return ['at' => $value['at'], 'problems' => array_values(array_filter($problems, is_string(...)))];
+    }
+
+    /**
+     * Should this build check again? Only when the last saved run found problems and ran on another build (or before
+     * builds were kept): a problem fixed by a deploy clears within a quarter hour of it, not at next Wednesday's run (Hillel,
+     * 2026-12-05: "clear now + self-heal"). A clean result, or one this build already saved, waits for Wednesday.
+     */
+    public static function recheckDue(): bool
+    {
+        $build = config('app.build');
+        $value = Setting::query()->where('key', self::KEY)->first()?->value;
+
+        if (! is_string($build) || $build === '' || ! is_array($value) || ! is_array($value['problems'] ?? null) || $value['problems'] === []) {
+            return false;
+        }
+
+        return ($value['build'] ?? null) !== $build;
     }
 
     /**

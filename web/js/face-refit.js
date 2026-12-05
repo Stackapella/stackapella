@@ -15,7 +15,8 @@ export function refitFace(root = document.getElementById('app') ?? document.body
     const els = [...root.querySelectorAll('*')].filter((el) => FACE.test(getComputedStyle(el).fontFamily));
     const nudged = [];
     for (const el of els) {
-        const adjust = parseFloat(getComputedStyle(el).fontSizeAdjust.replace(/[^0-9.]/g, ''));
+        // Chrome before 127 has no font-size-adjust, so nothing to nudge (Sentry JAVASCRIPT-Q, Chrome 116).
+        const adjust = parseFloat((getComputedStyle(el).fontSizeAdjust ?? '').replace(/[^0-9.]/g, ''));
         if (!adjust || el.style.fontSizeAdjust) continue;
         el.style.fontSizeAdjust = String(adjust + 0.0001);
         nudged.push(el);

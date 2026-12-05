@@ -70,7 +70,7 @@ final class RememberMeTest extends TestCase
         $this->asNewVisit($cookie)->getJson('/api/account')->assertUnauthorized();
     }
 
-    public function test_google_and_the_emailed_link_are_remembered_as_long_as_a_password(): void
+    public function test_google_and_the_emailed_link_are_remembered_and_restore_an_account_with_no_password(): void
     {
         // Hillel, 2026-11-09: "Please make sure all logins are permanmnet with cookies". Every way in is
         // SignInSession::start, which always remembers; Apple's is the same callback as Google's.
@@ -78,14 +78,25 @@ final class RememberMeTest extends TestCase
         $this->post('/auth/google', ['intended' => '/songs'])->assertRedirect();
         $google = $this->recaller($this->get('/auth/google/callback?code=x&state=y')->assertRedirect());
         $this->assertGreaterThan(now()->addYears(4)->getTimestamp(), $google->getExpiresTime());
+        // An account with no password: its session gone, the cookie still signs it in (Hillel, 2026-12-05: signed out
+        // once Laravel 13.44 stopped restoring a remember cookie for a null password).
+        $this->assertNull(User::query()->where('email', 'ada@example.com')->sole()->getAttributes()['password']);
+        $this->asNewVisit($google)->getJson('/api/account')->assertOk()->assertJsonPath('data.email', 'ada@example.com');
+        $this->assertTrue($this->guard()->viaRemember());
 
         Auth::forgetGuards();
         $this->app['session']->driver()->flush();
+        $this->defaultCookies = [];
         $this->postJson('/api/auth/link', ['email' => 'kim@example.com'])->assertStatus(202);
         $mail = Mail::queued(SignInLinkMail::class, fn (SignInLinkMail $m): bool => $m->hasTo('kim@example.com'))->last();
         $this->assertNotNull($mail);
         $link = $this->recaller($this->postJson('/api/auth/link/open', ['token' => $mail->token, 'confirm' => true])->assertOk());
         $this->assertGreaterThan(now()->addYears(4)->getTimestamp(), $link->getExpiresTime());
+        $this->asNewVisit($link)->getJson('/api/account')->assertOk()->assertJsonPath('data.email', 'kim@example.com');
+
+        // Signing out everywhere still ends it: the token changes.
+        $this->asNewVisit($google)->postJson('/api/auth/sign-out-everywhere')->assertNoContent();
+        $this->asNewVisit($google)->getJson('/api/account')->assertUnauthorized();
     }
 
     public function test_the_admin_areas_own_limits_end_the_admin_area_but_never_the_sign_in(): void

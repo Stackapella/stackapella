@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Http;
  *   php artisan app:sitemap:check --base=https://stackapella.com
  *
  * Production's scheduler runs it on our own public site every Wednesday early (--save), before
- * Hillel's weekly search review; what it finds shows in Readiness and admin's overview.
+ * Hillel's weekly search review; what it finds shows in Readiness and admin's overview. After each deploy
+ * (--if-new-build), it checks again only while the kept result has problems, so a fixed one clears then.
  */
 final class CheckSitemap extends Command
 {
@@ -30,12 +31,19 @@ final class CheckSitemap extends Command
         {--base= : The site to check (default: our public site)}
         {--delay=300 : Milliseconds between requests}
         {--all : List every address, not the first 5 of each kind}
-        {--save : Keep the result for Readiness and admin (the weekly run)}';
+        {--save : Keep the result for Readiness and admin (the weekly run)}
+        {--if-new-build : After a deploy: only when the last kept result has problems and came from another build (implies --save)}';
 
     protected $description = 'Check every sitemap page can be indexed (200, its own canonical, no noindex, allowed) and every hub-linked page is in it';
 
     public function handle(): int
     {
+        if ($this->option('if-new-build') && ! SitemapProblems::recheckDue()) {
+            $this->info('Nothing to check again: the last kept result is clean or from this build.');
+
+            return self::SUCCESS;
+        }
+
         $base = rtrim((string) ($this->option('base') ?: Hosts::publicUrl()), '/');
         $delay = max(0, (int) $this->option('delay'));
         $asked = 0;
@@ -67,7 +75,7 @@ final class CheckSitemap extends Command
         $problems = (new SitemapCheck($fetch(...)))->run($base);
         $this->line("{$asked} pages asked.");
 
-        if ($this->option('save')) {
+        if ($this->option('save') || $this->option('if-new-build')) {
             $lines = [];
             foreach ($problems as $kind => $found) {
                 foreach ($found as $problem) {

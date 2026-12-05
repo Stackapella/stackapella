@@ -224,6 +224,18 @@ final class User extends Authenticatable implements PasskeyUser
         return $this->created_at?->copy()->setTimezone($zone)->toDateString();
     }
 
+    /**
+     * The password hash the remember cookie is bound to, an empty string for an account without one (Google, Apple, an
+     * emailed link). Laravel 13.44 restores from the remember cookie only when this is a string, so a null signed every
+     * password-less account out once its session ended (Hillel, 2026-12-05: "I'm surprised to be logged out of my
+     * account"). The cookie it set for them already holds the HMAC of '', so it restores them again; a new remember
+     * token (sign out everywhere, Sessions::endAll) still ends it, and a password set later ends it on other devices.
+     */
+    public function getAuthPassword(): string
+    {
+        return (string) ($this->password ?? '');
+    }
+
     protected function casts(): array
     {
         return [

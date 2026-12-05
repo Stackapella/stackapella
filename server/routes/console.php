@@ -366,6 +366,17 @@ Schedule::command('app:sitemap:check --save')
     ->withoutOverlapping(60)
     ->runInBackground();
 
+// And after each deploy, only while the kept result has problems from an earlier build (Hillel, 2026-12-05: "clear now +
+// self-heal"): a problem a deploy fixed clears within a quarter hour instead of lingering until Wednesday.
+Schedule::command('app:sitemap:check --if-new-build')
+    ->onOneServer()
+    ->name('sitemap-check-deploy')
+    // Every quarter hour, in minutes the other tasks leave free (ScheduleSpreadTest).
+    ->cron('10-59/15 * * * *')
+    ->when(static fn (): bool => config('selfhost.enabled') !== true)
+    ->withoutOverlapping(60)
+    ->runInBackground();
+
 // IndexNow (Hillel, 2026-11-09): hourly, our pages new to the sitemap or whose words changed, while
 // Admin's indexnow switch is on; after the sitemap's dating (04:20 and each deploy's), so a change is
 // seen within the hour. Never on a self-hosted install.

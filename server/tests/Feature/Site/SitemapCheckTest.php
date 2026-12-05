@@ -105,6 +105,66 @@ final class SitemapCheckTest extends TestCase
         $this->getJson('/api/admin/overview')->assertJsonPath('data.sitemapProblems', []);
     }
 
+    public function test_after_a_deploy_it_checks_again_only_while_the_kept_result_has_problems_from_another_build(): void
+    {
+        $gone = 1;
+        $asked = 0;
+        Http::fake(function ($request) use (&$gone, &$asked) {
+            $asked++;
+            $url = $request->url();
+            $locs = '<url><loc>https://example.com/</loc></url>'.($gone > 0 ? '<url><loc>https://example.com/gone</loc></url>' : '');
+
+            return match (true) {
+                str_ends_with($url, '/robots.txt') => Http::response("User-agent: *\n"),
+                str_ends_with($url, '/sitemap.xml') => Http::response("<urlset>{$locs}</urlset>"),
+                str_ends_with($url, '/gone') => Http::response('', 404),
+                default => Http::response('<html><head><link rel="canonical" href="https://example.com/"></head></html>'),
+            };
+        });
+        $run = fn () => $this->artisan('app:sitemap:check', ['--base' => 'https://example.com', '--delay' => 0, '--if-new-build' => true]);
+
+        // Wednesday's run on build a found a problem.
+        config(['app.build' => 'build-a']);
+        $this->artisan('app:sitemap:check', ['--base' => 'https://example.com', '--delay' => 0, '--save' => true])->assertFailed();
+        $this->assertCount(1, SitemapProblems::latest()['problems'] ?? []);
+
+        // The same build asks nothing again.
+        $asked = 0;
+        $run()->assertSuccessful();
+        $this->assertSame(0, $asked);
+
+        // Build b fixed it: its first run clears it, and the next quarter hour's run asks nothing.
+        $gone = 0;
+        config(['app.build' => 'build-b']);
+        $run()->assertSuccessful();
+        $this->assertGreaterThan(0, $asked);
+        $this->assertSame([], SitemapProblems::latest()['problems'] ?? null);
+        $asked = 0;
+        config(['app.build' => 'build-c']);
+        $run()->assertSuccessful();
+        $this->assertSame(0, $asked);
+
+        // A problem still there on a new build is kept, and checked once for that build only.
+        $gone = 1;
+        config(['app.build' => 'build-c']);
+        $this->artisan('app:sitemap:check', ['--base' => 'https://example.com', '--delay' => 0, '--save' => true])->assertFailed();
+        config(['app.build' => 'build-d']);
+        $run()->assertFailed();
+        $this->assertCount(1, SitemapProblems::latest()['problems'] ?? []);
+        $asked = 0;
+        $run()->assertSuccessful();
+        $this->assertSame(0, $asked);
+
+        $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => str_contains((string) $e->command, 'app:sitemap:check --if-new-build'));
+        $this->assertNotNull($event);
+        $this->assertSame('10-59/15 * * * *', $event->expression);
+        $this->assertTrue($event->onOneServer);
+        $this->assertTrue($event->runInBackground);
+        $this->assertTrue($event->withoutOverlapping);
+        config(['selfhost.enabled' => true]);
+        $this->assertFalse($event->filtersPass(app()));
+    }
+
     public function test_it_runs_on_wednesday_mornings_on_our_own_site_only(): void
     {
         $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => str_contains((string) $e->command, 'app:sitemap:check --save'));
