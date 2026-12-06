@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ops;
 
+use App\Actions\Support\SupportInbox;
 use App\Mail\Support\SupportAnswer;
 use App\Models\SupportMessage;
 use App\Models\SupportReply;
@@ -38,6 +39,25 @@ final class SupportCommandsTest extends TestCase
         $this->assertFalse($waiting[1]['canReply']);
         $this->assertStringNotContainsString('ana@example.com', $out);
         $this->assertStringNotContainsString('Already answered.', $out);
+    }
+
+    public function test_answers_to_homes_question_are_listed_last_with_what_was_asked_and_nobody_waits_on_them(): void
+    {
+        $home = SupportMessage::factory()->create(['moment' => 'home', 'context' => ['question' => 'regular'], 'category' => 'other', 'body' => 'More carols.', 'created_at' => now()->subDays(20)]);
+        $late = SupportMessage::factory()->create(['moment' => 'mic', 'category' => 'other', 'created_at' => now()->subDays(10)]);
+        $new = SupportMessage::factory()->create(['moment' => null, 'category' => 'other']);
+
+        Artisan::call('app:support-pending');
+        $waiting = json_decode(Artisan::output(), true)['waiting'];
+        $this->assertSame([$late->sqid(), $new->sqid(), $home->sqid()], array_column($waiting, 'id'));
+        $this->assertSame([null, null, "What's the first thing you'd change about Stackapella?"], array_column($waiting, 'homeQuestion'));
+
+        // Even two weeks past the answer time: neither waiting nor overdue (the number at the top of Admin, the digest).
+        $this->actingAsAdmin();
+        $this->getJson('/api/admin/overview')->assertJsonPath('data.support', ['open' => 2, 'overdue' => 1]);
+        $this->assertSame(1, SupportInbox::overdue());
+        // Still in the inbox's open list.
+        $this->getJson('/api/admin/support')->assertJsonCount(3, 'data');
     }
 
     public function test_reply_sends_as_admins_inbox_does_and_refuses_a_bad_body_or_message(): void

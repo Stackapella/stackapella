@@ -1,5 +1,5 @@
 // Admin > Support's "Sent with it" (js/admin/support.js attached, docs/feedback-plan.md): what came with a message, worded.
-import { attached } from '/js/admin/support.js';
+import { attached, CATEGORY, MOMENT } from '/js/admin/support.js';
 import { t } from '/js/i18n.js';
 import { assert, test } from './harness.js';
 
@@ -14,6 +14,11 @@ test('admin support: the moment, the device and browser, the language and the lo
     assert(rows.timingCheck.includes('112') && !('audioErrors' in rows), 'no sound errors: no line');
 });
 
+test("admin support: an answer to Home's question says where it came from", () => {
+    const rows = by(attached({ moment: 'home', question: { key: 'away', text: 'Welcome back. What got in the way?' }, context: { question: 'away' } }));
+    assert(rows.moment === "Home's question" && Object.keys(rows).length === 1, JSON.stringify(rows));
+});
+
 test('admin support: a beta note says its song, part and beat; a choir ask its issue; an older app what it sent', () => {
     const beta = by(attached({ moment: null, context: { templateId: 'amazing-grace', partKey: 'alto', beat: 33.5, betaSinger: 'Bs1' } }));
     assert(beta.song === t('admin.support.with.atBeat', { song: 'amazing-grace, alto', beat: '33.5' }) && !('moment' in beta), JSON.stringify(beta));
@@ -23,4 +28,17 @@ test('admin support: a beta note says its song, part and beat; a choir ask its i
     assert(old.device === 'iPhone, Safari 19' && old.extra === '{"a":1}', JSON.stringify(old));
     assert(attached({ moment: null, context: null }).length === 0, 'nothing sent: nothing shown');
     assert(by(attached({ moment: null, context: { browser: 'other' } })).device === 'Another browser');
+});
+
+// The contract's lists are the server's own (FeedbackTest): a category or a moment the app can send is named here, never
+// shown as Something else (choir plan questions were, until 2026-12-06).
+test('admin support: every category and moment a message can have has a name of its own', async () => {
+    const { properties } = (await (await fetch('/contract/schemas/admin.support.list.json')).json()).properties.data.items;
+    for (const [field, names] of [['category', CATEGORY], ['moment', MOMENT]]) {
+        const keys = properties[field].enum.filter((key) => key !== null);
+        const missing = keys.filter((key) => !names[key] || t(names[key]) === names[key]);
+        assert(!missing.length, `${field} with no name in Admin: ${missing.join(', ')}`);
+        const words = keys.map((key) => t(names[key]));
+        assert(new Set(words).size === words.length, `${field}: two share a name: ${words.join(', ')}`);
+    }
 });

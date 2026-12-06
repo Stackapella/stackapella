@@ -18,16 +18,16 @@ import { SheetImport } from '../components/create/sheet-import.js';
 // The wire's open, answered and closed, worded New, Replied and Closed (docs/feedback-plan.md).
 const FILTERS = { open: tk('admin.support.filter.open'), answered: tk('admin.support.filter.answered'), closed: tk('admin.support.filter.closed'), all: tk('admin.support.filter.all') };
 const STATUS = { open: { tone: 'info', label: tk('admin.support.status.open') }, answered: { tone: 'good', label: tk('admin.support.status.answered') }, closed: { tone: 'muted', label: tk('admin.support.status.closed') } };
-const CATEGORY = { tracks: tk('admin.support.tracks.category'), beta: tk('admin.support.beta'), recording: tk('contact.category.recording'), account: tk('contact.category.account'), payments: tk('contact.category.payments'), coaching: tk('contact.category.coaching'), other: tk('contact.category.other'), bug: tk('contact.category.bug'), idea: tk('contact.category.idea'), diagnostics: tk('admin.support.diagnostics') };
+export const CATEGORY = { tracks: tk('admin.support.tracks.category'), beta: tk('admin.support.beta'), recording: tk('contact.category.recording'), account: tk('contact.category.account'), payments: tk('contact.category.payments'), coaching: tk('contact.category.coaching'), other: tk('contact.category.other'), bug: tk('contact.category.bug'), idea: tk('contact.category.idea'), diagnostics: tk('admin.support.diagnostics'), plans: tk('admin.support.plans') };
 /** The category chips: one category at a time (admin.support.list ?category=). */
 const ONLY = { tracks: tk('admin.support.tracks.only'), beta: tk('admin.support.betaOnly') };
-const MOMENT = { settings: tk('admin.support.moment.settings'), help: tk('admin.support.moment.help'), error: tk('admin.support.moment.error'), choir_ask: tk('admin.support.moment.choir_ask'), mic: tk('admin.support.moment.mic'), own_choir: tk('admin.support.moment.own_choir'), boot: tk('admin.support.moment.boot'), site_404: tk('admin.support.moment.site_404') };
+export const MOMENT = { settings: tk('admin.support.moment.settings'), help: tk('admin.support.moment.help'), error: tk('admin.support.moment.error'), choir_ask: tk('admin.support.moment.choir_ask'), mic: tk('admin.support.moment.mic'), own_choir: tk('admin.support.moment.own_choir'), boot: tk('admin.support.moment.boot'), site_404: tk('admin.support.moment.site_404'), home: tk('admin.support.moment.home') };
 const DEVICE = { phone: tk('admin.support.device.phone'), tablet: tk('admin.support.device.tablet'), computer: tk('admin.support.device.computer') };
 const BROWSER = { chrome: 'Chrome', safari: 'Safari', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung Internet', opera: 'Opera' }; // i18n-ignore: browser names
 const SKIN = { game: tk('admin.support.skin.game'), serious: tk('admin.support.skin.serious') };
 const CHOIR_ISSUE = { voice: tk('admin.support.choirIssue.voice'), timing: tk('admin.support.choirIssue.timing'), notes: tk('admin.support.choirIssue.notes'), other: tk('admin.support.choirIssue.other') };
 /** The context keys worded below; any other (an older app's) is shown as it came. */
-const WORDED = ['device', 'browser', 'language', 'skin', 'templateId', 'partKey', 'beat', 'choirRequestId', 'errorCode', 'choirIssue', 'timingCheck', 'audioErrors', 'appVersion', 'page', 'betaSinger'];
+const WORDED = ['question', 'device', 'browser', 'language', 'skin', 'templateId', 'partKey', 'beat', 'choirRequestId', 'errorCode', 'choirIssue', 'timingCheck', 'audioErrors', 'appVersion', 'page', 'betaSinger'];
 
 const worded = (map, value) => (map[value] ? t(map[value]) : value);
 
@@ -306,6 +306,7 @@ export const SupportSection = {
                         <li v-for="m in messages" :key="m.id" class="flex items-stretch gap-2">
                             <a :href="'/admin/support/' + m.id" class="card-interactive block min-w-0 flex-1 p-4" :class="open?.id === m.id ? 'border-accent' : ''" @click.prevent="navigate('/admin/support/' + m.id)">
                                 <span class="flex items-center justify-between gap-2"><span class="truncate font-bold text-cream" :translate="m.from.account || m.from.email ? 'no' : null">{{ sender(m) }}</span><StatusChip :tone="STATUS[m.status].tone" :label="t(STATUS[m.status].label)" /></span>
+                                <span v-if="m.question" class="mt-1 block truncate text-sm text-muted" :data-home-question="m.id">{{ t('admin.support.homeAsked', { question: m.question.text }) }}</span>
                                 <span class="mt-1 block truncate text-sm text-cream" translate="no">{{ m.preview }}</span>
                                 <span v-if="m.tracks" class="mt-1.5 flex flex-wrap items-center gap-2 text-xs" :data-tracks-row="m.id"><StatusChip :tone="TRACK_STATUS[m.tracks.status]?.tone ?? 'muted'" :label="t(TRACK_STATUS[m.tracks.status]?.label ?? TRACK_STATUS.received.label)" /><span class="truncate text-muted" translate="no">{{ m.tracks.group }}</span></span>
                                 <span class="mt-1 block text-xs text-muted">{{ t(CATEGORY[m.category] ?? CATEGORY.other) }}<template v-if="MOMENT[m.moment]"> · {{ t(MOMENT[m.moment]) }}</template> · {{ when(m.createdAt) }}</span>
@@ -332,6 +333,8 @@ export const SupportSection = {
                         <button v-if="open.status === 'closed'" type="button" class="btn-secondary btn-sm" @click="setStatus('open')">{{ t('admin.support.reopen') }}</button>
                         <button v-else type="button" class="btn-ghost btn-sm" @click="setStatus('closed')">{{ t('admin.support.close') }}</button>
                     </div>
+                    <!-- An answer to Home's one question reads under what was asked. -->
+                    <p v-if="open.question" class="text-sm text-muted" data-home-question>{{ t('admin.support.homeAsked', { question: open.question.text }) }}</p>
                     <p class="whitespace-pre-line text-cream" translate="no">{{ open.body }}</p>
                     <TracksRequest v-if="open.tracks" :message="open" :me="me" @given="given" />
                     <!-- Sent with it: the moment and what the app attached, worded (ids and codes as they came). -->

@@ -85,6 +85,76 @@ final class FeedbackTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_an_answer_to_homes_question_is_kept_with_what_was_asked_signed_in_or_not(): void
+    {
+        $this->open();
+
+        // A guest, with no email or with one.
+        $sent = $this->postJson('/api/support', ['message' => 'Work got busy.', 'moment' => 'home', 'question' => 'away']);
+        $this->assertMatchesContract($sent, 'support.create', 201);
+        $guest = SupportMessage::query()->sole();
+        $this->assertSame(['home', 'other', null, ['question' => 'away']], [$guest->moment, $guest->category, $guest->email, $guest->context]);
+        $this->postJson('/api/support', ['message' => 'The songs.', 'moment' => 'home', 'question' => 'firstWeek', 'email' => 'Kim@example.com'])->assertCreated();
+        $this->assertSame('kim@example.com', SupportMessage::query()->latest('id')->value('email'));
+
+        // An account: its own address. The question is the field's alone, never the client's context.
+        $ana = User::factory()->create(['email' => 'ana@example.com']);
+        $this->actingAs($ana)->postJson('/api/support', ['message' => 'More carols.', 'moment' => 'home', 'question' => 'regular', 'context' => ['page' => '/', 'question' => 'anything I like']])->assertCreated();
+        $mine = SupportMessage::query()->latest('id')->firstOrFail();
+        $this->assertSame(['ana@example.com', $ana->id], [$mine->email, $mine->user_id]);
+        $this->assertEquals(['page' => '/', 'question' => 'regular'], $mine->context);
+
+        // Counted by question, apart from Contact us's topics.
+        foreach (SupportMessage::QUESTIONS as $question) {
+            $this->assertSame(1, $this->sent('fb_home_sent:'.$question));
+        }
+        $this->assertSame(0, $this->sent('fb_sent:none'));
+
+        $this->actingAsAdmin();
+        $list = $this->getJson('/api/admin/support');
+        $this->assertMatchesContract($list, 'admin.support.list', 200);
+        $list->assertJsonPath('data.0.moment', 'home')->assertJsonPath('data.0.question', ['key' => 'regular', 'text' => "What's the first thing you'd change about Stackapella?"]);
+        $shown = $this->getJson('/api/admin/support/'.$guest->sqid());
+        $this->assertMatchesContract($shown, 'admin.support.show', 200);
+        $shown->assertJsonPath('data.question.text', 'Welcome back. What got in the way?');
+    }
+
+    public function test_homes_question_is_one_of_ours_and_only_homes(): void
+    {
+        $this->open();
+        $answer = ['message' => 'Work got busy.'];
+
+        $this->assertMatchesContract($this->postJson('/api/support', [...$answer, 'moment' => 'home', 'question' => 'Buy now']), 'support.create', 422);
+        $this->postJson('/api/support', [...$answer, 'moment' => 'home'])->assertUnprocessable();
+        $this->postJson('/api/support', [...$answer, 'moment' => 'mic', 'question' => 'away'])->assertUnprocessable();
+        $this->postJson('/api/support', [...$answer, 'question' => 'away'])->assertUnprocessable();
+        $this->assertSame(0, SupportMessage::query()->count());
+
+        // Contact us's own: no question, or an empty one.
+        $this->postJson('/api/support', [...$answer, 'moment' => 'mic', 'question' => null])->assertCreated();
+        $this->assertNull(SupportMessage::query()->sole()->homeQuestion());
+
+        // Every question has its words.
+        foreach (SupportMessage::QUESTIONS as $question) {
+            $this->assertNotSame('ops.home_question.'.$question, __('ops.home_question.'.$question));
+        }
+    }
+
+    public function test_homes_question_has_contact_uss_limit_and_honeypot(): void
+    {
+        $this->open();
+        $answer = ['message' => 'Work got busy.', 'moment' => 'home', 'question' => 'away'];
+
+        $this->postJson('/api/support', [...$answer, 'website' => 'https://spam.example.com'])->assertCreated();
+        $this->assertSame(0, SupportMessage::query()->count());
+
+        // The one limit, shared: an answer uses up Contact us's five an hour, and Contact us uses up Home's.
+        for ($i = 0; $i < 4; $i++) {
+            $this->postJson('/api/support', $i % 2 === 0 ? $answer : ['message' => 'A question.'])->assertCreated();
+        }
+        $this->assertMatchesContract($this->postJson('/api/support', $answer), 'support.create', 429);
+    }
+
     public function test_buying_a_choir_or_class_plan_is_a_topic_of_its_own(): void
     {
         $ana = User::factory()->create(['email_verified_at' => now()]);
@@ -257,8 +327,32 @@ final class FeedbackTest extends TestCase
             $this->assertContains($kind, $kinds);
         }
 
+        // Home's one question, by which was shown; the answers are the server's to count.
+        foreach (SupportMessage::QUESTIONS as $question) {
+            $this->assertContains('fb_home_shown:'.$question, $kinds);
+            $this->assertNotContains('fb_home_sent:'.$question, $kinds);
+            $this->assertContains('fb_home_sent:'.$question, (array) config('counts.server_kinds'));
+        }
+
         $this->assertNotContains('fb_open:home', $kinds);
         $this->assertContains('fb_sent:none', (array) config('counts.server_kinds'));
+    }
+
+    public function test_every_category_and_moment_is_in_admins_contract_and_the_emails_words(): void
+    {
+        // Choir plan questions showed as Other in Admin for a week (2026-12-06): a new category, or moment, fails here
+        // until the contract lists it, and then in web/tests/admin-support.test.js until Admin names it.
+        $categories = [...SupportMessage::CATEGORIES, SupportMessage::BETA, SupportMessage::TRACKS];
+        $moments = [...SupportMessage::MOMENTS, SupportMessage::HOME, null];
+
+        foreach (['admin.support.list.json', 'admin.support.message.json'] as $name) {
+            $data = json_decode((string) file_get_contents(base_path('../contract/schemas/'.$name)), true)['properties']['data'];
+            $fields = ($data['items'] ?? $data)['properties'];
+            $this->assertEqualsCanonicalizing($categories, $fields['category']['enum'], $name.': category');
+            $this->assertEqualsCanonicalizing($moments, $fields['moment']['enum'], $name.': moment');
+        }
+
+        $this->assertEqualsCanonicalizing($categories, array_keys((array) trans('ops.support_mail.topics')));
     }
 
     public function test_the_saved_replies_speak_as_we(): void

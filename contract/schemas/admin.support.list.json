@@ -21,7 +21,8 @@
                     "answeredAt",
                     "moment",
                     "maybeSpam",
-                    "canReply"
+                    "canReply",
+                    "question"
                 ],
                 "properties": {
                     "id": {
@@ -38,6 +39,7 @@
                             "diagnostics",
                             "bug",
                             "idea",
+                            "plans",
                             "tracks",
                             "beta"
                         ]
@@ -300,6 +302,7 @@
                             "own_choir",
                             "boot",
                             "site_404",
+                            "home",
                             null
                         ],
                         "description": "Where the form was opened from (support.create's moment); null when the app didn't say."
@@ -311,6 +314,31 @@
                     "canReply": {
                         "type": "boolean",
                         "description": "False when there's no reply address (a guest who left none, or Don't reply to me): Admin shows No reply address."
+                    },
+                    "question": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": false,
+                        "required": [
+                            "key",
+                            "text"
+                        ],
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "enum": [
+                                    "away",
+                                    "firstWeek",
+                                    "regular"
+                                ]
+                            },
+                            "text": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "For an answer to Home's one question (moment home): which was asked, and its words in English. Null otherwise."
                     }
                 }
             }

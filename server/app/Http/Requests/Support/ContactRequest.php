@@ -30,7 +30,9 @@ final class ContactRequest extends FormRequest
             'reply' => ['sometimes', 'boolean'],
             // No topic chosen: kept as `other` (SupportInbox).
             'category' => ['nullable', Rule::in(SupportMessage::CATEGORIES)],
-            'moment' => ['nullable', Rule::in(SupportMessage::MOMENTS)],
+            'moment' => ['nullable', Rule::in([...SupportMessage::MOMENTS, SupportMessage::HOME])],
+            // Home's one question: which was asked, a key of ours and only with moment home.
+            'question' => ['nullable', 'required_if:moment,'.SupportMessage::HOME, 'prohibited_unless:moment,'.SupportMessage::HOME, Rule::in(SupportMessage::QUESTIONS)],
             'message' => ['required', 'string', 'min:2', 'max:5000'],
             'context' => ['nullable', 'array'],
             'context.appVersion' => ['nullable', 'string', 'max:40'],

@@ -1471,8 +1471,8 @@ The numbers that matter, from our own records (never analytics). **Request:** no
 the last 7 days; `growth.previous` (when present) the same three over the 7 days before (8 to 14
 days back), for the change. `outreach` (an admin's only; null for an editor) is for "What needs you
 now": outreach follow-ups due, replies unread, and first emails whose send-by day is near (`sendBySoon`). `support`
-(an admin's only; null for an editor): support messages waiting on an answer (`open`, status open) and how many of
-them are past their answer time (`overdue`: a working day for payments and account, else two).
+(an admin's only; null for an editor): support messages waiting on an answer (`open`, status open, but never an answer
+to Home's question, which nobody waits on) and how many of them are past their answer time (`overdue`: a working day for payments and account, else two).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -5514,7 +5514,11 @@ Only `message` (2 to 5000 characters) is required.
 - `reply` (optional, since 2026-11-27, default true): `false` is "Don't reply to me": no reply address is kept, the
   account's or the one typed. The message still carries the account, so staff can see the song asked about.
 - `moment` (optional, since 2026-11-27): where the form was opened from: `settings`, `help`, `error`, `choir_ask`,
-  `mic`, `own_choir`, `boot` or `site_404`.
+  `mic`, `own_choir`, `boot` or `site_404`; or, since 2026-12-06, `home`: an answer to Home's one question.
+- `question` (since 2026-12-06): which question Home asked, with `moment: "home"` and only then (`422` if it's missing
+  with `home`, or sent with anything else): `away` (back after 7 or more days), `firstWeek` or `regular`. Only the key
+  is sent; the server has the words. `message` is the answer. Signed in or not, its `email`, `reply`, limits, honeypot
+  and Turnstile are Contact us's. It goes to the same inbox, but isn't counted as waiting or overdue.
 - `context` (optional, only what "Sent with it" lists):
   - `appVersion`, `page` (up to 300), `language` (up to 12), `skin` (`game` or `serious`);
   - `device`: since 2026-11-27 a device kind, `phone`, `tablet` or `computer`, and `browser` a family: `chrome`,
@@ -5527,7 +5531,8 @@ Only `message` (2 to 5000 characters) is required.
 - Limited (`support`): 5 an hour (an account, or a guest's network), and for guests 20 a day too. In shield mode it
   needs Turnstile's `turnstileToken`, as sign-up does (`403 turnstile_required` or `turnstile_failed`). A guest's
   message with two or more links, sent while Turnstile is off, is kept and marked `maybeSpam` for Admin.
-- The server counts `fb_sent:<topic>` (the category, or `none` when no topic was chosen; never who sent it).
+- The server counts `fb_sent:<topic>` (the category, or `none` when no topic was chosen; never who sent it). An answer
+  from Home counts as `fb_home_sent:<question>` instead. The app counts `fb_home_shown:<question>` when it shows one.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -5573,7 +5578,8 @@ months.
 `?category=` (one of `support.create`'s, `tracks`: directors' learning tracks requests, or since 2026-11-27 `beta`: a
 beta singer's note); `?maybeSpam=1` (since 2026-11-27: only the Maybe spam ones); `?cursor=`. Each row has, since
 2026-11-27, `moment` (support.create's, or null), `maybeSpam`, and `canReply` (false is "No reply address": a guest who
-left none, or Don't reply to me). A `tracks` message
+left none, or Don't reply to me). Since 2026-12-06, `question`: for an answer from Home (`moment` `home`), `{ key, text }`,
+the question asked and its words in English; null otherwise. A `tracks` message
 has `tracks`: `{groupId, group, piece, composer, voicing, rights, rightsConfirmedAt, rightsStatement,
 status, scores, song, deliveredAt, give}`, so Admin can give the song from the row
 (`admin.people.songs.create` to `from.account`, with `trackRequest` set to the message's `id` and

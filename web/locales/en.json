@@ -2943,6 +2943,7 @@
             },
             "beta": "Beta note",
             "betaOnly": "Beta notes only",
+            "plans": "Choir or class plans",
             "maybeSpam": "Maybe spam",
             "guest": "Guest",
             "noReply": "No reply address",
@@ -2955,8 +2956,10 @@
                 "mic": "Mic help",
                 "own_choir": "Own choir, after it failed",
                 "boot": "The app's couldn't-load screen",
-                "site_404": "The site's missing page"
+                "site_404": "The site's missing page",
+                "home": "Home's question"
             },
+            "homeAsked": "Home asked: {question}",
             "device": {
                 "phone": "Phone",
                 "tablet": "Tablet",
@@ -6384,8 +6387,6 @@
                 "label": "Which songs",
                 "search": "{count, plural, one {Search the # song} other {Search # songs}}",
                 "searchLabel": "Search the songs by title",
-                "iSing": "I sing",
-                "anyPart": "Any part",
                 "groups": "Song groups",
                 "none": "No songs match.",
                 "clear": "Show every song"

@@ -80,10 +80,10 @@ const FILTERS_KEY = 'stackapella.libraryFilters';
 function keptFilters() {
     try {
         const kept = JSON.parse(tabStorage.get(FILTERS_KEY) || 'null');
-        return { group: typeof kept?.group === 'string' ? kept.group : null, voice: typeof kept?.voice === 'string' ? kept.voice : null, query: typeof kept?.query === 'string' ? kept.query : '' };
+        return { group: typeof kept?.group === 'string' ? kept.group : null, query: typeof kept?.query === 'string' ? kept.query : '' };
     } catch (error) {
         console.info('The library filters kept for this tab were unreadable', error?.message ?? error);
-        return { group: null, voice: null, query: '' };
+        return { group: null, query: '' };
     }
 }
 /** The songs grid's columns (as its classes: 3 from md, 4 from xl), or 0 on a phone, where the band scrolls. */
@@ -260,11 +260,11 @@ export const ProjectsView = {
                                 <!-- Hillel, 2026-12-03: "an expander that shows more can always show less": open, it reads See less. -->
                                 <!-- Hillel, 2026-12-03: "change from one see all button to two, one for your songs and one for all songs": the library's
                                      own at its label (with none of your own its label is a screen reader's, so it's Songs' heading's). -->
-                                <button v-if="trimmed && (!songsMerged || yourSongs.length)" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
+                                <button v-if="(trimmed || songsOpen) && (!songsMerged || yourSongs.length)" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </template>
-                            <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its category, your part or its title. -->
+                            <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its title or its category. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
-                            <p v-if="songsOpen && !songRows.length" class="py-6 text-center text-muted" role="status" data-library-none>{{ t('home.songs.filter.none') }} <button type="button" class="link tap-44" @click="libraryFilters = { group: null, voice: null, query: '' }">{{ t('home.songs.filter.clear') }}</button></p>
+                            <p v-if="songsOpen && !songRows.length" class="py-6 text-center text-muted" role="status" data-library-none>{{ t('home.songs.filter.none') }} <button type="button" class="link tap-44" @click="libraryFilters = { group: null, query: '' }">{{ t('home.songs.filter.clear') }}</button></p>
                             <ul id="home-songs" class="gap-3" :class="(songsOpen ? 'grid grid-cols-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0') + (trimmed && !songsMerged ? '' : ' lg:grid-cols-4')">
                                 <!-- Home v2 with no songs of your own: New song leads the library's row (one row, no labels). -->
                                 <li v-if="songsMerged && !yourSongs.length && !songsOpen" class="w-40 shrink-0 snap-start md:w-auto">
@@ -310,9 +310,6 @@ export const ProjectsView = {
                             </ul>
                             <!-- The end of the full library: ask for the song that isn't here (song requests, N7; while it's on, and staff before). -->
                             <p v-if="songsOpen && requestsOn" class="t-hint mt-4 text-center" data-request-song>{{ t('requests.notHere') }} <a href="/requests?ask" class="link tap-44" @click.prevent="navigate('/requests?ask')">{{ t('requests.askLink') }}</a></p>
-                            <div v-if="songsOpen" class="mt-3 flex justify-center">
-                                <button type="button" class="btn-secondary btn-sm" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" @click="closeSongs()">{{ t('home.songs.showFewer') }}</button>
-                            </div>
                         </HomeBand>
 
                         <Teleport v-else-if="band === 'projects'" defer to="#home-came-for" :disabled="cameFor !== 'song'">
@@ -322,7 +319,7 @@ export const ProjectsView = {
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <h2 id="songs-title" class="text-lg font-semibold text-cream">{{ t('home.songs.title') }}</h2>
                                 <!-- With none of your own, the one row is the library: its See all here (See less once open). -->
-                                <button v-if="trimmed && !yourSongs.length" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
+                                <button v-if="(trimmed || songsOpen) && !yourSongs.length" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </div>
                             <p v-if="!yourSongs.length" class="text-sm text-muted" data-songs-empty>{{ t('home.songs.emptyMerged') }}</p>
                         </div>
@@ -754,7 +751,7 @@ export const ProjectsView = {
         songRows() {
             if (!this.songsOpen) return this.shownSongs;
             const items = new Map(this.ranked.map((item) => [item.tpl, item]));
-            const sections = librarySections(this.ranked.map((item) => item.tpl), this.libraryFilters, { lang: locale.lang, range: learning.progress.range, title: songTitle });
+            const sections = librarySections(this.ranked.map((item) => item.tpl), this.libraryFilters, { lang: locale.lang, title: songTitle });
             return sections.flatMap((section) => [
                 ...(section.key ? [{ heading: true, key: 'h-' + section.key, group: section.key, count: section.songs.length }] : []),
                 ...section.songs.map((tpl) => items.get(tpl)),
@@ -880,7 +877,6 @@ export const ProjectsView = {
         libraryFilters(now, before) {
             tabStorage.set(FILTERS_KEY, JSON.stringify(now));
             if (now.group !== before.group) count(`library_filter:${now.group ?? 'all'}`);
-            if (now.voice && now.voice !== before.voice) count(`library_filter:part:${now.voice}`);
             if (now.query.trim() && !before.query.trim()) count('library_filter:search');
         },
         /** A pick with news, counted once each time it shows. */
@@ -1088,7 +1084,7 @@ export const ProjectsView = {
         },
         /** Explore's Send a carol (December, gifts on): the library open on its carols, where a song's sheet sends one. */
         openCarols() {
-            this.libraryFilters = { group: 'christmas', voice: null, query: '' };
+            this.libraryFilters = { group: 'christmas', query: '' };
             this.openSongs(true);
             this.$nextTick(() => document.getElementById('band-songs')?.scrollIntoView({ block: 'start' }));
         },
@@ -1099,11 +1095,12 @@ export const ProjectsView = {
         },
         /**
          * See less (Hillel, 2026-12-03: "an expander that shows more can always show less"): the library back to the first few.
-         * Focus stays on its toggle (moved there from the list's foot), and the row's top comes back into view if it scrolled away.
+         * The one at the top is the only one (Hillel, 2026-12-06). Focus stays on its toggle (a first week's, whose See less is there
+         * only while it's open, goes to the Browse all tile), and the row's top comes back into view if it scrolled away.
          */
         closeSongs() {
             this.openSongs(false);
-            this.$nextTick(() => this.backTo(document.querySelector('[data-songs-toggle]')));
+            this.$nextTick(() => this.backTo(document.querySelector('[data-songs-toggle], #home-songs [data-browse-all]')));
         },
         /** Your songs' See less: back to the three latest, the same way. */
         closeYours() {

@@ -66,13 +66,14 @@ def journey(f):
     f.wait(f"{cards} === 3 && {yours}.getAttribute('aria-expanded') === 'false' && document.activeElement === {yours}", what="three again, focus kept")
     f.run("const { mine } = await import('/js/stores/templates.js'); mine.drafts.splice(mine.drafts.findIndex((d) => d.id === 'cards-draft-2'), 1)")
     f.wait(f"{cards} === 3 && !{yours}", what="three of your own, no See all")
-    # The library's See all: open, it reads See less (Hillel: "an expander that shows more can always show less"); the list's
-    # own See less at its foot closes it too, focus back on the toggle and the row's top in view.
+    # The library's See all: open, it reads See less (Hillel: "an expander that shows more can always show less"), the
+    # only one (Hillel, 2026-12-06: "remove the extra 'see less' at the end of the songs"); focus stays, the row's top in view.
     f.run(f"{lib}.click()")
     f.wait(f"{lib}.getAttribute('aria-expanded') === 'true' && {lib}.textContent.trim() === {json.dumps(t(f, 'home.songs.showFewer'))}", what="the library open, See less")
     opened = f.js("document.querySelectorAll('#home-songs > li').length")
-    f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').scrollIntoView({ block: 'end' })")
-    f.run("document.querySelector('button[aria-controls=home-songs]:not([data-songs-toggle])').click()")
+    assert f.js("document.querySelectorAll('button[aria-controls=home-songs]').length") == 1, "a second See less"
+    f.run("document.querySelector('#home-songs').scrollIntoView({ block: 'end' })")
+    f.run(f"{lib}.click()")
     f.wait(f"{lib}.hasAttribute('data-browse-all') && {lib}.getAttribute('aria-expanded') === 'false' && document.querySelectorAll('#home-songs > li').length < {opened}", what="back to the first few")
     f.wait(f"document.activeElement === {lib} && document.querySelector('section[aria-labelledby=band-songs]').getBoundingClientRect().top >= -1", what="focus on See all, the row's top in view")
     assert f.js(f"{lib}.textContent.trim()").startswith(t(f, "home.seeAllCount", {"count": "~"}).split("~")[0]), "See all again"

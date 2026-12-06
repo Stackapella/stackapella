@@ -58,6 +58,18 @@ final class SupportMessage extends Model
     /** Where Contact us was opened from (docs/feedback-plan.md). */
     public const MOMENTS = ['settings', 'help', 'error', 'choir_ask', 'mic', 'own_choir', 'boot', 'site_404'];
 
+    /**
+     * An answer to Home's one question (Hillel, 2026-12-06), never the contact form's: a moment of its own, with the
+     * question's key in context. It's read, but nobody waits on it: left out of the waiting and overdue counts.
+     */
+    public const HOME = 'home';
+
+    /**
+     * Home's questions (words: ops.home_question): back after a week away, back in the first week, a regular. Changed
+     * words need a new key, so an older answer keeps the question it was given to.
+     */
+    public const QUESTIONS = ['away', 'firstWeek', 'regular'];
+
     /** The choir ask's chips: a voice sounds strange, out of time, wrong notes, something else. */
     public const CHOIR_ISSUES = ['voice', 'timing', 'notes', 'other'];
 
@@ -80,6 +92,18 @@ final class SupportMessage extends Model
             'answered_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The question Home asked, for an answer from Home: its key and its words.
+     *
+     * @return array{key: string, text: string}|null
+     */
+    public function homeQuestion(): ?array
+    {
+        $key = $this->moment === self::HOME ? ($this->context['question'] ?? null) : null;
+
+        return is_string($key) && in_array($key, self::QUESTIONS, true) ? ['key' => $key, 'text' => (string) __('ops.home_question.'.$key)] : null;
     }
 
     /**

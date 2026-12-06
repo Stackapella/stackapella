@@ -19,7 +19,7 @@ use Illuminate\Console\Command;
  */
 final class SupportPending extends Command
 {
-    protected $signature = 'app:support-pending {--limit=20 : At most this many threads, oldest first} {--messages=12 : The newest messages of each thread}';
+    protected $signature = 'app:support-pending {--limit=20 : At most this many threads, oldest first, answers to Home\'s question last} {--messages=12 : The newest messages of each thread}';
 
     protected $description = 'Print the support messages waiting on an answer, as JSON';
 
@@ -27,7 +27,8 @@ final class SupportPending extends Command
     {
         $keep = max(1, (int) $this->option('messages'));
         $waiting = SupportMessage::query()->with(['user', 'replies.admin'])->where('status', SupportMessage::OPEN)
-            ->oldest('id')->limit(max(1, min(100, (int) $this->option('limit'))))->get()
+            // People waiting on a reply first, then the answers to Home's question, so those never crowd them out.
+            ->orderByRaw("coalesce(moment, '') = ?", [SupportMessage::HOME])->oldest('id')->limit(max(1, min(100, (int) $this->option('limit'))))->get()
             ->map(static function (SupportMessage $message) use ($keep): array {
                 $thread = collect([['from' => 'them', 'at' => $message->created_at?->utc()->toIso8601ZuluString(), 'body' => $message->body]])
                     ->concat($message->replies->sortBy('id')->map(static fn (SupportReply $r): array => ['from' => 'us', 'at' => $r->created_at?->utc()->toIso8601ZuluString(), 'body' => $r->body]))
@@ -37,6 +38,8 @@ final class SupportPending extends Command
                     'id' => $message->sqid(),
                     'category' => $message->category,
                     'moment' => $message->moment,
+                    // An answer to Home's one question, and what it asked: nobody is waiting on a reply.
+                    'homeQuestion' => $message->homeQuestion()['text'] ?? null,
                     'maybeSpam' => $message->maybe_spam,
                     // A message sent with "Don't reply to me" (or a guest's with no address) can only be answered as a note.
                     'canReply' => $message->email !== null,

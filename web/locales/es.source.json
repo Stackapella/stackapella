@@ -2796,8 +2796,6 @@
                 "label": "Which songs",
                 "search": "{count, plural, one {Search the # song} other {Search # songs}}",
                 "searchLabel": "Search the songs by title",
-                "iSing": "I sing",
-                "anyPart": "Any part",
                 "groups": "Song groups",
                 "none": "No songs match.",
                 "clear": "Show every song"

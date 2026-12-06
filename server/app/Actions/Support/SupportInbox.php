@@ -21,6 +21,7 @@ use App\Support\Feedback\FeedbackCounts;
 use App\Support\Flags;
 use App\Support\Ids;
 use App\Support\Trust\IpHash;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ final class SupportInbox
      * on (required while it's off, as before), an account's is its own, and "Don't reply to me" keeps none. The device
      * is kept as a kind and a browser family, never a user agent.
      *
-     * @param  array{email?: string|null, reply?: bool, category?: string|null, moment?: string|null, message: string, context?: array<string, mixed>|null}  $data
+     * @param  array{email?: string|null, reply?: bool, category?: string|null, moment?: string|null, question?: string|null, message: string, context?: array<string, mixed>|null}  $data
      */
     public function receive(?User $user, array $data, string $ip): SupportMessage
     {
@@ -57,7 +58,11 @@ final class SupportInbox
 
         $category = $data['category'] ?? null;
         $body = trim($data['message']);
-        $message = new SupportMessage(['category' => $category ?? 'other', 'moment' => $data['moment'] ?? null, 'body' => $body, 'context' => DeviceDetails::reduce($data['context'] ?? null), 'email' => $email]);
+        $context = DeviceDetails::reduce($data['context'] ?? null);
+        // An answer to Home's question keeps which one it was.
+        $question = ($data['moment'] ?? null) === SupportMessage::HOME ? ($data['question'] ?? null) : null;
+        $context = $question !== null ? [...$context ?? [], 'question' => $question] : $context;
+        $message = new SupportMessage(['category' => $category ?? 'other', 'moment' => $data['moment'] ?? null, 'body' => $body, 'context' => $context, 'email' => $email]);
         $message->forceFill([
             'user_id' => $user?->id,
             'status' => SupportMessage::OPEN,
@@ -66,8 +71,8 @@ final class SupportInbox
             'maybe_spam' => $user === null && ! $this->turnstile->required() && self::links($body) >= 2,
         ])->save();
 
-        // fb_sent:<topic>, or none when no topic was chosen: one a message, never who sent it.
-        $this->counts->server(FeedbackCounts::sent($category), $user !== null, null);
+        // fb_sent:<topic>, or none when no topic was chosen (fb_home_sent:<question> from Home): one a message, never who sent it.
+        $this->counts->server($question !== null ? FeedbackCounts::homeSent($question) : FeedbackCounts::sent($category), $user !== null, null);
         app(SupportReceivedEmail::class)->send($message);
 
         return $message;
@@ -124,11 +129,28 @@ final class SupportInbox
     }
 
     /**
-     * Open messages past their target: 1 working day for payments and account access, else 2.
+     * Open messages from people waiting on a reply: all but the answers to Home's question.
+     *
+     * @return Builder<SupportMessage>
+     */
+    private static function waiting(): Builder
+    {
+        return SupportMessage::query()->where('status', SupportMessage::OPEN)
+            ->where(fn ($query) => $query->whereNull('moment')->orWhere('moment', '!=', SupportMessage::HOME));
+    }
+
+    /** How many wait on a reply (the number at the top of Admin). */
+    public static function waitingCount(): int
+    {
+        return self::waiting()->count();
+    }
+
+    /**
+     * Those past their target: 1 working day for payments and account access, else 2.
      */
     public static function overdue(): int
     {
-        return SupportMessage::query()->where('status', SupportMessage::OPEN)
+        return self::waiting()
             ->where(fn ($query) => $query->where(fn ($q) => $q->whereIn('category', ['payments', 'account'])->where('created_at', '<', now()->subWeekdays(1)))
                 ->orWhere('created_at', '<', now()->subWeekdays(2)))
             ->count();
@@ -177,6 +199,7 @@ final class SupportInbox
             'answeredAt' => $message->answered_at?->utc()->toIso8601ZuluString(),
             // Where it came from, the Maybe spam mark, and No reply address (docs/feedback-plan.md).
             'moment' => $message->moment,
+            'question' => $message->homeQuestion(),
             'maybeSpam' => $message->maybe_spam,
             'canReply' => $message->email !== null,
             // A director's learning tracks request: the group, the piece and their word on its rights, so Admin can

@@ -52,6 +52,24 @@ final class SupportReceivedEmailTest extends TestCase
         });
     }
 
+    public function test_an_answer_to_homes_question_says_so_with_what_was_asked(): void
+    {
+        $this->postJson('/api/support', ['message' => 'Work got busy.', 'moment' => 'home', 'question' => 'away'])->assertCreated();
+
+        Notification::assertSentTo($this->admin, OpsAlert::class, function (OpsAlert $alert): bool {
+            $rows = array_column($alert->tables[0]['rows'], 1, 0);
+
+            $this->assertSame(['Answer from Home: Work got busy.', "An answer to Home's question", ['Work got busy.']], [$alert->subject, $alert->title, $alert->lines]);
+            $this->assertSame('Welcome back. What got in the way?', $rows['Home asked']);
+            $this->assertSame('A guest', $rows['From']);
+            // The question's words are there already: not its key again, nor a topic nobody chose.
+            $this->assertArrayNotHasKey('From the app', $rows);
+            $this->assertArrayNotHasKey('Topic', $rows);
+
+            return true;
+        });
+    }
+
     public function test_maybe_spam_isnt_emailed_and_a_burst_past_five_becomes_one_rollup(): void
     {
         Bus::fake([SendSupportRollup::class]);

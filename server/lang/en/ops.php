@@ -136,11 +136,20 @@ return [
     ],
 
     // A support message, to the admins as it arrives (SupportReceivedEmail; Hillel, 2026-12-02).
+    // Home's one question, as the app asks it (SupportMessage::QUESTIONS), for whoever reads the answer.
+    'home_question' => [
+        'away' => 'Welcome back. What got in the way?',
+        'firstWeek' => 'What brought you back today?',
+        'regular' => 'What\'s the first thing you\'d change about Stackapella?',
+    ],
+
     'support_mail' => [
         'subject' => 'Support, :topic: :first',
         'title' => 'A support message',
+        'home_subject' => 'Answer from Home: :first',
+        'home_title' => 'An answer to Home\'s question',
         'table' => 'The message',
-        'rows' => ['topic' => 'Topic', 'from' => 'From', 'plan' => 'Plan', 'account' => 'Account in Admin', 'reply' => 'Reply', 'context' => 'From the app'],
+        'rows' => ['topic' => 'Topic', 'question' => 'Home asked', 'from' => 'From', 'plan' => 'Plan', 'account' => 'Account in Admin', 'reply' => 'Reply', 'context' => 'From the app'],
         'topics' => ['account' => 'Account', 'payments' => 'Payments', 'recording' => 'Recording', 'coaching' => 'Coaching', 'other' => 'Other', 'diagnostics' => 'Diagnostics',
             'bug' => 'Something broke', 'idea' => 'An idea', 'plans' => 'Choir or class plans', 'beta' => 'Beta note', 'tracks' => 'Learning tracks'],
         'guest' => 'A guest',

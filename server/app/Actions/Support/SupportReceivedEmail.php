@@ -53,21 +53,25 @@ final class SupportReceivedEmail
         $topic = $t('topics.'.(in_array($message->category, [...SupportMessage::CATEGORIES, SupportMessage::BETA, SupportMessage::TRACKS], true) ? $message->category : 'other'));
         $first = Str::limit(trim((string) strtok($message->body, "\n")), 70);
         $user = $message->user;
+        // An answer to Home's question: the question in the topic's place, so it reads without opening Admin.
+        $question = $message->homeQuestion();
         $rows = [
-            [$t('rows.topic'), $topic],
+            $question !== null ? [$t('rows.question'), $question['text']] : [$t('rows.topic'), $topic],
             [$t('rows.from'), $user !== null ? ($user->name !== '' ? $user->name : $t('no_name')) : $t('guest')],
             [$t('rows.plan'), $user !== null ? (AccountAdminResource::plan($user)['plus'] ? 'Plus' : $t('free')) : '-'],
             [$t('rows.account'), $user !== null ? Hosts::appUrl().'/admin/people/'.$user->sqid() : '-'],
             [$t('rows.reply'), $message->email !== null ? $t('can_reply') : $t('no_reply')],
         ];
 
-        if (is_array($message->context) && $message->context !== []) {
-            $rows[] = [$t('rows.context'), Str::limit(implode(', ', array_map(static fn (string $k, mixed $v): string => $k.': '.(is_scalar($v) ? (string) $v : (string) json_encode($v)), array_keys($message->context), $message->context)), 300)];
+        $context = array_diff_key($message->context ?? [], $question !== null ? ['question' => true] : []);
+
+        if ($context !== []) {
+            $rows[] = [$t('rows.context'), Str::limit(implode(', ', array_map(static fn (string $k, mixed $v): string => $k.': '.(is_scalar($v) ? (string) $v : (string) json_encode($v)), array_keys($context), $context)), 300)];
         }
 
         Notification::send($recipients, new OpsAlert(
-            $t('subject', ['topic' => $topic, 'first' => $first]),
-            $t('title'),
+            $question !== null ? $t('home_subject', ['first' => $first]) : $t('subject', ['topic' => $topic, 'first' => $first]),
+            $t($question !== null ? 'home_title' : 'title'),
             [$message->body],
             [SaleEmail::table($t('table'), $rows)],
             ['label' => $t('open'), 'url' => Hosts::appUrl().'/admin/support/'.$message->sqid()],

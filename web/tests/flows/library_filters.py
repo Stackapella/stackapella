@@ -1,8 +1,11 @@
 """The song library's filters (Hillel, 2026-11-12: Browse all is "unwieldy, maybe add filtering like we have on the
-songs page by category"): over the open library, a title search and the part you sing, then the categories as chips
-with their counts, the one in season first; the library by category with a heading each, or A to Z once a chip, a part
-or a search narrows it; nothing found says so with the way back to every song. Against the mock, with a bigger
+songs page by category"): over the open library, a title search and the categories as chips with their counts, the
+one in season first and Jewish songs towards the end; the library by category with a heading each, or A to Z once a chip or
+a search narrows it; nothing found says so with the way back to every song. Against the mock, with a bigger
 catalogue: copies of its songs under other titles and genres, one in season and one with its Spanish title.
+
+Hillel, 2026-12-06: no "I sing" picker (a part a tab kept from it filters nothing), the search and the chips side by side
+at one height on a wide screen and stacked on a phone, and one See less, at the top, the first week too.
 """
 import json
 import sys
@@ -10,7 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from flow import run  # noqa: E402
+from flow import SIZES, run  # noqa: E402
 
 UNTIL = (date.today() + timedelta(days=10)).isoformat()
 # id, title, genres, Spanish title, the alto's lowest note (MIDI)
@@ -65,6 +68,50 @@ def open_library(f, query=""):
     f.wait("document.querySelector('[data-library-filters]')", what="the library's filters")
 
 
+def layout(f):
+    """Side by side at one height on a wide screen, stacked on a phone; the chips fade only where more are; one See less."""
+    f.run("sessionStorage.removeItem('stackapella.libraryFilters')")
+    for lang in ("", "&lang=es"):
+        for width in (390, 360) if f.size == "phone" else (1440, 1280, 900):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 800, "deviceScaleFactor": 2 if f.size == "phone" else 1, "mobile": f.size == "phone"})
+            f.go(f"/?api=mock&scenario=&as=member{lang}", "document.querySelector('[data-library-filters]') && document.querySelector('[data-library-heading]')")
+            at = f"{width} px{lang}"
+            box = f.js("""(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, h: b.height }; };
+                return { search: r(document.querySelector('[data-library-search]')), row: r(document.querySelector('[data-library-groups]')), chips: [...document.querySelectorAll('[data-library-group]')].map(r) }; })()""")
+            assert len({round(c["t"]) for c in box["chips"]}) == 1, f"the chips wrap at {at}"
+            if f.size == "phone":
+                assert box["row"]["t"] >= box["search"]["b"], f"not stacked at {at}: {box}"
+            else:
+                assert box["row"]["l"] >= box["search"]["r"] and 240 <= box["search"]["r"] - box["search"]["l"] <= 320, f"not side by side at {at}: {box}"
+                assert all(abs(c["h"] - box["search"]["h"]) <= 1 and abs(c["t"] - box["search"]["t"]) <= 1 for c in box["chips"]), f"not one height at {at}: {box}"
+            # The search's words fit it (in Spanish too), measured in its own type (game mode's is wider), with the library's 136.
+            fit = f.js("""(() => { const i = document.querySelector('[data-library-search]'); const cs = getComputedStyle(i); const e = document.createElement('span');
+                for (const k of ['font', 'fontSizeAdjust', 'letterSpacing', 'wordSpacing']) e.style[k] = cs[k];
+                e.style.position = 'absolute'; e.style.whiteSpace = 'nowrap'; e.textContent = i.placeholder.replace(/\\d+/, '136'); document.body.append(e);
+                const wide = e.getBoundingClientRect().width; e.remove();
+                return { words: i.placeholder, wide, room: i.offsetWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(cs.borderLeftWidth) }; })()""")
+            assert fit["wide"] <= fit["room"], f"the search's words are cut at {at}: {fit}"
+            # The fade: at the end while chips are past it, gone once they're reached.
+            fade = "getComputedStyle(document.querySelector('[data-library-groups]')).getPropertyValue('--fade-right').trim()"
+            over = f.js("(() => { const r = document.querySelector('[data-library-groups]'); return r.scrollWidth - r.clientWidth; })()")
+            f.wait(f"{fade} === {json.dumps('2.5rem' if over > 1 else '0px')}", what=f"the fade at {at}")
+            f.no_sideways(f"the open library at {at}")
+            f.js("document.querySelector('[data-home-songs], #band-songs').scrollIntoView({ block: 'start' })")
+            f.shot(f"w{width}{'-es' if lang else ''}")
+            f.run("const r = document.querySelector('[data-library-groups]'); r.scrollLeft = r.scrollWidth;")
+            f.wait(f"{fade} === '0px'", what=f"no fade at the end at {at}")
+            less = f.js(f"[...document.querySelectorAll('button')].filter((b) => b.getAttribute('aria-controls') === 'home-songs' && b.offsetParent).map((b) => b.getBoundingClientRect().top < document.querySelector('#home-songs').getBoundingClientRect().top)")
+            assert less == [True], f"not one See less, at the top, at {at}: {less}"
+    # The first week's library (opened by its Browse all tile): See less at the top closes it, and focus goes to the tile.
+    f.run("const { learning } = await import('/js/stores/learning.js'); learning.progress.startedAt = Date.now();")
+    f.wait("document.querySelector('[data-songs-toggle][aria-expanded=true]')", what="See less in the first week")
+    f.run("document.querySelector('[data-songs-toggle]').click()")
+    f.wait("!document.querySelector('[data-library-filters]') && document.activeElement?.matches('[data-browse-all]')", what="closed, focus on the way back in")
+    f.go("/?api=mock&scenario=&as=member&lang=en", "document.querySelector('#home-songs [data-song-card]')")
+    width, height, mobile = SIZES[f.size]
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 2 if mobile else 1, "mobile": mobile})
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": CATALOGUE})
     open_library(f)
@@ -77,6 +124,8 @@ def journey(f):
     chips = f.js(CHIPS)
     assert chips[0] == "" and chips[1] == "christmas", f"chips: {chips}"
     assert f.js("document.querySelector('[data-library-group=christmas]').hasAttribute('data-season')"), "the season isn't marked"
+    assert chips[-2:] == ["jewish-songs", "more"], f"Jewish songs aren't towards the end: {chips}"
+    assert f.js(HEADINGS) == chips[1:], f"the headings aren't in the chips' order: {f.js(HEADINGS)}"
     assert f.js(HEADINGS)[0] == "christmas", f"headings: {f.js(HEADINGS)}"
     assert set(f.js(HEADINGS)) == set(chips[1:]), f"a heading for each chip: {f.js(HEADINGS)} vs {chips}"
     count_of = lambda key: f.js(f"+document.querySelector('[data-library-group={key}] span').textContent")  # noqa: E731
@@ -113,17 +162,16 @@ def journey(f):
     f.run("document.querySelector('[data-library-none] button').click()")
     f.wait(f"{CARD_TITLES}.length >= {total} && !document.querySelector('[data-library-search]').value", what="every song again")
 
-    # I sing: with a measured range, only the songs whose alto fits it (Sing moves the key up to 7 semitones).
-    f.run("const { learning } = await import('/js/stores/learning.js'); learning.progress.range = { low: 55, high: 72 };")
-    f.run("const s = document.querySelector('[data-library-voice]'); s.value = 'alto'; s.dispatchEvent(new Event('change'));")
-    f.wait(f"!{CARD_TITLES}.includes('Shenandoah')", what="the altos out of range gone")
-    titles = f.js(CARD_TITLES)
-    assert "Steal Away" in titles and "Silent Night" in titles and "Shenandoah" not in titles, titles
-    assert titles == sorted(titles, key=lambda x: x.lower()), f"not A to Z: {titles}"
-    # Kept for the tab: a reload opens the library as it was left.
+    # Kept for the tab: a reload opens the library as it was left. A part kept from the old I sing picker filters nothing.
+    everything = sorted(f.js(CARD_TITLES))
+    f.run("sessionStorage.setItem('stackapella.libraryFilters', JSON.stringify({ group: null, voice: 'alto', query: '' })); ")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-library-filters]')")
-    assert f.js("document.querySelector('[data-library-voice]').value") == "alto", "the part wasn't kept"
-    f.run("const s = document.querySelector('[data-library-voice]'); s.value = ''; s.dispatchEvent(new Event('change'));")
+    f.run("const { learning } = await import('/js/stores/learning.js'); learning.progress.range = { low: 55, high: 72 };")
+    f.wait(f"{CARD_TITLES}.length === {len(everything)} && {HEADINGS}.length > 1", what="every song, by group, with a part kept")
+    assert not f.js("!!document.querySelector('[data-library-filters] select')"), "the part picker is back"
+    f.run("sessionStorage.setItem('stackapella.libraryFilters', JSON.stringify({ group: 'hymns', query: '' }))")
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-library-group=hymns][aria-pressed=true]')")
+    layout(f)
 
     # In Spanish: the song's Spanish title shows and is found.
     open_library(f, "&lang=es")

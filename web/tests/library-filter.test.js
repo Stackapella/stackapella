@@ -1,6 +1,6 @@
-// The song library's filters (js/library-filter.js): the categories /songs groups by, the part you sing, a title search,
+// The song library's filters (js/library-filter.js): the categories /songs groups by, a title search,
 // and the list by category (in season first) or A to Z once something narrows it.
-import { filterSongs, groupCounts, groupOf, hasPartFor, librarySections, matches, titleIn } from '/js/library-filter.js';
+import { filterSongs, groupCounts, groupOf, librarySections, matches, titleIn } from '/js/library-filter.js';
 import { assert, test } from './harness.js';
 
 const satb = (low = 60) => [
@@ -41,12 +41,19 @@ test('library: search finds a title as written or in the language, without accen
     assert(titleIn(SONGS[0], 'es-MX') === 'Noche de paz' && titleIn(SONGS[1], 'es') === 'Amazing Grace', 'its own title where none');
 });
 
-test('library: I sing keeps a song with that part, in the range when it\'s known, and a round for anyone', () => {
-    assert(hasPartFor(SONGS[1], 'alto') && hasPartFor(SONGS[2], 'bass'), 'a part of that voice; a round has no voices');
-    const high = { low: 72, high: 84 };
-    assert(!hasPartFor({ ...SONGS[1], parts: satb(40) }, 'alto', high), 'an alto line far below this alto, beyond a key change');
-    assert(hasPartFor(SONGS[1], 'alto', { low: 62, high: 74 }), 'two semitones out: Sing moves the key');
-    assert(!hasPartFor({ ...SONGS[1], parts: SONGS[1].parts.filter((p) => p.key !== 'tenor') }, 'tenor'), 'no tenor part: not for a tenor');
+test('library: Jewish songs come after the other groups, before More songs, and keep their songs', () => {
+    const jewish = { id: 'hava', title: 'Hava Nagila', genre: ['jewish', 'folk', 'celebration'], parts: [] };
+    assert(groupOf(jewish) === 'jewish-songs', 'still theirs, not folk');
+    const barbershop = { id: 'sweet', title: 'Sweet Adeline', genre: ['barbershop'], parts: [] };
+    const keys = 'christmas,rounds,hymns,sea-shanties,folk-songs,barbershop-songs,jewish-songs,more';
+    const songs = [jewish, ...SONGS, barbershop];
+    assert(groupCounts(songs).map((c) => c.key).join() === keys, groupCounts(songs).map((c) => c.key).join());
+    assert(librarySections(songs, {}).map((c) => c.key).join() === keys, 'the headings as the chips');
+});
+
+test('library: a part kept from when there was a picker filters nothing', () => {
+    assert(filterSongs(SONGS, { voice: 'tenor' }).length === SONGS.length, 'every song');
+    assert(librarySections(SONGS, { voice: 'tenor' }).length === 6, 'still by group');
 });
 
 test('library: the whole library by group; a filter turns it into one list A to Z', () => {
