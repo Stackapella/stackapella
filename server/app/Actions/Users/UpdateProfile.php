@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Support\Accounts\Age;
 use App\Support\Accounts\AiChoice;
 use App\Support\Gallery\Gallery;
+use App\Support\Mail\MailKinds;
+use App\Support\Mail\MailPreferences;
 use App\Support\Push\AppPushes;
 use App\Support\Sharing\HarmonyFiles;
 use App\Support\Trust\Limits;
@@ -193,6 +195,19 @@ final class UpdateProfile
         // A change in Settings is counted here; the card's answers are the device's own counts.
         if (array_key_exists('ai_features', $fields) && $aiSource === 'settings') {
             AiChoice::switched($user, $aiBefore, (bool) $user->ai_features);
+        }
+
+        // Which emails come (Settings' switches): each named kind on or off; choir and ideas land in their columns too.
+        if (is_array($changes['emails'] ?? null)) {
+            $on = [];
+
+            foreach (MailKinds::OFFABLE as $kind) {
+                if (is_bool($changes['emails'][MailPreferences::field($kind)] ?? null)) {
+                    $on[$kind] = $changes['emails'][MailPreferences::field($kind)];
+                }
+            }
+
+            MailPreferences::set($user, $on);
         }
 
         // Choir emails turned off in the app (Settings, or the take review's Don't email me), counted as the email's

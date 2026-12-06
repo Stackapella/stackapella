@@ -2113,7 +2113,7 @@ unchosen.
 
 #### `account.update`
 
-**Request:** any of `choirEmail` (`true` or `false`: email me when my choir is ready), `aiFeatures` (`true` or `false`, the AI features setting, docs/ai-optional-plan.md v2) with
+**Request:** any of `emails` (since 2026-12-06: an object of any of `signIn`, `lessons`, `choir`, `ideas`, `billing`, `notices`, each `true` or `false`: which emails come, Settings' switches; `choir` and `ideas` are the same as `choirEmail` and `ideaEmails`), `choirEmail` (`true` or `false`: email me when my choir is ready), `aiFeatures` (`true` or `false`, the AI features setting, docs/ai-optional-plan.md v2) with
 `aiFeaturesSource` (`card`: the card's Try it or Not for me; `settings`, the default; `ai-singing`: a device's
 arrival carried into an account that hadn't chosen; or `hide`, since 2026-11-26: "Hide AI for good", only with
 `aiFeatures: false`, else `422`); only a change from `settings` is counted (`ai_switch`, by age band,

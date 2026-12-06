@@ -10,6 +10,8 @@ use App\Rules\NoLinks;
 use App\Rules\OneLine;
 use App\Support\Accounts\Age;
 use App\Support\Languages\Languages;
+use App\Support\Mail\MailKinds;
+use App\Support\Mail\MailPreferences;
 use App\Support\Push\AppPushes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -69,6 +71,9 @@ final class UpdateAccountRequest extends FormRequest
             'boardsName' => ['sometimes', 'in:name,initials'],
             // Ideas: whether the writer hears of new voices by email (the bell either way).
             'ideaEmails' => ['sometimes', 'boolean'],
+            // Which emails come (Hillel, 2026-12-06): any of signIn, lessons, choir, ideas, billing, notices.
+            'emails' => ['sometimes', 'array:'.implode(',', array_map(MailPreferences::field(...), MailKinds::OFFABLE))],
+            'emails.*' => ['boolean'],
             // Push to the apps: which of the bell's kinds, and quiet hours in their time zone.
             'pushTypes' => ['sometimes', 'array:'.implode(',', AppPushes::KINDS)],
             'pushTypes.*' => ['boolean'],

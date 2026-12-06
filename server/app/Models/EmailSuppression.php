@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * An address we can't send to: Cloudflare suppressed it after a hard bounce or a complaint.
+ * An address we can't send to: Cloudflare suppressed it after a hard bounce or a complaint, or one with no account
+ * that unsubscribed (reason "unsubscribed", MailPreferences), which still gets what it asks for.
  *
  * @property int $id
  * @property string $email
@@ -45,8 +46,12 @@ final class EmailSuppression extends Model
         );
     }
 
+    /**
+     * Bounced or complained: nothing can be sent. An address that only unsubscribed (MailPreferences) still gets what
+     * it asks for, so it isn't suppressed here; App\Listeners\MailOptOut stops the rest.
+     */
     public static function isSuppressed(string $email): bool
     {
-        return self::query()->where('email', strtolower(trim($email)))->exists();
+        return self::query()->where('email', strtolower(trim($email)))->where('reason', '!=', 'unsubscribed')->exists();
     }
 }

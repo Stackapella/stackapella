@@ -27,6 +27,9 @@ use Illuminate\Support\Str;
  */
 final class SignInSession
 {
+    /** The new-sign-in notice waits out an account's first hours: its web, home-screen app and second browser. */
+    public const NOTICE_AFTER_HOURS = 24;
+
     public const SIGNED_IN_AT = 'auth.signed_in_at';
 
     public const RECENT_MINUTES = 10;
@@ -89,10 +92,24 @@ final class SignInSession
         $device = new UserDevice(['device_hash' => $hash, 'last_seen_at' => now()]);
         $device->forceFill(['user_id' => $user->id])->save();
 
-        // Not for the very first sign-in (that's the account being made), and only to a verified address.
-        if (! $firstEver && $user->email !== null && $user->email_verified_at !== null) {
+        // Not for the very first sign-in (that's the account being made), and only to a verified address. Not in the
+        // account's first day either (2026-12-06, after "Please stop emailing me" from a singer told two hours after
+        // signing up, from their phone's installed app, its own cookie jar): then a new browser is nearly always the
+        // person settling in. After that, every browser we haven't seen, as the security alert it is; who doesn't want
+        // it turns it off (Settings' signIn switch, or the email's footer link).
+        if (! $firstEver && self::noticeDue($user)) {
             Mail::to($user->email)->locale($user->preferredLocale())->send(new NewSignIn(self::browserName((string) $request->userAgent())));
         }
+    }
+
+    /**
+     * Whether a new browser or app device should be told by email: a verified address, and an account past its first
+     * day. No cap after that: a stranger's sign-in is always told.
+     */
+    public static function noticeDue(User $user): bool
+    {
+        return $user->created_at !== null && $user->created_at->lte(now()->subHours(self::NOTICE_AFTER_HOURS))
+            && $user->email !== null && $user->email_verified_at !== null;
     }
 
     /**

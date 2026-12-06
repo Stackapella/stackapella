@@ -84,6 +84,9 @@
                             @else
                                 {{ ! empty($sentTo) ? __('emails.sent_to', ['email' => $sentTo, 'because' => $because ?? __('emails.because.default')]) : __('emails.sent_you', ['because' => $because ?? __('emails.because.default')]) }}
                             @endif
+                            @if (! empty($optOut))
+                                <br><a href="{{ $optOut['url'] }}" class="sa-muted" style="color:{{ $p['muted'] }};text-decoration:underline;">{{ $optOut['label'] }}</a>
+                            @endif
                             @if (! empty($postal))
                                 <br>{{ $postal }}
                             @endif

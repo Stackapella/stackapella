@@ -29,6 +29,7 @@ use App\Models\User;
 use App\Models\UserLearning;
 use App\Support\Http\Hosts;
 use App\Support\Ids;
+use App\Support\Mail\MailPreferences;
 use App\Support\Mixes\MixAccess;
 use App\Support\Push\AppPushes;
 use Illuminate\Bus\Queueable;
@@ -125,6 +126,8 @@ final class BuildExport implements ShouldQueue
             'returnCountedOn' => isset($user->getAttributes()['back_on']) ? $user->back_on?->toDateString() : null,
             'ideaEmails' => (bool) ($user->getAttributes()['idea_emails'] ?? true),
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
+            // Which emails come (Settings, and every email's footer link).
+            'emails' => MailPreferences::view($user),
             // The first song whose practice tracks they took free (tracks.claim).
             'freeTrackSong' => $user->getAttributes()['free_track_song'] ?? null,
             // The own songs whose mix they downloaded free (mixes.claim).

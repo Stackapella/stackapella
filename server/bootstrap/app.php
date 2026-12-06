@@ -250,6 +250,10 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/unsubscribe/choir/{user}', [UnsubscribeController::class, 'showChoir'])->middleware(['signed:relative', 'throttle:public-pages'])->name('choir-emails.unsubscribe');
             Route::post('/unsubscribe/choir/{user}', [UnsubscribeController::class, 'storeChoir'])->middleware(['signed:relative', 'throttle:public-pages'])->name('choir-emails.unsubscribe.store');
 
+            // Every email's footer link and one click (Hillel, 2026-12-06): one kind, or all they didn't ask for.
+            Route::get('/unsubscribe/email/{kind}/{who}', [UnsubscribeController::class, 'showMail'])->where(['kind' => '[a-z_]{1,20}', 'who' => '[A-Za-z0-9_-]{1,600}'])->middleware(['signed:relative', 'throttle:public-pages'])->name('mail.unsubscribe');
+            Route::post('/unsubscribe/email/{kind}/{who}', [UnsubscribeController::class, 'storeMail'])->where(['kind' => '[a-z_]{1,20}', 'who' => '[A-Za-z0-9_-]{1,600}'])->middleware(['signed:relative', 'throttle:public-pages'])->name('mail.unsubscribe.store');
+
             // A harmony played on other sites (Event Schedule's event pages): oEmbed and its player.
             Route::get('/oembed', OEmbedController::class)->middleware('throttle:public-pages')->name('oembed');
             Route::get('/embed/h/{harmony}', EmbedHarmonyController::class)->middleware('throttle:public-pages')->name('embed.harmony');

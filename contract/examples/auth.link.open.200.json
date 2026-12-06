@@ -66,6 +66,14 @@
         "aiFeaturesSource": null,
         "ageBand": null,
         "choirEmail": true,
+        "emails": {
+            "signIn": true,
+            "lessons": true,
+            "choir": true,
+            "ideas": true,
+            "billing": true,
+            "notices": true
+        },
         "nameAsked": false
     },
     "created": true,

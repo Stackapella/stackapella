@@ -9,6 +9,9 @@ use App\Actions\Mudeo\MudeoList;
 use App\Models\MudeoContact;
 use App\Models\User;
 use App\Support\Ids;
+use App\Support\Mail\MailKinds;
+use App\Support\Mail\MailPreferences;
+use App\Support\Mail\MailUnsubscribe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -83,6 +86,42 @@ final class UnsubscribeController extends Controller
         }
 
         return response()->view('pages.choir-emails-off', ['title' => __('own_choir.email_off.done_title'), 'done' => true, 'action' => null], 200, self::HEADERS);
+    }
+
+    /**
+     * Every email's footer link (MailUnsubscribe): what it would stop, with a button for that kind and one for everything
+     * they didn't ask for (a plain form: the signed route needs no session or token).
+     */
+    public function showMail(Request $request, string $kind, string $who): Response
+    {
+        ['user' => $user, 'address' => $address] = MailUnsubscribe::who($who);
+        $kind = MailKinds::offable($kind) ? $kind : MailKinds::ALL;
+        $done = match (true) {
+            $user !== null => $kind === MailKinds::ALL ? MailPreferences::allOff($user) : in_array($kind, MailPreferences::off($user), true),
+            $address !== null => MailPreferences::unsubscribed($address),
+            default => true,
+        };
+
+        return response()->view('pages.emails-off', ['kind' => $kind, 'done' => $done, 'account' => $user !== null, 'action' => $request->fullUrl()], 200, self::HEADERS);
+    }
+
+    /**
+     * Its POST: the button (`all` for everything), or the mail provider's one click (RFC 8058's body, which names
+     * nothing: the link's own kind). An address with no account stops everything it didn't ask for.
+     */
+    public function storeMail(Request $request, string $kind, string $who): Response
+    {
+        ['user' => $user, 'address' => $address] = MailUnsubscribe::who($who);
+        $kind = MailKinds::offable($kind) && $request->input('all') !== '1' ? $kind : MailKinds::ALL;
+
+        if ($user !== null) {
+            MailPreferences::set($user, [$kind => false]);
+        } elseif ($address !== null) {
+            MailPreferences::unsubscribe($address);
+            $kind = MailKinds::ALL;
+        }
+
+        return response()->view('pages.emails-off', ['kind' => $kind, 'done' => true, 'account' => $user !== null, 'action' => null], 200, self::HEADERS);
     }
 
     private function contact(string $sqid): ?MudeoContact

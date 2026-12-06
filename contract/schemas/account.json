@@ -43,6 +43,7 @@
         "aiFeatures",
         "ageBand",
         "choirEmail",
+        "emails",
         "aiFeaturesSource",
         "nameAsked"
     ],
@@ -487,6 +488,39 @@
         "choirEmail": {
             "type": "boolean",
             "description": "Email me when my choir is ready (on by default): one email a choir song, only if it isn't heard yet."
+        },
+        "emails": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "signIn",
+                "lessons",
+                "choir",
+                "ideas",
+                "billing",
+                "notices"
+            ],
+            "properties": {
+                "signIn": {
+                    "type": "boolean"
+                },
+                "lessons": {
+                    "type": "boolean"
+                },
+                "choir": {
+                    "type": "boolean"
+                },
+                "ideas": {
+                    "type": "boolean"
+                },
+                "billing": {
+                    "type": "boolean"
+                },
+                "notices": {
+                    "type": "boolean"
+                }
+            },
+            "description": "Which emails come, each a switch in Settings (2026-12-06), true while it comes: signIn (new sign-ins and changes to the account), lessons (lesson reminders), choir (the AI choir is ready; the same as choirEmail), ideas (voices on your tunes; the same as ideaEmails), billing (plan and payment reminders), notices (notices about the account). What they ask for (a sign-in link, a reset, a receipt) always comes. Every email's footer link turns its own kind off without signing in."
         },
         "aiFeaturesSource": {
             "enum": [

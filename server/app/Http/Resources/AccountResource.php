@@ -12,6 +12,7 @@ use App\Support\Admin\AdminGate;
 use App\Support\Flags;
 use App\Support\Gallery\Gallery;
 use App\Support\Legal\Terms;
+use App\Support\Mail\MailPreferences;
 use App\Support\Push\AppPushes;
 use App\Support\Usage\Plans;
 use Illuminate\Http\Request;
@@ -83,6 +84,8 @@ final class AccountResource extends JsonResource
             'ageBand' => $user->age_band,
             // Email me when my choir is ready: on unless they turned it off.
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
+            // Which emails come, each a switch in Settings (Hillel, 2026-12-06); what they ask for always comes.
+            'emails' => MailPreferences::view($user),
             'heardFrom' => $user->heard_from,
             'plan' => app(Plans::class)->plan($user),
             // A live beta singer: the app shows "Your beta parts" and sends waiting takes.

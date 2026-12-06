@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail\Outreach;
 
+use App\Support\Mail\MailKinds;
+use App\Support\Mail\MailUnsubscribe;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -12,7 +14,7 @@ use Illuminate\Mail\Mailables\Headers;
 
 /**
  * One outreach email to an organization (docs/outreach-plan.md): exactly the plain text Hillel
- * wrote, no HTML, no images, no pixel and no tracked link, from outreach's own sender. Sent only
+ * wrote, no HTML, no images, no pixel and no tracked link, from outreach's own sender, and under it the line to stop more. Sent only
  * by his press of Send (App\Actions\Outreach\SendOutreach), never queued in a batch.
  */
 final class OutreachEmail extends Mailable
@@ -33,7 +35,12 @@ final class OutreachEmail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.outreach-text');
+        // Under Hillel's words, the one line every email has (Hillel, 2026-12-06): a way to stop more.
+        $to = $this->to[0]['address'] ?? null;
+
+        return new Content(text: 'emails.outreach-text', with: [
+            'optOut' => is_string($to) ? ['url' => MailUnsubscribe::url($to, MailKinds::OUTREACH), 'label' => (string) __('emails.unsubscribe_all')] : null,
+        ]);
     }
 
     public function headers(): Headers

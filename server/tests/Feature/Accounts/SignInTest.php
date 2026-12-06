@@ -145,16 +145,34 @@ final class SignInTest extends TestCase
         $failed->assertJsonPath('code', 'turnstile_failed');
     }
 
-    public function test_a_sign_in_from_a_new_browser_is_mentioned_by_email(): void
+    public function test_a_sign_in_from_a_new_browser_is_mentioned_by_email_after_the_accounts_first_day(): void
     {
-        User::factory()->withPassword()->create(['email' => 'ada@example.com']);
+        $user = User::factory()->withPassword()->create(['email' => 'ada@example.com']);
+        // The device cookie as the browser keeps it (encrypted, as every cookie of ours but a few).
+        $browser = fn (string $id) => $this->withCredentials()->withCookie('stackapella_device', str_repeat($id, 40))->withHeader('User-Agent', 'Mozilla/5.0 (iPhone) Safari/604.1');
 
         $this->signIn()->assertOk();
         Mail::assertNotQueued(NewSignIn::class);
 
+        // Its first day: the home-screen app on the same phone, a second browser, tells nobody (2026-12-06: a singer told
+        // two hours after signing up wrote "Please stop emailing me").
         $this->postJson('/api/auth/sign-out');
-        $this->withUnencryptedCookie('stackapella_device', str_repeat('b', 40))->withHeader('User-Agent', 'Mozilla/5.0 (iPhone) Safari/604.1')->signIn()->assertOk();
+        $browser('b')->signIn()->assertOk();
+        Mail::assertNotQueued(NewSignIn::class);
+
+        // After it: every browser we haven't seen, each time, as the security alert it is.
+        $this->travel(25)->hours();
+        $this->postJson('/api/auth/sign-out');
+        $browser('c')->signIn()->assertOk();
         Mail::assertQueued(NewSignIn::class, fn (NewSignIn $mail): bool => $mail->browser === 'Safari, iPhone');
+        $this->postJson('/api/auth/sign-out');
+        $browser('d')->signIn()->assertOk();
+        Mail::assertQueuedCount(2);
+
+        // One it has seen tells nobody.
+        $this->postJson('/api/auth/sign-out');
+        $browser('c')->signIn()->assertOk();
+        Mail::assertQueuedCount(2);
     }
 
     public function test_signing_out_and_signing_out_everywhere(): void

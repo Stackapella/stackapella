@@ -229,7 +229,7 @@ final class AppTokensTest extends TestCase
     public function test_an_app_request_saves_no_session_and_a_new_device_is_emailed_by_its_platform(): void
     {
         config(['session.driver' => 'database']);
-        $user = User::factory()->withPassword()->create(['email' => 'ada@example.com']);
+        $user = User::factory()->withPassword()->create(['email' => 'ada@example.com', 'created_at' => now()->subDays(2)]);
 
         // The account's first sign-in anywhere: no email.
         $access = (string) $this->signIn($user)->json('data.accessToken');
@@ -320,7 +320,7 @@ final class AppTokensTest extends TestCase
 
     public function test_replace_needs_the_devices_own_token_and_a_valid_token_passes_a_busy_network(): void
     {
-        $user = User::factory()->withPassword()->create(['email' => 'ada@example.com']);
+        $user = User::factory()->withPassword()->create(['email' => 'ada@example.com', 'created_at' => now()->subDays(2)]);
         $phone = $this->signIn($user)->assertOk();
 
         // Someone with the password names the phone's id, without its token: a new device, emailed.

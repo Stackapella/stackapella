@@ -36,6 +36,9 @@
 @endif
 ---
 {!! ! empty($sentTo) ? __('emails.sent_to', ['email' => $sentTo, 'because' => $because ?? __('emails.because.default')]) : __('emails.sent_you', ['because' => $because ?? __('emails.because.default')]) !!}
+@if (! empty($optOut))
+{!! $optOut['label'] !!}: {!! $optOut['url'] !!}
+@endif
 @if (! empty($postal))
 {!! $postal !!}
 @endif

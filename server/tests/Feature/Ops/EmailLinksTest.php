@@ -102,7 +102,8 @@ final class EmailLinksTest extends TestCase
             $this->assertStringNotContainsString('—', (string) $email->getTextBody().$email->getSubject(), $name);
 
             foreach ($links as $link) {
-                $public = $name === 'support answer';
+                // The footer's way out is a public page, as the choir email's always was (MailUnsubscribe).
+                $public = $name === 'support answer' || str_contains($link, '/unsubscribe/email/');
                 $this->assertStringStartsWith($public ? 'https://stackapella.test/' : 'https://app.stackapella.test/', $link, "{$name}: {$link}");
                 // It opens a page there (the app's shell, or the public page), never a redirect away.
                 $this->get($link)->assertOk();

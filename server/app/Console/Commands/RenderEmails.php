@@ -28,6 +28,7 @@ use App\Mail\Account\VerifyEmailAddress;
 use App\Mail\Account\WelcomeNextLesson;
 use App\Mail\Ideas\IdeaVoicesMail;
 use App\Mail\Mudeo\MudeoInvite;
+use App\Mail\Outreach\OutreachEmail;
 use App\Mail\Support\SupportAnswer;
 use App\Models\Notice;
 use App\Models\SupportReply;
@@ -192,6 +193,11 @@ final class RenderEmails extends Command
         return [
             ['mudeo-new', 'The mudeo email (sent once, by Hillel, in batches)', 'A mudeo singer on the list', fn () => $this->mail(new MudeoInvite('Ana', Hosts::public('/?ref=mudeo'), Hosts::public('/mudeo/unsubscribe/abc?signature=def')))],
             ['mudeo-no-name', 'The same, without a first name', 'A mudeo singer on the list', fn () => $this->mail(new MudeoInvite(null, Hosts::public('/?ref=mudeo'), Hosts::public('/mudeo/unsubscribe/abc?signature=def')))],
+            // An outreach note (Hillel's own words, plain text) with the line every email ends with: made-up words here.
+            ['outreach', 'An outreach note to an organization, sent by Hillel\'s press of Send', 'An organization on the outreach list', function (): void {
+                config(['outreach.from' => config('outreach.from') ?: 'hello@example.com']);
+                $this->mail(new OutreachEmail('A free harmony tool for your singers', "Hi,\n\nI made a free tool for practising harmony parts.\n\nHillel", 'example'), 'choir@example.org');
+            }],
             ['verify', 'After signing up with a password (and when asked again)', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', 'Ana'))],
             ['verify-no-name', 'The same, when no name was given', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', ''))],
             ['sign-in-link', 'Signing in by email', 'Whoever asks to sign in by email', fn () => $this->mail(new SignInLinkMail('token'))],

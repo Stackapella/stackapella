@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Mail\Account;
 
 use App\Support\Mail\EmailSkin;
+use App\Support\Mail\MailKinds;
+use App\Support\Mail\MailUnsubscribe;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -181,7 +183,29 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
             'after' => $this->after(),
             'sentTo' => $this->recipient(),
             'because' => $this->because(),
+            'optOut' => $this->optOut(),
             'postal' => (string) config('mail.mudeo.postal_address'),
         ]);
+    }
+
+    /**
+     * The footer's way out (Hillel, 2026-12-06: "check all emails have 'unsubscribe' links in the footers"): an email
+     * sent unasked turns off its own kind; one they asked for, everything they didn't ask for. Its List-Unsubscribe
+     * headers are added as it's sent (App\Listeners\MailOptOut).
+     *
+     * @return array{url: string, label: string}|null
+     */
+    protected function optOut(): ?array
+    {
+        // The address itself, not recipient(), which an email may hide to drop "Questions? Just reply." (Plus's welcome).
+        $to = $this->to[0]['address'] ?? null;
+
+        if (! is_string($to)) {
+            return null;
+        }
+
+        $kind = MailKinds::of(static::class);
+
+        return ['url' => MailUnsubscribe::url($to, $kind), 'label' => (string) __(MailKinds::offable($kind) ? 'emails.unsubscribe' : 'emails.unsubscribe_all')];
     }
 }

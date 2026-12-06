@@ -248,7 +248,7 @@ final class AppTokens
 
     /**
      * A new device in the app, as a new browser on the web: an email, except for the account's
-     * very first sign-in, and only to a verified address. The device is named by its platform,
+     * very first sign-in, and only when SignInSession::noticeDue (verified, past its first day). The device is named by its platform,
      * never by the name sent (whoever signs in chooses that).
      */
     private static function tellNewDevice(User $user, AppDevice $device): void
@@ -256,7 +256,7 @@ final class AppTokens
         $firstEver = ! UserDevice::query()->where('user_id', $user->id)->exists()
             && ! AppDevice::query()->where('user_id', $user->id)->whereKeyNot($device->id)->exists();
 
-        if (! $firstEver && $user->email !== null && $user->email_verified_at !== null) {
+        if (! $firstEver && SignInSession::noticeDue($user)) {
             Mail::to($user->email)->locale($user->preferredLocale())->send(new NewSignIn(__('account.mail.new_sign_in.platforms.'.$device->platform), true));
         }
     }
