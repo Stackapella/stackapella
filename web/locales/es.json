@@ -191,10 +191,6 @@
             "close": "Cerrar",
             "label": "Tu coro con IA"
         },
-        "settings": {
-            "title": "Escríbeme cuando mi coro con IA esté listo",
-            "hint": "Solo si aún no lo has escuchado."
-        },
         "makingLeadEta": "Tarda unos {m} minutos. Usa la app mientras esperas: se ve arriba."
     },
     "notices": {
@@ -2169,9 +2165,33 @@
             "action": "Eliminar todo",
             "failed": "No se pudo vaciar este dispositivo. Cierra las otras pestañas de la app y vuelve a intentarlo."
         },
-        "ideaEmails": {
-            "title": "Avisarme por correo si alguien canta mi melodía",
-            "hint": "Como mucho, un correo al día por cada melodía que compartiste como idea."
+        "emails": {
+            "title": "Correos",
+            "asked": "Los correos que pides, como los enlaces para entrar, los cambios de contraseña y los recibos, siempre llegan.",
+            "signIn": {
+                "title": "Accesos y cambios en la cuenta",
+                "hint": "Cuando alguien entra en tu cuenta desde un sitio nuevo, o cambia su correo."
+            },
+            "lessons": {
+                "title": "Tu próxima lección",
+                "hint": "Un correo al registrarte, con la lección que toca cantar."
+            },
+            "choir": {
+                "title": "Cuando tu coro con IA esté listo",
+                "hint": "Un correo, solo si aún no lo has escuchado."
+            },
+            "ideas": {
+                "title": "Cuando alguien cante tu melodía",
+                "hint": "Como mucho, un correo al día por cada melodía que compartiste como idea."
+            },
+            "billing": {
+                "title": "Avisos del plan y de pagos",
+                "hint": "Antes de que termine una prueba, o si un pago no se completa."
+            },
+            "notices": {
+                "title": "Avisos sobre tu cuenta",
+                "hint": "Si tenemos que actuar sobre tu cuenta y no puedes entrar para leer el motivo."
+            }
         },
         "install": {
             "title": "Instalar la app",

@@ -462,6 +462,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         // Email me when my choir is ready, as this tab last set it (on by default, as the server's).
         const choirEmail = tabStorage.get('stackapella.mockChoirEmail');
         if (choirEmail !== null) data.choirEmail = choirEmail === '1';
+        // Which emails come, as this tab last set them (account.update's emails), over the example's all on.
+        data.emails = { ...(data.emails ?? {}), ...JSON.parse(tabStorage.get('stackapella.mockEmails') || '{}') };
         const hidden = tabStorage.get('stackapella.mockHideProfile');
         if (hidden !== null) data.hideProfile = hidden === '1';
         // Initials on the boards, as this tab last set them; `young` is under 18 (initials only).
@@ -547,8 +549,15 @@ async function stateful(operation, params, body, cases, query = {}) {
         tabStorage.set('stackapella.mockAiSource', body.aiFeaturesSource ?? 'settings');
         return respond(200, await accountAs(as));
     }
+    if (operation === 'account.update' && body?.emails && as !== 'signedOut') {
+        // Each kind named, on or off; the choir switch that came first follows, as on the server (MailPreferences::set).
+        tabStorage.set('stackapella.mockEmails', JSON.stringify({ ...JSON.parse(tabStorage.get('stackapella.mockEmails') || '{}'), ...body.emails }));
+        if (typeof body.emails.choir === 'boolean') tabStorage.set('stackapella.mockChoirEmail', body.emails.choir ? '1' : '0');
+        return respond(200, await accountAs(as));
+    }
     if (operation === 'account.update' && typeof body?.choirEmail === 'boolean' && as !== 'signedOut') {
         tabStorage.set('stackapella.mockChoirEmail', body.choirEmail ? '1' : '0');
+        tabStorage.set('stackapella.mockEmails', JSON.stringify({ ...JSON.parse(tabStorage.get('stackapella.mockEmails') || '{}'), choir: body.choirEmail }));
         return respond(200, await accountAs(as));
     }
     if (operation === 'account.update' && typeof body?.hideProfile === 'boolean' && as !== 'signedOut') {

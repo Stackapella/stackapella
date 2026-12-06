@@ -191,10 +191,6 @@
             "close": "Close",
             "label": "Your AI choir"
         },
-        "settings": {
-            "title": "Email me when my AI choir is ready",
-            "hint": "Only if you haven't heard it yet."
-        },
         "makingLeadEta": "It takes about {m} minutes. Use the app while you wait: it shows at the top."
     },
     "notices": {
@@ -5756,9 +5752,33 @@
             "action": "Delete everything",
             "failed": "This device couldn't be cleared. Close the app's other tabs, then try again."
         },
-        "ideaEmails": {
-            "title": "Email me when someone sings my tune",
-            "hint": "At most one email a day for each tune you shared as an idea."
+        "emails": {
+            "title": "Emails",
+            "asked": "Emails you ask for, like sign-in links, password resets and receipts, always arrive.",
+            "signIn": {
+                "title": "Sign-ins and account changes",
+                "hint": "When your account is signed in somewhere new, or its email address changes."
+            },
+            "lessons": {
+                "title": "Your next lesson",
+                "hint": "One email after you sign up, with the lesson to sing next."
+            },
+            "choir": {
+                "title": "When your AI choir is ready",
+                "hint": "One email, only if you haven't heard it yet."
+            },
+            "ideas": {
+                "title": "When someone sings your tune",
+                "hint": "At most one email a day for each tune you shared as an idea."
+            },
+            "billing": {
+                "title": "Plan and payment reminders",
+                "hint": "Before a trial ends, or when a payment doesn't go through."
+            },
+            "notices": {
+                "title": "Account notices",
+                "hint": "If we have to act on your account while you can't sign in to read why."
+            }
         },
         "install": {
             "title": "Install the app",

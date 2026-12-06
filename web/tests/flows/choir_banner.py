@@ -39,9 +39,9 @@ def journey(f):
     f.no_sideways("the banner, ready")
     f.shot("ready")
     # Settings' row for the email (shown while the choir email is switched on, as here).
-    f.wait("document.querySelector('[data-choir-email-setting]')", what="Email me when my choir is ready")
-    assert t(f, "choirWait.settings.title") in f.js("document.querySelector('[data-choir-email-setting]').innerText"), "the row's words"
-    f.run("document.querySelector('[data-choir-email-setting]').scrollIntoView({ block: 'center' })")
+    f.wait("document.querySelector('[data-email-kind=choir]')", what="Email me when my choir is ready")
+    assert t(f, "settings.emails.choir.title") in f.js("document.querySelector('[data-email-kind=choir]').innerText"), "the row's words"
+    f.run("document.querySelector('[data-email-kind=choir]').scrollIntoView({ block: 'center' })")
     f.shot("settings-row")
     f.run("window.scrollTo(0, 0)")
 

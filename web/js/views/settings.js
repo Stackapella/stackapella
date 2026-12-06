@@ -89,6 +89,16 @@ const RESTORED = 'stackapella.restored'; // a restore's counts, shown once the a
 const CREDIT_SITE = 'stackapella.com'; // i18n-ignore: an address
 
 // The sections, in order (87.png), and their names.
+/** Settings' email switches, in the server's order (MailKinds::OFFABLE): each [title, one line]. */
+const EMAIL_KINDS = ['signIn', 'lessons', 'choir', 'ideas', 'billing', 'notices'];
+const EMAIL_WORDS = {
+    signIn: [tk('settings.emails.signIn.title'), tk('settings.emails.signIn.hint')],
+    lessons: [tk('settings.emails.lessons.title'), tk('settings.emails.lessons.hint')],
+    choir: [tk('settings.emails.choir.title'), tk('settings.emails.choir.hint')],
+    ideas: [tk('settings.emails.ideas.title'), tk('settings.emails.ideas.hint')],
+    billing: [tk('settings.emails.billing.title'), tk('settings.emails.billing.hint')],
+    notices: [tk('settings.emails.notices.title'), tk('settings.emails.notices.hint')],
+};
 const SECTIONS = ['learning', 'choir', 'ai', 'sound', 'settings-account'];
 const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), ai: tk('settings.nav.ai'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
 
@@ -120,7 +130,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
+    setup: () => ({ EMAIL_WORDS, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -239,10 +249,6 @@ export const SettingsView = {
                     <Switch :on="aiOn()" :label="t('settings.ai.title')" :hint="!aiOn() ? t('settings.ai.hintOff') : account.me?.isAdult === false ? t('settings.ai.hintOnMinor') : t('settings.ai.hintOn')" :disabled="busy === 'ai' || account.me?.ageBand === 'u18'" @change="setAi" />
                     <p v-if="!aiOn() && keptAiSongs" class="t-hint mt-2 pe-2" data-ai-kept>{{ t('settings.ai.kept', { count: keptAiSongs }) }}</p>
                 </div>
-                <!-- The choir wait (2026-11-24): one email when a choir made from their singing is ready, only if it's still unheard. -->
-                <div v-if="account.me && aiOn() && ownChoirOn() && account.config?.choirEmail === true" class="card py-3 pe-3 ps-5" data-choir-email-setting>
-                    <Switch :on="account.me.choirEmail !== false" :label="t('choirWait.settings.title')" :hint="t('choirWait.settings.hint')" :disabled="busy === 'choirEmail'" @change="setChoirEmail" />
-                </div>
                 <!-- Hear yourself as a choir (js/own-choir.js): the voice kept for their next songs, and Delete; only while one is kept and AI is on. -->
                 <SavedVoiceRow v-if="account.me && aiOn()" />
                 <!-- Lend your voice (docs/lend-your-voice-plan.md): no new tab, a row here, while its switch is on -->
@@ -312,11 +318,9 @@ export const SettingsView = {
                         <div class="divide-y divide-line rounded-2xl border border-line">
                             <!-- Hide profile (contract: account.update hideProfile): saved at once; it never stops sharing or recording. -->
                             <div class="py-2 pe-2 ps-4" data-hide-profile><Switch :on="!!account.me.hideProfile" :label="t('settings.hide.title')" :hint="t('settings.hide.hint')" :disabled="busy === 'hide'" @change="setHidden" /></div>
-                            <!-- Ideas (docs/ideas-app-plan.md): an email when someone sings your tune, once Ideas is open -->
-                            <div v-if="ideas.open" class="py-2 pe-2 ps-4" data-idea-emails><Switch :on="account.me.ideaEmails !== false" :label="t('settings.ideaEmails.title')" :hint="t('settings.ideaEmails.hint')" :disabled="busy === 'ideaEmails'" @change="setIdeaEmails" /></div>
                             <div v-if="account.me?.isAdult" class="py-2 pe-2 ps-4" data-boards-global><Switch :on="!!account.me.boardsGlobal" :label="t('boards.settings.title')" :hint="t('boards.settings.hint')" @change="setBoardsGlobal" /></div>
                         </div>
-                        <Notice v-if="notice.hide || notice.boards || notice.ideaEmails" tone="bad">{{ notice.hide || notice.boards || notice.ideaEmails }}</Notice>
+                        <Notice v-if="notice.hide || notice.boards" tone="bad">{{ notice.hide || notice.boards }}</Notice>
                         <button type="submit" class="btn-primary" :disabled="busy === 'profile'">{{ busy === 'profile' ? t('common.saving') : t('common.save') }}</button>
                     </form>
 
@@ -370,6 +374,20 @@ export const SettingsView = {
                                 <Notice v-if="notice.methods" tone="bad" class="mt-3">{{ notice.methods }} <button v-if="needsSignIn.methods" type="button" class="link" @click="signInAgain">{{ t('settings.signInAgain') }}</button></Notice>
                             </div>
                         </div>
+                    </section>
+
+                    <!-- Emails (Hillel, 2026-12-06, after a singer asked us to stop): each kind sent without being asked is a
+                         switch, saved at once (account.update emails); what they ask for always comes, and every email's footer
+                         has a link to stop its kind. The choir and ideas switches live here now, shown while their feature is. -->
+                    <section id="emails" class="scroll-mt-6 space-y-3" aria-labelledby="emails-heading" data-emails>
+                        <h3 id="emails-heading" class="text-lg font-semibold text-cream">{{ t('settings.emails.title') }}</h3>
+                        <div class="card divide-y divide-line overflow-hidden">
+                            <div v-for="kind in emailKinds" :key="kind" class="py-3 pe-3 ps-5" :data-email-kind="kind">
+                                <Switch :on="emailOn(kind)" :label="t(EMAIL_WORDS[kind][0])" :hint="t(EMAIL_WORDS[kind][1])" :disabled="busy === 'emails'" @change="setEmail(kind, $event)" />
+                            </div>
+                        </div>
+                        <p class="t-hint" data-emails-asked>{{ t('settings.emails.asked') }}</p>
+                        <Notice v-if="notice.emails" tone="bad">{{ notice.emails }}</Notice>
                     </section>
                 </template>
                 <template v-if="account.me && profile">
@@ -489,12 +507,17 @@ export const SettingsView = {
         </AppScreen>`,
     computed: {
         /**
-         * AI voices shows only with a row in it (the AI switch, the choir email, a saved voice, or Lend your voice), so its
+         * AI voices shows only with a row in it (the AI switch, a saved voice, or Lend your voice), so its
          * heading is never alone; the side nav leaves it out then too.
          */
         aiShown() {
             if (!account.me) return false;
-            return aiOptional() || (aiOn() && ((ownChoirOn() && account.config?.choirEmail === true) || !!savedVoice() || !!account.config?.lendVoice));
+            return aiOptional() || (aiOn() && (!!savedVoice() || !!account.config?.lendVoice));
+        },
+        choirWanted: () => !!account.me && aiOn() && ownChoirOn(),
+        /** The email kinds that can reach this person: the choir's while its email is on for them, ideas once Ideas is open. */
+        emailKinds() {
+            return EMAIL_KINDS.filter((kind) => (kind === 'choir' ? aiOn() && ownChoirOn() && account.config?.choirEmail === true : kind === 'ideas' ? ideas.open : true));
         },
         navSections() {
             return SECTIONS.filter((key) => key !== 'ai' || this.aiShown);
@@ -601,6 +624,14 @@ export const SettingsView = {
     // (One watch and one unmounted: a second of each used to replace the first, so an account
     // changing never reset the page and its timers were left running.)
     watch: {
+        // The kept voice decides whether AI voices shows at all (its own row loads it only once shown), so it loads here
+        // as soon as the AI choir is on for them, however late the account or its switches arrive.
+        choirWanted: {
+            immediate: true,
+            handler(wanted) {
+                if (wanted && !ownChoir.data) loadOwnChoir({ force: true }).catch((error) => console.warn('Your voice did not load', error));
+            },
+        },
         'account.me'(now, before) {
             if (now && (!before || now.id !== before.id)) this.reset();
         },
@@ -786,20 +817,22 @@ export const SettingsView = {
                 if (!on) loadOwnChoir({ force: true }).catch((error) => console.warn('The kept AI songs were not counted', error));
             }
         },
-        /** Email me when my choir is ready (the take review's Don't email me turns it off too). */
-        async setChoirEmail(on) {
-            if (await this.run('choirEmail', () => api.account.update({ choirEmail: on }))) {
-                account.me = { ...account.me, choirEmail: on };
-                toast(t('settings.saved'));
-            }
-        },
         /** Hide profile: everyone else sees "Anonymous", with no handle, picture or profile page. */
         async setHidden(on) {
             if (await this.run('hide', () => api.account.update({ hideProfile: on }))) toast(t('settings.saved'));
         },
-        /** Ideas: an email when someone sings your tune (at most one a day per tune), at once. */
-        async setIdeaEmails(on) {
-            if (await this.run('ideaEmails', () => api.account.update({ ideaEmails: on }))) toast(t('settings.saved'));
+        /** Whether an email kind comes (account.emails; before it, the choir and ideas switches that came first). */
+        emailOn(kind) {
+            const old = { choir: account.me.choirEmail, ideas: account.me.ideaEmails }[kind];
+            return (account.me.emails?.[kind] ?? old) !== false;
+        },
+        /** One email kind on or off, saved at once; the choir and ideas switches that came first follow on the server. */
+        async setEmail(kind, on) {
+            if (await this.run('emails', () => api.account.update({ emails: { [kind]: on } }))) {
+                const old = kind === 'choir' ? { choirEmail: on } : kind === 'ideas' ? { ideaEmails: on } : {};
+                account.me = { ...account.me, ...old, emails: { ...(account.me.emails ?? {}), [kind]: on } };
+                toast(t('settings.saved'));
+            }
         },
         async setBoardsGlobal(on) {
             if (await this.run('boards', () => setGlobal(on))) {
