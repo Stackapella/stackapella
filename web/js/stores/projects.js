@@ -96,7 +96,7 @@ export async function createProject(fields) {
     const summary = await summarise(project);
     projects.all.unshift(summary);
     if (!project.beta) projects.list.unshift(summary);
-    if (!project.beta && !project.course) count('song_created'); // a song of their own (a copy or an import too), not a beta or lesson one
+    if (!project.beta && !project.course && !project.yourSong) count('song_created'); // a song of their own (a copy or an import too), not a beta or lesson one, nor Your first song's (every new singer's)
     return project;
 }
 

@@ -34,6 +34,8 @@ for (const surface of ['set', 'group_new', 'trial_rehearsal', 'trial_end']) for 
 for (const kind of ['class_license_shown', 'class_license_tap:card', 'class_license_tap:invoice']) KINDS.add(kind);
 // The Plus sheet (components/plus-moment.js): shown, and Get Plus tapped. The server counts the checkouts started and refused.
 for (const kind of ['plus_sheet_shown', 'plus_sheet_tap']) KINDS.add(kind);
+// Checkout in the installed app (stores/plan.js openStripe): its window didn't open, and Continue to payment tapped.
+for (const kind of ['checkout_open:blocked', 'checkout_open:link']) KINDS.add(kind);
 // Practise away (views/practise-away.js): the set started (Plus, or the free song). The server counts away_free_used.
 KINDS.add('away_play');
 // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
@@ -66,6 +68,8 @@ for (const kind of [
     'choir_auto_started', 'choir_hold_listened', 'choir_hold_sang_again', 'choir_start_now', 'choir_stopped_after_claim', 'choir_email_opened',
     'choir_banner_closed', 'choir_banner_tap_queued', 'choir_banner_tap_tomorrow', 'choir_banner_tap_making', 'choir_banner_tap_slow', 'choir_banner_tap_ready', 'choir_banner_tap_failed',
     'st_start', 'st_done', 'st_practice', 'st_event:match', 'st_event:back', 'st_event:hold',
+    // Your first song (docs/first-song-plan.md): day 1's part kept, the held note sung all the way through, parts 2 to 4, the next part offered and taken, shared.
+    'ys_line', 'ys_sung', 'ys_part:2', 'ys_part:3', 'ys_part:4', 'ys_share', 'ys_next_shown:end', 'ys_next_shown:home', 'ys_next_shown:wall', 'ys_next_tap:end', 'ys_next_tap:home', 'ys_next_tap:wall',
     'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'chord_once_more', 'rr_cal_add', 'rr_day_done', 'rr_page_pick', 'rr_home_pick',
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
     // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
@@ -217,13 +221,17 @@ const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind)
 // the server's.)
 // The Plus sheet by where it opened (docs/plus-sales-plan.md, "The counts"), beside its totals: the surfaces the server
 // allows (config/counts.php, as quoted strings).
-export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack'];
+export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack', 'away'];
 const PLUS_SHEET = new RegExp(`^plus_sheet_(?:shown|tap):(?:${PLUS_SURFACES.join('|')})$`);
+// The Plus page opened by someone not on Plus (views/plus.js), by where from: billing.checkout's moments, the site's links,
+// `direct` (no ?from=) and `other` (one the page doesn't know). The server allows the same list (ai-backend's names).
+export const PLUS_FROMS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'landing', 'pricing', 'pricing-table', 'direct', 'other'];
+const PLUS_PAGE = new RegExp(`^plus_page_shown:(?:${PLUS_FROMS.join('|')})$`);
 const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off)|fb_home_shown:(?:away|firstWeek|regular))$/;
 
 /** Counts one `kind` (an unknown one is ignored). */
 export function count(kind) {
-    if (KINDS.has(kind) || detailed(kind) || libraryFilter(kind) || aic(kind) || FB.test(kind) || PLUS_SHEET.test(kind)) enqueue(kind);
+    if (KINDS.has(kind) || detailed(kind) || libraryFilter(kind) || aic(kind) || FB.test(kind) || PLUS_SHEET.test(kind) || PLUS_PAGE.test(kind)) enqueue(kind);
 }
 
 // A share, counted as sh:<surface>.<method>: what was shared and how. The lists mirror server/config/counts.php

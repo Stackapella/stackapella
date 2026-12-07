@@ -1,4 +1,95 @@
 {
+    "yourSong": {
+        "barsLabel": "The four parts of {song}",
+        "you": "You",
+        "tomorrow": "Tomorrow",
+        "next": "Next",
+        "stop": "Stop",
+        "count": "{sung} of {total} parts",
+        "minutes": "About {minutes} minutes.",
+        "part": {
+            "high": "The high part",
+            "tune": "The tune",
+            "held": "The held note",
+            "low": "The low part"
+        },
+        "state": {
+            "next": "next",
+            "later": "waiting"
+        },
+        "sing": {
+            "held": "Sing your note",
+            "tune": "Sing the tune",
+            "low": "Sing the low part",
+            "high": "Sing the high part"
+        },
+        "now": {
+            "tune": "Sing the tune now",
+            "low": "Sing the low part now",
+            "high": "Sing the high part now"
+        },
+        "ahead": {
+            "held": "First: the held note.",
+            "tune": "Next: the tune.",
+            "low": "Next: the low part.",
+            "high": "Next: the high part."
+        },
+        "tomorrowDo": {
+            "tune": "Tomorrow: sing the tune over your own note.",
+            "low": "Tomorrow: sing the low part under your own voice.",
+            "high": "Tomorrow: sing the high part, the last one."
+        },
+        "first": {
+            "air": "Run out of air? Breathe and come back to your note.",
+            "yours": "One of these four parts is yours to sing.",
+            "title": "That's harmony.",
+            "line": "Your note stayed while the tune moved.",
+            "one": "You're 1 of {total} parts of {song}.",
+            "hear": "Hear yourself in it"
+        },
+        "more": {
+            "title": "{sung} of {total} parts are you.",
+            "line": "Your own voices, together.",
+            "hear": "Hear them together"
+        },
+        "all": {
+            "title": "All four parts are you.",
+            "line": "Your voice, four times, in harmony.",
+            "by": "{song}, by you",
+            "how": "One voice, then two, then all four",
+            "hear": "Hear all four of you",
+            "again": "Hear all four again",
+            "whole": "All of {song}",
+            "inside": "You know its first line from the inside.",
+            "sing": "Sing the whole song"
+        },
+        "keep": {
+            "title": "Keep your part now",
+            "titleMany": "Keep your parts now",
+            "go": "Keep my part",
+            "goMany": "Keep my parts"
+        },
+        "email": {
+            "offer": "Email me when my next part is ready",
+            "on": "We'll email you. Three emails at most."
+        },
+        "about": {
+            "title": "About your note",
+            "longer": "Want a longer take?",
+            "again": "Sing my note again"
+        },
+        "card": {
+            "eyebrow": "Your song",
+            "count": "{count, plural, =0 {One of these four parts is yours to sing.} one {1 of {total} parts is you.} other {# of {total} parts are you.}}"
+        },
+        "wall": {
+            "title": "Keep your part",
+            "titleMany": "Keep your parts",
+            "line": "A free account saves it and opens every lesson.",
+            "lineMany": "A free account saves them and opens every lesson.",
+            "tuneFirst": "Sing the tune first"
+        }
+    },
     "singingTest": {
         "boards": {
             "title": "Singing test boards",
@@ -7280,7 +7371,9 @@
             "privateShared": "Shared private arrangements need Plus for everyone in them.",
             "choirDownload": "Downloading your AI choir comes with Plus, and so do about 15 more songs a month in a voice like yours. Listening and sharing stay free.",
             "choirSettings": "Shape your AI choir with Plus: the room, the balance, how it's sung.",
-            "mixDownload": "Your 3 free mixes are used. Every new song's mix comes with Plus."
+            "mixDownload": "Your 3 free mixes are used. Every new song's mix comes with Plus.",
+            "track": "Your first song's learning tracks were free. Every other song's come with Plus.",
+            "courseEnd": "Take the songs you've learned with you."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -7294,6 +7387,16 @@
         },
         "notice": {
             "paymentFailed": "Update your card by {date} to keep Plus."
+        },
+        "pay": {
+            "toPayment": "Continue to payment",
+            "ready": "Your payment page is ready.",
+            "opened": "Your payment page opened in another window.",
+            "toBilling": "Continue to billing",
+            "billingReady": "Your billing page is ready.",
+            "billingOpened": "Your billing page opened in another window.",
+            "billingFailed": "Couldn't open your billing page just now. Try again in a moment.",
+            "didntPay": "Didn't pay? Back to the prices"
         },
         "price": "The price",
         "billing": "How often to pay",
@@ -7395,7 +7498,13 @@
             "stemsFact": "Each voice as its own audio file.",
             "private": "Unlimited private arrangements.",
             "privateFact": "Shared by link or with your choir.",
-            "togetherFriends": "Sing with friends."
+            "togetherFriends": "Sing with friends.",
+            "tracks": "Learning tracks for every song.",
+            "tracksFact": "Your part louder, or the song without it, for every song in the library, as MP3 or WAV.",
+            "mixes": "Keep every mix.",
+            "mixesFact": "Download the mix of any song you make, as MP3 or WAV. Your first 3 are free.",
+            "storageFiles": "{storage} for your recordings, and every part as its own file.",
+            "storageFilesPlain": "More room for your recordings, and every part as its own file."
         },
         "sheet": {
             "stems": "Each part on its own",
@@ -8440,7 +8549,8 @@
                 "emailUnverified": "Confirm your email first: open the link we sent you, then choose a plan.",
                 "paused": "Plans can't be bought just now. Try again later.",
                 "tooMany": "Your choir has more than 25 singers: Choir 60 holds them all.",
-                "rateLimited": "That's a lot of tries. Wait a few minutes, then try again."
+                "rateLimited": "That's a lot of tries. Wait a few minutes, then try again.",
+                "pending": "A payment for this choir is already going through. Try again in a moment."
             },
             "nothingUntil": "Nothing is charged until {date}, when your choir's year starts.",
             "startsToday": "Your choir's year starts today, and the free trial ends now.",
@@ -9510,6 +9620,25 @@
         },
         "onPitch": "{percent}% on pitch",
         "lessonDone": "Lesson done",
+        "unitComplete": "Unit complete",
+        "partComplete": "Part complete",
+        "courseComplete": "Course complete",
+        "finished": "You finished {name}.",
+        "nicelyDone": "Nicely done.",
+        "left": "{count, plural, one {One lesson left in {unit}.} other {# lessons left in {unit}.}}",
+        "unitAll": "Every lesson in {unit} is done.",
+        "unitSum": "Every lesson is done. That's unit {number} of {units} in {course}.",
+        "courseSum": "{units, plural, one {All {lessons} lessons.} other {All {lessons} lessons, all {units} units.}}",
+        "songSum": "{units, plural, one {All {lessons} lessons.} other {All {lessons} lessons, all {units} parts.}}",
+        "partSum": "That's one of the {units} parts of {song}.",
+        "sungOf": "{done} of {total} lessons done",
+        "courseOver": "That's every lesson in it. Sing any of them again whenever you like.",
+        "upNextUnit": "Up next · Unit {number}",
+        "firstLesson": "First lesson: {title} · {minutes} min",
+        "startUnit": "Start next unit",
+        "startCourse": "Start next course",
+        "continueCourse": "Continue the course",
+        "singAgain": "Sing again",
         "found": {
             "note": "Comfortable note",
             "noteHow": "Measured: the note you held",
@@ -9984,6 +10113,8 @@
             "enter": "Enter your initials"
         },
         "replay": "Replay",
+        "upNextStage": "Up next · Stage {number}",
+        "startStage": "Start next stage",
         "breath": {
             "goal": "Goal"
         },

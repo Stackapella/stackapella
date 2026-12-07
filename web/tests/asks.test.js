@@ -1,6 +1,6 @@
 // The ask ledger (js/asks.js, docs/account-nudges-plan.md section 3): one ask a day, an account ask
 // at most weekly, Not now puts them all away for 14 days, three stop them, the loss card monthly.
-import { askAllowed, askDue, dayGap, fromOldKeys, lazyWall, wallDown, wallShowing, wallUp, withNotNow, withSeen } from '/js/asks.js';
+import { askAllowed, askDue, askSeen, dayGap, fromOldKeys, holdDay, lazyWall, readLedger, wallDown, wallShowing, wallUp, withNotNow, withSeen } from '/js/asks.js';
 import { assert, test } from './harness.js';
 
 const DAY = 86400000;
@@ -100,4 +100,24 @@ test('asks: a wall loaded when it shows is up from the render that puts it there
     assert(wallShowing() && !askDue('acct_risk') && !askDue('acct_songs'), 'the loss card shows beside a wall still loading');
     app.unmount();
     assert(!wallShowing(), 'still up once gone');
+});
+
+test('asks: a day kept for one ask holds the rest, isn\'t yet seen, and can be given back', () => {
+    const kept = localStorage.getItem('stackapella.asks');
+    try {
+        localStorage.setItem('stackapella.asks', '{}');
+        const release = holdDay('plus_high');
+        assert(!askAllowed('install', readLedger()) && askAllowed('plus_high', readLedger()), 'kept for it alone');
+        assert(!readLedger().seenAt.plus_high, 'seen before it showed: it would wait a week');
+        release();
+        assert(askAllowed('install', readLedger()), 'given back');
+        // Seen by another ask since: giving back never takes it from that one.
+        const late = holdDay('plus_high');
+        askSeen('install');
+        late();
+        assert(readLedger().today === 'install', readLedger().today);
+    } finally {
+        if (kept === null) localStorage.removeItem('stackapella.asks');
+        else localStorage.setItem('stackapella.asks', kept);
+    }
 });

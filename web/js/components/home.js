@@ -7,6 +7,7 @@ import { defineAsyncComponent, markRaw, reactive } from 'vue';
 import { formatDate, formatList, formatNumber, localized, t, timeAgo, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
+import { yourSongOn } from '../your-song-on.js';
 import { deviceOf } from '../mic-help.js';
 import { navigate } from '../router.js';
 import { DAY_SECONDS, VOICE_TYPES, dayOf, levelFor, nextLesson, voiceType, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
@@ -714,7 +715,7 @@ export const HomeLead = {
             return !this.finished && !!this.next && homeToday.resume?.lessonId === this.next.lesson.id;
         },
         /** "I already sing": offered before the course is started, once a device, never in an app's own browser. */
-        iasOffered: () => !!learning.course && !learning.progress.startedAt && offered(learning.progress, { inApp: deviceOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints ?? 0 }).inApp }),
+        iasOffered: () => !yourSongOn() && !!learning.course && !learning.progress.startedAt && offered(learning.progress, { inApp: deviceOf(navigator.userAgent, { touchPoints: navigator.maxTouchPoints ?? 0 }).inApp }),
         /**
          * "Welcome back. Yesterday: A3, 8 stars." on a later day of the device's first week: the note,
          * and the stars earned on the last day sung before today.
@@ -756,7 +757,7 @@ export const HomeLead = {
          */
         chordFirst() {
             if (!this.walled || typeof learning.progress.home !== 'number') return false;
-            return this.chordHere || (chordAgainDue(learning.progress) && local.get(CHORD_AGAIN_SKIP) !== new Date().toDateString());
+            return this.chordHere || (!yourSongOn() && chordAgainDue(learning.progress) && local.get(CHORD_AGAIN_SKIP) !== new Date().toDateString());
         },
         /** The wall waits while the chord is offered or sounding: after its result, or Not today, it shows as now. */
         chordWaits() {

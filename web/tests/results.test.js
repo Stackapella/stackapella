@@ -1,7 +1,7 @@
 // A lesson's results (js/results.js): the level words, the take as dots against the target band and
 // the longest hold, the line that says what was done, the keyboard around your note, the unit's
 // path, the end screen's line, days in a row, and With the guide's mix.
-import { WORDS, chartDots, daysInARow, easyRange, endLine, holdPercent, keyboard, lessonMinutes, levelWord, longestHold, noteLine, resultLine, unitPath, withGuide } from '/js/results.js';
+import { WORDS, chartDots, daysInARow, easyRange, endCase, endLine, holdPercent, keyboard, lessonMinutes, levelWord, longestHold, newEnd, noteLine, resultLine, unitPath, withGuide } from '/js/results.js';
 import { assert, test } from './harness.js';
 
 const hzOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -121,4 +121,30 @@ test('results: With the guide mixes the guide under your take where you sang, ke
     const loud = { samples: new Float32Array(sampleRate * 3).fill(0.9), sampleRate };
     const peak = withGuide(loud, [{ start: 0, end: 3, pitch: 60 }]).samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
     assert(peak <= 0.951, `never clips: ${peak}`);
+});
+
+test('results: a lesson\'s end says the biggest thing it completes: the lesson, its unit or the course', () => {
+    const unit = (id, n) => ({ id, title: id, lessons: Array.from({ length: n }, (_, i) => ({ id: `${id}${i + 1}` })) });
+    const course = { title: 'C', units: [unit('a', 3), unit('b', 2)] };
+    const at = (u, l) => ({ unit: course.units[u], unitIndex: u, lesson: course.units[u].lessons[l] });
+    const sung = (...ids) => ({ lessons: Object.fromEntries(ids.map((id) => [id, { stars: 2 }])) });
+    const end = (entry, progress, more = {}) => endCase({ entry, course, progress, first: true, ...more });
+    const mid = end(at(0, 1), sung('a1', 'a2'), { next: at(0, 2) });
+    assert(mid.kind === 'lesson' && mid.left === 1 && mid.nextUnit === null, 'mid-unit: the lesson, one left');
+    const unitEnd = end(at(0, 2), sung('a1', 'a2', 'a3'), { next: at(1, 0) });
+    assert(unitEnd.kind === 'unit' && unitEnd.unitNumber === 1 && unitEnd.nextUnit?.number === 2, 'the unit, and the next one');
+    assert(end(at(0, 2), sung('a1', 'a3')).kind === 'lesson', 'its last lesson with one left: not the unit');
+    assert(end(at(0, 0), sung('a1', 'a2', 'a3')).kind === 'unit', 'the last one left, out of order: the unit');
+    assert(end(at(0, 0), sung('a1', 'a2', 'a3'), { first: false }).kind === 'lesson', 'sung again: just the lesson');
+    assert(end(at(0, 2), sung('a1', 'a2', 'a3'), { sharpen: true }).kind === 'lesson', 'a Sharpen up lesson');
+    assert(end(at(0, 2), sung('a1', 'a2', 'a3', 'b1'), { next: at(1, 0) }).nextUnit === null, 'the next unit already begun: its lesson');
+    const whole = end(at(1, 1), sung('a1', 'a2', 'a3', 'b1', 'b2'));
+    assert(whole.kind === 'course' && whole.lessons === 5 && whole.units === 2, 'the whole course');
+    assert(end(at(1, 1), sung('a1', 'b1', 'b2')).kind === 'unit', 'the course\'s last lesson with others left: the unit');
+});
+
+test('results: the beginner course\'s first unit keeps its end until the one switch says', () => {
+    assert(!newEnd({ course: null, unitIndex: 0 }, false) && newEnd({ course: null, unitIndex: 1 }, false), 'the first unit only');
+    assert(newEnd({ course: { id: 'breath' }, unitIndex: 0 }, false), 'another course\'s first unit');
+    assert(newEnd({ course: null, unitIndex: 0 }, true) && !newEnd(null), 'the switch');
 });

@@ -7,7 +7,8 @@ import { api } from '../api.js';
 import { count } from '../usage.js';
 import { formatNumber, t, tk } from '../i18n.js';
 import { account } from '../stores/account.js';
-import { guessCurrency, loadPrices, plan, portal, stripe } from '../stores/plan.js';
+import { clearStripeLink, guessCurrency, loadPrices, openStripe, plan, portal, stripeLink } from '../stores/plan.js';
+import { StripeLink } from './stripe-link.js';
 import { BillingFields, dayWithYear } from './choir-plan.js';
 import { Modal, toast } from './ui.js';
 import { session as tabStorage } from '../storage.js';
@@ -43,10 +44,11 @@ export function licenceLine(l) {
 
 /** Buy a class licence: the price in a currency they choose, then card (Stripe Checkout) or invoice. */
 export const LicenceSheet = {
-    components: { BillingFields, Modal },
+    components: { BillingFields, Modal, StripeLink },
     // held: the licences they hold now, kept as they leave for Checkout.
     props: { prices: { type: Array, required: true }, held: { type: Number, default: 0 } },
     emits: ['close', 'bought'],
+    setup: () => ({ stripeLink }),
     data: () => ({ currency: null, step: 'choose', consent: false, busy: false, error: null, po: '', organisation: '', billingEmail: '', country: '', postalCode: '', line1: '', city: '', errors: {} }),
     template: `
         <Modal sheet :title="t('school.licence.buyTitle')" :lead="t('school.licence.buyLead')" @close="$emit('close')">
@@ -72,7 +74,8 @@ export const LicenceSheet = {
                 <template v-else>
                     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
                     <div class="space-y-2">
-                        <button type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-licence-card @click="card">{{ t('groups.plan.card') }}</button>
+                        <StripeLink at="licence" />
+                        <button v-if="stripeLink.at !== 'licence'" type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-licence-card @click="card">{{ t('groups.plan.card') }}</button>
                         <button type="button" class="link inline-flex min-h-11 items-center text-sm" :disabled="!currency" data-licence-invoice @click="openInvoice">{{ t('groups.plan.invoice') }}</button>
                     </div>
                     <p class="t-hint">{{ t('school.licence.renewsEach') }}</p>
@@ -88,6 +91,10 @@ export const LicenceSheet = {
         postalRequired() {
             return POSTAL_REQUIRED.includes(this.country);
         },
+    },
+    watch: {
+        // Another currency is another Checkout: the link to the first goes.
+        currency: () => clearStripeLink('licence'),
     },
     async created() {
         this.billingEmail = account.me?.email ?? '';
@@ -122,7 +129,7 @@ export const LicenceSheet = {
             try {
                 tabStorage.set(HELD, String(this.held));
                 const { data } = await api.school.licenses.checkout({ currency: this.currency, startNowConsent: this.consentNeeded ? this.consent : false });
-                stripe.open(data.url);
+                openStripe(data.url, 'licence');
             } catch (error) {
                 this.fail(error);
             } finally {
@@ -157,7 +164,7 @@ export const LicenceSheet = {
 
 /** The class codes page's licences: what they hold, their places, Buy a class licence and Billing. */
 export const LicencePanel = {
-    components: { LicenceSheet },
+    components: { LicenceSheet, StripeLink },
     data: () => ({ list: null, buying: false, waiting: false }),
     setup: () => ({ formatNumber, licenceLine }),
     template: `
@@ -180,6 +187,7 @@ export const LicencePanel = {
                     <!-- Cancel and the card are Stripe's portal, where the Checkout terms send them ("under Billing"). -->
                     <button v-if="byCard" type="button" class="link tap-44 text-sm" data-licence-billing @click="billing">{{ t('school.licence.billing') }}</button>
                 </div>
+                <StripeLink at="licence_billing" />
             </template>
             <LicenceSheet v-if="buying" :prices="list.prices" :held="list.holding" @close="buying = false" @bought="list = $event" />
         </section>`,
@@ -218,7 +226,7 @@ export const LicencePanel = {
         },
         async billing() {
             try {
-                await portal();
+                await portal('licence_billing');
             } catch (error) {
                 toast(refusal(error), { tone: 'error' });
             }

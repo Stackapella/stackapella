@@ -22,27 +22,34 @@ import { countUnitSong, unitSongProject } from '../unit-song.js';
 import { toast } from './ui.js';
 import { TomorrowCalendar } from './tomorrow-calendar.js';
 import { wallDown, wallUp } from '../asks.js';
+import { SongBars } from './song-bars.js';
 
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
 export const CourseWall = {
-    components: { Icon, TomorrowCalendar },
+    components: { Icon, SongBars, TomorrowCalendar },
+    emits: ['tune'], // yourSong's Sing the tune first, under Not now
     setup: () => ({ PROVIDERS, navigate, addTomorrow, sendMyselfTheLink }), // navigate: the template's sign-in link (Sentry, 2026-11-10: it wasn't there)
     props: {
         course: { type: Object, default: null }, // a course from the catalogue, or null for the free course
         lessonId: { type: String, required: true }, // the lesson it opens, to come back to after sign-up
         home: { type: String, default: '' }, // Back to the course's address (the lesson page only)
+        // Their first song under way (docs/first-song-plan.md): { song, sung: ['held'], tune: true while part 2 may be sung first }.
+        // The same wall in the song's words: their own bar, what the account saves, and the tune under Not now.
+        yourSong: { type: Object, default: null },
         compact: Boolean, // the course map's card and a course's page: the heading, the keeps and the way in
         level: { type: Number, default: null }, // its heading's level where the page's outline needs another (Home: 2, under the lesson's h1)
         place: { type: String, required: true, validator: (v) => ['home', 'lesson', 'map', 'page'].includes(v) }, // where it was met, for the counts
     },
     template: `
         <section :class="compact ? 'space-y-3' : 'card space-y-5 p-6'" :aria-labelledby="uid" data-needs-account>
-            <component :is="'h' + (level ?? (compact ? 3 : 2))" :id="uid" class="font-semibold text-cream" :class="compact ? 'text-base' : 'text-xl'">{{ t('courses.wall.title') }}</component>
+            <component :is="'h' + (level ?? (compact ? 3 : 2))" :id="uid" class="font-semibold text-cream" :class="compact ? 'text-base' : 'text-xl'">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : t('courses.wall.title') }}</component>
+            <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
+            <p v-if="yourSong" class="text-cream" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
             <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens. -->
-            <p v-if="nextUp" class="text-sm text-cream" translate="no" data-wall-next>{{ nextUp }}</p>
-            <p v-if="nextWhy" class="text-sm text-muted" translate="no" data-wall-next-why>{{ nextWhy }}</p>
-            <ul class="space-y-2" data-wall-keeps>
+            <p v-if="nextUp && !yourSong" class="text-sm text-cream" translate="no" data-wall-next>{{ nextUp }}</p>
+            <p v-if="nextWhy && !yourSong" class="text-sm text-muted" translate="no" data-wall-next-why>{{ nextWhy }}</p>
+            <ul v-if="!yourSong" class="space-y-2" data-wall-keeps>
                 <li v-for="keep in keeps" :key="keep" class="flex items-start gap-2.5 text-sm text-cream"><Icon name="check" :size="16" class="mt-0.5 shrink-0 text-good" />{{ keep }}</li>
             </ul>
             <p class="text-sm text-muted">{{ t('courses.wall.free') }}</p>
@@ -68,7 +75,8 @@ export const CourseWall = {
                 </div>
                 <div v-if="later" :id="uid + '-later'" class="flex flex-col items-start gap-1 text-sm" data-wall-later>
                     <!-- Unit 1's song (retention row 8, idea 4): a minute inside a real song first, the free course's full wall only. -->
-                    <p v-if="song" class="flex items-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
+                    <p v-if="yourSong?.tune" class="flex items-center"><button type="button" class="link inline-flex min-h-11 items-center" data-wall-tune @click="$emit('tune')">{{ t('yourSong.wall.tuneFirst') }}</button></p>
+                    <p v-else-if="song" class="flex items-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
                     <!-- The compact card's quiet way back for later (idea 2): the share sheet where the device has one, else a
                          calendar entry for tomorrow, morning or evening, made here. -->
                     <p v-if="compact" class="flex flex-wrap items-center gap-x-4 gap-y-1" data-wall-back>
@@ -92,7 +100,7 @@ export const CourseWall = {
         signUp: (vm) => `/signin?mode=signup&for=course&next=${encodeURIComponent(vm.next)}`,
         signIn: (vm) => `/signin?next=${encodeURIComponent(vm.next)}`,
         /** Unit 1's song, offered on the free course's full wall (not a Plus course's, not the map's compact card). */
-        song: (vm) => (!vm.course && !vm.compact ? learning.course?.units?.[0]?.song ?? null : null),
+        song: (vm) => (!vm.course && !vm.compact && !vm.yourSong ? learning.course?.units?.[0]?.song ?? null : null),
         providers: () => (account.config?.methods ?? Object.keys(PROVIDERS)).filter((m) => m in PROVIDERS),
         inline: (vm) => vm.providers.length > 0,
         /** What comes with the account: the stars this course has from them, their note, their place, every lesson. */

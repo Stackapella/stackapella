@@ -10,7 +10,7 @@ from flow import run  # noqa: E402
 
 AUDIO = "(await import('/js/audio.js'))"
 LESSON = {"id": "cool-down", "version": 1, "title": {"en": "Parts"}, "units": [{"id": "cool-down", "title": {"en": "Parts"}, "lessons": [{"id": "cool-down-1", "title": {"en": "The low part"}, "unscored": True, "endLine": {"en": "Two of four parts are you."}, "steps": [
-    {"kind": "play", "text": {"en": "Sing the low part."}, "exercise": {"score": "heard", "turn": False, "tempo": 120, "notes": [{"beat": 0, "length": 4, "step": 0}, {"beat": 4, "length": 4, "step": -5}]}}]}]}]}
+    {"kind": "play", "text": {"en": "Sing the low part."}, "exercise": {"score": "heard", "turn": False, "tempo": 120, "keyRange": {"down": 0, "up": 0}, "with": [{"notes": [{"beat": 0, "length": 8, "step": 4}]}], "notes": [{"beat": 0, "length": 4, "step": 0}, {"beat": 4, "length": 4, "step": -5}]}}]}]}]}
 SWAP = f"const real = window.fetch; window.fetch = (url, ...rest) => (String(url?.url ?? url).includes('/course/cooldown.json') ? Promise.resolve(new Response({json.dumps(json.dumps(LESSON))}, {{ headers: {{ 'Content-Type': 'application/json' }} }})) : real(url, ...rest));"
 SING = "[...document.querySelectorAll('main button.group')].find((b) => !b.disabled && b.offsetParent)"
 GO = "document.querySelector('[data-go-on]')"
@@ -28,8 +28,13 @@ def journey(f):
     f.mic_checked()
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
+    # Its key is fixed, so nothing asks about it; another part sounds under it, and nobody's asked about headphones.
+    assert not f.js("!!document.querySelector('[data-key-control]')"), "the key asked about, where it can't move"
+    f.run("['stackapella.headphones', 'stackapella.speaker'].forEach((k) => sessionStorage.removeItem(k)); localStorage.removeItem('stackapella.headphones.never')")
     # Nothing sung.
     f.run(f"{SING}.click()")
+    f.js("new Promise((r) => setTimeout(r, 600))")
+    assert not f.js("!!document.querySelector('[role=dialog]')"), "headphones asked about"
     f.wait(f"document.body.innerText.includes({json.dumps(t(f, 'course.notHeard'))})", timeout=30, what="not heard, said")
     assert f.js(f"{GO}.disabled"), "the way on, with nothing heard"
     # Sung a sixth away from the note: heard is all it asks.

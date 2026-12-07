@@ -1,0 +1,102 @@
+"""Your first song's day 1, inside lesson 1 (docs/first-song-plan.md), previewed with ?yoursong=1: the note found, the first line of
+Amazing Grace comes in around it with nothing to tap, its words lit; at its end their part is made from the note they held, and
+lesson 1 ends by itself on "You're 1 of 4 parts". A guest's one primary keeps it (the wall); signed in, it's the next lesson.
+Hear yourself in it plays and stops. Stopped early, their part is still kept. Off, lesson 1 is as it was.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
+
+AUDIO = "(await import('/js/audio.js'))"
+KEPT = "JSON.parse(JSON.stringify(await (await import('/js/your-song.js')).yourSong()))"
+
+
+def sing_note(f, as_, on=True):
+    """Lesson 1 from its start, to the note found: a steady tone, a little flat of A3, over loopback."""
+    f.go(f"/?api=mock&scenario=&as={as_}", "document.querySelector('#app header')")
+    f.run("""const db = await import('/js/db.js'); for (const store of ['projects', 'parts', 'learning']) for (const key of await (async () => { const all = await db.all(store).catch(() => []); return all.map((x) => x.id).filter(Boolean); })()) await db.remove?.(store, key);
+        await db.remove?.('learning', 'progress'); sessionStorage.clear(); localStorage.removeItem('stackapella.funnel');""")
+    f.go(f"/learn/1-comfortable?api=mock&scenario=&as={as_}&yoursong={1 if on else 0}", "document.querySelector('[data-go-on]')")
+    if on:
+        # Lesson 1 opens on hearing the chord first, with no reading screen, for everyone.
+        f.wait("document.querySelector('[data-hear-first]')", what="hear it first")
+    f.js(f"{AUDIO}.unlock()")
+    f.js(f"{AUDIO}.engine.setLoopback(true)")
+    f.go_on()
+    f.wait("['listening', 'hearing', 'holding'].includes(document.querySelector('[data-listening]')?.dataset.phase)", what="listening")
+    f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js'); const sr = engine.sampleRate;
+        engine.preview(sing(sr, {{ notes: [{{ beat: 0, length: 6, pitch: 57 }}], bpm: 60, cents: -30, vibrato: {{ hz: 5.2, cents: 12 }} }}), sr);""")
+
+
+def song_plays(f):
+    f.wait("document.querySelector('[data-song-line]')", timeout=20, what="the song, on the same breath")
+    assert not f.js("!!document.querySelector('[data-go-on], [data-voice-capture]')"), "something to tap while it plays"
+    f.wait("document.querySelectorAll('[data-song-words] [data-lit]').length >= 4", timeout=8, what="its words lit")
+    f.no_sideways("the song")
+    f.shot("song")
+
+
+def ends(f, label):
+    f.wait("document.querySelector('[data-song-end][data-sung=\"1\"]')", timeout=15, what="day 1's end, by itself")
+    kept = f.js(KEPT)
+    assert kept["sung"] == ["held"] and kept["home"] == 57 and kept["next"] == "tune", kept
+    take = f.js("(await (await import('/js/your-song.js')).yourTakes()).map((x) => ({ part: x.part, seconds: x.samples.length / x.sampleRate }))")
+    assert len(take) == 1 and take[0]["part"] == "held" and abs(take[0]["seconds"] - 9) < 0.05, take
+    assert f.js("document.querySelectorAll('[data-song-end] .btn-primary').length") == 1, "not one primary"
+    assert f.js("document.activeElement?.tagName") == "H1", "the heading isn't focused"
+    f.no_sideways(label)
+    f.js("new Promise((r) => setTimeout(r, 1500))")
+    f.js("window.scrollTo(0, 0)")
+    f.shot(label)
+
+
+def journey(f):
+    # A guest, the song heard to its end.
+    sing_note(f, "signedOut")
+    song_plays(f)
+    ends(f, "day1-guest")
+    assert f.js("JSON.parse(localStorage.getItem('stackapella.funnel')).firsts.f_chord") is True, "harmony heard isn't counted"
+    playing = "(await import('/js/audio.js')).engine.ctx.state === 'running' && document.querySelector('[data-song-hear]').textContent"
+    f.run("document.querySelector('[data-song-hear]').click()")
+    f.wait(f"({playing}).includes({json.dumps(t(f, 'yourSong.stop'))})", what="hear yourself in it")
+    f.run("document.querySelector('[data-song-hear]').click()")
+    f.wait(f"({playing}).includes({json.dumps(t(f, 'yourSong.first.hear'))})", what="stopped")
+    f.run("document.querySelector('[data-song-keep]').click()")
+    f.wait("location.pathname === '/learn/1-match' && document.querySelector('[data-needs-account]')", what="the wall")
+    # Signed in, stopped early: the part is kept all the same, and the next lesson is the way on.
+    sing_note(f, "member")
+    f.wait("document.querySelector('[data-song-line-stop]')", timeout=20, what="the song")
+    f.run("document.querySelector('[data-song-line-stop]').click()")
+    ends(f, "day1-signed-in")
+    # Email me when my next part is ready: one tap, and it says so.
+    assert not f.js("!!document.querySelector('[data-song-again]')"), "sing my note again, with no lesson for it yet"
+    f.wait("document.querySelector('[data-song-email], [data-song-email-on]')", what="the email's line")
+    if f.js("!!document.querySelector('[data-song-email]')"):
+        f.run("document.querySelector('[data-song-email]').click()")
+    f.wait("document.querySelector('[data-song-email-on]')", what="we'll email you")
+    f.run("document.querySelector('[data-song-end] .btn-primary').click()")
+    f.wait("location.pathname === '/learn/1-match'", what="the next lesson")
+    # Can't sing right now: Listen through it plays the whole line, then says one of the parts is theirs; nothing is kept.
+    f.go("/learn/1-comfortable?api=mock&scenario=&as=signedOut&yoursong=1", "document.querySelector('[data-cant-sing-open]')")
+    f.run("document.querySelector('[data-cant-sing-open]').click()")
+    f.wait("document.querySelector('[data-cant-sing-listen]')", what="Listen through it")
+    f.run("document.querySelector('[data-cant-sing-listen]').click()")
+    f.wait("document.querySelector('[data-song-line=whole]')", what="the whole line")
+    f.wait(f"document.querySelector('[data-song-line-yours]')?.textContent.trim() === {json.dumps(t(f, 'yourSong.first.yours'))}", timeout=15, what="one of the parts is yours")
+    f.no_sideways("listening through it")
+    f.shot("listen")
+    # Off: lesson 1 as it was, its note found and Finish to press, nothing kept.
+    sing_note(f, "signedOut", on=False)
+    f.wait("document.querySelector('[data-note]')?.textContent === 'A3' && document.querySelector('[data-go-on]:not(:disabled)')", timeout=20, what="the note found, as before")
+    assert not f.js("!!document.querySelector('[data-song-line]')"), "the song, switched off"
+    f.go_on()
+    f.wait("document.querySelector('[data-note-result]')", what="the note's end, as before")
+    assert f.js(KEPT) is None, "a part kept, switched off"
+
+
+if __name__ == "__main__":
+    run("first_song_day1", journey)

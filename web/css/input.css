@@ -714,6 +714,148 @@
     .gem-glint::after { display: none; }
 }
 
+/* The lesson complete screen (Hillel's design, 2026-12-07; js/components/lesson-complete.js): what's done and the unit's
+   lessons on the left, one panel from 860 px; what's next on the right, tinted with the accent. On a phone the order is the
+   headline, Up next, then the lessons, so the one primary shows without a scroll. */
+[data-lesson-complete] { display: grid; gap: 0.75rem; width: 100%; max-width: 62.5rem; margin-inline: auto; }
+[data-lesson-complete] > :is([data-lc-head], [data-lc-list], [data-end-next]) { display: flex; flex-direction: column; min-width: 0; padding: 1.5rem; border-radius: var(--radius-stage); }
+[data-lesson-complete] > :is([data-lc-head], [data-lc-list]) { background-color: var(--color-panel); border: 1px solid var(--color-edge); }
+[data-lesson-complete] > [data-lc-head] { gap: 0.75rem; }
+[data-lesson-complete] > [data-lc-list] { gap: 1.5rem; padding-block: 0.75rem; }
+[data-lesson-complete] > [data-end-next] {
+    --lc-tint: color-mix(in oklab, var(--color-accent) 20%, var(--color-panel));
+    --color-muted: color-mix(in oklab, var(--color-cream) 80%, var(--color-accent));
+    --color-line: color-mix(in oklab, var(--color-accent) 42%, var(--color-panel));
+    gap: 1.25rem; justify-content: center; background-color: var(--lc-tint);
+}
+/* The accent's own hue at Hillel's depth, where the browser can take it. */
+@supports (color: oklch(from red l c h)) {
+    [data-lesson-complete] > [data-end-next] { --lc-tint: oklch(from var(--color-accent) 0.3 min(c, 0.06) h); --color-line: oklch(from var(--color-accent) 0.46 min(c, 0.07) h); }
+    :root[data-theme$='-light'] [data-lesson-complete] > [data-end-next] { --lc-tint: oklch(from var(--color-accent) 0.93 min(c, 0.045) h); --color-line: oklch(from var(--color-accent) 0.78 min(c, 0.07) h); }
+}
+:root:not([data-skin='game']) [data-lesson-complete] > [data-end-next] { --btn-outline: inset 0 0 0 1px var(--color-line); --btn-outline-pressed: inset 0 0 0 1px var(--color-line); --btn-soft: transparent; --btn-soft-hover: color-mix(in oklab, var(--color-accent) 12%, transparent); --btn-soft-active: color-mix(in oklab, var(--color-accent) 18%, transparent); }
+[data-lc-chip] { display: flex; align-self: flex-start; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem 0.375rem 0.5rem; padding-inline: 0.5rem 0.75rem; border-radius: 999px; background-color: color-mix(in oklab, var(--color-accent) 14%, transparent); color: var(--color-accent-strong); font-size: 0.8125rem; font-weight: 600; line-height: 1.4; }
+[data-lc-tick] { display: grid; place-items: center; flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; background-color: var(--color-accent); color: var(--color-accent-ink); }
+:is([data-lc-tick], [data-lc-dot]) svg path { stroke-width: 3.2; }
+:root:not([data-skin='game']) [data-lesson-complete] h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); line-height: 1.04; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+:root:not([data-skin='game']) [data-lesson-complete][data-end-case='lesson'] h1 { font-size: clamp(2rem, 4vw, 2.75rem); }
+[data-lc-lead] { display: block; margin-bottom: 0.25rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+[data-lc-line] { max-width: 36ch; font-size: 1.0625rem; line-height: 1.5; color: var(--color-muted); text-wrap: pretty; }
+[data-lc-line] strong { font-weight: 600; color: var(--color-cream); }
+/* The unit's lessons: ticked ones filled faintly, this one solid with a halo and Sing again; the ones to come hollow. */
+[data-lc-list] > ol { display: flex; flex-direction: column; }
+[data-lc-unit] { margin-bottom: -0.875rem; }
+[data-lesson-complete] > [data-lc-list]:has(> [data-lc-unit]) { padding-top: 1.25rem; }
+[data-lc-count] { margin-top: -0.75rem; padding-bottom: 0.5rem; }
+[data-lc-list] > ol > li { display: flex; align-items: center; gap: 0.875rem; min-height: 2.9375rem; padding-block: 0.375rem; border-top: 1px solid var(--color-edge); font-size: 0.9375rem; color: var(--color-muted); }
+[data-lc-list] > ol > li[data-state='now'] { color: var(--color-cream); }
+[data-lc-list] > ol > li[data-state='now'] [data-lc-name] { font-weight: 600; }
+[data-lc-list] > ol > li:has([data-lc-measure]) { min-height: 3.75rem; }
+[data-lc-measure] { font-size: 0.8125rem; color: var(--color-muted); }
+[data-lc-dot] { display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-muted) 55%, transparent); }
+[data-state='done'] > [data-lc-dot] { background-color: color-mix(in oklab, var(--color-accent) 18%, transparent); color: var(--color-accent-strong); box-shadow: none; }
+[data-state='now'] > [data-lc-dot] { background-color: var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-accent) 20%, transparent); }
+[data-lc-list] [data-end-replay] { display: inline-flex; align-items: center; flex: none; gap: 0.375rem; height: 2.25rem; padding-inline: 0.75rem; margin-inline-end: -0.75rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; color: var(--color-accent-strong); transition: background-color 150ms; }
+[data-lc-list] [data-end-replay]:hover { background-color: color-mix(in oklab, var(--color-cream) 7%, transparent); }
+/* What's next. */
+[data-lc-ahead] { display: flex; flex-direction: column; gap: 0.625rem; }
+[data-lc-ahead] > [data-lc-eyebrow] { color: color-mix(in oklab, var(--color-accent-strong) 80%, var(--color-cream)); }
+:root:not([data-skin='game']) [data-lc-ahead] > h2 { font-size: clamp(1.5rem, 3.4vw, 2rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+[data-lc-about] { max-width: 36ch; font-size: 1.0625rem; line-height: 1.5; color: var(--color-muted); text-wrap: pretty; }
+[data-lc-ahead] > [data-lc-about]:only-child { color: var(--color-cream); }
+[data-lc-art] { display: none; }
+[data-lc-go] { display: flex; flex-direction: column; gap: 0.75rem; }
+:root:not([data-skin='game']) [data-lc-go] > .btn-primary { min-height: 3.5rem; font-size: 1.0625rem; font-weight: 700; }
+[data-lc-ways] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+[data-lc-ways] .btn-secondary { flex: 0 1 auto; min-height: 3rem; }
+[data-lc-ways] > [data-end-back] { flex: 1 1 auto; }
+@media (min-width: 860px) {
+    [data-lesson-complete] { grid-template: 'done next' auto 'list next' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
+    [data-lesson-complete] > [data-lc-head] { grid-area: done; gap: 0.875rem; padding: 2.5rem 2.5rem 2rem; border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+    [data-lesson-complete] > [data-lc-list], [data-lesson-complete] > [data-lc-list]:has(> [data-lc-unit]) { grid-area: list; padding: 0 2.5rem 2.5rem; border-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+    [data-lc-list] > ol { flex: 1; }
+    [data-lc-list] > ol > li:last-child { border-bottom: 1px solid var(--color-edge); }
+    [data-lc-list] > ol > li { flex: 1; max-height: 4.25rem; }
+    [data-lesson-complete] > [data-end-next] { grid-area: next; gap: 1.75rem; padding: 2.5rem; }
+    [data-lc-art] { display: grid; place-items: center; flex: 1; min-height: 7.5rem; max-height: 11.5rem; padding: 1rem; border-radius: 1.125rem; background-color: color-mix(in oklab, var(--color-accent) 9%, var(--lc-tint)); overflow: hidden; }
+    [data-lc-art] .learn-visual { width: auto; height: 10.5rem; margin-block: -1rem; padding: 0; background: none; }
+    [data-lc-art] > figure:not(.learn-visual) { width: 11rem; margin: -1.25rem auto; }
+    [data-lc-art] > figure:not(.learn-visual) :is(figcaption, [data-ui='facts']) { display: none; }
+    [data-lesson-complete] > [data-end-next]:has(> [data-lc-art]) { justify-content: space-between; }
+}
+@media (max-width: 859.98px) {
+    [data-lc-list] > ol > li:first-child { border-top: 0; }
+    [data-lc-stars] { zoom: 0.6; }
+}
+
+/* Your first song (docs/first-song-plan.md; js/components/song-bars.js and song-end.js): Stackapella's mark, its four bars
+   on one left edge at the mark's own lengths and colours, one a part. Filled is yours; dashed waits. Its ends and Home's
+   card are in the lesson complete screen's family. */
+[data-song-bars] { display: grid; gap: 0.375rem; width: 100%; --bar-ink: #14151a; }
+[data-song-bars] > li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: var(--bar-w); min-height: 2.25rem; padding-inline: 1rem; border-radius: 0.75rem; border: 1.5px dashed var(--bar-edge); font-size: 0.875rem; font-weight: 600; line-height: 1.2; color: var(--color-muted); }
+[data-song-bars] > [data-bar='1'] { --bar: #ff9139; --bar-w: 100%; }
+[data-song-bars] > [data-bar='2'] { --bar: #ffea6b; --bar-w: 74%; }
+[data-song-bars] > [data-bar='3'] { --bar: #45eca4; --bar-w: 88%; }
+[data-song-bars] > [data-bar='4'] { --bar: #968dfd; --bar-w: 62%; }
+[data-song-bars] > li { --bar-edge: color-mix(in oklab, var(--bar) 80%, transparent); }
+:root[data-theme$='-light'] [data-song-bars] > li { --bar-edge: color-mix(in oklab, var(--bar) 55%, var(--color-cream)); }
+[data-song-bars][data-mine] > li { width: 100%; }
+[data-song-bars] > [data-state='next'] { border-width: 2px; color: var(--color-cream); }
+[data-song-bars] > [data-state='you'] { border: 0; padding-inline: calc(1rem + 1.5px); background-color: var(--bar); color: var(--bar-ink); transition: opacity 200ms; }
+[data-song-bars] > [data-quiet] { opacity: 0.4; }
+[data-bar-name] { white-space: nowrap; }
+:is([data-bar-you], [data-bar-soon]) { font-size: 0.75rem; white-space: nowrap; }
+[data-bar-soon] { color: var(--color-muted); }
+@media (prefers-reduced-motion: no-preference) {
+    [data-song-bars] > [data-fresh] { animation: song-bar 700ms cubic-bezier(.2, .8, .2, 1) 250ms backwards; }
+}
+:root[dir='rtl'] [data-song-bars] > [data-fresh] { animation-name: song-bar-rtl; }
+@keyframes song-bar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes song-bar-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+[data-song-top] { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+[data-song-hear]:not(.btn-primary, .btn-secondary) { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.625rem; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 600; color: var(--color-cream); }
+[data-song-end] [data-lc-ways] .btn-secondary { flex: 1 1 auto; }
+[data-song-tomorrow] { font-size: 1rem; line-height: 1.45; color: var(--color-muted); text-wrap: pretty; }
+[data-song-later] { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+[data-song-note] > ul { display: flex; flex-direction: column; }
+[data-song-note] > ul > li { display: flex; align-items: center; gap: 0.875rem; min-height: 2.9375rem; padding-block: 0.375rem; border-top: 1px solid var(--color-edge); font-size: 0.9375rem; color: var(--color-muted); }
+[data-song-note] > ul > li:first-child { border-top: 0; }
+:root:not([data-skin='game']) [data-song-end] [data-lc-ahead] > h2 { font-size: clamp(1.375rem, 3vw, 2rem); }
+@media (max-width: 859.98px) {
+    [data-song-end][data-lesson-complete] { gap: 0.5rem; }
+    [data-song-end] > :is([data-lc-head], [data-end-next]) { padding: 1.25rem; }
+    [data-song-end] > [data-lc-head] { gap: 0.625rem; }
+    [data-song-end] > [data-end-next] { gap: 0.75rem; padding-top: 1rem; }
+    [data-song-end] [data-lc-line] { max-width: none; font-size: 1rem; line-height: 1.4; }
+    :root:not([data-skin='game']) [data-lesson-complete][data-song-end] h1 { font-size: 2.125rem; }
+}
+@media (min-width: 860px) {
+    [data-song-end][data-lesson-complete] { grid-template: 'done next' auto 'list list' auto / minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    [data-song-end] > [data-lc-head] { border: 1px solid var(--color-edge) !important; border-radius: var(--radius-stage) !important; padding: 2.5rem !important; }
+    [data-song-end] > [data-song-note][data-lc-list] { gap: 0.5rem; padding: 1.25rem 2.5rem; border: 1px solid var(--color-edge); border-radius: var(--radius-stage); }
+    [data-song-note] > [data-lc-unit] { margin: 0; }
+    [data-song-note] > ul { flex-direction: row; gap: 2.5rem; }
+    [data-song-note] > ul > li { flex: 1 1 auto; border-top: 0; }
+    :is([data-song-end], [data-song-card]) [data-song-bars] { gap: 0.5rem; margin-block: 0.5rem; }
+    :is([data-song-end], [data-song-card]) [data-song-bars] > li { min-height: 3.25rem; border-radius: 0.875rem; }
+}
+/* Home's card. */
+[data-song-card] { --color-muted: color-mix(in oklab, var(--color-cream) 80%, var(--color-accent)); display: grid; gap: 1.25rem; padding: 1.5rem; border-radius: var(--radius-stage); background-color: color-mix(in oklab, var(--color-accent) 20%, var(--color-panel)); }
+@supports (color: oklch(from red l c h)) {
+    [data-song-card] { background-color: oklch(from var(--color-accent) 0.3 min(c, 0.06) h); }
+    :root[data-theme$='-light'] [data-song-card] { background-color: oklch(from var(--color-accent) 0.93 min(c, 0.045) h); }
+}
+[data-song-card-words] { display: flex; flex-direction: column; gap: 0.625rem; }
+[data-song-card] .t-section { color: color-mix(in oklab, var(--color-accent-strong) 80%, var(--color-cream)); }
+:root:not([data-skin='game']) [data-song-card] h2 { font-size: clamp(1.625rem, 3.4vw, 2.25rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+[data-song-card-words] > p:not(.t-section) { max-width: 38ch; font-size: 1.0625rem; line-height: 1.45; color: var(--color-muted); text-wrap: pretty; }
+[data-song-card] strong { font-weight: 600; color: var(--color-cream); }
+[data-song-card] .btn-primary { margin-top: 0.25rem; }
+@media (min-width: 860px) {
+    [data-song-card] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3rem; align-items: center; padding: 2.5rem; }
+    [data-song-card] .btn-primary { align-self: flex-start; min-width: 14rem; }
+}
+
 /* The Learn steps' drawings (js/components/learn-visual.js): in the accent, moving gently. */
 .learn-visual svg { fill: var(--color-accent); stroke: var(--color-accent); }
 .learn-visual .lv-dim { opacity: 0.28; }
@@ -16376,6 +16518,52 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 @media (max-width: 47.99rem) {
     :root[data-skin='game']:not([data-game-off~='celebrations']) [data-lesson-end] h1 { font-size: min(3rem, calc((100vw - 5rem) / 5.6)); }
     :root[data-skin='game'][data-game-off~='celebrations'] [data-lesson-end] h1 { font-size: min(3rem, calc((100vw - 5rem) / 8)); }
+}
+
+/* The lesson complete screen's arcade reskin: the done panel in the accent's frame (as the lesson end's stage), Up next in
+   purple, square dots and chips, hard shadows; the same pieces in the same places. */
+:root[data-skin='game'][data-gs] [data-lesson-complete] > :is([data-lc-head], [data-lc-list], [data-end-next]) { border-radius: var(--arc-radius); background-color: var(--arc-panel); border: var(--arc-edge-w) solid var(--arc-purple); box-shadow: var(--arc-shadow); }
+:root[data-skin='game'][data-gs] [data-lesson-complete] > [data-lc-head] { border: var(--arc-frame) solid var(--color-accent); }
+:root[data-skin='game'][data-gs] [data-lesson-complete] > [data-end-next] { background-color: color-mix(in oklab, var(--color-accent) 12%, var(--arc-panel)); }
+:root[data-skin='game'][data-gs] [data-lc-chip] { padding: 0.375rem 0.625rem; border-radius: 0; }
+:root[data-skin='game'][data-gs] :is([data-lc-tick], [data-lc-dot], [data-lc-art], [data-end-replay]) { border-radius: 0; }
+:root[data-skin='game'][data-gs] [data-lc-list] > ol > li { border-top-color: var(--arc-line); }
+:root[data-skin='game'][data-gs] [data-lc-ahead] > h2 { font-size: 1.1875rem; line-height: 1.4; }
+:root[data-skin='game'][data-gs] [data-lc-ways] .btn-secondary { flex: 1 1 auto; padding-inline: 0.75rem; }
+:root[data-skin='game'][data-gs] [data-lc-ahead] > [data-lc-eyebrow] { font-size: 0.75rem; }
+:root[data-skin='game'][data-gs] [data-lc-art] { background-color: var(--arc-panel); }
+@media (max-width: 859.98px) { :root[data-skin='game'][data-gs] [data-lesson-complete] > :is([data-lc-head], [data-end-next]) { padding: 1.25rem; } }
+/* A phone: the XP and the streak beside the stars, so Next lesson keeps in view. */
+@media (min-width: 360px) and (max-width: 859.98px) {
+    :root[data-skin='game'] [data-lc-head] { position: relative; }
+    :root[data-skin='game'] [data-lc-rewards] { position: absolute; top: 1.5rem; inset-inline-end: 1.25rem; flex-direction: column; align-items: flex-end; max-width: 45%; }
+}
+@media (min-width: 860px) {
+    :root[data-skin='game'][data-gs] [data-lesson-complete] > [data-lc-head] { border-bottom: 0; }
+    :root[data-skin='game'][data-gs] [data-lesson-complete] > [data-lc-list] { border: var(--arc-frame) solid var(--color-accent); border-top: 0; }
+    :root[data-skin='game'] [data-lesson-complete] h1 { font-size: min(3.5rem, 4.6vw); }
+}
+
+/* Your first song in the arcade: square bars with a hard shadow, HUD words on them, the panels' frames as the lesson
+   complete screen's; its bars keep the mark's colours. */
+:root[data-skin='game'][data-gs] [data-song-bars] > li { border-radius: 0; font-size: 1rem; }
+:root[data-skin='game'][data-gs] [data-song-bars] > [data-state='you'] { box-shadow: 4px 4px 0 rgb(0 0 0 / 0.4); }
+:root[data-skin='game'][data-gs] :is([data-bar-you], [data-bar-soon]) { font: 400 10px/1.6 var(--ge-hud); text-transform: uppercase; }
+:root[data-skin='game'][data-gs] [data-song-card] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow); background-color: color-mix(in oklab, var(--color-accent) 12%, var(--arc-panel)); }
+:root[data-skin='game'][data-gs] [data-song-end] [data-lc-ahead] > h2 { font-size: 1.1875rem; }
+:root[data-skin='game'][data-gs] [data-song-note] > ul > li { border-top-color: var(--arc-line); }
+:root[data-skin='game'] [data-lesson-complete][data-song-end] h1 { font-size: clamp(1.625rem, 3.2vw, 2.5rem); overflow-wrap: normal; }
+@media (max-width: 859.98px) {
+    :root[data-skin='game'][data-gs] [data-song-bars] > li { gap: 0.375rem; padding-inline: 0.625rem; font-size: 0.9375rem; }
+    /* The shortest bar has no room for the arcade's word: it stands just past its end. */
+    :root[data-skin='game'][data-gs] [data-song-bars] > [data-bar='4'] { position: relative; }
+    :root[data-skin='game'][data-gs] [data-bar='4'] > [data-bar-soon] { position: absolute; inset-inline-start: calc(100% + 0.625rem); }
+}
+@media (max-width: 859.98px) { :root[data-skin='game'] [data-song-end] [data-lc-line] { font-size: 0.9375rem; line-height: 1.3; } }
+@media (min-width: 860px) {
+    :root[data-skin='game'][data-gs] [data-song-end] > [data-lc-head] { border: var(--arc-frame) solid var(--color-accent) !important; border-radius: var(--arc-radius) !important; }
+    :root[data-skin='game'][data-gs] [data-song-end] > [data-song-note][data-lc-list] { border: var(--arc-edge-w) solid var(--arc-purple); border-radius: var(--arc-radius); }
+    :root[data-skin='game'][data-gs] [data-song-note] > ul { gap: 2rem; }
 }
 
 /* A challenge link (Hillel's 101.png): INCOMING and 1P vs 2P across the top, a tilted red banner between hazard stripes

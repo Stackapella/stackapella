@@ -3,7 +3,7 @@
 // each card with Play and a More menu), then the song library (Preview and Info on each, a tap
 // starts it). On a wide screen, the week and level, and the install card, sit at the side.
 
-import { PlusHighCard, choirFirstDue } from '../components/plus-high.js';
+import { PlusHighCard, choirFirstOnHome } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
 import { arrivalPart, keepArrivalPart } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
@@ -764,8 +764,9 @@ export const ProjectsView = {
         },
     },
     created() {
-        // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up).
-        Promise.all([loadAccount(), loadAuthConfig()]).then(() => (this.choirFirst = choirFirstDue()), (error) => console.info('No account read for the Plus offer', error?.message ?? error));
+        // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up); the day's ask is kept
+        // for it from here, before Home's other parts are made (Hillel, 2026-12-07: first on a day it's due).
+        choirFirstOnHome(Promise.all([loadAccount(), loadAuthConfig()])).then((due) => (this.choirFirst = due));
         // Today's challenge (docs/daily-challenge-plan.md): game mode's module with its board and stamps, serious mode the
         // shared pick only (it never loads game mode's modules); in the first week only once it may be offered.
         // Asked once the progress is known: on a cold start Home is made before it loads, and dailyOpen() read too early

@@ -9,7 +9,8 @@ import { api } from '../api.js';
 import { count } from '../usage.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';
 import { account } from '../stores/account.js';
-import { guessCurrency, loadPrices, plan, portal, stripe } from '../stores/plan.js';
+import { clearStripeLink, guessCurrency, loadPrices, openStripe, plan, portal, stripeLink } from '../stores/plan.js';
+import { StripeLink } from './stripe-link.js';
 import { local } from '../storage.js';
 import { confirmAction } from './confirm.js';
 import { Field } from './form.js';
@@ -28,6 +29,7 @@ const PAID = ['active', 'past_due', 'canceled'];
 const REFUSED = {
     email_unverified: tk('groups.plan.refused.emailUnverified'),
     paused: tk('groups.plan.refused.paused'),
+    checkout_pending: tk('groups.plan.refused.pending'), // the last Checkout just paid, or another being made
     too_many_singers: tk('groups.plan.refused.tooMany'),
     director_only: tk('groups.refused.directorOnly'),
     not_found: tk('groups.refused.notFound'),
@@ -132,9 +134,9 @@ export const BillingFields = {
  * line (after the rehearsal; three days before the end), a paused choir's with what it means; Not now on a pushed one.
  */
 export const PlanSheet = {
-    components: { BillingFields, Modal },
+    components: { BillingFields, Modal, StripeLink },
     props: { group: { type: Object, required: true }, surface: { type: String, default: null }, pushed: Boolean },
-    setup: () => ({ game }),
+    setup: () => ({ game, stripeLink }),
     emits: ['close', 'updated'],
     data: () => ({ account, sent: false, chosen: null, step: 'choose', consent: false, busy: false, error: null, po: '', organisation: '', billingEmail: '', country: '', postalCode: '', line1: '', city: '', errors: {} }),
     template: `
@@ -184,7 +186,8 @@ export const PlanSheet = {
                     <!-- When the paid year starts (contract/api.md, choosing a plan in the trial): nothing is charged before. -->
                     <p v-if="yearLine" class="text-sm text-cream" data-plan-year-starts>{{ yearLine }}</p>
                     <div class="space-y-2">
-                        <button type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-plan-card @click="card">{{ t('groups.plan.card') }}</button>
+                        <StripeLink at="choir_plan" />
+                        <button v-if="stripeLink.at !== 'choir_plan'" type="button" class="btn-primary w-full justify-center" :disabled="!ready || busy" data-plan-card @click="card">{{ t('groups.plan.card') }}</button>
                         <div class="flex flex-wrap items-center justify-between gap-x-5">
                             <button type="button" class="link inline-flex min-h-11 items-center text-sm" :disabled="!chosen" data-plan-invoice @click="openInvoice">{{ t('groups.plan.invoice') }}</button>
                             <button v-if="pushed" type="button" class="link inline-flex min-h-11 items-center text-sm text-muted" data-plan-not-now @click="close">{{ t('common.notNow') }}</button>
@@ -245,6 +248,10 @@ export const PlanSheet = {
         this.chosen = (this.prices.find((p) => !this.tooSmall(p)) ?? this.prices.at(-1))?.plan ?? null;
     },
     watch: {
+        // Another plan is another Checkout: the link to the first goes.
+        chosen() {
+            clearStripeLink('choir_plan');
+        },
         // A field's own error goes once it's changed (the UX check, 2026-11-29: the email's error stayed under a good email).
         billingEmail() {
             if (this.errors.billingEmail) this.errors = { ...this.errors, billingEmail: null };
@@ -314,7 +321,7 @@ export const PlanSheet = {
             this.error = null;
             try {
                 const { data } = await api.groups.plan.checkout(this.group.id, { plan: this.chosen, currency: this.price().currency, startNowConsent: this.consentNeeded ? this.consent : false });
-                stripe.open(data.url);
+                openStripe(data.url, 'choir_plan');
             } catch (error) {
                 this.fail(error);
             } finally {
@@ -391,7 +398,7 @@ export const offerShown = (group, offer) => local.set(`stackapella.planOffer.${g
  * groups.show's; `updated` gives back a group the server answered with.
  */
 export const PlanPanel = {
-    components: { PlanSheet },
+    components: { PlanSheet, StripeLink },
     props: { group: { type: Object, required: true } },
     emits: ['updated', 'reload', 'rehearsal'],
     data: () => ({ choosing: false, settingUp: false, moving: false }),
@@ -442,6 +449,7 @@ export const PlanPanel = {
                         <button v-else-if="p.plan === 'choir_25' && !p.invoiced" type="button" class="btn-secondary btn-sm" :aria-disabled="moving ? 'true' : null" data-plan-up @click="moveUp">{{ t('groups.plan.moveUp') }}</button>
                         <button v-if="!p.invoiced && status !== 'past_due' && status !== 'canceled'" type="button" class="link inline-flex min-h-11 items-center text-sm" data-plan-billing @click="openPortal">{{ t('groups.plan.billing') }}</button>
                     </div>
+                    <StripeLink at="choir_billing" />
                 </template>
             </div>
             <PlanSheet v-if="choosing" :group="group" :surface="p.offer ?? null" @close="choosing = false" @updated="updated" />
@@ -529,7 +537,7 @@ export const PlanPanel = {
         },
         async openPortal() {
             try {
-                await portal();
+                await portal('choir_billing');
             } catch (error) {
                 toast(refusal(error), { tone: 'error' });
             }

@@ -43,6 +43,15 @@ final class PlusFeaturesTest extends TestCase
         $this->assertStringNotContainsString(e('Start choir groups.'), (string) $this->get('/pricing')->assertOk()->getContent());
     }
 
+    public function test_the_apps_plus_page_lists_the_points_in_the_sites_order(): void
+    {
+        $page = (string) file_get_contents(dirname(base_path()).'/web/js/views/plus.js');
+        $this->assertSame(1, preg_match('/const POINT_ORDER = \\[([^\\]]+)\\];/', $page, $found), 'web/js/views/plus.js has no POINT_ORDER');
+        preg_match_all("/'([a-z]+)'/", $found[1], $keys);
+
+        $this->assertSame(array_keys((array) __('plus.items', [], 'en')), $keys[1]);
+    }
+
     public function test_in_spanish(): void
     {
         app()->setLocale('es');

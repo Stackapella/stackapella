@@ -147,6 +147,36 @@ export function lessonMinutes(lesson) {
 }
 
 /**
+ * The beginner course's first unit keeps the lesson end it had (LessonEnd) until the first week's read on 2026-12-13, so
+ * the new one (LessonComplete) doesn't muddy it. After it, set this to true: the one switch.
+ */
+export const FIRST_UNIT_NEW_END = false;
+export const newEnd = (entry, firstUnit = FIRST_UNIT_NEW_END) => !!entry && (firstUnit || !!entry.course || entry.unitIndex > 0);
+
+/**
+ * What a lesson's end completes, the biggest thing that is: 'lesson', its 'unit' or the whole 'course'. A unit or a course
+ * counts as it's finished (this lesson's first stars, `first`) or at its own last lesson, every lesson in it sung; a
+ * Sharpen up session's ends are lessons. `course`: the lesson's course; `next`: the next lesson's entry (findLesson), or
+ * null; `song`: a song course, whose units are its parts. `nextUnit` is set when the next lesson starts a new unit.
+ */
+export function endCase({ entry, course, progress, next = null, first = false, sharpen = false, song = false }) {
+    const sung = (lesson) => lesson.id === entry.lesson.id || (progress.lessons[lesson.id]?.stars ?? 0) > 0;
+    const { unit } = entry;
+    const units = course?.units ?? [unit];
+    const lessons = units.flatMap((u) => u.lessons);
+    const left = unit.lessons.filter((lesson) => !sung(lesson)).length;
+    const unitNow = !sharpen && left === 0 && (first || unit.lessons.at(-1)?.id === entry.lesson.id);
+    const courseNow = unitNow && lessons.every(sung) && (first || lessons.at(-1)?.id === entry.lesson.id);
+    const onward = next && next.unit.id !== unit.id && !sharpen && !(progress.lessons[next.lesson.id]?.stars > 0);
+    return {
+        kind: courseNow ? 'course' : unitNow ? 'unit' : 'lesson',
+        song, left, lessons: lessons.length, units: units.length,
+        unitNumber: entry.unitIndex + 1, unitTitle: unit.title, courseTitle: course?.title ?? unit.title,
+        nextUnit: onward ? { number: next.unitIndex + 1, title: next.unit.title } : null,
+    };
+}
+
+/**
  * The unit's path on the end screen: each lesson `{ id, title, state }`, state 'done' (stars kept),
  * 'now' (just finished), 'next' (the one to do next) or 'later'.
  */

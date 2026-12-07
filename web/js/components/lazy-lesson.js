@@ -35,6 +35,7 @@ export const Exercise = lazyPart(() => exercise().then((m) => m.Exercise));
 export const NoteResult = lazyPart(() => results().then((m) => m.NoteResult));
 export const TakeResult = lazyPart(() => results().then((m) => m.TakeResult));
 export const LessonEnd = lazyPart(() => results().then((m) => m.LessonEnd));
+export const LessonComplete = lazyPart(() => import('./lesson-complete.js').then((m) => m.LessonComplete));
 export const KeepSong = lazyPart(() => import('./keep-song.js').then((m) => m.KeepSong));
 // Off lesson 1's first screen too (the first-visit speed pass, 2026-11-13): the account wall, the chord moment and Then
 // and now (a lesson's end), the voice card (unit 1's end) and the boss lessons'. Not the note finder: loaded here, the mic

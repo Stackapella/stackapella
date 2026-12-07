@@ -4,6 +4,7 @@
 // nothing (no "time's up"). Kept on this device only: the song and part, the day picked and the next phrase; never sent.
 import { askAllowed, readLedger } from './ask-ledger.js';
 import { local } from './storage.js';
+import { yourSongOn } from './your-song-on.js';
 
 const KEY = 'stackapella.weekSong'; // { song, part, title, partName, picked: 'YYYY-MM-DD', phrase: next to sing (from 0), total?, sungOn? }
 const ASKED = 'stackapella.weekSongAsked'; // '1' once the ask has been answered (a pick or Not now)
@@ -34,9 +35,10 @@ export function weekSongNow(at = Date.now(), kept = weekSong()) {
 /**
  * Whether the ask is due: a return on days 1 to 6, nothing picked, never answered, and the ask ledger's day free for it
  * (js/ask-ledger.js: one ask a day across install, reminders and accounts; the UX look, 2026-12-01). `allowed` for the tests.
+ * Never with your first song on: their song is already started (a pick already made runs out its week).
  */
 export function weekSongAskDue({ days, picked = !!weekSong(), asked = local.get(ASKED) === '1', allowed = askAllowed(ASK, readLedger()) }) {
-    return Number.isInteger(days) && days >= 1 && days <= 6 && !picked && !asked && allowed;
+    return !yourSongOn() && Number.isInteger(days) && days >= 1 && days <= 6 && !picked && !asked && allowed;
 }
 
 /** A song picked: kept for the week, from its first phrase. */

@@ -33,10 +33,10 @@ def ends(f):
     """A whole course sung: its last lesson's end leads on to the next course along its category's path."""
     skills = f.js(f"(await import('/js/courses.js')).groupCourses({STORE}.learning.catalogue).find((g) => g.key === 'skills').entries.filter((e) => e.status === 'live').map((e) => e.id)")
     for label, kept, want, way in (
-        ("course-end", seed(done=["breath"]), "pitch", "courses.start"),  # on, though Humming, before it, isn't sung
-        ("course-end-earlier-under-way", seed(done=["breath"], under=["humming-and-lip-trills"]), "pitch", "courses.start"),
-        ("course-end-under-way", seed(done=["breath"], under=["ear"]), "ear", "courses.continue"),
-        ("course-end-earlier-left", seed(done=[i for i in skills if i != skills[0]]), skills[0], "courses.start"),
+        ("course-end", seed(done=["breath"]), "pitch", "results.startCourse"),  # on, though Humming, before it, isn't sung
+        ("course-end-earlier-under-way", seed(done=["breath"], under=["humming-and-lip-trills"]), "pitch", "results.startCourse"),
+        ("course-end-under-way", seed(done=["breath"], under=["ear"]), "ear", "results.continueCourse"),
+        ("course-end-earlier-left", seed(done=[i for i in skills if i != skills[0]]), skills[0], "results.startCourse"),
         ("course-end-category-done", seed(done=skills), None, None),
         ("course-end-not-whole", seed(under=["breath"], done=[]), None, None),  # the last lesson sung, others not
     ):

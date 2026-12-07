@@ -126,6 +126,19 @@ export function askSeen(name, now = Date.now()) {
     writeLedger(withSeen(name, readLedger(), now));
 }
 
+/**
+ * Keeps today's one ask for `name` before it's known whether it will show (it waits on the account, say), so nothing else
+ * takes the day meanwhile. It isn't seen yet: askSeen is, once it shows. Returns what gives the day back.
+ */
+export function holdDay(name, now = Date.now()) {
+    const { day, today } = readLedger();
+    writeLedger({ ...readLedger(), day: dayOf(now), today: name });
+    return () => {
+        const ledger = readLedger();
+        if (ledger.day === dayOf(now) && ledger.today === name) writeLedger({ ...ledger, day, today });
+    };
+}
+
 /** Not now on `name`: every ask waits 14 days, and the third ends them. */
 export function askNotNow(name, { forGood = false, now = Date.now() } = {}) {
     writeLedger(withNotNow(name, readLedger(), now, { forGood }));

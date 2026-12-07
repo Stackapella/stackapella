@@ -6,6 +6,7 @@ import { reactive } from 'vue';
 import { api } from '../api.js';
 import { account, loadAccount } from './account.js';
 import { teams } from '../teams.js';
+import { count, openedAs } from '../usage.js';
 
 export const plan = reactive({ billing: null, prices: null, loaded: false });
 
@@ -51,27 +52,65 @@ export function guessCurrency(language = navigator.language, zone = Intl.DateTim
 
 /**
  * Starts Checkout from an upgrade `moment` (counted on the server, never in the browser) and opens
- * Stripe's page. Resolves with nothing (the page is left), or throws the refusal.
+ * Stripe's page. Resolves with nothing (the page is left, or components/stripe-link.js shows the link), or throws the refusal.
  */
 export async function checkout({ interval, currency, moment, startNowConsent = false }) {
     const { data } = await api.billing.checkout({ interval, currency, moment, startNowConsent });
-    openStripe(data.url);
+    openStripe(data.url, 'plus');
 }
 
-/** Stripe's billing portal: change plan or card, see invoices, cancel. */
-export async function portal() {
+/** Stripe's billing portal: change plan or card, see invoices, cancel. `at`: the button's place, for its link (StripeLink). */
+export async function portal(at) {
     const { data } = await api.billing.portal();
-    openStripe(data.url);
+    openStripe(data.url, at, 'billing');
 }
 
-/** In the installed app, Stripe opens in the system browser; in a tab, the tab goes there. (A flow replaces `open`.) */
+/**
+ * Stripe's page: in a tab, the tab goes there ('here'); in the installed app it opens a window of its own ('window'), which
+ * an iPhone may refuse, since the tap is over by the time the server has answered ('blocked'). Never 'noopener' here: with
+ * it window.open always answers null, and a refusal can't be told; the opener is cut by hand. (A flow replaces `open`.)
+ */
 export const stripe = {
     open(url) {
-        if (window.matchMedia?.('(display-mode: standalone)').matches) window.open(url, '_blank', 'noopener');
-        else location.assign(url);
+        if (openedAs() !== 'app') {
+            location.assign(url);
+            return 'here';
+        }
+        const opened = window.open(url, '_blank');
+        if (!opened) return 'blocked';
+        try {
+            opened.opener = null;
+        } catch (error) {
+            console.info('The Stripe window is already its own', error?.message ?? error);
+        }
+        return 'window';
     },
 };
-const openStripe = (url) => stripe.open(url);
+
+/**
+ * In the installed app, the Stripe page just asked for, as a link to tap (components/stripe-link.js): a tap on a link always
+ * opens, and a window that says it opened may still not be seen. `at`: the place whose button asked; `blocked`: no window.
+ */
+export const stripeLink = reactive({ url: null, at: null, kind: 'payment', blocked: false });
+const PORTAL_MS = 4 * 60_000; // a billing portal's address works for about 5 minutes
+let portalTimer = null;
+
+/** The link goes: `at`'s, or whichever there is. */
+export function clearStripeLink(at = stripeLink.at) {
+    if (stripeLink.at !== at) return;
+    clearTimeout(portalTimer);
+    Object.assign(stripeLink, { url: null, at: null, kind: 'payment', blocked: false });
+}
+
+/** Opens Stripe's page for the button at `at` (`kind`: payment, or billing for the portal), leaving its link in the installed app. */
+export function openStripe(url, at, kind = 'payment') {
+    clearStripeLink();
+    const how = stripe.open(url);
+    if (how !== 'window' && how !== 'blocked') return;
+    Object.assign(stripeLink, { url, at, kind, blocked: how === 'blocked' });
+    if (kind === 'billing') portalTimer = setTimeout(() => clearStripeLink(at), PORTAL_MS);
+    else if (how === 'blocked') count('checkout_open:blocked');
+}
 
 let watching = false;
 /** Back in the app (after Checkout in another window, say): the plan is read again. */

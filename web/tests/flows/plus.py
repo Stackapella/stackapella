@@ -34,9 +34,11 @@ def journey(f):
     assert points()[:2] == ["storage", "stems"], points()
     f.run("await (await import('/js/stores/account.js')).loadAuthConfig(); (await import('/js/teams.js')).teams.on = true")
     f.wait("document.querySelector('[data-plus-point=together]')", what="Start choir groups, switched on")
-    # The AI choir leads while own_choir is on, and the private arrangements point gives way (three or four, never five).
+    # The AI choir joins while own_choir is on, and the private arrangements point gives way (three or four, never five). They
+    # came to invite a friend, so singing together still leads (tests/flows/plus_pay.py has every way in).
     f.run("(await import('/js/stores/account.js')).account.config.ownChoir = true; (await import('/js/teams.js')).teams.private = true")
-    f.wait("document.querySelector('[data-plus-points] li')?.dataset.plusPoint === 'choir'", what="your own AI choir first")
+    f.wait("document.querySelector('[data-plus-point=choir]')", what="your own AI choir")
+    assert points()[0] == "together", points()
     assert "private" not in points() and len(points()) <= 4, points()
     assert not f.js("document.querySelector('[data-plus-lede]')"), "a lede saying the headline or the points again"
     assert f.js("document.body.innerText").count(t(f, "plus.page.togetherFact")) == 1, "joins free said more than once"

@@ -64,6 +64,12 @@ def journey(f):
     assert f.js("sessionStorage.getItem('stackapella.licenceHeld')") == "1", "the licences held not kept for the return"
     f.wait(f"{SENT}.then((k) => k.includes('class_license_tap:card'))", what="card counted")
 
+    # In the installed app, Stripe's window refused: Continue to payment in the button's place, gone with another currency.
+    f.run("(await import('/js/stores/plan.js')).stripe.open = () => 'blocked'; document.querySelector('[data-licence-card]').click()")
+    f.wait("document.querySelector('[data-licence-sheet] [data-stripe-go]') && !document.querySelector('[data-licence-card]')", what="Continue to payment")
+    f.run("document.querySelector('[data-licence-currency][aria-checked=false]').click()")
+    f.wait("document.querySelector('[data-licence-card]') && !document.querySelector('[data-stripe-go]')", what="Pay by card again")
+
     # By invoice: the billing fields, sent as school.licenses.invoice takes them, then said.
     f.run("document.querySelector('[data-licence-invoice]').click()")
     f.wait("document.querySelector('[data-licence-invoice-form] [data-plan-billing-email]')", what="the invoice's fields")

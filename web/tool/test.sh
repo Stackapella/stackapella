@@ -28,6 +28,7 @@ python3 -I tool/offline_check.py
 python3 -I tool/api_check.py
 python3 -I tool/dialog_check.py
 python3 -I tool/counts_check.py
+python3 -I tool/plus_from_check.py
 python3 -I tool/component_keys_check.py
 python3 -I tool/template_names_check.py
 python3 -I tool/template_attrs_check.py

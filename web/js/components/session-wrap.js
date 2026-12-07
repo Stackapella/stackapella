@@ -28,6 +28,7 @@ import { install, installed, iphone, macSafari } from './install.js';
 import { loadReminder, pushSupported } from '../reminders.js';
 import { addTomorrow, calendarAddedToday } from '../next-up.js';
 import { count } from '../usage.js';
+import { yourSongOn } from '../your-song-on.js';
 import { Icon } from './icon.js';
 import { game, sk } from '../skin.js';
 import { experiment } from '../experiments.js';
@@ -57,7 +58,7 @@ const ledgerName = (ask) => (ask === 'account' || ask === 'calendar' ? ask : 'in
 
 export const SessionWrap = {
     components: { Icon },
-    props: { lessons: { type: Number, required: true }, stars: { type: Number, required: true } },
+    props: { lessons: { type: Number, required: true }, stars: { type: Number, required: true }, quiet: Boolean }, // quiet: the screen's one primary is Up next's (lesson-complete.js), so the ask's button is an outline
     data: () => ({ answered: false }),
     setup: () => ({ learning, midiName, sk }),
     template: `
@@ -69,9 +70,9 @@ export const SessionWrap = {
                 <p v-if="ask === 'iphone'" class="text-sm text-muted">{{ t('install.iphone') }} {{ t('install.signInThere') }}</p>
                 <p v-else-if="ask === 'mac'" class="text-sm text-muted">{{ t('install.mac') }} {{ t('install.signInThere') }}</p>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button v-if="ask === 'prompt'" type="button" class="btn-primary" data-wrap-install @click="installNow"><Icon name="download" :size="16" /> {{ t('install.button') }}</button>
-                    <button v-else-if="ask === 'account'" type="button" class="btn-primary" data-wrap-account @click="makeAccount">{{ t('wrap.makeAccount') }}</button>
-                    <button v-else-if="ask === 'calendar'" type="button" class="btn-primary" data-wrap-calendar @click="calendar">{{ t('courses.wall.calendar') }}</button>
+                    <button v-if="ask === 'prompt'" type="button" :class="quiet ? 'btn-secondary' : 'btn-primary'" data-wrap-install @click="installNow"><Icon name="download" :size="16" /> {{ t('install.button') }}</button>
+                    <button v-else-if="ask === 'account'" type="button" :class="quiet ? 'btn-secondary' : 'btn-primary'" data-wrap-account @click="makeAccount">{{ t('wrap.makeAccount') }}</button>
+                    <button v-else-if="ask === 'calendar'" type="button" :class="quiet ? 'btn-secondary' : 'btn-primary'" data-wrap-calendar @click="calendar">{{ t('courses.wall.calendar') }}</button>
                     <button type="button" class="tap-44 btn-ghost btn-sm" data-wrap-not-now @click="notNow">{{ t('install.later') }}</button>
                 </div>
             </div>
@@ -85,7 +86,8 @@ export const SessionWrap = {
         ask() {
             if (this.answered) return null;
             // Not asked again on a day the entry was made at lesson 1's end or the wall (docs/coming-back-plan.md, Now 1).
-            if (account.me && this.nextId && askDue('calendar') && !calendarAddedToday()) return 'calendar';
+            // With your first song on, its email is the way back, so the calendar stays on the wall.
+            if (account.me && this.nextId && !yourSongOn() && askDue('calendar') && !calendarAddedToday()) return 'calendar';
             const ask = keepAskFor();
             return ask && askDue(ledgerName(ask)) ? ask : null;
         },
@@ -185,7 +187,8 @@ export const RemindAsk = {
     },
     async created() {
         const days = daysSinceArrival();
-        if (days === null || days < 1 || days > 6 || !pushSupported() || !askDue('remind')) return;
+        // With your first song on, week one asks for nothing but the next part (reminders stay in Settings).
+        if (days === null || days < 1 || days > 6 || yourSongOn() || !pushSupported() || !askDue('remind')) return;
         if (account.me) {
             const reminder = await loadReminder().catch(() => null);
             if (reminder?.thisDevice || reminder?.enabled) return;

@@ -3,12 +3,13 @@
 // days; three end them). Each shows once on a device, never on the day the device arrived, never to a guest, Plus or a
 // self-hosted install. Counted as the Plus sheet by surface (plus_sheet_shown:<surface>, plus_sheet_tap:<surface>).
 //   - choir_first: after the first AI choir song played to its end, on the next visit, on Home or a choir song's page,
-//     never on a visit where the choir ask showed (the coordinator, 2026-11-28).
+//     never on a visit where the choir ask showed (the coordinator, 2026-11-28). On Home it goes before every other ask of
+//     that day (Hillel, 2026-12-07): it used to wait for the account, and any ask due by then had the day.
 //   - course_end: at a song course's last lesson's end, as that end's one secondary, in Share's place that day.
 
 import { t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
-import { askDue, askNotNow, askSeen } from '../asks.js';
+import { askDue, askNotNow, askSeen, holdDay } from '../asks.js';
 import { arrivedToday } from '../funnel.js';
 import { local, session } from '../storage.js';
 import { account, selfHosted } from '../stores/account.js';
@@ -29,9 +30,12 @@ function shown() {
     }
 }
 
-/** Whether the pushed offer `surface` may show now: once a device, within the ask caps, for a signed-in free account. */
-export function plusHighDue(surface) {
-    if (!account.me || isPlus() || selfHosted() || arrivedToday()) return false;
+/**
+ * Whether the pushed offer `surface` may show now: once a device, within the ask caps, for a signed-in free account.
+ * `maybe`: before the account has loaded, as if there may be one.
+ */
+export function plusHighDue(surface, { maybe = false } = {}) {
+    if ((!account.me && (!maybe || account.loaded)) || isPlus() || selfHosted() || arrivedToday()) return false;
     return !shown()[surface] && askDue('plus_high');
 }
 
@@ -55,8 +59,27 @@ export function choirAskShown() {
 }
 
 /** choir_first is due: the first choir song heard on an earlier visit, and no choir ask on this one. */
-export function choirFirstDue() {
-    return local.get(HEARD) === '1' && session.get(HEARD_HERE) !== '1' && session.get(ASK_UP) !== '1' && plusHighDue('choir_first');
+export function choirFirstDue({ maybe = false } = {}) {
+    return local.get(HEARD) === '1' && session.get(HEARD_HERE) !== '1' && session.get(ASK_UP) !== '1' && plusHighDue('choir_first', { maybe });
+}
+
+/**
+ * choir_first on Home, first of the day's asks: the day kept for it as Home opens, then, once `ready` (the account) is in,
+ * taken if it's due or given back. Resolves with whether to show it.
+ */
+export async function choirFirstOnHome(ready) {
+    const release = choirFirstDue({ maybe: true }) ? holdDay('plus_high') : () => {};
+    try {
+        await ready;
+    } catch (error) {
+        console.info('No account read for the Plus offer', error?.message ?? error);
+        return false;
+    } finally {
+        release();
+    }
+    const due = choirFirstDue();
+    if (due) askSeen('plus_high'); // at once, before anything else can take the day
+    return due;
 }
 
 const WORDS = {

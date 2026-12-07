@@ -123,6 +123,7 @@
         '/js/course-parts.js',
         '/js/withheld.js',
         '/js/song-pieces.js',
+        '/js/your-song-on.js',
         '/js/staff-layout.js',
         '/js/logo-mark.js',
         '/js/public/season.js',
@@ -206,6 +207,7 @@
     const LESSON = [
         '/js/components/exercise.js',
         '/js/components/results.js',
+        '/js/components/lesson-complete.js',
         '/js/components/keep-song.js',
         '/js/components/boss.js',
         '/js/components/course-wall.js',
@@ -234,6 +236,7 @@
         '/js/components/sing/ring-meter.js',
         '/js/components/note-keyboard.js',
         '/js/keep-song.js',
+        '/js/components/song-bars.js',
         '/js/day-one-note.js',
         '/js/harmony-line.js',
         '/js/practice.js',

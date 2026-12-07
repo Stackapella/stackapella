@@ -1,4 +1,95 @@
 {
+    "yourSong": {
+        "barsLabel": "Las cuatro voces de {song}",
+        "you": "Tú",
+        "tomorrow": "Mañana",
+        "next": "Siguiente",
+        "stop": "Parar",
+        "count": "{sung} de {total} voces",
+        "minutes": "Unos {minutes} minutos.",
+        "part": {
+            "high": "La voz aguda",
+            "tune": "La melodía",
+            "held": "La nota sostenida",
+            "low": "La voz grave"
+        },
+        "state": {
+            "next": "siguiente",
+            "later": "pendiente"
+        },
+        "sing": {
+            "held": "Cantar tu nota",
+            "tune": "Cantar la melodía",
+            "low": "Cantar la voz grave",
+            "high": "Cantar la voz aguda"
+        },
+        "now": {
+            "tune": "Cantar la melodía ahora",
+            "low": "Cantar la voz grave ahora",
+            "high": "Cantar la voz aguda ahora"
+        },
+        "ahead": {
+            "held": "Primero: la nota sostenida.",
+            "tune": "Ahora: la melodía.",
+            "low": "Ahora: la voz grave.",
+            "high": "Ahora: la voz aguda."
+        },
+        "tomorrowDo": {
+            "tune": "Mañana: canta la melodía sobre tu propia nota.",
+            "low": "Mañana: canta la voz grave por debajo de tu propia voz.",
+            "high": "Mañana: canta la voz aguda, la última."
+        },
+        "first": {
+            "air": "¿Te quedas sin aire? Respira y vuelve a tu nota.",
+            "yours": "Una de estas cuatro voces es la tuya.",
+            "title": "Eso es armonía.",
+            "line": "Tu nota se quedó quieta mientras la melodía se movía.",
+            "one": "Eres 1 de las {total} voces de {song}.",
+            "hear": "Escucharme en la canción"
+        },
+        "more": {
+            "title": "{sung} de las {total} voces son tuyas.",
+            "line": "Tus propias voces, juntas.",
+            "hear": "Escucharlas juntas"
+        },
+        "all": {
+            "title": "Las cuatro voces son tuyas.",
+            "line": "Tu voz, cuatro veces, en armonía.",
+            "by": "{song}, con tu voz",
+            "how": "Una voz, luego dos, luego las cuatro",
+            "hear": "Escuchar mis cuatro voces",
+            "again": "Escucharlas otra vez",
+            "whole": "{song}, entera",
+            "inside": "Ya conoces su primera frase por dentro.",
+            "sing": "Cantar toda la canción"
+        },
+        "keep": {
+            "title": "Guarda ahora lo que cantaste",
+            "titleMany": "Guarda ahora lo que cantaste",
+            "go": "Guardar lo que canté",
+            "goMany": "Guardar lo que canté"
+        },
+        "email": {
+            "offer": "Avisarme por correo cuando mi próxima voz esté lista",
+            "on": "Te escribiremos. Tres correos como máximo."
+        },
+        "about": {
+            "title": "Sobre tu nota",
+            "longer": "¿Una toma más larga?",
+            "again": "Cantar mi nota otra vez"
+        },
+        "card": {
+            "eyebrow": "Tu canción",
+            "count": "{count, plural, =0 {Una de estas cuatro voces es la tuya.} one {1 de las {total} voces es tuya.} other {# de las {total} voces son tuyas.}}"
+        },
+        "wall": {
+            "title": "Guarda lo que cantaste",
+            "titleMany": "Guarda lo que cantaste",
+            "line": "Una cuenta gratis lo conserva y abre todas las lecciones.",
+            "lineMany": "Una cuenta gratis lo conserva y abre todas las lecciones.",
+            "tuneFirst": "Cantar primero la melodía"
+        }
+    },
     "singingTest": {
         "boards": {
             "title": "Clasificaciones de la prueba de canto",
@@ -3618,7 +3709,9 @@
             "privateTemplate": "Tu primer arreglo privado es gratis. Plus guarda todos los que quieras.",
             "privateShared": "Los arreglos privados que se comparten necesitan Plus para cada cantante.",
             "choirSettings": "Con Plus, dale forma a tu coro con IA: la sala, el equilibrio, cómo se canta.",
-            "mixDownload": "Ya usaste tus 3 mezclas gratis. La mezcla de cada canción nueva viene con Plus."
+            "mixDownload": "Ya usaste tus 3 mezclas gratis. La mezcla de cada canción nueva viene con Plus.",
+            "track": "Las pistas de estudio de tu primera canción fueron gratis. Las de todas las demás vienen con Plus.",
+            "courseEnd": "Llévate contigo las canciones que has aprendido."
         },
         "yours": "Tu plan",
         "manage": "Gestionar tu plan",
@@ -3733,7 +3826,13 @@
             "stemsFact": "Cada voz en su propio archivo de audio.",
             "private": "Arreglos privados ilimitados.",
             "privateFact": "Compartidos por enlace o con tu coro.",
-            "togetherFriends": "Canta con tus amigos."
+            "togetherFriends": "Canta con tus amigos.",
+            "tracks": "Pistas de estudio de todas las canciones.",
+            "tracksFact": "Tu voz más fuerte, o la canción sin ella, de todas las canciones de la biblioteca, en MP3 o WAV.",
+            "mixes": "Guarda todas tus mezclas.",
+            "mixesFact": "Descarga la mezcla de cualquier canción que hagas, en MP3 o WAV. Las 3 primeras son gratis.",
+            "storageFiles": "{storage} para tus grabaciones, y cada voz en su propio archivo.",
+            "storageFilesPlain": "Más espacio para tus grabaciones, y cada voz en su propio archivo."
         },
         "sheet": {
             "stems": "Cada voz por separado",
@@ -3773,6 +3872,16 @@
                 "stems": "Hacerlo",
                 "choirDownload": "Descargarlo"
             }
+        },
+        "pay": {
+            "toPayment": "Continuar al pago",
+            "ready": "Tu página de pago está lista.",
+            "opened": "Tu página de pago se abrió en otra ventana.",
+            "toBilling": "Continuar a la facturación",
+            "billingReady": "Tu página de facturación está lista.",
+            "billingOpened": "Tu página de facturación se abrió en otra ventana.",
+            "billingFailed": "No se pudo abrir tu página de facturación ahora. Vuelve a intentarlo en un momento.",
+            "didntPay": "¿No pagaste? Volver a los precios"
         }
     },
     "reminders": {
@@ -4961,7 +5070,8 @@
                 "emailUnverified": "Primero confirma tu correo: abre el enlace que te enviamos y luego elige un plan.",
                 "paused": "Ahora mismo no se pueden comprar planes. Inténtalo más tarde.",
                 "tooMany": "Tu coro tiene más de 25 cantantes: Coro 60 los admite a todos.",
-                "rateLimited": "Son muchos intentos. Espera unos minutos y vuelve a intentarlo."
+                "rateLimited": "Son muchos intentos. Espera unos minutos y vuelve a intentarlo.",
+                "pending": "Ya hay un pago en curso para este coro. Vuelve a intentarlo en un momento."
             },
             "nothingUntil": "No se cobra nada hasta el {date}, cuando empieza el año de tu coro.",
             "startsToday": "El año de tu coro empieza hoy, y la prueba gratis termina ahora.",
@@ -5847,6 +5957,25 @@
         },
         "onPitch": "{percent}% afinado",
         "lessonDone": "Lección completada",
+        "unitComplete": "Unidad completada",
+        "partComplete": "Voz completada",
+        "courseComplete": "Curso completado",
+        "finished": "Terminaste {name}.",
+        "nicelyDone": "¡Bien hecho!",
+        "left": "{count, plural, one {Queda una lección en {unit}.} other {Quedan # lecciones en {unit}.}}",
+        "unitAll": "Completaste todas las lecciones de {unit}.",
+        "unitSum": "Todas las lecciones, completadas. Es la unidad {number} de {units} de {course}.",
+        "courseSum": "{units, plural, one {Las {lessons} lecciones.} other {Las {lessons} lecciones, las {units} unidades.}}",
+        "songSum": "{units, plural, one {Las {lessons} lecciones.} other {Las {lessons} lecciones, las {units} voces.}}",
+        "partSum": "Es una de las {units} voces de {song}.",
+        "sungOf": "{done} de {total} lecciones completadas",
+        "courseOver": "Son todas sus lecciones. Vuelve a cantar cualquiera cuando quieras.",
+        "upNextUnit": "Siguiente · Unidad {number}",
+        "firstLesson": "Primera lección: {title} · {minutes} min",
+        "startUnit": "Empezar la unidad",
+        "startCourse": "Empezar el curso",
+        "continueCourse": "Continuar el curso",
+        "singAgain": "Cantar otra vez",
         "upNextLesson": "Siguiente · Lección {number} · {minutes} min",
         "found": {
             "note": "Nota cómoda",
@@ -6319,6 +6448,8 @@
             "enter": "Escribe tus iniciales"
         },
         "replay": "Repetir",
+        "upNextStage": "Siguiente · Fase {number}",
+        "startStage": "Empezar la fase",
         "breath": {
             "goal": "Meta"
         },

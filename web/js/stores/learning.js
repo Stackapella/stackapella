@@ -21,6 +21,7 @@ import { recordBoss, unitOfBoss } from '../boss.js';
 import { coursePart, lessonForPart, partsOf } from '../course-parts.js';
 import { keepWithheld, withheldSongs, withholdCourse as withheldFrom } from '../withheld.js';
 import { songPieces } from '../song-pieces.js';
+import { yourSongOn } from '../your-song-on.js';
 
 /** Singing in a lesson's song this long does the step that uses it (the lesson's checkUse, and Sing's Back to the lesson). */
 export const SONG_USED_SECONDS = 20;
@@ -472,7 +473,7 @@ export async function finishLesson(lessonId, { percent, onTime = true, timing = 
         if (sung >= 1) first('f_lesson1');
         // wall2 (docs/improvement-log.md row 12): a guest who finishes lesson 1 is drawn here, where the wall's timing
         // starts to differ (loaded late: experiments.js reads this store).
-        if (sung >= 1 && !account.me) import('../experiments.js').then(({ experiment }) => experiment('wall2'), (error) => console.info('wall2 not drawn', error?.message ?? error));
+        if (sung >= 1 && !account.me && !yourSongOn()) import('../experiments.js').then(({ experiment }) => experiment('wall2'), (error) => console.info('wall2 not drawn', error?.message ?? error));
         if (sung >= 2) first('f_lesson2');
         if (sung >= 3) first('f_lesson3');
         if (entry && learning.course?.units?.[0] === entry.unit && unitDone(progress)) first('f_unit1');

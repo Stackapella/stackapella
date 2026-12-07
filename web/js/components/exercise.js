@@ -375,7 +375,7 @@ export const Exercise = {
                 <button v-if="waiting.searching > 2 * HINT_AFTER" type="button" class="btn-ghost btn-sm" @click="skipNote">{{ t('course.skipNote') }}</button>
             </div>
             <p v-if="error" class="text-center text-sm text-bad" role="alert">{{ error }}</p>
-            <p v-if="speaker && soundsUnder && (mode !== 'try' || answered())" class="text-center text-sm text-muted">{{ mode === 'try' ? t('course.speakerTry') : exercise.turn === false ? (laid.turnFrom > 0 ? t('course.speakerUnder') : t('course.speakerUnderAtOnce')) : t('course.speakerPlay') }}</p>
+            <p v-if="speaker && soundsUnder && ((mode !== 'try' && exercise.score !== 'heard') || answered())" class="text-center text-sm text-muted">{{ mode === 'try' ? t('course.speakerTry') : exercise.turn === false ? (laid.turnFrom > 0 ? t('course.speakerUnder') : t('course.speakerUnderAtOnce')) : t('course.speakerPlay') }}</p>
             <HeadphonesDialog v-if="asking" speaker-option simple :needed="!!headphonesFor" :action="t('headphones.on')" @ok="headphonesOn" @speaker="useSpeaker" @close="asking = false" />
             <!-- Waiting for you needs no Stop: Hear the note again, or Start over. -->
             <div v-if="mode === 'try' && (running || waitDone)" class="flex flex-wrap justify-center gap-3">
@@ -944,14 +944,16 @@ export const Exercise = {
             this.withGuide = false;
             // Wait for me (try) is never asked: unanswered, it goes as through a speaker, each note playing
             // and then quiet while you sing, which suits any setup (onboarding review 2, 8: lesson 2 asked
-            // with nothing playing under you).
+            // with nothing playing under you). Nor is a step that only listens for a voice (`score: "heard"`, Your first song's
+            // parts): unanswered, the other parts play as it's heard first and rest while it's sung, so the take is only you.
+            const unasked = this.mode === 'try' || this.exercise.score === 'heard';
             const askAgain = !!this.headphonesFor && listening() === 'speaker' && tabStorage.get(HEADPHONES_ASKED) !== this.headphonesFor;
-            if (this.mode !== 'listen' && this.mode !== 'try' && this.soundsUnder && (!listening() || askAgain)) {
+            if (this.mode !== 'listen' && !unasked && this.soundsUnder && (!listening() || askAgain)) {
                 if (this.headphonesFor) tabStorage.set(HEADPHONES_ASKED, this.headphonesFor);
                 this.asking = true;
                 return;
             }
-            this.speaker = listening() === 'speaker' || (this.mode === 'try' && !listening());
+            this.speaker = listening() === 'speaker' || (unasked && this.mode !== 'listen' && !listening());
             // A second tap while the mic opens (slow on iOS) would start a second run over the first (Sentry JAVASCRIPT-D).
             if (this.starting) return;
             this.starting = true;

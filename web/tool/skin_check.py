@@ -66,6 +66,8 @@ WORDS_ALLOWED = {
     "components/home.js: home.lead.welcomeYesterday": "the WELCOME table: serious picks its *Serious twin",
     "components/results.js: results.levelLabel": "inside the end screen's v-if=\"game()\" level",
     "components/results.js: results.levelXp": "inside the end screen's v-if=\"game()\" level",
+    "components/lesson-complete.js: results.levelLabel": "inside the end screen's v-if=\"game()\" level",
+    "components/lesson-complete.js: results.levelXp": "inside the end screen's v-if=\"game()\" level",
     "components/session-wrap.js: wrap.week.keepStars": "keepLine's game branch (serious says lessons)",
     "results.js: results.end.one": "endLine's words, shown only under v-if=\"game()\" (components/results.js)",
     "results.js: results.end.two": "endLine's words, shown only under v-if=\"game()\"",
