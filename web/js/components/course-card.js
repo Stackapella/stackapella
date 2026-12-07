@@ -5,10 +5,13 @@
 // lesson free). A course still to come is quieter: no edge, no link, its name and line in muted words
 // and Coming soon. No buttons on either, so the screen's one primary stays its own.
 
-import { inLanguage, localized, t } from '../i18n.js';
+import { inLanguage, localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { PART_COLORS } from '../theme.js';
 import { Icon } from './icon.js';
+
+/** Each group's heading (js/courses.js COURSE_GROUPS), on Home's open list and on Learn. */
+export const GROUP_TITLES = { skills: tk('courses.group.skills'), harmony: tk('courses.group.harmony'), styles: tk('courses.group.styles') };
 
 export const CourseCard = {
     components: { Icon },

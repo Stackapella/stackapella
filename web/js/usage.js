@@ -213,12 +213,13 @@ const AI_USE = new RegExp(`^ai_use:(?:choir_start|choir_heard|guide_heard):${BAN
 const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind) && kind.startsWith('aic:wk1_lessons:') === (kind.split(':').length === 5));
 
 // Feedback (docs/feedback-plan.md, "What we'd measure"), as server/config/counts.php allows them: Contact us opened, by
-// where from (support.create's moments, or `direct`), and the choir ask shown and answered. (fb_sent is the server's.)
+// where from (support.create's moments, or `direct`), the choir ask shown and answered, and Home's one question shown. (fb_sent and fb_home_sent are
+// the server's.)
 // The Plus sheet by where it opened (docs/plus-sales-plan.md, "The counts"), beside its totals: the surfaces the server
 // allows (config/counts.php, as quoted strings).
 export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack'];
 const PLUS_SHEET = new RegExp(`^plus_sheet_(?:shown|tap):(?:${PLUS_SURFACES.join('|')})$`);
-const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off))$/;
+const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off)|fb_home_shown:(?:away|firstWeek|regular))$/;
 
 /** Counts one `kind` (an unknown one is ignored). */
 export function count(kind) {

@@ -15,6 +15,18 @@ import { pageGrants, pageLesson } from './page-lesson.js';
  */
 export const GUEST_LESSONS = 1;
 
+/** The catalogue's groups (course/plus/courses.json `group`), in the order Learn and Home show them. */
+export const COURSE_GROUPS = ['skills', 'harmony', 'styles'];
+
+/**
+ * The catalogue by group: `[{ key, entries }]`, each in the catalogue's order, empty groups left out. A course with no
+ * group, or one not known here, is with the first (Your voice), so every course shows once.
+ */
+export function groupCourses(catalogue) {
+    const groupOf = (entry) => (COURSE_GROUPS.includes(entry.group) ? entry.group : COURSE_GROUPS[0]);
+    return COURSE_GROUPS.map((key) => ({ key, entries: (catalogue ?? []).filter((entry) => groupOf(entry) === key) })).filter((g) => g.entries.length);
+}
+
 /** The free course's id (web/course/course.json). */
 export const FREE_COURSE = 'stackapella-course';
 

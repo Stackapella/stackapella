@@ -1,8 +1,8 @@
 """Home as it loads (Hillel, 2026-12-04: "I don't like how the main app home page looks as it loads ... Things move too
 much"): a returning visit's load (the app's files cached, as a singer who came before has them) on a slow line (a 150 ms
 round trip, about 1.6 Mbit/s) with the CPU at a quarter, every layout shift recorded with what moved, and the
-load's total shift (CLS) held under 0.05. Three cases: a signed-in singer with data (a range, the singing test taken, AI
-on), a signed-out new singer, and the singer again with their singing tests and the AI choir arriving two seconds late.
+load's total shift (CLS) held under 0.05. Four cases: a signed-in singer with data (a range, the singing test taken, AI
+on), a signed-out new singer, a regular whom Home asks its one question (js/home-question.js: the band holds its height), and the singer again with their singing tests and the AI choir arriving two seconds late.
 
 FILM=<dir> also keeps a frame about every 100 ms and writes, per case, a contact sheet and the list of jumps there (the
 before and after films). BEFORE=1 records without failing on the total.
@@ -45,6 +45,7 @@ SHIFTS = """(() => {
 CASES = {
     "singer": {"as": "member", "data": True, "ai": True, "slow": {}},
     "new": {"as": "signedOut", "data": False, "ai": False, "slow": {}},
+    "question": {"as": "member", "data": True, "ai": False, "question": True, "slow": {}},
     "late": {"as": "member", "data": True, "ai": True, "slow": {"singingTests.list": 2000, "ownChoir.show": 2000, "ownChoir.requests": 2000}},
 }
 
@@ -62,6 +63,16 @@ def prepare(f, case):
         sessionStorage.{'setItem' if case['ai'] else 'removeItem'}('stackapella.mockOwnChoir'{", '1'" if case['ai'] else ''});
         sessionStorage.{'setItem' if case['ai'] else 'removeItem'}('stackapella.mockAiFeatures'{", '1'" if case['ai'] else ''});
         sessionStorage.setItem('stackapella.mockSlow', {json.dumps(json.dumps(case['slow']))});""")
+    if case.get("question"):
+        # A regular, sung today: asked. Seen once already today, so the film is the same each run.
+        f.run("""const { dayOf } = await import('/js/course.js'); const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
+            const ago = (n) => dayOf(Date.now() - n * 86400000);
+            await db.put('learning', { ...p, practice: { [ago(0)]: 240, [ago(2)]: 240, [ago(5)]: 240 } }, 'progress');
+            localStorage.setItem('stackapella.funnel', JSON.stringify({ ...JSON.parse(localStorage.getItem('stackapella.funnel') || '{}'), arrived: ago(12) }));
+            localStorage.setItem('stackapella.asks', JSON.stringify({ day: null, today: null, nots: 0, notAt: 0, accountAt: 0, riskAt: 0, seenAt: {}, stopped: ['install', 'remind', 'plus_high'] }));
+            localStorage.removeItem('stackapella.homeQuestion');""")
+    else:
+        f.run("localStorage.removeItem('stackapella.homeQuestion'); localStorage.removeItem('stackapella.funnel');")
     if case["data"]:
         # A returning singer: this device has had their plan, and (the mock member directs a choir) their Your choir card.
         f.go(HOME.format(as_=case["as"]), "document.querySelector('#app header')")
@@ -108,6 +119,8 @@ def film(f, case_name, case, out):
                 break
             time.sleep(max(0, 0.1 - (time.time() - start - at)))
         shifts = f.js("window.__shifts ?? []")
+        if case.get("question"):
+            assert f.js("!!document.querySelector('[data-plan-featured] [data-home-question=ask]')"), "Home didn't ask its question"
     finally:
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": script["identifier"]})
         slow_line(f, False)

@@ -1,7 +1,7 @@
 // The Plus courses (js/courses.js): each course's own progress, the gates (staff before launch,
 // lesson 1 free, units by stars), merging two devices, restarting one course, and the course files
 // themselves (every lesson id unique, prefixed, and shaped like the free course's).
-import { courseLessons, courseOf, courseSummary, courseView, courseVisible, FREE_COURSE, guestLesson, GUEST_LESSONS, lessonAccess, lessonAfter, mergeCourses, nextInCourse, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
+import { courseLessons, courseOf, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, lessonAccess, lessonAfter, mergeCourses, nextInCourse, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
 import { emptyProgress, mergeProgress, recordLesson } from '/js/course.js';
 import { stepOf } from '/js/lesson-steps.js';
 import { partsFor, validateTemplate } from '/js/templates.js';
@@ -245,4 +245,11 @@ test('courses: wall2 arm b lets a guest sing the free course\'s first three less
         if (before === null) sessionStorage.removeItem('stackapella.experimentPreview');
         else sessionStorage.setItem('stackapella.experimentPreview', before);
     }
+});
+
+test('courses by group: Your voice, Harmony, Styles, each in the catalogue\'s order, every course once', () => {
+    const catalogue = [{ id: 'a', group: 'styles' }, { id: 'b', group: 'skills' }, { id: 'c' }, { id: 'd', group: 'styles' }, { id: 'e', group: 'new-kind' }];
+    const said = groupCourses(catalogue).map((g) => `${g.key}:${g.entries.map((e) => e.id).join('')}`).join(' ');
+    assert(said === 'skills:bce styles:ad', said); // no group, or one not known: with Your voice; an empty group is left out
+    assert(groupCourses(null).length === 0 && groupCourses([]).length === 0, 'no catalogue yet');
 });

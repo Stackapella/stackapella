@@ -44,11 +44,20 @@ export function lazyWall(load) {
     };
 }
 
+/** What holds every other ask while it's on screen (Home's one question, js/home-question.js): in memory only, as the walls. */
+const holds = reactive(new Set());
+
+/** `id` is on screen (`on`), or gone: meanwhile no other ask starts. */
+export function askHold(id, on) {
+    if (on) holds.add(id);
+    else holds.delete(id);
+}
+
 /** Whether a wall is on screen now. */
 export const wallShowing = () => walls.size > 0;
 
-/** Whether the ask `name` may show now on this device: within the caps, and an account ask only with no wall up. */
-export const askDue = (name, now = Date.now()) => !(isAccountAsk(name) && wallShowing()) && askAllowed(name, readLedger(), now);
+/** Whether the ask `name` may show now on this device: within the caps, nothing holding it, and an account ask only with no wall up. */
+export const askDue = (name, now = Date.now()) => !holds.size && !(isAccountAsk(name) && wallShowing()) && askAllowed(name, readLedger(), now);
 
 
 /**

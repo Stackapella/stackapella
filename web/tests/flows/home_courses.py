@@ -1,6 +1,6 @@
 """Home's Plus courses (Hillel: "add the styles/harmony etc parts to the main app page"; trimmed
 2026-10-30 to one row): at the bottom of Home, one row of three, the course under way first, and
-All courses (the Learn page has every one). A live course an
+See all, which opens every course in place by group (Your voice, Harmony, Styles), a heading with its count each. A live course an
 account can see (staff now; everyone once plus_courses is on) opens its page; the rest say Coming
 soon. Game mode calls the band Bonus stages, serious mode Courses.
 """
@@ -9,10 +9,33 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from flow import run  # noqa: E402
+from flow import SIZES, run  # noqa: E402
 from help_shots import t  # noqa: E402
 
 CARDS = "[...document.querySelectorAll('[data-home-courses] [data-course-card]')]"
+
+
+def grouped(f, groups):
+    """The open list at each width, English and Spanish: three across or one column, every row full, the headings as the song library's."""
+    size = SIZES[f.size]
+    soon = f.js("(await import('/js/stores/learning.js')).learning.catalogue.filter((c) => c.status !== 'live').length")
+    for lang in ("en", "es"):
+        f.run(f"await (await import('/js/i18n.js')).chooseLanguage({lang!r})")
+        for width in (390, 360, 700) if f.size == "phone" else (1440, 900):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 2 if size[2] else 1, "mobile": size[2]})
+            f.wait(f"innerWidth === {width} && {CARDS}.filter((c) => c.querySelector('a')).length >= {sum(1 for g in groups for _ in g['ids']) - soon}", timeout=20, what=f"the courses at {width}, their lessons in")
+            rows = f.js("""(() => { const out = []; for (const li of document.querySelectorAll('#home-courses-list > li')) { if (li.dataset.libraryHeading) { out.push({}); continue; }
+                const top = Math.round(li.getBoundingClientRect().top); out.at(-1)[top] = (out.at(-1)[top] ?? 0) + 1; } return out.map((o) => Object.values(o)); })()""")
+            across = 3 if width >= 768 else 1
+            # A group that isn't a whole number of rows (a course added) may end short; every row before is full.
+            assert all(r == across for g in rows for r in g[:-1]) and all(len(g["ids"]) % across or r[-1] == across for g, r in zip(groups, rows)), f"rows not full at {width}: {rows}"
+            f.no_sideways(f"the courses by group at {width}, {lang}")
+            f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
+            f.shot(f"all-w{width}-{lang}")
+            f.js("document.querySelector('#home-courses-list > [data-library-heading=harmony]').scrollIntoView({ block: 'center' })")
+            f.shot(f"all-w{width}-{lang}-harmony")
+    f.run("await (await import('/js/i18n.js')).chooseLanguage('en')")
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": size[0], "height": size[1], "deviceScaleFactor": 2 if size[2] else 1, "mobile": size[2]})
 
 
 def journey(f):
@@ -54,6 +77,18 @@ def journey(f):
     f.run(f"{toggle}.click()")
     f.wait(f"location.pathname === '/' && {CARDS}.length === {total} && {toggle}.getAttribute('aria-expanded') === 'true'", what="every course on Home")
     assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer"), "no See less once open"
+    # By group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), as the catalogue has them: a
+    # heading with its count each, its courses in the catalogue's order with those still to come last, every course once.
+    want = f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => ({ key: g.key, ids: [...g.entries.filter((e) => e.status === 'live'), ...g.entries.filter((e) => e.status !== 'live')].map((e) => e.id) }))")
+    assert [g["key"] for g in want] == ["skills", "harmony", "styles"], want
+    got = f.js("""(() => { const out = []; for (const li of document.querySelectorAll('#home-courses-list > li')) {
+        if (li.dataset.libraryHeading) out.push({ key: li.dataset.libraryHeading, words: li.querySelector('h3').textContent.trim().replace(/\\s+/g, ' '), ids: [] });
+        else out.at(-1).ids.push(li.dataset.courseCard); } return out; })()""")
+    assert [(g["key"], g["ids"]) for g in got] == [(g["key"], g["ids"]) for g in want], f"not grouped as the catalogue: {got}"
+    assert [g["words"] for g in got] == [f"{t(f, 'courses.group.' + g['key'])} {len(g['ids'])}" for g in got], [g["words"] for g in got]
+    ids = [i for g in got for i in g["ids"]]
+    assert len(ids) == len(set(ids)) == total, f"every course once: {len(ids)} of {total}"
+    grouped(f, got)
     f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
     f.shot("courses-all")
     f.run(f"window.scrollBy(0, 1200); {toggle}.click()")

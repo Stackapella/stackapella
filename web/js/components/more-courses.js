@@ -6,21 +6,14 @@
 // in the heading's line. Rows and cards are links, so the hub's own Continue stays its one primary.
 // Shows nothing when no course is open to this account (everyone but staff, until launch).
 
-import { inLanguage, localized, t, tk } from '../i18n.js';
+import { inLanguage, localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning, loadPlusCourses } from '../stores/learning.js';
-import { courseSummary, courseVisible } from '../courses.js';
+import { courseSummary, courseVisible, groupCourses } from '../courses.js';
 import { PART_COLORS } from '../theme.js';
-import { CourseCard } from './course-card.js';
+import { CourseCard, GROUP_TITLES } from './course-card.js';
 import { Icon } from './icon.js';
-
-// The catalogue's groups (course/plus/courses.json `group`), in this order.
-const GROUPS = [
-    { key: 'skills', title: tk('courses.group.skills') },
-    { key: 'harmony', title: tk('courses.group.harmony') },
-    { key: 'styles', title: tk('courses.group.styles') },
-];
 
 // A cell: a phone's row (dot, name and line, length, arrow), and in the 3-column grid the length under the line.
 const CELL = 'grid h-full min-h-16 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:content-start lg:items-start lg:py-4';
@@ -101,10 +94,7 @@ export const MoreCourses = {
          */
         groups() {
             const byId = new Map(this.open.map((c) => [c.entry.id, c]));
-            return GROUPS.map((g) => ({
-                ...g,
-                cells: learning.catalogue.filter((e) => (e.group ?? 'skills') === g.key).map((entry) => ({ entry, open: byId.get(entry.id) ?? null })),
-            })).filter((g) => g.cells.length);
+            return groupCourses(learning.catalogue).map(({ key, entries }) => ({ key, title: GROUP_TITLES[key], cells: entries.map((entry) => ({ entry, open: byId.get(entry.id) ?? null })) }));
         },
     },
     methods: {

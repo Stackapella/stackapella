@@ -2741,6 +2741,17 @@
         "keepSafari": "Safari can clear a website's data after 7 days without a visit, and an app added from Safari starts fresh. A free account keeps a copy and opens them on any device."
     },
     "home": {
+        "question": {
+            "eyebrow": "One question",
+            "away": "Welcome back. What got in the way?",
+            "firstWeek": "What brought you back today?",
+            "regular": "What's the first thing you'd change about Stackapella?",
+            "placeholder": "A few words is plenty",
+            "goesMember": "Only your answer goes, with your account, and never any audio.",
+            "goesGuest": "Only your answer goes, and never any audio.",
+            "thanks": "Thank you. We read every answer.",
+            "reply": "If we reply, it'll be by email."
+        },
         "choirWay": {
             "ask": "Lead a choir?",
             "go": "Start a choir group"

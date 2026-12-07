@@ -2742,6 +2742,17 @@
         "keepSafari": "Safari puede borrar los datos de un sitio web tras 7 días sin visitarlo, y una app añadida desde Safari empieza de cero. Una cuenta gratis guarda una copia y las abre en cualquier dispositivo."
     },
     "home": {
+        "question": {
+            "eyebrow": "Una pregunta",
+            "away": "Hola de nuevo. ¿Qué te frenó?",
+            "firstWeek": "¿Qué te hizo volver hoy?",
+            "regular": "¿Qué es lo primero que cambiarías de Stackapella?",
+            "placeholder": "Con unas palabras basta",
+            "goesMember": "Solo va tu respuesta, con tu cuenta, y nunca ningún audio.",
+            "goesGuest": "Solo va tu respuesta, y nunca ningún audio.",
+            "thanks": "Gracias. Leemos todas las respuestas.",
+            "reply": "Si te respondemos, será por correo."
+        },
         "choirWay": {
             "ask": "¿Diriges un coro?",
             "go": "Crea un grupo de coro"

@@ -304,6 +304,7 @@
         '/js/song-shape.js',
         '/js/week-song.js',
         '/js/components/home-today-line.js',
+        '/js/home-question.js',
         '/js/components/lazy-lesson.js',
         '/js/components/name-ask.js',
         '/js/gift-kind.js',

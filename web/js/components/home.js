@@ -3,7 +3,7 @@
 // logo's stacked parts. The course band carries its unit's colour in the path, the ring and a soft
 // glow, never as a stripe down an edge (Hillel's rule).
 
-import { defineAsyncComponent, reactive } from 'vue';
+import { defineAsyncComponent, markRaw, reactive } from 'vue';
 import { formatDate, formatList, formatNumber, localized, t, timeAgo, tk } from '../i18n.js';
 import { local } from '../storage.js';
 import { offered } from '../already-sing.js';
@@ -15,13 +15,13 @@ import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, 
 import { pickWorkout } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
 import { lessonMinutes } from '../results.js';
-import { account } from '../stores/account.js';
+import { account, loadAuthConfig } from '../stores/account.js';
 import { PART_COLORS } from '../theme.js';
 import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { Icon } from './icon.js';
-import { courseSummary, courseVisible, guestOpen } from '../courses.js';
-import { CourseCard } from './course-card.js';
+import { courseSummary, courseVisible, groupCourses, guestOpen } from '../courses.js';
+import { CourseCard, GROUP_TITLES } from './course-card.js';
 import { coverShape } from '../song-shape.js';
 import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
@@ -41,6 +41,8 @@ import { homeToday, resumeLesson } from '../home-today-store.js';
 import { planSteps } from '../home-today.js';
 import { lazyView } from '../lazy.js';
 import { askSeen, lazyWall } from '../asks.js';
+import { ask, dueNow, homeQuestion } from '../home-question.js';
+import { choirReady } from './choir-panel.js';
 import { chordAgainDue } from '../chord-again.js';
 import { ChordAgain } from './lazy-lesson.js';
 import { NameAsk } from './name-ask.js';
@@ -52,6 +54,14 @@ const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today, as views/le
 const CourseWall = lazyWall(lazyView(() => import('./course-wall.js').then((m) => m.CourseWall)));
 // One song for the week (retention item 4): its ask or its line, loaded only when one of them shows.
 const WeekSong = defineAsyncComponent(lazyView(() => import('./week-song.js').then((m) => m.WeekSong)));
+
+// Home's one question (js/home-question.js): its form, loaded only when one is due.
+const questionLoader = lazyView(() => import('./home-question.js').then((m) => m.HomeQuestion));
+// The band's height while a question waits to be drawn, as it's drawn at each width (measured), so nothing under it moves.
+const QUESTION_HOLD = {
+    serious: 'min-h-[13.375rem]! min-[600px]:min-h-[12.5rem]! min-[900px]:min-h-[6.625rem]!',
+    game: 'min-h-[13.375rem]! min-[600px]:min-h-[12.5rem]! min-[900px]:min-h-[8rem]! min-[1024px]:min-h-[6.625rem]!',
+};
 
 const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
 
@@ -384,9 +394,9 @@ export const HomeLead = {
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean },
-    setup: () => ({ learning, account, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
+    setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
-    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, planBefore: local.get(PLAN_SEEN) === '1' }),
+    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1' }),
     template: `
         <!-- With the plan for today, no card of its own (Hillel, 2026-12-03: "just two panels on their own"): its heading is a
              section's, as Songs' and Explore's, and its two step panels are the cards. -->
@@ -510,8 +520,10 @@ export const HomeLead = {
                     </div>
                     <!-- The featured panel (Hillel: "if AI is disabled have a backup panel instead"): the AI choir's news or offer,
                          else the next backup that's real and fits; it always holds something. -->
-                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :data-featured="settled ? ($slots.side ? 'ai' : backupKind().replace('next-fact', 'fact')) : null" style="order: 3">
-                        <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="pill" aria-hidden="true"></span></div></template>
+                    <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-featured :class="asking && !bandIn ? questionHold : 'outline-none'" :tabindex="homeQuestion.state === 'gone' ? -1 : null" ref="featured" :data-loading="bandIn ? null : ''" :aria-busy="bandIn ? null : 'true'" :data-featured="!bandIn ? null : asking ? 'question' : $slots.side ? 'ai' : backupKind().replace('next-fact', 'fact')" style="order: 3">
+                        <template v-if="!bandIn"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot><span data-skel="pill" aria-hidden="true"></span></div></template>
+                        <!-- One question (Hillel's option 1a, 2026-12-06), in place of the offer or the fact for this visit. -->
+                        <component v-else-if="asking" :is="questionForm" @gone="questionGone" />
                         <template v-else-if="$slots.side"><div data-plan-head data-side-slot="choir"><slot name="side" /></div><div data-plan-band></div><div data-plan-foot></div></template>
                         <FeaturedBackup v-else />
                     </div>
@@ -542,9 +554,11 @@ export const HomeLead = {
                 <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-4" />
                 <button v-else-if="!walled" type="button" class="mt-4 w-full sm:w-auto" :class="finished || quiet ? 'btn-secondary' : 'btn-primary'" :data-resume="resuming ? '' : null" @click="finished ? navigate('/learn') : openLesson()">{{ finished ? t('home.lead.seeCourse') : resuming ? t('home.today.resumeMain') : t('course.continue') }}</button>
                 <!-- The AI choir in the short card too (a phone, once the course has started), as the plan's featured panel has it. -->
-                <div v-if="$slots.side" class="mt-4 border-t border-line pt-4" data-side-slot="choir"><slot name="side" /></div>
+                <div v-if="$slots.side && !asking" class="mt-4 border-t border-line pt-4" data-side-slot="choir"><slot name="side" /></div>
             </template>
-        </section>`,
+        </section>
+        <!-- A phone's short Home has no band: the question in a card of its own, under the lesson's. -->
+        <div v-if="shortShown && asking" class="rounded-stage bg-panel p-5" :class="bandIn ? '' : questionHold" :data-loading="bandIn ? null : ''" :aria-busy="bandIn ? null : 'true'" data-home-question-card><component v-if="bandIn" :is="questionForm" @gone="questionGone" /></div>`,
     created() {
         // The week song's ask is due: it claims the day's one ask now, before the cards drawn after the lead (install,
         // reminders) can, since its own part loads later with the library (the ask ledger: one ask a day).
@@ -552,6 +566,20 @@ export const HomeLead = {
         loadLearning();
     },
     watch: {
+        /** Home has a place for a question (the course is in): whether one is due, by what's on the device. Its form starts loading then. */
+        questionPlace: {
+            immediate: true,
+            handler(has) {
+                if (has && !this.question) this.pickQuestion();
+            },
+        },
+        /** Everything that decides the band is in, or the wait for it is over: the question is asked, or not this time. */
+        settled() {
+            this.settleQuestion();
+        },
+        waited() {
+            this.settleQuestion();
+        },
         /** Remembered on the device once the course is in: whether Home shows the plan, so the next load draws its skeleton. */
         planShown: {
             immediate: true, // the course may be in before Home mounts
@@ -622,6 +650,17 @@ export const HomeLead = {
             const choir = !ownChoirOn() || ownChoir.loaded;
             return learning.loaded && account.loaded && pick && projects.loaded && choir;
         },
+        /** The featured band is known and can be drawn: what decides it is in, and the question's form with it, when there's one. */
+        questionHold: () => QUESTION_HOLD[game() ? 'game' : 'serious'],
+        bandIn: (vm) => vm.settled && (!vm.question || !!vm.questionForm),
+        /**
+         * The question has the band: never over an AI choir song that's ready to hear, unless an answer is being typed, and
+         * never once it's been put off.
+         */
+        asking: (vm) => !!vm.question && homeQuestion.state !== 'gone' && (!choirReady().length || homeQuestion.text.trim() !== ''),
+        questionPlace: (vm) => vm.planShown || vm.shortShown,
+        /** The short Home's card is up (the "next" branch): no plan, so no band. */
+        shortShown: (vm) => learning.loaded && !learning.failed && !vm.slim && vm.started && !!vm.next && vm.short,
         /** Step 2's panel: its pick, or its skeleton while the pick isn't known yet. */
         pickShown: (vm) => (vm.settled ? vm.pickPanel : !vm.plan.carried),
         /** No step 2 and the test open: it stands in top-left (Your voice then without its lower half). */
@@ -769,6 +808,38 @@ export const HomeLead = {
             return step === this.markedStep ? 'border-accent/25 bg-panel' : 'border-edge bg-panel/60';
         },
         navigate,
+        /** The question this device would ask, held for the band until the rest is in (settleQuestion). */
+        async pickQuestion() {
+            if (this.waited && !questionLoader.loaded()) return; // the band has waited long enough: another visit
+            this.question = dueNow();
+            if (!this.question) return;
+            try {
+                const [form] = await Promise.all([questionLoader(), loadAuthConfig()]);
+                // Too late (the band has been drawn without it): another visit.
+                if (this.question) this.questionForm = markRaw(form);
+            } catch (error) {
+                console.warn("Home's question did not load", error);
+                this.question = null;
+            }
+            this.settleQuestion();
+        },
+        /** Asked once everything's in: still due (another ask may have had the day), and a guest only while their email is optional. */
+        settleQuestion() {
+            if (!this.settled || !this.question) return;
+            if (!this.questionForm) {
+                // Its form and the server's switches (a guest's email) are still coming: not for longer than the band's own wait.
+                if (this.waited) this.question = null;
+                return;
+            }
+            const can = homeQuestion.state || (dueNow() === this.question && !choirReady().length && (account.me || account.config?.feedback2));
+            if (can) ask(this.question);
+            else this.question = null;
+        },
+        /** Not now: the band's usual content is back, and focus stays there. */
+        questionGone() {
+            this.question = null;
+            this.$nextTick(() => (this.$refs.featured ?? document.querySelector('[data-lead] button, [data-lead] a'))?.focus({ preventScroll: true }));
+        },
         retry: () => loadLearning(),
         /** Not today: the wall as now, and the chord again not offered again today (here or at a lesson's end). */
         skipChord() {
@@ -1071,7 +1142,7 @@ export const WorkoutStrip = {
  */
 export const HomeCourses = {
     components: { CourseCard },
-    setup: () => ({ navigate, sk }),
+    setup: () => ({ navigate, sk, GROUP_TITLES }),
     // Hillel (2026-10-30, "it feels like we're throwing a lot at the user"): one row of three, the
     // course under way first, and All courses (the Learn page lists every one).
     template: `
@@ -1083,10 +1154,15 @@ export const HomeCourses = {
                      app page"), and reads See less once open: an expander that shows more can always show less. -->
                 <button v-if="openCount > row.length" type="button" class="btn-go" aria-controls="home-courses-list" :aria-expanded="open ? 'true' : 'false'" data-all-courses @click="open ? close() : (open = true)">{{ open ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(openCount) }) }}</button>
             </div>
-            <ul id="home-courses-list" class="mt-3 gap-3" :class="open ? 'grid sm:grid-cols-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0'">
-                <li v-for="c in shown" :key="c.entry.id" :class="open ? 'min-w-0' : 'w-64 shrink-0 snap-start md:w-auto'" :data-course-card="c.entry.id">
+            <!-- Open, the courses by group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), a heading each
+                 as the song library's, nine to a group: three across, or one column, never two with a ninth alone. -->
+            <ul id="home-courses-list" class="mt-3 gap-3" :class="open ? 'grid grid-cols-[minmax(0,1fr)] md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0'">
+                <template v-for="c in shown" :key="c.heading ? 'h-' + c.heading : c.entry.id">
+                <li v-if="c.heading" class="col-span-full mt-3 first:mt-0" :data-library-heading="c.heading" data-course-heading><h3 class="t-section">{{ t(GROUP_TITLES[c.heading]) }} <span class="tabular-nums">{{ c.count }}</span></h3></li>
+                <li v-else :class="open ? 'min-w-0' : 'w-64 shrink-0 snap-start md:w-auto'" :data-course-card="c.entry.id">
                     <CourseCard :entry="c.entry" :summary="c.summary" />
                 </li>
+                </template>
             </ul>
         </section>`,
     // `tried`: the courses whose lessons were asked for (a missing file then shows as still to come).
@@ -1115,16 +1191,20 @@ export const HomeCourses = {
         },
         /** Three: the courses under way (the latest sung first), then the open ones by the featured and launch order, then the rest. */
         row() {
-            return this.ordered.slice(0, 3);
-        },
-        /** Every course in the row's order: the under way, then the open ones by the featured and launch order, then the rest. */
-        ordered() {
             const rank = (c) => (c.started ? 0 : c.open ? 1 : 2);
             const place = (c) => (c.entry.featured ? 0 : c.entry.launch ? 1 : 2) * 100 + (c.entry.order ?? 99);
-            return [...this.cards].sort((a, b) => rank(a) - rank(b) || b.last - a.last || place(a) - place(b));
+            return [...this.cards].sort((a, b) => rank(a) - rank(b) || b.last - a.last || place(a) - place(b)).slice(0, 3);
         },
-        /** The cards drawn: the row, or with See all open, every course. */
-        shown: (vm) => (vm.open ? vm.ordered : vm.row),
+        /** With See all open: each group's heading, then its courses in the catalogue's order, the ones still to come last. */
+        grouped() {
+            const byId = new Map(this.cards.map((c) => [c.entry.id, c]));
+            return groupCourses(learning.catalogue).flatMap(({ key, entries }) => {
+                const cards = entries.map((entry) => byId.get(entry.id));
+                return [{ heading: key, count: cards.length }, ...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+            });
+        },
+        /** What's drawn: the row, or with See all open, every course under its group's heading. */
+        shown: (vm) => (vm.open ? vm.grouped : vm.row),
     },
     methods: {
         /** See less: the first row again, focus kept on the toggle and the section's top back in view if it scrolled away. */
