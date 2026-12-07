@@ -6,6 +6,7 @@ namespace Tests\Feature\Site;
 
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Console\Commands\RecordPageVersions;
+use App\Jobs\DateSitemapPages;
 use App\Models\PageVersion;
 use App\Models\Template;
 use App\Support\Pages\SongStories;
@@ -13,9 +14,13 @@ use App\Support\Site\SitemapPaths;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\Exceptions\ProcessFailedException;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\View;
 use RuntimeException;
 use Tests\TestCase;
@@ -116,16 +121,120 @@ final class SitemapDatesTest extends TestCase
         $this->assertSame('2026-11-08', $this->lastmod('/about'));
         $this->artisan('app:sitemap:dates', ['--if-new-build' => true])->expectsOutputToContain('dated already')->assertSuccessful();
 
-        // A run that began on this build and died isn't tried again every five minutes (the daily run still is).
-        Cache::forever(RecordPageVersions::LAST, ['build' => 'c0ffee1', 'state' => 'died']);
-        config(['app.build' => 'c0ffee1']);
-        $this->artisan('app:sitemap:dates', ['--if-new-build' => true])->expectsOutputToContain('dated already')->assertSuccessful();
+        // The daily run reads it again all the same.
         $this->artisan('app:sitemap:dates')->expectsOutputToContain('pages read')->assertSuccessful();
+    }
 
-        // Both are on the schedule: daily, and every five minutes for a new build.
-        $events = collect(app(Schedule::class)->events())->filter(static fn (Event $e): bool => str_contains((string) $e->command, 'app:sitemap:dates'))
-            ->mapWithKeys(static fn (Event $e): array => [(str_contains((string) $e->command, '--if-new-build') ? 'deploy' : 'daily') => $e->expression])->sortKeys()->all();
-        $this->assertSame(['daily' => '22 4 * * *', 'deploy' => '4-59/5 * * * *'], $events);
+    public function test_a_run_killed_on_this_build_is_tried_again_once_quiet_and_three_times_at_most(): void
+    {
+        config(['app.build' => 'c0ffee1']);
+        $left = static fn (array $with): bool => Cache::forever(RecordPageVersions::LAST, ['at' => '2026-12-07T04:23:03Z', 'build' => 'c0ffee1', 'state' => 'started', 'tries' => 1, 'read' => 550, 'of' => 1717, ...$with]);
+
+        // Still reading, or only just gone: left alone. Quiet for a quarter hour: killed, so due again.
+        $this->travelTo(Carbon::parse('2026-12-07 04:38:02', 'UTC'));
+        $left([]);
+        $this->assertFalse(RecordPageVersions::due());
+        $this->travelTo(Carbon::parse('2026-12-07 04:38:03', 'UTC'));
+        $this->assertTrue(RecordPageVersions::due());
+        // One that said it died waits as long; a summary from before tries were counted is the first.
+        $left(['state' => 'died', 'at' => '2026-12-07T04:30:00Z']);
+        $this->assertFalse(RecordPageVersions::due());
+        Cache::forever(RecordPageVersions::LAST, ['build' => 'c0ffee1', 'state' => 'died']);
+        $this->assertTrue(RecordPageVersions::due());
+
+        // Three runs that never finished: no more, so it can't loop, until the day's run or a new build.
+        $left(['tries' => RecordPageVersions::MOST_TRIES - 1]);
+        $this->assertTrue(RecordPageVersions::due());
+        $left(['tries' => RecordPageVersions::MOST_TRIES]);
+        $this->assertFalse(RecordPageVersions::due());
+        config(['app.build' => 'd00d1e5']);
+        $this->assertTrue(RecordPageVersions::due());
+        config(['app.build' => 'c0ffee1']);
+
+        // Each run counts itself while it reads, and one that finishes ends it.
+        $left(['tries' => 1]);
+        $during = null;
+        View::composer('site.about', static function () use (&$during): void {
+            $during ??= Cache::get(RecordPageVersions::LAST);
+        });
+        $this->artisan('app:sitemap:dates', ['--if-new-build' => true])->expectsOutputToContain('pages read')->assertSuccessful();
+        $this->assertIsArray($during);
+        $this->assertSame(['started', 2], [$during['state'], $during['tries']]);
+        $this->assertSame('finished', Cache::get(RecordPageVersions::LAST)['state']);
+        $this->travel(1)->days();
+        $this->assertFalse(RecordPageVersions::due());
+        // After one that finished, the next counts from one again.
+        $this->artisan('app:sitemap:dates')->assertSuccessful();
+        $this->assertSame(['finished', 1], [Cache::get(RecordPageVersions::LAST)['state'], Cache::get(RecordPageVersions::LAST)['tries']]);
+    }
+
+    public function test_both_runs_are_queued_for_the_long_worker_and_never_run_on_the_scheduler(): void
+    {
+        $events = collect(app(Schedule::class)->events());
+        $this->assertSame([], $events->filter(static fn (Event $e): bool => str_contains((string) $e->command, 'app:sitemap:dates'))->all());
+        $daily = $events->first(static fn (Event $e): bool => $e->description === 'sitemap-dates');
+        $deploy = $events->first(static fn (Event $e): bool => $e->description === 'sitemap-dates-deploy');
+        $this->assertInstanceOf(Event::class, $daily);
+        $this->assertInstanceOf(Event::class, $deploy);
+        $this->assertSame(['22 4 * * *', '4-59/5 * * * *'], [$daily->expression, $deploy->expression]);
+
+        // The five-minute check queues nothing while this build is dated (or there's none).
+        config(['app.build' => null]);
+        $this->assertFalse($deploy->filtersPass(app()));
+        config(['app.build' => 'b94416c']);
+        $this->assertTrue($deploy->filtersPass(app()));
+        Cache::forever(RecordPageVersions::LAST, ['at' => now()->utc()->toIso8601ZuluString(), 'build' => 'b94416c', 'state' => 'finished']);
+        $this->assertFalse($deploy->filtersPass(app()));
+        $this->assertTrue($daily->filtersPass(app()));
+
+        // On the long worker, and one at a time, whichever was queued first.
+        Queue::fake();
+        $deploy->run(app());
+        $daily->run(app());
+        $this->assertCount(1, Queue::pushed(DateSitemapPages::class));
+        Queue::assertPushed(DateSitemapPages::class, static fn (DateSitemapPages $job): bool => $job->ifNewBuild && $job->connection === 'database_long' && $job->queue === 'long');
+
+        // The process is stopped before the job is, the job before the queue would hand it out again, and both before a
+        // run counts as killed.
+        $job = new DateSitemapPages;
+        $this->assertFalse($job->ifNewBuild);
+        $this->assertSame(1, $job->tries);
+        $this->assertLessThan($job->timeout, DateSitemapPages::PROCESS_SECONDS);
+        $this->assertLessThan(config('queue.connections.database_long.retry_after'), $job->timeout);
+        $this->assertLessThan(RecordPageVersions::STALE_MINUTES * 60, $job->timeout);
+    }
+
+    public function test_the_job_reads_in_a_process_of_its_own_and_a_killed_one_says_so(): void
+    {
+        Process::fake();
+        (new DateSitemapPages)->handle();
+        (new DateSitemapPages(ifNewBuild: true))->handle();
+        foreach ([[], ['--if-new-build']] as $options) {
+            Process::assertRan(static fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'app:sitemap:dates', ...$options]
+                && $process->path === base_path() && $process->timeout === DateSitemapPages::PROCESS_SECONDS);
+        }
+
+        // Killed part way (137 is out of memory): the summary keeps how far it got and says what ended it.
+        Cache::forever(RecordPageVersions::LAST, ['build' => 'b94416c', 'state' => 'started', 'read' => 550, 'of' => 1717]);
+        Process::fake(static fn () => Process::result(exitCode: 137));
+        $job = new DateSitemapPages;
+        $thrown = null;
+
+        try {
+            $job->handle();
+        } catch (ProcessFailedException $e) {
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown);
+        $job->failed($thrown);
+        $this->assertSame(['build' => 'b94416c', 'state' => 'died', 'read' => 550, 'of' => 1717, 'page' => null, 'error' => 'exit code 137'], Cache::get(RecordPageVersions::LAST));
+        // A run that already said how it died, or finished, keeps its own words.
+        $job->failed(null);
+        $this->assertSame('exit code 137', Cache::get(RecordPageVersions::LAST)['error']);
+        Cache::forever(RecordPageVersions::LAST, ['state' => 'finished']);
+        $job->failed(new RuntimeException('late'));
+        $this->assertSame(['state' => 'finished'], Cache::get(RecordPageVersions::LAST));
     }
 
     public function test_a_song_page_is_its_current_versions_day_and_a_gone_page_is_forgotten(): void

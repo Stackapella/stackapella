@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\RecordPageVersions;
+use App\Jobs\DateSitemapPages;
 use App\Jobs\SubmitIndexNowBatch;
 use App\Support\Stats\ReportDay;
 use Illuminate\Support\Facades\Schedule;
@@ -346,13 +348,12 @@ Schedule::command('app:backup:drill')
     ->withoutOverlapping(120)
     ->runInBackground();
 
-// The sitemap's lastmod: each page dated by when its words last changed, daily.
-Schedule::command('app:sitemap:dates')
+// The sitemap's lastmod: each page dated by when its words last changed, daily. Queued for the long worker (1 GB): it
+// took the scheduler down every morning (2026-12-07). One run at a time (the job is unique).
+Schedule::job(new DateSitemapPages)
     ->onOneServer()
     ->name('sitemap-dates')
-    ->dailyAt('04:22')
-    ->withoutOverlapping(30)
-    ->runInBackground();
+    ->dailyAt('04:22');
 
 // The sitemap as a search engine reads it, on our own public site: polite (one page at a time,
 // 300 ms apart) and read-only, Wednesdays before Hillel's search review; the result shows in
@@ -387,15 +388,13 @@ Schedule::job(new SubmitIndexNowBatch)
     ->hourlyAt(52)
     ->when(static fn (): bool => config('selfhost.enabled') !== true);
 
-// And within minutes of a deploy: a run only when this build has none (the deploy's job may not run it), never
-// alongside the daily one.
-Schedule::command('app:sitemap:dates --if-new-build')
+// And within minutes of a deploy: queued only while this build is still to be dated (the deploy's job may not run it),
+// or its run was killed; asking is one read of the cache.
+Schedule::job(new DateSitemapPages(ifNewBuild: true))
     ->onOneServer()
     ->name('sitemap-dates-deploy')
     ->cron('4-59/5 * * * *')
-    ->unlessBetween('04:15', '04:30')
-    ->withoutOverlapping(30)
-    ->runInBackground();
+    ->when(static fn (): bool => RecordPageVersions::due());
 
 Schedule::command('app:stats:nightly')
     ->onOneServer()
