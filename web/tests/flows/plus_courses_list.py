@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from home_courses import whole  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 ACCOUNT = "(await import('/js/stores/account.js')).account"
@@ -47,8 +48,11 @@ def journey(f):
     groups = f.js("[...document.querySelectorAll('[data-course-group]')].map((g) => g.dataset.courseGroup)")
     assert groups == ["skills", "harmony", "styles"], groups
     assert f.js("[...document.querySelectorAll('[data-course-row]')].every((r) => r.querySelector('a[href^=\"/learn/c/\"]'))"), "a course row that isn't a link"
-    f.run("document.querySelector('[data-more-courses]').scrollIntoView({ block: 'start' }); window.scrollBy(0, -16)")
-    f.shot("learn-more-courses")
+    # The same courses in the same order as Home's (js/courses.js groupCourses), the easiest first.
+    got = f.js("[...document.querySelectorAll('[data-course-group]')].map((g) => [...g.querySelectorAll('li')].map((l) => l.dataset.courseRow ?? l.dataset.courseSoon))")
+    want = f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => g.entries.map((e) => e.id))")
+    assert got == want, f"Learn's order isn't Home's: {got}"
+    whole(f, "[data-more-courses]", "learn-more-courses", f.js("innerWidth"))
     f.no_sideways("the Learn hub's More courses")
     assert not f.js("document.querySelector('[data-more-courses] .btn-primary')"), "a primary button among the courses"
     # Courses still to come: quiet cells in their group, by name, doing nothing (Hillel's 3 by 3 grids, 2026-11-08).

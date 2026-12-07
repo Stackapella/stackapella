@@ -265,7 +265,7 @@ export const ProjectsView = {
                             <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its title or its category. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
                             <p v-if="songsOpen && !songRows.length" class="py-6 text-center text-muted" role="status" data-library-none>{{ t('home.songs.filter.none') }} <button type="button" class="link tap-44" @click="libraryFilters = { group: null, query: '' }">{{ t('home.songs.filter.clear') }}</button></p>
-                            <ul id="home-songs" class="gap-3" :class="(songsOpen ? 'grid grid-cols-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0') + (trimmed && !songsMerged ? '' : ' lg:grid-cols-4')">
+                            <ul id="home-songs" class="gap-3" :class="(songsOpen ? 'grid grid-cols-2 pt-2 md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0') + (trimmed && !songsMerged ? '' : ' lg:grid-cols-4')">
                                 <!-- Home v2 with no songs of your own: New song leads the library's row (one row, no labels). -->
                                 <li v-if="songsMerged && !yourSongs.length && !songsOpen" class="w-40 shrink-0 snap-start md:w-auto">
                                     <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-new-song @click="newing = true">
@@ -275,7 +275,7 @@ export const ProjectsView = {
                                 </li>
                                 <template v-for="item in songRows" :key="item.key">
                                 <!-- A category's heading, over its songs, while the whole library shows by category. -->
-                                <li v-if="item.heading" class="col-span-full mt-3 first:mt-0" :data-library-heading="item.group"><h3 class="t-section">{{ t(GROUP_WORDS[item.group] ?? GROUP_WORDS.more) }} <span class="tabular-nums">{{ item.count }}</span></h3></li>
+                                <li v-if="item.heading" class="col-span-full mt-8 first:mt-0" :data-library-heading="item.group"><h3 class="t-group flex items-baseline gap-2.5"><span>{{ t(GROUP_WORDS[item.group] ?? GROUP_WORDS.more) }}</span> <span class="t-group-count">{{ item.count }}</span></h3></li>
                                 <li v-else class="group relative" :class="songsOpen ? '' : 'w-40 shrink-0 snap-start md:w-auto'" data-song-card :data-daily="dailyShown && dailyState().today?.templateId === item.tpl.id ? '' : null">
                                     <!-- Game mode's daily challenge: today's song card wears its tag (docs/game-elements-plan.md) -->
                                     <DailyTag v-if="dailyShown && dailyState().today?.templateId === item.tpl.id" :challenge="dailyState().today" />

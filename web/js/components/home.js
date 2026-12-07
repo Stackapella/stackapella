@@ -11,7 +11,7 @@ import { deviceOf } from '../mic-help.js';
 import { navigate } from '../router.js';
 import { DAY_SECONDS, VOICE_TYPES, dayOf, levelFor, nextLesson, voiceType, weekDays, weekOf, weekRing, weeksInARow } from '../course.js';
 import { loadTests, progressOf, singingTestOn, singingTests } from '../singing-test/store.js';
-import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, setGoal, startCourse } from '../stores/learning.js';
+import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, progressComing, setGoal, startCourse } from '../stores/learning.js';
 import { pickWorkout } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
 import { lessonMinutes } from '../results.js';
@@ -20,8 +20,8 @@ import { PART_COLORS } from '../theme.js';
 import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { Icon } from './icon.js';
-import { courseSummary, courseVisible, groupCourses, guestOpen } from '../courses.js';
-import { CourseCard, GROUP_TITLES } from './course-card.js';
+import { courseSummary, courseVisible, groupCourses, nextCourses, guestOpen } from '../courses.js';
+import { CourseCard, groupColor, GROUP_TITLES } from './course-card.js';
 import { coverShape } from '../song-shape.js';
 import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
@@ -1135,18 +1135,21 @@ export const WorkoutStrip = {
     },
 };
 
+// The closed row's columns on a wide screen, by how many courses are left to take: a row is always full.
+const ACROSS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' };
+
 /**
- * The Plus courses on Home: one row of three, the course under way first (see HomeCourses). A live
- * course this account can see opens its page (every lesson free); the rest say Coming soon.
- * Drawn from the catalogue (course/plus/courses.json: order, featured, launch, status).
+ * The Plus courses on Home: one row, the next three to take (js/courses.js nextCourses), and See all. A live
+ * course this account can see opens its page (every lesson free); in See all, the rest say Coming soon.
+ * Drawn from the catalogue (course/plus/courses.json: group, order, status).
  */
 export const HomeCourses = {
     components: { CourseCard },
-    setup: () => ({ navigate, sk, GROUP_TITLES }),
+    setup: () => ({ navigate, sk, GROUP_TITLES, groupColor, ACROSS }),
     // Hillel (2026-10-30, "it feels like we're throwing a lot at the user"): one row of three, the
-    // course under way first, and All courses (the Learn page lists every one).
+    // course under way first, and See all.
     template: `
-        <section v-if="row.length && row.every((c) => !c.open || c.summary || tried[c.entry.id])" aria-labelledby="band-courses" data-home-courses>
+        <section v-if="held" aria-labelledby="band-courses" data-home-courses>
             <div class="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ sk('courses.homeTitle', 'courses.homeTitleGame') }}</h2>
                 <!-- One See all, with the count, on a section showing part of a longer list (Hillel, 2026-12-02). It opens every
@@ -1156,21 +1159,24 @@ export const HomeCourses = {
             </div>
             <!-- Open, the courses by group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), a heading each
                  as the song library's, nine to a group: three across, or one column, never two with a ninth alone. -->
-            <ul id="home-courses-list" class="mt-3 gap-3" :class="open ? 'grid grid-cols-[minmax(0,1fr)] md:grid-cols-3' : '-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0'">
+            <ul v-show="shown.length" id="home-courses-list" class="gap-3" :class="open ? 'mt-6 grid grid-cols-[minmax(0,1fr)] md:grid-cols-3' : '-mx-4 mt-3 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:overflow-visible md:px-0 ' + (ACROSS[row.length] ?? '')">
                 <template v-for="c in shown" :key="c.heading ? 'h-' + c.heading : c.entry.id">
-                <li v-if="c.heading" class="col-span-full mt-3 first:mt-0" :data-library-heading="c.heading" data-course-heading><h3 class="t-section">{{ t(GROUP_TITLES[c.heading]) }} <span class="tabular-nums">{{ c.count }}</span></h3></li>
-                <li v-else :class="open ? 'min-w-0' : 'w-64 shrink-0 snap-start md:w-auto'" :data-course-card="c.entry.id">
+                <li v-if="c.heading" class="col-span-full mt-8 first:mt-0" :data-library-heading="c.heading" data-course-heading><h3 class="t-group flex items-baseline gap-2.5"><span class="size-2.5 shrink-0 self-center rounded-full" :style="{ backgroundColor: paint(groupColor(c.heading)) }" aria-hidden="true"></span><span>{{ t(GROUP_TITLES[c.heading]) }}</span> <span class="t-group-count">{{ c.count }}</span></h3></li>
+                <li v-else :class="open ? 'min-w-0' : (row.length === 1 ? 'w-full' : 'w-64') + ' shrink-0 snap-start md:w-auto'" :data-course-card="c.entry.id">
                     <CourseCard :entry="c.entry" :summary="c.summary" />
                 </li>
                 </template>
             </ul>
         </section>`,
     // `tried`: the courses whose lessons were asked for (a missing file then shows as still to come).
-    // `open`: See all opened every course here.
-    data: () => ({ tried: {}, open: false }),
+    // `open`: See all opened every course here. `held`: the row's course ids, picked once everything they depend on is in, then
+    // kept while Home is on screen, so progress arriving late never swaps the cards someone is looking at (the next visit to
+    // Home picks again). `waited`: the account has had long enough to answer.
+    data: () => ({ tried: {}, open: false, held: null, waited: false }),
     created() {
+        this.waitTimer = setTimeout(() => (this.waited = true), 2500);
         loadLearning();
-        // The catalogue, then only the three courses the band shows: not every course's lessons (25 files, about 420 KB, on a
+        // The catalogue, then only the courses under way and the three the band shows: not every course's lessons (25 files, about 420 KB, on a
         // first visit's slow line while a song or a lesson is loading: the speed pass, 2026-11-12).
         loadPlusCatalogue();
     },
@@ -1182,20 +1188,37 @@ export const HomeCourses = {
                 const summary = open && learning.courses?.[entry.id] ? courseSummary(learning.courses[entry.id], learning.progress) : null;
                 // Under way, from the progress kept (a lesson with stars): known before the course's own file is in.
                 const started = open && startedIn(learning.progress, entry.id);
-                return { entry, open, summary, started, last: started ? lastSung(learning.progress, entry.id) : 0 };
+                const finished = !!summary?.total && summary.done === summary.total;
+                return { entry, open, summary, started, finished, missing: open && !summary && !!this.tried[entry.id], last: started ? lastSung(learning.progress, entry.id) : 0 };
             });
         },
         /** How many courses the Learn page lists (See all's count). */
         openCount() {
             return this.cards.length;
         },
-        /** Three: the courses under way (the latest sung first), then the open ones by the featured and launch order, then the rest. */
-        row() {
-            const rank = (c) => (c.started ? 0 : c.open ? 1 : 2);
-            const place = (c) => (c.entry.featured ? 0 : c.entry.launch ? 1 : 2) * 100 + (c.entry.order ?? 99);
-            return [...this.cards].sort((a, b) => rank(a) - rank(b) || b.last - a.last || place(a) - place(b)).slice(0, 3);
+        /** Who this is and what they've sung is known: the account, its switches, and its progress (each waited for, but never for long). */
+        known() {
+            if (!learning.loaded || (!account.me && !(account.loaded && (account.config || this.waited)))) return false;
+            return this.waited || !progressComing();
         },
-        /** With See all open: each group's heading, then its courses in the catalogue's order, the ones still to come last. */
+        /** The next courses to take, or null until that's known: whether one under way is finished takes its own lessons. */
+        picked() {
+            if (!this.cards.length || !this.known || this.cards.some((c) => c.started && !c.summary && !c.missing)) return null;
+            return nextCourses(this.cards);
+        },
+        /** The row drawn: the courses held. */
+        row() {
+            return (this.held ?? []).map((id) => this.cards.find((c) => c.entry.id === id)).filter((c) => c?.open);
+        },
+        /** Whose row it is, and which courses they can open: a change picks it again. */
+        whose() {
+            return [account.me?.id, ...this.cards.filter((c) => c.open).map((c) => c.entry.id)].join(' ');
+        },
+        /** The courses whose lessons are needed: those under way, the row's, and with See all open every one. */
+        needed() {
+            return this.cards.filter((c) => c.open && (c.started || this.open || this.picked?.includes(c)));
+        },
+        /** With See all open: each group's heading, then its courses, the easiest first and the ones still to come last. */
         grouped() {
             const byId = new Map(this.cards.map((c) => [c.entry.id, c]));
             return groupCourses(learning.catalogue).flatMap(({ key, entries }) => {
@@ -1206,7 +1229,14 @@ export const HomeCourses = {
         /** What's drawn: the row, or with See all open, every course under its group's heading. */
         shown: (vm) => (vm.open ? vm.grouped : vm.row),
     },
+    beforeUnmount() {
+        clearTimeout(this.waitTimer);
+    },
     methods: {
+        /** Keeps the row picked, once each of its courses has its lessons. */
+        hold() {
+            if (!this.held && this.picked?.every((c) => c.summary)) this.held = this.picked.map((c) => c.entry.id);
+        },
         /** See less: the first row again, focus kept on the toggle and the section's top back in view if it scrolled away. */
         close() {
             this.open = false;
@@ -1218,12 +1248,17 @@ export const HomeCourses = {
         },
     },
     watch: {
-        /** The courses drawn (three, or all once See all opens them): their lessons, for each card's length and progress. */
-        shown: {
+        whose() {
+            this.held = null;
+            this.hold();
+        },
+        picked: { immediate: true, handler: 'hold' },
+        /** Their lessons, for each card's length and progress. */
+        needed: {
             immediate: true,
-            handler(row) {
-                for (const c of row) {
-                    if (!c.open || this.tried[c.entry.id]) continue;
+            handler(cards) {
+                for (const c of cards) {
+                    if (c.summary || this.tried[c.entry.id]) continue;
                     loadPlusCourse(c.entry.id).finally(() => (this.tried = { ...this.tried, [c.entry.id]: true }));
                 }
             },

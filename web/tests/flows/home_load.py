@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from home_courses import seed  # noqa: E402
 from home_plan import UNIT1  # noqa: E402
 
 HOME = "/?api=mock&scenario=&as={as_}"
@@ -40,12 +41,19 @@ SHIFTS = """(() => {
             window.__shifts.push({ at: Math.round(e.startTime), value: e.value, moved: (e.sources || []).map((s) => ({ el: name(s.node), from: box(s.previousRect), to: box(s.currentRect) })) });
         }
     }).observe({ type: 'layout-shift', buffered: true });
+    // Every row of courses drawn, in turn (Home's next courses never change under someone).
+    window.__rows = [];
+    const look = () => { const row = [...document.querySelectorAll('[data-home-courses] [data-course-card]')].map((e) => e.dataset.courseCard).join(' ');
+        if (row && row !== window.__rows.at(-1)) window.__rows.push(row);
+        requestAnimationFrame(look); };
+    requestAnimationFrame(look);
 })();"""
 
 CASES = {
     "singer": {"as": "member", "data": True, "ai": True, "slow": {}},
     "new": {"as": "signedOut", "data": False, "ai": False, "slow": {}},
     "question": {"as": "member", "data": True, "ai": False, "question": True, "slow": {}},
+    "courses": {"as": "admin", "data": True, "ai": False, "courses": True, "slow": {}},
     "late": {"as": "member", "data": True, "ai": True, "slow": {"singingTests.list": 2000, "ownChoir.show": 2000, "ownChoir.requests": 2000}},
 }
 
@@ -63,6 +71,9 @@ def prepare(f, case):
         sessionStorage.{'setItem' if case['ai'] else 'removeItem'}('stackapella.mockOwnChoir'{", '1'" if case['ai'] else ''});
         sessionStorage.{'setItem' if case['ai'] else 'removeItem'}('stackapella.mockAiFeatures'{", '1'" if case['ai'] else ''});
         sessionStorage.setItem('stackapella.mockSlow', {json.dumps(json.dumps(case['slow']))});""")
+    if case.get("courses"):
+        # A singer with one course finished and one under way: Home's next courses are these, drawn once.
+        f.run(f"{seed(done=['breath'], under=['counterpoint'])} const p = await db.get('learning', 'progress'); await db.put('learning', {{ ...p, courses }}, 'progress');")
     if case.get("question"):
         # A regular, sung today: asked. Seen once already today, so the film is the same each run.
         f.run("""const { dayOf } = await import('/js/course.js'); const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
@@ -108,7 +119,7 @@ def film(f, case_name, case, out):
                     pass
             try:
                 count = f.js("(window.__shifts ?? []).length")
-                ready = f.js("!!document.querySelector('[data-plan] [data-plan-grid], [data-lead] h1, [data-home-songs]') && document.readyState === 'complete'")
+                ready = f.js("!!document.querySelector('[data-plan] [data-plan-grid], [data-lead] h1, [data-home-songs]') && document.readyState === 'complete'" + (" && !!document.querySelector('[data-home-courses] [data-course-card]')" if case.get("courses") else ""))
             except Exception:  # noqa: BLE001 (the page between documents)
                 count, ready = last_count, False
             if ready and drawn is None:
@@ -119,6 +130,9 @@ def film(f, case_name, case, out):
                 break
             time.sleep(max(0, 0.1 - (time.time() - start - at)))
         shifts = f.js("window.__shifts ?? []")
+        if case.get("courses"):
+            rows = f.js("window.__rows")
+            assert len(rows) == 1 and rows[0].startswith("counterpoint ") and "breath" not in rows[0], f"the courses changed as Home loaded: {rows}"
         if case.get("question"):
             assert f.js("!!document.querySelector('[data-plan-featured] [data-home-question=ask]')"), "Home didn't ask its question"
     finally:

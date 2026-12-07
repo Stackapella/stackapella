@@ -1,5 +1,5 @@
 """Home's Plus courses (Hillel: "add the styles/harmony etc parts to the main app page"; trimmed
-2026-10-30 to one row): at the bottom of Home, one row of three, the course under way first, and
+2026-10-30 to one row): at the bottom of Home, one row of three, the next courses to take, and
 See all, which opens every course in place by group (Your voice, Harmony, Styles), a heading with its count each. A live course an
 account can see (staff now; everyone once plus_courses is on) opens its page; the rest say Coming
 soon. Game mode calls the band Bonus stages, serious mode Courses.
@@ -13,6 +13,32 @@ from flow import SIZES, run  # noqa: E402
 from help_shots import t  # noqa: E402
 
 CARDS = "[...document.querySelectorAll('[data-home-courses] [data-course-card]')]"
+
+
+def whole(f, selector, label, width):
+    """One tall image of a whole section, however far it runs past the screen."""
+    mobile = SIZES[f.size][2]
+    size = {"width": width, "deviceScaleFactor": 2 if mobile else 1, "mobile": mobile}
+    tall = int(f.js(f"document.querySelector({selector!r}).getBoundingClientRect().height")) + 260
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {**size, "height": tall})
+    f.wait(f"innerHeight === {tall}", what="the tall screen")
+    f.js(f"(() => {{ const e = document.querySelector({selector!r}); scrollTo(0, e.getBoundingClientRect().top + scrollY - 90); }})()")
+    f.shot(label)
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {**size, "height": SIZES[f.size][1]})
+
+
+def looks(f, groups):
+    """Each group plainly starts (a cream heading at a section's size, more space over it than between its rows) and has its own colour."""
+    said = f.js("""(() => { const list = document.querySelector('#home-courses-list'); const h2 = document.querySelector('#band-courses'); const out = []; let last = null;
+        for (const li of list.children) { const b = li.getBoundingClientRect(); const h3 = li.querySelector('h3');
+            if (h3) out.push({ size: parseFloat(getComputedStyle(h3).fontSize), colour: getComputedStyle(h3).color, over: last === null ? null : b.top - last, dots: [getComputedStyle(h3.querySelector('[aria-hidden]')).backgroundColor] });
+            else { const dot = li.querySelector('a [aria-hidden]'); if (dot) out.at(-1).dots.push(getComputedStyle(dot).backgroundColor); }
+            last = Math.max(last ?? 0, b.bottom); }
+        return { groups: out, gap: parseFloat(getComputedStyle(list).rowGap), cream: getComputedStyle(h2).color }; })()""")
+    dots = [set(g["dots"]) for g in said["groups"]]
+    assert all(len(d) == 1 for d in dots) and len(set.union(*dots)) == len(groups), f"not one colour a group: {dots}"
+    assert all(g["over"] is None or g["over"] >= 3 * said["gap"] for g in said["groups"]), f"a group doesn't stand apart: {said}"
+    assert all(g["size"] >= 16 for g in said["groups"]) and all(g["colour"] == said["cream"] for g in said["groups"]), f"a small or grey heading: {said}"
 
 
 def grouped(f, groups):
@@ -30,12 +56,91 @@ def grouped(f, groups):
             # A group that isn't a whole number of rows (a course added) may end short; every row before is full.
             assert all(r == across for g in rows for r in g[:-1]) and all(len(g["ids"]) % across or r[-1] == across for g, r in zip(groups, rows)), f"rows not full at {width}: {rows}"
             f.no_sideways(f"the courses by group at {width}, {lang}")
-            f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
-            f.shot(f"all-w{width}-{lang}")
-            f.js("document.querySelector('#home-courses-list > [data-library-heading=harmony]').scrollIntoView({ block: 'center' })")
-            f.shot(f"all-w{width}-{lang}-harmony")
+            looks(f, groups)
+            whole(f, "[data-home-courses]", f"all-w{width}-{lang}", width)
     f.run("await (await import('/js/i18n.js')).chooseLanguage('en')")
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": size[0], "height": size[1], "deviceScaleFactor": 2 if size[2] else 1, "mobile": size[2]})
+
+
+ROW = f"{CARDS}.map((c) => c.dataset.courseCard)"
+# Progress in the courses, kept on the device: `done` finished (in this order, the last sung latest), `under` with a lesson sung after them.
+SEED = """const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js'); const { courseLessons } = await import('/js/courses.js');
+    const list = (await (await fetch('/course/plus/courses.json')).json()).courses; let at = Date.now() - 10 * 86400000;
+    const done = DONE ?? list.filter((c) => c.status === 'live' && !LEFT.includes(c.id)).map((c) => c.id); const courses = {};
+    for (const id of [...done, ...UNDER]) {
+        const lessons = courseLessons(await (await fetch('/course/plus/' + list.find((c) => c.id === id).file)).json());
+        courses[id] = { lessons: Object.fromEntries((done.includes(id) ? lessons : lessons.slice(0, 2)).map((l) => [l.lesson.id, { stars: 2, bestPercent: 80, at: at += 60000 }])) };
+    }
+    const progress = { ...emptyProgress(), startedAt: Date.now() - 30 * 86400000, home: 57, courses };"""
+
+
+def seed(done=None, under=(), left=()):
+    return SEED.replace("DONE", json.dumps(done)).replace("LEFT", json.dumps(list(left))).replace("UNDER", json.dumps(list(under)))
+
+
+def nexts(f):
+    """Home's closed row is the next courses to take, one from each category (Hillel, 2026-12-07: "not any finished courses", "one of each color")."""
+    cat = {g["key"]: g["ids"] for g in f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => ({ key: g.key, ids: g.entries.filter((e) => e.status === 'live').map((e) => e.id) }))")}
+
+    def after(key, last):
+        """What's next in a category (from the catalogue's order, whichever is pinned) once `last` is sung and finished."""
+        at = cat[key].index(last)
+        return (cat[key][at + 1:] + cat[key][:at])[0]
+
+    spare = next(i for i in cat["harmony"] if i != "counterpoint")
+    for label, kept, want in (
+        ("next-none-started", seed(done=[]), ["vibrato", "counterpoint", "pop"]),
+        # Counterpoint, sung last and under way, leads; then Your voice's next after Breath, and Styles' own.
+        ("next-finished-and-under-way", seed(done=["breath"], under=["counterpoint"]), ["counterpoint", after("skills", "breath"), "pop"]),
+        ("next-finished", seed(done=["counterpoint", "breath"]), [after("skills", "breath"), after("harmony", "counterpoint"), "pop"]),
+        # Your voice all finished: Harmony has its place too.
+        ("next-category-finished", seed(done=cat["skills"]), ["counterpoint", spare, "pop"]),
+        ("next-two-left", seed(left=["scat", "yodel"]), ["scat", "yodel"]),
+        ("next-one-left", seed(left=["yodel"], under=["yodel"]), ["yodel"]),
+        ("next-all-finished", seed(), []),
+    ):
+        f.run(f"{kept} await db.put('learning', progress, 'progress'); await db.get('learning', 'progress');")
+        f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses] [data-all-courses]')")
+        got = f.js(ROW)
+        assert got == want, f"{label}: {got}, not {want}"
+        colours = set(f.js(f"{CARDS}.map((c) => getComputedStyle(c.querySelector('a [aria-hidden]')).backgroundColor)"))
+        assert len(colours) == len({key for key, ids in cat.items() for i in ids if i in want}), f"{label}: not one colour a category: {colours}"
+        assert len(colours) == 3 or label not in ("next-none-started", "next-finished-and-under-way", "next-finished"), f"{label}: not one of each colour: {colours}"
+        assert not f.js(f"{CARDS}.some((c) => !c.querySelector('a'))"), f"{label}: a course still to come in the row"
+        # The row is full: as many across as there are, on a wide screen.
+        if f.size == "desktop" and want:
+            edges = f.js("(() => { const l = document.querySelector('#home-courses-list'); const r = (e) => e.getBoundingClientRect(); return [r(l).left, r(l).right, r(l.firstElementChild).left, r(l.lastElementChild).right]; })()")
+            assert abs(edges[0] - edges[2]) < 1 and abs(edges[1] - edges[3]) < 1, f"{label}: the row isn't full: {edges}"
+        assert f.js("document.querySelector('[data-all-courses]').textContent.match(/\\d+/)[0] === String((await import('/js/stores/learning.js')).learning.catalogue.length)"), f"{label}: See all's count"
+        if not want:
+            assert f.js("document.querySelector('#home-courses-list').getClientRects().length === 0 && !!document.querySelector('#band-courses').getClientRects().length"), "all finished: room kept for cards, or no heading"
+        f.no_sideways(label)
+        f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'center' })")
+        f.shot(label)
+    # All finished: See all still lists every course, finished ones too, and See less closes it again.
+    toggle = "document.querySelector('[data-all-courses]')"
+    f.run(f"{toggle}.click()")
+    f.wait(f"{CARDS}.length === (await import('/js/stores/learning.js')).learning.catalogue.length && {CARDS}.filter((c) => c.querySelector('[data-course-progress]')).length > 20", timeout=20, what="every course, finished ones too")
+    f.run(f"{toggle}.click()")
+    f.wait(f"{CARDS}.length === 0 && {toggle}.getAttribute('aria-expanded') === 'false'", what="no cards again")
+    # Progress that arrives once the row is drawn (the account's, late) never swaps the cards; the next visit to Home has it.
+    f.run(f"{seed(done=[])} await db.put('learning', progress, 'progress'); await db.get('learning', 'progress');")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses] [data-course-card]')")
+    f.run(f"{seed(done=['vibrato'])} (await import('/js/stores/learning.js')).learning.progress = progress;")
+    f.js("new Promise((r) => setTimeout(r, 1000))")
+    assert f.js(ROW) == ["vibrato", "counterpoint", "pop"], f"swapped under someone: {f.js(ROW)}"
+    away_and_back(f)
+    f.wait(f"{CARDS}.length === 3 && !{ROW}.includes('vibrato')", what="the next visit, without the finished one")
+    f.run(f"{seed(done=[])} await db.put('learning', progress, 'progress'); await db.get('learning', 'progress');")
+    # Signed in, the account's progress is waited for (its sync marks it in; the mock never syncs, so it's never waited for here).
+    assert f.js("(await import('/js/stores/learning.js')).progressComing()") is False
+
+
+def away_and_back(f):
+    f.run("(await import('/js/router.js')).navigate('/settings')")
+    f.wait("location.pathname === '/settings' && !document.querySelector('[data-home-courses]')", what="away")
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("document.querySelector('[data-home-courses]')", what="Home again")
 
 
 def journey(f):
@@ -57,18 +162,22 @@ def journey(f):
     f.shot("workout-why")
     title = t(f, "courses.homeTitleGame" if f.skin == "game" else "courses.homeTitle")
     assert f.js("document.querySelector('#band-courses').textContent.trim()") == title, "the band's name in this skin"
+    # None to take yet: no row, and See all lists them, each Coming soon.
     soon = t(f, "courses.soon")
+    assert not f.js(f"{CARDS}.length"), "a course still to come in the row"
+    f.run("document.querySelector('[data-all-courses]').click()")
+    f.wait(f"{CARDS}.length > 20", what="every course")
     statuses = f.js(f"{CARDS}.map((c) => c.querySelector('[data-course-status]').textContent.trim())")
-    assert statuses and all(s == soon for s in statuses), f"before launch, a member sees: {statuses}"
+    assert all(s == soon for s in statuses), f"before launch, a member sees: {statuses}"
     assert not f.js(f"{CARDS}.some((c) => c.querySelector('a'))"), "a course still to come opens"
     # Staff see the live ones, which open their course.
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses]')")
     f.wait("document.querySelector('[data-course-card=vibrato] a')", what="Vibrato open for staff")
     f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
     f.shot("courses")
-    # One row of three, the open ones first (the featured Vibrato leading), and All courses to the Learn page.
+    # One row of three, for someone with no course under way always these (js/courses.js HOME_LEADS), and All courses to the Learn page.
     shown = f.js(f"{CARDS}.map((c) => c.dataset.courseCard)")
-    assert len(shown) == 3 and shown[0] == "vibrato", f"one row of three, Vibrato first: {shown}"
+    assert shown == ["vibrato", "counterpoint", "pop"], f"not the three Home leads with: {shown}"
     assert f.js("!!document.querySelector('[data-all-courses]')"), "All courses"
     # See all opens every course here (Hillel, 2026-12-03: "clicking see all courses should expand to show all on the main app
     # page"), not the Learn page, and reads See less; See less goes back to the row, focus kept on it.
@@ -78,9 +187,12 @@ def journey(f):
     f.wait(f"location.pathname === '/' && {CARDS}.length === {total} && {toggle}.getAttribute('aria-expanded') === 'true'", what="every course on Home")
     assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer"), "no See less once open"
     # By group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), as the catalogue has them: a
-    # heading with its count each, its courses in the catalogue's order with those still to come last, every course once.
+    # heading with its count each, its courses the easiest first (the catalogue's `order`; Hillel, 2026-12-07: "they didnt look
+    # in order") with those still to come last, every course once.
     want = f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => ({ key: g.key, ids: [...g.entries.filter((e) => e.status === 'live'), ...g.entries.filter((e) => e.status !== 'live')].map((e) => e.id) }))")
     assert [g["key"] for g in want] == ["skills", "harmony", "styles"], want
+    order = f.js("Object.fromEntries((await import('/js/stores/learning.js')).learning.catalogue.map((c) => [c.id, (c.status === 'live' ? 0 : 1000) + c.order]))")
+    assert all(sorted(g["ids"], key=order.get) == g["ids"] for g in want), f"not the easiest first: {want}"
     got = f.js("""(() => { const out = []; for (const li of document.querySelectorAll('#home-courses-list > li')) {
         if (li.dataset.libraryHeading) out.push({ key: li.dataset.libraryHeading, words: li.querySelector('h3').textContent.trim().replace(/\\s+/g, ' '), ids: [] });
         else out.at(-1).ids.push(li.dataset.courseCard); } return out; })()""")
@@ -97,6 +209,7 @@ def journey(f):
     # A course under way comes first.
     f.run("""const s = await import('/js/stores/learning.js'); await s.loadLearning();
         const p = s.learning.progress; s.learning.progress = { ...p, courses: { ...(p.courses ?? {}), counterpoint: { lessons: { [Object.keys((await s.loadPlusCourses(), s.learning.courses.counterpoint.units[0].lessons.reduce((o, l) => ({ ...o, [l.id]: 1 }), {})))[0]]: { stars: 2, bestPercent: 80, at: Date.now() } } } } };""")
+    away_and_back(f)
     f.wait(f"{CARDS}[0]?.dataset.courseCard === 'counterpoint'", what="the course under way first")
     f.shot("courses-under-way")
     # Below the song library.
@@ -142,6 +255,8 @@ def journey(f):
     f.run(f"{link}.click()")
     f.wait("location.pathname === '/voice/test'", what="the singing test")
     f.run("sessionStorage.removeItem('stackapella.mockSingingTest')")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-course-card=vibrato] a')")
+    nexts(f)
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-course-card=vibrato] a')")
     f.run("document.querySelector('[data-course-card=vibrato] a').click()")
     f.wait("location.pathname === '/learn/c/vibrato'", what="Vibrato's page")

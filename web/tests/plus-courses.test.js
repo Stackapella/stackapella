@@ -1,7 +1,7 @@
 // The Plus courses (js/courses.js): each course's own progress, the gates (staff before launch,
 // lesson 1 free, units by stars), merging two devices, restarting one course, and the course files
 // themselves (every lesson id unique, prefixed, and shaped like the free course's).
-import { courseLessons, courseOf, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, lessonAccess, lessonAfter, mergeCourses, nextInCourse, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
+import { courseLessons, courseOf, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, HOME_LEADS, lessonAccess, lessonAfter, mergeCourses, nextCourses, nextInCourse, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
 import { emptyProgress, mergeProgress, recordLesson } from '/js/course.js';
 import { stepOf } from '/js/lesson-steps.js';
 import { partsFor, validateTemplate } from '/js/templates.js';
@@ -168,7 +168,7 @@ test('plus courses: every live course\'s lessons are short (5 minutes or less) a
     }
 });
 
-test('plus courses: the catalogue lists all 27 in Home\'s and the site\'s three groups, in order, launch courses first, one featured', async () => {
+test('plus courses: the catalogue lists all 27 in Home\'s and the site\'s three groups, in order, one featured', async () => {
     const { courses } = await (await fetch('/course/plus/courses.json')).json();
     assert(courses.length === 27, `27 courses: ${courses.length}`);
     assert(new Set(courses.map((c) => c.id)).size === 27 && new Set(courses.map((c) => c.slug)).size === 27, 'ids and slugs unique');
@@ -176,7 +176,6 @@ test('plus courses: the catalogue lists all 27 in Home\'s and the site\'s three 
     for (const [group, count] of [['skills', 9], ['harmony', 9], ['styles', 9]]) {
         const inGroup = courses.filter((c) => c.group === group).sort((a, b) => a.order - b.order);
         assert(inGroup.length === count && inGroup.every((c, i) => c.order === i + 1), `${group}: ${count}, ordered from 1 (${inGroup.map((c) => c.order)})`);
-        assert(inGroup.slice(0, 3).every((c) => c.launch), `${group}: its three launch courses first`);
     }
     assert(courses.filter((c) => c.launch).length === 10, 'ten launch courses');
     assert(courses.filter((c) => c.featured).length === 1, 'one featured course');
@@ -247,9 +246,66 @@ test('courses: wall2 arm b lets a guest sing the free course\'s first three less
     }
 });
 
-test('courses by group: Your voice, Harmony, Styles, each in the catalogue\'s order, every course once', () => {
-    const catalogue = [{ id: 'a', group: 'styles' }, { id: 'b', group: 'skills' }, { id: 'c' }, { id: 'd', group: 'styles' }, { id: 'e', group: 'new-kind' }];
+test('courses by group: Your voice, Harmony, Styles, each by its order with those to come last, every course once', () => {
+    const live = (id, group, order) => ({ id, group, order, status: 'live' });
+    const catalogue = [{ ...live('d', 'styles', 1), status: 'soon' }, live('a', 'styles', 2), live('c', undefined, 5), live('b', 'skills', 1), live('e', 'new-kind')];
     const said = groupCourses(catalogue).map((g) => `${g.key}:${g.entries.map((e) => e.id).join('')}`).join(' ');
     assert(said === 'skills:bce styles:ad', said); // no group, or one not known: with Your voice; an empty group is left out
     assert(groupCourses(null).length === 0 && groupCourses([]).length === 0, 'no catalogue yet');
+});
+
+/** Home's closed row from a catalogue and what's been sung: `sung` is `{ id: at }`, `done` the finished ones among them. */
+const homeRow = (list, sung = {}, done = [], more = {}) => nextCourses(list.map((entry) => ({ entry, open: entry.status === 'live', started: entry.id in sung, finished: done.includes(entry.id), last: sung[entry.id] ?? 0, missing: false, ...more[entry.id] }))).map((c) => c.entry.id).join(' ');
+// Three categories of four, not in order in the list, the last of each still to come.
+const CATALOGUE = [['s', 'skills'], ['h', 'harmony'], ['t', 'styles']].flatMap(([key, group]) => [3, 1, 4, 2].map((order) => ({ id: key + order, group, order, status: order === 4 ? 'soon' : 'live' })));
+const LIVE = CATALOGUE.filter((c) => c.status === 'live').map((c) => c.id);
+/** The row with these all finished, in this order. */
+const finished = (...ids) => homeRow(CATALOGUE, Object.fromEntries(ids.map((id, i) => [id, i + 1])), ids);
+/** The row with only these left. */
+const only = (...ids) => finished(...LIVE.filter((id) => !ids.includes(id)));
+function same(got, want, what) {
+    assert(got === want, `${what}: ${got}, not ${want}`);
+}
+
+test('Home\'s courses, none started: Vibrato, Counterpoint, Pop, whatever order the groups are in', async () => {
+    const { courses } = await (await fetch('/course/plus/courses.json')).json();
+    for (const [group, id] of Object.entries(HOME_LEADS)) assert(courses.some((c) => c.id === id && c.group === group && c.status === 'live'), `${id}: a live course of ${group}`);
+    same(homeRow(courses), 'vibrato counterpoint pop', 'none started');
+    same(homeRow([...courses].reverse().map((c) => ({ ...c, order: 10 - c.order, featured: false, launch: !c.launch }))), 'vibrato counterpoint pop', 'every order turned round');
+    same(homeRow(courses, { belting: 1 }).split(' ').slice(1).join(' '), 'counterpoint pop', 'a category with none started keeps its own');
+    const without = homeRow(courses.map((c) => (c.id === 'counterpoint' ? { ...c, status: 'soon' } : c))).split(' ');
+    assert(without.length === 3 && without[0] === 'vibrato' && without[2] === 'pop' && courses.find((c) => c.id === without[1]).group === 'harmony', `one not open: its category's first instead: ${without}`);
+});
+
+test('Home\'s courses: one from each category, the one under way there or the next after the last sung there', () => {
+    same(homeRow(CATALOGUE), 's1 h1 t1', 'none started');
+    same(homeRow(CATALOGUE, { t2: 1, t1: 2, h3: 3, s2: 4 }), 's2 h3 t1', 'under way: the latest sung in each');
+    same(finished('h1'), 's1 h2 t1', 'finished: the next in its category');
+    same(finished('h2'), 's1 h3 t1', 'after it');
+    same(finished('h3'), 's1 h1 t1', 'the last of its category (h4 is still to come): the ones before it');
+    same(finished('h1', 's1', 't1'), 's2 h2 t2', 'in all three');
+});
+
+test('Home\'s courses: the category sung last leads while its course is under way, else Your voice, Harmony, Styles', () => {
+    same(homeRow(CATALOGUE, { t1: 1 }), 't1 s1 h1', 'Styles under way');
+    same(homeRow(CATALOGUE, { t1: 1, h1: 2 }), 'h1 s1 t1', 'the later of two');
+    same(homeRow(CATALOGUE, { t1: 1, h1: 2 }, ['h1']), 's1 h2 t1', 'sung last is finished, and its next isn\'t started');
+    same(homeRow(CATALOGUE, { h2: 1, h1: 2 }, ['h1']), 'h2 s1 t1', 'sung last is finished, and another is under way in its category');
+});
+
+test('Home\'s courses: a category with none left gives its place to the next best of the others', () => {
+    same(finished('h1', 'h2', 'h3'), 's1 s2 t1', 'Harmony all finished');
+    same(finished('h1', 's1', 's2', 's3'), 'h2 h3 t1', 'Your voice all finished');
+    same(homeRow(CATALOGUE, { t1: 1, t2: 2, h1: 3, h2: 4, h3: 5 }, ['h1', 'h2', 'h3']), 's1 t2 t1', 'one under way comes before one not started');
+    same(finished('s1', 's2', 's3', 'h1', 'h2', 'h3'), 't1 t2 t3', 'two categories all finished');
+});
+
+test('Home\'s courses: never a finished one, one to come or one that isn\'t here, however few are left', () => {
+    same(only('h2', 't3'), 'h2 t3', 'two left');
+    same(only('h2', 'h3'), 'h2 h3', 'two left in one category');
+    same(only('t3'), 't3', 'one left');
+    same(only(), '', 'none left');
+    same(homeRow(CATALOGUE, { h1: 1 }, ['h1'], { h2: { missing: true } }), 's1 h3 t1', 'one whose lessons did not come');
+    same(homeRow(CATALOGUE, {}, [], Object.fromEntries(CATALOGUE.map((c) => [c.id, { open: false }]))), '', 'none open to this account');
+    same(homeRow([]), '', 'no catalogue yet');
 });

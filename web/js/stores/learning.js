@@ -27,7 +27,7 @@ export const SONG_USED_SECONDS = 20;
 export const KEY_REACH = 6; // Lower and Higher go this many semitones either way from the note that fits
 // `course` is the free course; `catalogue` lists the Plus courses and `courses` holds each live one's
 // data by id (js/courses.js, docs/plus-courses-build-plan.md).
-export const learning = reactive({ progress: emptyProgress(), course: null, catalogue: [], courses: {}, coursesLoaded: false, songs: null, cooldown: null, loaded: false, failed: false, epoch: 0, undoUntil: null });
+export const learning = reactive({ progress: emptyProgress(), course: null, catalogue: [], courses: {}, coursesLoaded: false, songs: null, cooldown: null, loaded: false, failed: false, epoch: 0, undoUntil: null, syncedFor: null });
 
 const UNDO_DAYS = 30;
 
@@ -276,6 +276,8 @@ async function save(progress) {
 let sending = null;
 let sendTimer = null;
 const signedIn = () => !!account.me && !mockWanted();
+/** Signed in, and the account's progress hasn't been asked for yet this visit (or is on its way): what's here may be short of it. */
+export const progressComing = () => signedIn() && learning.syncedFor !== account.me.id;
 // The same progress whatever order its keys came back in (the database keeps JSON in its own order).
 const canonical = (value) => (Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])])) : value);
 const same = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
@@ -294,6 +296,7 @@ function sendSoon() {
 export async function syncLearning() {
     if (!signedIn()) return;
     if (sending) return sending;
+    const who = account.me.id;
     sending = (async () => {
         await loadLearning();
         if (!readOk) return;
@@ -323,7 +326,10 @@ export async function syncLearning() {
                 theirs = error.current;
             }
         }
-    })().finally(() => (sending = null));
+    })().finally(() => {
+        sending = null;
+        learning.syncedFor = who;
+    });
     return sending;
 }
 

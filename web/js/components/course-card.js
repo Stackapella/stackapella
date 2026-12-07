@@ -5,6 +5,7 @@
 // lesson free). A course still to come is quieter: no edge, no link, its name and line in muted words
 // and Coming soon. No buttons on either, so the screen's one primary stays its own.
 
+import { courseGroup } from '../courses.js';
 import { inLanguage, localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { PART_COLORS } from '../theme.js';
@@ -12,6 +13,12 @@ import { Icon } from './icon.js';
 
 /** Each group's heading (js/courses.js COURSE_GROUPS), on Home's open list and on Learn. */
 export const GROUP_TITLES = { skills: tk('courses.group.skills'), harmony: tk('courses.group.harmony'), styles: tk('courses.group.styles') };
+
+/** Each group's colour, so a course's dot says its category (Hillel, 2026-12-07); a course's own page keeps its own.
+ * Orange, green and blue in every theme (the themes repaint the eight: the fourth and sixth are both blue in graphite). */
+const GROUP_COLORS = { skills: PART_COLORS[0], harmony: PART_COLORS[2], styles: PART_COLORS[5] };
+export const groupColor = (key) => GROUP_COLORS[key];
+export const courseColor = (entry) => GROUP_COLORS[courseGroup(entry)];
 
 export const CourseCard = {
     components: { Icon },
@@ -50,7 +57,7 @@ export const CourseCard = {
             return '/learn/c/' + this.entry.id;
         },
         colour() {
-            return this.paint(PART_COLORS[((this.entry.colour ?? 4) - 1) % PART_COLORS.length]);
+            return this.paint(courseColor(this.entry));
         },
         percent() {
             return this.summary.total ? Math.round((this.summary.done / this.summary.total) * 100) : 0;

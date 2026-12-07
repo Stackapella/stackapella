@@ -1509,6 +1509,20 @@ select:disabled {
     text-transform: uppercase;
     color: var(--color-subtle);
 }
+/* A category's heading over its cards in a long open list (Home's songs and courses, Learn's courses), its count quieter
+   beside it. */
+@utility t-group {
+    font-size: 1.125rem;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--color-cream);
+}
+@utility t-group-count {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
 @utility t-counter {
     font-size: 0.875rem;
     font-weight: 600;
@@ -17767,6 +17781,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] :is(.t-title, .t-title-lg, .t-hero) { font-family: var(--arc-pixel); font-weight: 400; letter-spacing: 0; font-size-adjust: 0.58; --arc-ex: 0.58; line-height: 1.02; text-shadow: 0.06em 0.06em 0 var(--arc-shade); }
 :root[data-skin='game'][data-gs] :is(.t-section, .t-counter, .eyebrow-step, .chip-tag) { font-family: var(--arc-pixel); font-weight: 400; letter-spacing: 0.04em; font-size-adjust: 0.5; --arc-ex: 0.5; }
 :root[data-skin='game'][data-gs] .t-section { color: var(--arc-cyan); }
+:root[data-skin='game'][data-gs] :is(.t-group, .t-group-count) { font-family: var(--arc-pixel); font-weight: 400; font-size-adjust: 0.5; --arc-ex: 0.5; }
+:root[data-skin='game'][data-gs] .t-group { font-size: 1.125rem; }
+:root[data-skin='game'][data-gs] .t-group-count { font-size: 0.8125rem; color: var(--color-muted); }
 :root[data-skin='game'][data-gs] .eyebrow-step { color: var(--arc-yellow); }
 :root[data-skin='game'][data-gs] .eyebrow-step::before { border-radius: 0; }
 :root[data-skin='game'][data-gs] .t-clock { font-family: var(--arc-pixel); font-weight: 400; font-size-adjust: 0.5; --arc-ex: 0.5; color: var(--arc-yellow); }

@@ -11,8 +11,7 @@ import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning, loadPlusCourses } from '../stores/learning.js';
 import { courseSummary, courseVisible, groupCourses } from '../courses.js';
-import { PART_COLORS } from '../theme.js';
-import { CourseCard, GROUP_TITLES } from './course-card.js';
+import { CourseCard, courseColor, groupColor, GROUP_TITLES } from './course-card.js';
 import { Icon } from './icon.js';
 
 // A cell: a phone's row (dot, name and line, length, arrow), and in the 3-column grid the length under the line.
@@ -21,7 +20,7 @@ const STATE = 'shrink-0 text-end text-xs tabular-nums text-muted lg:col-start-2 
 
 export const MoreCourses = {
     components: { CourseCard, Icon },
-    setup: () => ({ localized, CELL, STATE }),
+    setup: () => ({ localized, CELL, STATE, groupColor }),
     template: `
         <section v-if="open.length" class="space-y-5" :aria-label="t('courses.more')" data-more-courses>
             <div>
@@ -35,14 +34,14 @@ export const MoreCourses = {
                 </li>
             </ul>
             <!-- Every course by group, one panel a group: a short row each. -->
-            <div class="space-y-5">
-                <section v-for="g in groups" :key="g.key" class="min-w-0 space-y-2" :aria-labelledby="'courses-group-' + g.key" :data-course-group="g.key">
-                    <h3 :id="'courses-group-' + g.key" class="text-xs font-bold uppercase tracking-[0.12em] text-muted">{{ t(g.title) }}</h3>
+            <div class="space-y-10">
+                <section v-for="g in groups" :key="g.key" class="min-w-0 space-y-3" :aria-labelledby="'courses-group-' + g.key" :data-course-group="g.key">
+                    <h3 :id="'courses-group-' + g.key" class="t-group flex items-baseline gap-2.5"><span class="size-2.5 shrink-0 self-center rounded-full" :style="{ backgroundColor: paint(groupColor(g.key)) }" aria-hidden="true"></span><span>{{ t(g.title) }}</span> <span class="t-group-count">{{ g.cells.length }}</span></h3>
                     <!-- Nine courses a group, the coming ones counted (Hillel, 2026-11-08: "3 x 3 grids since there will be 9 in
                          each"): one column on a phone and a tablet, a 3 by 3 grid from lg, never two columns with a lonely ninth.
                          Each cell draws its own lines. On a phone a row is as before (its length at the end); in the grid, the
                          line takes two lines and the length sits under it. A course to come is a quiet cell that does nothing,
-                         in its place in the catalogue, until it opens. -->
+                         at its group's end, until it opens. -->
                     <ul class="card grid overflow-hidden lg:grid-cols-3">
                         <li v-for="cell in g.cells" :key="cell.entry.id" class="min-w-0 border-t border-line first:border-t-0 lg:[&:nth-child(-n+3)]:border-t-0 lg:[&:not(:nth-child(3n))]:border-e" :data-course-row="cell.open ? cell.entry.id : null" :data-course-soon="cell.open ? null : cell.entry.id">
                             <a v-if="cell.open" :href="href(cell.open)" :class="CELL" class="group hover:bg-raised/50" :aria-label="label(cell.open)" @click.prevent="navigate(href(cell.open))">
@@ -89,7 +88,7 @@ export const MoreCourses = {
             return this.open.filter((c) => c.summary.started);
         },
         /**
-         * The groups, each a cell for every course in the catalogue's order: an open one (`open`: with how far it got, the
+         * The groups, each a cell for every course, the easiest first and those to come last (groupCourses): an open one (`open`: with how far it got, the
          * started ones too, so a group is whole) or one to come (`open` null), which becomes an open one when it opens.
          */
         groups() {
@@ -103,7 +102,7 @@ export const MoreCourses = {
         /** The course isn't in the person's language yet (as CourseCard says it). */
         english: (entry) => !inLanguage(entry.title),
         colour(entry) {
-            return this.paint(PART_COLORS[((entry.colour ?? 4) - 1) % PART_COLORS.length]);
+            return this.paint(courseColor(entry));
         },
         /** "Vibrato, 17 lessons" or "Vibrato, 3 of 17 lessons". */
         label(c) {

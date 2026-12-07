@@ -18,13 +18,53 @@ export const GUEST_LESSONS = 1;
 /** The catalogue's groups (course/plus/courses.json `group`), in the order Learn and Home show them. */
 export const COURSE_GROUPS = ['skills', 'harmony', 'styles'];
 
+/** A course's group: its own, or the first (Your voice) with none, or one not known here, so every course shows once. */
+export const courseGroup = (entry) => (COURSE_GROUPS.includes(entry?.group) ? entry.group : COURSE_GROUPS[0]);
+
 /**
- * The catalogue by group: `[{ key, entries }]`, each in the catalogue's order, empty groups left out. A course with no
- * group, or one not known here, is with the first (Your voice), so every course shows once.
+ * The catalogue by group: `[{ key, entries }]`, each by its `order` (the easiest first), the ones still to come last,
+ * empty groups left out.
  */
 export function groupCourses(catalogue) {
-    const groupOf = (entry) => (COURSE_GROUPS.includes(entry.group) ? entry.group : COURSE_GROUPS[0]);
-    return COURSE_GROUPS.map((key) => ({ key, entries: (catalogue ?? []).filter((entry) => groupOf(entry) === key) })).filter((g) => g.entries.length);
+    const place = (entry) => (entry.status === 'live' ? 0 : 1000) + (entry.order ?? 99);
+    return COURSE_GROUPS.map((key) => ({ key, entries: (catalogue ?? []).filter((entry) => courseGroup(entry) === key).sort((a, b) => place(a) - place(b)) })).filter((g) => g.entries.length);
+}
+
+/** Each category's course for someone with none started in it: chosen by name, so reordering a category never changes it. */
+export const HOME_LEADS = { skills: 'vibrato', harmony: 'counterpoint', styles: 'pop' };
+
+/**
+ * Home's closed row: the next courses to take, three at most, one from each category (Hillel, 2026-12-07: "show the next courses
+ * to take, not any finished courses", "one of each color"). Of `cards` (`{ entry, open, started, finished, last, missing }`), never a
+ * finished one, one still to come, or one whose lessons aren't here (`missing`). A category's is the one under way there (the
+ * latest sung), else the next not started after the last one sung there, then those before it; with nothing sung there, its
+ * HOME_LEADS. A category with none left gives its place to the next best of the others. They go Your voice, Harmony, Styles,
+ * but for the category sung last, which leads when its course is under way (a phone shows only the first card whole).
+ */
+export function nextCourses(cards) {
+    const byId = new Map(cards.map((c) => [c.entry.id, c]));
+    const latest = (a, b) => b.last - a.last;
+    const left = (c) => c.open && !c.finished && !c.missing;
+    const sung = cards.filter((c) => c.started).sort(latest);
+    /** A category's courses left to take, the best first. */
+    const line = (key) => {
+        const all = groupCourses(cards.map((c) => c.entry)).find((g) => g.key === key)?.entries.map((e) => byId.get(e.id)) ?? [];
+        const here = sung.filter((c) => all.includes(c));
+        const at = all.indexOf(here[0]);
+        const lead = byId.get(HOME_LEADS[key]);
+        const next = here.length ? [...all.slice(at + 1), ...all.slice(0, at)] : [...all.filter((c) => c === lead), ...all.filter((c) => c !== lead)];
+        return [...here, ...next.filter((c) => !c.started)].filter(left);
+    };
+    const lines = new Map(COURSE_GROUPS.map((key) => [key, line(key)]));
+    const row = COURSE_GROUPS.map((key) => lines.get(key)[0]);
+    // A category with none left: the others' next, one under way first, then from the category sung last.
+    const lastKey = sung.length ? courseGroup(sung[0].entry) : null;
+    const spare = [...new Set([lastKey ?? COURSE_GROUPS[0], ...COURSE_GROUPS])].flatMap((key) => lines.get(key).slice(1));
+    spare.sort((a, b) => Number(b.started) - Number(a.started) || latest(a, b));
+    const picked = row.map((c) => c ?? spare.shift());
+    const first = row[COURSE_GROUPS.indexOf(lastKey)];
+    const inTurn = COURSE_GROUPS.flatMap((key) => lines.get(key)).filter((c) => picked.includes(c));
+    return first?.started ? [first, ...inTurn.filter((c) => c !== first)] : inTurn;
 }
 
 /** The free course's id (web/course/course.json). */
