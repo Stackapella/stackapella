@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $course_id
  * @property string|null $lesson_id
  * @property int|null $step
- * @property array{sing: array<string, string>, pitch: array<string, int>|null, seconds: float, style: string|null, voices: string|list<string>, used: list<string>} $brief
+ * @property array{sing: array<string, string>, pitch: array<string, int>|null, seconds: float, style: string|null, voices: string|list<string>, used: list<string>, say?: string|null, language?: string, check?: string, fallback?: array<string, mixed>|null} $brief
  * @property Carbon|null $retired_at
  * @property int|null $beta_submission_id
  * @property string|null $media_key
@@ -53,6 +53,21 @@ final class CourseClip extends Model
             'sample_rate' => 'integer',
             'frames' => 'integer',
         ];
+    }
+
+    /** The beginner course's id: Hillel picks whose voice it is, so its clips are never offered to volunteers. */
+    public const BEGINNER_COURSE = 'stackapella-course';
+
+    /** Something to say rather than sing: the exact words, which only an agreement that covers speech may ask for. */
+    public function spoken(): bool
+    {
+        return is_string($this->brief['say'] ?? null);
+    }
+
+    /** Whether Lend your voice offers it: something to sing, in a course anyone may be heard in. */
+    public function forVolunteers(): bool
+    {
+        return ! $this->spoken() && $this->course_id !== self::BEGINNER_COURSE;
     }
 
     /**

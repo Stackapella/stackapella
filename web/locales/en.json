@@ -1,4 +1,11 @@
 {
+    "voiceClip": {
+        "title": "A singer's voice",
+        "play": "Play: {name}",
+        "playing": "Playing: {name}",
+        "word": "A quick word",
+        "sound": "Hear how it sounds"
+    },
     "yourSong": {
         "barsLabel": "The four parts of {song}",
         "you": "You",
@@ -1158,6 +1165,49 @@
         }
     },
     "admin": {
+        "recordings": {
+            "total": "{recorded} of {count} recorded",
+            "toReview": "{count, plural, one {1 to review} other {# to review}}",
+            "intro": "Every short recording the lessons play. Tick several to ask one person for all of them.",
+            "failed": "The recordings didn't load.",
+            "filters": "Filters",
+            "status": "Status",
+            "course": "Course",
+            "language": "Language",
+            "allOf": "Everything ({count})",
+            "everyCourse": "Every course",
+            "everyLanguage": "Every language",
+            "anyLanguage": "Any language",
+            "state": {
+                "needs": "Needs recording",
+                "asked": "Asked",
+                "review": "To review",
+                "live": "Live"
+            },
+            "askedOf": "{name}, since {date}",
+            "recordedBy": "Recorded by {name}",
+            "spoken": "Spoken",
+            "sung": "Sung",
+            "seconds": "{seconds, plural, one {1 second} other {# seconds}}",
+            "playNow": "What learners hear now",
+            "playRecording": "Play the recording",
+            "now": {
+                "description": "described in words for now",
+                "skip": "left out for now",
+                "nothing": "nothing plays yet"
+            },
+            "review": "Review it",
+            "askElse": "Ask someone else",
+            "speechWaits": "Waits for the new agreement",
+            "pick": "Choose: {clip}",
+            "pickCourse": "Choose all of {course}",
+            "chosen": "{count, plural, one {1 clip} other {# clips}}",
+            "chosenLabel": "Clips chosen",
+            "clear": "Clear",
+            "allDone": "Nothing needs recording",
+            "none": "No recordings like that",
+            "noneHint": "Choose another status, course or language above."
+        },
         "singingTests": {
             "lead": "Tests held off the global singing test board for a look. A hold ends by itself after 48 hours; the singer and their friends still see their result meanwhile.",
             "none": "No tests are held.",
@@ -1230,6 +1280,8 @@
             "editor": "Editor"
         },
         "nav": {
+            "recordings": "Recordings",
+            "recordingsHint": "The lessons' recordings: what's live, and what still needs someone to record it.",
             "appealsHint": "Reviews people asked for",
             "appeals": "Appeals",
             "live": "Live",
@@ -1932,6 +1984,47 @@
             "rejected": "Thank you for your {part} for {song}, {name}. I won't use this one, and my note is in My parts."
         },
         "singers": {
+            "volunteer": "volunteer",
+            "blanks": "The singers' agreement isn't finished: it has {count, plural, one {1 blank} other {# blanks}}, like [rate and currency], and anyone you invite will see {count, plural, one {it} other {them}}.",
+            "ask": {
+                "firstJob": "Their first job: {job}",
+                "messageClips": "Hi {name}, could you record {count, plural, one {a short clip} other {# short clips}} for our lessons? You can do it all in one go on your phone: {link}",
+                "title": "Ask a singer",
+                "who": "Who to ask",
+                "whoHelp": "Anyone works: a singer here, a volunteer, or someone new by a link.",
+                "pick": "Choose a person",
+                "next": "Next",
+                "someoneNew": "Someone else, by a link",
+                "which": "Which clips",
+                "whichOpen": "{count, plural, one {The 1 nobody has been asked for} other {The # nobody has been asked for}}",
+                "whichAll": "All {count} again. A take you accept replaces the one before",
+                "again": "Every clip here has been asked for. A take you accept replaces the one before, with no gap for learners.",
+                "do": "Ask",
+                "theirs": "They already have all of these.",
+                "speechWaits": "{count, plural, one {1 spoken line waits} other {# spoken lines wait}} for the new singers' agreement and won't be asked for now.",
+                "askedTitle": "{name} has been asked",
+                "sendThis": "The app sends nothing, so send them this:",
+                "messageLabel": "Message to send",
+                "copyMessage": "Copy message",
+                "message": "Hi {name}, could you record something for our lessons? It's called {session}, and you can do it all in one go on your phone: {link}",
+                "signInHelp": "They sign in with their own account, and it's waiting there.",
+                "volunteerHelp": "They sign in with their own account. Because you're asking, they accept the singers' agreement first.",
+                "notJoined": "{name} hasn't opened their link yet. Make a new one to send: it has this on it too, and the old one stops working."
+            },
+            "sessions": {
+                "all": "See every recording",
+                "title": "Voices to record",
+                "sub": "The lessons' voices, a set at a time. One person records a whole set in one sitting.",
+                "recorded": "{recorded} of {count} recorded",
+                "toReview": "{count} to review",
+                "spoken": "{count, plural, one {1 spoken line waits} other {# spoken lines wait}} for the agreement",
+                "noSpeech": "You can't ask anyone to speak yet, only to sing. The agreement singers accept today covers singing only. Once the new one is live, spoken lines open up here.",
+                "sent": "{sent} of {count} sent",
+                "takeBack": "Take it back",
+                "takeBackTitle": "Take it back from {name}?",
+                "takeBackBody": "{count, plural, one {The 1 clip} other {The # clips}} of {session} they haven't sent will come off their list, so you can ask someone else. Anything they've sent stays.",
+                "takenBack": "Taken back. You can ask someone else."
+            },
             "ai": {
                 "offer": "Offer the AI voice license",
                 "offerTitle": "Offer the AI voice license to {name}?",
@@ -4333,13 +4426,14 @@
             "returnsNote": "Back on day 2 and in week 1 need a day or a week after arriving, so the newest arrivals pull them down. Read them over 30 or 90 days."
         },
         "clipMessage": {
-            "to_record": "Hi {name}, a short course clip is ready for you to record: {clip} Open your link and tap Learn and record.",
+            "to_record": "Hi {name}, a short course clip is ready for you to record: {clip} Open your link and tap Record.",
             "submitted": "Thanks, {name}! Your course clip arrived, and I'm listening to it now.",
             "retake": "Hi {name}, I listened to your course clip. I've left you a note in My parts asking for one more take.",
             "accepted": "{name}, your course clip is now in the lesson, so everyone learning it hears you. Thank you!",
             "rejected": "Thank you for your course clip, {name}. I won't use this one, and my note is in My parts."
         },
         "clips": {
+            "clipCount": "{count, plural, one {1 clip} other {# clips}}",
             "what": "What to ask for",
             "kind": {
                 "part": "A song part",
@@ -4355,12 +4449,6 @@
             "sessionWhy": "One singer records a whole session in one sitting, on one mic, so its clips differ only in what's asked.",
             "sessionHelp": "Adds its {count, plural, one {# open clip} other {# open clips}}, about {minutes} minutes in all: {list}.",
             "addSession": "Add the session",
-            "session": {
-                "pop": "Pop's tone colours and styled line",
-                "breath": "Breath onsets and ends",
-                "yodel": "Yodeling's flips",
-                "vibrato": "Vibrato"
-            },
             "noneAdded": "None of this session's clips could be added: they're taken or no longer in the courses."
         },
         "ideas": {
@@ -4806,6 +4894,7 @@
             "askUs": "Ask us for a new one. Your takes and credit are safe."
         },
         "welcome": {
+            "clips": "{count, plural, one {1 short clip} other {# short clips}} for our lessons",
             "eyebrow": "The Stackapella beta",
             "title": "Welcome, {name}",
             "who": "We're making Stackapella, an app where people learn to sing harmony one part at a time.",
@@ -5044,8 +5133,23 @@
             "uneven": "Drifted from the beat"
         },
         "clips": {
+            "sayNow": "Speak now",
+            "done": "Done",
+            "sayAgain": "Say it again",
+            "sayQuiet": "Move closer to the mic, or speak up a little.",
+            "sayLoud": "Move back from the mic a little, or speak a touch softer.",
+            "readyLevel": "Ready to send: clear, and not too loud.",
+            "sitting": {
+                "start": "Record all {count}, one after another",
+                "at": "{at} of {count}",
+                "leave": "See the list",
+                "skip": "Skip for now",
+                "next": "Next",
+                "doneTitle": "That's all of them",
+                "done": "Thank you! They're on their way. Go back if you'd like another go at any of them."
+            },
             "title": "Course clips",
-            "hint": "Short lines for the deeper courses' listening games. Record each one right here.",
+            "hint": "Short clips for our lessons. Record each one right here.",
             "details": "Course clip · {seconds, plural, one {# second} other {# seconds}}",
             "onHome": "On your comfortable note.",
             "aboveHome": "{count, plural, one {# semitone} other {# semitones}} above your comfortable note.",
@@ -7402,20 +7506,20 @@
         "billing": "How often to pay",
         "yearly": "Yearly",
         "monthly": "Monthly",
-        "perMonthYearly": "{price} a month, billed yearly",
+        "perMonthYearly": "{price} a month",
         "currency": "Pay in",
         "taxIncluded": "Tax is included.",
         "subscribe": "Get Plus",
         "whatsFree": "What's free",
-        "launchPrice": "Launch price: it stays the same for as long as you stay subscribed.",
-        "compare": "Free and Plus, side by side",
+        "launchPrice": "Launch price, locked in.",
+        "compare": "Free vs Plus",
         "what": "What you get",
         "free": {
             "choirSongs": "Your first one",
             "joinInvited": "Join when invited",
             "title": "Free",
             "storage": "1 GB",
-            "stems": "Each take as recorded, from Download my data",
+            "stems": "Raw takes via Download my data",
             "templates": "1",
             "tracks": "First song",
             "mixes": "3 songs"
@@ -7423,7 +7527,7 @@
         "plus": {
             "choirSongs": "About 15 a month",
             "startChoir": "Start groups, free for members",
-            "startInvite": "Invite anyone, free for them",
+            "startInvite": "Invite friends, free for them",
             "title": "Plus",
             "report": "Yes, with your history",
             "storage": "50 GB",
@@ -7435,11 +7539,10 @@
         "allSongs": "Every song in the library",
         "asMany": "As many as you like",
         "asFit": "As many as fit your storage",
-        "no": "No",
         "unlimited": "Unlimited",
         "row": {
             "choirSongs": "Songs sung by AI in a voice like yours",
-            "choirDownload": "Download a song in a voice like yours",
+            "choirDownload": "Download AI choir songs",
             "songs": "Songs",
             "course": "Courses",
             "workout": "Today's workout",
@@ -7455,7 +7558,7 @@
             "preview": "Hear any song before you start",
             "stemsNote": "One file per part, in a ZIP",
             "wavNote": "{polished} or as recorded",
-            "tracks": "Take your part with you",
+            "tracks": "Learning tracks",
             "mixes": "Download your mixes"
         },
         "notLoaded": "Couldn't load the prices just now. Try again in a moment.",
@@ -7466,11 +7569,11 @@
         "pendingHint": "This takes a moment after Checkout. The page updates by itself when it's done.",
         "noSubscription": "There's no subscription to manage on this account.",
         "save": "Save {percent}%",
-        "billedMonthly": "Billed monthly",
+        "billedMonthly": "Cancel any month",
         "perYear": "per year",
         "perMonthShort": "per month",
-        "getYearly": "Get Plus yearly · {price}",
-        "getMonthly": "Get Plus monthly · {price}",
+        "getYearly": "Get Plus · {price}/year",
+        "getMonthly": "Get Plus · {price}/month",
         "renewsYear": "Renews every year until you cancel. Cancel any time in Settings.",
         "renewsMonth": "Renews every month until you cancel. Cancel any time in Settings.",
         "taxAdded": "Tax is added at checkout, before you pay.",
@@ -7484,27 +7587,37 @@
         "footnote": "Choir groups and Send to my teacher are for ages 18 and over. Coaches get Plus free while they're active.",
         "included": "Everything Plus adds is included here: this Stackapella runs on its own server, so every account has it all. There is nothing to buy.",
         "page": {
-            "headline": "Free to learn and practice. Plus to take it with you, and for what you make.",
-            "choir": "Your own AI choir.",
-            "choirFact": "Every part of a song sung by AI in a voice like yours: {minutes} minutes a month, about {songs} songs, each one yours to download.",
-            "choirFactPlain": "Every part of a song sung by AI in a voice like yours, each one yours to download.",
-            "together": "Start choir groups.",
-            "togetherFact": "Invite friends to your songs, and give each singer in a group a part. Everyone you invite joins free.",
-            "togetherSeats": "Invite friends to sing on your songs, and they join free. In a choir group on a plan, its songs' practice tracks come with the plan; Plus is for your own work.",
-            "storage": "Room for every take.",
-            "storageFact": "{storage} for your recordings.",
-            "storageFactPlain": "More room for your recordings.",
-            "stems": "Every part as its own file.",
-            "stemsFact": "Each voice as its own audio file.",
-            "private": "Unlimited private arrangements.",
-            "privateFact": "Shared by link or with your choir.",
-            "togetherFriends": "Sing with friends.",
-            "tracks": "Learning tracks for every song.",
-            "tracksFact": "Your part louder, or the song without it, for every song in the library, as MP3 or WAV.",
-            "mixes": "Keep every mix.",
-            "mixesFact": "Download the mix of any song you make, as MP3 or WAV. Your first 3 are free.",
-            "storageFiles": "{storage} for your recordings, and every part as its own file.",
-            "storageFilesPlain": "More room for your recordings, and every part as its own file."
+            "headline": "Learning is free.",
+            "headlineMore": "Plus is for what you make.",
+            "lede": "Practice every song for free. Upgrade to take your part anywhere, hear yourself as an AI choir, and have room for every take.",
+            "ledeTracks": "Practice every song for free. Upgrade to take your part anywhere and have room for every take.",
+            "ledePlain": "Practice every song for free. Upgrade to have room for every take.",
+            "tracksLabel": "Learning tracks",
+            "tracks": "Every song, your way",
+            "tracksFact": "Your part louder, or the song without it, to download as MP3 or WAV.",
+            "choirLabel": "AI choir",
+            "choir": "Every part, in a voice like yours",
+            "choirFact": "{minutes} minutes a month, about {songs} songs, yours to download.",
+            "choirFactPlain": "Sung by AI, yours to download.",
+            "friendsLabel": "Friends",
+            "groupsLabel": "Choir groups",
+            "together": "Sing together, free for them",
+            "togetherFact": "Invite friends to your songs, and give each singer in a group a part.",
+            "togetherSeats": "Invite friends to sing on your songs.",
+            "mixesLabel": "Mixes",
+            "mixes": "Every song you make, to keep",
+            "mixesFact": "Download each one as MP3 or WAV. Your first 3 are free.",
+            "storageLabel": "Storage",
+            "storage": "{storage} for all your takes",
+            "storagePlain": "Room for every take",
+            "storageFact": "Your recordings, saved to your account.",
+            "storageFiles": "Export each part as its own file.",
+            "stemsLabel": "Separate parts",
+            "stems": "Every part as its own file",
+            "stemsFact": "All in one ZIP.",
+            "privateLabel": "Private arrangements",
+            "private": "As many as you like",
+            "privateFact": "Shared by link or with your choir."
         },
         "sheet": {
             "stems": "Each part on its own",
@@ -7544,7 +7657,10 @@
                 "stems": "Make it",
                 "choirDownload": "Download it"
             }
-        }
+        },
+        "launchPriceWhy": "It won't go up while you stay subscribed.",
+        "notIncluded": "Not included",
+        "footnotePlans": "In a choir group on a plan, that group's learning tracks are covered by the plan. Plus is for your own work."
     },
     "reminders": {
         "title": "Practice reminders",
@@ -9578,11 +9694,11 @@
             "unitDone": "Unit done",
             "courseDone": "Course done",
             "thenNow": "Then and now",
-            "thenNowLine": "Then {then}% \u00b7 now {now}%",
-            "unitText": "I finished \u201c{unit}\u201d in {course} on Stackapella. Try it free:",
+            "thenNowLine": "Then {then}% · now {now}%",
+            "unitText": "I finished “{unit}” in {course} on Stackapella. Try it free:",
             "courseText": "I finished {course} on Stackapella. Try it free:",
             "courseLine": "Every lesson sung",
-            "thenNowText": "\u201c{lesson}\u201d: {then}% when I started, {now}% now. Try it free:",
+            "thenNowText": "“{lesson}”: {then}% when I started, {now}% now. Try it free:",
             "yourTurn": "Your turn?",
             "streak": "{days}-day streak",
             "streakSerious": "{days} days in a row",
@@ -9614,7 +9730,7 @@
             "textSerious": "I sang “{lesson}” in Stackapella: {percent}% on pitch.",
             "litOf": "{lit} of {count} notes lit",
             "daily": "Today's song, {date} · {title} · {part}",
-            "dailySerious": "Today's song, {date} \u00b7 {title} \u00b7 {part}",
+            "dailySerious": "Today's song, {date} · {title} · {part}",
             "dailyText": "I took today's Stackapella challenge, {title} ({part}): {percent}%. Can you beat it?",
             "dailyTextSerious": "I sang today's song in Stackapella, {title} ({part}): {percent}% on pitch."
         },
@@ -11168,7 +11284,8 @@
             "yodel": "Yodel by {name}",
             "vibrato": "Vibrato by {name}",
             "hum": "Hummed by {name}",
-            "trill": "Lip trill by {name}"
+            "trill": "Lip trill by {name}",
+            "spoken": "Spoken by {name}"
         },
         "explain": {
             "what": "What you record",

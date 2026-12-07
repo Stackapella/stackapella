@@ -239,7 +239,7 @@ final class Lessons
      * clip with no recording yet (a description only) is never shown.
      *
      * @param  list<string>  $lessonIds
-     * @return array<string, list<array{slot: string, url: string, durationSeconds: float, credit: string|null, creditHandle: string|null, creditStyle: string|null}>>
+     * @return array<string, list<array{slot: string, url: string, durationSeconds: float, credit: string|null, creditHandle: string|null, creditStyle: string|null, language: string, say: string|null, asked: bool}>>
      */
     public static function clips(array $lessonIds): array
     {
@@ -254,7 +254,8 @@ final class Lessons
             }
             $published[$clip->course_id] ??= collect(app(CourseClips::class)->published($clip->course_id))->keyBy('slot')->all();
             $shown = $published[$clip->course_id][$clip->slot] ?? null;
-            if ($shown === null) {
+            // Speech only in its own language's pages.
+            if ($shown === null || ! in_array($shown['language'], ['any', app()->getLocale()], true)) {
                 continue;
             }
             foreach ($used as $id) {

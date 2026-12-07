@@ -7,7 +7,7 @@
 // engine; the screen only reads the position and the mic.
 
 import { addSung, flushSung } from '../voice-day.js';
-import { audio, engine, latencyNow, leadSeconds, unlock } from '../audio.js';
+import { audio, engine, hush, latencyNow, leadSeconds, unlock } from '../audio.js';
 import { readyMic } from '../mic-check.js';
 import { chartDots, holdPercent, longestHold } from '../results.js';
 import { CAMERA, frameFor } from '../camera.js';
@@ -936,6 +936,7 @@ export const Exercise = {
             this.frame = requestAnimationFrame(tick);
         },
         async start({ guided = false } = {}) {
+            hush(); // a clip still playing above
             this.error = null;
             this.cheer = null;
             this.combo = 0;
@@ -1212,7 +1213,7 @@ export const Exercise = {
                 this.heardFirst = false;
                 // The percent itself is held under the top score, so the number and the score agree in both skins.
                 const shownPercent = heardFirst && percent !== null ? Math.min(percent, HEARD_FIRST_MOST) : percent;
-                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, heard: sounded, word: score.word, tips: sounded !== null ? [] : own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, sung, chart, vibrato, harmony: this.harmonyOf(track, notes, ownLine), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
+                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, heard: sounded, turnFrom: this.laid.turnFrom, word: score.word, tips: sounded !== null ? [] : own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, sung, chart, vibrato, harmony: this.harmonyOf(track, notes, ownLine), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
             } catch (error) {
                 console.error('Scoring failed', error);
                 this.$emit('done', { percent: null, sung });

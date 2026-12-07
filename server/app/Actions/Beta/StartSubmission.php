@@ -9,6 +9,7 @@ use App\Exceptions\Refusal;
 use App\Models\BetaAssignment;
 use App\Models\BetaSinger;
 use App\Models\BetaSubmission;
+use App\Support\Beta\Speech;
 use App\Support\Beta\TakeBar;
 use App\Support\Storage\Uploads;
 use App\Support\Templates\Staging;
@@ -30,7 +31,7 @@ final class StartSubmission
      */
     public function handle(BetaSinger $singer, BetaAssignment $assignment, array $take): array
     {
-        if (! $singer->hasConsented($singer->agreementVersion())) {
+        if (! $singer->agreedFor($assignment)) {
             throw new Refusal(403, 'consent_required');
         }
 
@@ -49,6 +50,11 @@ final class StartSubmission
             // A course clip: no song to match, and no pitch or timing bar (a breathy tone can't be
             // scored), but only what the app's own checks called ready, and never a retired one.
             if ($assignment->clip === null || $assignment->clip->retired_at !== null) {
+                throw new Refusal(403, 'not_recordable');
+            }
+
+            // Spoken: only under an agreement that covers speech, and only what Hillel asked for.
+            if ($assignment->clip->spoken() && (! Speech::agreed() || $assignment->asked_at === null)) {
                 throw new Refusal(403, 'not_recordable');
             }
 

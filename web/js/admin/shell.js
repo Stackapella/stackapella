@@ -22,6 +22,7 @@ import { AiReviewSection } from './ai-review.js';
 import { ChoirGallerySection } from './choir-gallery.js';
 import { ReviewSection } from './review.js';
 import { SafetySection, SwitchesSection } from './safety.js';
+import { RecordingsSection } from './recordings.js';
 import { SingersSection } from './singers.js';
 import { PeopleSection } from './people.js';
 import { UsageSection } from './usage.js';
@@ -84,6 +85,7 @@ export const SECTIONS = [
     { name: 'guides', group: 'library', path: '/admin/guides', label: tk('admin.nav.guides'), hint: tk('admin.nav.guidesHint'), icon: 'note', role: 'editor' },
     { name: 'ai-voices', group: 'library', path: '/admin/ai-voices', label: tk('admin.nav.aiVoices'), hint: tk('admin.nav.aiVoicesHint'), icon: 'sparkle', role: 'editor' },
     { name: 'singers', group: 'library', path: '/admin/singers', label: tk('admin.nav.singers'), hint: tk('admin.nav.singersHint'), icon: 'headphones', role: 'admin' },
+    { name: 'recordings', group: 'library', path: '/admin/recordings', label: tk('admin.nav.recordings'), hint: tk('admin.nav.recordingsHint'), icon: 'mic', role: 'admin' },
     { name: 'links', group: 'library', path: '/admin/links', label: tk('admin.nav.links'), hint: tk('admin.nav.linksHint'), icon: 'arrow', role: 'admin' },
     { name: 'requests', group: 'library', path: '/admin/requests', label: tk('admin.nav.requests'), hint: tk('admin.nav.requestsHint'), icon: 'list', role: 'admin' },
     { name: 'ideas', group: 'library', path: '/admin/ideas', label: tk('admin.nav.ideas'), hint: tk('admin.nav.ideasHint'), icon: 'mic', role: 'admin' },
@@ -226,7 +228,7 @@ const HomeSection = {
 };
 
 export const AdminView = {
-    components: { Icon, Logo, Notice, RequestsSection, HomeSection, SafetySection, SwitchesSection, AuditSection, ReviewSection, SingersSection, GuidesSection, AiVoicesSection, AiReviewSection, ChoirGallerySection, FeedbackSection, ReportsSection, IdeasSection, MudeoSection, SupportSection, LinksSection, PeopleSection, PostsSection, OverviewSection, SourcesSection, ChoirGroupsSection, RevenueSection, CorrectionsSection, AppealsSection, LiveSection, SearchSection, SchoolSection, CohortsSection, ActivitySection, CodeWatchSection, ExperimentsSection, OutreachSection, UsageSection, FunnelSection, DropoffsSection, SharingSection, BreadthSection, ChoirSection },
+    components: { Icon, Logo, Notice, RequestsSection, HomeSection, SafetySection, SwitchesSection, AuditSection, ReviewSection, RecordingsSection, SingersSection, GuidesSection, AiVoicesSection, AiReviewSection, ChoirGallerySection, FeedbackSection, ReportsSection, IdeasSection, MudeoSection, SupportSection, LinksSection, PeopleSection, PostsSection, OverviewSection, SourcesSection, ChoirGroupsSection, RevenueSection, CorrectionsSection, AppealsSection, LiveSection, SearchSection, SchoolSection, CohortsSection, ActivitySection, CodeWatchSection, ExperimentsSection, OutreachSection, UsageSection, FunnelSection, DropoffsSection, SharingSection, BreadthSection, ChoirSection },
     data: () => ({ me: null, failed: false, overview: null, overviewFailed: false }),
     setup: () => ({ route, formatNumber }),
     template: `
@@ -282,6 +284,7 @@ export const AdminView = {
                 <AuditSection v-else-if="current === 'audit'" :me="me" />
                 <ReviewSection v-else-if="current === 'review'" :me="me" />
                 <SingersSection v-else-if="current === 'singers'" :me="me" />
+                <RecordingsSection v-else-if="current === 'recordings'" :me="me" />
                 <PeopleSection v-else-if="current === 'people'" :me="me" />
                 <OverviewSection v-else-if="current === 'growth'" :me="me" :support="overview?.support ?? null" />
                 <SourcesSection v-else-if="current === 'sources'" :me="me" />

@@ -1,6 +1,6 @@
 // A course clip's check on My parts (js/beta-clip.js), on synthesized takes: a clear, long enough
 // take is ready; silent, quiet, clipped and short ones say which.
-import { checkClip } from '/js/beta-clip.js';
+import { checkClip, takeSeconds } from '/js/beta-clip.js';
 import { assert, test } from './harness.js';
 
 const rate = 48000;
@@ -34,4 +34,10 @@ test('a clip that clips is caught', () => {
 test('a clip sung for under most of its length is short', () => {
     const check = checkClip({ samples: tone(4, 0.3), sampleRate: rate, sungSeconds: 1 }, 3);
     assert(!check.ready && check.short, JSON.stringify(check));
+});
+
+test('a spoken clip checks only its sound, and has time to finish', () => {
+    assert(checkClip({ samples: tone(4, 0.3), sampleRate: rate, sungSeconds: 0 }, 10, 'level').ready, 'speech needs no held note');
+    assert(!checkClip({ samples: new Float32Array(rate * 4), sampleRate: rate, sungSeconds: 0 }, 10, 'level').ready, 'silence is still caught');
+    assert(takeSeconds(10, 'level') === 20 && takeSeconds(3) === 4.5, `${takeSeconds(10, 'level')}, ${takeSeconds(3)}`);
 });

@@ -44,14 +44,14 @@ final class TracksPlusTest extends TestCase
         app(Flags::class)->set('tracks_plus', 'on', null, 'test');
 
         $this->assertSame('tracks', PlusFeatures::keys()[0]);
-        $this->assertSame(['Learning tracks for every song.', 'Your part louder, or the song without it, for every song in the library, as MP3 or WAV.'], PlusFeatures::items()[0]);
+        $this->assertSame(['Learning tracks.', 'Every song, your way. Your part louder, or the song without it, to download as MP3 or WAV.'], PlusFeatures::items()[0]);
 
         // /pricing: the row and the free answer say first song free with an account, then Plus; nothing by the song
         // and no pass (Hillel, 2026-11-28).
         $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString('Plus lets you take every part with you', $pricing);
-        $this->assertStringContainsString('Free to learn and practice.', $pricing);
-        $this->assertStringContainsString('Plus to take it with you, and for what you make.', $pricing);
+        $this->assertStringContainsString('Learning is free.', $pricing);
+        $this->assertStringContainsString('Plus is for what you make.', $pricing);
         $this->assertStringNotContainsString('Plus for what you make', $pricing);
         $this->assertStringContainsString('Learning tracks to take with you', $pricing);
         $this->assertStringContainsString('Your first song, with an account', $pricing);
@@ -71,7 +71,7 @@ final class TracksPlusTest extends TestCase
         $this->get('/help/studio')->assertOk()->assertSee('learning tracks are free for your first song with an account, then come with Plus')->assertDontSee('by the song');
 
         $es = (string) $this->get('/es/pricing')->assertOk()->getContent();
-        $this->assertStringContainsString('Pistas de estudio de todas las canciones.', $es);
+        $this->assertStringContainsString('Todas las canciones, a tu manera.', $es);
         $this->assertStringContainsString('Pistas de estudio para llevarte', $es);
         $this->assertStringContainsString('Tu primera canción, con una cuenta', $es);
         $this->assertStringNotContainsString('por canción', $es);

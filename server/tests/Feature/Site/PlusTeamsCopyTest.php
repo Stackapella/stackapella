@@ -55,12 +55,12 @@ final class PlusTeamsCopyTest extends TestCase
 
     public function test_plus_lists_singing_together_once_the_switch_is_on(): void
     {
-        $line = e(__('plus.items.together.1'));
+        $line = e(__('plus.items.together.2'));
         $this->assertStringNotContainsString($line, (string) $this->get('/pricing')->getContent());
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
         $html = (string) $this->get('/pricing')->assertOk()->getContent();
         $this->assertStringContainsString($line, $html);
-        $this->assertStringContainsString(e(__('plus.items.private.0')), $html, 'the other gains stay');
+        $this->assertStringContainsString(e(__('plus.items.private.1')), $html, 'the other gains stay');
     }
 
     public function test_the_spanish_pages_say_it_in_spanish(): void

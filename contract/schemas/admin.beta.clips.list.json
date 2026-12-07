@@ -3,7 +3,10 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-        "data"
+        "data",
+        "sessions",
+        "speech",
+        "agreementBlanks"
     ],
     "properties": {
         "data": {
@@ -24,7 +27,16 @@
                     "retired",
                     "status",
                     "assignee",
-                    "published"
+                    "published",
+                    "say",
+                    "language",
+                    "check",
+                    "courseTitle",
+                    "lessons",
+                    "fallback",
+                    "state",
+                    "reviewId",
+                    "asked"
                 ],
                 "properties": {
                     "id": {
@@ -117,7 +129,8 @@
                         "required": [
                             "url",
                             "durationSeconds",
-                            "credit"
+                            "credit",
+                            "singer"
                         ],
                         "properties": {
                             "url": {
@@ -131,15 +144,156 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "singer": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Who sings it, for staff."
                             }
                         }
                     },
                     "reports": {
                         "type": "integer",
                         "description": "Open reports on this clip's voice."
+                    },
+                    "say": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Something to say rather than sing: the exact words to read. Null: it's sung."
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Whose lessons play it: two letters, or any."
+                    },
+                    "check": {
+                        "type": "string",
+                        "enum": [
+                            "sung",
+                            "level"
+                        ],
+                        "description": "What the app checks before it's sent: sung for long enough, or only its level (speech, a breath)."
+                    },
+                    "courseTitle": {
+                        "type": "string"
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "description": "The lessons that play it (in the app, /learn/<id>); none: nothing uses it.",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "title"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "title": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "fallback": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "What a learner gets until it's recorded, as clips.json says: `guide` (notes for the guide voice), `description` (words) or `skip` (the question left out)."
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "needs",
+                            "asked",
+                            "review",
+                            "live"
+                        ],
+                        "description": "Its one state: needs recording, asked of someone, a take to review (even over a live one), or live."
+                    },
+                    "reviewId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The take to review (admin.beta.submissions.show)."
+                    },
+                    "asked": {
+                        "type": "array",
+                        "description": "Who's been asked and hasn't sent a take (or was asked for another).",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "singerId",
+                                "name",
+                                "at"
+                            ],
+                            "properties": {
+                                "singerId": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
+        },
+        "sessions": {
+            "type": "array",
+            "description": "The recording sessions (clips.json `sessions`), most useful first.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "name",
+                    "minutes",
+                    "clips"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "minutes": {
+                        "type": "integer",
+                        "description": "The whole session's."
+                    },
+                    "clips": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Its clips' slots, in the order to record them."
+                    }
+                }
+            }
+        },
+        "speech": {
+            "type": "boolean",
+            "description": "Whether anyone can be asked for a spoken clip: the singers' agreement covers speech."
+        },
+        "agreementBlanks": {
+            "type": "integer",
+            "description": "Blanks left in the singers' agreement (\"[rate and currency]\"), which whoever is invited would see."
         }
     }
 }

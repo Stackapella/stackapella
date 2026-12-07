@@ -6,6 +6,7 @@ namespace App\Http\Requests\Admin\Beta;
 
 use App\Rules\TemplatePart;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -33,6 +34,10 @@ final class StoreSingerRequest extends FormRequest
             'parts' => ['present', 'array', 'max:100'],
             'parts.*.templateId' => ['required', 'string', 'exists:templates,slug'],
             'parts.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
+            // Course clips by slot (a whole session's, in its order), in place of a song's part or beside one.
+            'clips' => ['sometimes', 'array', 'max:100'],
+            'clips.*.clipId' => ['required', 'string', 'distinct', Rule::exists('course_clips', 'slot')->whereNull('retired_at')],
+            'clips.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
         ];
 
         foreach (array_keys((array) $this->input('parts')) as $i) {

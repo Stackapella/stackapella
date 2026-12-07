@@ -52,6 +52,7 @@
             "acceptedAt": null,
             "credited": null,
             "withdrawnAt": null
-        }
+        },
+        "volunteer": false
     }
 }

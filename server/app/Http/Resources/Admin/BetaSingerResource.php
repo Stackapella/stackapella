@@ -48,12 +48,17 @@ final class BetaSingerResource extends JsonResource
     public static function fields(BetaSinger $singer): array
     {
         [$owed, $paid] = self::money($singer);
+        // A volunteer Hillel asked shows the singers' agreement, which their asked work waits for.
+        $asked = $singer->volunteer && $singer->assignments->contains(static fn (BetaAssignment $a): bool => $a->asked_at !== null);
+        $version = $asked ? $singer->asked_consent_version : $singer->consent_version;
+        $accepted = $asked ? $singer->asked_consented_at : $singer->consented_at;
 
         return [
             'id' => $singer->sqid(),
             'name' => $singer->name,
             'email' => $singer->email,
             'note' => $singer->note,
+            'volunteer' => $singer->volunteer,
             'link' => match (true) {
                 ! $singer->isLive() => 'revoked',
                 $singer->user_id !== null => 'accepted',
@@ -62,9 +67,9 @@ final class BetaSingerResource extends JsonResource
             },
             'expiresAt' => $singer->expires_at?->utc()->toIso8601ZuluString(),
             'consent' => [
-                'version' => $singer->consent_version,
-                'acceptedAt' => $singer->consented_at?->utc()->toIso8601ZuluString(),
-                'current' => $singer->hasConsented($singer->agreementVersion()),
+                'version' => $version,
+                'acceptedAt' => $accepted?->utc()->toIso8601ZuluString(),
+                'current' => $accepted !== null && $version === ($asked ? (int) config('beta.agreement_version') : $singer->agreementVersion()),
             ],
             'credit' => ['mode' => $singer->credit_mode?->value, 'name' => $singer->credit()],
             'account' => $singer->user !== null ? ['id' => $singer->user->sqid(), 'email' => $singer->user->email] : null,

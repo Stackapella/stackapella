@@ -27,7 +27,7 @@ final class PartsController extends Controller
             ->orderByDesc('id')
             ->get()
             // Clips first, by course, lesson, step and slot (My parts' headings); then the songs' parts, newest first.
-            ->sortBy(static fn (BetaAssignment $a): array => $a->clip !== null ? [0, $a->clip->course_id, (string) $a->clip->lesson_id, (int) $a->clip->step, $a->clip->slot] : [1, '', '', 0, ''])
+            ->sortBy(static fn (BetaAssignment $a): array => $a->clip !== null ? [0, $a->id] : [1, 0])
             ->values();
 
         $guides = TemplateGuide::query()

@@ -72,7 +72,7 @@ final class PathPagesTest extends TestCase
             'id="end-h"',
         ]);
         $this->assertSame(1, substr_count($html, 'href="/for/a-cappella"'), 'the a cappella page, once');
-        $this->assertStringContainsString(e(__('plus.items.storage.0')), $html);
+        $this->assertStringContainsString(e(__('plus.items.storage.2')), $html);
     }
 
     public function test_in_spanish_the_guides_are_spanish_where_they_are_translated(): void
@@ -139,7 +139,7 @@ final class PathPagesTest extends TestCase
                 $this->assertStringNotContainsString($ai, $html, $path);
             }
             $this->assertStringNotContainsString('/your-choir', $html, $path);
-            $this->assertStringNotContainsString(e(__('plus.items.choir.0')), $html, $path);
+            $this->assertStringNotContainsString(e(__('plus.items.choir.1')), $html, $path);
         }
         $this->get('/es/for/learners')->assertSee('<html lang="es"', false)->assertSee('<h1 id="page-h" class="s-aud-kick">Para aprendices</h1>', false);
     }

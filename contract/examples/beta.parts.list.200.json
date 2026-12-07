@@ -22,7 +22,10 @@
                 "seconds": 3,
                 "style": "vibrato",
                 "voices": "any",
-                "courseTitle": "Vibrato"
+                "courseTitle": "Vibrato",
+                "say": null,
+                "language": "any",
+                "check": "sung"
             },
             "askedAgain": null
         },

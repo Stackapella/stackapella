@@ -18,7 +18,10 @@ final class RecordConsent
 {
     public function handle(BetaSinger $singer, int $version, CreditMode $creditMode): BetaSinger
     {
-        if ($version !== $singer->agreementVersion()) {
+        // A volunteer Hillel asked to record accepts the singers' agreement for it; the volunteers' own stands as it was.
+        $asked = $singer->asked();
+
+        if ($version !== ($asked ? (int) config('beta.agreement_version') : $singer->agreementVersion())) {
             throw new Refusal(409, 'agreement_changed');
         }
 
@@ -28,8 +31,7 @@ final class RecordConsent
         }
 
         $singer->forceFill([
-            'consent_version' => $version,
-            'consented_at' => now(),
+            ...($asked ? ['asked_consent_version' => $version, 'asked_consented_at' => now()] : ['consent_version' => $version, 'consented_at' => now()]),
             'credit_mode' => $creditMode,
         ])->save();
 

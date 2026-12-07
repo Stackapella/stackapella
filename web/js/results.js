@@ -147,8 +147,8 @@ export function lessonMinutes(lesson) {
 }
 
 /**
- * The beginner course's first unit keeps the lesson end it had (LessonEnd) until the first week's read on 2026-12-13, so
- * the new one (LessonComplete) doesn't muddy it. After it, set this to true: the one switch.
+ * The beginner course's first unit keeps the lesson end it had (LessonEnd) until Your first song comes on (js/your-song-on.js,
+ * 2026-12-16; the coordinator), so the new one (LessonComplete) doesn't muddy the reads before it. Then set this to true.
  */
 export const FIRST_UNIT_NEW_END = false;
 export const newEnd = (entry, firstUnit = FIRST_UNIT_NEW_END) => !!entry && (firstUnit || !!entry.course || entry.unitIndex > 0);

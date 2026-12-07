@@ -55,12 +55,12 @@ final class OwnChoirSiteWordsTest extends TestCase
         // stays on the page; /pricing lists them.
         $home = (string) $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString(e(__('pages.landing.plans_free_choir')), $home);
-        $this->assertStringNotContainsString(e(__('plus.items.choir.0')), $home);
+        $this->assertStringNotContainsString(e(__('plus.items.choir.1')), $home);
         $this->assertStringNotContainsString('/your-choir', $home);
         $this->assertStringNotContainsString('/ai-harmony-singing', $home);
         $this->assertStringNotContainsString(e(__('landing.paths.make.go_choir')), $home);
-        $this->assertStringContainsString(e(__('plus.items.storage.0')), $home);
-        $this->assertStringContainsString(e(__('plus.items.choir.0')), (string) $this->get('/pricing')->getContent());
+        $this->assertStringContainsString(e(__('plus.items.storage.2')), $home);
+        $this->assertStringContainsString(e(__('plus.items.choir.1')), (string) $this->get('/pricing')->getContent());
 
         $pricing = (string) $this->get('/pricing')->assertOk()->getContent();
         $this->assertStringContainsString('60 minutes a month, about 15 songs', $pricing);

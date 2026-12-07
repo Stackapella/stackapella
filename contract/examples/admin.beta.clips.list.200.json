@@ -21,8 +21,40 @@
             "published": {
                 "url": "https://stackapella-media.nyc3.cdn.digitaloceanspaces.com/clips/4c1d9a7e2b8f3a6d0e5c7b9a1f2d3e4c.m4a",
                 "durationSeconds": 3.1,
-                "credit": "Sarah K."
-            }
+                "credit": "Sarah K.",
+                "singer": "Sarah Kim"
+            },
+            "say": null,
+            "language": "any",
+            "check": "sung",
+            "courseTitle": "Vibrato",
+            "lessons": [
+                {
+                    "id": "vib-1-hear",
+                    "title": "Hear the difference"
+                }
+            ],
+            "fallback": {
+                "guide": {
+                    "notes": [
+                        {
+                            "beat": 0,
+                            "length": 3,
+                            "step": 0,
+                            "vibrato": {
+                                "cents": 0
+                            }
+                        }
+                    ],
+                    "drone": {
+                        "step": 0
+                    },
+                    "tempo": 60
+                }
+            },
+            "reviewId": null,
+            "asked": [],
+            "state": "live"
         },
         {
             "id": "vibrato.wobble",
@@ -39,7 +71,169 @@
             "retired": false,
             "status": "open",
             "assignee": null,
-            "published": null
+            "published": null,
+            "say": null,
+            "language": "any",
+            "check": "sung",
+            "courseTitle": "Vibrato",
+            "lessons": [
+                {
+                    "id": "vib-1-hear",
+                    "title": "Hear the difference"
+                }
+            ],
+            "fallback": {
+                "guide": {
+                    "notes": [
+                        {
+                            "beat": 0,
+                            "length": 3,
+                            "step": 0,
+                            "vibrato": {
+                                "cents": 0
+                            }
+                        }
+                    ],
+                    "drone": {
+                        "step": 0
+                    },
+                    "tempo": 60
+                }
+            },
+            "reviewId": null,
+            "asked": [],
+            "state": "needs"
+        },
+        {
+            "id": "vibrato.straight",
+            "courseId": "vibrato",
+            "lessonId": "vib-1-hear",
+            "step": 0,
+            "sing": "One held \"ah\" on your comfortable note, with no wave at all",
+            "pitch": {
+                "step": 0
+            },
+            "seconds": 3,
+            "style": "straight",
+            "voices": "any",
+            "retired": false,
+            "status": "open",
+            "assignee": null,
+            "published": null,
+            "say": null,
+            "language": "any",
+            "check": "sung",
+            "courseTitle": "Vibrato",
+            "lessons": [
+                {
+                    "id": "vib-1-hear",
+                    "title": "Hear the difference"
+                }
+            ],
+            "fallback": {
+                "guide": {
+                    "notes": [
+                        {
+                            "beat": 0,
+                            "length": 3,
+                            "step": 0,
+                            "vibrato": {
+                                "cents": 0
+                            }
+                        }
+                    ],
+                    "drone": {
+                        "step": 0
+                    },
+                    "tempo": 60
+                }
+            },
+            "reviewId": null,
+            "asked": [],
+            "state": "needs"
+        },
+        {
+            "id": "stackapella-course.hello",
+            "courseId": "stackapella-course",
+            "lessonId": "1-comfortable",
+            "step": 0,
+            "sing": "Warm and easy, like greeting a friend",
+            "pitch": null,
+            "seconds": 10,
+            "style": null,
+            "voices": "any",
+            "retired": false,
+            "status": "open",
+            "assignee": null,
+            "published": null,
+            "say": "Hi! Everyone has a note that's easy to sing. Here's mine: ooo. Now let's find yours.",
+            "language": "en",
+            "check": "level",
+            "courseTitle": "Learn to sing harmony",
+            "lessons": [
+                {
+                    "id": "1-comfortable",
+                    "title": "Your comfortable note"
+                }
+            ],
+            "fallback": null,
+            "reviewId": null,
+            "asked": [],
+            "state": "needs"
+        },
+        {
+            "id": "stackapella-course.vowels",
+            "courseId": "stackapella-course",
+            "lessonId": "2-vowels",
+            "step": 0,
+            "sing": "\"Oo\", \"oh\", \"ah\" on one note",
+            "pitch": {
+                "step": 0
+            },
+            "seconds": 6,
+            "style": null,
+            "voices": "any",
+            "retired": false,
+            "status": "open",
+            "assignee": null,
+            "published": null,
+            "say": null,
+            "language": "any",
+            "check": "sung",
+            "courseTitle": "Learn to sing harmony",
+            "lessons": [
+                {
+                    "id": "2-vowels",
+                    "title": "Vowels"
+                }
+            ],
+            "fallback": null,
+            "reviewId": null,
+            "asked": [],
+            "state": "needs"
         }
-    ]
+    ],
+    "sessions": [
+        {
+            "id": "vibrato",
+            "name": "Vibrato",
+            "minutes": 20,
+            "clips": [
+                "vibrato.straight",
+                "vibrato.natural",
+                "vibrato.wobble"
+            ]
+        },
+        {
+            "id": "welcome",
+            "name": "The beginner course's voice",
+            "minutes": 30,
+            "clips": [
+                "stackapella-course.hello",
+                "stackapella-course.vowels"
+            ]
+        }
+    ],
+    "speech": false,
+    "agreementBlanks": 7
 }

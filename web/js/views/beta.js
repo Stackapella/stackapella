@@ -116,6 +116,7 @@ export const BetaView = {
         me: null,
         parts: null,
         clips: [],
+        sitting: null, // the clips being recorded one after another: { ids, at }
         phraseOf: {}, // a retake's noted phrase, numbered from 1, by the part's id
         agreement: null,
         credit: { mode: 'name' },
@@ -193,11 +194,12 @@ export const BetaView = {
                     <h1 class="text-3xl font-bold tracking-tight text-cream">{{ t('beta.welcome.title', { name: me.name }) }}</h1>
                     <p class="max-w-prose text-cream">{{ t('beta.welcome.who') }}</p>
                     <p class="max-w-prose text-muted">{{ t('beta.welcome.what') }}</p>
-                    <p class="max-w-prose rounded-2xl border border-edge p-4 text-cream"><Icon name="info" :size="18" class="me-1 inline align-[-3px] text-accent" /> {{ t('beta.bar.line', { pitch: betaBar.pitchPercent, timing: betaBar.timingPercent }) }} <span class="text-muted">{{ t('beta.bar.checks') }}</span></p>
-                    <div v-if="parts && parts.length" class="card p-5">
+                    <p v-if="parts?.length" class="max-w-prose rounded-2xl border border-edge p-4 text-cream"><Icon name="info" :size="18" class="me-1 inline align-[-3px] text-accent" /> {{ t('beta.bar.line', { pitch: betaBar.pitchPercent, timing: betaBar.timingPercent }) }} <span class="text-muted">{{ t('beta.bar.checks') }}</span></p>
+                    <div v-if="parts?.length || clips.length" class="card p-5">
                         <h2 class="font-bold text-cream">{{ t('beta.welcome.asked') }}</h2>
                         <ul class="mt-2 space-y-1 text-sm text-cream">
                             <li v-for="part in parts" :key="part.id"><span translate="no">{{ part.template.title }}</span>: {{ partName(part) }}</li>
+                            <li v-if="clips.length">{{ t('beta.welcome.clips', { count: clips.length }) }}</li>
                         </ul>
                     </div>
                     <div v-if="sampleUrl" class="card space-y-2 p-5">
@@ -250,7 +252,7 @@ export const BetaView = {
                     </section>
                     <p v-if="!parts" class="text-muted" role="status">{{ t('beta.loading') }}</p>
                     <EmptyState v-else-if="!parts.length && !clips.length" icon="note" :title="t('beta.parts.none')" :body="t('beta.parts.noneHint')" />
-                    <template v-else>
+                    <template v-else-if="!sitting">
                         <section v-for="group in shownGroups" :key="group.key" class="space-y-3" :aria-labelledby="'parts-' + group.key">
                             <div>
                                 <h2 :id="'parts-' + group.key" class="text-xs font-bold uppercase tracking-wider" :class="group.tone">{{ t(group.title) }}</h2>
@@ -299,17 +301,32 @@ export const BetaView = {
                             </ul>
                         </section>
                     </template>
-                    <!-- Course clips (docs/plus-courses-build-plan.md, section 8): short lines for the Plus courses' listening games, recorded right in their card. -->
-                    <section v-if="clips.length" class="space-y-3" aria-labelledby="clips-heading">
+                    <!-- A whole session in one sitting: one clip at a time, on to the next as each is sent, back to sing one again. -->
+                    <section v-if="sitting" class="space-y-4" aria-labelledby="sitting-heading" data-clip-sitting>
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 id="sitting-heading" ref="sitting" tabindex="-1" class="scroll-mt-6 text-lg font-bold text-cream outline-none">{{ sittingClip ? t('beta.clips.sitting.at', { at: sitting.at + 1, count: sitting.ids.length }) : t('beta.clips.sitting.doneTitle') }}</h2>
+                            <button type="button" class="btn-ghost btn-sm" @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
+                        </div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-accent" :style="{ width: (sitting.at / sitting.ids.length) * 100 + '%' }"></div></div>
+                        <ul v-if="sittingClip"><BetaClip :key="sittingClip.id" :item="sittingClip" :can-record="canRecord" alone @queued="sentInSitting" /></ul>
+                        <p v-else class="text-cream" role="status">{{ t('beta.clips.sitting.done') }}</p>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" class="btn-secondary" :disabled="!sitting.at" data-sitting-back @click="sit(sitting.at - 1)">{{ t('common.back') }}</button>
+                            <button v-if="sittingClip" type="button" class="btn-ghost" data-sitting-next @click="sit(sitting.at + 1)">{{ sittingClip.status === 'to_record' && !waitingToSend(sittingClip) ? t('beta.clips.sitting.skip') : t('beta.clips.sitting.next') }}</button>
+                        </div>
+                    </section>
+                    <!-- Course clips (docs/plus-courses-build-plan.md, section 8): short lines for the courses' lessons, recorded right in their card. -->
+                    <section v-else-if="clips.length" class="space-y-3" aria-labelledby="clips-heading">
                         <div>
                             <h2 id="clips-heading" class="text-xs font-bold uppercase tracking-wider text-cream">{{ t('beta.clips.title') }}</h2>
                             <p class="text-xs text-muted">{{ t('beta.clips.hint') }}</p>
                         </div>
+                        <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
                         <ul class="space-y-3">
                             <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" @queued="sendNow" />
                         </ul>
                     </section>
-                    <section class="space-y-3" aria-labelledby="credit-heading">
+                    <section v-if="!sitting" class="space-y-3" aria-labelledby="credit-heading">
                         <h2 id="credit-heading" class="text-xs font-bold uppercase tracking-wider text-muted">{{ t('beta.parts.creditTitle') }}</h2>
                         <div class="card flex items-center gap-3 p-4">
                             <div class="min-w-0 flex-1">
@@ -321,7 +338,7 @@ export const BetaView = {
                         </div>
                     </section>
                     <!-- The AI voice licence (phase 1b): its own opt-in, only once an admin has offered it; nothing otherwise. -->
-                    <AiLicenceCard :state="aiLicence" :name="me.credit?.name || account.me?.name || ''" @read="readAiLicence" @changed="aiLicence = $event" />
+                    <AiLicenceCard v-if="!sitting" :state="aiLicence" :name="me.credit?.name || account.me?.name || ''" @read="readAiLicence" @changed="aiLicence = $event" />
                 </section>
 
                 <AiLicenceTerms v-else-if="step === 'aiLicence' && aiAgreement" :agreement="aiAgreement" :name="me?.credit?.name || account.me?.name || ''" :credited="aiLicence?.accepted?.credited ?? null"
@@ -365,6 +382,14 @@ export const BetaView = {
         },
     },
     computed: {
+        /** The clips still to record, as asked for. */
+        toSing() {
+            return this.clips.filter((clip) => clip.recordable && ['to_record', 'retake'].includes(clip.status) && !this.waitingToSend(clip));
+        },
+        /** The clip being recorded in a sitting, or null once they're all done. */
+        sittingClip() {
+            return this.sitting ? this.clips.find((clip) => clip.id === this.sitting.ids[this.sitting.at]) ?? null : null;
+        },
         /** My parts sorted by what needs you (91.png): needs you, coming up, live in the library, then not used. */
         groups() {
             const parts = this.parts ?? [];
@@ -419,10 +444,12 @@ export const BetaView = {
         this.start();
     },
     mounted() {
+        window.stackapellaTheme?.apply?.(); // calm here, unless they chose game mode (theme-boot.js)
         this.onOnline = () => this.sendNow();
         window.addEventListener('online', this.onOnline);
     },
     unmounted() {
+        window.stackapellaTheme?.apply?.(); // the look they had, back
         this.playing?.audio.pause();
         window.removeEventListener('online', this.onOnline);
     },
@@ -618,6 +645,27 @@ export const BetaView = {
         async sendNow() {
             await sendAll();
             if (this.me) await this.loadParts();
+        },
+        /** Recorded here, and still on its way. */
+        waitingToSend(clip) {
+            return outbox.takes.some((take) => take.assignmentId === clip.id);
+        },
+        /** Every clip still to record, one after another, in the order they were asked for. */
+        startSitting() {
+            this.sitting = { ids: this.toSing.map((clip) => clip.id), at: 0 };
+            this.sit(0);
+        },
+        sit(at) {
+            this.sitting.at = Math.max(0, Math.min(this.sitting.ids.length, at));
+            this.$nextTick(() => {
+                this.$refs.sitting?.focus({ preventScroll: true });
+                this.$refs.sitting?.scrollIntoView({ block: 'start' });
+            });
+        },
+        /** On to the next at once: this one goes by itself, and Back sings it again. */
+        sentInSitting() {
+            this.sit(this.sitting.at + 1);
+            this.sendNow();
         },
         titleOf(take) {
             const part = this.parts?.find((p) => p.id === take.assignmentId);

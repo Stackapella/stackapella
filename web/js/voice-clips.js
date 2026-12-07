@@ -1,0 +1,97 @@
+// A human voice in the lessons (docs/human-voice-plan.md): the clips a learn step names (`voice`: a list of slots), each
+// an extra. Hillel, 2026-12-07: "Make sure courses work with/without record audio, it just upgrades once we have it". So a
+// step never waits: what it offers is settled as it opens, from the clip lists this device already has (kept from an
+// earlier screen or visit), and the fresh lists are for the steps after it. Offline, in another language, or with nothing
+// recorded, a step offers nothing and is as it was.
+
+import { reactive } from 'vue';
+import { engine } from './audio.js';
+import { clipList, courseOfSlot } from './course-clips.js';
+import { locale } from './i18n.js';
+import { local } from './storage.js';
+
+const KEPT = 'stackapella.voiceClips'; // { course id: [clip] }, as last listed
+
+/** Pressed, a clip sounds within this or counts as one that failed. */
+export const READY_MS = 1000;
+
+function kept() {
+    try {
+        const lists = JSON.parse(local.get(KEPT) || '{}');
+        return lists && typeof lists === 'object' && !Array.isArray(lists) ? lists : {};
+    } catch (error) {
+        console.info('The kept clip lists could not be read', error?.message ?? error);
+        return {};
+    }
+}
+
+/** Each course's clips as last listed, and the courses listed on this visit. */
+export const voices = reactive({ lists: kept(), fresh: {} });
+
+/** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, a unit's line, or a sung demonstration. */
+export function voiceGroup(slot) {
+    const name = String(slot).split('.').pop();
+    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('unit-') ? 'unit' : 'demo';
+}
+
+/** Whether a lesson in `lang` may play it: speech only in its own language, singing marked `any` in every one. */
+export function voiceSpeaks(clip, lang = locale.lang) {
+    const language = clip.language ?? (clip.say ? null : 'any');
+    return language === 'any' || language === String(lang).split('-')[0];
+}
+
+const listed = (slot, lists) => {
+    const list = lists[courseOfSlot(slot)];
+    return Array.isArray(list) ? list.find((clip) => clip?.slot === slot && clip.url) ?? null : null;
+};
+
+/** The clips a step naming `slots` offers now, in order: each decides for itself, and none waits. */
+export function offeredVoices(slots, { lists = voices.lists, lang = locale.lang, online = navigator.onLine !== false } = {}) {
+    if (!online) return [];
+    return (slots ?? []).map((slot) => listed(slot, lists)).filter((clip) => clip && voiceSpeaks(clip, lang));
+}
+
+/** A clip taken down in Admin since its list was kept: this visit's list hasn't got it. */
+export const voiceGone = (clip, { lists = voices.lists, fresh = voices.fresh } = {}) => !!fresh[courseOfSlot(clip.slot)] && !listed(clip.slot, lists);
+
+/** Every slot a course's steps name. */
+export const courseVoices = (course) => (course?.units ?? []).flatMap((unit) => unit.lessons.flatMap((lesson) => lesson.steps.flatMap((step) => step.voice ?? [])));
+
+const asked = new Set(); // the courses asked for on this visit
+
+/** Lists the clips of every course `slots` are from, once a visit, for the steps opened after. */
+export async function loadVoices(slots) {
+    const courses = [...new Set(slots.map(courseOfSlot))].filter((id) => !asked.has(id));
+    await Promise.all(courses.map(async (id) => {
+        asked.add(id);
+        try {
+            voices.lists[id] = [...(await clipList(id)).values()];
+            voices.fresh[id] = true;
+            local.set(KEPT, JSON.stringify(voices.lists));
+        } catch (error) {
+            asked.delete(id); // the next lesson asks again; until then, what was kept
+            console.info('The lesson has no clip list', error?.message ?? error);
+        }
+    }));
+}
+
+const files = new Map(); // url: a promise of the file's bytes
+
+/** A clip's file, fetched once (as its step opens). Not decoded: that needs the audio, which waits for a tap. */
+export function voiceFile(url) {
+    if (!files.has(url)) {
+        files.set(url, fetch(url)
+            .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`clip ${response.status}`))))
+            .catch((error) => {
+                files.delete(url);
+                throw error;
+            }));
+    }
+    return files.get(url);
+}
+
+/** A clip's sound (after unlock()). decodeAudioData empties what it's given, so it's given a copy. */
+export async function voiceSound(url) {
+    const bytes = await voiceFile(url);
+    return engine.ctx.decodeAudioData(bytes.slice(0));
+}

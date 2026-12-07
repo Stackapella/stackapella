@@ -50,17 +50,55 @@ const CLIP_MESSAGE = {
     rejected: tk('admin.clipMessage.rejected'),
 };
 /**
- * The course clips in recording sessions, most useful first (docs/courses/clips-to-record.md): one
- * singer records a whole session in one sitting, on one mic, so the clips it compares differ only
- * in what's asked.
+ * A recording session (admin.beta.clips.list's `sessions`, from the content): one singer records it in one sitting, on one
+ * mic. With where each of its clips stands, and the ones that can be asked for now: `open` nobody has, `all` whoever has
+ * them (a better take replaces the one before). Spoken ones wait for an agreement that covers speech.
  */
-const CLIP_SESSIONS = [
-    { id: 1, label: tk('admin.clips.session.pop'), clips: ['pop.breathy', 'pop.bright', 'pop.twang', 'pop.styled'] },
-    { id: 2, label: tk('admin.clips.session.breath'), clips: ['breath.onset-balanced', 'breath.onset-breathy', 'breath.onset-hard', 'breath.end-steady', 'breath.end-ranout'] },
-    { id: 3, label: tk('admin.clips.session.yodel'), clips: ['yodel.hook-clean', 'yodel.hook-slid', 'yodel.roll-clean', 'yodel.roll-smeared'] },
-    { id: 4, label: tk('admin.clips.session.vibrato'), clips: ['vibrato.straight', 'vibrato.natural', 'vibrato.wobble', 'vibrato.straight-high', 'vibrato.natural-high', 'vibrato.bloom', 'vibrato.wide', 'vibrato.steered'] },
-];
-const SESSION_MINUTES = 20; // a session, shared between its clips
+export function sessionState(session, clips, speech = true) {
+    const byId = new Map(clips.map((c) => [c.id, c]));
+    const its = session.clips.map((id) => byId.get(id)).filter((c) => c && !c.retired);
+    const askable = its.filter((c) => speech || !c.say);
+    return {
+        ...session,
+        count: its.length,
+        recorded: its.filter((c) => c.published).length,
+        toReview: its.filter((c) => c.state === 'review').length,
+        waiting: its.length - askable.length,
+        open: askable.filter((c) => c.state === 'needs').map((c) => c.id),
+        all: askable.map((c) => c.id),
+    };
+}
+
+/** Who a session's clips were asked of: `[{ singer, sent, left }]`, `left` the assignments nothing was sent for. */
+export function sessionAsked(session, singers) {
+    const its = new Set(session.clips);
+    return singers.map((singer) => ({ singer, its: singer.assignments.filter((a) => its.has(a.clipId)) })).filter((x) => x.its.length)
+        .map(({ singer, its: mine }) => ({ singer, count: mine.length, sent: mine.filter((a) => a.status !== 'to_record').length, left: mine.filter((a) => a.status === 'to_record') }));
+}
+
+/** A session's minutes, shared between its clips. */
+const minutesEach = (minutes, count) => Math.max(5, Math.round(minutes / Math.max(1, count)));
+/** Singers who can be asked: not ended, not forgotten. */
+const askable = (singers) => singers.filter((s) => s.name && s.link !== 'revoked');
+/** Where a singer who has joined finds what they're asked for. */
+const singerPage = () => `${location.origin}/beta`;
+
+/**
+ * Asks a singer for clips, one at a time; one that's theirs already or gone since the list loaded (a 422 on clipId) is
+ * skipped. Answers how many were added; what was added stays if a later one fails.
+ */
+async function askForClips(singerId, clipIds, minutes) {
+    let added = 0;
+    for (const clipId of clipIds) {
+        try {
+            await api.admin.beta.assignments.create(singerId, { clipId, minutes });
+            added++;
+        } catch (error) {
+            if (!(error instanceof ApiError && error.status === 422 && error.errors?.clipId)) throw error;
+        }
+    }
+    return added;
+}
 
 /** An assignment's name: the song and part, or a course clip's slot. */
 function assignmentTitle(a) {
@@ -110,7 +148,7 @@ function localDate(time) {
 }
 
 /** The link, shown once: copy it or share it (Messages, WhatsApp) before closing. */
-const LinkSheet = {
+export const LinkSheet = {
     components: { Modal, Notice, Icon },
     props: { link: { type: String, required: true }, name: { type: String, required: true } },
     emits: ['close'],
@@ -143,13 +181,17 @@ const LinkSheet = {
 };
 
 /** Inviting a singer, or changing their details (`singer`): parts only when inviting. */
-const SingerForm = {
-    components: { Modal, Field, Notice, Icon },
-    props: { singer: Object, templates: { type: Array, required: true } },
+export const SingerForm = {
+    components: { Modal, Field, Notice, Icon, Segmented },
+    // `clips` and `sessions` (with what's open); `ask`: clips already chosen as their first job, { name, clips, minutes }.
+    props: { singer: Object, templates: { type: Array, required: true }, clips: { type: Array, default: () => [] }, sessions: { type: Array, default: () => [] }, ask: { type: Object, default: null }, blanks: { type: Number, default: 0 } },
     emits: ['close', 'saved'],
     data() {
         const s = this.singer;
         return {
+            kind: this.ask ? 'session' : 'part',
+            clipId: '',
+            session: null,
             form: {
                 name: s?.name ?? '',
                 email: s?.email ?? '',
@@ -167,6 +209,7 @@ const SingerForm = {
     template: `
         <Modal :title="singer ? t('admin.singers.editTitle') : t('admin.singers.inviteTitle')" wide :dismissable="!busy" @close="$emit('close')">
             <form class="space-y-5" @submit.prevent="save">
+                <Notice v-if="!singer && blanks" tone="warn">{{ t('admin.singers.blanks', { count: blanks }) }}</Notice>
                 <Field :label="t('admin.singers.name')" :error="errors?.name" required v-slot="f">
                     <input :id="f.id" v-model="form.name" class="input" maxlength="120" required autocomplete="off" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
                 </Field>
@@ -187,7 +230,24 @@ const SingerForm = {
                         <input :id="f.id" v-model="form.expires" type="date" class="input" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
                     </Field>
                 </div>
-                <fieldset v-if="!singer" class="space-y-3">
+                <p v-if="ask" class="text-cream" data-invite-job>{{ t('admin.singers.ask.firstJob', { job: ask.name }) }}</p>
+                <div v-if="!singer && !ask" class="space-y-1.5">
+                    <p id="invite-kind" class="label">{{ t('admin.clips.what') }}</p>
+                    <Segmented v-model="kind" :options="kinds" labelledby="invite-kind" full />
+                </div>
+                <Field v-if="!singer && !ask && kind === 'clip'" :label="t('admin.clips.clip')" :help="chosenClip?.say || chosenClip?.sing" :error="errors?.clips" required v-slot="f">
+                    <select :id="f.id" v-model="clipId" class="input" required :aria-describedby="f.describedby" data-invite-clip>
+                        <option value="" disabled>{{ t('admin.clips.pick') }}</option>
+                        <option v-for="c in clips" :key="c.id" :value="c.id" translate="no">{{ c.id }}</option>
+                    </select>
+                </Field>
+                <Field v-if="!singer && !ask && kind === 'session'" :label="t('admin.clips.sessionLabel')" :help="t('admin.clips.sessionWhy')" :error="errors?.clips" required v-slot="f">
+                    <select :id="f.id" v-model="session" class="input" required :aria-describedby="f.describedby" data-invite-session>
+                        <option :value="null" disabled>{{ t('admin.clips.pickSession') }}</option>
+                        <option v-for="sn in sessions" :key="sn.id" translate="no" :value="sn.id" :disabled="!idsOf(sn).length">{{ sn.name }} ({{ t('admin.clips.clipCount', { count: idsOf(sn).length }) }})</option>
+                    </select>
+                </Field>
+                <fieldset v-if="!singer && kind === 'part'" class="space-y-3">
                     <legend class="label">{{ t('admin.singers.parts') }}</legend>
                     <div v-for="(part, i) in parts" :key="i" class="grid grid-cols-[1fr_1fr_5rem_auto] items-end gap-2">
                         <div>
@@ -214,17 +274,34 @@ const SingerForm = {
                 <Notice v-if="otherErrors.length" tone="bad">{{ otherErrors.join(' ') }}</Notice>
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" :disabled="busy" @click="$emit('close')">{{ t('common.cancel') }}</button>
-                    <button type="submit" class="btn-primary" :disabled="busy || !form.name.trim()">{{ busy ? t('common.saving') : singer ? t('common.save') : t('admin.singers.invite') }}</button>
+                    <button type="submit" class="btn-primary" :disabled="busy || !form.name.trim() || (!singer && !ask && ((kind === 'clip' && !clipId) || (kind === 'session' && !session)))">{{ busy ? t('common.saving') : singer ? t('common.save') : t('admin.singers.invite') }}</button>
                 </div>
             </form>
         </Modal>`,
     computed: {
+        kinds: () => jobKinds(),
+        chosenClip() {
+            return this.clips.find((c) => c.id === this.clipId) ?? null;
+        },
         otherErrors() {
-            const shown = ['name', 'email', 'note', 'hourlyRateCents', 'currency', 'expiresAt'];
+            const shown = ['name', 'email', 'note', 'hourlyRateCents', 'currency', 'expiresAt', ...(this.kind === 'part' ? [] : ['clips'])];
             return Object.entries(this.errors ?? {}).filter(([field]) => !shown.includes(field)).flatMap(([, messages]) => messages);
         },
     },
     methods: {
+        /** A session's clips to ask for: the ones nobody has (all of them once none is open). */
+        idsOf(sn) {
+            return sn.open.length ? sn.open : sn.all;
+        },
+        /** The first job, as admin.beta.singers.create takes it. */
+        job() {
+            if (this.ask) return { parts: [], clips: this.ask.clips.map((clipId) => ({ clipId, minutes: minutesEach(this.ask.minutes, this.ask.clips.length) })) };
+            if (this.kind === 'part') return { parts: this.parts.map((p) => ({ templateId: p.templateId, partKey: p.partKey, minutes: Number(p.minutes) || 30 })) };
+            if (this.kind === 'clip') return { parts: [], clips: [{ clipId: this.clipId, minutes: 10 }] };
+            const sn = this.sessions.find((x) => x.id === this.session);
+            const ids = this.idsOf(sn);
+            return { parts: [], clips: ids.map((clipId) => ({ clipId, minutes: minutesEach(sn.minutes, ids.length) })) };
+        },
         partsOf(templateId) {
             return this.templates.find((tpl) => tpl.id === templateId)?.parts ?? [];
         },
@@ -251,7 +328,7 @@ const SingerForm = {
             try {
                 const answer = this.singer
                     ? await api.admin.beta.singers.update(this.singer.id, this.fields())
-                    : await api.admin.beta.singers.create({ ...this.fields(), parts: this.parts.map((p) => ({ templateId: p.templateId, partKey: p.partKey, minutes: Number(p.minutes) || 30 })) });
+                    : await api.admin.beta.singers.create({ ...this.fields(), ...this.job() });
                 this.$emit('saved', answer);
             } catch (error) {
                 this.errors = errorsFrom(error);
@@ -263,10 +340,151 @@ const SingerForm = {
     },
 };
 
+/** What can be asked for: a song's part, one clip, or a whole session. */
+const jobKinds = () => [
+    { value: 'part', label: t('admin.clips.kind.part') },
+    { value: 'clip', label: t('admin.clips.kind.clip') },
+    { value: 'session', label: t('admin.clips.kind.session') },
+];
+
+/**
+ * Ask a singer, from a session (Hillel, 2026-12-07: "I should be able to ask anyone through the app"): someone already
+ * here, or someone else by a link; and, once some of it is taken, only what nobody has or all of it again.
+ */
+export const AskSheet = {
+    components: { Modal, Field, Notice },
+    props: { session: { type: Object, required: true }, singers: { type: Array, required: true } },
+    emits: ['close', 'asked', 'invite'],
+    data() {
+        return { who: '', which: this.session.open.length ? 'open' : 'all', busy: false, error: null };
+    },
+    setup: () => ({ singerName }),
+    template: `
+        <Modal :title="t('admin.singers.ask.title')" :dismissable="!busy" @close="$emit('close')">
+            <form class="space-y-5" data-ask-singer @submit.prevent="save">
+                <p class="text-cream"><span translate="no">{{ session.name }}</span> <span class="text-muted">{{ t('admin.singers.aboutMinutes', { minutes: session.minutes }) }}</span></p>
+                <Notice v-if="session.waiting" tone="info" data-speech-waits>{{ t('admin.singers.ask.speechWaits', { count: session.waiting }) }}</Notice>
+                <Field :label="t('admin.singers.ask.who')" :help="t('admin.singers.ask.whoHelp')" required v-slot="f">
+                    <select :id="f.id" v-model="who" class="input" required :aria-describedby="f.describedby" data-ask-who>
+                        <option value="" disabled>{{ t('admin.singers.ask.pick') }}</option>
+                        <option v-for="s in people" :key="s.id" :value="s.id" translate="no">{{ singerName(s) }}{{ s.volunteer ? ' (' + t('admin.singers.volunteer') + ')' : '' }}</option>
+                        <option value="new">{{ t('admin.singers.ask.someoneNew') }}</option>
+                    </select>
+                </Field>
+                <fieldset v-if="session.open.length && session.open.length < session.all.length" class="space-y-2">
+                    <legend class="label">{{ t('admin.singers.ask.which') }}</legend>
+                    <label class="check-row"><input v-model="which" type="radio" value="open" class="radio" /> {{ t('admin.singers.ask.whichOpen', { count: session.open.length }) }}</label>
+                    <label class="check-row"><input v-model="which" type="radio" value="all" class="radio" /> {{ t('admin.singers.ask.whichAll', { count: session.all.length }) }}</label>
+                </fieldset>
+                <p v-else-if="!session.open.length" class="help">{{ t('admin.singers.ask.again') }}</p>
+                <Notice v-if="error" tone="bad">{{ error }}</Notice>
+                <div class="flex justify-end gap-3">
+                    <button type="button" class="btn-secondary" :disabled="busy" @click="$emit('close')">{{ t('common.cancel') }}</button>
+                    <button type="submit" class="btn-primary" :disabled="busy || !who">{{ busy ? t('common.saving') : who === 'new' ? t('admin.singers.ask.next') : t('admin.singers.ask.do') }}</button>
+                </div>
+            </form>
+        </Modal>`,
+    computed: {
+        people() {
+            return askable(this.singers);
+        },
+        clips() {
+            return this.which === 'open' ? this.session.open : this.session.all;
+        },
+    },
+    methods: {
+        async save() {
+            if (this.who === 'new') return this.$emit('invite', { name: this.session.name, clips: this.clips, minutes: this.session.minutes });
+            this.busy = true;
+            this.error = null;
+            try {
+                const added = await askForClips(this.who, this.clips, minutesEach(this.session.minutes, this.clips.length));
+                if (!added) this.error = t('admin.singers.ask.theirs');
+                else this.$emit('asked', { singer: this.people.find((s) => s.id === this.who), session: this.session });
+            } catch (error) {
+                const errors = errorsFrom(error);
+                if (errors) this.error = Object.values(errors).flat().join(' ') || t('admin.requestFailed');
+                else refused(error);
+            } finally {
+                this.busy = false;
+            }
+        },
+    },
+};
+
+/** Asked: what to send them, since the app sends nothing. Someone who hasn't joined yet needs a link made for it. */
+export const AskedSheet = {
+    components: { Modal, Notice, Icon },
+    props: { singer: { type: Object, required: true }, session: { type: Object, required: true } },
+    emits: ['close', 'link'],
+    data: () => ({ copied: false }),
+    template: `
+        <Modal :title="t('admin.singers.ask.askedTitle', { name })" @close="$emit('close')">
+            <div class="space-y-4" data-asked>
+                <template v-if="singer.link === 'accepted'">
+                    <p class="text-cream">{{ t('admin.singers.ask.sendThis') }}</p>
+                    <textarea class="input" rows="6" readonly :value="message" :aria-label="t('admin.singers.ask.messageLabel')" data-asked-message @focus="$event.target.select()"></textarea>
+                    <p class="help">{{ singer.volunteer ? t('admin.singers.ask.volunteerHelp') : t('admin.singers.ask.signInHelp') }}</p>
+                    <div class="flex justify-end"><button type="button" class="btn-primary" @click="copy"><Icon :name="copied ? 'check' : 'list'" :size="16" /> {{ copied ? t('admin.copied') : t('admin.singers.ask.copyMessage') }}</button></div>
+                </template>
+                <template v-else>
+                    <p class="text-cream">{{ t('admin.singers.ask.notJoined', { name }) }}</p>
+                    <div class="flex justify-end"><button type="button" class="btn-primary" @click="$emit('link')">{{ t('admin.singers.newLink') }}</button></div>
+                </template>
+            </div>
+        </Modal>`,
+    computed: {
+        name: (vm) => singerName(vm.singer),
+        message() {
+            const name = (this.singer.credit?.name || this.name).split(' ')[0];
+            return this.session.id ? t('admin.singers.ask.message', { name, session: this.session.name, link: singerPage() }) : t('admin.singers.ask.messageClips', { name, count: this.session.all.length, link: singerPage() });
+        },
+    },
+    methods: {
+        async copy() {
+            this.copied = await copyText(this.message, t('admin.singers.messageCopied'));
+        },
+    },
+};
+
+/** What's still to be recorded, session by session, with Ask a singer, and taking back what someone didn't get to. */
+export const SessionsCard = {
+    components: { Notice, Icon },
+    props: { sessions: { type: Array, required: true }, singers: { type: Array, default: () => [] }, speech: { type: Boolean, default: true }, spoken: { type: Boolean, default: false } },
+    emits: ['ask', 'takeBack'],
+    setup: () => ({ sessionAsked, singerName, navigate }),
+    template: `
+        <section class="card space-y-4 p-5" aria-labelledby="sessions-heading" data-sessions>
+            <div>
+                <h2 id="sessions-heading" class="text-lg font-bold text-cream">{{ t('admin.singers.sessions.title') }}</h2>
+                <p class="text-sm text-muted">{{ t('admin.singers.sessions.sub') }} <a href="/admin/recordings" class="link" data-all-recordings @click.prevent="navigate('/admin/recordings')">{{ t('admin.singers.sessions.all') }}</a></p>
+            </div>
+            <Notice v-if="spoken && !speech" tone="info" data-no-speech>{{ t('admin.singers.sessions.noSpeech') }}</Notice>
+            <ul class="divide-y divide-line rounded-2xl border border-line">
+                <li v-for="sn in sessions" :key="sn.id" class="space-y-2 px-4 py-3" :data-session="sn.id">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="font-semibold text-cream" translate="no">{{ sn.name }}</h3>
+                            <p class="text-sm text-muted"><span data-session-count>{{ t('admin.singers.sessions.recorded', { recorded: sn.recorded, count: sn.count }) }}</span><template v-if="sn.toReview"> · {{ t('admin.singers.sessions.toReview', { count: sn.toReview }) }}</template><template v-if="sn.waiting"> · {{ t('admin.singers.sessions.spoken', { count: sn.waiting }) }}</template></p>
+                        </div>
+                        <button type="button" class="btn-sm" :class="sn.recorded < sn.count ? 'btn-primary' : 'btn-secondary'" :disabled="!sn.all.length" :data-ask="sn.id" @click="$emit('ask', sn)">{{ t('admin.singers.ask.title') }}</button>
+                    </div>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-good" :style="{ width: (sn.recorded / Math.max(1, sn.count)) * 100 + '%' }"></div></div>
+                    <ul v-if="sessionAsked(sn, singers).length" class="space-y-1 text-sm">
+                        <li v-for="x in sessionAsked(sn, singers)" :key="x.singer.id" class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-muted"><span class="text-cream" translate="no">{{ singerName(x.singer) }}</span>: {{ t('admin.singers.sessions.sent', { sent: x.sent, count: x.count }) }}</span>
+                            <button v-if="x.left.length" type="button" class="btn-ghost btn-sm" data-take-back @click="$emit('takeBack', { session: sn, singer: x.singer, left: x.left })">{{ t('admin.singers.sessions.takeBack') }}</button>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </section>`,
+};
+
 /** Asking a singer for another part, a course clip, or a whole session of clips. */
 const PartSheet = {
     components: { Modal, Field, Notice, Segmented },
-    props: { singer: { type: Object, required: true }, templates: { type: Array, required: true }, clips: { type: Array, default: () => [] } },
+    props: { singer: { type: Object, required: true }, templates: { type: Array, required: true }, clips: { type: Array, default: () => [] }, sessions: { type: Array, default: () => [] }, speech: { type: Boolean, default: true } },
     emits: ['close', 'saved'],
     data() {
         return { kind: 'part', templateId: this.templates[0]?.id ?? '', partKey: this.templates[0]?.parts[0]?.key ?? '', clipId: '', session: null, minutes: 30, busy: false, errors: null };
@@ -290,7 +508,7 @@ const PartSheet = {
                     </Field>
                 </template>
                 <template v-else-if="kind === 'clip'">
-                    <Field :label="t('admin.clips.clip')" :help="chosenClip?.sing" :error="errors?.clipId" required v-slot="f">
+                    <Field :label="t('admin.clips.clip')" :help="chosenClip?.say || chosenClip?.sing" :error="errors?.clipId" required v-slot="f">
                         <select :id="f.id" v-model="clipId" class="input" required :aria-describedby="f.describedby" data-clip-choice>
                             <option value="" disabled>{{ open.length ? t('admin.clips.pick') : t('admin.clips.noneOpen') }}</option>
                             <option v-for="c in open" :key="c.id" :value="c.id" translate="no">{{ c.id }}</option>
@@ -301,7 +519,7 @@ const PartSheet = {
                     <Field :label="t('admin.clips.sessionLabel')" :help="sessionHelp" :error="errors?.clipId" required v-slot="f">
                         <select :id="f.id" v-model="session" class="input" required :aria-describedby="f.describedby" data-session-choice>
                             <option :value="null" disabled>{{ t('admin.clips.pickSession') }}</option>
-                            <option v-for="sn in sessions" :key="sn.id" :value="sn.id" :disabled="!sn.open.length">{{ t(sn.label) }} ({{ t('admin.clips.openCount', { count: sn.open.length }) }})</option>
+                            <option v-for="sn in theirSessions" :key="sn.id" translate="no" :value="sn.id" :disabled="!sn.open.length">{{ sn.name }} ({{ t('admin.clips.openCount', { count: sn.open.length }) }})</option>
                         </select>
                     </Field>
                 </template>
@@ -320,26 +538,23 @@ const PartSheet = {
             return this.templates.find((tpl) => tpl.id === this.templateId)?.parts ?? [];
         },
         singerName: (vm) => singerName(vm.singer),
-        kinds: () => [
-            { value: 'part', label: t('admin.clips.kind.part') },
-            { value: 'clip', label: t('admin.clips.kind.clip') },
-            { value: 'session', label: t('admin.clips.kind.session') },
-        ],
-        /** The clips nobody has yet (and not already this singer's). */
+        kinds: () => jobKinds(),
+        /** The clips that can be asked for, not already this singer's: the ones nobody has first. */
         open() {
             const theirs = new Set(this.singer.assignments.map((a) => a.clipId).filter(Boolean));
-            return this.clips.filter((c) => c.status === 'open' && !c.retired && !theirs.has(c.id));
+            return this.clips.filter((c) => !c.retired && !theirs.has(c.id) && (this.speech || !c.say)).sort((a, b) => (a.state === 'needs' ? 0 : 1) - (b.state === 'needs' ? 0 : 1));
         },
         chosenClip() {
             return this.clips.find((c) => c.id === this.clipId) ?? null;
         },
-        sessions() {
-            const open = new Set(this.open.map((c) => c.id));
-            return CLIP_SESSIONS.map((sn) => ({ ...sn, open: sn.clips.filter((id) => open.has(id)) }));
+        /** Each session, with the clips this singer can be asked for (the ones nobody has; all of them once none is open). */
+        theirSessions() {
+            const can = new Set(this.open.map((c) => c.id));
+            return this.sessions.map((sn) => ({ ...sn, open: (sn.open.length ? sn.open : sn.all).filter((id) => can.has(id)) }));
         },
         sessionHelp() {
-            const sn = this.sessions.find((x) => x.id === this.session);
-            return sn ? t('admin.clips.sessionHelp', { count: sn.open.length, minutes: formatNumber(SESSION_MINUTES), list: sn.open.join(', ') }) : t('admin.clips.sessionWhy');
+            const sn = this.theirSessions.find((x) => x.id === this.session);
+            return sn ? t('admin.clips.sessionHelp', { count: sn.open.length, minutes: formatNumber(sn.minutes), list: sn.open.join(', ') }) : t('admin.clips.sessionWhy');
         },
     },
     watch: {
@@ -354,22 +569,8 @@ const PartSheet = {
             this.errors = null;
             try {
                 if (this.kind === 'session') {
-                    // One clip at a time; one taken since the list loaded (a 422 on clipId) is skipped. What
-                    // was added stays added if a later one fails, so the list is reloaded either way.
-                    const sn = this.sessions.find((x) => x.id === this.session);
-                    const each = Math.max(5, Math.round(SESSION_MINUTES / sn.open.length));
-                    let added = 0;
-                    for (const clipId of sn.open) {
-                        try {
-                            await api.admin.beta.assignments.create(this.singer.id, { clipId, minutes: each });
-                            added++;
-                        } catch (error) {
-                            if (!(error instanceof ApiError && error.status === 422 && error.errors?.clipId)) {
-                                if (added) this.$emit('saved', null);
-                                throw error;
-                            }
-                        }
-                    }
+                    const sn = this.theirSessions.find((x) => x.id === this.session);
+                    const added = await askForClips(this.singer.id, sn.open, minutesEach(sn.minutes, sn.open.length));
                     if (!added) this.errors = { clipId: [t('admin.clips.noneAdded')] };
                     else this.$emit('saved', null);
                     return;
@@ -521,9 +722,9 @@ export const BarCard = {
 };
 
 export const SingersSection = {
-    components: { BarCard, SingerCard, SingerForm, PartSheet, LinkSheet, ChangeSheet, EmptyState, LoadFailed, Modal, Field, Notice, Icon },
+    components: { BarCard, SessionsCard, AskSheet, AskedSheet, SingerCard, SingerForm, PartSheet, LinkSheet, ChangeSheet, EmptyState, LoadFailed, Modal, Field, Notice, Icon },
     props: { me: { type: Object, required: true } },
-    data: () => ({ singers: null, failed: false, templates: [], clips: [], sheet: null, link: null, busy: false, errors: null, typed: '', order: 'newest' }),
+    data: () => ({ singers: null, failed: false, templates: [], clips: [], rawSessions: [], speech: true, blanks: 0, sheet: null, link: null, busy: false, errors: null, typed: '', order: 'newest' }),
     setup: () => ({ singerName, money, assignmentTitle }),
     template: `
         <div class="space-y-6">
@@ -542,6 +743,9 @@ export const SingersSection = {
                     <button type="button" class="btn-primary" :disabled="!templates.length" @click="sheet = { kind: 'invite' }"><Icon name="plus" :size="16" /> {{ t('admin.singers.invite') }}</button>
                 </div>
             </div>
+            <!-- The agreement isn't finished: said by Invite, and again on it, so it isn't sent out by accident. -->
+            <Notice v-if="blanks" tone="warn" data-agreement-blanks>{{ t('admin.singers.blanks', { count: blanks }) }}</Notice>
+            <SessionsCard v-if="sessions.length" :sessions="sessions" :singers="singers ?? []" :speech="speech" :spoken="clips.some((c) => c.say && !c.retired)" @ask="sheet = { kind: 'ask', session: $event }" @take-back="sheet = { kind: 'takeBack', ...$event }" />
             <BarCard v-if="me.role === 'admin'" />
             <LoadFailed v-if="failed" :message="failed" @retry="load" />
             <p v-else-if="!singers" class="text-muted" role="status">{{ t('admin.loading') }}</p>
@@ -550,8 +754,13 @@ export const SingersSection = {
                 <SingerCard v-for="s in ordered" :key="s.id" :singer="s" :clips="clipsById" @act="(kind, assignment) => act(s, kind, assignment)" />
             </ul>
 
-            <SingerForm v-if="sheet?.kind === 'invite' || sheet?.kind === 'edit'" :singer="sheet.singer" :templates="templates" @close="sheet = null" @saved="saved" />
-            <PartSheet v-if="sheet?.kind === 'addPart'" :singer="sheet.singer" :templates="templates" :clips="clips" @close="sheet = null" @saved="partAdded" />
+            <SingerForm v-if="sheet?.kind === 'invite' || sheet?.kind === 'edit'" :singer="sheet.singer" :templates="templates" :clips="askableClips" :sessions="sessions" :ask="sheet.ask ?? null" :blanks="blanks" @close="sheet = null" @saved="saved" />
+            <PartSheet v-if="sheet?.kind === 'addPart'" :singer="sheet.singer" :templates="templates" :clips="clips" :sessions="sessions" :speech="speech" @close="sheet = null" @saved="partAdded" />
+            <AskSheet v-if="sheet?.kind === 'ask'" :session="sheet.session" :singers="singers ?? []" @close="sheet = null" @asked="asked" @invite="sheet = { kind: 'invite', ask: $event }" />
+            <AskedSheet v-if="sheet?.kind === 'asked'" :singer="sheet.singer" :session="sheet.session" @close="sheet = null" @link="sheet = { kind: 'link', singer: sheet.singer }" />
+            <ChangeSheet v-if="sheet?.kind === 'takeBack'" :needs-sudo="false" :title="t('admin.singers.sessions.takeBackTitle', { name: singerName(sheet.singer) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" @close="sheet = null" @confirm="takeBack">
+                <p class="text-cream">{{ t('admin.singers.sessions.takeBackBody', { count: sheet.left.length, session: sheet.session.name }) }}</p>
+            </ChangeSheet>
             <LinkSheet v-if="link" :link="link.url" :name="link.name" @close="link = null" />
             <ChangeSheet v-if="sheet?.kind === 'link'" :needs-sudo="false" :title="t('admin.singers.newLinkTitle', { name: singerName(sheet.singer) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" @close="sheet = null" @confirm="newLink">
                 <p class="text-cream">{{ t('admin.singers.newLinkBody') }}</p>
@@ -590,6 +799,12 @@ export const SingersSection = {
         sudo() {
             return !!this.me.sudoUntil && new Date(this.me.sudoUntil) > new Date();
         },
+        sessions() {
+            return this.rawSessions.map((sn) => sessionState(sn, this.clips, this.speech));
+        },
+        askableClips() {
+            return this.clips.filter((c) => !c.retired && (this.speech || !c.say));
+        },
         clipsById() {
             return Object.fromEntries(this.clips.map((c) => [c.id, c]));
         },
@@ -610,7 +825,11 @@ export const SingersSection = {
         /** The course clips, for Add part and for naming a clip on a singer's list. */
         async loadClips() {
             try {
-                this.clips = (await api.admin.beta.clips.list()).data;
+                const answer = await api.admin.beta.clips.list();
+                this.clips = answer.data;
+                this.rawSessions = answer.sessions ?? [];
+                this.speech = answer.speech !== false;
+                this.blanks = answer.agreementBlanks ?? 0;
             } catch (error) {
                 console.warn('The clips failed to load', error); // songs can still be added
             }
@@ -637,8 +856,29 @@ export const SingersSection = {
         saved({ data, link }) {
             this.replace(data);
             this.sheet = null;
+            this.loadClips(); // a first job may be clips
             if (link) this.link = { url: link, name: singerName(data) };
             else toast(t('admin.saved'));
+        },
+        /** A session asked of someone here: what to send them, and the lists as they are now. */
+        async asked({ singer, session }) {
+            this.sheet = { kind: 'asked', singer, session };
+            this.loadClips();
+            await this.load();
+        },
+        /** Taken back: what they haven't sent comes off their list, for someone else. */
+        async takeBack() {
+            const { left } = this.sheet;
+            const done = await this.change(async () => {
+                for (const a of left) await api.admin.beta.assignments.delete(a.id);
+                return true;
+            });
+            if (done) {
+                this.sheet = null;
+                toast(t('admin.singers.sessions.takenBack'));
+            }
+            this.load();
+            this.loadClips();
         },
         partAdded() {
             this.sheet = null;

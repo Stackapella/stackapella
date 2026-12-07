@@ -21,7 +21,8 @@
         "account",
         "acceptedAt",
         "stats",
-        "aiLicence"
+        "aiLicence",
+        "volunteer"
     ],
     "properties": {
         "id": {
@@ -269,6 +270,10 @@
                 }
             },
             "description": "The AI voice licence (phase 1b): offered by an admin, accepted, withdrawn; null if never offered nor accepted."
+        },
+        "volunteer": {
+            "type": "boolean",
+            "description": "Lent a voice themselves (Lend your voice). Asked to record, they accept the singers' agreement for it first."
         }
     },
     "title": "A beta singer, for Hillel"

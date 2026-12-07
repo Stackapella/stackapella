@@ -161,6 +161,18 @@ export function loadCooldown() {
     });
     return coolLoading;
 }
+let firstSongLoading = null;
+
+/** Your first song's part lessons (course/first-song.json, js/song-part.js), loaded once, as one is opened. */
+export function loadFirstSong() {
+    firstSongLoading ??= getJson('/course/first-song.json').then((data) => {
+        learning.firstSong = data;
+        if (!data) firstSongLoading = null; // not here (offline, or not yet in the content): asked again next time
+        return data;
+    });
+    return firstSongLoading;
+}
+
 /**
  * The Plus courses, loaded once, by the pages that show them (a phone on a slow line opens its
  * first lesson without them): resolves once `learning.courses` and the catalogue are in.
@@ -417,6 +429,10 @@ export function findLesson(id) {
     // The cool-down (docs/voice-care-plan.md): one standalone, unscored lesson, outside every course.
     const cool = learning.cooldown?.units?.[0];
     if (cool?.lessons?.[0]?.id === id) return { unit: cool, unitIndex: 0, lesson: cool.lessons[0], index: 0, course: null, cooldown: true };
+    // Your first song's parts (js/song-part.js): lessons outside every course, as the cool-down is.
+    const parts = learning.firstSong?.units?.[0];
+    const at = parts?.lessons.findIndex((lesson) => lesson.id === id) ?? -1;
+    if (at >= 0) return { unit: parts, unitIndex: 0, lesson: parts.lessons[at], index: at, course: null, cooldown: true, songPart: true };
     const course = courseOf(learning.courses, id);
     const entry = course ? courseLessons(course).find((l) => l.lesson.id === id) : null;
     if (!entry) return null;

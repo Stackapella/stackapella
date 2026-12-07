@@ -3,24 +3,25 @@
 declare(strict_types=1);
 
 // Plus's features, one list every page reads (App\Support\Site\PlusFeatures; Hillel's approved marketing review,
-// 2026-11-22): marketing owns the words. Each item is [gain, fact] and its short name for the one-line form, in this
-// order; `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `together` only while plus_teams is on. :storage, :minutes and
+// 2026-11-22): marketing owns the words. Each item is [label, line, fact], Hillel's Plus page design (2026-12-07): the app's
+// tiles show the three (web/locales' plus.page, the same words); the site says the label in bold, then the line and the fact
+// as sentences. Then its short name for the one-line form. In this order; `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `together` only while plus_teams is on. :storage, :minutes and
 // :songs are filled from config. Prices stay outside the list.
 return [
     'items' => [
         // Only while tracks_plus is on (taking a part away is Plus): first, the plainest reason to pay.
-        'tracks' => ['Learning tracks for every song.', 'Your part louder, or the song without it, for every song in the library, as MP3 or WAV.'],
-        'choir' => ['Your own AI choir.', 'Every part of a song sung by AI in a voice like yours: :minutes minutes a month, about :songs songs, each one yours to download.'],
-        'together' => ['Start choir groups.', 'Invite friends to your songs, and give each singer in a group a part. Everyone you invite joins free.'],
-        'mixes' => ['Keep every mix.', 'Download the mix of any song you make, as MP3 or WAV. Your first 3 are free.'],
-        'storage' => ['Room for every take.', ':storage for your recordings.'],
-        'stems' => ['Every part as its own file.', 'Each part as its own audio file.'],
-        'private' => ['Unlimited private arrangements.', 'Shared by link or with your choir.'],
+        'tracks' => ['Learning tracks', 'Every song, your way', 'Your part louder, or the song without it, to download as MP3 or WAV.'],
+        'choir' => ['AI choir', 'Every part, in a voice like yours', ':minutes minutes a month, about :songs songs, yours to download.'],
+        'together' => ['Choir groups', 'Sing together, free for them', 'Invite friends to your songs, and give each singer in a group a part.'],
+        'mixes' => ['Mixes', 'Every song you make, to keep', 'Download each one as MP3 or WAV. Your first 3 are free.'],
+        'storage' => ['Storage', ':storage for all your takes', 'Your recordings, saved to your account.'],
+        'stems' => ['Separate parts', 'Every part as its own file', 'All in one ZIP.'],
+        'private' => ['Private arrangements', 'As many as you like', 'Shared by link or with your choir.'],
     ],
     // With choir_seats on, a choir group runs on its own yearly plan (seats.php's words), so singing together isn't Plus's
     // lead: it comes last, as singing with friends.
-    'together_seats_gain' => 'Sing with friends.',
-    'together_seats' => 'Invite friends to sing on your songs, and they join free.',
+    // No "they don't need Plus": a private arrangement shared with them does (plus_private).
+    'together_seats' => ['Friends', 'Sing together, free for them', 'Invite friends to sing on your songs.'],
     'together_seats_short' => 'singing with friends',
     'short' => [
         'tracks' => 'learning tracks of every song to take with you',

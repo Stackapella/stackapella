@@ -46,6 +46,7 @@
             "defaults": 1,
             "pitchPercent": 91
         },
-        "aiLicence": null
+        "aiLicence": null,
+        "volunteer": false
     }
 }

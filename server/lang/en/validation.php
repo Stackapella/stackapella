@@ -262,6 +262,7 @@ return [
     'ai_master_bytes' => 'The file must be a 16-bit mono WAV of the frames sent.',
     'take_scores' => 'The quality check\'s results are too large.',
     'take_key' => 'A guide is sung in the song\'s original key, :key.',
+    'clip_speech' => 'This clip is spoken, and the agreement singers accept covers only singing. It can be asked for once the new agreement is live.',
     'clip_assigned' => 'This singer already has that clip.',
     'take_not_ready' => 'Send it once the sound check says it\'s ready.',
     'part_missing' => ':template has no part called :part.',

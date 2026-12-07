@@ -225,9 +225,13 @@ final class PublishGuide implements ShouldQueue
                 return $old;
             });
 
-            if ($previous !== null) {
-                app(CdnPurge::class)->forget([$previous]);
-                Storage::disk('media')->delete($previous);
+            if ($previous === $key) {
+                // Nobody's any more (the singer was forgotten as it was made): gone at once.
+                app(CdnPurge::class)->forget([$key]);
+                Storage::disk('media')->delete($key);
+            } elseif ($previous !== null) {
+                // Replaced by a better one: the old stays a day, so a learner whose page has its address still hears a voice.
+                DeleteMediaFiles::dispatch([$previous])->delay(now()->addDay());
             }
         } finally {
             @unlink($in);

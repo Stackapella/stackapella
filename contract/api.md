@@ -940,7 +940,8 @@ AudioContext's rate.
 
 A course's published clips, for its steps: a step names its clip by slot (`"clip": "vibrato.natural"`)
 and plays the url, crediting `credit` ("Sung by Sarah K.", none when it's null), else its own
-fallback. **Request:** none.
+fallback. `language` (since 2026-12-07) is whose lessons may play it, two letters or `any`: never English speech over a Spanish
+lesson. `say` is a spoken clip's words, for captions. The beginner course is `stackapella-course`. **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -1498,7 +1499,9 @@ Invite a singer. The app sends nothing: `link` is shown once, for Hillel to copy
 It works once and, unless `expiresAt` says otherwise, for 14 days.
 **Request:** `{ "name": "Sarah Kim", "email": null, "note": null, "expiresAt": null,
 "hourlyRateCents": 3000, "currency": "USD", "parts": [{ "templateId": "amazing-grace", "partKey":
-"alto", "minutes": 25 }] }`: `name` required (up to 120); every part must exist in the template.
+"alto", "minutes": 25 }], "clips": [{ "clipId": "vibrato.natural", "minutes": 5 }] }`: `name` required (up to 120); every
+part must exist in the template. `clips` (since 2026-12-07, optional) are course clips, a whole session's in its order;
+`parts` may then be empty. A spoken clip is a `422` on `clips` until the singers' agreement covers speech.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -1568,7 +1571,9 @@ dates only). It can't be undone. Deleting the account does the same. A forgotten
 
 Ask the singer to record another part. **Request:** `{ "templateId": "silent-night", "partKey":
 "tenor", "minutes": 30 }`, or a course clip in place of the part: `{ "clipId": "vibrato.natural",
-"minutes": 10 }` (a clip not in clips.json any more, or already theirs, is a `422` on `clipId`).
+"minutes": 10 }` (a clip not in clips.json any more, already theirs, or spoken before the singers' agreement covers speech,
+is a `422` on `clipId`). Anyone can be asked, and several people for the same clip: a take accepted later replaces the one
+before, with no gap for learners. A volunteer accepts the singers' agreement before recording what they were asked for.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -1731,7 +1736,11 @@ missing parts"): the short real-voice clips a course step plays, defined by the 
 `web/course/plus/clips.json` and loaded on every deploy, each with its brief, its `status` (`open`,
 `assigned`, `submitted`, `published`), who has it, and what's published. A clip gone from the file is
 `retired`: kept for what was recorded, never assigned again. Assign one with
-`admin.beta.assignments.create` `clipId`. **Request:** none.
+`admin.beta.assignments.create` `clipId`. Since 2026-12-07, beside `data`: `sessions`, clips.json's recording sessions (a
+name, its minutes and its clips in order), `speech`, whether anyone can be asked for a spoken clip, and `agreementBlanks`, the blanks left in the singers' agreement. A clip with `say` is
+spoken: the exact words, in its `language`. For Admin's Recordings, each clip also says its one `state` (`needs`, `asked`, `review` or
+`live`), who was `asked` and since when, the take to review, the `lessons` that play it, and what a learner gets meanwhile
+(`fallback`). **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

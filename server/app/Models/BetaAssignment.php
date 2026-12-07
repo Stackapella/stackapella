@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $course_clip_id
  * @property int|null $minutes
  * @property Carbon|null $claimed_at Lend your voice: a volunteer took it themselves
+ * @property Carbon|null $asked_at Hillel asked for it (a volunteer needs the singers' agreement for it)
  * @property Carbon|null $expires_at held until then, released if nothing was sent
  * @property Carbon|null $asked_again_at Hillel asked for this part again (the song changed)
  * @property string|null $asked_again_note what he said
@@ -54,6 +55,7 @@ final class BetaAssignment extends Model
         return [
             'minutes' => 'integer',
             'claimed_at' => 'datetime',
+            'asked_at' => 'datetime',
             'expires_at' => 'datetime',
             'asked_again_at' => 'datetime',
         ];

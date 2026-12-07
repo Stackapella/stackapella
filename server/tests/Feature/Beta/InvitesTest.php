@@ -138,6 +138,15 @@ final class InvitesTest extends TestCase
         $existing = BetaSinger::factory()->accepted()->create();
         $this->actingAs(User::query()->findOrFail($existing->user_id)->fresh() ?? throw new \LogicException('No user.'));
 
+        // A link opened by someone who sings with us already joins what they have (AskAnyoneTest): no second record.
+        $opened = $this->postJson('/api/beta/invites/'.self::TOKEN.'/accept');
+        $this->assertMatchesContract($opened, 'beta.invite.accept', 200);
+        $opened->assertJsonPath('data.id', $existing->sqid());
+        $this->assertSame([$existing->id], BetaSinger::query()->pluck('id')->all());
+
+        // Not for someone whose singing with us was ended.
+        $existing->forceFill(['revoked_at' => now()])->save();
+        $this->invite();
         $this->assertMatchesContract($this->postJson('/api/beta/invites/'.self::TOKEN.'/accept'), 'beta.invite.accept', 409);
     }
 

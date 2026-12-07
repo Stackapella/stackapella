@@ -885,8 +885,8 @@ return [
         ],
         // Free to learn, Plus to work (Hillel, 2026-11-07: "it's free to learn to sing and become a better singer but we
         // charge to use the app in a more professional capacity"; docs/pricing-plan.md, top section). Code keeps `plus`.
-        'plans_title' => 'Free to learn and practice.',
-        'plans_title_more' => 'Plus to take it with you, and for what you make.',
+        'plans_title' => 'Learning is free.',
+        'plans_title_more' => 'Plus is for what you make.',
         'plans_free' => 'Free',
         'plans_free_note' => 'Free forever. No card.',
         'plans_free_includes' => 'What you get',
@@ -992,7 +992,7 @@ return [
         'eyebrow' => 'Pricing · Free and Plus',
         'meta_title' => 'Stackapella pricing: free to learn, Plus to take it with you',
         'description' => 'Every course and song is free to learn. :plus_sentence',
-        'headline' => 'Free to learn and practice. Plus to take it with you, and for what you make.',
+        'headline' => 'Learning is free. Plus is for what you make.',
         'free' => 'Free',
         'plus' => 'Plus',
         'plus_story' => 'For working with what you make: every mix to download, more storage, stems, and unlimited private arrangements.',
@@ -1024,7 +1024,7 @@ return [
             'storage' => ['Storage for recordings', ':free', ':plus'],
             'singers' => ['Friends singing on one of your songs', ':free', ':plus'],
             'wav' => ['Download your mixes, MP3 or WAV', 'Your first 3 songs', 'Every song'],
-            'stems' => ['Export each part on its own', 'Each take as recorded, from Download my data', 'Yes'],
+            'stems' => ['Export each part on its own', 'Raw takes via Download my data', 'Yes'],
             'share' => ['Share links and share videos', 'Yes', 'Yes'],
             'templates' => ['Private or unlisted arrangements of your own', ':free', ':plus'],
             'guides' => ['Your own voice as a song\'s guide', 'Yes', 'Yes'],

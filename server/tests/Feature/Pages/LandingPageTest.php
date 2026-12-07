@@ -91,7 +91,7 @@ final class LandingPageTest extends TestCase
         config(['usage.plans.free.storage_bytes' => 2 * 1024 ** 3, 'usage.plans.plus.storage_bytes' => 70 * 1024 ** 3, 'billing.trial_days' => 10, 'billing.prices.month' => 'price_m', 'billing.prices.year' => 'price_y']);
 
         $this->get('/')->assertOk()
-            ->assertSee('2 GB for your recordings')->assertSee('70 GB for your recordings')
+            ->assertSee('2 GB for your recordings')->assertSee('70 GB for all your takes')
             ->assertSee('$4.99')->assertSee('$39.99')->assertSee('$0<', false)
             // Plus by the year in the plans band, as /pricing's yearly card: what it comes to a month, billed once a year.
             ->assertSee('$3.33 <small>'.e(__('pages.landing.plans_month')).'</small>', false)->assertSee(e(__('pages.landing.plans_billed_year', ['year' => '$39.99'])), false);

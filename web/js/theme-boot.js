@@ -157,7 +157,8 @@
         // Not chosen yet: serious (calm) mode follows the device, light or dark (Hillel, 2026-11-17: "Auto
         // everywhere, calm"). Game mode turns dark by itself and keeps its own choice (Hillel: "auto set to dark
         // but show toggle to return to light"); serious mode's is kept apart, so each skin comes back as it was left.
-        const game = choice.skin !== 'serious';
+        // Someone recording for us (My parts, /beta) reads a script and a brief there: calm, unless they chose game mode.
+        const game = choice.skin ? choice.skin !== 'serious' : !/^\/beta(\/|$)/.test(location.pathname);
         // Game mode turned on with its sheet not loaded yet: the page stays exactly as it is until it has, then turns.
         if (game && booted && !gameReady()) {
             gameCss().then(() => apply());

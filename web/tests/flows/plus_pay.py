@@ -50,9 +50,9 @@ def journey(f):
     plus(f, "&from=track")
     f.wait(f"{POINTS}.join() === 'tracks,choir,storage,together'", what="tracks, the AI choir, storage, friends")
     f.wait_text(t(f, "plus.moment.track"))
-    assert t(f, "plus.page.storageFiles", {"storage": "~"}).split("~")[1] in f.js("document.querySelector('[data-plus-point=storage]').textContent"), "each part's files, with the storage"
+    assert t(f, "plus.page.storageFiles") in f.js("document.querySelector('[data-plus-point=storage]').textContent"), "each part's files, with the storage"
     f.no_sideways("the Plus page from a track")
-    assert f.js("document.querySelectorAll('table tbody th[colspan]').length") == 1, "a heading over nothing in Only differences"
+    assert f.js("document.querySelectorAll('table tbody th[colspan]').length") == 0, "a group's heading in Only differences, its one group"
     f.shot("from-track")
     sent = f.js(SENT)
     assert sent.count("plus_page_shown:track") == 1, sent

@@ -18,19 +18,16 @@ final class PlusFeatures
     /**
      * Without `$ai`, the choir line (songs sung by AI) is left out: the home says nothing of AI (Hillel, 2026-11-23).
      *
-     * @return list<array{0: string, 1: string}> each feature's gain and fact
+     * @return list<array{0: string, 1: string}> each feature's name, and what it gives as a sentence or two
      */
     public static function items(bool $ai = true): array
     {
         $words = (array) Lang::get('plus.items');
 
         return array_values(array_map(static function (string $key) use ($words): array {
-            $item = (array) ($words[$key] ?? ['', '']);
-            $seated = $key === 'together' && Teams::seats();
-            $gain = $seated ? (string) Lang::get('plus.together_seats_gain') : (string) ($item[0] ?? '');
-            $fact = $seated ? (string) Lang::get('plus.together_seats') : (string) ($item[1] ?? '');
+            $item = array_values(array_filter((array) ($key === 'together' && Teams::seats() ? Lang::get('plus.together_seats') : ($words[$key] ?? [])), is_string(...)));
 
-            return [strtr($gain, self::numbers()), strtr($fact, self::numbers())];
+            return [($item[0] ?? '').'.', strtr(($item[1] ?? '').'. '.($item[2] ?? ''), self::numbers())];
         }, self::keys($ai)));
     }
 

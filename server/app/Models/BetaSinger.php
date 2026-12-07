@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $revoked_at
  * @property int|null $consent_version
  * @property Carbon|null $consented_at
+ * @property int|null $asked_consent_version a volunteer Hillel asked to record: the singers' agreement they accepted for it
+ * @property Carbon|null $asked_consented_at when
  * @property Carbon|null $ai_licence_offered_at an admin offered them the AI voice licence (docs/ai-voices-build-plan.md, phase 1b)
  * @property CreditMode|null $credit_mode
  * @property bool $credit_links_profile
@@ -76,6 +78,8 @@ final class BetaSinger extends Model
             'consented_at' => 'datetime',
             'ai_licence_offered_at' => 'datetime',
             'consent_version' => 'integer',
+            'asked_consent_version' => 'integer',
+            'asked_consented_at' => 'datetime',
             'volunteer' => 'boolean',
             'volunteer_blocked_at' => 'datetime',
             'credit_mode' => CreditMode::class,
@@ -109,6 +113,42 @@ final class BetaSinger extends Model
     public function agreementVersion(): int
     {
         return (int) config($this->volunteer ? 'beta.volunteer_agreement_version' : 'beta.agreement_version');
+    }
+
+    /**
+     * A volunteer Hillel asked to record something (anyone can be, 2026-12-07): they accept the singers' agreement for it,
+     * kept apart from the volunteers' own, whose version numbers mean another text.
+     */
+    public function asked(): bool
+    {
+        return $this->volunteer && $this->assignments()->whereNotNull('asked_at')->exists();
+    }
+
+    /** Has this singer agreed to what this assignment is under: what Hillel asked for, or what a volunteer took themselves? */
+    public function agreedFor(BetaAssignment $assignment): bool
+    {
+        if ($this->volunteer && $assignment->asked_at !== null) {
+            return $this->asked_consented_at !== null && $this->asked_consent_version === (int) config('beta.agreement_version');
+        }
+
+        return $this->hasConsented($this->agreementVersion());
+    }
+
+    /**
+     * The agreement to show them next, and what they've accepted of it: the singers' one for a volunteer who's been asked.
+     *
+     * @return array{version: int|null, acceptedAt: string|null, current: int}
+     */
+    public function agreement(): array
+    {
+        $asked = $this->asked();
+        $at = $asked ? $this->asked_consented_at : $this->consented_at;
+
+        return [
+            'version' => $asked ? $this->asked_consent_version : $this->consent_version,
+            'acceptedAt' => $at?->utc()->toIso8601ZuluString(),
+            'current' => $asked ? (int) config('beta.agreement_version') : $this->agreementVersion(),
+        ];
     }
 
     public function hasConsented(int $version): bool

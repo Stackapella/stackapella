@@ -20,7 +20,7 @@ def t(f, key, values=None):
 
 
 def journey(f):
-    f.go("/?x=song1-b", "document.querySelector('#app header')")
+    f.go("/?api=mock&scenario=&as=signedOut&x=song1-b", "document.querySelector('#app header')")
     f.wait_text(t(f, "course.start"))
     f.click_t("course.start")
     f.wait("location.pathname === '/learn/1-comfortable'", what="the first lesson")

@@ -568,6 +568,16 @@ def check_steps(where, steps, path, clip_ids, kept):
     return flutter
 
 
+def voice(where, slots, clip_ids):
+    """A learn step's people (`voice`): clip slots, each once, in order."""
+    if not (isinstance(slots, list) and slots and all(isinstance(s, str) for s in slots) and len(set(slots)) == len(slots)):
+        problem(where, "voice is a list of clip slots, each once")
+        return
+    for slot in slots:
+        if slot not in clip_ids:
+            problem(where, f"clip slot '{slot}' isn't in clips.json")
+
+
 def check_step(at, i, step, path, clip_ids, kept):
     """One step (the i-th, from 0) and its fallback; returns what Flutter can't play yet."""
     flutter = set()
@@ -582,6 +592,8 @@ def check_step(at, i, step, path, clip_ids, kept):
         by_part(at, step["byPart"])
     if "textByPart" in step:
         text_by_part(at, step["textByPart"])
+    if "voice" in step:
+        voice(at, step["voice"], clip_ids)
     if "template" in step and template(step["template"]) is None:
         problem(at, f"song '{step['template']}' isn't one of the songs")
     if "courseSong" in step:
@@ -933,6 +945,14 @@ def main():
     for c in clips["clips"] if "skills" in clips else []:  # Lend your voice: each slot names the skill it needs, from the list's own skills
         if c.get("skill") not in clips["skills"]:
             problem(f"clips.json {c.get('id')}", f"skill '{c.get('skill')}' isn't one of the list's skills")
+    # What the app's sync refuses (CourseClips::sync), caught here: a spoken clip's language, and a session's clips.
+    for c in clips["clips"]:
+        if "say" in c and not re.fullmatch(r"[a-z]{2}", str(c.get("language"))):
+            problem(f"clips.json {c.get('id')}", "something to say needs its language, two letters")
+    for s in clips.get("sessions", []):
+        gone = [c for c in s.get("clips", []) if c not in clip_ids]
+        if gone or len(set(s.get("clips", []))) != len(s.get("clips", [])):
+            problem(f"clips.json session {s.get('id')}", f"no clip called {', '.join(gone)}" if gone else "a clip is in it twice")
     files = [WEB / "course" / "course.json"]
     if (WEB / "course" / "cooldown.json").exists():
         files.append(WEB / "course" / "cooldown.json")  # the cool-down: one unscored lesson

@@ -50,8 +50,10 @@ final class AcceptInvite
                 throw new Refusal(403, 'email_unverified');
             }
 
-            if (BetaSinger::query()->where('user_id', $user->id)->exists()) {
-                throw new Refusal(409, 'already_singer');
+            $theirs = BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first();
+
+            if ($theirs !== null) {
+                return $this->join($theirs, $singer, $user);
             }
 
             try {
@@ -65,6 +67,37 @@ final class AcceptInvite
 
             return $singer->setRelation('user', $user);
         });
+    }
+
+    /**
+     * A link opened by someone who sings with us already, a volunteer too (Hillel, 2026-12-07: anyone can be asked): what
+     * it asks for joins what they have, and the link's own record, with nobody behind it, goes. Not for someone whose
+     * singing with us was ended, or who was stopped for abuse.
+     */
+    private function join(BetaSinger $theirs, BetaSinger $invite, User $user): BetaSinger
+    {
+        if (! $theirs->isLive() || $theirs->volunteer_blocked_at !== null) {
+            throw new Refusal(409, 'already_singer');
+        }
+
+        foreach ($invite->assignments()->get() as $asked) {
+            $has = $theirs->assignments()->where('template_id', $asked->template_id)->where('part_key', $asked->part_key)->where('course_clip_id', $asked->course_clip_id)->first();
+
+            if ($has === null) {
+                $asked->forceFill(['beta_singer_id' => $theirs->id])->save();
+            } elseif ($has->asked_at === null) {
+                $has->forceFill(['asked_at' => $asked->asked_at, 'minutes' => $asked->minutes, 'claimed_at' => null, 'expires_at' => null])->save();
+            }
+        }
+
+        // The rate agreed for it, where they had none.
+        $theirs->forceFill(['hourly_rate_cents' => $theirs->hourly_rate_cents ?? $invite->hourly_rate_cents, 'currency' => $theirs->currency ?? $invite->currency, 'last_seen_at' => now()])->save();
+        $user->forceFill(['pending_invite_hash' => null])->save();
+        AuditLog::record('beta.accepted', $theirs, $user, after: ['account' => $user->sqid(), 'joined' => $invite->sqid()]);
+        $invite->assignments()->delete();
+        $invite->delete();
+
+        return $theirs->setRelation('user', $user);
     }
 
     /**

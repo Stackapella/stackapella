@@ -1,12 +1,12 @@
-// Plus (`/plus`; docs/pricing-plan.md and docs/features.md, which the words here follow; Hillel's
-// 89.png): what Plus gets you first (three highlights, one tied to the songs you've saved), then the
-// price beside them, yearly first with the saving worked out ("Save 33%", "$3.33 a month, billed
-// yearly"), in dollars, euros or pounds; a button naming what you're buying; the renewal, the tax and
-// the launch-price promise in plain sentences; and Free and Plus side by side, only the differences
-// first. No free trial (Hillel, 2026-11-21: "better to charge people from the start"; someone already in one still
-// sees when it ends); Checkout shows the tax, the renewal and how to cancel
-// before anything is paid. On Plus: the plan as it stands, and Manage (Stripe's portal). Opened from
-// an upgrade moment (`?from=`), it says what led here first, and what they came for leads the list.
+// Plus (`/plus`; docs/pricing-plan.md and docs/features.md, which the words here follow; Hillel's design, 2026-12-07): a
+// two-line headline and one sentence, what Plus is for as four tiles (a small label, a bold line, a fact), and the price
+// card beside them, in view as they're read (sticky): yearly first with the saving worked out, in dollars, euros or pounds, a button
+// naming what you're buying, the renewal and the tax right under it, then the launch price's promise. A phone has the price
+// straight after the sentence, so it's never a long scroll away. Then Free vs Plus, only the differences first, the Plus
+// column tinted. No free trial (Hillel, 2026-11-21: "better to charge people from the start"; someone already in one still
+// sees when it ends); Checkout shows the tax, the renewal and how to cancel before anything is paid. On Plus: the plan as it
+// stands, and Manage (Stripe's portal). Opened from an upgrade moment (`?from=`), it says what led here first, and what they
+// came for leads the tiles.
 
 import { ContactLink } from '../components/contact-link.js';
 import { AccountWall } from '../components/account-wall.js';
@@ -21,7 +21,7 @@ import { checkout, clearStripeLink, guessCurrency, isPlus, loadBilling, loadPric
 import { PLUS_FROMS, count } from '../usage.js';
 import { StripeLink } from '../components/stripe-link.js';
 import { Notice } from '../components/form.js';
-import { Icon, Logo } from '../components/icon.js';
+import { Icon } from '../components/icon.js';
 import { keptNext, NEXT_KEY, RESUME_KEY } from '../components/plus-moment.js';
 import { session } from '../storage.js';
 
@@ -71,7 +71,7 @@ const MOST_POINTS = 4;
 const NEXT_WORDS = { group_start: tk('plus.next.groupStart'), invite_friend: tk('plus.next.inviteFriend'), private_shared: tk('plus.next.inviteFriend'), choir_download: tk('plus.next.choirDownload'), choir_song: tk('plus.next.choirDownload') };
 const CARRY_ON = tk('plus.next.carryOn');
 // docs/features.md, "Free and Plus, side by side": the extras Plus adds for you, then what's free for every
-// singer. `free: null` is a dash (Free hasn't it); a row the same on both shows only under Everything.
+// singer. `free: null` is Not included; a row the same on both shows only under Everything.
 const GROUPS = [
     { name: tk('plus.group.you'), rows: [
         // What's wanted leads (docs/plus-sales-plan.md, section 6): learning tracks to take with you (tracks_plus: the first
@@ -106,40 +106,32 @@ const GROUPS = [
         { what: tk('plus.row.wav'), free: tk('plus.yes'), plus: tk('plus.yes'), note: tk('plus.row.wavNote') },
     ] },
 ];
+const NOT_INCLUDED = tk('plus.notIncluded');
 const CURRENCIES = ['usd', 'eur', 'gbp'];
 const STATUS = { trialing: tk('plus.status.trialing'), active: tk('plus.status.active'), past_due: tk('plus.status.pastDue'), canceled: tk('plus.status.canceled'), pending: tk('plus.status.pending') };
 
 export const PlusView = {
-    components: { ContactLink, AccountWall, AppScreen, Notice, Icon, Logo, StripeLink },
+    components: { ContactLink, AccountWall, AppScreen, Notice, Icon, StripeLink },
     data: () => ({ interval: 'year', currency: guessCurrency(), busy: false, notice: null, failed: false, everything: false, next: keptNext(), consent: false, consentAsked: false,
         from: cameFrom(),
         counted: false, // this opening counted (plus_page_shown)
         unpaid: new URLSearchParams(location.search).get('checkout') === 'cancelled', // they say they didn't pay: the price, never Confirming
     }),
-    setup: () => ({ account, selfHosted, plan, stripeLink, navigate, goBack, NEXT_WORDS, CARRY_ON, GROUPS, CURRENCIES, STATUS, formatDate, formatNumber }),
+    setup: () => ({ account, selfHosted, plan, stripeLink, navigate, goBack, NEXT_WORDS, CARRY_ON, GROUPS, NOT_INCLUDED, CURRENCIES, STATUS, formatDate, formatNumber }),
     template: `
-        <AppScreen :title="t('plus.title')" back="/" measure="" content-class="gap-8 md:gap-12" data-ui="screen" class="bg-ink">
+        <AppScreen :title="t('plus.title')" back="/" measure="" content-class="gap-12 min-[900px]:gap-14" data-ui="screen" class="bg-ink [&_[data-ui=page-header]_h1]:text-xl">
+                <template #title>{{ t('plus.title').replace(t('plus.plus.title'), '') }}<span class="text-accent">{{ t('plus.plus.title') }}</span></template>
                 <!-- A self-hosted install: everything is included, nothing to buy. -->
                 <p v-if="selfHosted()" class="card p-6 text-cream" role="status" data-self-hosted>{{ t('plus.included') }}</p>
-                <div v-if="!selfHosted()" class="mt-4 grid gap-8 md:mt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] md:gap-12">
-                    <section class="space-y-6" aria-labelledby="plus-heading">
+                <!-- Written headline, price, tiles: a phone's order. From 900 px the price is the second column, beside both. -->
+                <div v-if="!selfHosted()" class="mt-2 grid gap-8 min-[900px]:mt-6 min-[900px]:grid-cols-[minmax(0,1fr)_22rem] min-[900px]:grid-rows-[auto_1fr] min-[900px]:gap-x-12 min-[900px]:gap-y-9 lg:grid-cols-[minmax(0,1fr)_25rem]">
+                    <div class="min-w-0 space-y-4">
                         <p v-if="line" class="font-semibold text-accent-strong" data-plus-line>{{ line }}</p>
-                        <!-- The site's own words (ai-marketing: lang/en/plus.php's items, so app and site never drift): the headline,
-                             then each point as its gain and its fact, what they came for first. No lede: it could only say the headline
-                             again or list the points under it (the no-repetition rule; the coordinator and ai-marketing). -->
-                        <h2 id="plus-heading" class="t-title-lg text-cream">{{ t('plus.page.headline') }}</h2>
-                        <ul class="card divide-y divide-line overflow-hidden" data-plus-points>
-                            <li v-for="p in points" :key="p.key" class="flex gap-4 px-5 py-4" :data-plus-point="p.key">
-                                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-raised text-cream" aria-hidden="true"><Icon :name="p.icon" :size="20" /></span>
-                                <span class="min-w-0">
-                                    <span class="block font-semibold text-cream">{{ p.title }}</span>
-                                    <span class="block text-muted">{{ p.text }}</span>
-                                </span>
-                            </li>
-                        </ul>
-                    </section>
+                        <h2 id="plus-heading" class="text-[clamp(1.5rem,8vw,2.25rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance text-cream sm:text-[clamp(2.25rem,4.6vw,3.25rem)] [[data-skin=game]_&]:text-[clamp(2.25rem,3vw,2.75rem)] max-sm:[[data-skin=game]_&]:!leading-[0.85]"><span class="block">{{ t('plus.page.headline') }}</span><span class="block text-subtle">{{ t('plus.page.headlineMore') }}</span></h2>
+                        <p v-if="!onPlus" class="max-w-[33rem] text-lg leading-normal text-pretty text-muted" data-plus-lede>{{ lede }}</p>
+                    </div>
 
-                    <div class="space-y-4">
+                    <div class="min-w-0 space-y-4 self-start min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:[@media(min-height:45rem)]:sticky min-[900px]:[@media(min-height:45rem)]:top-6" :class="onPlus ? '' : 'min-[900px]:row-span-2'" data-plus-side>
                         <Notice v-if="notice && onPlus" :tone="notice.tone">{{ notice.text }}</Notice>
                         <!-- Back from Checkout before Stripe has told us: confirming, never a second Checkout. -->
                         <section v-if="pending" class="card space-y-2 p-6" role="status">
@@ -161,14 +153,15 @@ export const PlusView = {
                             <ContactLink v-if="billing && !billing.subscription" :moment="null" topic="account" :label="'contact.title'" />
                         </section>
 
-                        <!-- Not on Plus: the price -->
-                        <section v-else class="card space-y-5 p-5 md:p-6" aria-labelledby="price-heading">
+                        <!-- Not on Plus: the price. Its one button is the accent (Hillel's design), by the primary's own colours, so
+                             Continue to payment in its place is too. -->
+                        <section v-else class="card space-y-4 p-5 [--primary-hover-to:var(--solid-hover-to)] [--primary-ink:var(--selected-ink)] [--primary:var(--selected)]" aria-labelledby="price-heading">
                             <h2 id="price-heading" class="sr-only">{{ t('plus.price') }}</h2>
-                            <div class="space-y-3" role="radiogroup" :aria-label="t('plus.billing')">
+                            <div class="space-y-2.5" role="radiogroup" :aria-label="t('plus.billing')">
                                 <label v-for="choice in ['year', 'month']" :key="choice" class="radio-card items-center p-4">
                                     <input v-model="interval" type="radio" :value="choice" class="radio" />
                                     <span class="min-w-0 flex-1">
-                                        <span class="flex flex-wrap items-center gap-2 font-semibold text-cream">{{ choice === 'year' ? t('plus.yearly') : t('plus.monthly') }}<span v-if="choice === 'year' && saving" class="rounded-full bg-good/15 px-2 py-0.5 text-xs font-bold text-good">{{ t('plus.save', { percent: saving }) }}</span></span>
+                                        <span class="flex flex-wrap items-center gap-2 font-semibold text-cream">{{ choice === 'year' ? t('plus.yearly') : t('plus.monthly') }}<span v-if="choice === 'year' && saving" class="rounded-full bg-good/15 px-2 py-0.5 text-xs font-bold text-cream">{{ t('plus.save', { percent: saving }) }}</span></span>
                                         <span v-if="priceOf(choice)" class="block text-sm text-muted">{{ choice === 'year' ? t('plus.perMonthYearly', { price: money(priceOf(choice).amountCents / 12) }) : t('plus.billedMonthly') }}</span>
                                     </span>
                                     <span v-if="priceOf(choice)" class="shrink-0 text-end">
@@ -177,48 +170,59 @@ export const PlusView = {
                                     </span>
                                 </label>
                             </div>
-                            <p data-ui="facts" class="flex items-start gap-2 rounded-xl bg-accent/10 px-3 py-2.5 text-sm font-semibold text-cream"><Icon name="sparkle" :size="16" class="mt-0.5 shrink-0 text-accent" />{{ t('plus.launchPrice') }}</p>
                             <!-- In the EU, EEA and UK, Plus starts at once only with this consent (the withdrawal right): the server's
                                  versioned words (billing.prices' startNowWords), ticked before Checkout. -->
                             <label v-if="consentNeeded" class="check-row" data-plus-consent><input v-model="consent" type="checkbox" class="checkbox" @change="notice = null" /><span class="text-sm">{{ consentWords }}</span></label>
                             <AccountWall v-if="notice?.signIn" reason="plus" />
                             <Notice v-else-if="notice" :tone="notice.tone">{{ notice.text }}</Notice>
-                            <StripeLink at="plus" />
-                            <button v-if="failed" type="button" class="btn-primary btn-lg w-full" :disabled="busy" data-plus-retry @click="readPrices">{{ t('common.tryAgain') }}</button>
-                            <button v-else-if="stripeLink.at !== 'plus'" type="button" class="btn-primary btn-lg w-full" :disabled="busy || (!!account.me && !plan.loaded)" @click="start">{{ buyLabel }}</button>
-                            <p class="text-sm text-muted">{{ interval === 'year' ? t('plus.renewsYear') : t('plus.renewsMonth') }}</p>
-                            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                                <label class="flex items-center gap-2 text-sm text-muted">{{ t('plus.currency') }}
-                                    <select v-model="currency" class="input w-auto py-1.5"><option v-for="c in CURRENCIES" :key="c" :value="c" translate="no">{{ c.toUpperCase() }}</option></select>
-                                </label>
-                                <p class="text-sm text-muted">{{ priceOf(interval)?.taxInclusive ? t('plus.taxIncluded') : t('plus.taxAdded') }}</p>
+                            <div class="space-y-3 [&_[data-stripe-go]]:min-h-13 [&_[data-stripe-go]]:text-base">
+                                <StripeLink at="plus" />
+                                <button v-if="failed" type="button" class="btn-primary btn-lg w-full" :disabled="busy" data-plus-retry @click="readPrices">{{ t('common.tryAgain') }}</button>
+                                <button v-else-if="stripeLink.at !== 'plus'" type="button" class="btn-primary btn-lg w-full" :disabled="busy || (!!account.me && !plan.loaded)" @click="start">{{ buyLabel }}</button>
+                                <!-- What they agree to by pressing it, so always right under it. -->
+                                <p class="text-sm text-pretty text-muted" data-plus-renews>{{ interval === 'year' ? t('plus.renewsYear') : t('plus.renewsMonth') }} {{ priceOf(interval)?.taxInclusive ? t('plus.taxIncluded') : t('plus.taxAdded') }}</p>
                             </div>
+                            <p class="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-3 text-sm text-cream" data-plus-launch><Icon name="sparkle" :size="16" class="mt-0.5 shrink-0 text-accent" /><span><strong class="font-semibold">{{ t('plus.launchPrice') }}</strong> {{ t('plus.launchPriceWhy') }}</span></p>
+                            <label class="flex items-center gap-2.5 border-t border-line pt-4 text-sm text-muted">{{ t('plus.currency') }}
+                                <select v-model="currency" class="input w-auto py-1.5"><option v-for="c in CURRENCIES" :key="c" :value="c" translate="no">{{ c.toUpperCase() }}</option></select>
+                            </label>
                         </section>
                     </div>
+
+                    <!-- What Plus is for: the site's own words (lang/en/plus.php's items, so app and site never drift), what they came
+                         for first. Hairlines between the tiles are the list's own ground; a last one alone takes the row. -->
+                    <ul class="card grid gap-px self-start overflow-hidden bg-line sm:grid-cols-2 min-[900px]:grid-cols-1 lg:grid-cols-2" :class="onPlus ? 'min-[900px]:col-span-2 min-[900px]:!grid-cols-2' : ''" aria-labelledby="plus-heading" data-plus-points>
+                        <li v-for="p in points" :key="p.key" class="space-y-1.5 bg-panel p-5 sm:last:odd:col-span-2 min-[900px]:last:odd:col-span-1 lg:p-[22px] lg:last:odd:col-span-2" :data-plus-point="p.key">
+                            <p class="t-section !text-xs !text-accent">{{ p.label }}</p>
+                            <p class="text-[1.0625rem] leading-snug font-semibold text-cream">{{ p.title }}</p>
+                            <p class="text-[0.9375rem] leading-normal text-pretty text-muted">{{ p.text }}</p>
+                        </li>
+                    </ul>
                 </div>
 
-                <section class="space-y-4" aria-labelledby="compare-heading">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h2 id="compare-heading" class="text-lg font-semibold text-cream">{{ t('plus.compare') }}</h2>
+                <section class="space-y-5" aria-labelledby="compare-heading">
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                        <h2 id="compare-heading" class="text-2xl font-bold tracking-[-0.02em] text-cream">{{ t('plus.compare') }}</h2>
                         <div class="seg inline-flex" role="radiogroup" :aria-label="t('plus.show')">
-                            <button v-for="all in [false, true]" :key="String(all)" type="button" role="radio" :aria-checked="everything === all ? 'true' : 'false'" class="seg-option" @click="everything = all">{{ all ? t('plus.everything') : t('plus.differences') }}</button>
+                            <button v-for="all in [false, true]" :key="String(all)" type="button" role="radio" :aria-checked="everything === all ? 'true' : 'false'" class="seg-option max-md:min-h-11" @click="everything = all">{{ all ? t('plus.everything') : t('plus.differences') }}</button>
                         </div>
                     </div>
                     <div class="card overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full min-w-[20rem] text-sm">
-                                <thead><tr class="border-b border-line"><th class="px-5 py-3 text-start font-semibold text-muted" scope="col"><span class="sr-only">{{ t('plus.what') }}</span></th><th class="px-3 py-3 text-start font-semibold text-muted" scope="col">{{ t('plus.free.title') }}</th><th class="px-3 py-3 text-start font-bold text-accent md:pe-5" scope="col">{{ t('plus.plus.title') }}</th></tr></thead>
+                            <table class="w-full text-sm [hyphenate-limit-chars:12_5_5] max-[379px]:text-[0.8125rem] max-[379px]:[hyphenate-limit-chars:8_3_3] max-[379px]:[&_td]:px-1.5 max-[379px]:[&_th]:px-2 hyphens-auto md:table-fixed md:text-[0.9375rem]" data-plus-table>
+                                <thead><tr><th class="px-3.5 py-4 text-start font-semibold text-muted md:w-[41%] md:px-5" scope="col"><span class="sr-only">{{ t('plus.what') }}</span></th><th class="px-2.5 py-4 text-start font-semibold text-muted md:px-5" scope="col">{{ t('plus.free.title') }}</th><th class="bg-accent/[0.07] px-2.5 py-4 text-start font-bold text-accent md:px-5" scope="col">{{ t('plus.plus.title') }}</th></tr></thead>
                                 <tbody v-for="group in shownGroups" :key="group.name">
-                                    <tr><th colspan="3" class="t-section px-5 pt-5 pb-2 text-start" scope="colgroup">{{ t(group.name) }}</th></tr>
+                                    <!-- The groups are named only when there's more than one. -->
+                                    <tr v-if="shownGroups.length > 1" class="border-t border-line"><th colspan="3" class="t-section px-3.5 pt-5 pb-2 text-start md:px-5" scope="colgroup">{{ t(group.name) }}</th></tr>
                                     <tr v-for="row in group.rows" :key="row.what" class="border-t border-line">
-                                        <th class="px-5 py-3 text-start font-semibold text-cream" scope="row">{{ t(row.what) }}<span v-if="row.note" class="t-hint block font-normal">{{ t(row.note, { polished: t('polish.name') }) }}</span></th>
-                                        <td class="px-3 py-3 text-muted"><template v-if="row.free">{{ t(row.free) }}</template><template v-else><span aria-hidden="true">–</span><span class="sr-only">{{ t('plus.no') }}</span></template></td>
-                                        <td class="px-3 py-3 font-semibold text-cream md:pe-5">{{ t(row.plus) }}</td>
+                                        <th class="px-3.5 py-3.5 text-start font-medium text-cream md:px-5" scope="row">{{ t(row.what) }}<span v-if="row.note" class="t-hint block font-normal">{{ t(row.note, { polished: t('polish.name') }) }}</span></th>
+                                        <td class="px-2.5 py-3.5 md:px-5" :class="row.free ? 'text-muted' : 'text-subtle'">{{ t(row.free ?? NOT_INCLUDED) }}</td>
+                                        <td class="bg-accent/[0.07] px-2.5 py-3.5 font-semibold text-cream md:px-5">{{ t(row.plus) }}</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <p class="border-t border-line px-5 py-4 text-sm text-muted">{{ t('plus.footnote') }}</p>
+                        <p class="border-t border-line px-3.5 py-4 text-sm text-pretty text-subtle md:px-5">{{ footnote }}</p>
                     </div>
                 </section>
         </AppScreen>`,
@@ -240,6 +244,13 @@ export const PlusView = {
             const line = FROM[this.from]?.line;
             return line && (this.from !== 'course_end' || tracksSold()) ? t(line) : '';
         },
+        /** Under the table; with choir plans, what a choir's own plan covers first. */
+        footnote: () => [account.config?.choirSeats && t('plus.footnotePlans'), t('plus.footnote')].filter(Boolean).join(' '),
+        /** The sentence under the headline, naming only what's sold and switched on. */
+        lede() {
+            if (!tracksSold()) return t('plus.page.ledePlain');
+            return this.choirOn ? t('plus.page.lede') : t('plus.page.ledeTracks');
+        },
         /**
          * What Plus is for, in the site's order and by the same switches (PlusFeatures), four at most: learning tracks (while
          * tracks_plus is on), your own AI choir (own_choir), singing together (plus_teams; last with choir plans, as on the
@@ -257,17 +268,16 @@ export const PlusView = {
             const folded = keys.length > MOST_POINTS && lead !== 'stems'; // each part's files said with the storage
             keys = keys.filter((key) => !folded || key !== 'stems').slice(0, MOST_POINTS);
             const gb = limits ? formatNumber(Math.round(limits.storageBytes / 1073741824), { style: 'unit', unit: 'gigabyte' }) : null;
-            const room = () => (folded ? (gb ? t('plus.page.storageFiles', { storage: gb }) : t('plus.page.storageFilesPlain')) : gb ? t('plus.page.storageFact', { storage: gb }) : t('plus.page.storageFactPlain'));
             const points = {
-                tracks: () => ({ icon: 'headphones', title: t('plus.page.tracks'), text: t('plus.page.tracksFact') }),
-                choir: () => ({ icon: 'sparkle', title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') }),
+                tracks: () => ({ label: t('plus.page.tracksLabel'), title: t('plus.page.tracks'), text: t('plus.page.tracksFact') }),
+                choir: () => ({ label: t('plus.page.choirLabel'), title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') }),
                 // With choir plans (choir_seats), a choir runs on its director's plan and Plus seats no one: Plus is singing with
                 // friends on your songs (ai-marketing's pricing audit, 2026-11-28).
-                together: () => ({ icon: 'mic', title: seats ? t('plus.page.togetherFriends') : t('plus.page.together'), text: seats ? t('plus.page.togetherSeats') : t('plus.page.togetherFact') }),
-                mixes: () => ({ icon: 'download', title: t('plus.page.mixes'), text: t('plus.page.mixesFact') }),
-                storage: () => ({ icon: 'list', title: t('plus.page.storage'), text: room() }),
-                stems: () => ({ icon: 'note', title: t('plus.page.stems'), text: t('plus.page.stemsFact') }),
-                private: () => ({ icon: 'lock', title: t('plus.page.private'), text: t('plus.page.privateFact') }),
+                together: () => ({ label: seats ? t('plus.page.friendsLabel') : t('plus.page.groupsLabel'), title: t('plus.page.together'), text: seats ? t('plus.page.togetherSeats') : t('plus.page.togetherFact') }),
+                mixes: () => ({ label: t('plus.page.mixesLabel'), title: t('plus.page.mixes'), text: t('plus.page.mixesFact') }),
+                storage: () => ({ label: t('plus.page.storageLabel'), title: gb ? t('plus.page.storage', { storage: gb }) : t('plus.page.storagePlain'), text: folded ? t('plus.page.storageFiles') : t('plus.page.storageFact') }),
+                stems: () => ({ label: t('plus.page.stemsLabel'), title: t('plus.page.stems'), text: t('plus.page.stemsFact') }),
+                private: () => ({ label: t('plus.page.privateLabel'), title: t('plus.page.private'), text: t('plus.page.privateFact') }),
             };
             return keys.map((key) => ({ key, ...points[key]() }));
         },
@@ -277,7 +287,7 @@ export const PlusView = {
             const month = this.priceOf('month')?.amountCents;
             return year && month ? Math.round((1 - year / (12 * month)) * 100) : 0;
         },
-        /** The button says what you're buying: "Get Plus yearly · $39.99". */
+        /** The button says what you're buying: "Get Plus · $39.99/year". */
         buyLabel() {
             const price = this.priceOf(this.interval);
             if (!price) return t('plus.subscribe');

@@ -101,7 +101,7 @@ final class LendVoice
             foreach (CourseClip::query()->whereNull('retired_at')->whereNull('media_key')->orderBy('slot')->get() as $clip) {
                 $clipSkill = (string) ($clip->brief['skill'] ?? 'any');
 
-                if (($skill !== null && $clipSkill !== $skill) || in_array($clip->id, $heldClips, true)) {
+                if (! $clip->forVolunteers() || ($skill !== null && $clipSkill !== $skill) || in_array($clip->id, $heldClips, true)) {
                     continue;
                 }
 
@@ -199,7 +199,7 @@ final class LendVoice
             } elseif ($what === 'clip' && is_string($id)) {
                 $clip = CourseClip::query()->where('slot', $id)->whereNull('retired_at')->lockForUpdate()->first() ?? throw new Refusal(404, 'not_found');
 
-                if ($clip->media_key !== null || self::held(self::forClip($clip->id))) {
+                if (! $clip->forVolunteers() || $clip->media_key !== null || self::held(self::forClip($clip->id))) {
                     throw new Refusal(409, 'not_wanted');
                 }
 

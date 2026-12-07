@@ -323,7 +323,7 @@ const ReviewTake = {
                     </div>
                 </header>
                 <!-- A course clip: what they were asked to sing, in place of the song (docs/courses/clips-to-record.md). -->
-                <Notice v-if="item.kind === 'clip'" tone="info" data-clip-asked><span class="font-semibold">{{ t('admin.review.clipAsked') }}</span> {{ item.clip.sing }} <span class="text-muted">{{ t('admin.review.clipSeconds', { seconds: formatNumber(item.clip.seconds) }) }}</span></Notice>
+                <Notice v-if="item.kind === 'clip'" tone="info" data-clip-asked><span class="font-semibold">{{ t('admin.review.clipAsked') }}</span> <q v-if="item.clip.say" class="font-semibold" translate="no">{{ item.clip.say }}</q> {{ item.clip.sing }} <span class="text-muted">{{ t('admin.review.clipSeconds', { seconds: formatNumber(item.clip.seconds) }) }}</span></Notice>
                 <Notice v-if="item.template && item.template.version !== item.template.currentVersion" tone="warn">{{ t('admin.review.drift', { version: item.template.version, current: item.template.currentVersion }) }}</Notice>
                 <Notice v-if="item.failure" tone="bad">{{ t(FAILURE[item.failure]) }}</Notice>
                 <Notice v-if="item.singerNote" tone="info"><span class="font-semibold">{{ t('admin.review.singerSays') }}</span> <span translate="no">{{ item.singerNote }}</span></Notice>

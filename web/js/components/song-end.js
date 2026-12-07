@@ -134,7 +134,7 @@ export const SongCard = {
     emits: ['sing'],
     setup: () => ({ MINUTES, TOTAL }),
     template: `
-        <section v-if="nextKey" data-song-card aria-labelledby="song-card-title">
+        <section v-if="nextKey" data-your-song aria-labelledby="song-card-title">
             <div data-song-card-words>
                 <p class="t-section">{{ t('yourSong.card.eyebrow') }}</p>
                 <h2 id="song-card-title" class="text-cream" translate="no">{{ song }}</h2>

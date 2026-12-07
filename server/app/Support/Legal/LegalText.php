@@ -68,6 +68,17 @@ final class LegalText
     }
 
     /**
+     * How many blanks a legal text still has to fill in ("[rate and currency]"): whoever reads it sees them as they are.
+     */
+    public function blanks(string $name): int
+    {
+        $path = resource_path("legal/en/{$name}.md");
+        $body = is_file($path) ? (string) preg_replace('/^---\n.*?\n---\n/s', '', (string) file_get_contents($path)) : '';
+
+        return (int) preg_match_all('/\[[^\]\n]+\](?!\()/', $body);
+    }
+
+    /**
      * The front matter's own `title:` (a guide's search title, its <title> and og:title), or null where it has none. The
      * page's "# " heading replaces it in read(), which stays the page's heading (marketing, 2026-11-24).
      */

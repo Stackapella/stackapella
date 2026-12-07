@@ -319,6 +319,24 @@
                         "type": "string"
                     },
                     "description": "\"any\", or the voices that may record it."
+                },
+                "say": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Something to say rather than sing: the exact words to read. Null: it's sung."
+                },
+                "language": {
+                    "type": "string",
+                    "description": "Whose lessons play it: two letters, or any."
+                },
+                "check": {
+                    "type": "string",
+                    "enum": [
+                        "sung",
+                        "level"
+                    ]
                 }
             }
         }

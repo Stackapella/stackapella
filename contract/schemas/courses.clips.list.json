@@ -16,7 +16,10 @@
                     "url",
                     "durationSeconds",
                     "credit",
-                    "creditHandle"
+                    "creditHandle",
+                    "language",
+                    "say",
+                    "asked"
                 ],
                 "properties": {
                     "slot": {
@@ -47,6 +50,21 @@
                             "null"
                         ],
                         "description": "The clip's style (its sing.style, such as beatbox or yodel), for \"Beatbox by\" instead of \"Sung by\"."
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Whose lessons may play it: two letters, or any. Never English speech over a Spanish lesson."
+                    },
+                    "say": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A spoken clip's words, for its captions."
+                    },
+                    "asked": {
+                        "type": "boolean",
+                        "description": "We asked its singer for it; false for a volunteer's own, which keeps its Report link."
                     }
                 }
             }

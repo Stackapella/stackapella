@@ -112,11 +112,20 @@ export async function unlock() {
     audio.unlocked = true;
 }
 
+const hushed = new Set();
+/** Told just before something else is about to sound or listen (the mic opening, an exercise starting): a lesson's clip stops. */
+export function onHush(listener) {
+    hushed.add(listener);
+    return () => hushed.delete(listener);
+}
+export const hush = () => hushed.forEach((listener) => listener());
+
 /**
  * Opens the remembered mic (or the default), asking for permission the first time. Returns null
  * if closeMic() was called while the browser was still asking (the person left the screen).
  */
 export async function openMic(deviceId = local.get('stackapella.mic') || '') {
+    hush();
     await unlock();
     // The first time, a few words on why before the browser asks (not now: as if closed).
     if (!engine.mic && !(await explainFirst())) return null;

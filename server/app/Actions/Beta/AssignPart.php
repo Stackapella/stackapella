@@ -12,6 +12,7 @@ use App\Models\BetaSinger;
 use App\Models\CourseClip;
 use App\Models\Template;
 use App\Models\User;
+use App\Support\Beta\Speech;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,12 +26,14 @@ final class AssignPart
      */
     public function addClip(BetaSinger $singer, CourseClip $clip, ?int $minutes, User $actor, ?string $ip = null): BetaAssignment
     {
+        Speech::ensureAskable($clip);
+
         if (BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('course_clip_id', $clip->id)->exists()) {
             throw ValidationException::withMessages(['clipId' => __('validation.clip_assigned')]);
         }
 
         $assignment = new BetaAssignment(['minutes' => $minutes]);
-        $assignment->forceFill(['course_clip_id' => $clip->id]);
+        $assignment->forceFill(['course_clip_id' => $clip->id, 'asked_at' => now()]);
         $singer->assignments()->save($assignment);
         AuditLog::record('beta.assigned', $assignment, $actor, after: ['clip' => $clip->slot], ip: $ip);
 
@@ -40,6 +43,7 @@ final class AssignPart
     public function add(BetaSinger $singer, Template $template, string $partKey, ?int $minutes, User $actor, ?string $ip = null): BetaAssignment
     {
         $assignment = new BetaAssignment(['template_id' => $template->id, 'part_key' => $partKey, 'minutes' => $minutes]);
+        $assignment->forceFill(['asked_at' => now()]);
         $singer->assignments()->save($assignment);
         AuditLog::record('beta.assigned', $assignment, $actor, after: ['template' => $template->slug, 'part' => $partKey], ip: $ip);
 

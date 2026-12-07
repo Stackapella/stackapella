@@ -27,7 +27,7 @@ def journey(f):
     # The Plus page: while the plus_teams switch is off (the mock's auth.config), singing together is among what's free;
     # switched on, it leads (docs/pricing-plan.md, top).
     f.go("/plus?api=mock&as=member&from=invite_friend", "document.querySelector('h1')")
-    # The site's own words (ai-marketing): the headline, one line naming the points shown, each point a gain and a fact.
+    # The site's own words (ai-marketing), Hillel's design: the headline in two lines, one sentence, each tile a label, a line and a fact.
     f.wait_text(t(f, "plus.page.headline"))
     points = lambda: f.js("[...document.querySelectorAll('[data-plus-point]')].map((li) => li.dataset.plusPoint)")
     assert "together" not in points(), "Sing together isn't sold while the switch is off"
@@ -40,7 +40,8 @@ def journey(f):
     f.wait("document.querySelector('[data-plus-point=choir]')", what="your own AI choir")
     assert points()[0] == "together", points()
     assert "private" not in points() and len(points()) <= 4, points()
-    assert not f.js("document.querySelector('[data-plus-lede]')"), "a lede saying the headline or the points again"
+    f.wait_text(t(f, "plus.page.headlineMore"))
+    assert "AI" not in f.js("document.querySelector('[data-plus-lede]').textContent"), "the sentence names the AI choir with learning tracks not sold"
     assert f.js("document.body.innerText").count(t(f, "plus.page.togetherFact")) == 1, "joins free said more than once"
     f.shot("plus-points")
     f.wait_text(t(f, "plus.moment.inviteFriend"))

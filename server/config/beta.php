@@ -14,6 +14,10 @@ return [
     // one before sending a take; a new version asks again.
     'agreement_version' => 1,
 
+    // The first version of that agreement that covers speaking, as well as singing. Null: none does yet, so nobody can be
+    // asked for a spoken clip (Hillel reads a new version first, 2026-12-07). Set it to the version that does.
+    'speech_from_version' => null,
+
     // Lend your voice (docs/lend-your-voice-plan.md): volunteers accept their own agreement
     // (resources/legal/en/lend-your-voice.md) instead of this one; a claim is held this long, says
     // it's ending (in the app) this many days in, and someone holds at most this many at once.

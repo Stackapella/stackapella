@@ -10,15 +10,12 @@ import { t, tk } from './i18n.js';
 import { createProject, savePart, saveProject } from './stores/projects.js';
 import { PART_COLORS } from './theme.js';
 import { keyName } from './theory.js';
+import { LINE, LINE_SECONDS, PARTS } from './your-song-parts.js';
 
 export { YOUR_SONG, yourSongOn } from './your-song-on.js';
 
-/** The four parts, in the order they're sung: one a day. */
-export const PARTS = ['held', 'tune', 'low', 'high'];
+export { LINE, LINE_SECONDS, PARTS } from './your-song-parts.js';
 export const PART_NAMES = { held: tk('yourSong.part.held'), tune: tk('yourSong.part.tune'), low: tk('yourSong.part.low'), high: tk('yourSong.part.high') };
-/** The line: 12 beats at 80, nine seconds. */
-export const LINE = { bpm: 80, beats: 12, time: '3/4' };
-export const LINE_SECONDS = (LINE.beats * 60) / LINE.bpm;
 const MARK = 'first-song'; // the song's `fromLesson`
 const TITLE = 'Amazing Grace'; // i18n-ignore: the song's name, the same in every language
 const FADE_SECONDS = 0.02; // at a cut's ends, so it never clicks

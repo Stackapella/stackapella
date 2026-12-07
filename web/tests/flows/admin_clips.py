@@ -45,8 +45,8 @@ def journey(f):
     f.wait_text("vibrato.wobble")  # the session's open clips, listed
     f.shot("session")
     f.run("globalThis.mockBodies = []; document.querySelector('[data-add-part]').requestSubmit();")
-    f.wait(f"{SENT}.length === 1 && !document.querySelector('[data-add-part]')", what="the session asked for")
-    assert f.js(f"{SENT}[0]") == {"clipId": "vibrato.wobble", "minutes": 20}, f.js(f"{SENT}[0]")
+    f.wait(f"{SENT}.length === 2 && !document.querySelector('[data-add-part]')", what="the session asked for")
+    assert f.js(SENT) == [{"clipId": "vibrato.straight", "minutes": 10}, {"clipId": "vibrato.wobble", "minutes": 10}], f.js(SENT)
 
     # A clip's take in the queue: its slot and brief, no song, no version; it opens.
     f.run("sessionStorage.setItem('stackapella.mockClipTake', '1')")

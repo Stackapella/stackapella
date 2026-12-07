@@ -17,12 +17,14 @@ use App\Http\Requests\Admin\Beta\StoreSingerRequest;
 use App\Http\Requests\Admin\Beta\UpdateSingerRequest;
 use App\Http\Resources\Admin\BetaSingerResource;
 use App\Models\BetaSinger;
+use App\Models\CourseClip;
 use App\Models\Template;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use LogicException;
 
 /**
  * admin.beta.singers.*: inviting singers, their links, and what they're owed.
@@ -41,6 +43,9 @@ final class SingersController extends Controller
         /** @var list<array{templateId: string, partKey: string, minutes?: int|null}> $parts */
         $parts = (array) $request->validated('parts');
         $templates = Template::query()->official()->whereIn('slug', array_column($parts, 'templateId'))->pluck('id', 'slug');
+        /** @var list<array{clipId: string, minutes?: int|null}> $clips */
+        $clips = (array) $request->validated('clips');
+        $slots = CourseClip::query()->whereIn('slot', array_column($clips, 'clipId'))->get()->keyBy('slot');
         $expiresAt = $request->validated('expiresAt');
 
         $result = $invite->handle(
@@ -53,6 +58,7 @@ final class SingersController extends Controller
             array_map(static fn (array $part): array => ['template_id' => (int) $templates[$part['templateId']], 'part_key' => $part['partKey'], 'minutes' => $part['minutes'] ?? null], $parts),
             $admin,
             $request->ip(),
+            array_map(static fn (array $clip): array => ['clip' => $slots->get($clip['clipId']) ?? throw new LogicException('Validated: the clip exists.'), 'minutes' => $clip['minutes'] ?? null], $clips),
         );
 
         return $this->withLink($result['singer'], $result['token'], 201);

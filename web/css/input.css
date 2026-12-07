@@ -836,24 +836,24 @@
     [data-song-note] > [data-lc-unit] { margin: 0; }
     [data-song-note] > ul { flex-direction: row; gap: 2.5rem; }
     [data-song-note] > ul > li { flex: 1 1 auto; border-top: 0; }
-    :is([data-song-end], [data-song-card]) [data-song-bars] { gap: 0.5rem; margin-block: 0.5rem; }
-    :is([data-song-end], [data-song-card]) [data-song-bars] > li { min-height: 3.25rem; border-radius: 0.875rem; }
+    :is([data-song-end], [data-your-song]) [data-song-bars] { gap: 0.5rem; margin-block: 0.5rem; }
+    :is([data-song-end], [data-your-song]) [data-song-bars] > li { min-height: 3.25rem; border-radius: 0.875rem; }
 }
 /* Home's card. */
-[data-song-card] { --color-muted: color-mix(in oklab, var(--color-cream) 80%, var(--color-accent)); display: grid; gap: 1.25rem; padding: 1.5rem; border-radius: var(--radius-stage); background-color: color-mix(in oklab, var(--color-accent) 20%, var(--color-panel)); }
+[data-your-song] { --color-muted: color-mix(in oklab, var(--color-cream) 80%, var(--color-accent)); display: grid; gap: 1.25rem; padding: 1.5rem; border-radius: var(--radius-stage); background-color: color-mix(in oklab, var(--color-accent) 20%, var(--color-panel)); }
 @supports (color: oklch(from red l c h)) {
-    [data-song-card] { background-color: oklch(from var(--color-accent) 0.3 min(c, 0.06) h); }
-    :root[data-theme$='-light'] [data-song-card] { background-color: oklch(from var(--color-accent) 0.93 min(c, 0.045) h); }
+    [data-your-song] { background-color: oklch(from var(--color-accent) 0.3 min(c, 0.06) h); }
+    :root[data-theme$='-light'] [data-your-song] { background-color: oklch(from var(--color-accent) 0.93 min(c, 0.045) h); }
 }
 [data-song-card-words] { display: flex; flex-direction: column; gap: 0.625rem; }
-[data-song-card] .t-section { color: color-mix(in oklab, var(--color-accent-strong) 80%, var(--color-cream)); }
-:root:not([data-skin='game']) [data-song-card] h2 { font-size: clamp(1.625rem, 3.4vw, 2.25rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+[data-your-song] .t-section { color: color-mix(in oklab, var(--color-accent-strong) 80%, var(--color-cream)); }
+:root:not([data-skin='game']) [data-your-song] h2 { font-size: clamp(1.625rem, 3.4vw, 2.25rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
 [data-song-card-words] > p:not(.t-section) { max-width: 38ch; font-size: 1.0625rem; line-height: 1.45; color: var(--color-muted); text-wrap: pretty; }
-[data-song-card] strong { font-weight: 600; color: var(--color-cream); }
-[data-song-card] .btn-primary { margin-top: 0.25rem; }
+[data-your-song] strong { font-weight: 600; color: var(--color-cream); }
+[data-your-song] .btn-primary { margin-top: 0.25rem; }
 @media (min-width: 860px) {
-    [data-song-card] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3rem; align-items: center; padding: 2.5rem; }
-    [data-song-card] .btn-primary { align-self: flex-start; min-width: 14rem; }
+    [data-your-song] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 3rem; align-items: center; padding: 2.5rem; }
+    [data-your-song] .btn-primary { align-self: flex-start; min-width: 14rem; }
 }
 
 /* The Learn steps' drawings (js/components/learn-visual.js): in the accent, moving gently. */
@@ -16549,7 +16549,7 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] [data-song-bars] > li { border-radius: 0; font-size: 1rem; }
 :root[data-skin='game'][data-gs] [data-song-bars] > [data-state='you'] { box-shadow: 4px 4px 0 rgb(0 0 0 / 0.4); }
 :root[data-skin='game'][data-gs] :is([data-bar-you], [data-bar-soon]) { font: 400 10px/1.6 var(--ge-hud); text-transform: uppercase; }
-:root[data-skin='game'][data-gs] [data-song-card] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow); background-color: color-mix(in oklab, var(--color-accent) 12%, var(--arc-panel)); }
+:root[data-skin='game'][data-gs] [data-your-song] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow); background-color: color-mix(in oklab, var(--color-accent) 12%, var(--arc-panel)); }
 :root[data-skin='game'][data-gs] [data-song-end] [data-lc-ahead] > h2 { font-size: 1.1875rem; }
 :root[data-skin='game'][data-gs] [data-song-note] > ul > li { border-top-color: var(--arc-line); }
 :root[data-skin='game'] [data-lesson-complete][data-song-end] h1 { font-size: clamp(1.625rem, 3.2vw, 2.5rem); overflow-wrap: normal; }

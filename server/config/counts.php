@@ -126,6 +126,9 @@ return [
         // reaching 2, 3 and 4 parts; the next part shown and tapped, by where; and the finished four shared.
         'ys_line', 'ys_sung', 'ys_part:2', 'ys_part:3', 'ys_part:4', 'ys_share',
         'ys_next_shown:end', 'ys_next_shown:home', 'ys_next_shown:wall', 'ys_next_tap:end', 'ys_next_tap:home', 'ys_next_tap:wall',
+        // The lessons' recorded voices (docs/human-voice-plan.md): shown, played (tapped, or by itself: hv_auto), heard to the
+        // end and skipped, by which: the hello, the first song's, a unit's or a demonstration.
+        ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'unit', 'demo']), ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip'])),
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
@@ -569,6 +572,14 @@ return [
         '2026-12-07' => [
             ['kinds' => ['f_chord', 'chord_live_start', 'chord_live_heard'],
                 'note' => 'lesson 1\'s chord plays by itself and f_chord counts at its end, so f_chord reads higher; chord_live_* count only the live chord offered after it; 8 December is the first whole day'],
+            // Deploy 550060a8, live at 16:23 UTC (ai-voice), with bfd39aa87: the price's own counts (Hillel's sales review).
+            ['kinds' => ['sv_other', 'sv_pricing', 'sv_directors'],
+                'note' => 'the pricing page and the choir directors\' page count as their own sections, so sv_other reads lower and sv_pricing and sv_directors begin (deploy 550060a8, 16:23 UTC); 8 December is the first whole day'],
+            ['kinds' => ['checkout_started:*', 'checkout_failed:*'],
+                'note' => 'a Checkout that fails at Stripe is counted (checkout_failed begins), where it counted as nothing; and someone who leaves Stripe without paying can try again at once, so checkout_started may read higher (deploy 550060a8, 16:23 UTC); 8 December is the first whole day'],
+            // Deploy a42eb96f, live at 18:00 UTC (ai-voice): the app's half.
+            ['kinds' => ['plus_page_shown:*', 'checkout_open:*'],
+                'note' => 'the Plus page\'s openings, by where from, and Stripe\'s window not opening in the installed app begin (deploy a42eb96f, 18:00 UTC); 8 December is the first whole day'],
         ],
     ],
 

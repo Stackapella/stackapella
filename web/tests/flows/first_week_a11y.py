@@ -328,7 +328,8 @@ def journey(f):
                 lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: Date.now() - 2 * 86400000 } } }, 'progress');
             const d = new Date(Date.now() - 2 * 86400000); const arrived = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
             localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, variant: null, arrived, free: false }));
-            localStorage.setItem('stackapella.lessonStopped', JSON.stringify({ id: '1-match', step: 2, day: arrived }));""")
+            localStorage.setItem('stackapella.lessonStopped', JSON.stringify({ id: '1-match', step: 2, day: arrived }));
+            localStorage.setItem('stackapella.weekSongAsked', '1');""")  # the week song's ask answered: it hides the pick on the visit it shows
         f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('[data-lead]')")
         f.wait("document.querySelector('[data-today=resume]')", what="week one's Today pick")
         f.run("localStorage.removeItem('stackapella.lessonStopped')")
