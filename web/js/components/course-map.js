@@ -52,7 +52,7 @@ export const CourseMap = {
                     </span>
                     <span class="mt-3 flex items-center gap-3">
                         <span class="block h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><span class="block h-full rounded-full bg-accent" :style="{ width: barShare(u) * 100 + '%' }"></span></span>
-                        <span class="shrink-0 tabular-nums text-xs text-muted">{{ game() ? (open(u) ? t('course.mapLessonsStars', { done: lessonsDone(unit), total: unit.lessons.length, stars: starsIn(unit), max: maxStars(unit) }) : t('course.mapToOpen', { stars: starsIn(units[u - 1]), need: starsToOpen(units[u - 1]) })) : open(u) ? t('course.mapLessons', { done: lessonsDone(unit), total: unit.lessons.length }) : t('course.mapOpensAfter', { number: u }) }}</span>
+                        <span class="shrink-0 tabular-nums text-xs text-muted">{{ game() ? (open(u) ? t('course.mapLessonsStars', { done: lessonsDone(unit), total: unit.lessons.length, stars: starsIn(unit), max: maxStars(unit) }) : t('course.mapToOpen', { stars: starsIn(units[u - 1]), need: starsToOpen(units[u - 1]), number: u })) : open(u) ? t('course.mapLessons', { done: lessonsDone(unit), total: unit.lessons.length }) : t('course.mapOpensAfter', { number: u }) }}</span>
                     </span>
                 </button>
                 <div v-if="isOpen(u)" class="border-t border-edge px-5 pb-5 pt-6">
@@ -194,12 +194,12 @@ export const CourseMap = {
         },
         /** A lesson's one line: its first Learn step's headline. */
         lineOf: (lesson) => lesson.steps.find((s) => s.headline)?.headline ?? null,
-        /** The unit's bar: its stars, or the stars toward opening it. */
+        /** The unit's bar: its stars, or how near it is to opening (the unit before's lessons or stars, whichever is nearer). */
         barShare(u) {
             const unit = this.units[u];
             if (this.open(u)) return Math.min(1, this.starsIn(unit) / this.maxStars(unit));
             const before = this.units[u - 1];
-            return Math.min(1, this.starsIn(before) / starsToOpen(before));
+            return Math.min(1, Math.max(this.lessonsDone(before) / before.lessons.length, this.starsIn(before) / starsToOpen(before)));
         },
         /** The unit's lessons for game mode's map: the same stars, place, pick and locks as the path. */
         mapNodes(u, unit) {

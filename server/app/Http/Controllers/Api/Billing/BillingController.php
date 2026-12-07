@@ -49,7 +49,8 @@ final class BillingController extends Controller
     {
         /** @var 'month'|'year' $interval */
         $interval = (string) $request->validated('interval');
-        $url = $checkout->handle($user, $interval, (string) $request->validated('currency'), $request->boolean('trial'), (string) ($request->validated('moment') ?? 'other'), Withdrawal::country($request), $request->boolean('startNowConsent'));
+        $moment = $request->validated('moment');
+        $url = $checkout->handle($user, $interval, (string) $request->validated('currency'), $request->boolean('trial'), is_string($moment) ? $moment : 'other', Withdrawal::country($request), $request->boolean('startNowConsent'));
 
         return response()->json(['data' => ['url' => $url]], 201);
     }

@@ -58,14 +58,16 @@ export function chordMix(clip, note) {
 
 export const ChordMoment = {
     components: { Icon },
-    props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true } },
-    data: () => ({ playing: false, heard: false, sweep: null }), // sweep: { seconds, after } while the chord plays
+    // `auto`: plays once by itself, after the stars; off, it's here to be played again. `live`: offers the live chord once it has played.
+    props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true }, auto: { type: Boolean, default: true }, live: Boolean },
+    emits: ['live'],
+    data: (vm) => ({ playing: false, heard: !vm.auto, sweep: null }), // sweep: { seconds, after } while the chord plays
     setup: () => ({ midiName }),
     template: `
-        <section class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5" aria-labelledby="chord-moment-title" data-chord-moment :data-playing="playing ? 'true' : 'false'">
+        <section class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="chord-moment-title" data-chord-moment :data-playing="playing ? 'true' : 'false'">
             <div class="flex items-center gap-4">
                 <button type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="playing ? t('chordMoment.playing') : t('chordMoment.play')" :disabled="playing" data-chord-play @click="play(0)"><Icon :name="playing ? 'volume' : 'play'" :size="22" /></button>
-                <h2 id="chord-moment-title" class="text-lg font-bold text-cream">{{ t('chordMoment.title') }}</h2>
+                <h2 id="chord-moment-title" class="text-lg font-semibold text-cream">{{ t('chordMoment.title') }}</h2>
             </div>
             <ol class="mt-4 space-y-2" :aria-label="t('chordMoment.lanes')">
                 <li v-for="lane in lanes" :key="lane.pitch" class="flex items-center gap-3">
@@ -78,6 +80,7 @@ export const ChordMoment = {
                 </li>
             </ol>
             <p v-if="heard" class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.line') }}</p>
+            <button v-if="live && !playing" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-live @click="$emit('live')"><Icon name="mic" :size="16" />{{ t('chordMoment.live') }}</button>
         </section>`,
     computed: {
         lanes() {
@@ -85,7 +88,7 @@ export const ChordMoment = {
         },
     },
     mounted() {
-        this.play(START_AFTER); // once, by itself
+        if (this.auto) this.play(START_AFTER); // once, by itself
     },
     unmounted() {
         this.left = true;
@@ -94,7 +97,7 @@ export const ChordMoment = {
     methods: {
         /** Plays the chord `after` seconds from now, on the audio clock. */
         play(after) {
-            if (this.playing || !engine.ctx) return;
+            if (this.playing || engine.ctx?.state !== 'running') return; // no sound yet (a paused context never ends what it's given): its Play is there
             const { samples, sampleRate } = chordMix(this.clip, this.note);
             const source = engine.ctx.createBufferSource();
             source.buffer = engine.toBuffer(samples, sampleRate);
@@ -116,6 +119,8 @@ export const ChordMoment = {
     },
 };
 
+// First, by itself, the end of the note they held in its chord (ChordMoment above: Hillel, 2026-12-07, so nobody has to tap and
+// hold again to hear harmony), then this, offered under it.
 // Live (Hillel, 2026-11-23: lesson 1 must deliver "I just sang harmony"): they hold their note again, and once it's held
 // the two guide voices fade in around it, the note they're singing now, so the chord is in tune with them. On the audio
 // clock: a gain ramp in, the chord held, a ramp out. Listening stops as the chord starts (the speakers would reach the mic).
@@ -139,14 +144,15 @@ export function guidesAround(note, seconds, sampleRate) {
 
 export const LiveChord = {
     components: { Icon, ChordMoment, GameOnly },
-    // `clip`: the held note kept in memory, for the playback chord when the mic can't open here.
+    // `clip`: the held note kept in memory, for the chord played back first, and again where the mic can't open.
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null } },
     emits: ['heard'],
     // tries: each heard chord's seconds in tune (of 5), the first being day one's figure; a second is offered once.
-    data: () => ({ phase: 'ready', hold: 0, sung: null, tries: [] }), // ready, listening, sounding, heard, quiet (gave up), blocked
+    data: (vm) => ({ phase: vm.clip ? 'first' : 'ready', hold: 0, sung: null, tries: [] }), // first (the chord played back), ready, listening, sounding, heard, quiet (gave up), blocked
     setup: () => ({ midiName, CHORD_SECONDS }),
     template: `
-        <ChordMoment v-if="phase === 'blocked' && clip" :clip="clip" :note="note" :color="color" />
+        <!-- In your note's colour (the big note's and the keyboard's), as the live card's lane is. -->
+        <ChordMoment v-if="clip && (phase === 'first' || phase === 'blocked')" :key="phase" :clip="clip" :note="note" color="var(--color-accent)" :auto="phase === 'first'" :live="phase === 'first'" @live="start" />
         <section v-else class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="live-chord-title" data-live-chord :data-phase="phase">
             <div class="flex items-center gap-4">
                 <button v-if="phase !== 'listening' && phase !== 'sounding'" type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="phase === 'heard' ? t('chordMoment.again') : t('chordMoment.play')" data-live-chord-go @click="start"><Icon name="mic" :size="22" /></button>

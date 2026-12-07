@@ -16,6 +16,7 @@ use App\Mail\Account\EmailChanging;
 use App\Mail\Account\ExportReady;
 use App\Mail\Account\GrowthViewerInvite;
 use App\Mail\Account\NewSignIn;
+use App\Mail\Account\NextPartReady;
 use App\Mail\Account\NoticeDecided;
 use App\Mail\Account\NoticeIssued;
 use App\Mail\Account\PaymentFailed;
@@ -238,6 +239,10 @@ final class RenderEmails extends Command
                 ['label' => 'Backups', 'from' => 'pass', 'to' => 'fail', 'better' => false, 'message' => 'The last backup is 30 hours old.', 'fix' => 'Check the backup job in the scheduler.'],
                 ['label' => 'Choir plan prices', 'from' => 'warn', 'to' => 'pass', 'better' => true, 'message' => 'Choir 25, Choir 60 and the founding season match config.', 'fix' => ''],
             ]))],
+            ['next-part-tune', 'Whoever tapped "Email me when my next part is ready", about a day after their first part (three at most, ever)', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 1, 'Ana', 1, 'tune'))],
+            ['next-part-low', 'The same, after their second part', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 2, 'Ana', 2, 'low'))],
+            ['next-part-high', 'The same, after their third, with one part left', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 3, 'Ana', 3, 'high', null, true))],
+            ['next-part-song', 'The same for a library song', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 1, 'Ana', 1, 'Alto', 'Silent Night'))],
             ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once: its next lesson and the calendar', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana'))],
         ];
     }

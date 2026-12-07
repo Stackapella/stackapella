@@ -344,7 +344,8 @@ def keep_song(where, k, steps):
 
 
 def unscored(where, lesson):
-    """A practice-only lesson (the cool-down): nothing in it is scored, and its end has a line."""
+    """A practice-only lesson (the cool-down; Your first song's parts): nothing in it is scored, and its end has a line. It may
+    be sung, on a play step that only listens for a voice (`score: "heard"`: any take heard passes, with no percent)."""
     if lesson["unscored"] is not True:
         problem(where, "unscored is true or absent")
     if not is_words(lesson.get("endLine")):
@@ -353,7 +354,8 @@ def unscored(where, lesson):
         problem(where, "minutes is a whole number from 1 to 5")
     for i, step in enumerate(lesson.get("steps", [])):
         ex = step.get("exercise") if isinstance(step.get("exercise"), dict) else {}
-        if step.get("kind") in ("play", "record", "use", "home") or "score" in ex or "measures" in step:
+        heard = step.get("kind") == "play" and ex.get("score") == "heard" and "measures" not in step
+        if not heard and (step.get("kind") in ("play", "record", "use", "home") or "score" in ex or "measures" in step):
             problem(f"{where} step {i + 1}", "an unscored lesson has no scored step")
         if any(seg.get("scored") is not False for seg in ex.get("target", [])):
             problem(f"{where} step {i + 1}", "every target in an unscored lesson is scored: false")
@@ -427,8 +429,12 @@ def course(path, seen, clip_ids, unplayable, facts):
                 alt_partial(where, lesson, FORMAT["altSong"]["lesson"], facts, str(name))
             if lesson.get("unscored"):
                 unscored(where, lesson)
-            elif "endLine" in lesson:
-                problem(where, "endLine belongs to an unscored lesson")
+            else:
+                if "endLine" in lesson:
+                    problem(where, "endLine belongs to an unscored lesson")
+                # It has no percent, so it can't give a lesson its stars.
+                if any(isinstance(s.get("exercise"), dict) and s["exercise"].get("score") == "heard" for s in lesson.get("steps", [])):
+                    problem(where, "score \"heard\" belongs to an unscored lesson")
             flutter = set()
             # The lesson's steps, then each A/B variant's (docs/experiments.md), checked the same way.
             step_lists = [("", lesson.get("steps", []))]
@@ -930,6 +936,8 @@ def main():
     files = [WEB / "course" / "course.json"]
     if (WEB / "course" / "cooldown.json").exists():
         files.append(WEB / "course" / "cooldown.json")  # the cool-down: one unscored lesson
+    if (WEB / "course" / "first-song.json").exists():
+        files.append(WEB / "course" / "first-song.json")  # Your first song's part lessons (docs/first-song-plan.md)
     catalogue = WEB / "course" / "plus" / "courses.json"
     if catalogue.exists():
         files += [WEB / "course" / "plus" / c["file"] for c in json.loads(catalogue.read_text())["courses"] if c.get("file")]

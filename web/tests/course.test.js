@@ -1,6 +1,6 @@
-// The course's rules (js/course.js): stars at each boundary, units opening at two thirds of the stars,
+// The course's rules (js/course.js): stars at each boundary, units opening once the one before is finished or at two thirds of its stars,
 // XP with the daily cap, levels, and the weekly goal across a missed week (no penalty).
-import { addPractice, addXp, cappedWidening, countDay, emptyProgress, levelFor, mergeProgress, nextLesson, recordLesson, restartedCourse, starsFor, starsToOpen, strictnessFor, unitOpen, weekRing, weeksInARow, xpForLevel } from '/js/course.js';
+import { addPractice, addXp, cappedWidening, countDay, emptyProgress, levelFor, mergeProgress, nextLesson, recordLesson, restartedCourse, starsFor, starsToOpen, strictnessFor, unitFinished, unitOpen, weekRing, weeksInARow, xpForLevel } from '/js/course.js';
 import { FREE_SONGS } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
@@ -30,6 +30,31 @@ test('course: a unit opens at two thirds of the stars before it, or by the check
     assert(nextLesson(units, p).lesson.id === 'd', 'next: the first lesson of unit 2');
     p = recordLesson(p, 'a', { stars: 1, percent: 30 });
     assert(p.lessons.a.stars === 3 && p.lessons.a.bestPercent === 92, 'a replay keeps the best');
+});
+
+test('course: a unit finished on one star each opens the next, whatever its stars, so nobody is stuck', () => {
+    const one = (ids, p = emptyProgress()) => ids.reduce((all, id) => recordLesson(all, id, { stars: 1, percent: 40 }), p);
+    const stuck = one(['a', 'b', 'c']);
+    assert(unitFinished(units[0], stuck) && unitOpen(units, 1, stuck) && !unitOpen(units, 2, stuck), '3 of 9 stars, every lesson sung');
+    assert(nextLesson(units, stuck).lesson.id === 'd', 'on to unit 2');
+    // As it was saved by an earlier version, read back: nothing to do.
+    assert(nextLesson(units, mergeProgress(JSON.parse(JSON.stringify(stuck)), emptyProgress())).lesson.id === 'd', 'a saved progress opens it');
+    assert(!unitOpen(units, 1, one(['a', 'b'])) && nextLesson(units, one(['a', 'b'])).lesson.id === 'c', 'one lesson left: that one');
+    assert(!unitOpen(units, 1, { ...stuck, lessons: { ...stuck.lessons, c: { stars: 0, bestPercent: null, at: 1 } } }), 'a lesson without a star is not finished');
+    assert(unitOpen(units, 2, one(['a', 'b', 'c', 'd', 'e'])), 'and the one after');
+    // Skipped ahead ("I already sing"): the units passed over have no stars, and finishing where they start still opens the next.
+    const placed = { ...emptyProgress(), placed: { at: 1, unit: 2, from: 'ias' }, testedOut: ['u2'] };
+    assert(!unitOpen(units, 2, placed) && unitOpen(units, 2, one(['d', 'e'], placed)) && nextLesson(units, one(['d', 'e'], placed)).lesson.id === 'f', 'placed past unit 1');
+    // What was open before stays open: enough stars with a lesson unsung.
+    const early = ['a', 'b'].reduce((all, id) => recordLesson(all, id, { stars: 3, percent: 95 }), emptyProgress());
+    assert(unitOpen(units, 1, early) && nextLesson(units, early).lesson.id === 'c', 'six stars from two lessons');
+});
+
+test('course: the same finish paid again pays only what is new', () => {
+    const first = addXp(emptyProgress(), { kind: 'exercise', stars: 1 });
+    const again = addXp(first.progress, { kind: 'exercise', stars: 3, paid: first.gained });
+    assert(again.gained === 10 && again.progress.xp.total === addXp(emptyProgress(), { kind: 'exercise', stars: 3 }).gained, `two more stars: ${again.gained}`);
+    assert(addXp(first.progress, { kind: 'exercise', stars: 1, paid: first.gained }).gained === 0, 'the same again: none');
 });
 
 test('course: the next lesson is the first open one without stars, in order; Plus units only for Plus', () => {

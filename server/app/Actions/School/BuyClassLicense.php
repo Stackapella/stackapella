@@ -35,6 +35,7 @@ final class BuyClassLicense
     {
         return CheckoutCounts::counted('school_class', function () use ($teacher, $currency, $country, $startNowConsent): string {
             $this->ready($teacher, $country, $startNowConsent);
+            $this->closeOpen($teacher);
             $currency = self::currency($teacher, $currency);
             $license = new SchoolLicense(['method' => SchoolLicense::CARD, 'currency' => $currency]);
             $license->forceFill(['teacher_id' => $teacher->id])->save();
@@ -49,6 +50,7 @@ final class BuyClassLicense
                 ['user' => $teacher->sqid(), 'license' => (string) $license->id, 'kind' => 'school_class'],
                 self::terms($currency, $teacher),
             );
+            $license->forceFill(['stripe_checkout_id' => $session['id']])->save();
 
             return $session['url'];
         });
@@ -63,6 +65,7 @@ final class BuyClassLicense
     {
         return CheckoutCounts::counted('school_class', function () use ($teacher, $currency, $country, $startNowConsent, $billingEmail, $po, $address, $organisation): SchoolLicense {
             $this->ready($teacher, $country, $startNowConsent);
+            $this->closeOpen($teacher);
             $currency = self::currency($teacher, $currency);
             $license = new SchoolLicense(['method' => SchoolLicense::INVOICE, 'currency' => $currency, 'organisation' => $organisation]);
             $license->forceFill(['teacher_id' => $teacher->id, 'invoice_due_at' => now()->addDays(self::INVOICE_DAYS)])->save();
@@ -101,6 +104,19 @@ final class BuyClassLicense
 
         if (Withdrawal::needsConsent($country) && ! $startNowConsent) {
             throw ValidationException::withMessages(['startNowConsent' => __('billing.start_now_consent_required')]);
+        }
+    }
+
+    /**
+     * A Checkout of theirs left open and unpaid is closed at Stripe, so the one licence can't be paid for twice (ai-voice,
+     * 2026-12-07). One that's paid is a licence of its own: another bought after it goes through. Stripe closes one by
+     * itself within a day, so only the day's are asked about, once each.
+     */
+    private function closeOpen(User $teacher): void
+    {
+        foreach (SchoolLicense::query()->where('teacher_id', $teacher->id)->whereNotNull('stripe_checkout_id')->where('created_at', '>', now()->subDay())->orderBy('id')->get() as $license) {
+            $this->gateway->closeCheckout((string) $license->stripe_checkout_id);
+            $license->forceFill(['stripe_checkout_id' => null])->save();
         }
     }
 

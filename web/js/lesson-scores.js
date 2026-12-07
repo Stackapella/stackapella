@@ -468,6 +468,22 @@ function legato({ track, notes, beatSeconds, exercise, speaker = false }) {
     };
 }
 
+/** How much voice, in seconds, is "We heard you" (`score: "heard"`): a hum's worth, at any pitch. */
+export const HEARD_SECONDS = 0.5;
+
+/**
+ * Whether a voice was heard in the turn (`score: "heard"`, Your first song's part lessons): any pitch, so nobody is told
+ * they're wrong, and no percent. `track` is the take's pitch track, `target` its notes in seconds. Half a second either side
+ * of the turn counts too, for an early or a late start.
+ */
+export function heardTake(track, target) {
+    const from = Math.max(0, Math.floor((target[0].start - 0.5) * track.rate));
+    const to = Math.min(track.hz.length, Math.ceil((target.at(-1).end + 0.5) * track.rate));
+    let voiced = 0;
+    for (let k = from; k < to; k++) if (track.hz[k] > 0) voiced++;
+    return voiced / track.rate >= HEARD_SECONDS;
+}
+
 export const PLAY_SCORERS = {
     read, // sight-singing: a line read from the stave, on each note's pitch
     species, // a line you chose against a cantus, three stars only by the rules (counterpoint's unit 5)

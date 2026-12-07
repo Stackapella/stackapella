@@ -84,7 +84,7 @@ final class PathPages
             'songs' => self::songs($plan['levels'], $plan['first']),
             'guidesHear' => array_values(array_filter(array_map($guide, $plan['guides_hear'] ?? []))),
             'features' => array_values(array_filter(SitePages::cards($plan['features']), static fn (array $card): bool => ! $card['soon'])),
-            'courses' => array_slice(array_values(array_filter($plan['courses'], static fn (string $slug): bool => in_array($slug, $courses, true))), 0, self::COURSES),
+            'courses' => SitePages::inPathOrder(array_slice(array_values(array_filter($plan['courses'], static fn (string $slug): bool => in_array($slug, $courses, true))), 0, self::COURSES)),
             'tools' => array_values(array_filter(array_map(static fn (string $slug): ?array => $tools->get($slug), $plan['tools']))),
             'toolsMore' => [SitePages::toolsHome(), (string) __('site.tools.index.see_all', ['count' => count(SitePages::listed())])],
             'guidesSing' => array_values(array_filter(array_map($guide, $plan['guides_sing'] ?? []))),

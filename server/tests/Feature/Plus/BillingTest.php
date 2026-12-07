@@ -62,17 +62,14 @@ final class BillingTest extends TestCase
         $this->postJson('/api/billing/checkout', ['interval' => 'year', 'currency' => 'eur', 'trial' => true, 'moment' => 'plus_song'])->assertCreated();
         $this->assertSame('other', CheckoutSession::query()->latest('id')->value('moment'));
 
-        // Until the webhook comes: pending, for 30 minutes.
-        $this->getJson('/api/billing')->assertJsonPath('data.status', 'pending');
-        $this->travel(31)->minutes();
+        // Started only: nothing's being confirmed (CheckoutTryAgainTest).
         $this->getJson('/api/billing')->assertJsonPath('data.status', 'none');
 
         $this->assertMatchesContract($this->postJson('/api/billing/checkout', ['interval' => 'month', 'currency' => 'usd', 'trial' => true, 'moment' => 'x']), 'billing.checkout', 409);
         $this->postJson('/api/billing/checkout', ['interval' => 'month', 'currency' => 'usd', 'trial' => false, 'moment' => 'something-new'])->assertCreated();
         $this->assertSame('other', CheckoutSession::query()->latest('id')->value('moment'));
 
-        // The funnel, counted anonymously: three started, two refused and why. Summed over days: the 31 minutes above
-        // cross midnight when the test runs after 23:29 in the report's zone, and the last checkout counts on the next day.
+        // The funnel, counted anonymously: three started, two refused and why.
         $counts = DB::table('usage_counts')->where('kind', 'like', 'checkout\\_%')->groupBy('kind')->selectRaw('kind, sum(count) as total')->pluck('total', 'kind')->map(static fn (mixed $n): int => (int) $n)->sortKeys()->all();
         $this->assertSame(3, $counts['checkout_started:plus'] ?? 0);
         $this->assertSame(1, $counts['checkout_refused:email_unverified'] ?? 0);

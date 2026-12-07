@@ -230,13 +230,13 @@ def with_courses(f):
             assert asked(f) == "regular", f"{at}: not asked"
             f.wait("document.querySelector('[data-all-courses]')", what="the courses")
             f.run("document.querySelector('[data-all-courses]').click()")
-            f.wait("document.querySelectorAll('#home-courses-list > [data-course-heading]').length === 3", what="the courses by group")
+            f.wait("document.querySelectorAll('#home-courses-list [data-course-heading]').length === 3", what="the courses by group")
             type_in(f, WORDS)
             f.wait(f"innerWidth === {w} && {Q}.hasAttribute('data-open')", what="both open")
             see(f)
             fits(f, at)
             f.shot(f"8-{at}-question")
-            f.js("document.querySelector('#home-courses-list > [data-course-heading]').scrollIntoView({ block: 'start' })")
+            f.js("document.querySelector('#home-courses-list [data-course-heading]').scrollIntoView({ block: 'start' })")
             f.no_sideways(at)
             wide = f.js("[...document.querySelectorAll('#home-courses-list, #home-courses-list *')].filter((e) => e.getClientRects().length && !e.closest('.sr-only') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.outerHTML.slice(0, 80))")
             assert not wide, f"{at}: past the edge: {wide[:3]}"

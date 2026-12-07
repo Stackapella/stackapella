@@ -1,7 +1,7 @@
 """Song pieces in lessons, phase 1 (docs/song-snippets-plan.md; js/song-pieces.js): with the song_pieces switch on, a
 lesson's last step may be a real song's line. On 2-vowels with a piece appended (Michael, Row's first line, as the
 courses lead's content will add one): the drill is sung and scored, Continue leads to the piece (relaxed, its own words),
-and its Skip goes straight to the lesson's end, where the stars are the drill's. A piece whose song can't open is passed
+and its Skip goes straight to the lesson's end, where the stars are the drill's. The lesson is kept as the piece starts, once, so leaving there loses nothing. A piece whose song can't open is passed
 over quietly: the drill's Continue lands on the lesson's end, never an error. (Off, and withheld where the singer is: the
 unit tests, tests/song-pieces.test.js.)
 """
@@ -73,7 +73,32 @@ def open_lesson(f, template, scenario="", refuse=False):
     f.wait_text(t(f, "course.goOn.play"))
 
 
+KEPT = "JSON.parse(JSON.stringify((({ learning }) => ({ lesson: learning.progress.lessons?.['2-vowels'] ?? null, xp: learning.progress.xp.total }))(await import('/js/stores/learning.js'))))"
+
+
+def leaving(f):
+    """Left during the piece (its exercise sung): the lesson is kept, once, and it isn't a lesson stopped in."""
+    open_lesson(f, "michael-row")
+    before = f.js(KEPT)
+    sing_drill(f)
+    assert f.js(KEPT) == before, "kept before its exercise was left"
+    f.click_t("course.goOn.play")
+    f.wait("document.body.innerText.includes('Now the same thing in a real song')", timeout=20, what="the song piece")
+    f.wait(f"({KEPT}).lesson?.stars >= 1", what="the lesson kept")
+    kept = f.js(KEPT)
+    assert kept["xp"] == before["xp"] + 10 + 5 * kept["lesson"]["stars"] and not before["lesson"], f"{before} to {kept}"
+    # Back to the exercise and on again with nothing sung better: nothing more.
+    f.click_t("common.back")
+    f.wait("!document.querySelector('[data-skip]') || !document.body.innerText.includes('Now the same thing in a real song')", what="the exercise again")
+    f.go("/?api=mock&as=member", "document.querySelector('#app header')")
+    f.wait(f"({KEPT}).lesson?.stars >= 1", what="the lesson, on the next visit")
+    again = f.js(KEPT)
+    assert again["xp"] == kept["xp"] and again["lesson"]["stars"] == kept["lesson"]["stars"], f"{kept} to {again}"
+    assert f.js("(({ nextLesson }, { learning }) => nextLesson(learning.course.units, learning.progress).lesson.id)(await import('/js/course.js'), await import('/js/stores/learning.js'))") != LESSON, "still the next lesson"
+
+
 def journey(f):
+    leaving(f)
     open_lesson(f, "michael-row")
     sing_drill(f)
     f.click_t("course.goOn.play")
@@ -82,11 +107,14 @@ def journey(f):
     f.wait(f"!!document.querySelector('[data-skip]')", what="its Skip")
     f.no_sideways("the song piece")
     f.shot("piece")
+    f.wait(f"({KEPT}).lesson?.stars >= 1", what="the lesson kept")
+    early = f.js(KEPT)
     # Skip: straight to the lesson's end, the stars the drill's (never a skipped lesson).
     f.run("document.querySelector('[data-skip]').click()")
     f.wait("document.querySelector('[data-lesson-end]')", what="the lesson's end")
     kept = f.js("JSON.parse(JSON.stringify((await import('/js/stores/learning.js')).learning.progress.lessons?.['2-vowels'] ?? null))")
     assert (kept or {}).get("stars", 0) >= 2, f"the drill's stars kept: {kept}"
+    assert f.js(KEPT)["xp"] == early["xp"], f"paid twice: {early} to {f.js(KEPT)}"
     assert not f.js("document.body.innerText.includes(" + json.dumps(t(f, "course.songFailed")) + ")"), "no error"
     f.shot("end")
 

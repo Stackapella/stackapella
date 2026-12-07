@@ -8,7 +8,7 @@ import { reactive, watch } from 'vue';
 import * as db from '../db.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
-import { addPractice, addXp, countDay, dayOf, emptyProgress, levelFor, mergeProgress, paysLessonXp, recordLesson, restartedCourse, starsFor, weekRing } from '../course.js';
+import { addPractice, addXp, countDay, dayOf, emptyProgress, levelFor, mergeProgress, paysLessonXp, recordLesson, restartedCourse, starsFor, weekRing, xpFor } from '../course.js';
 import { account } from './account.js';
 import { BADGES, newBadges, tally, withBadges } from '../badges.js';
 import { playSound } from '../sounds.js';
@@ -437,9 +437,10 @@ export const beatsBest = (had, percent) => had?.bestPercent !== null && had?.bes
 /**
  * A lesson finished with its result: the best stars kept, XP added (with the day's cap), and the
  * practice time counted toward the weekly goal. Returns what to celebrate (`newBest`: it beat the
- * lesson's best percent from an earlier try).
+ * lesson's best percent from an earlier try). `again`: what this same finish was already paid for ({ stars, bonus }), when it's
+ * sung again better before the lesson ends: only what's new is added, and nothing is counted twice.
  */
-export async function finishLesson(lessonId, { percent, onTime = true, timing = 'estimated', seconds = 0, stars = null, bonus = 0 }) {
+export async function finishLesson(lessonId, { percent, onTime = true, timing = 'estimated', seconds = 0, stars = null, bonus = 0, again = null }) {
     const level = levelFor(learning.progress.xp.total).level;
     const entry = findLesson(lessonId);
     // A Plus course's lessons are kept in its own place (progress.courses.<id>.lessons).
@@ -450,9 +451,12 @@ export async function finishLesson(lessonId, { percent, onTime = true, timing = 
     const newBest = beatsBest(kept(learning.progress)[lessonId], percent);
     let progress = entry?.course ? recordCourseLesson(learning.progress, entry.course.id, lessonId, { stars: earned, percent }) : recordLesson(learning.progress, lessonId, { stars: earned, percent });
     // A course with "replayXp": false pays nothing for a lesson sung again (its first finish pays as anywhere).
-    const xp = paysLessonXp(entry?.course?.game, kept(learning.progress)[lessonId]?.stars ?? 0) ? addXp(progress, { kind: 'exercise', stars: earned, bonus }) : { progress, gained: 0 };
+    const xp = paysLessonXp(entry?.course?.game, kept(learning.progress)[lessonId]?.stars ?? 0) ? addXp(progress, { kind: 'exercise', stars: earned, bonus, paid: again ? xpFor({ kind: 'exercise', ...again }) : 0 }) : { progress, gained: 0 };
     progress = addPractice(xp.progress, seconds);
     await save(progress);
+    const now = levelFor(progress.xp.total);
+    const outcome = { stars: earned, xp: xp.gained, level: now, levelledUp: now.level > level, newBest };
+    if (again) return outcome; // the same finish, sung better: counted already
     count('lesson_done'); // once a finish: here, where it's recorded, never as the end screen shows again
     countFor(entry?.course ? 'pl_d' : 'fl_d', entry?.course ? entry.course.id : lessonId);
     if (earned > 0) tried('lesson'); // breadth: a lesson finished with a star
@@ -473,8 +477,7 @@ export async function finishLesson(lessonId, { percent, onTime = true, timing = 
         if (sung >= 3) first('f_lesson3');
         if (entry && learning.course?.units?.[0] === entry.unit && unitDone(progress)) first('f_unit1');
     }
-    const now = levelFor(progress.xp.total);
-    return { stars: earned, xp: xp.gained, level: now, levelledUp: now.level > level, newBest };
+    return outcome;
 }
 
 /**

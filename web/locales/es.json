@@ -2310,7 +2310,6 @@
             "notNow": "Ahora no"
         },
         "yours": "Tus cursos",
-        "progressShort": "{done} de {total}",
         "group": {
             "skills": "Tu voz",
             "harmony": "Canto a voces y a cappella",
@@ -2319,9 +2318,11 @@
         "homeTitle": "Cursos",
         "homeTitleGame": "Fases extra",
         "soon": "Próximamente",
-        "soonCell": "Pronto",
         "lessons": "{count, plural, one {# lección} other {# lecciones}}",
         "progress": "{done} de {total} lecciones",
+        "progressShort": "{done} de {total}",
+        "done": "Hecho",
+        "again": "Cantar otra vez",
         "start": "Empezar",
         "continue": "Continuar",
         "preview": "Vista interna",
@@ -2341,6 +2342,16 @@
         "guest": {
             "title": "Guarda tu progreso",
             "body": "Crea una cuenta gratis y esta lección de {course} se guarda en todos los dispositivos donde entres."
+        },
+        "listLine": "{count, plural, one {# curso} other {# cursos}}, de {low} a {high} lecciones cortas cada uno. Cada uno se apoya en el anterior.",
+        "blurb": {
+            "skills": "Técnica para cualquier cantante",
+            "harmony": "Cantar con otras voces",
+            "styles": "Géneros y tradiciones"
+        },
+        "filter": {
+            "all": "Todos",
+            "groups": "Grupos de cursos"
         }
     },
     "choose": {
@@ -2496,7 +2507,7 @@
         "title": "Aprende a cantar a voces",
         "loading": "Preparando tu lección",
         "noLesson": "Esa lección no está en el curso.",
-        "locked": "Esta lección se abre cuando consigas suficientes estrellas en las anteriores.",
+        "locked": "Esta lección se abre cuando hayas cantado las anteriores o conseguido suficientes estrellas.",
         "backToCourse": "Volver al curso",
         "flipRest": {
             "title": "Descansa la voz",
@@ -2649,7 +2660,7 @@
             "heading": "¿Sabías que...?",
             "source": "Fuente: {source}"
         },
-        "mapToOpen": "{stars}/{need} ★ para abrir",
+        "mapToOpen": "{stars}/{need} ★, o termina la unidad {number}",
         "speakerUnder": "Sin auriculares, el sonido de fondo suena primero y luego descansa mientras cantas, para que solo te oigamos a ti. Con auriculares, sigue sonando debajo de ti.",
         "tap": {
             "listen": "Oír el ejemplo",
@@ -5740,6 +5751,7 @@
         },
         "xp": "+{xp} XP",
         "listenBack": "Escucharte",
+        "heardYou": "Te oímos.",
         "hearTogether": "Escuchar todo junto",
         "withGuide": "Con la guía",
         "withGuideHint": "Escucha tu toma con la guía cantando contigo, un poco más bajo",
@@ -6418,6 +6430,7 @@
         "title": "Oye tu nota en un acorde",
         "play": "Escuchar tu nota en un acorde",
         "playing": "Sonando tu nota en un acorde",
+        "live": "Ahora cántalo en vivo",
         "lanes": "Tu nota con dos voces guía",
         "you": "Tú",
         "guide": "Guía",

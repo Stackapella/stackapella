@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $method card or invoice
  * @property string $currency
  * @property string|null $organisation the school billed, when by invoice
+ * @property string|null $stripe_checkout_id its Stripe Checkout, until asked whether it's still open
  * @property Carbon|null $renews_at the end of its current year, as Stripe last said
  * @property Carbon|null $invoice_due_at an invoiced licence's open invoice's due date
  * @property Carbon|null $created_at

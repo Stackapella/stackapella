@@ -69,21 +69,26 @@ export function starsIn(unit, progress) {
     return unit.lessons.reduce((sum, lesson) => sum + (progress.lessons[lesson.id]?.stars ?? 0), 0);
 }
 
-/** Stars needed from a unit to open the next: about two thirds of what it can give. */
+/** Stars that open the next unit before every lesson is finished: about two thirds of what a unit can give. */
 export function starsToOpen(unit) {
     return Math.ceil((maxStars(unit) * 2) / 3);
 }
 
+/** Whether every lesson of a unit is finished: a star or more each. */
+export function unitFinished(unit, progress) {
+    return unit.lessons.every((lesson) => progress.lessons[lesson.id]?.stars > 0);
+}
+
 /**
- * Whether unit `index` is open: the first always; then when the unit before has two thirds of its
- * stars (or an earlier skip-ahead opened it, before there was one way in). The library and Sing
- * never lock.
+ * Whether unit `index` is open: the first always; then when the unit before is open and every lesson in it is finished, a star
+ * each (so nobody who has sung it all is kept out), or sooner, at two thirds of its stars; or when a skip-ahead opened it
+ * ("I already sing"). The library and Sing never lock.
  */
 export function unitOpen(units, index, progress) {
     if (index <= 0) return true;
     if (progress.testedOut.includes(units[index].id)) return true;
     const before = units[index - 1];
-    return unitOpen(units, index - 1, progress) && starsIn(before, progress) >= starsToOpen(before);
+    return unitOpen(units, index - 1, progress) && (unitFinished(before, progress) || starsIn(before, progress) >= starsToOpen(before));
 }
 
 /**
@@ -151,12 +156,13 @@ export function xpFor(event) {
 
 /**
  * Adds an event's XP, within the day's cap (practice, not grinding). A boss's XP, paid once per unit and so never
- * ground, is outside the cap (docs/boss-round-plan.md). Returns `{ progress, gained }`.
+ * ground, is outside the cap (docs/boss-round-plan.md). `event.paid`: XP this same event was already paid, taken off.
+ * Returns `{ progress, gained }`.
  */
 export function addXp(progress, event, at = Date.now()) {
     const day = dayOf(at);
     const today = progress.xp.days[day] ?? 0;
-    const gained = event.kind === 'boss' ? xpFor(event) : Math.max(0, Math.min(xpFor(event), DAILY_XP_CAP - today));
+    const gained = event.kind === 'boss' ? xpFor(event) : Math.max(0, Math.min(xpFor(event) - (event.paid ?? 0), DAILY_XP_CAP - today));
     return { gained, progress: { ...progress, xp: { total: progress.xp.total + gained, days: { ...progress.xp.days, [day]: today + gained } } } };
 }
 

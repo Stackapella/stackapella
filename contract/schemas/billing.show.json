@@ -43,7 +43,7 @@
                         "canceled",
                         "ended"
                     ],
-                    "description": "pending: a Checkout in the last 30 minutes, before the webhook; canceled: Plus until subscription.endsAt; ended: Plus has ended (see endedReason)."
+                    "description": "pending: a Checkout Stripe says is paid, in the last 30 minutes, until its subscription comes (one only started is never pending); canceled: Plus until subscription.endsAt; ended: Plus has ended (see endedReason)."
                 },
                 "source": {
                     "type": [

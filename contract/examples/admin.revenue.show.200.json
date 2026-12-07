@@ -232,6 +232,66 @@
                     "cents": 29700
                 }
             ]
+        },
+        "sales": {
+            "pages": {
+                "pricing": 40,
+                "directors": 20
+            },
+            "plusPage": [
+                {
+                    "from": "pricing",
+                    "count": 9
+                },
+                {
+                    "from": "track",
+                    "count": 6
+                },
+                {
+                    "from": "direct",
+                    "count": 3
+                }
+            ],
+            "sheet": {
+                "shown": 30,
+                "tapped": 10
+            },
+            "checkouts": [
+                {
+                    "kind": "plus",
+                    "started": 5,
+                    "refused": 2,
+                    "failed": 1
+                },
+                {
+                    "kind": "choir_25",
+                    "started": 1,
+                    "refused": 0,
+                    "failed": 0
+                },
+                {
+                    "kind": "choir_60",
+                    "started": 0,
+                    "refused": 0,
+                    "failed": 0
+                },
+                {
+                    "kind": "school_class",
+                    "started": 0,
+                    "refused": 0,
+                    "failed": 0
+                }
+            ],
+            "refusals": [
+                {
+                    "reason": "email_unverified",
+                    "count": 2
+                }
+            ],
+            "stripeWindow": {
+                "blocked": 2,
+                "link": 1
+            }
         }
     }
 }

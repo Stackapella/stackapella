@@ -1487,7 +1487,7 @@ return [
                     ]],
                     ['The course map', [
                         'Tap **Course map** on the home. Each unit is a card, and the one you\'re in is open, with its lessons as circles: a tick once you\'ve sung one, and a play mark on your next one. Tap a lesson, then **Start lesson** (or **Play again**). A unit ends with a challenge.',
-                        'A unit opens once you\'ve earned enough stars in the one before. A closed unit says what opens it: in game mode, how many stars; in serious mode, which unit to finish, like **Opens as you finish unit 2**.',
+                        'A unit opens once you\'ve sung every lesson in the one before, or sooner with enough stars. A closed unit says what opens it: in game mode, how many stars or which unit to finish; in serious mode, which unit to finish, like **Opens as you finish unit 2**.',
                         'At the top are your next lesson, with **Start lesson**, and **Today\'s workout**. Under them, **This week** shows the days you sang, with your **Goal**: 2, 3 or 5 days a week. In game mode, your level and XP sit beside it. Signed in, **Remind me on my practice days** sets up reminders.',
                         '**Today\'s workout** is five to eight minutes made for you: a warm-up, one thing to work on, and a quick review. Tap **Begin**.',
                         ['shot' => 'your-voice--map', 'alt' => 'The course map: unit 2\'s next lesson with Start lesson, Today\'s workout with Begin, then This week\'s days and your goal of 2, 3 or 5 days a week.'],

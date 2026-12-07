@@ -286,6 +286,10 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `account.update` | `PATCH /api/account` | Anyone signed in | M3 |
 | `account.terms.accept` | `POST /api/account/terms` | Anyone signed in | L |
 | `account.back.create` | `POST /api/account/back` | Anyone signed in | L |
+| `account.partEmail.show` | `GET /api/account/part-email` | Anyone signed in | L |
+| `account.partEmail.create` | `POST /api/account/part-email` | Anyone signed in, email confirmed | L |
+| `account.partEmail.update` | `PUT /api/account/part-email` | Anyone signed in | L |
+| `account.partEmail.delete` | `DELETE /api/account/part-email` | Anyone signed in | L |
 | `account.handle.check` | `GET /api/account/handle` | Anyone signed in | M3 |
 | `account.email.update` | `POST /api/account/email` | Anyone signed in | M3 |
 | `account.email.confirm` | `POST /api/account/email/confirm` | Anyone with the link | M3 |
@@ -1120,7 +1124,8 @@ An approved teacher buys a class licence by card: Stripe Checkout, yearly, in th
 Checkout's currency wins). **Request:** `{ "currency": "usd" | "eur" | "gbp", "startNowConsent": true }` (the EU, EEA and
 UK start-now consent, required there). It returns to `/settings/classes?licence=bought` (the teacher's class codes page) (poll `school.licenses.list` until the new
 licence is listed `active`) or `?licence=cancelled`. Each purchase is another licence: a teacher with three classes buys
-three.
+three. A Checkout of theirs left unpaid is closed when another licence is bought, by card or invoice (since 2026-12-07); one
+paid is never in the way.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -2191,6 +2196,51 @@ as `back_d1|w1|d7|d14:<form>` beside the rest.
 | 204 | | | |
 | 422 | `validation_failed` | `error.json` | `account.back.create.validation_failed.json` |
 
+#### `account.partEmail.show`
+
+"Email me when my next part is ready" (since 2026-12-07; docs/first-song-plan.md): Hillel's one exception to no recurring
+email. Only someone who tapped it, three at most, ever, and none until the `part_emails` switch is on (taps are kept till
+then). About 23 hours after a part is sung, the next is offered, once. It stops when that part is sung, when lesson emails
+are turned off (Settings or an email's footer), 14 days after the tap, or with the account. **Request:** none. `on`: they
+will hear; `song`: which song, or null; `left`: how many of the three remain. Offer the line while `on` is false and `left`
+is above 0.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `account.partEmail.json` | `account.partEmail.show.200.json` |
+
+#### `account.partEmail.create`
+
+The tap, and the only thing that starts them. **Request:** `{ "song": "first" | "<a library song's id>", "sung": 1, "next":
+"alto" | null }`: `song` `first` is the first line of Amazing Grace, `sung` how many of its parts they've sung, `next` a
+library song's next part by its key (never needed for `first`; null once every part is sung). Someone's own arrangement
+isn't taken (an email never carries what a person typed). It turns lesson emails on if they were off. Tapped for another
+song, it moves to it; for the same part again, its 23 hours aren't started again.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `account.partEmail.json` | `account.partEmail.create.200.json` |
+| 403 | `email_unverified` | `error.json` | `account.partEmail.create.email_unverified.json` |
+| 422 | `validation_failed` | `error.json` | `account.partEmail.create.validation_failed.json` |
+
+#### `account.partEmail.update`
+
+A part sung. **Request:** as the tap's. Nothing at all for someone who hasn't tapped, for another song, or for no more
+parts than before, so it can be called after every part.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 204 | | | |
+| 422 | `validation_failed` | `error.json` | `account.partEmail.update.validation_failed.json` |
+
+#### `account.partEmail.delete`
+
+Stop them. Only a new tap starts them again. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 204 | | | |
+
 **An email's calendar file** (docs/coming-back-plan.md, decision 2; a server page, not an API call): the verify email
 and a Google or Apple sign-up's one "Your next lesson" email carry "Add tomorrow to my calendar: Morning · Evening",
 each `GET /calendar/tomorrow.ics?at=morning|evening&lesson=<id>&tz=<zone>` on the app's host. `tz` is the zone the
@@ -2950,9 +3000,11 @@ portal's `url` (in the installed app, the system browser).
 - **Coming back from Checkout:** Stripe sends the person to `/plus/return?session={CHECKOUT_SESSION_ID}`,
   a server page that works signed out (on an iPhone, Stripe opens outside the installed app):
   "You're on Plus. Go back to the app", or "Still confirming..." while Stripe hasn't told us yet.
-  The app re-reads `billing.show` when it comes to the foreground; `status` is `pending` from a
-  Checkout made in the last 30 minutes until the webhook arrives (then it's the subscription's
-  status), and after those 30 minutes it's whatever the account is.
+  The app re-reads `billing.show` when it comes to the foreground; `status` is `pending` only
+  while a payment is being confirmed (since 2026-12-07): Stripe says the Checkout is paid and its subscription isn't
+  here yet, for 30 minutes at most. A Checkout only started, or gone back from, leaves `status` as it was, so the app
+  offers the price again at once. Going back, Stripe sends the person to
+  `/settings/plus?checkout=cancelled&from=<moment>`.
 - **Plus is kept while a payment is retried** (`past_due`, until `pastDueUntil`); after the last
   retry fails, the account is free (`endedReason: payment_failed`). Cancelling (in the portal) keeps
   Plus to the end of the paid period (`canceled`, until `endsAt`).
@@ -3128,15 +3180,19 @@ Start Checkout. **Request:** `{ "interval": "year", "currency": "usd", "trial": 
   is ignored and Checkout starts paid, and `409 trial_used` isn't sent. Anyone already in a trial keeps it to
   its end (`trialing`, `subscription.trialEndsAt`);
 - one Checkout at a time: one still open is closed first, so two can never both be paid; one paid a
-  moment ago whose webhook hasn't arrived answers `409 checkout_pending` (try again in a moment);
+  moment ago whose webhook hasn't arrived answers `409 checkout_pending` (try again in a moment), and so does
+  one Stripe said is paid in the last day whose subscription hasn't come;
 - `moment` is the upgrade moment that led here, counted on the server, never in the browser: the
   solo extras, `storage_limit`, `mp3`, `stems`, `guide` (your own recorded guide),
   `private_template` or `settings`, and since 2026-11-12 starting something shared, `group_start`
   (Start a group) or `invite_friend` (a friend on your song), and since 2026-11-17 `private_shared`
   (a shared private arrangement, behind `plus_private`), and since 2026-11-21 `choir_download` (Download on a choir song
   made from your voice) and `choir_song` (more choir songs once the free one is had), and since 2026-11-23
-`choir_settings` (Choir settings) and `choir_friends` (a choir with more friends) (anything else, an older app's
-  `plus_song` too, is kept as `other`);
+  `choir_settings` (Choir settings) and `choir_friends` (a choir with more friends). Later ones: `mix_download`,
+  `video_mark`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial` and `plan_end`, and since
+  2026-12-07 the site's links, `landing`, `pricing` and `pricing-table`, and `direct`, the Plus page opened from nowhere we
+  know. The app sends the page's `?from=` as it is: anything else at all, an older app's `plus_song` too, is kept as
+  `other`, never a `422`;
 - `startNowConsent` (optional): true when the person ticked the consent to start at once. Where
   `billing.prices` says it's needed and it isn't true, `422 validation_failed` on
   `startNowConsent`. The server records it with the checkout (when, the words' version, the
@@ -4413,6 +4469,9 @@ The director pays a plan by card: Stripe Checkout, yearly, in the currency (a cu
 wins, as with Plus). **Request:** `{ "plan": "choir_25" | "choir_60", "currency": "usd" | "eur" | "gbp",
 "startNowConsent": true }` (the EU, EEA and UK start-now consent, billing.prices's `startNowWords`, required there).
 It returns to `/groups/<id>?plan=bought` (poll groups.show until `plan.status` is `active`) or `?plan=cancelled`.
+One at a time for each choir (since 2026-12-07): a Checkout still open is closed first, by this or by groups.plan.invoice, so
+two can't both be paid; one just paid, its plan not here yet, or another being made this moment, answers
+`409 checkout_pending` (try again in a moment).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -4421,6 +4480,7 @@ It returns to `/groups/<id>?plan=bought` (poll groups.show until `plan.status` i
 | 403 | `email_unverified` | `error.json` | `groups.plan.checkout.email_unverified.json` |
 | 404 | `not_found` | `error.json` | `groups.plan.checkout.not_found.json` |
 | 409 | `plan_active` | `error.json` | `groups.plan.checkout.plan_active.json` |
+| 409 | `checkout_pending` | `error.json` | `groups.plan.checkout.checkout_pending.json` |
 | 409 | `too_many_singers` | `error.json` | `groups.plan.checkout.too_many_singers.json` |
 | 422 | `validation_failed` | `error.json` | `groups.plan.checkout.validation_failed.json` |
 | 423 | `paused` | `error.json` | `groups.plan.checkout.paused.json` |
@@ -4441,6 +4501,7 @@ the invoice and named in the server's email; the director's Stripe customer is n
 |---|---|---|---|
 | 200 |  | `groups.show.json` | `groups.plan.invoice.200.json` |
 | 409 | `plan_active` | `error.json` | `groups.plan.invoice.plan_active.json` |
+| 409 | `checkout_pending` | `error.json` | `groups.plan.invoice.checkout_pending.json` |
 | 409 | `too_many_singers` | `error.json` | `groups.plan.invoice.too_many_singers.json` |
 | 422 | `validation_failed` | `error.json` | `groups.plan.invoice.validation_failed.json` |
 | 423 | `paused` | `error.json` | `groups.plan.invoice.paused.json` |
@@ -7200,9 +7261,14 @@ as written, `harmony` for
 a shared harmony's (`h-*`), `coach` for a coach's link (`c-*`), `profile` for a singer's public
 profile (`p-*`), `other` for any other tag, and none without one, and only on funnel kinds and `site_visit` (the landing's own script, once a page
 load); a row with a source keeps no country. Every public page's footer script sends one of
-`sv_home`, `sv_courses`, `sv_course`, `sv_lesson`, `sv_tools`, `sv_songs`, `sv_part`, `sv_guides` or `sv_other`
+`sv_home`, `sv_courses`, `sv_course`, `sv_lesson`, `sv_tools`, `sv_songs`, `sv_part`, `sv_guides`, `sv_ai`, `sv_pricing`,
+`sv_directors` or `sv_other`
 once a page load (its section only, no source: App\Support\Site\SiteVisit), never on the app's host. A song part page sends `part_play` once a page load, at its player's
 first play (no song, part or path).
+The app's Plus page sends `plus_page_shown:<from>` each time someone not on Plus opens it (since 2026-12-07): `from` is one
+of `billing.checkout`'s moments, or `other`. In the installed app, `checkout_open:blocked` is Stripe's window not opening,
+and `checkout_open:link` the page's own link to it tapped. The server counts `checkout_failed:<plus|choir_25|choir_60|school_class>`
+itself, when Stripe refuses or can't be reached as a Checkout (or an invoice) is made.
 `plus_started` is counted by the server itself when a
 subscription starts (any store): the app doesn't send it.
 
@@ -7631,6 +7697,10 @@ currency with nothing in it is left out.
 - `licences` (since 2026-12-03, while `class_license` is on, else null; docs/class-license-plan.md): class licences
   holding now (`licences`; `card` and `invoice` by how they were bought; `invoiceOpen` with an invoice not yet paid) and
   `arr`, what they bill a year at the licence's price in each one's currency.
+- `sales` (since 2026-12-07): the way to a sale over the last 30 days, from the anonymous counts: `pages` (loads of
+  /pricing and the directors' page), `plusPage` (the Plus page opened, by where from), `sheet` (the Plus sheet shown and
+  tapped), `checkouts` (started, refused and failed at Stripe, by what was being bought), `refusals` (why) and
+  `stripeWindow` (the installed app's).
 - `oneOff`: coaching (`kind` `coaching`: reviews, lessons, packages) and pack sales (`packs`) by
   `month` and `currency`: `payments` (sales), `gross` (what singers paid, refunds taken off) and
   `ours` (our commission). A coach's backfilled sales are theirs, never counted.

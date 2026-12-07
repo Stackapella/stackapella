@@ -15,6 +15,7 @@ use App\Mail\Account\EmailChanging;
 use App\Mail\Account\ExportReady;
 use App\Mail\Account\GrowthViewerInvite;
 use App\Mail\Account\NewSignIn;
+use App\Mail\Account\NextPartReady;
 use App\Mail\Account\NoticeDecided;
 use App\Mail\Account\NoticeIssued;
 use App\Mail\Account\PaymentFailed;
@@ -78,6 +79,7 @@ final class MailKinds
         EmailChanging::class => 'sign_in',
         AlreadyHaveAnAccount::class => 'sign_in',
         WelcomeNextLesson::class => 'lessons',
+        NextPartReady::class => 'lessons',
         ChoirReadyMail::class => 'choir',
         IdeaVoicesMail::class => 'ideas',
         TrialEnding::class => 'billing',

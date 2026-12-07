@@ -119,22 +119,23 @@ const CHART = { width: 640, height: 150, pad: 10 };
 export const TakeResult = {
     components: { Switch, Icon, StarDiscs },
     // result: { stars, percent, word, line: { key, values }, dots, target, cents, hold, take: { samples, sampleRate } }
+    // heard: a step that only listens for a voice (`score: "heard"`): "We heard you" and the take to listen to, no measure.
     // togetherFirst: the free course's first unit (onboarding step 4), where Listen back is Hear it together until switched off.
     props: { result: { type: Object, required: true }, xp: { type: Number, default: null }, togetherFirst: Boolean },
     data: () => ({ playing: false, elapsed: 0 }),
     setup: () => ({ CHART, midiName, formatTime, prefs, game, ON_PITCH, ON_PITCH_STAT }),
     template: `
-        <section class="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-6" data-take-result :aria-label="t(result.word)">
+        <section class="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-6" data-take-result :aria-label="t(result.word)" :data-heard="result.heard ? '' : null">
             <!-- The stars always in view at the top: above the word on a phone (a long word never runs under them), beside it wider -->
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 md:col-span-2">
                 <div class="min-w-0">
                     <!-- Serious mode: the measure, not the praise (docs/skins-plan.md). -->
                     <h2 tabindex="-1" class="t-title-lg text-cream outline-none" data-result-heading>{{ game() || result.percent == null ? t(result.word) : t(result.label?.key ?? ON_PITCH, { percent: Math.round(result.percent) }) }}</h2>
-                    <p class="mt-1 text-cream">{{ t(result.line.key, result.line.values) }}</p>
+                    <p v-if="result.line" class="mt-1 text-cream">{{ t(result.line.key, result.line.values) }}</p>
                 </div>
-                <StarDiscs :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
+                <StarDiscs v-if="!result.heard" :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
             </div>
-            <div class="rounded-3xl border border-edge bg-panel p-4 md:p-5">
+            <div class="rounded-3xl border border-edge bg-panel p-4 md:p-5" :class="result.heard ? 'md:col-span-2' : ''">
                 <div class="flex items-center gap-3">
                     <button v-if="result.take" type="button" class="grid size-11 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="playing ? t('studio.stop') : t(listenKey)" @click="listen"><Icon :name="playing ? 'stop' : 'play'" :size="18" /></button>
                     <div class="min-w-0 flex-1">
@@ -144,7 +145,7 @@ export const TakeResult = {
                     <span class="text-sm text-muted" translate="no">{{ targetLabel }}</span>
                 </div>
                 <Switch v-if="canGuide" class="mt-2" :on="guideOn" :label="t('results.withGuide')" :hint="t('results.withGuideHint')" data-with-guide @change="setGuide" />
-                <div class="relative mt-3 overflow-hidden rounded-2xl bg-ink/50">
+                <div v-if="!result.heard" class="relative mt-3 overflow-hidden rounded-2xl bg-ink/50">
                     <!-- Up the chart is pitch: Sharp and Flat for one note, Higher and Lower for a tune (onboarding review 2, 13:
                          on-pitch notes of a tune looked sharp or flat). -->
                     <span class="absolute start-2 top-1.5 text-[11px] text-muted" aria-hidden="true">{{ oneNote ? t('results.chartSharp') : t('listening.higher') }}</span>
@@ -159,9 +160,9 @@ export const TakeResult = {
                         <rect v-for="(dot, i) in points" :key="i" :x="dot.x - 3.5" :y="dot.y - 3" width="7" height="6" rx="3" :class="dot.in ? 'fill-accent' : 'fill-muted/60'" />
                     </svg>
                 </div>
-                <p data-ui="facts" class="mt-2 flex justify-between gap-3 text-xs text-muted" aria-hidden="true"><span>{{ t('results.chartStart') }}</span><span>{{ t('results.chartLegend') }}</span><span>{{ t('results.chartEnd') }}</span></p>
+                <p v-if="!result.heard" data-ui="facts" class="mt-2 flex justify-between gap-3 text-xs text-muted" aria-hidden="true"><span>{{ t('results.chartStart') }}</span><span>{{ t('results.chartLegend') }}</span><span>{{ t('results.chartEnd') }}</span></p>
             </div>
-            <div class="space-y-4">
+            <div v-if="!result.heard" class="space-y-4">
                 <!-- One panel (design rules), each figure on one line -->
                 <dl class="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-edge bg-panel rtl:divide-x-reverse" data-ui="result-stats">
                     <div class="min-w-0 p-3" data-stat-percent><dt class="sr-only">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.percent', { percent: result.percent }) }}</span><span class="block break-words t-hint">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</span></dd></div>
@@ -276,9 +277,9 @@ const PATH_WORDS = { done: tk('results.path.done'), now: tk('results.path.now'),
 export const LessonEnd = {
     components: { BadgeLine, Icon, LearnVisual, StarDiscs, CountUp },
     // done: finishLesson's outcome and more ({ stars, xp, level, levelledUp, word, line, fresh, streak, place, total, sharpened });
-    // path: results.js unitPath; next: { lesson, minutes, visual, line } or null; askHeard: the chips, once.
-    props: { done: { type: Object, required: true }, path: { type: Array, required: true }, next: { type: Object, default: null }, askHeard: Boolean },
-    emits: ['next', 'replay', 'heard', 'skipHeard'],
+    // path: results.js unitPath; next: { lesson, minutes, visual, line } or null; course: a finished course's next one to take ({ entry, started }), or null; askHeard: the chips, once.
+    props: { done: { type: Object, required: true }, path: { type: Array, required: true }, next: { type: Object, default: null }, course: { type: Object, default: null }, askHeard: Boolean },
+    emits: ['next', 'course', 'replay', 'heard', 'skipHeard'],
     setup: () => ({ localized, HEARD, PATH_WORDS, game, ON_PITCH, effect }),
     template: `
         <!-- One centred panel (Hillel, 2026-10-31: "this screen isn't laid out well"): the result and what's next in the same frame, a line between. -->
@@ -346,8 +347,15 @@ export const LessonEnd = {
                     </div>
                 </template>
                 <div v-else class="space-y-3">
-                    <p class="text-cream">{{ done.sharpened ? t('sharpen.done') : t('results.unitDone') }}</p>
-                    <button type="button" class="btn-primary btn-lg w-full" @click="$emit('next')">{{ t('course.backToCourse') }}</button>
+                    <!-- A whole course sung: the next one to take in its category (js/courses.js nextInGroup), on along its path. -->
+                    <template v-if="course">
+                        <p class="t-section">{{ t('results.upNext') }}</p>
+                        <h2 class="text-xl font-semibold text-cream" translate="no">{{ localized(course.entry.title) }}</h2>
+                        <p class="text-muted" translate="no">{{ localized(course.entry.line) }}</p>
+                        <button type="button" class="btn-primary btn-lg w-full" :data-end-course="course.entry.id" @click="$emit('course')">{{ course.started ? t('courses.continue') : t('courses.start') }}</button>
+                    </template>
+                    <p v-else class="text-cream">{{ done.sharpened ? t('sharpen.done') : t('results.unitDone') }}</p>
+                    <button type="button" class="w-full" :class="course ? 'btn-ghost' : 'btn-primary btn-lg'" data-end-back @click="$emit('next')">{{ t('course.backToCourse') }}</button>
                     <!-- The unit's song (unit-song.js): a quiet second way, never instead of Back to the course. -->
                     <div v-if="$slots.song" data-unit-song-slot><slot name="song" /></div>
                     <button type="button" class="btn-ghost w-full" @click="$emit('replay')">{{ done.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>

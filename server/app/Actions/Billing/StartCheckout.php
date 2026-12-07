@@ -25,10 +25,11 @@ final class StartCheckout
 {
     /**
      * The upgrade moments the app sends (contract/api.md): the solo extras, and since 2026-11-12 starting something
-     * shared (a group, a friend on your song; docs/pricing-plan.md). Anything else, an older app's plus_song or workout
-     * too, is "other".
+     * shared (a group, a friend on your song; docs/pricing-plan.md). Since 2026-12-07 the site's links too (landing,
+     * pricing, pricing-table, as their ?from= says), and `direct`, the Plus page opened with none. Anything else, an older
+     * app's plus_song or workout too, is "other".
      */
-    public const MOMENTS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end'];
+    public const MOMENTS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'landing', 'pricing', 'pricing-table', 'direct'];
 
     public function __construct(private readonly BillingGateway $gateway, private readonly BillingState $state, private readonly Plans $plans, private readonly TrustLevel $trust) {}
 
@@ -37,7 +38,9 @@ final class StartCheckout
      */
     public function handle(User $user, string $interval, string $currency, bool $trial, string $moment, ?string $country = null, bool $startNowConsent = false): string
     {
-        // Counted, started or refused and why (CheckoutCounts): the funnel in Admin.
+        $moment = in_array($moment, self::MOMENTS, true) ? $moment : 'other';
+
+        // Counted, started, refused and why, or failed at Stripe (CheckoutCounts): the funnel in Admin.
         return CheckoutCounts::counted('plus', fn (): string => $this->start($user, $interval, $currency, $trial, $moment, $country, $startNowConsent));
     }
 
@@ -82,9 +85,17 @@ final class StartCheckout
         CheckoutSession::query()->where('user_id', $user->id)->whereNull('completed_at')->where('created_at', '>', now()->subDay())->orderBy('id')
             ->each(function (CheckoutSession $open): void {
                 if ($this->gateway->closeCheckout($open->stripe_id) === 'complete') {
+                    // Paid, its webhook not here yet: billing.show says so from now.
+                    $open->forceFill(['completed_at' => now()])->save();
+
                     throw new Refusal(409, 'checkout_pending');
                 }
             });
+
+        // Nor once Stripe has said one is paid and its subscription is still to come, for as long as it might.
+        if (BillingState::confirming($user, now()->subDay())) {
+            throw new Refusal(409, 'checkout_pending');
+        }
 
         // Stripe ties a customer to its first currency.
         $first = CheckoutSession::query()->where('user_id', $user->id)->whereNotNull('completed_at')->oldest('id')->value('currency');
@@ -98,7 +109,8 @@ final class StartCheckout
             // The yearly trial takes a card up front; the monthly one (trust level 2) doesn't.
             ! ($trial && $interval === 'month'),
             url('/plus/return').'?session={CHECKOUT_SESSION_ID}',
-            url('/settings/plus?checkout=cancelled'),
+            // Back without paying: the Plus page, still knowing where this began.
+            url('/settings/plus?checkout=cancelled&from='.$moment),
             ['user' => $user->sqid(), 'moment' => $moment],
             self::terms($interval, $currency, $trial, $user),
             // A durable copy of the EU, EEA and UK consent, on every receipt and invoice.
@@ -107,7 +119,7 @@ final class StartCheckout
 
         $record = new CheckoutSession([
             'stripe_id' => $session['id'],
-            'moment' => in_array($moment, self::MOMENTS, true) ? $moment : 'other',
+            'moment' => $moment,
             'interval' => $interval,
             'currency' => $currency,
             'trial' => $trial,

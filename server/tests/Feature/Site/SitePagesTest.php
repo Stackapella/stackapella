@@ -605,6 +605,21 @@ final class SitePagesTest extends TestCase
         }
     }
 
+    public function test_a_few_courses_are_listed_along_their_paths(): void
+    {
+        // Your voice, then Harmony, then Styles, each by the catalogue's order; one it doesn't know goes last.
+        $this->assertSame(
+            ['breath-and-stamina', 'vibrato', 'counterpoint', 'barbershop', 'pop-and-country', 'not-a-course'],
+            SitePages::inPathOrder(['pop-and-country', 'not-a-course', 'barbershop', 'vibrato', 'counterpoint', 'breath-and-stamina']),
+        );
+        $this->assertSame([], SitePages::inPathOrder([]));
+
+        // A course page's related courses.
+        $html = (string) $this->get('/courses/vibrato')->assertOk()->getContent();
+        preg_match_all('#href="/courses/([a-z-]+)"#', (string) preg_replace('#^.*<ul class="cp-related">(.*?)</ul>.*$#s', '$1', $html), $links);
+        $this->assertSame(SitePages::inPathOrder((array) Lang::get('site.courses.pages.vibrato.related')), $links[1]);
+    }
+
     public function test_an_open_feature_reads_in_the_present_and_hum_a_tune_needs_no_ideas(): void
     {
         app('translator')->addLines([

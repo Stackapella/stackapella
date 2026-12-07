@@ -20,8 +20,8 @@ import { PART_COLORS } from '../theme.js';
 import { paint } from '../colors.js';
 import { appearance } from '../stores/appearance.js';
 import { Icon } from './icon.js';
-import { courseSummary, courseVisible, groupCourses, nextCourses, guestOpen } from '../courses.js';
-import { CourseCard, groupColor, GROUP_TITLES } from './course-card.js';
+import { courseStanding, courseVisible, nextCourses, guestOpen } from '../courses.js';
+import { CourseCard, CourseGroups } from './course-card.js';
 import { coverShape } from '../song-shape.js';
 import { game, sk } from '../skin.js';
 import { effect } from '../game/effects.js';
@@ -1144,28 +1144,29 @@ const ACROSS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' }
  * Drawn from the catalogue (course/plus/courses.json: group, order, status).
  */
 export const HomeCourses = {
-    components: { CourseCard },
-    setup: () => ({ navigate, sk, GROUP_TITLES, groupColor, ACROSS }),
+    components: { CourseCard, CourseGroups },
+    setup: () => ({ sk, ACROSS }),
     // Hillel (2026-10-30, "it feels like we're throwing a lot at the user"): one row of three, the
     // course under way first, and See all.
     template: `
         <section v-if="held" aria-labelledby="band-courses" data-home-courses>
-            <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ sk('courses.homeTitle', 'courses.homeTitleGame') }}</h2>
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ sk('courses.homeTitle', 'courses.homeTitleGame') }}</h2>
+                    <!-- Its room is kept while the lessons it counts come. -->
+                    <p v-if="open && size.count" class="mt-1 text-sm text-muted" :class="size.known ? '' : 'invisible'" data-courses-line>{{ t('courses.listLine', size) }}</p>
+                </div>
                 <!-- One See all, with the count, on a section showing part of a longer list (Hillel, 2026-12-02). It opens every
                      course here, in place (Hillel, 2026-12-03: "clicking see all courses should expand to show all on the main
                      app page"), and reads See less once open: an expander that shows more can always show less. -->
-                <button v-if="openCount > row.length" type="button" class="btn-go" aria-controls="home-courses-list" :aria-expanded="open ? 'true' : 'false'" data-all-courses @click="open ? close() : (open = true)">{{ open ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(openCount) }) }}</button>
+                <button v-if="openCount > row.length" type="button" class="btn-go shrink-0" aria-controls="home-courses-list" :aria-expanded="open ? 'true' : 'false'" data-all-courses @click="open ? close() : (open = true)">{{ open ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(openCount) }) }}</button>
             </div>
-            <!-- Open, the courses by group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), a heading each
-                 as the song library's, nine to a group: three across, or one column, never two with a ninth alone. -->
-            <ul v-show="shown.length" id="home-courses-list" class="gap-3" :class="open ? 'mt-6 grid grid-cols-[minmax(0,1fr)] md:grid-cols-3' : '-mx-4 mt-3 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:overflow-visible md:px-0 ' + (ACROSS[row.length] ?? '')">
-                <template v-for="c in shown" :key="c.heading ? 'h-' + c.heading : c.entry.id">
-                <li v-if="c.heading" class="col-span-full mt-8 first:mt-0" :data-library-heading="c.heading" data-course-heading><h3 class="t-group flex items-baseline gap-2.5"><span class="size-2.5 shrink-0 self-center rounded-full" :style="{ backgroundColor: paint(groupColor(c.heading)) }" aria-hidden="true"></span><span>{{ t(GROUP_TITLES[c.heading]) }}</span> <span class="t-group-count">{{ c.count }}</span></h3></li>
-                <li v-else :class="open ? 'min-w-0' : (row.length === 1 ? 'w-full' : 'w-64') + ' shrink-0 snap-start md:w-auto'" :data-course-card="c.entry.id">
+            <!-- Open, the courses by group (Hillel, 2026-12-06: "group the courses by category, now it looks random"). -->
+            <CourseGroups v-if="open" list="home-courses-list" :cards="cards" class="mt-5" />
+            <ul v-else v-show="row.length" id="home-courses-list" class="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:overflow-visible md:px-0" :class="ACROSS[row.length]">
+                <li v-for="c in row" :key="c.entry.id" class="shrink-0 snap-start md:w-auto" :class="row.length === 1 ? 'w-full' : 'w-64'" :data-course-card="c.entry.id">
                     <CourseCard :entry="c.entry" :summary="c.summary" />
                 </li>
-                </template>
             </ul>
         </section>`,
     // `tried`: the courses whose lessons were asked for (a missing file then shows as still to come).
@@ -1185,16 +1186,18 @@ export const HomeCourses = {
         cards() {
             return (learning.catalogue ?? []).map((entry) => {
                 const open = courseVisible(entry, account.me, account.config, account.loaded) && entry.status === 'live' && !!entry.file;
-                const summary = open && learning.courses?.[entry.id] ? courseSummary(learning.courses[entry.id], learning.progress) : null;
-                // Under way, from the progress kept (a lesson with stars): known before the course's own file is in.
-                const started = open && startedIn(learning.progress, entry.id);
-                const finished = !!summary?.total && summary.done === summary.total;
-                return { entry, open, summary, started, finished, missing: open && !summary && !!this.tried[entry.id], last: started ? lastSung(learning.progress, entry.id) : 0 };
+                return courseStanding(entry, learning.courses?.[entry.id], learning.progress, { open, missing: !!this.tried[entry.id] });
             });
         },
-        /** How many courses the Learn page lists (See all's count). */
+        /** How many courses there are to take (See all's count, as the chips count them); all of them while none is open yet. */
         openCount() {
-            return this.cards.length;
+            return this.size.count || this.cards.length;
+        },
+        /** The open list's line: how many courses, and the fewest and most lessons in one (`known` once every one's are in). */
+        size() {
+            const open = this.cards.filter((c) => c.open && !c.missing);
+            const lessons = open.filter((c) => c.summary).map((c) => c.summary.total);
+            return { count: open.length, low: lessons.length ? Math.min(...lessons) : 10, high: lessons.length ? Math.max(...lessons) : 20, known: lessons.length === open.length };
         },
         /** Who this is and what they've sung is known: the account, its switches, and its progress (each waited for, but never for long). */
         known() {
@@ -1218,16 +1221,6 @@ export const HomeCourses = {
         needed() {
             return this.cards.filter((c) => c.open && (c.started || this.open || this.picked?.includes(c)));
         },
-        /** With See all open: each group's heading, then its courses, the easiest first and the ones still to come last. */
-        grouped() {
-            const byId = new Map(this.cards.map((c) => [c.entry.id, c]));
-            return groupCourses(learning.catalogue).flatMap(({ key, entries }) => {
-                const cards = entries.map((entry) => byId.get(entry.id));
-                return [{ heading: key, count: cards.length }, ...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
-            });
-        },
-        /** What's drawn: the row, or with See all open, every course under its group's heading. */
-        shown: (vm) => (vm.open ? vm.grouped : vm.row),
     },
     beforeUnmount() {
         clearTimeout(this.waitTimer);
@@ -1265,16 +1258,6 @@ export const HomeCourses = {
         },
     },
 };
-
-/** Whether a course is under way: a lesson of it kept with stars. */
-function startedIn(progress, courseId) {
-    return Object.values(progress.courses?.[courseId]?.lessons ?? {}).some((l) => l?.stars);
-}
-
-/** When a course's lessons were last sung (its kept lessons' latest `at`), to put the one under way first. */
-function lastSung(progress, courseId) {
-    return Math.max(0, ...Object.values(progress.courses?.[courseId]?.lessons ?? {}).map((l) => l?.at ?? 0));
-}
 
 /** One band of the stack: a small bar in a part colour, the title, and something on the right. */
 export const HomeBand = {

@@ -18,7 +18,8 @@
                 "oneOff",
                 "ifAllConvert",
                 "seats",
-                "licences"
+                "licences",
+                "sales"
             ],
             "properties": {
                 "mrr": {
@@ -367,6 +368,146 @@
                                     "cents": {
                                         "type": "integer"
                                     }
+                                }
+                            }
+                        }
+                    }
+                },
+                "sales": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "pages",
+                        "plusPage",
+                        "sheet",
+                        "checkouts",
+                        "refusals",
+                        "stripeWindow"
+                    ],
+                    "description": "The way to a sale over the last 30 days (the report's timezone, today with them), from the anonymous daily counts.",
+                    "properties": {
+                        "pages": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "pricing",
+                                "directors"
+                            ],
+                            "description": "Loads of /pricing and the choir directors' page.",
+                            "properties": {
+                                "pricing": {
+                                    "type": "integer"
+                                },
+                                "directors": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "plusPage": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "from",
+                                    "count"
+                                ],
+                                "properties": {
+                                    "from": {
+                                        "type": "string"
+                                    },
+                                    "count": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "description": "The Plus page opened by someone not on Plus, by where from (billing.checkout's moments, or other), the most first."
+                        },
+                        "sheet": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "shown",
+                                "tapped"
+                            ],
+                            "description": "The Plus sheet shown, and its button tapped.",
+                            "properties": {
+                                "shown": {
+                                    "type": "integer"
+                                },
+                                "tapped": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "checkouts": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "kind",
+                                    "started",
+                                    "refused",
+                                    "failed"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "plus",
+                                            "choir_25",
+                                            "choir_60",
+                                            "school_class"
+                                        ]
+                                    },
+                                    "started": {
+                                        "type": "integer"
+                                    },
+                                    "refused": {
+                                        "type": "integer"
+                                    },
+                                    "failed": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "description": "Each thing bought: Checkouts (and invoices) started, refused by a rule of ours, and failed at Stripe."
+                        },
+                        "refusals": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "reason",
+                                    "count"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string"
+                                    },
+                                    "count": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "description": "Why they were refused, the most first."
+                        },
+                        "stripeWindow": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "blocked",
+                                "link"
+                            ],
+                            "description": "In the installed app: Stripe's window didn't open, and the page's own link to it tapped.",
+                            "properties": {
+                                "blocked": {
+                                    "type": "integer"
+                                },
+                                "link": {
+                                    "type": "integer"
                                 }
                             }
                         }

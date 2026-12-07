@@ -246,7 +246,7 @@ final class RecordCounts
     private static function courseFingerprint(): string
     {
         $root = dirname(base_path()).'/web/course';
-        $paths = [$root.'/course.json', $root.'/plus/courses.json', $root.'/songs/index.json', ...glob($root.'/plus/*/*.json') ?: [], ...glob($root.'/songs/*.json') ?: []];
+        $paths = [$root.'/course.json', $root.'/first-song.json', $root.'/plus/courses.json', $root.'/songs/index.json', ...glob($root.'/plus/*/*.json') ?: [], ...glob($root.'/songs/*.json') ?: []];
         $stamp = array_map(static fn (string $path): string => $path.':'.(is_file($path) ? filemtime($path).':'.filesize($path) : '-'), $paths);
 
         return substr(hash('sha256', implode('|', $stamp).json_encode([config('counts.detailed'), config('counts.features'), config('counts.share_surfaces'), config('counts.share_methods'), config('counts.song_offers'), config('tools.slugs'), config('counts.lists')])), 0, 16);
@@ -277,15 +277,32 @@ final class RecordCounts
     }
 
     /**
+     * The free course's units, and the first song's part lessons (docs/first-song-plan.md), which sit outside them and
+     * count as they do (fl_s, fl_d, fs_r).
+     *
+     * @return list<mixed>
+     */
+    private static function freeUnits(): array
+    {
+        $units = [];
+
+        foreach (['course.json', 'first-song.json'] as $name) {
+            $file = dirname(base_path()).'/web/course/'.$name;
+            $course = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+            $units = [...$units, ...array_values(is_array($course) ? (array) ($course['units'] ?? []) : [])];
+        }
+
+        return $units;
+    }
+
+    /**
      * @return list<string>
      */
     private static function freeLessons(): array
     {
-        $file = dirname(base_path()).'/web/course/course.json';
-        $course = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
         $ids = [];
 
-        foreach (is_array($course) ? (array) ($course['units'] ?? []) : [] as $unit) {
+        foreach (self::freeUnits() as $unit) {
             foreach (is_array($unit) ? (array) ($unit['lessons'] ?? []) : [] as $lesson) {
                 if (is_array($lesson) && is_string($lesson['id'] ?? null)) {
                     $ids[] = $lesson['id'];
@@ -374,11 +391,9 @@ final class RecordCounts
      */
     private static function freeSteps(): array
     {
-        $file = dirname(base_path()).'/web/course/course.json';
-        $course = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
         $ids = [];
 
-        foreach (is_array($course) ? (array) ($course['units'] ?? []) : [] as $unit) {
+        foreach (self::freeUnits() as $unit) {
             foreach (is_array($unit) ? (array) ($unit['lessons'] ?? []) : [] as $lesson) {
                 if (! is_array($lesson) || ! is_string($lesson['id'] ?? null)) {
                     continue;

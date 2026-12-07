@@ -126,6 +126,8 @@ final class PersonalData
         'notices.user_id' => ['records/notices-and-appeals.json', null],
         'pack_purchases.user_id' => ['records/exercise-packs-you-bought.json', null],
         'part_scores.user_id' => ['records/part-scores.json', null],
+        'part_email_sends.user_id' => ['records/next-part-emails.json', null],
+        'part_emails.user_id' => ['records/next-part-emails.json', null],
         'parts.created_by' => ['projects.json', null],
         'passkeys.user_id' => ['records/passkeys.json', null],
         'project_exits.user_id' => [null, 'Sync bookkeeping: that they left a shared project.'],

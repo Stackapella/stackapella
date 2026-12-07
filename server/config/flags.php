@@ -153,6 +153,9 @@ return [
     // part_welcome_back: a part page opened again on a later day says "Welcome back: carry on with <song>, <part>." once,
     // into the app at that part (ai-voice, 2026-12-01, for Hillel's morning). Off until he says.
     'part_welcome_back' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // part_emails: "Your next part is ready" goes to whoever tapped for it (docs/first-song-plan.md; three at most, ever).
+    // Off until the first song's launch: taps are kept, nothing is sent.
+    'part_emails' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Song pieces in lessons, phase 1 (docs/song-snippets-plan.md): a real song's piece at a unit's end. Off, the app
     // reads each course without its songPiece steps.
     'song_pieces' => ['kind' => 'feature', 'values' => ['off', 'on']],

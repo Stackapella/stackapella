@@ -393,6 +393,20 @@ final class SitePages
     }
 
     /**
+     * These courses along their paths (courseGroups(): the groups in turn, each by the catalogue's `order`), so a hand-picked
+     * few read in the order that builds skills, as the app lists them (Hillel, 2026-12-07).
+     *
+     * @param  list<string>  $slugs
+     * @return list<string>
+     */
+    public static function inPathOrder(array $slugs): array
+    {
+        $path = array_merge(...array_values(array_column(self::courseGroups(), 'courses')));
+
+        return [...array_values(array_intersect($path, $slugs)), ...array_values(array_diff($slugs, $path))];
+    }
+
+    /**
      * A Plus course's outline for its page: each unit's title and its lessons' titles, how many
      * lessons, and the catalogue's minutes. Read from the course's own file (the catalogue entry's
      * `file`, under web/course/plus/), so the page never drifts from the course. Null when it has

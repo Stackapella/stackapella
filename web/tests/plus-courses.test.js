@@ -1,7 +1,7 @@
 // The Plus courses (js/courses.js): each course's own progress, the gates (staff before launch,
 // lesson 1 free, units by stars), merging two devices, restarting one course, and the course files
 // themselves (every lesson id unique, prefixed, and shaped like the free course's).
-import { courseLessons, courseOf, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, HOME_LEADS, lessonAccess, lessonAfter, mergeCourses, nextCourses, nextInCourse, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
+import { COURSE_GROUPS, courseLessons, courseOf, courseStanding, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, lessonAccess, lessonAfter, mergeCourses, nextCourses, nextInCourse, nextInGroup, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
 import { emptyProgress, mergeProgress, recordLesson } from '/js/course.js';
 import { stepOf } from '/js/lesson-steps.js';
 import { partsFor, validateTemplate } from '/js/templates.js';
@@ -267,22 +267,56 @@ function same(got, want, what) {
     assert(got === want, `${what}: ${got}, not ${want}`);
 }
 
-test('Home\'s courses, none started: Vibrato, Counterpoint, Pop, whatever order the groups are in', async () => {
+test('the courses\' paths: every course has a category and a place in it, no two in one category sharing a place', async () => {
     const { courses } = await (await fetch('/course/plus/courses.json')).json();
-    for (const [group, id] of Object.entries(HOME_LEADS)) assert(courses.some((c) => c.id === id && c.group === group && c.status === 'live'), `${id}: a live course of ${group}`);
-    same(homeRow(courses), 'vibrato counterpoint pop', 'none started');
-    same(homeRow([...courses].reverse().map((c) => ({ ...c, order: 10 - c.order, featured: false, launch: !c.launch }))), 'vibrato counterpoint pop', 'every order turned round');
-    same(homeRow(courses, { belting: 1 }).split(' ').slice(1).join(' '), 'counterpoint pop', 'a category with none started keeps its own');
-    const without = homeRow(courses.map((c) => (c.id === 'counterpoint' ? { ...c, status: 'soon' } : c))).split(' ');
-    assert(without.length === 3 && without[0] === 'vibrato' && without[2] === 'pop' && courses.find((c) => c.id === without[1]).group === 'harmony', `one not open: its category's first instead: ${without}`);
+    const taken = new Map();
+    for (const c of courses) {
+        assert(COURSE_GROUPS.includes(c.group), `${c.id}: a category (${c.group})`);
+        assert(Number.isInteger(c.order) && c.order > 0, `${c.id}: a place in its category (${c.order})`);
+        const place = `${c.group} ${c.order}`;
+        assert(!taken.has(place), `${c.id} and ${taken.get(place)} are both at ${place}`);
+        taken.set(place, c.id);
+    }
+});
+
+test('Home\'s courses, none started: each path\'s first course', async () => {
+    const { courses } = await (await fetch('/course/plus/courses.json')).json();
+    same(homeRow(courses), 'humming-and-lip-trills backing-vocals sea-shanties', 'none started');
+    same(homeRow(courses, { belting: 1 }).split(' ').slice(1).join(' '), 'backing-vocals sea-shanties', 'one started in another category');
+    same(homeRow(CATALOGUE.map((c) => (c.id === 'h1' ? { ...c, status: 'soon' } : c))), 's1 h2 t1', 'the first not open yet: the next');
+});
+
+test('a course\'s end: on along its path, never back while there\'s one ahead', () => {
+    const end = (ended, sung, done) => nextInGroup(CATALOGUE.map((entry) => ({ entry, open: entry.status === 'live', started: entry.id in sung, finished: done.includes(entry.id), missing: false, last: sung[entry.id] ?? 0 })), 'skills', ended).map((c) => c.entry.id).join(' ');
+    same(end('s1', { s1: 1 }, ['s1']), 's2 s3', 'the first');
+    same(end('s2', { s2: 1 }, ['s2']), 's3 s1', 'one sung out of turn: on, not back');
+    same(end('s2', { s1: 2, s2: 1 }, ['s2']), 's3 s1', 'one before it under way: still on');
+    same(end('s1', { s3: 1, s1: 2 }, ['s1']), 's3 s2', 'one after it under way: that one');
+    same(end('s3', { s3: 1 }, ['s3']), 's1 s2', 'the last there is (s4 is to come): the ones before it');
+    same(end('s3', { s1: 1, s2: 2, s3: 3 }, ['s1', 's2', 's3']), '', 'all finished');
+    same(end('s1', { s1: 1, s3: 5 }, ['s1']), 's3 s2', 'replayed: from that course, not the last sung');
+});
+
+test('a course\'s standing: under way and finished, from its lessons and what\'s kept', () => {
+    const p = recordCourseLesson(emptyProgress(), 's3', 'a', { stars: 2, percent: 80 }, 5);
+    const lessons = (...ids) => ({ id: 's3', units: [{ id: 'u', lessons: ids.map((id) => ({ id })) }] });
+    const entry = CATALOGUE[0];
+    const whole = courseStanding(entry, lessons('a'), p);
+    const part = courseStanding(entry, lessons('a', 'b'), p);
+    assert(whole.finished && whole.started && part.started && !part.finished && part.last === 5, `finished, under way: ${JSON.stringify([whole, part])}`);
+    const gone = courseStanding(entry, null, p, { missing: true });
+    assert(gone.started && gone.missing && !gone.summary && !gone.finished, `lessons that did not come: ${JSON.stringify(gone)}`);
+    const shut = courseStanding(entry, lessons('a'), p, { open: false });
+    assert(!shut.started && !shut.finished && !shut.summary && !shut.missing, `not open: ${JSON.stringify(shut)}`);
 });
 
 test('Home\'s courses: one from each category, the one under way there or the next after the last sung there', () => {
     same(homeRow(CATALOGUE), 's1 h1 t1', 'none started');
     same(homeRow(CATALOGUE, { t2: 1, t1: 2, h3: 3, s2: 4 }), 's2 h3 t1', 'under way: the latest sung in each');
     same(finished('h1'), 's1 h2 t1', 'finished: the next in its category');
-    same(finished('h2'), 's1 h3 t1', 'after it');
+    same(finished('h2'), 's1 h3 t1', 'after it, not back');
     same(finished('h3'), 's1 h1 t1', 'the last of its category (h4 is still to come): the ones before it');
+    same(homeRow(CATALOGUE, { h3: 1, h1: 2, s1: 3 }, ['h1', 's1']), 's2 h3 t1', 'one under way comes before the path');
     same(finished('h1', 's1', 't1'), 's2 h2 t2', 'in all three');
 });
 

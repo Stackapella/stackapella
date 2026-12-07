@@ -11,6 +11,7 @@ use App\Models\OutreachMessage;
 use App\Models\OutreachTarget;
 use App\Support\Admin\Insights;
 use App\Support\Admin\Revenue;
+use App\Support\Admin\SalesCounts;
 use App\Support\Ops\Releases;
 use App\Support\Outreach\Outreach;
 use App\Support\Site\SitePages;
@@ -31,16 +32,16 @@ use Illuminate\Support\Facades\DB;
 final class GrowthExport
 {
     /** Bump when a field's shape or meaning changes, and say so in docs/growth-data.md. */
-    public const SCHEMA_VERSION = 27;
+    public const SCHEMA_VERSION = 28;
 
     /** The range-scoped sections' windows, in days (null: since the first count). */
     public const RANGES = ['7' => 7, '30' => 30, '90' => 90, 'all' => null];
 
     /** Every top-level key, in order (GrowthDataDictionaryTest checks each is documented). */
-    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'firstWeek', 'experiments'];
+    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'sales', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'firstWeek', 'experiments'];
 
     /** The sections `meta.range` applies to; the rest say their own windows. */
-    public const RANGED = ['funnel', 'courses', 'sources', 'siteSections', 'partPlays'];
+    public const RANGED = ['funnel', 'courses', 'sources', 'siteSections', 'partPlays', 'sales'];
 
     /** Days `daily` and `signups.days` cover. */
     public const DAILY_DAYS = 180;
@@ -105,6 +106,8 @@ final class GrowthExport
             'sources' => $this->sources($from),
             'siteSections' => $this->siteSections($from),
             'partPlays' => $this->partPlays($from),
+            // The way to a sale (App\Support\Admin\SalesCounts): the price looked at, and Checkouts started, refused and failed.
+            'sales' => app(SalesCounts::class)->since($from),
             'plus' => $this->plus(),
             'outreach' => $this->outreach($today),
             'releases' => Releases::recent(),

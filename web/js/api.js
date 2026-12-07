@@ -318,6 +318,10 @@ export const OPERATIONS = {
     'account.update': ['PATCH', '/api/account'],
     'account.terms.accept': ['POST', '/api/account/terms'],
     'account.back.create': ['POST', '/api/account/back'],
+    'account.partEmail.create': ['POST', '/api/account/part-email'],
+    'account.partEmail.delete': ['DELETE', '/api/account/part-email'],
+    'account.partEmail.show': ['GET', '/api/account/part-email'],
+    'account.partEmail.update': ['PUT', '/api/account/part-email'],
     'account.handle.check': ['GET', '/api/account/handle'],
     'account.email.update': ['POST', '/api/account/email'],
     'account.email.confirm': ['POST', '/api/account/email/confirm'],
@@ -1069,6 +1073,13 @@ export const api = {
         update: (fields) => call('account.update', { body: fields }),
         // A return, counted once a day for the account wherever it signs in (ai-backend, 2026-12-01): { day, step, how, song }.
         back: (body) => call('account.back.create', { body }),
+        // "Email me when my next part is ready" (docs/first-song-plan.md): `ask` is the tap; `sung` after any part; { song, sung, next }.
+        partEmail: {
+            show: () => call('account.partEmail.show'),
+            ask: (body) => call('account.partEmail.create', { body }),
+            sung: (body) => call('account.partEmail.update', { body }),
+            stop: () => call('account.partEmail.delete'),
+        },
         /** Agrees to the terms' `version` shown (409 terms_changed when a newer one came: current.version). */
         acceptTerms: (version) => call('account.terms.accept', { body: { version } }),
         handle: {

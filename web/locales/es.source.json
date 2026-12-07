@@ -2309,7 +2309,6 @@
             "notNow": "Not now"
         },
         "yours": "Your courses",
-        "progressShort": "{done} of {total}",
         "group": {
             "skills": "Your voice",
             "harmony": "Harmony and a cappella",
@@ -2318,9 +2317,11 @@
         "homeTitle": "Courses",
         "homeTitleGame": "Bonus stages",
         "soon": "Coming soon",
-        "soonCell": "Soon",
         "lessons": "{count, plural, one {# lesson} other {# lessons}}",
         "progress": "{done} of {total} lessons",
+        "progressShort": "{done} of {total}",
+        "done": "Done",
+        "again": "Sing again",
         "start": "Start",
         "continue": "Continue",
         "preview": "Staff preview",
@@ -2340,6 +2341,16 @@
         "guest": {
             "title": "Save your progress",
             "body": "Make a free account and this lesson of {course} is kept, on every device you sign in on."
+        },
+        "listLine": "{count, plural, one {# course} other {# courses}}, {low} to {high} short lessons each. Each one builds on the last.",
+        "blurb": {
+            "skills": "Technique for any singer",
+            "harmony": "Singing with other voices",
+            "styles": "Genres and traditions"
+        },
+        "filter": {
+            "all": "All",
+            "groups": "Course groups"
         }
     },
     "choose": {
@@ -2495,7 +2506,7 @@
         "title": "Learn to sing harmony",
         "loading": "Getting your lesson",
         "noLesson": "That lesson isn't in the course.",
-        "locked": "This lesson opens once you've earned enough stars before it.",
+        "locked": "This lesson opens once you've sung the ones before it, or earned enough stars.",
         "backToCourse": "Back to the course",
         "flipRest": {
             "title": "Rest your voice",
@@ -2648,7 +2659,7 @@
             "heading": "Did you know?",
             "source": "Source: {source}"
         },
-        "mapToOpen": "{stars}/{need} ★ to open",
+        "mapToOpen": "{stars}/{need} ★, or finish unit {number}",
         "speakerUnder": "Without headphones, the sound underneath plays first, then rests while you sing, so we hear only you. With headphones, it stays under you.",
         "tap": {
             "listen": "Hear the example",
@@ -5739,6 +5750,7 @@
         },
         "xp": "+{xp} XP",
         "listenBack": "Listen back",
+        "heardYou": "We heard you.",
         "hearTogether": "Hear it together",
         "withGuide": "With the guide",
         "withGuideHint": "Hear your take with the guide singing along, a little quieter",
@@ -6384,6 +6396,7 @@
         "title": "Hear your note in a chord",
         "play": "Hear your note in a chord",
         "playing": "Playing your note in a chord",
+        "live": "Now sing it live",
         "lanes": "Your note with two guide voices",
         "you": "You",
         "guide": "Guide",

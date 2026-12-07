@@ -1,0 +1,35 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "on",
+                "song",
+                "left"
+            ],
+            "properties": {
+                "on": {
+                    "type": "boolean",
+                    "description": "They tapped, and will hear when their next part is ready."
+                },
+                "song": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "`first` (the first line of Amazing Grace) or a library song's id; null while off."
+                },
+                "left": {
+                    "type": "integer",
+                    "description": "How many of the three remain, 0 to 3."
+                }
+            }
+        }
+    }
+}

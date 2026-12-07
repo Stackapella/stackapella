@@ -1355,7 +1355,8 @@ select:disabled {
    SVG copy, so an underline covers the words alone. 1em after the words and 0.375rem from them (so no flex gap on the
    link), the Icon set's own arrow and chevron as a mask in the text colour, mirrored right to left; hover or focus nudges
    it 2 px forward (150 ms; none with reduced motion).
-   - go: the mark after a text link's words (Course map, Details) and on every btn-go.
+   - go: the mark after a text link's words (Course map, Details), on every btn-go, and after a course card's Start or
+     Continue (a span in the card link, nudging when the card is hovered).
    - go-corner: a whole-card link's one mark, muted, at its top-end corner or a one-line row's end; on an element inside
      the card link (an empty span, or the row that ends with it), turning accent and nudging when the card is hovered. */
 :root {
@@ -1378,10 +1379,10 @@ select:disabled {
 }
 :is(.go, .btn-go, .go-corner):dir(rtl)::after { scale: -1 1; }
 :is(.go, .btn-go):is(:hover, :focus-visible)::after,
-:is(a, button):is(:hover, :focus-visible) .go-corner::after,
+:is(a, button):is(:hover, :focus-visible) :is(.go, .go-corner)::after,
 .go-corner:is(a, button):is(:hover, :focus-visible)::after { translate: 2px 0; }
 :is(.go, .btn-go):dir(rtl):is(:hover, :focus-visible)::after,
-:is(a, button):is(:hover, :focus-visible) .go-corner:dir(rtl)::after,
+:is(a, button):is(:hover, :focus-visible) :is(.go, .go-corner):dir(rtl)::after,
 .go-corner:is(a, button):dir(rtl):is(:hover, :focus-visible)::after { translate: -2px 0; }
 /* Opens more here: the chevron, down, turned up once open; the nudge goes the way it points. */
 :is(.go, .btn-go)[aria-expanded]::after { -webkit-mask-image: var(--go-chevron); mask-image: var(--go-chevron); transition: translate 150ms var(--go-ease), rotate 150ms var(--go-ease); }
@@ -1402,7 +1403,7 @@ select:disabled {
 :is(a, button):is(:hover, :focus-visible) .go-corner::after, .go-corner:is(a, button):is(:hover, :focus-visible)::after { background-color: var(--color-accent-strong); }
 @media (prefers-reduced-motion: reduce) {
     :is(.go, .btn-go, .go-corner)::after { transition: none; }
-    :is(.go, .btn-go, .go-corner):is(:hover, :focus-visible)::after, :is(a, button):is(:hover, :focus-visible) :is(.go-corner, .go[data-go='more'])::after { translate: none !important; }
+    :is(.go, .btn-go, .go-corner):is(:hover, :focus-visible)::after, :is(a, button):is(:hover, :focus-visible) :is(.go, .go-corner)::after { translate: none !important; }
 }
 @media (forced-colors: active) {
     :is(.go, .btn-go, .go-corner)::after { forced-color-adjust: none; background-color: CanvasText; }
@@ -3576,8 +3577,9 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-crs-try { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: auto; font-size: 14px; font-weight: 700; color: var(--cgi); }
 .s-crs-soon { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line); border: 1px dashed var(--color-line); }
 .s-crs-soon .s-crs-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cg); }
-/* Coming soon, plain at a glance (the UX review, 2026-11-23): a solid pill, not a muted one. */
-.s-crs-soon-tag { position: absolute; top: 16px; inset-inline-end: 16px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--color-cream); color: var(--color-ink); }
+/* Coming soon, plain at a glance (the UX review, 2026-11-23): a solid pill, not a muted one, at the card's foot where an open
+   one has Try lesson 1, so a long name never runs under it. */
+.s-crs-soon-tag { order: 1; align-self: flex-start; margin-block: auto 10px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--color-cream); color: var(--color-ink); }
 .s-crs-empty { display: grid; justify-items: start; gap: 14px; padding-block: 48px; }
 .s-crs-empty[hidden] { display: none; }
 .s-xband { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 32px; padding: 36px 40px; border-radius: 28px; background: var(--color-panel); border: 1px solid var(--color-line); }
@@ -16920,11 +16922,13 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] [data-home-question-card] { border: var(--arc-edge-w) solid var(--arc-line); }
 :root[data-skin='game'][data-gs] [data-home-question] .input, :root[data-skin='game'][data-gs] [data-library-filters] :is([data-library-search], [data-library-voice]) { border: var(--arc-edge-w) solid var(--arc-line); background-color: var(--arc-well); }
 :root[data-skin='game'][data-gs] [data-library-filters] label:has([data-library-voice]) > span { font-family: var(--arc-pixel); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; font-size-adjust: var(--arc-ex, none); }
-:root[data-skin='game'][data-gs] [data-library-groups] { padding-bottom: 4px; }
-:root[data-skin='game'][data-gs] [data-library-group] { box-shadow: inset 0 0 0 var(--arc-edge-w) var(--arc-line); }
-:root[data-skin='game'][data-gs] [data-library-group][aria-pressed='true'] { box-shadow: 3px 3px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] :is([data-library-groups], [data-course-filters]) { padding-bottom: 4px; }
+:root[data-skin='game'][data-gs] :is([data-library-group], [data-course-filter]) { box-shadow: inset 0 0 0 var(--arc-edge-w) var(--arc-line); }
+:root[data-skin='game'][data-gs] :is([data-library-group], [data-course-filter])[aria-pressed='true'] { box-shadow: 3px 3px 0 var(--arc-shadow-c); }
 :root[data-skin='game'][data-gs] [data-library-heading] > h3 { display: flex; align-items: center; gap: 0.75rem; }
 :root[data-skin='game'][data-gs] [data-library-heading] > h3::after { content: ''; flex: 1; min-width: 1rem; border-top: var(--arc-edge-w) dashed var(--arc-line); }
+/* The courses' group headings: their hairline is the same dashed rule. */
+:root[data-skin='game'][data-gs] [data-course-heading] { border-bottom: var(--arc-edge-w) dashed var(--arc-line); }
 
 /* A song card as a game cartridge (data-ui="cartridge"): a chunky frame and a hard drop shadow, the cover a dark
    window on top, the title and details on the label under it. A hover lifts it and a blinking cursor shows on it. */

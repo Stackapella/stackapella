@@ -153,6 +153,12 @@ final class GrowthDataTest extends TestCase
         $this->counted('2026-11-06', 'sv_tools', 1);
         $this->counted('2026-11-06', 'sv_part', 9);
         $this->counted('2026-11-06', 'part_play', 4);
+        $this->counted('2026-11-06', 'sv_pricing', 5);
+        $this->counted('2026-11-06', 'plus_page_shown:track', 2);
+        $this->counted('2026-11-05', 'plus_page_shown:track', 1, 'account');
+        $this->counted('2026-11-05', 'plus_page_shown:pricing', 4);
+        $this->counted('2026-09-01', 'plus_page_shown:pricing', 50);
+        $this->counted('2026-11-06', 'checkout_failed:plus', 2, 'account');
         $this->counted('2026-11-06', 'lesson_start', 5, country: 'GB');
         $this->counted('2026-11-06', 'lesson_start', 1, 'account', country: 'IS');
         DB::table('releases')->insert(['build' => 'abc1234def5678', 'first_seen_at' => '2026-11-06 09:00:00']);
@@ -205,9 +211,13 @@ final class GrowthDataTest extends TestCase
         $this->assertSame(['acct_course_home', 'acct_course_lesson', 'acct_course_map', 'acct_course_page'], $asks->keys()->filter(static fn (string $ask): bool => str_starts_with($ask, 'acct_course_'))->values()->all());
 
         // Every public page's loads by section, each section listed, at nothing too.
-        $this->assertSame(['home' => 0, 'courses' => 8, 'course' => 0, 'lesson' => 0, 'tools' => 1, 'songs' => 0, 'part' => 9, 'guides' => 0, 'ai' => 0, 'other' => 0], array_column($data['siteSections'], 'visits', 'section'));
+        $this->assertSame(['home' => 0, 'courses' => 8, 'course' => 0, 'lesson' => 0, 'tools' => 1, 'songs' => 0, 'part' => 9, 'guides' => 0, 'ai' => 0, 'pricing' => 5, 'directors' => 0, 'other' => 0], array_column($data['siteSections'], 'visits', 'section'));
         // A part page's loads, and those that played its part.
         $this->assertSame(['visits' => 9, 'plays' => 4], $data['partPlays']);
+        // The way to a sale, over the range alone.
+        $this->assertSame(['pricing' => 5, 'directors' => 0], $data['sales']['pages']);
+        $this->assertSame([['from' => 'pricing', 'count' => 4], ['from' => 'track', 'count' => 3]], $data['sales']['plusPage']);
+        $this->assertSame(['kind' => 'plus', 'started' => 0, 'refused' => 0, 'failed' => 2], $data['sales']['checkouts'][0]);
 
         $this->assertSame([['commit' => 'abc1234def5678', 'firstSeenAt' => '2026-11-06T09:00:00Z']], $data['releases']);
         // No dating run yet: null; after one, its summary (SitemapDatesTest).

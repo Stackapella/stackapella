@@ -6,6 +6,7 @@ namespace App\Support\Mail;
 
 use App\Models\EmailSuppression;
 use App\Models\User;
+use App\Support\FirstSong\PartEmails;
 
 /**
  * Which emails a person turned off (users.emails_off, a list of MailKinds::OFFABLE), and whether one may go to an
@@ -76,6 +77,11 @@ final class MailPreferences
             'choir_email' => ! in_array('choir', $off, true),
             'idea_emails' => ! in_array('ideas', $off, true),
         ])->save();
+
+        // "Your next part is ready" comes as lesson emails: off, it's stopped for good, until they tap for it again.
+        if (in_array('lessons', $off, true)) {
+            PartEmails::stop($user);
+        }
     }
 
     /** Whether everything they didn't ask for is off. */

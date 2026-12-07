@@ -1,6 +1,6 @@
 // Revenue (docs/admin-analytics-plan.md, slice 2), under Growth: MRR and ARR with the change on 30
 // days ago, subscribers by state, store and plan, 12 months of MRR with new and lost subscribers, and
-// one-off income (coaching, packs). From our own tables (admin.revenue.show). Every amount stays in
+// one-off income (coaching, packs), and the way to a sale (the price looked at, Checkouts). From our own tables (admin.revenue.show). Every amount stays in
 // its own currency, never converted; store subscriptions without a known price are a count, never
 // money. Small counts are said as counts, never as percentages. Plain bars, no charts library.
 
@@ -12,6 +12,55 @@ const STATES = { paying: tk('admin.revenue.state.paying'), trialing: tk('admin.r
 const STORES = { web: tk('admin.revenue.store.web'), apple: tk('admin.revenue.store.apple'), google: tk('admin.revenue.store.google') };
 const PLANS = { month: tk('admin.revenue.plan.month'), year: tk('admin.revenue.plan.year'), unknown: tk('admin.revenue.plan.unknown') };
 const KINDS = { coaching: tk('admin.revenue.kind.coaching'), packs: tk('admin.revenue.kind.packs') };
+// The way to a sale: what's bought, where the Plus page is opened from (billing.checkout's moments) and why a Checkout is refused.
+const SOLD = {
+    plus: tk('admin.revenue.sales.kind.plus'),
+    choir_25: tk('admin.revenue.sales.kind.choir_25'),
+    choir_60: tk('admin.revenue.sales.kind.choir_60'),
+    school_class: tk('admin.revenue.sales.kind.school_class'),
+};
+const FROM = {
+    storage_limit: tk('admin.revenue.sales.from.storage_limit'),
+    mp3: tk('admin.revenue.sales.from.mp3'),
+    stems: tk('admin.revenue.sales.from.stems'),
+    guide: tk('admin.revenue.sales.from.guide'),
+    private_template: tk('admin.revenue.sales.from.private_template'),
+    settings: tk('admin.revenue.sales.from.settings'),
+    group_start: tk('admin.revenue.sales.from.group_start'),
+    invite_friend: tk('admin.revenue.sales.from.invite_friend'),
+    private_shared: tk('admin.revenue.sales.from.private_shared'),
+    choir_download: tk('admin.revenue.sales.from.choir_download'),
+    choir_song: tk('admin.revenue.sales.from.choir_song'),
+    choir_settings: tk('admin.revenue.sales.from.choir_settings'),
+    choir_friends: tk('admin.revenue.sales.from.choir_friends'),
+    mix_download: tk('admin.revenue.sales.from.mix_download'),
+    video_mark: tk('admin.revenue.sales.from.video_mark'),
+    pack: tk('admin.revenue.sales.from.pack'),
+    away: tk('admin.revenue.sales.from.away'),
+    track: tk('admin.revenue.sales.from.track'),
+    choir_first: tk('admin.revenue.sales.from.choir_first'),
+    course_end: tk('admin.revenue.sales.from.course_end'),
+    part_page: tk('admin.revenue.sales.from.part_page'),
+    plan_trial: tk('admin.revenue.sales.from.plan_trial'),
+    plan_end: tk('admin.revenue.sales.from.plan_end'),
+    landing: tk('admin.revenue.sales.from.landing'),
+    pricing: tk('admin.revenue.sales.from.pricing'),
+    'pricing-table': tk('admin.revenue.sales.from.pricing_table'),
+    direct: tk('admin.revenue.sales.from.direct'),
+    other: tk('admin.revenue.sales.from.other'),
+};
+const REASONS = {
+    paused: tk('admin.revenue.sales.reason.paused'),
+    email_unverified: tk('admin.revenue.sales.reason.email_unverified'),
+    already_plus: tk('admin.revenue.sales.reason.already_plus'),
+    consent: tk('admin.revenue.sales.reason.consent'),
+    trial_used: tk('admin.revenue.sales.reason.trial_used'),
+    checkout_pending: tk('admin.revenue.sales.reason.checkout_pending'),
+    plan_active: tk('admin.revenue.sales.reason.plan_active'),
+    too_many_singers: tk('admin.revenue.sales.reason.too_many_singers'),
+    school_not_approved: tk('admin.revenue.sales.reason.school_not_approved'),
+    invalid: tk('admin.revenue.sales.reason.invalid'),
+};
 
 /** Cents in a currency ('usd'), as money: "$46.58". */
 export const money = (cents, currency) => formatNumber((cents ?? 0) / 100, { style: 'currency', currency: currency.toUpperCase() });
@@ -40,7 +89,7 @@ export const RevenueSection = {
     components: { LoadFailed },
     props: { me: { type: Object, required: true } },
     data: () => ({ report: null, failed: false, currency: null, churn: null }),
-    setup: () => ({ STATES, STORES, PLANS, KINDS, formatNumber, money }),
+    setup: () => ({ STATES, STORES, PLANS, KINDS, SOLD, formatNumber, money }),
     template: `
         <section class="space-y-6" aria-labelledby="revenue-h" data-revenue>
             <div>
@@ -100,6 +149,45 @@ export const RevenueSection = {
                             </ul>
                         </div>
                     </div>
+                </section>
+
+                <!-- The way to a sale (Hillel's sales review, 2026-12-07): the price looked at and from where, and each Checkout
+                     started, refused by a rule of ours, or failed at Stripe. Anonymous totals over 30 days. -->
+                <section v-if="report.sales" class="card min-w-0 p-5 md:p-6" aria-labelledby="revenue-sales-h" data-sales>
+                    <h2 id="revenue-sales-h" class="text-lg font-bold text-cream">{{ t('admin.revenue.sales.title') }}</h2>
+                    <p class="text-sm text-muted">{{ t('admin.revenue.sales.sub') }}</p>
+                    <div class="mt-4 grid gap-6 sm:grid-cols-2">
+                        <div v-for="g in salesGroups" :key="g.key" :data-sales-group="g.key">
+                            <h3 class="eyebrow text-muted">{{ t(g.title) }}</h3>
+                            <ul class="mt-2 space-y-1.5 text-sm">
+                                <li v-for="row in g.rows" :key="row.key" class="flex items-center justify-between gap-3" :data-sales-row="row.key">
+                                    <span class="text-cream">{{ row.label }}</span><span class="font-semibold tabular-nums text-cream">{{ formatNumber(row.count) }}</span>
+                                </li>
+                                <li v-if="!g.rows.length" class="text-muted">{{ t('admin.revenue.none') }}</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="-mx-1 mt-6 overflow-x-auto px-1">
+                        <table class="w-full text-sm">
+                            <thead class="t-section">
+                                <tr>
+                                    <th scope="col" class="pb-2 text-start font-semibold">{{ t('admin.revenue.sales.checkout') }}</th>
+                                    <th scope="col" class="pb-2 ps-3 text-end font-semibold">{{ t('admin.revenue.sales.started') }}</th>
+                                    <th scope="col" class="pb-2 ps-3 text-end font-semibold">{{ t('admin.revenue.sales.refused') }}</th>
+                                    <th scope="col" class="pb-2 ps-3 text-end font-semibold">{{ t('admin.revenue.sales.failed') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="c in report.sales.checkouts" :key="c.kind" class="border-t border-line" :data-sales-checkout="c.kind">
+                                    <th scope="row" class="py-2 text-start font-semibold text-cream">{{ t(SOLD[c.kind]) }}</th>
+                                    <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ formatNumber(c.started) }}</td>
+                                    <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ formatNumber(c.refused) }}</td>
+                                    <td class="py-2 ps-3 text-end tabular-nums" :class="c.failed ? 'font-semibold text-bad' : 'text-cream'" data-sales-failed>{{ formatNumber(c.failed) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-3 text-xs text-muted">{{ t('admin.revenue.sales.key') }}</p>
                 </section>
 
                 <section class="card min-w-0 p-5 md:p-6" aria-labelledby="revenue-months-h" data-months>
@@ -203,6 +291,27 @@ export const RevenueSection = {
                 { field: 'store', title: tk('admin.revenue.byStore'), words: STORES, rows: countsBy(rows, 'store', STORES) },
                 { field: 'plan', title: tk('admin.revenue.byPlan'), words: PLANS, rows: countsBy(rows, 'plan', PLANS) },
             ];
+        },
+        /** The way to a sale's lists: the price looked at, where the Plus page was opened from, why a Checkout was refused. */
+        salesGroups() {
+            const s = this.report?.sales;
+            if (!s) return [];
+            const groups = [
+                { key: 'looked', title: tk('admin.revenue.sales.looked'), rows: [
+                    { key: 'pricing', label: t('admin.revenue.sales.pricing'), count: s.pages.pricing },
+                    { key: 'directors', label: t('admin.revenue.sales.directors'), count: s.pages.directors },
+                    { key: 'plusPage', label: t('admin.revenue.sales.plusPage'), count: s.plusPage.reduce((n, row) => n + row.count, 0) },
+                    { key: 'sheetShown', label: t('admin.revenue.sales.sheetShown'), count: s.sheet.shown },
+                    { key: 'sheetTapped', label: t('admin.revenue.sales.sheetTapped'), count: s.sheet.tapped },
+                ] },
+                { key: 'from', title: tk('admin.revenue.sales.fromTitle'), rows: s.plusPage.map((row) => ({ key: row.from, label: FROM[row.from] ? t(FROM[row.from]) : row.from, count: row.count })) },
+            ];
+            if (s.refusals.length) groups.push({ key: 'refusals', title: tk('admin.revenue.sales.refusals'), rows: s.refusals.map((row) => ({ key: row.reason, label: REASONS[row.reason] ? t(REASONS[row.reason]) : row.reason, count: row.count })) });
+            if (s.stripeWindow.blocked || s.stripeWindow.link) groups.push({ key: 'window', title: tk('admin.revenue.sales.window'), rows: [
+                { key: 'blocked', label: t('admin.revenue.sales.blocked'), count: s.stripeWindow.blocked },
+                { key: 'link', label: t('admin.revenue.sales.link'), count: s.stripeWindow.link },
+            ] });
+            return groups;
         },
         currencies() {
             return [...new Set((this.report?.months ?? []).flatMap((m) => m.mrr.map((x) => x.currency)))].sort();

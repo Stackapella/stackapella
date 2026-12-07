@@ -22,45 +22,52 @@ export const COURSE_GROUPS = ['skills', 'harmony', 'styles'];
 export const courseGroup = (entry) => (COURSE_GROUPS.includes(entry?.group) ? entry.group : COURSE_GROUPS[0]);
 
 /**
- * The catalogue by group: `[{ key, entries }]`, each by its `order` (the easiest first), the ones still to come last,
- * empty groups left out.
+ * The catalogue by group: `[{ key, entries }]`, each along its path (`order`: each course builds on the ones before it), the
+ * ones still to come last, empty groups left out.
  */
 export function groupCourses(catalogue) {
     const place = (entry) => (entry.status === 'live' ? 0 : 1000) + (entry.order ?? 99);
     return COURSE_GROUPS.map((key) => ({ key, entries: (catalogue ?? []).filter((entry) => courseGroup(entry) === key).sort((a, b) => place(a) - place(b)) })).filter((g) => g.entries.length);
 }
 
-/** Each category's course for someone with none started in it: chosen by name, so reordering a category never changes it. */
-export const HOME_LEADS = { skills: 'vibrato', harmony: 'counterpoint', styles: 'pop' };
+/** One course as the lists need it: `course` is its lessons (none yet, or `missing`), `open` whether this account can open it. */
+export function courseStanding(entry, course, progress, { open = true, missing = false } = {}) {
+    const kept = Object.values(courseLessonsKept(progress, entry.id));
+    const summary = open && course ? courseSummary(course, progress) : null;
+    // Under way, from the progress kept (a lesson with stars): known before the course's own file is in.
+    const started = open && kept.some((l) => l?.stars);
+    return { entry, open, summary, started, finished: !!summary?.total && summary.done === summary.total, missing: missing && open && !summary, last: started ? Math.max(0, ...kept.map((l) => l?.at ?? 0)) : 0 };
+}
+
+/**
+ * A category's courses left to take, the best first: the ones under way (the latest sung first), then on along its path (`order`)
+ * from the last one sung there, then the ones before it. At a course's end (`ended`, its id) it goes on from that one, and only
+ * one under way later in the path comes first, so finishing a course never leads back while there's one ahead. Of `cards`
+ * (courseStanding), never a finished one, one still to come, or one whose lessons aren't here.
+ */
+export function nextInGroup(cards, key, ended = null) {
+    const byId = new Map(cards.map((c) => [c.entry.id, c]));
+    const path = (groupCourses(cards.map((c) => c.entry)).find((g) => g.key === key)?.entries ?? []).map((e) => byId.get(e.id));
+    const sung = path.filter((c) => c.started).sort((a, b) => b.last - a.last);
+    const at = path.findIndex((c) => c.entry.id === (ended ?? sung[0]?.entry.id));
+    const underWay = sung.filter((c) => !ended || path.indexOf(c) > at);
+    return [...new Set([...underWay, ...path.slice(at + 1), ...path.slice(0, Math.max(at, 0))])].filter((c) => c.open && !c.finished && !c.missing);
+}
 
 /**
  * Home's closed row: the next courses to take, three at most, one from each category (Hillel, 2026-12-07: "show the next courses
- * to take, not any finished courses", "one of each color"). Of `cards` (`{ entry, open, started, finished, last, missing }`), never a
- * finished one, one still to come, or one whose lessons aren't here (`missing`). A category's is the one under way there (the
- * latest sung), else the next not started after the last one sung there, then those before it; with nothing sung there, its
- * HOME_LEADS. A category with none left gives its place to the next best of the others. They go Your voice, Harmony, Styles,
- * but for the category sung last, which leads when its course is under way (a phone shows only the first card whole).
+ * to take, not any finished courses", "one of each color"): each category's first (nextInGroup). A category with none left gives
+ * its place to the next best of the others. They go Your voice, Harmony, Styles, but for the category sung last, which leads when
+ * its course is under way (a phone shows only the first card whole).
  */
 export function nextCourses(cards) {
-    const byId = new Map(cards.map((c) => [c.entry.id, c]));
-    const latest = (a, b) => b.last - a.last;
-    const left = (c) => c.open && !c.finished && !c.missing;
-    const sung = cards.filter((c) => c.started).sort(latest);
-    /** A category's courses left to take, the best first. */
-    const line = (key) => {
-        const all = groupCourses(cards.map((c) => c.entry)).find((g) => g.key === key)?.entries.map((e) => byId.get(e.id)) ?? [];
-        const here = sung.filter((c) => all.includes(c));
-        const at = all.indexOf(here[0]);
-        const lead = byId.get(HOME_LEADS[key]);
-        const next = here.length ? [...all.slice(at + 1), ...all.slice(0, at)] : [...all.filter((c) => c === lead), ...all.filter((c) => c !== lead)];
-        return [...here, ...next.filter((c) => !c.started)].filter(left);
-    };
-    const lines = new Map(COURSE_GROUPS.map((key) => [key, line(key)]));
+    const sung = cards.filter((c) => c.started).sort((a, b) => b.last - a.last);
+    const lines = new Map(COURSE_GROUPS.map((key) => [key, nextInGroup(cards, key)]));
     const row = COURSE_GROUPS.map((key) => lines.get(key)[0]);
     // A category with none left: the others' next, one under way first, then from the category sung last.
     const lastKey = sung.length ? courseGroup(sung[0].entry) : null;
     const spare = [...new Set([lastKey ?? COURSE_GROUPS[0], ...COURSE_GROUPS])].flatMap((key) => lines.get(key).slice(1));
-    spare.sort((a, b) => Number(b.started) - Number(a.started) || latest(a, b));
+    spare.sort((a, b) => Number(b.started) - Number(a.started) || b.last - a.last);
     const picked = row.map((c) => c ?? spare.shift());
     const first = row[COURSE_GROUPS.indexOf(lastKey)];
     const inTurn = COURSE_GROUPS.flatMap((key) => lines.get(key)).filter((c) => picked.includes(c));
@@ -96,7 +103,7 @@ export function courseLessonsKept(progress, courseId) {
 
 /**
  * The progress as one course sees it: its own lessons in `lessons`, so course.js's rules (units
- * opening at two thirds of the stars, the next lesson) run on it unchanged.
+ * opening once the one before is finished, the next lesson) run on it unchanged.
  */
 export function courseView(progress, courseId) {
     return { ...progress, lessons: courseLessonsKept(progress, courseId), testedOut: [] };
@@ -204,8 +211,8 @@ export function guestLesson(course, lessonId) {
 }
 
 /**
- * Whether `lessonId` can be sung now: `{ open, needsAccount }`. Its unit must be open (two thirds of
- * the stars of the unit before, as in the free course). Every lesson of every course is on the free
+ * Whether `lessonId` can be sung now: `{ open, needsAccount }`. Its unit must be open (the unit
+ * before finished, or two thirds of its stars, as in the free course: course.js unitOpen). Every lesson of every course is on the free
  * plan (Hillel, 2026-11-06: "lets make all courses included with the free plan"); signed out, past
  * the first lesson it needs a free account (`needsAccount`). Staff (`staff: true`) preview every unit
  * and lesson, to review a course before launch; a song course's parts are open to anyone.

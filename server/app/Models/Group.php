@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $plan_override larger or founding, set by hand (docs/plus-sales-plan.md)
  * @property int|null $plan_limit its singers
  * @property Carbon|null $plan_until its end, or null
+ * @property string|null $plan_checkout_id the Stripe Checkout last opened for its plan
+ * @property Carbon|null $plan_checkout_at when
  * @property Carbon|null $invoice_due_at an invoiced plan's open invoice's due date
  * @property string|null $plan_currency its plan subscription's currency, as Stripe last said
  * @property Carbon|null $plan_renews_at the end of its plan subscription's current period, as Stripe last said
@@ -69,6 +71,7 @@ final class Group extends Model
             'rehearsal_on' => 'date',
             'rehearsal_weekly' => 'boolean',
             'plan_until' => 'datetime',
+            'plan_checkout_at' => 'datetime',
             'invoice_due_at' => 'datetime',
             'plan_renews_at' => 'datetime',
             'link_token' => 'encrypted',

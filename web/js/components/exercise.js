@@ -33,7 +33,7 @@ import { PopupSlot } from '../game/hud.js';
 import { BONUS_FROM, bonusRate, bonusRoom, comboMilestone, popupQueue, rateRaised } from '../game/popups.js';
 import { heardFrame, HINT_AFTER, HOLD_TO_LIGHT, praise, startWaiting } from '../waitforme.js';
 import { counted, learning } from '../stores/learning.js';
-import { PLAY_SCORERS, rhythmOptions, withRhythm } from '../lesson-scores.js';
+import { heardTake, PLAY_SCORERS, rhythmOptions, withRhythm } from '../lesson-scores.js';
 import { keepFirstTake } from './then-and-now.js';
 import { GEM } from '../gem-spec.js';
 import { ReadStave } from '../lesson-steps.js'; // loaded when a staff step needs it
@@ -230,7 +230,8 @@ function listening() {
 /**
  * A play step's score from a take's pitch track (`laid`: layout()'s output): the default measure (scoreTake), a
  * course's own (PLAY_SCORERS, by the step's `score`), a held note's ('hold') or the beat's (`rhythm`), and a generous
- * first lesson's floor. Pure, so the scoring guard (tests/score-guard.test.js) walks every course's steps through the
+ * first lesson's floor. A step that only listens for a voice ('heard') has no percent: `sounded` says whether it was heard
+ * (null on every other step). Pure, so the scoring guard (tests/score-guard.test.js) walks every course's steps through the
  * same path a singer's take takes.
  */
 export function scorePlayTake({ track: heard, laid, exercise, beatSeconds, strictness, personal = {}, speaker = false, latencyMeasured = true }) {
@@ -248,14 +249,15 @@ export function scorePlayTake({ track: heard, laid, exercise, beatSeconds, stric
     const dots = chartDots(track, target, { cents }).filter((d) => d.t >= target[0].start - 0.5 && d.t <= target.at(-1).end + 0.5);
     // A held note (score: 'hold'): stars for how long and how steadily, not just its middle.
     // A course's own measure (js/lesson-scores.js) has the first say when the step names one.
+    const sounded = exercise.score === 'heard' ? heardTake(track, target) : null;
     const scorer = PLAY_SCORERS[exercise.score];
     const own = scorer && score.status === 'scored' ? scorer({ track, heard, dots, target, notes, beatSeconds, strictness, exercise, personal, speaker, timing: latencyMeasured ? 'measured' : 'estimated' }) : null;
-    const percent = score.status !== 'scored' ? null : own ? own.percent : exercise.score === 'hold' ? holdPercent(dots, target) : timed ? timed.percent : score.percent;
+    const percent = score.status !== 'scored' || sounded !== null ? null : own ? own.percent : exercise.score === 'hold' ? holdPercent(dots, target) : timed ? timed.percent : score.percent;
     // A first lesson's kinder stars (`generous`) on the default measure: a fair, finished go earns at least two stars,
     // while the percent stays as measured (the serious skin says it plainly). A registered scorer reads `generous` its
     // own way. A generous first lesson's floor holds whoever scores it: the default, or a course's own measure.
     const minStars = exercise.generous && percent !== null ? Math.max(GENEROUS_STARS, own?.minStars ?? 0) : own?.minStars ?? null;
-    return { notes, score, timed, target, cents, dots, own, percent, minStars, whistled };
+    return { notes, score, timed, target, cents, dots, own, percent, minStars, whistled, sounded };
 }
 
 export const Exercise = {
@@ -1195,20 +1197,20 @@ export const Exercise = {
             this.scoring = true;
             try {
                 const track = withoutCalls(await trackInWorker(take.samples, take.sampleRate, rangeFor(this.exercise)), this.callSpans ?? [], this.beatSeconds);
-                const { notes, score, timed, target, cents, dots, own, percent, minStars, whistled } = scorePlayTake({ track, laid: this.laid, exercise: this.exercise, beatSeconds: this.beatSeconds, strictness: this.strictness, personal: this.personal, speaker: this.speaker, latencyMeasured: audio.latencyFrames != null });
+                const { notes, score, timed, target, cents, dots, own, percent, minStars, whistled, sounded } = scorePlayTake({ track, laid: this.laid, exercise: this.exercise, beatSeconds: this.beatSeconds, strictness: this.strictness, personal: this.personal, speaker: this.speaker, latencyMeasured: audio.latencyFrames != null });
                 // For the result (ux-spec 5.8): the turn's notes in seconds, your pitch as dots against
                 // them, the longest hold, the notes lit, and the take to listen back to.
                 const chart = { target, cents, dots, hold: longestHold(dots), lit: (score.notes ?? []).filter((n) => n.level === 'lit').length, take: this.laid.partners || this.underTakes.length || this.exercise.drone ? this.together(take) : { samples: take.samples, sampleRate: take.sampleRate }, together: !!(this.laid.partners || this.underTakes.length || this.exercise.drone) };
                 const vibrato = (score.notes ?? []).map((n) => n.vibrato).find(Boolean) ?? null;
-                this.weakTakes = percent === null || percent < WEAK_TAKE ? this.weakTakes + 1 : 0;
+                this.weakTakes = (sounded === null ? percent === null || percent < WEAK_TAKE : !sounded) ? this.weakTakes + 1 : 0;
                 // Then and now: lesson 1's first heard take, kept on this device for the course's finale.
-                if (this.exercise.keep && percent !== null) keepFirstTake(this.exercise.keep, take).catch((error) => console.error('Then and now not kept', error));
+                if (this.exercise.keep && (percent !== null || sounded)) keepFirstTake(this.exercise.keep, take).catch((error) => console.error('Then and now not kept', error));
                 // Heard first: this take can't take the top score, and its result says why (no "stars": both skins).
                 const heardFirst = this.heardFirst;
                 this.heardFirst = false;
                 // The percent itself is held under the top score, so the number and the score agree in both skins.
                 const shownPercent = heardFirst && percent !== null ? Math.min(percent, HEARD_FIRST_MOST) : percent;
-                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, word: score.word, tips: own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, sung, chart, vibrato, harmony: this.harmonyOf(track, notes, ownLine), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
+                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, heard: sounded, word: score.word, tips: sounded !== null ? [] : own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, sung, chart, vibrato, harmony: this.harmonyOf(track, notes, ownLine), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
             } catch (error) {
                 console.error('Scoring failed', error);
                 this.$emit('done', { percent: null, sung });

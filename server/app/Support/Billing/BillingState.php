@@ -93,7 +93,7 @@ final class BillingState
         $subscription = $user->subscription('default');
         $valid = $subscription !== null && $subscription->valid();
         $checkout = CheckoutSession::query()->where('user_id', $user->id)->latest('id')->first();
-        $pending = ! $valid && $checkout !== null && $checkout->completed_at === null && $checkout->created_at?->gt(now()->subMinutes((int) config('billing.pending_minutes')));
+        $pending = ! $valid && self::confirming($user, now()->subMinutes((int) config('billing.pending_minutes')));
 
         $endsAt = $valid ? $subscription->ends_at : null;
         $plus = $this->plans->isPlus($user);
@@ -183,6 +183,18 @@ final class BillingState
             'checkedAt' => now()->utc()->toIso8601ZuluString(),
             'plusOfflineUntil' => $this->iso($offlineUntil),
         ];
+    }
+
+    /**
+     * Is a payment being confirmed: a Checkout Stripe has told us is paid (since `$since`), whose subscription isn't here
+     * yet. One only started isn't (ai-voice, 2026-12-07): whoever went back from Stripe, or never got there, sees the
+     * price and can try again. A subscription that came and ended since (a card that had had a trial) isn't either.
+     */
+    public static function confirming(User $user, Carbon $since): bool
+    {
+        $paid = CheckoutSession::query()->where('user_id', $user->id)->where('completed_at', '>', $since)->latest('id')->first();
+
+        return $paid !== null && $user->subscriptions()->where('type', 'default')->where('created_at', '>=', $paid->created_at)->doesntExist();
     }
 
     private function iso(?\DateTimeInterface $at): ?string

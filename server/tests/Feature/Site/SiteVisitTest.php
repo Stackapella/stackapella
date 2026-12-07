@@ -23,7 +23,7 @@ final class SiteVisitTest extends TestCase
         $paths = [
             '/' => 'home', 'courses' => 'courses', 'courses/vibrato' => 'course', 'courses/harmony' => 'course', 'courses/vibrato/what-vibrato-is' => 'lesson',
             'tools' => 'tools', 'tools/tuner' => 'tools', 'tools/embed' => 'tools', 'songs' => 'songs', 'songs/amazing-grace' => 'songs', 'songs/amazing-grace/alto' => 'part', 'choirs/amazing-grace' => 'songs',
-            'guides' => 'guides', 'guides/how-to-learn-a-harmony-part' => 'guides', 'pricing' => 'other', 'intervals/perfect-fifth' => 'other', 'courses-like' => 'other',
+            'guides' => 'guides', 'guides/how-to-learn-a-harmony-part' => 'guides', 'pricing' => 'pricing', 'es/pricing' => 'pricing', 'for/choir-directors' => 'directors', 'es/for/choir-directors' => 'directors', 'for' => 'other', 'for/singers' => 'other', 'intervals/perfect-fifth' => 'other', 'courses-like' => 'other',
             'ai-harmony-singing' => 'ai', 'ai-harmony-singing/about-ai-voices' => 'ai', 'es/armonias-con-ia' => 'ai', 'es/canciones' => 'other',
         ];
 
@@ -39,7 +39,7 @@ final class SiteVisitTest extends TestCase
     public function test_a_public_page_carries_its_section_only_while_counts_are_on(): void
     {
         config(['counts.enabled' => true]);
-        foreach (['/courses' => 'sv_courses', '/courses/vibrato' => 'sv_course', '/tools/tuner' => 'sv_tools', '/songs' => 'sv_songs'] as $path => $kind) {
+        foreach (['/courses' => 'sv_courses', '/courses/vibrato' => 'sv_course', '/tools/tuner' => 'sv_tools', '/songs' => 'sv_songs', '/pricing' => 'sv_pricing', '/for/choir-directors' => 'sv_directors'] as $path => $kind) {
             $this->get($path)->assertOk()->assertSee('<script type="application/json" data-site-visit>{"kind":"'.$kind.'"}</script>', false);
         }
 

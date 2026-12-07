@@ -40,6 +40,14 @@ def journey(f):
     assert f.js("document.querySelector('[data-by=\"state:paying\"]').textContent").strip().endswith("11"), f.js("document.querySelector('[data-by=\"state:paying\"]').textContent")
     assert f.js("document.querySelectorAll('[data-months] [data-month]').length") == 12, "12 months"
     assert f.js("document.querySelectorAll('[data-one-off-row]').length") == 2, "the one-off rows"
+    # The way to a sale: the price looked at, the Plus page by where from, and a Checkout that failed at Stripe.
+    f.run("document.querySelector('[data-sales]').scrollIntoView({ block: 'center' })")
+    looked = f.js("Object.fromEntries([...document.querySelectorAll('[data-sales-group] [data-sales-row]')].map((r) => [r.closest('[data-sales-group]').dataset.salesGroup + '.' + r.dataset.salesRow, r.lastElementChild.textContent.trim()]))")
+    assert looked["looked.pricing"] == "40" and looked["looked.plusPage"] == "18" and looked["from.track"] == "6" and looked["refusals.email_unverified"] == "2", looked
+    assert t(f, "admin.revenue.sales.from.track") in f.js("document.querySelector('[data-sales-row=track]').textContent")
+    assert f.js("document.querySelector('[data-sales-checkout=plus] [data-sales-failed]').textContent").strip() == "1", "the Checkout that failed"
+    f.shot("revenue-sales")
+    f.run("scrollTo(0, 0)")
     f.shot("revenue")
     f.run("document.querySelector('[data-months] [role=radio]:not([aria-checked=true])')?.click()")
     f.run("document.querySelector('[data-one-off]').scrollIntoView({ block: 'center' })")

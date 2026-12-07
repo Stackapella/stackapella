@@ -43,6 +43,20 @@ return [
             'because' => 'this address was used to sign up for Stackapella',
         ],
         // A Google or Apple sign-up's one "Your next lesson" (docs/coming-back-plan.md, decision 1, Hillel's yes of 2026-12-01).
+        // "Email me when my next part is ready" (docs/first-song-plan.md): three at most, ever. tune, low and high are the
+        // first line of Amazing Grace's; song_* a library song's.
+        'next_part' => [
+            'tune' => ['subject' => 'Your next part is ready: the tune', 'title' => 'Your next part is ready', 'body' => 'Yesterday you held one note of Amazing Grace. Today, sing the tune over your own voice. About 2 minutes.', 'button' => 'Sing the tune'],
+            'low' => ['subject' => 'Two parts are you. The low part is next', 'title' => 'Two parts are you', 'body' => 'The low part is next: four long notes on "oo", under everything you\'ve sung. About 2 minutes.', 'button' => 'Sing the low part'],
+            'high' => ['subject' => 'One part left', 'title' => 'One part left', 'body' => 'Sing the high part, and all four voices are you. About 2 minutes.', 'button' => 'Sing the high part'],
+            'song_1' => ['subject' => 'Your next part is ready: :part', 'title' => 'Your next part is ready', 'body' => 'Yesterday you sang one part of :song. Today, sing the next over your own voice: :part.', 'button' => 'Sing your next part'],
+            'song_2' => ['subject' => 'Two parts are you. Next: :part', 'title' => 'Two parts are you', 'body' => 'The next part of :song is ready to sing over your own voice: :part.', 'button' => 'Sing your next part'],
+            'song_more' => ['subject' => 'Your next part is ready: :part', 'title' => 'Your next part is ready', 'body' => 'The next part of :song is ready to sing over your own voice: :part.', 'button' => 'Sing your next part'],
+            'song_last' => ['subject' => 'One part left', 'title' => 'One part left', 'body' => 'Sing the last part of :song, and every voice is you: :part.', 'button' => 'Sing your last part'],
+            'note_lead' => 'Three of these at most.',
+            'note' => 'You asked us to tell you when your next part is ready. To stop now, use the link below.',
+            'because' => 'you tapped "Email me when my next part is ready"',
+        ],
         'welcome' => [
             'subject' => 'Your next lesson on Stackapella',
             'title' => 'Your next lesson',

@@ -77,7 +77,8 @@ TODAY_DOT = """(() => {
     const ring = css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) > 0 ? css.outlineColor : parseFloat(css.borderTopWidth) > 0 && css.borderTopStyle !== 'none' ? css.borderTopColor : null;
     const color = mark.matches('[data-today-dot]') ? css.backgroundColor : ring;
     if (!color) return ['today has no ring'];
-    const rgb = (c) => (c.match(/[\\d.]+/g) || []).map(Number);
+    // A mixed colour computes to color(srgb 0.9 0.9 0.9 / 0.7), its channels from 0 to 1.
+    const rgb = (c) => { const [r, g, b, ...rest] = (c.match(/[\\d.]+/g) || []).map(Number); const by = c.startsWith('color(') ? 255 : 1; return [r * by, g * by, b * by, ...rest]; };
     const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
     let el = mark.parentElement, back = null;
     while (el) { const c = rgb(getComputedStyle(el).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0.5) { back = c; break; } el = el.parentElement; }

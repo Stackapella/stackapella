@@ -159,6 +159,13 @@ Schedule::command('app:choir-trials:mail')
     ->hourlyAt(17)
     ->withoutOverlapping(30);
 
+// "Your next part is ready", to whoever tapped for it, about a day after a part (docs/first-song-plan.md).
+Schedule::command('app:part-emails:send')
+    ->onOneServer()
+    ->name('part-emails')
+    ->hourlyAt(50)
+    ->withoutOverlapping(30);
+
 Schedule::command('app:choirs:mix')
     ->onOneServer()
     ->name('choirs-mix')

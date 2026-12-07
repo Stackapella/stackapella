@@ -1,6 +1,6 @@
 """Home's Plus courses (Hillel: "add the styles/harmony etc parts to the main app page"; trimmed
 2026-10-30 to one row): at the bottom of Home, one row of three, the next courses to take, and
-See all, which opens every course in place by group (Your voice, Harmony, Styles), a heading with its count each. A live course an
+See all, which opens every course in place by group (Your voice, Harmony, Styles), filter chips with how many are open and a heading each. A live course an
 account can see (staff now; everyone once plus_courses is on) opens its page; the rest say Coming
 soon. Game mode calls the band Bonus stages, serious mode Courses.
 """
@@ -12,6 +12,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import SIZES, run  # noqa: E402
 from help_shots import t  # noqa: E402
 
+# Each path's first course (the catalogue's `order`): the row for someone with none under way.
+FIRST = ["humming-and-lip-trills", "backing-vocals", "sea-shanties"]
+CATALOGUE = "(await import('/js/stores/learning.js')).learning.catalogue"
+LIVE = f"{CATALOGUE}.filter((c) => c.status === 'live').length"
+CHIPS = "[...document.querySelectorAll('[data-course-filter]')]"
 CARDS = "[...document.querySelectorAll('[data-home-courses] [data-course-card]')]"
 
 
@@ -29,12 +34,11 @@ def whole(f, selector, label, width):
 
 def looks(f, groups):
     """Each group plainly starts (a cream heading at a section's size, more space over it than between its rows) and has its own colour."""
-    said = f.js("""(() => { const list = document.querySelector('#home-courses-list'); const h2 = document.querySelector('#band-courses'); const out = []; let last = null;
-        for (const li of list.children) { const b = li.getBoundingClientRect(); const h3 = li.querySelector('h3');
-            if (h3) out.push({ size: parseFloat(getComputedStyle(h3).fontSize), colour: getComputedStyle(h3).color, over: last === null ? null : b.top - last, dots: [getComputedStyle(h3.querySelector('[aria-hidden]')).backgroundColor] });
-            else { const dot = li.querySelector('a [aria-hidden]'); if (dot) out.at(-1).dots.push(getComputedStyle(dot).backgroundColor); }
-            last = Math.max(last ?? 0, b.bottom); }
-        return { groups: out, gap: parseFloat(getComputedStyle(list).rowGap), cream: getComputedStyle(h2).color }; })()""")
+    said = f.js("""(() => { const h2 = document.querySelector('#band-courses'); let last = null; const paint = (e) => getComputedStyle(e).backgroundColor;
+        const groups = [...document.querySelectorAll('#home-courses-list > [data-course-group]')].map((g) => { const b = g.getBoundingClientRect(); const h3 = g.querySelector('h3'); const over = last === null ? null : b.top - last; last = b.bottom;
+            const chip = document.querySelector(`[data-course-filter="${g.dataset.courseGroup}"] i`);
+            return { size: parseFloat(getComputedStyle(h3).fontSize), colour: getComputedStyle(h3).color, over, dots: [chip, g.querySelector('[data-course-heading] [aria-hidden]'), ...g.querySelectorAll('a [data-course-dot]')].map(paint) }; });
+        return { groups, gap: parseFloat(getComputedStyle(document.querySelector('#home-courses-list ul')).rowGap), cream: getComputedStyle(h2).color }; })()""")
     dots = [set(g["dots"]) for g in said["groups"]]
     assert all(len(d) == 1 for d in dots) and len(set.union(*dots)) == len(groups), f"not one colour a group: {dots}"
     assert all(g["over"] is None or g["over"] >= 3 * said["gap"] for g in said["groups"]), f"a group doesn't stand apart: {said}"
@@ -47,19 +51,55 @@ def grouped(f, groups):
     soon = f.js("(await import('/js/stores/learning.js')).learning.catalogue.filter((c) => c.status !== 'live').length")
     for lang in ("en", "es"):
         f.run(f"await (await import('/js/i18n.js')).chooseLanguage({lang!r})")
-        for width in (390, 360, 700) if f.size == "phone" else (1440, 900):
+        for width in (390, 360, 320, 700) if f.size == "phone" else (1440, 900):
             f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 2 if size[2] else 1, "mobile": size[2]})
             f.wait(f"innerWidth === {width} && {CARDS}.filter((c) => c.querySelector('a')).length >= {sum(1 for g in groups for _ in g['ids']) - soon}", timeout=20, what=f"the courses at {width}, their lessons in")
-            rows = f.js("""(() => { const out = []; for (const li of document.querySelectorAll('#home-courses-list > li')) { if (li.dataset.libraryHeading) { out.push({}); continue; }
-                const top = Math.round(li.getBoundingClientRect().top); out.at(-1)[top] = (out.at(-1)[top] ?? 0) + 1; } return out.map((o) => Object.values(o)); })()""")
+            rows = f.js("""[...document.querySelectorAll('#home-courses-list > [data-course-group]')].map((g) => { const tops = {}; for (const li of g.querySelectorAll('li')) { const top = Math.round(li.getBoundingClientRect().top); tops[top] = (tops[top] ?? 0) + 1; } return Object.values(tops); })""")
             across = 3 if width >= 768 else 1
             # A group that isn't a whole number of rows (a course added) may end short; every row before is full.
             assert all(r == across for g in rows for r in g[:-1]) and all(len(g["ids"]) % across or r[-1] == across for g, r in zip(groups, rows)), f"rows not full at {width}: {rows}"
             f.no_sideways(f"the courses by group at {width}, {lang}")
             looks(f, groups)
+            # A course's line in full, never cut; and its foot on one row, nothing past the card's edge.
+            cut = f.js("[...document.querySelectorAll('#home-courses-list [data-course-line]')].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent)")
+            assert not cut, f"cut short at {width}, {lang}: {cut}"
+            over = f.js("[...document.querySelectorAll('#home-courses-list li')].filter((li) => [...li.querySelectorAll('*')].some((e) => e.getBoundingClientRect().right > li.getBoundingClientRect().right + 1)).map((li) => li.dataset.courseCard)")
+            assert not over, f"past its card's edge at {width}, {lang}: {over}"
             whole(f, "[data-home-courses]", f"all-w{width}-{lang}", width)
     f.run("await (await import('/js/i18n.js')).chooseLanguage('en')")
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": size[0], "height": size[1], "deviceScaleFactor": 2 if size[2] else 1, "mobile": size[2]})
+
+
+def chips(f, groups, live):
+    """The filter chips (Hillel's design, 2026-12-07): All, then each group with its dot and how many are open; one is always chosen, by mouse or keyboard."""
+    f.wait("document.querySelector('[data-courses-line]:not(.invisible)')", timeout=20, what="the line under Courses")
+    lessons = f.js("(({ learning }) => { const n = learning.catalogue.filter((e) => e.status === 'live').map((e) => learning.courses[e.id].units.flatMap((u) => u.lessons).length); return [Math.min(...n), Math.max(...n)]; })(await import('/js/stores/learning.js'))")
+    line = f.js("document.querySelector('[data-courses-line]').textContent.trim()")
+    assert line == t(f, "courses.listLine", {"count": live, "low": lessons[0], "high": lessons[1]}), line
+    opened = f.js(f"Object.fromEntries((await import('/js/courses.js')).groupCourses({CATALOGUE}).map((g) => [g.key, g.entries.filter((e) => e.status === 'live').length]))")
+    said = f.js(f"{CHIPS}.map((b) => [b.dataset.courseFilter, b.textContent.trim(), b.getAttribute('aria-pressed')])")
+    assert said == [["", f"{t(f, 'courses.filter.all')}{live}", "true"]] + [[k, f"{t(f, 'courses.group.' + k)}{n}", "false"] for k, n in opened.items()], said
+    assert sum(opened.values()) == live, opened
+    assert f.js("(() => { const g = document.querySelector('[data-course-filters]'); return g.getAttribute('role') === 'group' && g.getAttribute('aria-label').trim().length > 3; })()"), "the chips aren't a named group"
+    drawn = "[...document.querySelectorAll('#home-courses-list > [data-course-group]')].map((g) => g.dataset.courseGroup)"
+    pressed = f"{CHIPS}.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.courseFilter)"
+    for g in groups:
+        f.run(f"document.querySelector('[data-course-filter={g['key']}]').click()")
+        f.wait(f"{drawn}.join() === {g['key']!r} && {pressed}.join() === {g['key']!r} && {CARDS}.length === {len(g['ids'])}", what=f"only {g['key']}")
+        f.js("new Promise((r) => setTimeout(r, 400))")
+        assert f.js(f"(() => {{ const r = document.querySelector('[data-course-filters]').getBoundingClientRect(); const c = document.querySelector('[data-course-filter={g['key']}]').getBoundingClientRect(); return c.left >= r.left - 1 && c.right <= r.right + 1; }})()"), f"{g['key']}'s chip is out of sight"
+        f.no_sideways(f"only {g['key']}")
+    f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
+    f.shot("chip-chosen")
+    # Kept while the list is closed and opened again; by the keyboard, focus stays on the chip; chosen again, it's All.
+    f.run("document.querySelector('[data-all-courses]').click()")
+    f.wait("!document.querySelector('[data-course-filter]')", what="closed")
+    f.run("document.querySelector('[data-all-courses]').click()")
+    f.wait(f"{pressed}.join() === 'styles'", what="the chip kept")
+    f.run("document.querySelector('[data-course-filter=styles]').focus()")
+    f.press("Enter")
+    f.wait(f"{pressed}.join() === '' && {drawn}.length === 3 && document.activeElement?.dataset.courseFilter === 'styles'", what="every group again, focus kept")
+    f.run("document.activeElement.blur()")
 
 
 ROW = f"{CARDS}.map((c) => c.dataset.courseCard)"
@@ -81,20 +121,14 @@ def seed(done=None, under=(), left=()):
 def nexts(f):
     """Home's closed row is the next courses to take, one from each category (Hillel, 2026-12-07: "not any finished courses", "one of each color")."""
     cat = {g["key"]: g["ids"] for g in f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => ({ key: g.key, ids: g.entries.filter((e) => e.status === 'live').map((e) => e.id) }))")}
-
-    def after(key, last):
-        """What's next in a category (from the catalogue's order, whichever is pinned) once `last` is sung and finished."""
-        at = cat[key].index(last)
-        return (cat[key][at + 1:] + cat[key][:at])[0]
-
-    spare = next(i for i in cat["harmony"] if i != "counterpoint")
+    skills, harmony, styles = cat["skills"], cat["harmony"], cat["styles"]
     for label, kept, want in (
-        ("next-none-started", seed(done=[]), ["vibrato", "counterpoint", "pop"]),
-        # Counterpoint, sung last and under way, leads; then Your voice's next after Breath, and Styles' own.
-        ("next-finished-and-under-way", seed(done=["breath"], under=["counterpoint"]), ["counterpoint", after("skills", "breath"), "pop"]),
-        ("next-finished", seed(done=["counterpoint", "breath"]), [after("skills", "breath"), after("harmony", "counterpoint"), "pop"]),
+        ("next-none-started", seed(done=[]), FIRST),
+        # Counterpoint, sung last and under way, leads; then Your voice's next after Breath, and Styles' first.
+        ("next-finished-and-under-way", seed(done=["breath"], under=["counterpoint"]), ["counterpoint", skills[skills.index("breath") + 1], styles[0]]),
+        ("next-finished", seed(done=[harmony[0], skills[0]]), [skills[1], harmony[1], styles[0]]),
         # Your voice all finished: Harmony has its place too.
-        ("next-category-finished", seed(done=cat["skills"]), ["counterpoint", spare, "pop"]),
+        ("next-category-finished", seed(done=skills), [harmony[0], harmony[1], styles[0]]),
         ("next-two-left", seed(left=["scat", "yodel"]), ["scat", "yodel"]),
         ("next-one-left", seed(left=["yodel"], under=["yodel"]), ["yodel"]),
         ("next-all-finished", seed(), []),
@@ -103,7 +137,7 @@ def nexts(f):
         f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses] [data-all-courses]')")
         got = f.js(ROW)
         assert got == want, f"{label}: {got}, not {want}"
-        colours = set(f.js(f"{CARDS}.map((c) => getComputedStyle(c.querySelector('a [aria-hidden]')).backgroundColor)"))
+        colours = set(f.js(f"{CARDS}.map((c) => getComputedStyle(c.querySelector('a [data-course-dot]')).backgroundColor)"))
         assert len(colours) == len({key for key, ids in cat.items() for i in ids if i in want}), f"{label}: not one colour a category: {colours}"
         assert len(colours) == 3 or label not in ("next-none-started", "next-finished-and-under-way", "next-finished"), f"{label}: not one of each colour: {colours}"
         assert not f.js(f"{CARDS}.some((c) => !c.querySelector('a'))"), f"{label}: a course still to come in the row"
@@ -111,26 +145,42 @@ def nexts(f):
         if f.size == "desktop" and want:
             edges = f.js("(() => { const l = document.querySelector('#home-courses-list'); const r = (e) => e.getBoundingClientRect(); return [r(l).left, r(l).right, r(l.firstElementChild).left, r(l.lastElementChild).right]; })()")
             assert abs(edges[0] - edges[2]) < 1 and abs(edges[1] - edges[3]) < 1, f"{label}: the row isn't full: {edges}"
-        assert f.js("document.querySelector('[data-all-courses]').textContent.match(/\\d+/)[0] === String((await import('/js/stores/learning.js')).learning.catalogue.length)"), f"{label}: See all's count"
+        assert f.js(f"document.querySelector('[data-all-courses]').textContent.match(/\\d+/)[0] === String({LIVE})"), f"{label}: See all's count"
         if not want:
             assert f.js("document.querySelector('#home-courses-list').getClientRects().length === 0 && !!document.querySelector('#band-courses').getClientRects().length"), "all finished: room kept for cards, or no heading"
         f.no_sideways(label)
+        for lang in ("es", "en"):
+            f.run(f"await (await import('/js/i18n.js')).chooseLanguage({lang!r})")
+            rows = f.js("[...document.querySelectorAll('[data-home-courses] [data-course-foot-row]')].map((r) => Math.abs((([a, b]) => a.top + a.bottom - b.top - b.bottom)([...r.children].map((c) => c.getBoundingClientRect()))) / 2)")
+            assert all(r < 6 for r in rows), f"{label}, {lang}: a card's foot isn't one row: {rows}"
         f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'center' })")
         f.shot(label)
     # All finished: See all still lists every course, finished ones too, and See less closes it again.
     toggle = "document.querySelector('[data-all-courses]')"
     f.run(f"{toggle}.click()")
-    f.wait(f"{CARDS}.length === (await import('/js/stores/learning.js')).learning.catalogue.length && {CARDS}.filter((c) => c.querySelector('[data-course-progress]')).length > 20", timeout=20, what="every course, finished ones too")
+    f.wait(f"{CARDS}.length === (await import('/js/stores/learning.js')).learning.catalogue.length && {CARDS}.filter((c) => c.querySelector('[data-course-done]')).length > 20", timeout=20, what="every course, finished ones too")
+    # A finished course says Done with a tick, no bar, and Sing again, on one row.
+    for lang in ("es", "en"):
+        f.run(f"await (await import('/js/i18n.js')).chooseLanguage({lang!r})")
+        for width in (390, 360, 320) if f.size == "phone" else (1440, 900):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 2 if f.size == "phone" else 1, "mobile": SIZES[f.size][2]})
+            f.wait(f"innerWidth === {width}", what=f"{width} wide")
+            said = f.js("[...document.querySelectorAll('#home-courses-list [data-course-row]')].map((c) => ({ done: c.querySelector('[data-course-done]')?.textContent.trim(), tick: !!c.querySelector('[data-course-done] svg'), way: c.querySelector('[data-course-status]').textContent.trim(), bar: !!c.querySelector('[data-course-progress]'), count: /\\d/.test(c.querySelector('[data-course-foot]').textContent), off: ((([a, b]) => Math.abs(a.top + a.bottom - b.top - b.bottom) / 2)([...c.querySelector('[data-course-foot-row]').children].map((e) => e.getBoundingClientRect()))) }))")
+            wrong = [c for c in said if c["done"] != t(f, "courses.done") or c["way"] != t(f, "courses.again") or not c["tick"] or c["bar"] or c["count"] or c["off"] > 6]
+            assert len(said) > 20 and not wrong, f"finished courses at {width}, {lang}: {wrong[:2]}"
+            f.no_sideways(f"finished courses at {width}, {lang}")
+    whole(f, "[data-home-courses]", "all-finished-open", width)
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": SIZES[f.size][0], "height": SIZES[f.size][1], "deviceScaleFactor": 2 if SIZES[f.size][2] else 1, "mobile": SIZES[f.size][2]})
     f.run(f"{toggle}.click()")
     f.wait(f"{CARDS}.length === 0 && {toggle}.getAttribute('aria-expanded') === 'false'", what="no cards again")
     # Progress that arrives once the row is drawn (the account's, late) never swaps the cards; the next visit to Home has it.
     f.run(f"{seed(done=[])} await db.put('learning', progress, 'progress'); await db.get('learning', 'progress');")
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses] [data-course-card]')")
-    f.run(f"{seed(done=['vibrato'])} (await import('/js/stores/learning.js')).learning.progress = progress;")
+    f.run(f"{seed(done=[FIRST[0]])} (await import('/js/stores/learning.js')).learning.progress = progress;")
     f.js("new Promise((r) => setTimeout(r, 1000))")
-    assert f.js(ROW) == ["vibrato", "counterpoint", "pop"], f"swapped under someone: {f.js(ROW)}"
+    assert f.js(ROW) == FIRST, f"swapped under someone: {f.js(ROW)}"
     away_and_back(f)
-    f.wait(f"{CARDS}.length === 3 && !{ROW}.includes('vibrato')", what="the next visit, without the finished one")
+    f.wait(f"{CARDS}.length === 3 && !{ROW}.includes({FIRST[0]!r})", what="the next visit, without the finished one")
     f.run(f"{seed(done=[])} await db.put('learning', progress, 'progress'); await db.get('learning', 'progress');")
     # Signed in, the account's progress is waited for (its sync marks it in; the mock never syncs, so it's never waited for here).
     assert f.js("(await import('/js/stores/learning.js')).progressComing()") is False
@@ -172,34 +222,35 @@ def journey(f):
     assert not f.js(f"{CARDS}.some((c) => c.querySelector('a'))"), "a course still to come opens"
     # Staff see the live ones, which open their course.
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses]')")
-    f.wait("document.querySelector('[data-course-card=vibrato] a')", what="Vibrato open for staff")
+    f.wait(f"document.querySelector('[data-course-card={FIRST[0]}] a')", what="a course open for staff")
     f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
     f.shot("courses")
-    # One row of three, for someone with no course under way always these (js/courses.js HOME_LEADS), and All courses to the Learn page.
+    # One row of three, for someone with no course under way each path's first, and All courses to the Learn page.
     shown = f.js(f"{CARDS}.map((c) => c.dataset.courseCard)")
-    assert shown == ["vibrato", "counterpoint", "pop"], f"not the three Home leads with: {shown}"
+    assert shown == FIRST, f"not each path's first: {shown}"
     assert f.js("!!document.querySelector('[data-all-courses]')"), "All courses"
     # See all opens every course here (Hillel, 2026-12-03: "clicking see all courses should expand to show all on the main app
     # page"), not the Learn page, and reads See less; See less goes back to the row, focus kept on it.
     toggle = "document.querySelector('[data-all-courses]')"
-    total = int(f.js(f"{toggle}.textContent.match(/\\d+/)[0]"))
+    # See all says how many there are to take; open, it lists those still to come too.
+    live, total = f.js(LIVE), f.js(f"{CATALOGUE}.length")
+    assert int(f.js(f"{toggle}.textContent.match(/\\d+/)[0]")) == live, "See all's count isn't the courses open"
     f.run(f"{toggle}.click()")
     f.wait(f"location.pathname === '/' && {CARDS}.length === {total} && {toggle}.getAttribute('aria-expanded') === 'true'", what="every course on Home")
     assert f.js(f"{toggle}.textContent.trim()") == t(f, "home.songs.showFewer"), "no See less once open"
     # By group (Hillel, 2026-12-06: "group the courses by category, now it looks random"), as the catalogue has them: a
-    # heading with its count each, its courses the easiest first (the catalogue's `order`; Hillel, 2026-12-07: "they didnt look
-    # in order") with those still to come last, every course once.
+    # heading each, its courses along its path (the catalogue's `order`; Hillel, 2026-12-07: "so the user is
+    # building skills") with those still to come last, every course once.
     want = f.js("(await import('/js/courses.js')).groupCourses((await import('/js/stores/learning.js')).learning.catalogue).map((g) => ({ key: g.key, ids: [...g.entries.filter((e) => e.status === 'live'), ...g.entries.filter((e) => e.status !== 'live')].map((e) => e.id) }))")
     assert [g["key"] for g in want] == ["skills", "harmony", "styles"], want
     order = f.js("Object.fromEntries((await import('/js/stores/learning.js')).learning.catalogue.map((c) => [c.id, (c.status === 'live' ? 0 : 1000) + c.order]))")
-    assert all(sorted(g["ids"], key=order.get) == g["ids"] for g in want), f"not the easiest first: {want}"
-    got = f.js("""(() => { const out = []; for (const li of document.querySelectorAll('#home-courses-list > li')) {
-        if (li.dataset.libraryHeading) out.push({ key: li.dataset.libraryHeading, words: li.querySelector('h3').textContent.trim().replace(/\\s+/g, ' '), ids: [] });
-        else out.at(-1).ids.push(li.dataset.courseCard); } return out; })()""")
+    assert all(sorted(g["ids"], key=order.get) == g["ids"] for g in want), f"not along the paths: {want}"
+    got = f.js("""[...document.querySelectorAll('#home-courses-list > [data-course-group]')].map((g) => ({ key: g.dataset.courseGroup, words: g.querySelector('h3').textContent.trim(), blurb: g.querySelector('[data-course-heading] p').textContent.trim(), ids: [...g.querySelectorAll('[data-course-card]')].map((li) => li.dataset.courseCard) }))""")
     assert [(g["key"], g["ids"]) for g in got] == [(g["key"], g["ids"]) for g in want], f"not grouped as the catalogue: {got}"
-    assert [g["words"] for g in got] == [f"{t(f, 'courses.group.' + g['key'])} {len(g['ids'])}" for g in got], [g["words"] for g in got]
+    assert [(g["words"], g["blurb"]) for g in got] == [(t(f, "courses.group." + g["key"]), t(f, "courses.blurb." + g["key"])) for g in got], got
     ids = [i for g in got for i in g["ids"]]
     assert len(ids) == len(set(ids)) == total, f"every course once: {len(ids)} of {total}"
+    chips(f, got, live)
     grouped(f, got)
     f.js("document.querySelector('[data-home-courses]').scrollIntoView({ block: 'start' })")
     f.shot("courses-all")
@@ -255,11 +306,12 @@ def journey(f):
     f.run(f"{link}.click()")
     f.wait("location.pathname === '/voice/test'", what="the singing test")
     f.run("sessionStorage.removeItem('stackapella.mockSingingTest')")
-    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-course-card=vibrato] a')")
+    first = f"document.querySelector('[data-course-card={FIRST[0]}] a')"
+    f.go("/?api=mock&scenario=&as=admin", first)
     nexts(f)
-    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-course-card=vibrato] a')")
-    f.run("document.querySelector('[data-course-card=vibrato] a').click()")
-    f.wait("location.pathname === '/learn/c/vibrato'", what="Vibrato's page")
+    f.go("/?api=mock&scenario=&as=admin", first)
+    f.run(f"{first}.click()")
+    f.wait(f"location.pathname === '/learn/c/{FIRST[0]}'", what="the course's page")
 
     # Back the next day in the first week (onboarding step 7): the course card says what yesterday gave.
     f.run("""const day = 86400000; const y = new Date(Date.now() - day); y.setHours(12, 0, 0, 0);

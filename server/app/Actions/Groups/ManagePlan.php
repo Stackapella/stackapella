@@ -15,8 +15,12 @@ use App\Support\Billing\Withdrawal;
 use App\Support\Groups\ChoirPlans;
 use App\Support\Pages\Prices;
 use App\Support\Trust\TrustLevel;
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Laravel\Cashier\Exceptions\IncompletePayment;
+use Laravel\Cashier\Subscription;
 
 /**
  * A choir's plan, bought and changed by its director (docs/plus-sales-plan.md section 1): Choir 25 or 60, yearly, by
@@ -36,19 +40,23 @@ final class ManagePlan
     {
         return CheckoutCounts::counted($plan, function () use ($user, $sqid, $plan, $currency, $country, $startNowConsent): string {
             $group = $this->ready($user, $sqid, $plan, $country, $startNowConsent);
-            $session = $this->gateway->choirCheckout(
-                $user,
-                ChoirPlans::type($group),
-                $this->price($plan),
-                $this->currency($user, $currency),
-                url('/groups/'.$group->sqid()).'?plan=bought',
-                url('/groups/'.$group->sqid()).'?plan=cancelled',
-                ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan],
-                self::terms($plan, $this->currency($user, $currency), $user),
-                $this->plans->yearStartsAt($group),
-            );
 
-            return $session['url'];
+            return $this->once($group, function () use ($user, $group, $plan, $currency): string {
+                $session = $this->gateway->choirCheckout(
+                    $user,
+                    ChoirPlans::type($group),
+                    $this->price($plan),
+                    $this->currency($user, $currency),
+                    url('/groups/'.$group->sqid()).'?plan=bought',
+                    url('/groups/'.$group->sqid()).'?plan=cancelled',
+                    ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan],
+                    self::terms($plan, $this->currency($user, $currency), $user),
+                    $this->plans->yearStartsAt($group),
+                );
+                $group->forceFill(['plan_checkout_id' => $session['id'], 'plan_checkout_at' => now()])->save();
+
+                return $session['url'];
+            });
         });
     }
 
@@ -65,9 +73,11 @@ final class ManagePlan
             // Chosen in the trial: the invoice comes when it ends, due 30 days after.
             $starts = $this->plans->yearStartsAt($group);
 
-            $this->gateway->choirInvoice($user, ChoirPlans::type($group), $this->price($plan), $this->currency($user, $currency), $billingEmail, $po, self::INVOICE_DAYS,
-                ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan], $address, $organisation, $starts);
-            $group->forceFill(['invoice_due_at' => ($starts ?? now())->addDays(self::INVOICE_DAYS)])->save();
+            $this->once($group, function () use ($user, $group, $plan, $currency, $billingEmail, $po, $address, $organisation, $starts): void {
+                $this->gateway->choirInvoice($user, ChoirPlans::type($group), $this->price($plan), $this->currency($user, $currency), $billingEmail, $po, self::INVOICE_DAYS,
+                    ['user' => $user->sqid(), 'group' => $group->sqid(), 'kind' => 'choir_plan', 'plan' => $plan], $address, $organisation, $starts);
+                $group->forceFill(['invoice_due_at' => ($starts ?? now())->addDays(self::INVOICE_DAYS)])->save();
+            });
             $this->plans->forget($group->id);
             app(RecordCounts::class)->server('choir_invoice_requested', true, null);
             // The admins' sale email: one invoiced plan a group a day at most (a request needs no plan already paid).
@@ -130,6 +140,44 @@ final class ManagePlan
         }
 
         return $group;
+    }
+
+    /**
+     * One purchase of a choir's plan at a time (ai-voice, 2026-12-07), so it's never paid for twice: a Checkout still open
+     * at Stripe is closed first, whichever way the plan is bought now, and one just paid, its plan not here yet, means wait.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $buy
+     * @return T
+     */
+    private function once(Group $group, Closure $buy): mixed
+    {
+        try {
+            return Cache::lock('choir-plan-buy:'.$group->id, 120)->block((int) config('billing.choir.buy_wait_seconds'), function () use ($group, $buy): mixed {
+                // As it is now: the purchase before this one may have just been made.
+                $group->refresh();
+                $this->plans->forget($group->id);
+
+                if ($this->plans->paid($group)) {
+                    throw new Refusal(409, 'plan_active');
+                }
+
+                $at = $group->plan_checkout_at;
+
+                // Stripe closes one by itself within a day.
+                if ($group->plan_checkout_id !== null && $at !== null && $at->gt(now()->subDay())
+                    && $this->gateway->closeCheckout($group->plan_checkout_id) === 'complete'
+                    && Subscription::query()->where('type', ChoirPlans::type($group))->where('created_at', '>=', $at)->doesntExist()) {
+                    throw new Refusal(409, 'checkout_pending');
+                }
+
+                return $buy();
+            });
+        } catch (LockTimeoutException) {
+            // Another is being made this moment.
+            throw new Refusal(409, 'checkout_pending');
+        }
     }
 
     private function price(string $plan): string

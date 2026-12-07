@@ -39,7 +39,7 @@ return [
     // does with the subscription (the billing review, 2026-11-21).
     'past_due_grace_days' => 3,
 
-    // How long a Checkout counts as "pending" without the webhook.
+    // How long a paid Checkout counts as "pending" until its subscription comes (one only started never does).
     'pending_minutes' => 30,
 
     // The 14-day offline grace for Plus songs (docs/operations-plan.md).
@@ -60,6 +60,8 @@ return [
     // Choir plans (Hillel, 2026-11-28; docs/plus-sales-plan.md, behind choir_seats): Choir 25 and Choir 60, yearly, by
     // card or invoice, and the founding season. The amounts are what the app shows before Checkout and must match Stripe's.
     'choir' => [
+        // How long a second purchase of one choir's plan waits for the first to be made, before it's told to try again.
+        'buy_wait_seconds' => 10,
         // The flat choir plans (Hillel, 2026-11-28, docs/plus-sales-plan.md section 1; they replace per-singer seats): a
         // yearly Stripe price each, with Plus's currency options. What the app and site show must match Stripe's.
         'plans' => [

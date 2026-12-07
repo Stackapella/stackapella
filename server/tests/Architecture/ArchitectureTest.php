@@ -164,6 +164,7 @@ final class ArchitectureTest extends TestCase
         'Notifications/Admin/SecondFactorReset.php' => 'admins, when a factor is reset from the console',
         'Mail/Account/VerifyEmailAddress.php' => 'whoever signs up with a password, once (resend asks again)',
         'Mail/Account/WelcomeNextLesson.php' => 'whoever signs up with Google or Apple, once, five minutes on, unless they have already gone on',
+        'Mail/Account/NextPartReady.php' => 'whoever tapped "Email me when my next part is ready", about a day after a part, three at most, ever (Hillel\'s one exception, 2026-12-07)',
         'Mail/Account/SignInLinkMail.php' => 'whoever asks to sign in by email (an invite\'s "Accept"), each time they ask, within the address\'s limits',
         'Mail/Account/AlreadyHaveAnAccount.php' => 'an address that signs up again, instead of a second account',
         'Mail/Account/ResetPassword.php' => 'whoever asks to reset their password',

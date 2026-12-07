@@ -11,6 +11,7 @@ use App\Actions\Counts\Reach;
 use App\Http\Controllers\Controller;
 use App\Support\Admin\Insights;
 use App\Support\Admin\Revenue;
+use App\Support\Admin\SalesCounts;
 use App\Support\Admin\Search;
 use App\Support\Stats\FairCompare;
 use App\Support\Stats\GrowthStart;
@@ -70,9 +71,14 @@ final class GrowthController extends Controller
         return response()->json(['data' => $search->show()]);
     }
 
-    public function revenue(Revenue $revenue): JsonResponse
+    public function revenue(Revenue $revenue, SalesCounts $sales): JsonResponse
     {
-        return response()->json(['data' => [...$revenue->show(), 'timezone' => ReportDay::zone()]]);
+        return response()->json(['data' => [
+            ...$revenue->show(),
+            // The way to a sale over the last 30 days, today with them.
+            'sales' => $sales->since(ReportDay::now()->subDays(29)->toDateString()),
+            'timezone' => ReportDay::zone(),
+        ]]);
     }
 
     /**

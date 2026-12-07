@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Billing\BillingGateway;
 use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription;
+use Throwable;
 
 /**
  * Stripe, faked: nothing in the tests ever reaches it.
@@ -19,6 +20,9 @@ final class FakeBillingGateway implements BillingGateway
 
     /** @var list<string> */
     public array $cancelled = [];
+
+    /** What Stripe answers a Checkout or an invoice with instead of making it. */
+    public ?Throwable $fails = null;
 
     public ?string $fingerprint = 'card-fingerprint-1';
 
@@ -36,6 +40,10 @@ final class FakeBillingGateway implements BillingGateway
 
     public function checkout(User $user, string $price, string $currency, ?int $trialDays, bool $collectCard, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?string $receiptNote = null): array
     {
+        if ($this->fails !== null) {
+            throw $this->fails;
+        }
+
         $id = 'cs_test_'.(count($this->checkouts) + 1);
         $this->checkouts[] = compact('price', 'currency', 'trialDays', 'collectCard', 'successUrl', 'cancelUrl', 'metadata', 'terms', 'receiptNote') + ['id' => $id];
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
@@ -71,6 +79,10 @@ final class FakeBillingGateway implements BillingGateway
 
     public function choirCheckout(User $user, string $type, string $price, string $currency, string $successUrl, string $cancelUrl, array $metadata, string $terms, ?CarbonInterface $trialUntil = null): array
     {
+        if ($this->fails !== null) {
+            throw $this->fails;
+        }
+
         $id = 'cs_choir_'.(count($this->choirCheckouts) + 1);
         $this->choirCheckouts[] = compact('type', 'price', 'currency', 'successUrl', 'cancelUrl', 'metadata', 'terms', 'trialUntil') + ['id' => $id];
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
@@ -80,6 +92,10 @@ final class FakeBillingGateway implements BillingGateway
 
     public function choirInvoice(User $user, string $type, string $price, string $currency, string $billingEmail, ?string $po, int $daysUntilDue, array $metadata, array $address = [], ?string $organisation = null, ?CarbonInterface $trialUntil = null): void
     {
+        if ($this->fails !== null) {
+            throw $this->fails;
+        }
+
         $this->choirInvoices[] = compact('type', 'price', 'currency', 'billingEmail', 'po', 'daysUntilDue', 'metadata', 'address', 'organisation', 'trialUntil');
         $user->forceFill(['stripe_id' => $user->stripe_id ?? 'cus_test_'.$user->id])->save();
         // As Cashier does once Stripe answers: the subscription's row, active, its invoice open.

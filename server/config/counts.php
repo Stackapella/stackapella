@@ -67,7 +67,7 @@ return [
         'site_visit',
         // Every public page's load by its section only (App\Support\Site\SiteVisit; the footer carries it, site.js
         // sends it): no source, no path beyond the section.
-        'sv_home', 'sv_courses', 'sv_course', 'sv_lesson', 'sv_tools', 'sv_songs', 'sv_part', 'sv_guides', 'sv_ai', 'sv_other',
+        'sv_home', 'sv_courses', 'sv_course', 'sv_lesson', 'sv_tools', 'sv_songs', 'sv_part', 'sv_guides', 'sv_ai', 'sv_pricing', 'sv_directors', 'sv_other',
         // (The next landing page's candidates each had a kind of their own, sv_next_*, 2026-11-15 to 16: no longer
         // taken, since the pages are gone; what was counted stays stored.)
         // A song part page's player played, once a page load at its first play (js/public/song-part-page.js):
@@ -100,6 +100,8 @@ return [
         'parts_n:2', 'parts_n:3', 'parts_n:4', 'parts_n:5', 'parts_n:6', 'parts_n:7', 'parts_n:8',
         // Plus's sheet shown, and its button tapped (the funnel before Checkout, 2026-11-26).
         'plus_sheet_shown', 'plus_sheet_tap',
+        // The Plus page opened, by where from, and Stripe's window not opening (App\Support\Billing\CheckoutCounts).
+        ...CheckoutCounts::kinds(),
         // The saved voice made from a quick tune: the line offering to sing again with a slow one, shown and tapped.
         'choir_resing_better:shown', 'choir_resing_better:tap',
         // The same by where it opened (sent beside the plain two, which stay the funnel): docs/plus-sales-plan.md's surfaces.
@@ -120,6 +122,10 @@ return [
         'cap_choice:song', 'cap_choice:notes', 'cap_guided_started', 'cap_range_needed', 'cap_part1_done', 'cap_redo:1', 'cap_back:1', 'cap_song_other', 'cap_sent',
         // The part page's Plus line and its Take your part with you button (behind tracks_plus), and the high point's Not now.
         'pp_plus_shown', 'pp_plus_tap', 'pp_take_shown', 'pp_take_tap', 'ask_plus_high_not',
+        // Your first song, one part a day (docs/first-song-plan.md): day 1's part kept, and sung all the way through; a song
+        // reaching 2, 3 and 4 parts; the next part shown and tapped, by where; and the finished four shared.
+        'ys_line', 'ys_sung', 'ys_part:2', 'ys_part:3', 'ys_part:4', 'ys_share',
+        'ys_next_shown:end', 'ys_next_shown:home', 'ys_next_shown:wall', 'ys_next_tap:end', 'ys_next_tap:home', 'ys_next_tap:wall',
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
@@ -380,8 +386,10 @@ return [
         'away_free_used',
         // Feedback: a message kept, by its topic (docs/feedback-plan.md).
         ...FeedbackCounts::serverKinds(),
-        // The Plus and seats checkouts: started, and refused by why (App\Support\Billing\CheckoutCounts).
+        // The Plus and seats checkouts: started, refused by why, and failed at Stripe (App\Support\Billing\CheckoutCounts).
         ...CheckoutCounts::serverKinds(),
+        // The first song's emails: "Email me when my next part is ready" tapped, and each email gone, by the parts sung.
+        'ys_email_on', 'ys_mail:1', 'ys_mail:2', 'ys_mail:3',
         // A singing test held for a look before the boards show it (a jump, flat notes, the same items as another).
         'st_held',
         // Be the voice's ladder (docs/open-guide-voices-plan.md): a volunteer's take sent, a guide published, a take not chosen.
@@ -427,7 +435,7 @@ return [
 
     'sources' => ['plus-welcome', 'choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
-        'welcome', 'today', 'back-link', 'back-calendar',
+        'welcome', 'today', 'back-link', 'back-calendar', 'part-email',
         // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, the later chord pages, and
         // guitar and ukulele players' page.
         'uke-tuner', 'guitar-tuner', 'chords-page', 'for-players',
@@ -555,6 +563,12 @@ return [
             // With it, ai-design's 7722567fa: the AI choir's steps before the take.
             ['kinds' => ['oc_step:*'],
                 'note' => 'the AI choir\'s steps before the take (terms, sign-in, headphones, ready) begin (deploy 3bf55353, about 12:41 UTC); 4 December is the first whole day'],
+        ],
+        // Lesson 1's chord plays by itself again from the held note, as before 23 November (7be0d5f0a), and the live chord is
+        // offered after it (ai-frontend; Hillel, 7 December).
+        '2026-12-07' => [
+            ['kinds' => ['f_chord', 'chord_live_start', 'chord_live_heard'],
+                'note' => 'lesson 1\'s chord plays by itself and f_chord counts at its end, so f_chord reads higher; chord_live_* count only the live chord offered after it; 8 December is the first whole day'],
         ],
     ],
 

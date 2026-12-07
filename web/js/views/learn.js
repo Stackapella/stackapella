@@ -51,7 +51,7 @@ import { count, countFor, sangBack } from '../usage.js';
 import { claimShare, streakMilestone } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
 import { TomorrowCalendar } from '../components/tomorrow-calendar.js';
-import { courseLessons, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
+import { courseGroup, courseLessons, courseStanding, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, nextInGroup, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
 import { pageLesson, takePageLesson } from '../page-lesson.js';
 import { isSongLesson, songExercise, songFit, songOf, songTranspose } from '../song-course.js';
 import { underLayers } from '../under-mix.js';
@@ -115,7 +115,7 @@ export const LearnView = {
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
@@ -215,7 +215,7 @@ export const LearnView = {
                     <button type="button" class="btn-primary" data-unscored-done @click="goBack(courseHome)">{{ t('common.done') }}</button>
                 </section>
                 <template v-else-if="done">
-                    <LessonEnd ref="end" :done="done" :path="path" :next="upNext" :ask-heard="askHeard" @next="continueOn" @replay="replay" @heard="saveHeard" @skip-heard="askHeard = false">
+                    <LessonEnd ref="end" :done="done" :path="path" :next="upNext" :course="nextCourse" :ask-heard="askHeard" @next="continueOn" @course="navigate('/learn/c/' + nextCourse.entry.id)" @replay="replay" @heard="saveHeard" @skip-heard="askHeard = false">
                         <!-- A way back (docs/coming-back-plan.md, Now 1): lesson 1's end says what tomorrow holds, with its calendar link. -->
                         <template v-if="tomorrowId" #tomorrow><TomorrowCalendar place="l1" :lesson-id="tomorrowId" line center /></template>
                         <template v-if="unitShare" #share><ShareResult :label="t('results.share.button')" :milestone="unitMoment" :entry="entry" :course-slug="shareSlug" :color="color" /></template>
@@ -337,7 +337,7 @@ export const LearnView = {
                             <p v-if="measuresLine" class="text-sm text-muted">{{ measuresLine }}</p>
                             <div class="flex flex-wrap gap-3">
                                 <!-- Sing it again, quiet after a take (one primary: Continue); Share waits for the lesson's end. -->
-                                <button v-if="!takesUsed" type="button" class="btn-ghost" @click="playAgain">{{ takeResult.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                                <button v-if="!takesUsed" type="button" class="btn-ghost" @click="playAgain">{{ !takeResult.heard && takeResult.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
                                 <!-- After two weak takes: a take with the guide singing too, unscored (components/exercise.js). -->
                                 <button v-if="result?.offerGuide && !takesUsed" type="button" class="btn-ghost" data-sing-with-guide @click="singWithGuide">{{ t('course.withGuide') }}</button>
                             </div>
@@ -480,6 +480,18 @@ export const LearnView = {
             return { kind: 'unit', title: t('results.share.unitDone'), headline: unit, line: courseName, text: t('results.share.unitText', { unit, course: courseName }), lessonId: e.unit.lessons[0].id };
         },
         unitShare: (vm) => !vm.courseEndShown && !!vm.unitMoment && !vm.songOffer && !vm.weekSongLine && !!vm.endScreen && claimShare(`${vm.unitMoment.kind}:${vm.entry.unit.id}`, vm.endScreen),
+        /** One of the catalogue's courses just finished, every lesson of it sung: its entry, or null. */
+        finishedCourse(vm) {
+            if (!vm.done?.stars || !vm.entry?.course || vm.next || vm.sharpen || vm.entry.boss) return null;
+            const entry = learning.catalogue.find((c) => c.id === vm.entry.course.id);
+            return entry && courseStanding(entry, vm.entry.course, learning.progress).finished ? entry : null;
+        },
+        /** The course to take after it: the next in its category, on along its path (once every course's lessons are in). */
+        nextCourse(vm) {
+            if (!vm.finishedCourse || !learning.coursesLoaded) return null;
+            const cards = learning.catalogue.map((entry) => courseStanding(entry, learning.courses[entry.id], learning.progress, { open: courseVisible(entry, account.me, account.config, account.loaded), missing: true }));
+            return nextInGroup(cards, courseGroup(vm.finishedCourse), vm.finishedCourse.id)[0] ?? null;
+        },
         /** A song course's last lesson sung (with stars): where Plus's course_end may show, in Share's place that day. */
         courseEnd: (vm) => songCourseEnd(vm.entry, vm.done, vm.upNext),
         /**
@@ -636,6 +648,8 @@ export const LearnView = {
         /** An exercise's result to show, once it's scored and heard. */
         takeResult() {
             const r = this.result;
+            // Heard is all this step asks (`score: "heard"`): said, with the take to listen to, and no measure.
+            if (r?.heard && r.chart) return { ...r.chart, heard: true, percent: null, stars: null, word: tk('results.heardYou'), line: null };
             if (!r || r.percent === null || !r.chart?.dots?.length) return null;
             const stars = this.starsOf(r);
             // `label`: a course measure's own name for its percent (ring, steadiness), else it's "on pitch".
@@ -671,7 +685,7 @@ export const LearnView = {
         },
         /** The XP finishing on this take would earn (the play step is the lesson's scored one). */
         takeXp() {
-            if (!this.takeResult || !this.last) return null;
+            if (!this.takeResult || this.takeResult.heard || !this.last) return null;
             return addXp(learning.progress, { kind: 'exercise', stars: this.takeResult.stars }).gained || null;
         },
         path: (vm) => (vm.entry ? unitPath(vm.entry.unit, vm.courseProgress, vm.entry.lesson.id) : []),
@@ -760,6 +774,7 @@ export const LearnView = {
         /** Learn and Use it go on at once; a sung step once it's been tried. */
         canGoOn() {
             const kind = this.current?.kind;
+            if (kind === 'play' && this.current.exercise?.score === 'heard') return !!this.result?.heard; // any take we hear, or Skip
             // A boss's round must be heard to count: sing it again, or Skip (the try then doesn't count).
             if (kind === 'play' || (this.registered && isScored(kind))) return !!this.result && !(this.entry?.boss && this.result.percent === null);
             if (this.registered) return this.ran; // an unscored registered step: once it's done
@@ -796,6 +811,10 @@ export const LearnView = {
         },
     },
     watch: {
+        /** A course finished: which to take next needs to know how far every other one got. */
+        finishedCourse(entry) {
+            if (entry) loadPlusCourses();
+        },
         courseEnd: {
             immediate: true,
             handler(now) {
@@ -1174,7 +1193,7 @@ export const LearnView = {
         },
         reset() {
             this.takesOn = {};
-            Object.assign(this, { guiding: false, step: this.sharpen?.start ?? 0, result: null, done: null, ran: false, error: null, tip: null, used: false, skippedHome: false, skipped: false, kept: { results: {}, takes: {} }, bossStarted: false, bossLive: 0, bossSaid: '' });
+            Object.assign(this, { saved: null, guiding: false, step: this.sharpen?.start ?? 0, result: null, done: null, ran: false, error: null, tip: null, used: false, skippedHome: false, skipped: false, kept: { results: {}, takes: {} }, bossStarted: false, bossLive: 0, bossSaid: '' });
         },
         /**
          * A song step's exercise (js/song-course.js): the song loaded (only someone who may start it
@@ -1244,7 +1263,15 @@ export const LearnView = {
             if (!this.entry.course && !this.entry.boss && !this.entry.cooldown) lessonReached(this.id, step);
             if (this.current.kind === 'play' || (this.registered && isScored(this.current.kind))) this.skipped = false; // back on the sung step: a skip no longer stands
             if (this.current.kind === 'use') this.checkUse();
-            if (this.current.songPiece) count('song_piece_shown');
+            if (this.current.songPiece) {
+                count('song_piece_shown');
+                // The lesson's own exercise is sung, so the lesson is kept now: leaving during the piece loses nothing, and
+                // it isn't a lesson stopped in.
+                if (this.keepLesson()) {
+                    tabStorage.set(`stackapella.lesson.${this.id}`, '');
+                    lessonEnded(this.id);
+                }
+            }
         },
         /**
          * A result's stars: from its percent, never under a generous first lesson's floor (`minStars`),
@@ -1255,8 +1282,8 @@ export const LearnView = {
         },
         scored(result) {
             this.result = result;
-            if (result.percent !== null) this.takesOn = { ...this.takesOn, [this.step]: (this.takesOn[this.step] ?? 0) + 1 }; // this visit's takes, for `retries`
-            if (result.percent !== null) sangBack(); // a note scored: sung today (once a day, after the first day)
+            if (result.percent !== null || result.heard) this.takesOn = { ...this.takesOn, [this.step]: (this.takesOn[this.step] ?? 0) + 1 }; // this visit's takes, for `retries`
+            if (result.percent !== null || result.heard) sangBack(); // a note scored: sung today (once a day, after the first day)
             this.tip = result.tips?.[0] ?? null;
             // Kept for a later step of this visit (its take beneath it, its result to compare).
             const { take = null, ...rest } = result;
@@ -1270,6 +1297,7 @@ export const LearnView = {
                 noteSung(...(this.current?.exercise?.score === 'span' ? cappedWidening(learning.progress.range, sung) : sung));
             }
             if (this.entry?.boss && result.percent !== null) this.bossSaid = t('boss.said', { round: this.bossRound, percent: formatNumber(Math.round((this.bossScored / Math.max(1, this.bossTotal)) * 100)), pass: formatNumber(BOSS_PASS) });
+            if (typeof result.heard === 'boolean') return; // nothing measured: no weak spot, no history
             // A song piece (js/song-pieces.js) is a song's line, not the drill: never a weak spot, never in the history.
             if (this.current?.songPiece) {
                 count('song_piece_done');
@@ -1301,8 +1329,42 @@ export const LearnView = {
         },
         /**
          * The lesson's stars: from its last sung step (exercise or recording); a lesson with nothing
-         * to score (learning, practising in a song) is done when it's done.
+         * to score (learning, practising in a song) is done when it's done. Null when that step couldn't be heard.
          */
+        lessonSung() {
+            const steps = this.entry.lesson.steps;
+            const scoredAt = lastScoredAt(steps); // a song piece after it never sets the stars (js/song-pieces.js)
+            // The last scored step's own result, kept by scored(): a step after it (a selfcheck, a learn card)
+            // clears this.result as it opens, and the lesson's stars are still that step's.
+            const result = scoredAt >= 0 ? this.kept.results[scoredAt] ?? (this.step === scoredAt ? this.result : null) : null;
+            const scored = scoredAt >= 0;
+            const percent = result?.percent ?? null;
+            if (scored && percent === null) return null;
+            // The combo bonus: notes lit in runs of 10 or more.
+            return { scored, result, percent, stars: scored ? Math.max(1, this.starsOf(result)) : this.skippedHome ? 1 : 3, bonus: scored ? result?.comboBonus ?? 0 : 0 };
+        },
+        /**
+         * The lesson kept (its stars, XP and counts), once a run: before its song piece, else at its end. Sung again after that
+         * (Back from the piece) and better, only what's new is added. Null when it couldn't be heard: nothing to keep.
+         */
+        keepLesson() {
+            const sung = this.lessonSung();
+            const had = this.saved;
+            if (!sung) return had;
+            if (had && sung.stars <= had.sung.stars && (sung.percent ?? 0) <= (had.sung.percent ?? 0)) return had;
+            const { percent, stars, bonus } = sung;
+            // As they were before this lesson: read first, since finishLesson changes the progress at once.
+            const before = had ? had.before : this.courseProgress.lessons[this.id]?.stars ?? 0;
+            const firstToday = had ? had.firstToday : !((learning.progress.xp?.days?.[dayOf()] ?? 0) > 0); // no lesson finished yet today (slice 2's Streak!)
+            const finished = finishLesson(this.id, { percent, stars: Math.max(stars, had?.sung.stars ?? 0), bonus, again: had ? { stars: had.sung.stars, bonus: had.sung.bonus } : null });
+            this.saved = {
+                sung,
+                before,
+                firstToday,
+                outcome: had ? Promise.all([had.outcome, finished]).then(([a, b]) => ({ ...b, xp: a.xp + b.xp, levelledUp: a.levelledUp || b.levelledUp, newBest: a.newBest || b.newBest })) : finished,
+            };
+            return this.saved;
+        },
         async finish() {
             if (this.entry.boss) return this.finishBossRound();
             // Unscored (the cool-down): no stars, XP, progress or celebration, just its own last line.
@@ -1312,25 +1374,17 @@ export const LearnView = {
                 this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
                 return;
             }
-            const steps = this.entry.lesson.steps;
-            const scoredAt = lastScoredAt(steps); // a song piece after it never sets the stars (js/song-pieces.js)
-            const scoredStep = scoredAt >= 0 ? steps[scoredAt] : null;
-            // The last scored step's own result, kept by scored(): a step after it (a selfcheck, a learn card)
-            // clears this.result as it opens, and the lesson's stars are still that step's.
-            const result = scoredStep ? this.kept.results[scoredAt] ?? (this.step === scoredAt ? this.result : null) : null;
-            const percent = result?.percent ?? null;
+            const kept = this.keepLesson();
             tabStorage.set(`stackapella.lesson.${this.id}`, '');
             lessonEnded(this.id);
-            if (scoredStep && percent === null) {
+            if (!kept) {
                 // Couldn't hear: it earns nothing and costs nothing (the stars kept stay as they were).
                 this.done = { stars: 0, xp: 0, unheard: true, skipped: this.skipped, tip: null };
                 this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
                 return;
             }
-            const stars = scoredStep ? Math.max(1, this.starsOf(result)) : this.skippedHome ? 1 : 3;
-            const before = this.courseProgress.lessons[this.id]?.stars ?? 0;
-            const firstToday = !((learning.progress.xp?.days?.[dayOf()] ?? 0) > 0); // no lesson finished yet today (slice 2's Streak!)
-            const outcome = await finishLesson(this.id, { percent, stars, bonus: scoredStep ? result?.comboBonus ?? 0 : 0 }); // the combo bonus: notes lit in runs of 10 or more
+            const { before, firstToday, sung: { scored, result, percent } } = kept;
+            const outcome = await kept.outcome;
             // The detour's song finished (its part's last lesson, the whole song): counted, and its way back stays on this end.
             if (inDetour({ lessonId: this.id }, this.detourOpen) && this.entry.unit.lessons?.at(-1)?.id === this.id) {
                 detourDone();
@@ -1338,11 +1392,11 @@ export const LearnView = {
             }
             const unit = this.entry.unit;
             this.done = {
-                label: scoredStep ? result?.label ?? null : null, // a course measure's name for the percent
+                label: scored ? result?.label ?? null : null, // a course measure's name for the percent
                 ...outcome,
                 tip: typeof this.tip === 'string' ? this.tip : null,
                 word: levelWord(outcome.stars, percent ?? 100),
-                line: endLine({ stars: outcome.stars, before, scored: !!scoredStep }),
+                line: endLine({ stars: outcome.stars, before, scored }),
                 fresh: outcome.stars >= 2,
                 percent, // serious mode's heading: the measure, not the stars
                 streak: courseRules.streak ? daysInARow(learning.progress) : 0, // a course without streaks shows none
