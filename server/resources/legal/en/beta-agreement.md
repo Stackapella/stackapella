@@ -1,48 +1,53 @@
 ---
 title: Beta singer agreement
-version: 1
+version: 2
 reviewed: false
 drafted: 2026-10-26
+changed: 2026-12-08 (version 2: lesson clips, sung or spoken; the blanks filled in; no AI voice; how long backups keep a copy)
 ---
 
 # Singing for Stackapella: the beta agreement
 
 Thank you for lending your voice. This is the agreement between you and Stackapella (run by Hillel
-Coren) for the parts you record in the beta. The short version comes first; the full terms follow.
+Coren) for what you record in the beta. The short version comes first; the full terms follow.
 
 ## The short version
 
-- **You record parts of our songs,** and the ones we accept become the guide voice that learners
-  hear in the app.
-- **We pay you your agreed hourly rate** for the time we agree for each part.
-- **You give us a licence** to use and edit your recordings in the app and in our promotion, and
-  for them to be heard inside the harmonies people make and share, even where those people earn
-  money from them.
+- **You record parts of our songs, and sung or spoken clips for our lessons,** and the ones we
+  accept become the voices learners hear.
+- **We pay you your agreed hourly rate** for the time we agree for each recording we accept, unless
+  we've agreed in writing that you're doing it for free.
+- **You give us a licence** to use and edit your recordings in the app, on our website and in our
+  promotion, and for them to be heard inside the harmonies people make and share, even where those
+  people earn money from them.
 - **You choose** whether you're credited by name or stay anonymous, and you can change that at any
   time.
-- **You can ask us to stop using your recordings** at any time. We'll remove them from the app, but
-  we can't recall copies people already exported or have on their devices until they next connect.
+- **You can ask us to stop using your recordings** at any time. We'll remove them from the app and
+  our website, but we can't recall copies people already exported or have on their devices until
+  they next connect.
 - **You must be 18 or over.**
 
 ## 1. What you'll do
 
-1.1 You'll record parts of Stackapella's official arrangements in the app, using the invite link we
-sent you. Each part is the arrangement's notes and words, sung in the song's original key.
+1.1 You'll record what we ask you for in the app, using the invite link we sent you. It may be:
+- a part of one of our arrangements: its notes and words, sung in the song's original key;
+- a short clip for a lesson, sung or spoken. If it's spoken, we give you the words to read.
 
 1.2 You choose which takes to send. We may accept a take, ask for another one (with a note), or not
 use it.
 
 ## 2. Payment
 
-2.1 We'll pay you your hourly rate of **[rate and currency]**, for **[minutes] minutes per part**
-we accept (an estimate we agree with you before you start, including the time you practise).
+2.1 We'll pay you the hourly rate we agreed with you in writing, for the time we agreed for each
+recording we accept (an estimate we agree with you before you start, including the time you
+practise). If we've agreed in writing that you're doing it for free, there's no payment.
 
-2.2 You'll send us a short invoice, or we'll send you a list of the parts we accepted, and we'll
-pay within **[30] days** by **[bank transfer or similar]**.
+2.2 You'll send us a short invoice, or we'll send you a list of the recordings we accepted. We'll
+pay you by PayPal or bank transfer, within 30 days of accepting a recording, or of getting your
+payment details if that's later.
 
 2.3 You're paid as an independent contractor, not an employee. You're responsible for your own
-taxes on what you're paid, and you'll give us any tax form we need to pay you
-(**[for example a W-9 in the US]**).
+taxes on what you're paid, and you'll give us any tax form we need to pay you.
 
 2.4 We don't pay for takes we don't accept, unless we agreed otherwise in writing first.
 
@@ -53,7 +58,8 @@ taxes on what you're paid, and you'll give us any tax form we need to pay you
 3.2 You give Stackapella a **worldwide, royalty-free, non-exclusive, perpetual licence** (until you
 ask us to stop, under section 5) to:
 - store, edit (trim, adjust timing and loudness, mix) and copy your recordings;
-- use them as guide voices in the Stackapella app, on every device and platform it runs on;
+- use them as guide voices and in lessons, in the Stackapella app and on our website, on every
+  device and platform they run on;
 - use them in our own promotion of Stackapella (for example a short clip on our website or social
   accounts);
 - let people who use Stackapella hear, record over, mix and share them inside the harmonies they
@@ -61,22 +67,27 @@ ask us to stop, under section 5) to:
   elsewhere** (for example on YouTube, TikTok or Spotify), crediting "Arranged by Stackapella".
 
 3.3 The songs and arrangements aren't yours or ours to restrict: the songs are in the public domain
-and the arrangements belong to Stackapella. This agreement is only about your recordings.
+and the arrangements belong to Stackapella. This agreement is only about your recordings. The
+lessons and the words we give you to read belong to Stackapella.
 
-3.4 You confirm the recordings are your own singing, that you have the right to give this licence,
-and that nobody else (another singer, a producer) has a claim on them.
+3.4 You confirm the recordings are your own singing or speaking, that you have the right to give
+this licence, and that nobody else (another singer, a producer) has a claim on them.
+
+3.5 Under this agreement, we won't make your voice say or sing words you didn't record, and we won't
+make an AI voice from it. An AI voice has its own licence, which is always your choice.
 
 ## 4. Credit
 
-4.1 You choose to be credited as **[the name you choose]** (for example "Alto sung by Sarah K."),
-or to stay anonymous. You can change this in the app at any time, and we'll update the app
+4.1 You choose to be credited by the name on your profile (for example "Alto sung by Sarah K."), or
+to stay anonymous. You can change this in the app at any time, and we'll update the app
 promptly. We can't change exports people already made.
 
 ## 5. Removing your recordings
 
-5.1 You can ask us at any time to stop using your recordings for the future. We'll remove them as
-guides from the app, delete our copies (the files we keep and those on our content delivery
-network) within **[30] days**, and stop using them in new promotion.
+5.1 You can ask us at any time to stop using your recordings for the future. We'll remove them from
+the app and our website, delete our copies (the files we keep and those on our content delivery
+network) within 30 days, and stop using them in new promotion. Copies in our backups are deleted
+within three months after that.
 
 5.2 We can't recall copies made before that: harmonies people already made, exported or shared,
 and copies kept on people's devices until the app next connects to us.
@@ -105,8 +116,8 @@ you ask us to stop), 5 and 6 continue after it ends.
 
 ## 9. General
 
-9.1 This is the whole agreement about your beta recordings. If we change it, we'll ask you to accept
-the new version before you record again; recordings you already sent stay under the version you
-accepted.
+9.1 This, with the rate and time we agreed with you in writing, is the whole agreement about your
+beta recordings. If we change it, we'll ask you to accept the new version before you record again;
+recordings you already sent stay under the version you accepted.
 
 9.2 Questions: legal@stackapella.com, or Contact us in the app.

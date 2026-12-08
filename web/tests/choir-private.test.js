@@ -28,7 +28,7 @@ const LIBRARY = guideKey('silent-night', 3, 'bass', 'lib1');
 const keptKeys = async () => (await db.keys('guides')).sort();
 
 /** The choir page, as far as the voices it plays: You + choir, and their recording mixed in. */
-const page = (request) => ({ ...OwnChoirView.methods, request, listenTo: 'withChoir' });
+const page = (request) => ({ ...OwnChoirView.methods, request, listenTo: 'withChoir', youSource: request.leadTake ? 'lead' : 'clip', on: ['you', ...request.parts.map((p) => p.partKey)] });
 
 /** `body` on a device of its own, signed in as u1 with one choir song, a friend's song and a library voice kept. */
 async function onDevice(body) {
@@ -207,4 +207,24 @@ test('choir privacy: humming kept for a song is its singer’s alone, and goes w
     assert((await humFor('s1'))?.samples.length === 48, 'and is there for them again');
     await deleteEverything();
     assert((await hums()) === '', await hums());
+}));
+
+test('choir privacy: a take deleted as its song closes never comes back, and one put back is saved again', () => onDevice(async () => {
+    const { deleteProject, saveProject } = await import('/js/stores/projects.js');
+    const take = { id: 'take-going', title: 'Amazing Grace', choir: { requestId: null, forTemplateId: 'amazing-grace', whose: 'u1' }, createdAt: 1, updatedAt: 1 };
+    const kept = async () => !!(await db.get('projects', take.id));
+    await saveProject(take);
+    assert(await kept(), 'saved');
+    // Make my choir: the take goes as Sing closes and saves it, whichever lands last.
+    const [undo] = await Promise.all([deleteProject(take.id), saveProject(take), saveProject(take)]);
+    await saveProject(take);
+    assert(!(await kept()), 'gone for good');
+    await undo();
+    await saveProject({ ...take, title: 'Mine' });
+    assert((await db.get('projects', take.id))?.title === 'Mine', 'Undo, and it saves again');
+    await deleteProject(take.id);
+    await db.put('projects', take); // as Recently deleted brings one back
+    await saveProject({ ...take, title: 'Back' });
+    assert((await db.get('projects', take.id))?.title === 'Back', 'back from Recently deleted');
+    await deleteProject(take.id);
 }));

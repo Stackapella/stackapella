@@ -29,6 +29,7 @@
                     "templateTitle": "Amazing Grace",
                     "partKey": "alto",
                     "minutes": 25,
+                    "chosen": false,
                     "status": "retake",
                     "kind": "part",
                     "clipId": null

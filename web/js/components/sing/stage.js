@@ -77,12 +77,13 @@ export const KaraokeLine = {
     // small: the studio's line (20 to 24 px), a thinner underline that fits its fixed height.
     // color: a part's colour, painted here in the theme showing (so a theme change repaints it); the underlined
     // syllable takes the part's ink, deeper on a light theme, so it passes AA.
+    // clear: the words to come are easy to read ahead (the AI choir's take, sung from them alone).
     // chords: Play along's for this line, placed (placeChords), the one sounding lit.
-    props: { line: { type: Object, required: true }, position: { type: Number, default: 0 }, color: { type: String, required: true }, pill: Boolean, glow: Boolean, small: Boolean, chords: { type: Array, default: () => [] } },
+    props: { line: { type: Object, required: true }, position: { type: Number, default: 0 }, color: { type: String, required: true }, pill: Boolean, glow: Boolean, small: Boolean, clear: Boolean, chords: { type: Array, default: () => [] } },
     template: `
         <div translate="no" :class="chords?.length ? 'kl-chords' : ''" :data-chords-over="chords?.length ? '' : null">
             <template v-for="(s, i) in line.syllables" :key="i"><span v-for="c in placed.gaps[i] ?? []" :key="'g' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span v-if="placed.over[i]" class="kl-at"><span v-for="(c, k) in placed.over[i]" :key="c.beat" class="kl-chord" :style="k ? { insetInlineStart: k * 2.2 + 'em' } : null" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span class="rounded-lg transition-colors motion-reduce:transition-none"
-                :class="s.borrowed ? 'opacity-40' : i === active ? (pill ? 'px-1.5' : small ? 'underline decoration-2 underline-offset-4' : 'underline decoration-[6px] underline-offset-8') : i < active || active < 0 ? 'text-cream' : 'text-cream/40'"
+                :class="s.borrowed ? 'opacity-40' : i === active ? (pill ? 'px-1.5' : small ? 'underline decoration-2 underline-offset-4' : 'underline decoration-[6px] underline-offset-8') : i < active || active < 0 ? 'text-cream' : clear ? 'text-cream/75' : 'text-cream/40'"
                 :style="i === active ? (pill ? { background: paint(color), color: paintText(color), boxShadow: glow ? '0 0 22px ' + paint(color) : 'none' } : { color: paintInk(color) }) : null">{{ s.text }}</span>{{ s.text.endsWith('-') ? '' : ' ' }}</template
             ><span v-for="c in placed.gaps[line.syllables.length] ?? []" :key="'e' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span>
         </div>`,

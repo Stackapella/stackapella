@@ -7,7 +7,8 @@ import { api, ApiError } from '../api.js';
 import { formatDate, formatList, locale, t, timeAgo, tk } from '../i18n.js';
 import { keyLabel } from '../theme.js';
 import { local, session as tabStorage } from '../storage.js';
-import { account, loadAccount, signOut } from '../stores/account.js';
+import { account, loadAccount, loadAuthConfig, signOut } from '../stores/account.js';
+import { aiOn } from '../ai-choice.js';
 import { navigate } from '../router.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadTemplate, phrases, templatePartName } from '../templates.js';
@@ -116,6 +117,7 @@ export const BetaView = {
         me: null,
         parts: null,
         clips: [],
+        holding: null, // the clip being recorded, or recorded and not sent yet
         sitting: null, // the clips being recorded one after another: { ids, at }
         phraseOf: {}, // a retake's noted phrase, numbered from 1, by the part's id
         agreement: null,
@@ -212,6 +214,7 @@ export const BetaView = {
 
                 <section v-else-if="step === 'consent' && agreement" class="space-y-5">
                     <h1 class="text-2xl font-bold text-cream" translate="no">{{ agreement.title }}</h1>
+                    <Notice v-if="me.consent.version !== null" tone="info" data-agree-again>{{ t('beta.consent.again') }}</Notice>
                     <div class="card max-h-[50dvh] overflow-y-auto p-5" tabindex="0" role="region" :aria-label="t('beta.consent.agreement')"><Agreement :agreement="agreement" :level="2" /></div>
                     <form class="card space-y-4 p-5" @submit.prevent="consent">
                         <fieldset class="space-y-2">
@@ -238,6 +241,12 @@ export const BetaView = {
                             <span v-if="groups.library.length" class="flex items-center gap-1.5 rounded-full border border-line px-3 py-1"><span class="size-1.5 rounded-full bg-good" aria-hidden="true"></span>{{ t('beta.parts.count.library', { count: groups.library.length }) }}</span>
                         </p>
                     </div>
+                    <!-- The agreement changed while they were here: their takes wait for a yes, and reading it never loses one. -->
+                    <Notice v-if="mustAgree" tone="warn" data-must-agree>
+                        <p>{{ t('beta.consent.mustAgree') }}</p>
+                        <p v-if="holding" class="mt-2">{{ t('beta.consent.sendFirst') }}</p>
+                        <button v-else type="button" class="btn-primary btn-sm mt-3" data-read-agreement @click="toConsent">{{ t('beta.consent.read') }}</button>
+                    </Notice>
                     <Notice v-if="!canRecord" tone="warn">{{ t('beta.welcome.browser') }}</Notice>
                     <Notice v-else-if="installHint" tone="info">{{ t('beta.parts.install') }}</Notice>
                     <section v-if="outbox.takes.length" class="card space-y-3 p-5" aria-labelledby="outbox-heading">
@@ -245,7 +254,7 @@ export const BetaView = {
                         <div v-for="take in outbox.takes" :key="take.id" class="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span class="text-cream">{{ titleOf(take) }}</span>
                             <span v-if="take.state === 'refused'" class="flex flex-wrap items-center gap-2"><span class="text-muted">{{ t(REFUSED[take.refusal] ?? REFUSED.validation_failed) }}</span><button type="button" class="btn-ghost btn-sm" @click="discard(take.id)">{{ t('beta.outbox.remove') }}</button></span>
-                            <span v-else class="text-muted">{{ take.state === 'sending' || outbox.sending ? t('beta.outbox.sending') : take.refusal === 'offline' ? t('beta.outbox.offline') : take.refusal === 'unauthenticated' ? t('beta.outbox.signIn') : t('beta.outbox.waiting') }}</span>
+                            <span v-else class="text-muted">{{ take.state === 'sending' || outbox.sending ? t('beta.outbox.sending') : take.refusal === 'offline' ? t('beta.outbox.offline') : take.refusal === 'unauthenticated' ? t('beta.outbox.signIn') : ['consent_required', 'not_volunteer'].includes(take.refusal) ? t('beta.outbox.agree') : t('beta.outbox.waiting') }}</span>
                         </div>
                         <p v-if="outbox.takes.some((x) => x.state === 'waiting')" class="help">{{ t('beta.outbox.wifiTip') }}</p>
                         <button v-if="outbox.takes.some((x) => x.state !== 'refused') && !outbox.sending" type="button" class="btn-secondary btn-sm" @click="sendNow">{{ t('beta.outbox.sendNow') }}</button>
@@ -253,7 +262,19 @@ export const BetaView = {
                     <p v-if="!parts" class="text-muted" role="status">{{ t('beta.loading') }}</p>
                     <EmptyState v-else-if="!parts.length && !clips.length" icon="note" :title="t('beta.parts.none')" :body="t('beta.parts.noneHint')" />
                     <template v-else-if="!sitting">
-                        <section v-for="group in shownGroups" :key="group.key" class="space-y-3" :aria-labelledby="'parts-' + group.key">
+                        <template v-for="group in shownGroups" :key="group.key">
+                            <!-- Course clips (docs/plus-courses-build-plan.md, section 8): short lines for the courses' lessons, recorded right in their card. -->
+                            <section v-if="group.key === 'clips'" class="space-y-3" aria-labelledby="clips-heading">
+                                <div>
+                                    <h2 id="clips-heading" class="text-xs font-bold uppercase tracking-wider text-cream">{{ t('beta.clips.title') }}</h2>
+                                    <p class="text-xs text-muted">{{ t('beta.clips.hint') }}</p>
+                                </div>
+                                <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
+                                <ul class="space-y-3">
+                                    <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" @queued="sendNow" @holding="hold" />
+                                </ul>
+                            </section>
+                        <section v-else class="space-y-3" :aria-labelledby="'parts-' + group.key">
                             <div>
                                 <h2 :id="'parts-' + group.key" class="text-xs font-bold uppercase tracking-wider" :class="group.tone">{{ t(group.title) }}</h2>
                                 <p v-if="group.hint" class="text-xs text-muted">{{ t(group.hint) }}</p>
@@ -280,6 +301,7 @@ export const BetaView = {
                                     <!-- Asked for a new take of a part whose take is live: say it's welcome, and that nothing comes down meanwhile. -->
                                     <p v-if="part.status === 'retake' && part.askedAgain && part.guides.some((g) => g.mine && g.partKey === part.partKey)" class="text-sm text-cream" data-new-take-welcome>{{ t('beta.parts.newTakeWelcome') }}</p>
                                     <p v-if="part.status === 'rejected' && part.latestSubmission?.adminNote" class="text-sm text-muted" translate="no">{{ part.latestSubmission.adminNote }}</p>
+                                    <p v-if="part.chosen && !me.volunteer" class="text-sm text-muted" data-chosen>{{ t('beta.choose.yours') }}</p>
                                     <p v-if="part.status === 'to_record' && part.recordable" class="text-sm text-muted">{{ t('beta.parts.readyToRecord') }}</p>
                                     <!-- How to sing it (the part's style, docs/vibrato-plan.md), while it's still to sing -->
                                     <p v-if="STYLE_WORDS[part.style] && ['to_record', 'retake'].includes(part.status)" class="text-sm text-cream">{{ t(STYLE_WORDS[part.style]) }}</p>
@@ -300,6 +322,7 @@ export const BetaView = {
                                 </li>
                             </ul>
                         </section>
+                        </template>
                     </template>
                     <!-- A whole session in one sitting: one clip at a time, on to the next as each is sent, back to sing one again. -->
                     <section v-if="sitting" class="space-y-4" aria-labelledby="sitting-heading" data-clip-sitting>
@@ -308,24 +331,15 @@ export const BetaView = {
                             <button type="button" class="btn-ghost btn-sm" @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
                         </div>
                         <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-accent" :style="{ width: (sitting.at / sitting.ids.length) * 100 + '%' }"></div></div>
-                        <ul v-if="sittingClip"><BetaClip :key="sittingClip.id" :item="sittingClip" :can-record="canRecord" alone @queued="sentInSitting" /></ul>
+                        <ul v-if="sittingClip"><BetaClip :key="sittingClip.id" :item="sittingClip" :can-record="canRecord" alone @queued="sentInSitting" @holding="hold" /></ul>
                         <p v-else class="text-cream" role="status">{{ t('beta.clips.sitting.done') }}</p>
                         <div class="flex justify-between gap-3">
                             <button type="button" class="btn-secondary" :disabled="!sitting.at" data-sitting-back @click="sit(sitting.at - 1)">{{ t('common.back') }}</button>
                             <button v-if="sittingClip" type="button" class="btn-ghost" data-sitting-next @click="sit(sitting.at + 1)">{{ sittingClip.status === 'to_record' && !waitingToSend(sittingClip) ? t('beta.clips.sitting.skip') : t('beta.clips.sitting.next') }}</button>
                         </div>
                     </section>
-                    <!-- Course clips (docs/plus-courses-build-plan.md, section 8): short lines for the courses' lessons, recorded right in their card. -->
-                    <section v-else-if="clips.length" class="space-y-3" aria-labelledby="clips-heading">
-                        <div>
-                            <h2 id="clips-heading" class="text-xs font-bold uppercase tracking-wider text-cream">{{ t('beta.clips.title') }}</h2>
-                            <p class="text-xs text-muted">{{ t('beta.clips.hint') }}</p>
-                        </div>
-                        <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
-                        <ul class="space-y-3">
-                            <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" @queued="sendNow" />
-                        </ul>
-                    </section>
+                    <!-- A singer we asked may choose songs too (Hillel, 2026-12-08): the volunteers' list, unpaid. -->
+                    <p v-if="!sitting && mayChoose" class="text-sm text-muted" data-choose-song>{{ t('beta.choose.ask') }} <a href="/voices" class="link tap-44" @click.prevent="navigate('/voices')">{{ t('beta.choose.link') }}</a></p>
                     <section v-if="!sitting" class="space-y-3" aria-labelledby="credit-heading">
                         <h2 id="credit-heading" class="text-xs font-bold uppercase tracking-wider text-muted">{{ t('beta.parts.creditTitle') }}</h2>
                         <div class="card flex items-center gap-3 p-4">
@@ -382,6 +396,14 @@ export const BetaView = {
         },
     },
     computed: {
+        /** Whether the volunteers' list is open to them: switched on, and not hidden with AI features off (as /voices is). */
+        mayChoose() {
+            return !!this.me && !this.me.volunteer && !!account.config?.lendVoice && aiOn();
+        },
+        /** A take came back because the agreement changed since they said yes (beta-outbox.js keeps it). */
+        mustAgree() {
+            return !outbox.sending && outbox.takes.some((take) => take.state === 'waiting' && take.refusal === 'consent_required');
+        },
         /** The clips still to record, as asked for. */
         toSing() {
             return this.clips.filter((clip) => clip.recordable && ['to_record', 'retake'].includes(clip.status) && !this.waitingToSend(clip));
@@ -407,11 +429,15 @@ export const BetaView = {
         },
         shownGroups() {
             const g = this.groups;
+            // Clips still to record come right after what needs them: what they've just been asked for, at the top.
+            const clips = { key: 'clips', parts: this.clips };
             return [
                 { key: 'needs', title: tk('beta.parts.needsYou'), hint: tk('beta.parts.needsYouHint'), tone: 'text-warn', parts: g.needs },
+                ...(this.toSing.length ? [clips] : []),
                 { key: 'coming', title: tk('beta.parts.comingUp'), hint: tk('beta.parts.comingUpHint'), tone: 'text-muted', parts: g.coming },
                 { key: 'library', title: tk('beta.parts.library'), hint: tk('beta.parts.libraryHint'), tone: 'text-good', parts: g.library },
                 { key: 'notUsed', title: tk('beta.parts.notUsed'), hint: null, tone: 'text-muted', parts: g.notUsed },
+                ...(this.toSing.length ? [] : [clips]),
             ].filter((group) => group.parts.length);
         },
         /** Whether their credit can link to their profile: profiles are open and theirs is public. */
@@ -496,6 +522,7 @@ export const BetaView = {
             this.step = 'loading';
             this.acceptError = null;
             await loadAccount({ fresh: true });
+            loadAuthConfig().catch((error) => console.info('The switches did not load', error?.message ?? error));
             const token = tabStorage.get('stackapella.invite');
             if (token) {
                 try {
@@ -627,7 +654,6 @@ export const BetaView = {
                 return true;
             }
             if (error instanceof ApiError && error.code === 'consent_required') {
-                this.me.consent.version = null;
                 this.toConsent();
                 return true;
             }
@@ -645,6 +671,10 @@ export const BetaView = {
         async sendNow() {
             await sendAll();
             if (this.me) await this.loadParts();
+        },
+        hold(id, on) {
+            if (on) this.holding = id;
+            else if (this.holding === id) this.holding = null;
         },
         /** Recorded here, and still on its way. */
         waitingToSend(clip) {
@@ -680,7 +710,6 @@ export const BetaView = {
             if (!(await this.loadParts())) return;
             if (outbox.takes.some((take) => take.state !== 'refused')) this.sendNow();
             if (this.me.consent.version !== this.me.consent.current) {
-                this.credit = { mode: this.me.credit.mode ?? 'name' };
                 if (this.me.consent.version === null) this.step = 'welcome';
                 else await this.toConsent();
             } else {
@@ -724,6 +753,8 @@ export const BetaView = {
         async toConsent() {
             try {
                 this.agreement = (await api.beta.agreement.show({ lang: locale.lang })).data;
+                // Their own choice, whichever way they came: agreeing again never changes how they're credited.
+                if (this.step !== 'consent') this.credit = { mode: this.me.credit.mode ?? 'name' };
                 this.step = 'consent';
             } catch (error) {
                 this.handle(error);
@@ -737,6 +768,7 @@ export const BetaView = {
                 this.me = (await api.beta.consent.create({ version: this.agreement.version, adult: this.adult, creditMode: this.credit.mode })).data;
                 keepBar(this.me);
                 this.step = 'parts';
+                if (outbox.takes.some((take) => take.state !== 'refused')) this.sendNow(); // what waited for this yes
             } catch (error) {
                 if (error instanceof ApiError && error.code === 'agreement_changed') {
                     await this.toConsent();

@@ -76,7 +76,7 @@ final class AcceptInvite
      */
     private function join(BetaSinger $theirs, BetaSinger $invite, User $user): BetaSinger
     {
-        if (! $theirs->isLive() || $theirs->volunteer_blocked_at !== null) {
+        if (! $theirs->isLive() || ($theirs->volunteer && $theirs->volunteer_blocked_at !== null)) {
             throw new Refusal(409, 'already_singer');
         }
 
@@ -86,7 +86,7 @@ final class AcceptInvite
             if ($has === null) {
                 $asked->forceFill(['beta_singer_id' => $theirs->id])->save();
             } elseif ($has->asked_at === null) {
-                $has->forceFill(['asked_at' => $asked->asked_at, 'minutes' => $asked->minutes, 'claimed_at' => null, 'expires_at' => null])->save();
+                $has->forceFill(['asked_at' => $asked->asked_at, 'chosen_at' => null, 'minutes' => $asked->minutes, 'claimed_at' => null, 'expires_at' => null])->save();
             }
         }
 

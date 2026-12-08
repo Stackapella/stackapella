@@ -25,8 +25,8 @@ use Illuminate\Support\Str;
  * voices.share (docs/open-guide-voices-plan.md, "The recording ladder"; Hillel: "they should only need legal stuff if
  * they then later decide to share it"): a take the singer already kept, offered as a part's guide voice. The volunteers'
  * agreement is accepted here (its version, the time, the credit, the 18+ answer); the take becomes a submission in
- * Hillel's queue (or held until the account's email is confirmed). Several singers may offer the same part. Behind
- * lend_voice.
+ * Hillel's queue (or held until the account's email is confirmed). Several singers may offer the same part. A singer
+ * Hillel invited may too (2026-12-08), but for a part he asked them for, which they record in My parts. Behind lend_voice.
  */
 final class ShareVoice
 {
@@ -76,13 +76,11 @@ final class ShareVoice
 
         try {
             $sent = DB::transaction(function () use ($user, $input, $take, $template, $version, $master): BetaSubmission {
-                $singer = BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first();
-                if ($singer?->volunteer_blocked_at !== null) {
-                    throw new Refusal(403, 'volunteer_blocked');
-                }
-                // An invited (paid) beta singer records what Hillel assigns them.
-                if ($singer !== null && ! $singer->volunteer) {
-                    throw new Refusal(409, 'beta_singer');
+                $singer = LendVoice::mayLend(BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first());
+                $assignment = $singer === null ? null : BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $input['partKey'])->first();
+                // Hillel asked them for this part: it goes the way he asked, under the singers' agreement, and once.
+                if ($singer !== null && $assignment !== null && ! $singer->chose($assignment)) {
+                    throw new Refusal(409, 'asked_for');
                 }
                 if (BetaSubmission::query()->where('take_id', $take->id)->lockForUpdate()->exists()) {
                     throw new Refusal(409, 'already_sent');
@@ -92,18 +90,10 @@ final class ShareVoice
                     throw new Refusal(429, 'rate_limited', ['retryAfter' => 3600]);
                 }
 
-                $singer ??= new BetaSinger;
-                $singer->forceFill([
-                    'user_id' => $user->id, 'name' => $user->name, 'volunteer' => true, 'accepted_at' => $singer->accepted_at ?? now(),
-                    'token_hash' => $singer->token_hash ?? hash('sha256', Str::random(40)),
-                    'consent_version' => $input['agreementVersion'], 'consented_at' => now(),
-                    'credit_mode' => CreditMode::from($input['credit'] === 'anonymous' ? 'anonymous' : 'name'), 'credit_links_profile' => $input['linksProfile'],
-                    'revoked_at' => null,
-                ])->save();
+                $singer = LendVoice::accept($singer, $user, $input['agreementVersion'], CreditMode::from($input['credit'] === 'anonymous' ? 'anonymous' : 'name'), $input['linksProfile']);
 
                 // An open take, not a claim: it holds nothing back from anyone else singing the part.
-                $assignment = BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $input['partKey'])->first()
-                    ?? tap(new BetaAssignment, fn (BetaAssignment $a) => $a->forceFill(['beta_singer_id' => $singer->id, 'template_id' => $template->id, 'part_key' => $input['partKey']])->save());
+                $assignment ??= tap(new BetaAssignment, fn (BetaAssignment $a) => $a->forceFill(['beta_singer_id' => $singer->id, 'template_id' => $template->id, 'part_key' => $input['partKey'], 'chosen_at' => now()])->save());
 
                 $held = $user->email_verified_at === null;
                 $submission = new BetaSubmission;

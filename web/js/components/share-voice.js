@@ -16,19 +16,19 @@ import { Agreement } from '../views/beta.js';
 import { Modal } from './ui.js';
 
 // A refusal, said kindly, and counted by where the run stopped (bv_stop:<reason>).
-const STOPS = { adult_required: 'age', volunteer_blocked: 'check', rate_limited: 'upload', not_found: 'upload', beta_singer: 'beta' };
+const STOPS = { adult_required: 'age', volunteer_blocked: 'check', rate_limited: 'upload', not_found: 'upload', beta_singer: 'beta', asked_for: 'beta' };
 
 export const ShareVoice = {
     components: { Modal, Agreement, ContactLink },
     // `part`: the part's name; `song`: the song's; `saved`: the take is on the account; `send`: ({ credit, agreementVersion, adult }) => Promise.
     props: { part: { type: String, required: true }, song: { type: String, default: '' }, partKey: { type: String, default: '' }, saved: Boolean, send: { type: Function, required: true } },
     emits: ['close'],
-    data: () => ({ state: 'ask', agreement: null, full: false, credit: 'name', adult: false, held: false }),
+    data: () => ({ state: 'ask', agreement: null, full: false, credit: 'name', adult: false, held: false, mine: null }), // mine: the credit mode of a singer we invited, which stays
     setup: () => ({ account, navigate }),
     computed: {
         /** The credit as the part will show it: "Guide voice: Sarah K." or anonymous. */
         preview() {
-            return this.credit === 'anonymous' ? t('voices.be.previewAnonymous') : t('voices.be.preview', { name: account.me?.name ?? '' });
+            return (this.mine ?? this.credit) === 'anonymous' ? t('voices.be.previewAnonymous') : t('voices.be.preview', { name: account.me?.name ?? '' });
         },
     },
     template: `
@@ -54,7 +54,8 @@ export const ShareVoice = {
                 <button type="button" class="link tap-44 text-sm" :aria-expanded="full ? 'true' : 'false'" data-share-voice-full @click="full = !full">{{ t('voices.be.full') }}</button>
                 <div v-if="full && agreement" class="card max-h-[40dvh] overflow-y-auto p-4" tabindex="0" role="region" :aria-label="t('voices.agreement')"><Agreement :agreement="agreement" /></div>
                 <label class="check-row"><input v-model="adult" type="checkbox" class="checkbox" data-share-voice-adult /> {{ t('voices.be.adult') }}</label>
-                <fieldset class="space-y-1">
+                <div v-if="mine"><p class="text-sm text-muted" data-share-voice-stays>{{ t('voices.creditStays') }}</p><p class="text-sm text-muted" translate="no" data-share-voice-preview>{{ preview }}</p></div>
+                <fieldset v-else class="space-y-1">
                     <legend class="label">{{ t('voices.credit') }}</legend>
                     <label class="check-row"><input v-model="credit" type="radio" class="radio" value="name" /> {{ t('voices.creditName', { name: account.me?.name ?? '' }) }}</label>
                     <label class="check-row"><input v-model="credit" type="radio" class="radio" value="anonymous" /> {{ t('voices.creditAnonymous') }}</label>
@@ -63,7 +64,7 @@ export const ShareVoice = {
                 <p v-if="!saved" class="text-sm text-muted" role="status" data-share-voice-saving>{{ t('voices.be.saving') }}</p>
                 <p v-if="state === 'failed'" class="text-sm text-warn" role="alert" data-share-voice-failed>{{ t('voices.be.failed') }}</p>
                 <ContactLink v-if="state === 'failed'" code="upload_failed" />
-                <p v-else-if="state === 'beta'" class="text-sm text-muted" role="status" data-share-voice-beta>{{ t('voices.be.betaSinger') }} <a href="/beta" class="link" @click.prevent="navigate('/beta')">{{ t('voices.be.myParts') }}</a></p>
+                <p v-else-if="state === 'beta' || state === 'asked'" class="text-sm text-muted" role="status" data-share-voice-beta>{{ state === 'asked' ? t('voices.be.askedFor') : t('voices.be.betaSinger') }} <a href="/beta" class="link" @click.prevent="navigate('/beta')">{{ t('voices.be.myParts') }}</a></p>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" class="btn-primary" :disabled="state === 'sending' || !agreement || !adult || !saved" data-share-voice-send @click="share">{{ state === 'sending' ? t('voices.be.sending') : t('voices.be.share') }}</button>
                     <button type="button" class="btn-ghost" data-share-voice-private @click="$emit('close')">{{ t('voices.be.private') }}</button>
@@ -72,13 +73,17 @@ export const ShareVoice = {
             </div>
         </Modal>`,
     async created() {
+        if (account.me?.betaSinger) {
+            const me = (await api.beta.me.show().catch((error) => (console.info('beta.me did not load', error?.message ?? error), null)))?.data;
+            if (me && !me.volunteer) this.mine = me.credit.mode;
+        }
         this.agreement = (await api.beta.agreement.show({ for: 'volunteer' }).catch((error) => (console.warn('The agreement did not load', error), null)))?.data ?? null;
     },
     methods: {
         async share() {
             this.state = 'sending';
             try {
-                const result = await this.send({ credit: this.credit, agreementVersion: this.agreement.version, adult: this.adult });
+                const result = await this.send({ credit: this.mine ?? this.credit, agreementVersion: this.agreement.version, adult: this.adult });
                 this.held = result?.data?.status === 'held'; // an email still to confirm: sent once it is
                 if (this.held) countVoice('bv_stop:email');
                 this.state = 'sent';
@@ -94,10 +99,10 @@ export const ShareVoice = {
                     this.state = 'ask';
                     return;
                 }
-                if (error?.code === 'beta_singer') {
-                    // An invited beta singer records their own parts in My parts, never this way.
+                if (error?.code === 'beta_singer' || error?.code === 'asked_for') {
+                    // A part we asked them for is recorded in My parts; so is everything of someone no longer singing with us.
                     countVoice('bv_stop:beta');
-                    this.state = 'beta';
+                    this.state = error.code === 'asked_for' ? 'asked' : 'beta';
                     return;
                 }
                 console.warn('The take was not shared', error);

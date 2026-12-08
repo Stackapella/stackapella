@@ -50,10 +50,10 @@ const day = (time) => (time ? formatDate(time, { month: 'short', day: 'numeric' 
 
 export const VoicesView = {
     components: { AccountWall, Agreement, Notice, AppScreen },
-    data: () => ({ state: 'loading', agreement: null, wanted: null, skills: [], claims: [], kind: 'all', skill: '', credit: 'name', busy: null, refusal: null, refusalCode: null }),
+    data: () => ({ state: 'loading', agreement: null, wanted: null, skills: [], claims: [], kind: 'all', skill: '', credit: 'name', busy: null, refusal: null, refusalCode: null, invited: null }), // invited: their beta.me, when we asked them to sing
     setup: () => ({ KINDS, KIND_WORDS, EXPLAINER, account, day, navigate }),
     template: `
-        <AppScreen :title="t('voices.title')" back="/settings" :measure="state === 'volunteer' ? '' : 'max-w-3xl'">
+        <AppScreen :title="t('voices.title')" :back="invited ? '/beta' : '/settings'" :measure="state === 'volunteer' ? '' : 'max-w-3xl'">
             <!-- Ready to share (Be the voice; the engagement review): your takes of parts that still have no voice, earlier Not nows
                  included. Each opens its take in Sing with the share sheet. -->
             <section v-if="account.me && ready.length" class="mb-8 space-y-3" aria-labelledby="voices-ready" data-voices-ready>
@@ -74,14 +74,10 @@ export const VoicesView = {
                 <a href="/" class="btn-secondary self-start" data-voices-off-home @click.prevent="navigate('/')">{{ t('projects.title') }}</a>
             </div>
             <AccountWall v-else-if="state === 'signedOut'" reason="voice" next="/voices" />
-            <div v-else-if="state === 'betaSinger'" class="card space-y-3 p-5" data-voices-beta>
-                <p class="text-cream">{{ t('voices.isBetaSinger') }}</p>
-                <a href="/beta" class="btn-secondary self-start" @click.prevent="navigate('/beta')">{{ t('voices.toYourParts') }}</a>
-            </div>
-
             <!-- Not yet a volunteer: what it is, the agreement, how you're credited, and Lend my voice. -->
             <section v-else-if="state === 'join'" class="space-y-5" data-voices-join>
                 <p class="text-lg text-cream">{{ t('voices.intro') }}</p>
+                <Notice v-if="invited" tone="info" data-voices-invited>{{ t('voices.invited') }}</Notice>
                 <!-- Before any ask to record (the consultant's UX review, item 8): what you record, who hears it, credit, stopping,
                      each one plain line from the agreement's short version, then the agreement itself a tap away. -->
                 <dl class="card divide-y divide-line px-5" data-voices-explainer>
@@ -92,7 +88,8 @@ export const VoicesView = {
                 </dl>
                 <p class="text-sm text-muted">{{ t('voices.point.unpaid') }} {{ t('voices.point.yours') }} <a v-if="agreement" href="#voices-agreement" class="link tap-44 font-semibold" data-voices-read @click.prevent="readAgreement">{{ t('voices.explain.read') }}</a></p>
                 <div v-if="agreement" id="voices-agreement" ref="agreement" class="card max-h-[45dvh] overflow-y-auto p-5" tabindex="0" role="region" :aria-label="t('voices.agreement')"><Agreement :agreement="agreement" /></div>
-                <fieldset class="space-y-2">
+                <p v-if="invited?.credit.mode" class="text-sm text-muted" data-voices-credit-stays>{{ t('voices.creditStays') }}</p>
+                <fieldset v-else class="space-y-2">
                     <legend class="label">{{ t('voices.credit') }}</legend>
                     <label class="check-row"><input v-model="credit" type="radio" class="radio" value="name" /> {{ t('voices.creditName', { name: account.me?.name ?? '' }) }}</label>
                     <label class="check-row"><input v-model="credit" type="radio" class="radio" value="anonymous" /> {{ t('voices.creditAnonymous') }}</label>
@@ -132,6 +129,7 @@ export const VoicesView = {
                             </select>
                         </div>
                     </div>
+                    <p class="text-sm text-muted" data-voices-unpaid>{{ invited ? t('voices.invited') : t('voices.point.unpaid') }}</p>
                     <Notice v-if="refusal" tone="bad" data-voices-refused>{{ refusal }} <a v-if="feedback2 && refusalCode === 'volunteer_blocked'" href="/notices" class="link" data-voices-appeal @click.prevent="navigate('/notices')">{{ t('notices.review.ask') }}</a></Notice>
                     <p v-if="wanted === null" class="text-muted" role="status">{{ t('common.loading') }}</p>
                     <p v-else-if="!wanted.length" class="card p-5 text-muted">{{ t('voices.none') }}</p>
@@ -187,8 +185,8 @@ export const VoicesView = {
                 // Not a beta singer yet (403 not_beta_singer, or none at all): the way in. Anything else is said in the log.
                 if (!(error instanceof ApiError && (error.status === 404 || error.code === 'not_beta_singer'))) console.warn('beta.me failed', error);
             }
-            if (me && !me.volunteer) return (this.state = 'betaSinger');
-            if (!me) {
+            this.invited = me && !me.volunteer ? me : null;
+            if (!me || (this.invited && !me.lends)) {
                 this.state = 'join';
                 this.agreement = (await api.beta.agreement.show({ for: 'volunteer' }).catch((error) => (console.warn('The agreement did not load', error), null)))?.data ?? null;
                 return;
@@ -222,7 +220,7 @@ export const VoicesView = {
             this.busy = 'join';
             this.refusal = null;
             try {
-                await api.voices.join({ agreementVersion: this.agreement.version, credit: this.credit, linksProfile: false });
+                await api.voices.join({ agreementVersion: this.agreement.version, credit: this.invited?.credit.mode ?? this.credit, linksProfile: false });
                 toast(t('voices.joined'));
                 await this.load();
             } catch (error) {

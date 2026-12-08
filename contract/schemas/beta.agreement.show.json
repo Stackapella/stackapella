@@ -27,7 +27,7 @@
                 },
                 "draft": {
                     "type": "boolean",
-                    "description": "Show \"a draft a lawyer hasn't checked\": only to staff (an admin or editor), and only while `reviewed` is false (2026-11-22). Members never see the notice."
+                    "description": "Show \"a draft a lawyer hasn't checked\": only to staff (an admin or editor), and only while `reviewed` is false (2026-11-22). Members never see the notice, and nobody does on the singers' own agreement, binding since 2026-12-08."
                 },
                 "language": {
                     "type": "string"

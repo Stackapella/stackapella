@@ -18,6 +18,7 @@ WEB = Path(__file__).resolve().parent.parent
 SHARED = {
     # One look, meant: the same piece drawn in each (the lesson's end and the song's, a bar, a level, a printed page, the styleguide's copy).
     "data-chord-again-bar": ["js/components/chord-again.js", "js/components/chord-moment.js", "js/components/song-moment.js"],
+    "data-choir-screen": ["js/components/sing/choir-review.js", "js/components/sing/choir-take.js", "js/views/own-choir.js"],
     "data-combo": ["js/components/exercise.js", "js/views/sing.js"],
     "data-end-level": ["js/components/lesson-complete.js", "js/components/results.js"],
     "data-end-place": ["js/components/lesson-complete.js", "js/components/results.js", "js/components/song-end.js"],

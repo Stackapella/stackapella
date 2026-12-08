@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Beta;
 
+use App\Models\CourseClip;
 use App\Rules\TemplatePart;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,10 @@ final class StoreSingerRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Every clip asked for that's there to record, in one read: all of them may be asked for at once.
+        $asked = array_values(array_filter(array_map(static fn (mixed $clip): mixed => is_array($clip) ? ($clip['clipId'] ?? null) : null, array_slice((array) $this->input('clips'), 0, 100)), is_string(...)));
+        $slots = $asked === [] ? [] : CourseClip::query()->whereNull('retired_at')->whereIn('slot', $asked)->pluck('slot')->all();
+
         $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -36,7 +41,7 @@ final class StoreSingerRequest extends FormRequest
             'parts.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             // Course clips by slot (a whole session's, in its order), in place of a song's part or beside one.
             'clips' => ['sometimes', 'array', 'max:100'],
-            'clips.*.clipId' => ['required', 'string', 'distinct', Rule::exists('course_clips', 'slot')->whereNull('retired_at')],
+            'clips.*.clipId' => ['required', 'string', 'distinct', Rule::in($slots)],
             'clips.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
         ];
 

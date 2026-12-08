@@ -13,7 +13,8 @@
         "style",
         "kind",
         "clip",
-        "askedAgain"
+        "askedAgain",
+        "chosen"
     ],
     "properties": {
         "id": {
@@ -69,6 +70,10 @@
                 "baritone",
                 null
             ]
+        },
+        "chosen": {
+            "type": "boolean",
+            "description": "The singer chose it themselves: unpaid, under the volunteers' agreement. False: we asked for it."
         },
         "style": {
             "type": "string",

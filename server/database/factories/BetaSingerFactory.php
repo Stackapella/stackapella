@@ -30,10 +30,10 @@ final class BetaSingerFactory extends Factory
         ];
     }
 
-    public function consented(int $version = 1): static
+    public function consented(?int $version = null): static
     {
         return $this->state(fn (array $attributes): array => [
-            'consent_version' => $version,
+            'consent_version' => $version ?? (int) config('beta.agreement_version'),
             'consented_at' => now(),
             'credit_mode' => CreditMode::Name,
         ]);

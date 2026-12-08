@@ -32,7 +32,8 @@ final class StartSubmission
     public function handle(BetaSinger $singer, BetaAssignment $assignment, array $take): array
     {
         if (! $singer->agreedFor($assignment)) {
-            throw new Refusal(403, 'consent_required');
+            // One they chose themselves is under the volunteers' agreement, which they accept where they chose it (/voices).
+            throw new Refusal(403, $singer->chose($assignment) && ! $singer->volunteer ? 'not_volunteer' : 'consent_required');
         }
 
         // A volunteer's claim that ran out takes no more takes (it's back on the Wanted list).
@@ -58,7 +59,8 @@ final class StartSubmission
                 throw new Refusal(403, 'not_recordable');
             }
 
-            if (($take['scores']['verdict'] ?? null) !== 'ready') {
+            // Or sent anyway, saying what it found (the request checks which): Hillel hears it and decides.
+            if (! in_array($take['scores']['verdict'] ?? null, ['ready', 'anyway'], true)) {
                 throw ValidationException::withMessages(['scores' => __('validation.take_not_ready')]);
             }
         } else {
@@ -72,6 +74,10 @@ final class StartSubmission
 
             if ($version->version !== ($take['templateVersion'] ?? null)) {
                 throw new Refusal(409, 'template_changed');
+            }
+
+            if (($take['scores']['verdict'] ?? null) === 'anyway') {
+                throw ValidationException::withMessages(['scores' => __('validation.take_not_ready')]);
             }
 
             // Below the bar: not sent (the app offers Send only above it; this is the server's check).

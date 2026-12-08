@@ -12,11 +12,11 @@ return [
 
     // The beta agreement's version (resources/legal/en/beta-agreement.md). A singer accepts this
     // one before sending a take; a new version asks again.
-    'agreement_version' => 1,
+    'agreement_version' => 2,
 
-    // The first version of that agreement that covers speaking, as well as singing. Null: none does yet, so nobody can be
-    // asked for a spoken clip (Hillel reads a new version first, 2026-12-07). Set it to the version that does.
-    'speech_from_version' => null,
+    // The first version of that agreement that covers speaking, as well as singing (approved by Hillel, 2026-12-08). Null
+    // would mean none does, and nobody could be asked for a spoken clip.
+    'speech_from_version' => 2,
 
     // Lend your voice (docs/lend-your-voice-plan.md): volunteers accept their own agreement
     // (resources/legal/en/lend-your-voice.md) instead of this one; a claim is held this long, says

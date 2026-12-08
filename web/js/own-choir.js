@@ -7,6 +7,7 @@
 
 import { reactive } from 'vue';
 import { aiUse } from './ai-choice.js';
+import { keptTake } from './choir-take-state.js';
 import { local } from './storage.js';
 import { api, uploadTo } from './api.js';
 import * as db from './db.js';
@@ -97,7 +98,8 @@ export function cutAt(template, stopBeat) {
 // The choice as the screens show it: the tune picked, and each tune's title in the app's language.
 // noHeadphones: the intro's Headphones pick (components/first-note.js keeps it remembered), read here so Sing the whole
 // song is offered only with headphones (a lead sung by eye would drift against the AI parts; ai-backend).
-export const clipPick = reactive({ chosen: null, titles: {}, whole: false, noHeadphones: (() => {
+// wholeOff: You + choir's whole song (js/you-choir-on.js), offered on and turned off.
+export const clipPick = reactive({ chosen: null, titles: {}, whole: false, wholeOff: false, noHeadphones: (() => {
     try {
         return localStorage.getItem('stackapella.clipHeadphones') === 'no';
     } catch {
@@ -149,7 +151,8 @@ export function clipLine() {
  */
 export const ClipChoice = {
     // songId: the choir's own song; when it's the tune chosen, they may sing the whole of it (it becomes the lead).
-    props: { songId: { type: String, default: null } },
+    // noWhole: the screen offers the whole song itself (You + choir).
+    props: { songId: { type: String, default: null }, noWhole: Boolean },
     components: { Switch },
     setup: () => ({ clipPick, CLIP_TEMPLATE }),
     computed: {
@@ -173,7 +176,7 @@ export const ClipChoice = {
                     <span v-if="song.recommended" class="chip-tag mt-1 self-start text-[13px]" data-clip-best>{{ t('ownChoir.intro.best') }}</span>
                 </button>
             </div>
-            <Switch v-if="songId && picked === songId && !clipPick.noHeadphones" :on="clipPick.whole" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeHint')" class="pt-2" data-clip-whole @change="clipPick.whole = $event" />
+            <Switch v-if="!noWhole && songId && picked === songId && !clipPick.noHeadphones" :on="clipPick.whole" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeHint')" class="pt-2" data-clip-whole @change="clipPick.whole = $event" />
         </div>`,
     methods: {
         chooseClip,
@@ -580,6 +583,53 @@ export function takeProblem(samples, sampleRate, { startSeconds = 0, beatSeconds
     return whole < SHORT_PHRASE_SECONDS ? 'short' : null;
 }
 
+// The renderer's own rule for a room (voices/scripts/ref_prep.py, NOISE_BELOW_DB): its noise at least this far under the singing.
+export const QUIET_ROOM_DB = 28;
+const NOISY_DB = 18; // well short of it, with nothing quieter anywhere: noise we can say is there
+
+/** A take's loudness in 20 ms frames, dB, in the order sung (digital silence left out: a recorder's padding isn't the room). */
+function frameLevels(samples, sampleRate) {
+    const frame = Math.max(1, Math.round(sampleRate * 0.02));
+    const levels = [];
+    for (let at = 0; at + frame <= samples.length; at += frame) {
+        let sum = 0;
+        for (let i = at; i < at + frame; i++) sum += samples[i] * samples[i];
+        levels.push(10 * Math.log10(sum / frame + 1e-12));
+    }
+    return levels;
+}
+
+const share = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))];
+
+/**
+ * The quick check a take's review shows (Hillel's 5a, 2026-12-08): only what's really measured here, each by the rule the
+ * renderer goes by, so a tick is never one we can't stand behind. `clear`: a good level, not clipped (takeLevel). `whole`:
+ * every line sung to its end, with singing heard in each. `quiet`: the quietest of it (a breath, a rest) is QUIET_ROOM_DB
+ * under the singing; false only when not one moment of it is anywhere near (the half second after the song included); null
+ * when it can't be told (a singer who never leaves a gap). `problem`: what to sing again for (clipped, quiet or short), or
+ * null. Pure.
+ */
+export function takeChecks(samples, sampleRate, { startSeconds = 0, beatSeconds = 0, phrases = [] } = {}) {
+    const level = takeLevel(samples, sampleRate);
+    const problem = level.clipped ? 'clipped' : level.db < -35 ? 'quiet' : takeProblem(samples, sampleRate, { startSeconds, beatSeconds, phrases });
+    const clear = !level.clipped && level.db >= -35;
+    const levels = frameLevels(samples, sampleRate);
+    const heard = levels.filter((db) => db > -100).sort((a, b) => a - b);
+    if (!heard.length) return { clear: false, whole: false, quiet: null, problem: problem ?? 'quiet' };
+    const singing = share(heard, 0.9);
+    const noise = singing - share(heard, 0.05);
+    const quietest = singing - share(heard, 0.01);
+    const end = samples.length / sampleRate + startSeconds;
+    // A line is sung when a quarter of it or more is near the singing's own level: a held breath, or a hum of the fridge, isn't.
+    const sung = ([from, to]) => {
+        const at = (beat) => Math.max(0, Math.floor((beat * beatSeconds - startSeconds) / 0.02));
+        const line = levels.slice(at(from), at(to)).sort((a, b) => a - b);
+        return line.length > 0 && share(line, 0.75) > singing - 15;
+    };
+    const whole = beatSeconds > 0 && phrases.length > 0 && clear && phrases.every(([, to]) => to * beatSeconds <= end + 0.25) && phrases.every(sung);
+    return { clear, whole, quiet: !clear ? null : noise >= QUIET_ROOM_DB ? true : quietest < NOISY_DB ? false : null, problem };
+}
+
 /** 'low', 'loud' or 'ok' for a level, with a little room inside the worker's -35 to -6 dBFS. */
 export function levelVerdict({ db, clipped }) {
     if (clipped || db > -8) return 'loud';
@@ -601,7 +651,7 @@ const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).pa
  * Sends a take as a song's clip: the request, the upload, then complete. Resolves the request (queued); refusals are the
  * contract's ApiErrors (consent_required, quota_reached with `which`, request_open, account_required).
  */
-export async function sendClip({ templateId, clipTemplateId = null, clipTranspose = 0, guide = true, octave = null, partKey, samples, sampleRate, startSeconds, hum = false, turnstileToken = null, clipSeconds = MAX_SECONDS, whole = false, auto = false }) {
+export async function sendClip({ templateId, clipTemplateId = null, clipTranspose = 0, guide = true, octave = null, partKey, samples, sampleRate, startSeconds, hum = false, turnstileToken = null, clipSeconds = MAX_SECONDS, whole = false }) {
     // A whole-song take (Hillel: compare you as the lead): its first stretch, to the tune's stop, is the voice's clip; the
     // whole take goes beside it as the lead (owner-only, deleted with the voice), its beat 0 where the clip's is.
     const clip = clipFrom(samples, sampleRate, startSeconds, clipSeconds);
@@ -612,7 +662,7 @@ export async function sendClip({ templateId, clipTemplateId = null, clipTranspos
     if (hum) clip.offsetFrames = null; // a hum sets its own tempo: where the song's beat 0 falls in it isn't known
     const bytes = await clip.wav.arrayBuffer();
     const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
-    const { data: request, upload, leadUpload } = await api.ownChoir.requests.create({ templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}), ...(auto ? { auto: true } : {}) });
+    const { data: request, upload, leadUpload } = await api.ownChoir.requests.create({ templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
     aiUse('choir_start'); // AI optional's measure: a choir song asked for, once a day (ai-choice.js)
     // The upload and complete, once more if the first try fails (the contract: send it again after a mismatch); if it still
     // fails, the request goes, so it never sits "on its way" and a new try isn't refused as one song at a time.
@@ -675,23 +725,6 @@ export async function makeFromVoice(templateId, { turnstileToken = null } = {}) 
     return queued;
 }
 
-/**
- * The choir wait (docs/decisions.md, 2026-11-24): a song the app started by itself waits a few seconds before it's made.
- * holdChoir keeps it waiting while they listen back (5 s each time, never past 2 minutes; 409 claimed once it's begun);
- * startChoir lets it go at once. Both answer with the song, kept in the store.
- */
-export async function holdChoir(id) {
-    const { data } = await api.ownChoir.requests.hold(id);
-    keepRequest(data);
-    return data;
-}
-
-export async function startChoir(id) {
-    const { data } = await api.ownChoir.requests.start(id);
-    keepRequest(data);
-    return data;
-}
-
 /** One song as the server just said it, in place in the store. */
 function keepRequest(request) {
     const list = ownChoir.data?.requests;
@@ -720,6 +753,13 @@ export async function deleteEverything() {
     await loadProjects();
     for (const project of projects.all.filter((p) => p.choir)) await deleteProject(project.id).catch((error) => console.warn('A choir project was not removed', error));
     await loadOwnChoir({ force: true });
+}
+
+/** Their AI choir takes waiting on this device (js/choir-take-state.js), with the account that sang them. */
+export async function dropWaitingTakes() {
+    const { deleteProject, loadProjects, projects } = await import('./stores/projects.js');
+    await loadProjects();
+    for (const project of projects.all.filter(keptTake)) await deleteProject(project.id).catch((error) => console.warn('A waiting take was not removed', error));
 }
 
 async function forgetParts(request) {

@@ -15,6 +15,8 @@
 //
 // createSync() takes its dependencies, so tests/sync.test.js runs it against a fake account.
 
+import { isChoirTake, keptTake } from './choir-take-state.js';
+
 export const ORDER = { score: 0, project: 0, restoreProject: 0, part: 1, deletePart: 2, deleteProject: 3 };
 const PROJECT_FIELDS = ['id', 'title', 'bpm', 'key', 'timeSignature', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'binnedAt', 'readOnly', 'notSaved', 'bytes', 'shared'];
 const PART_TAKE_FIELDS = ['offsetSeconds', 'sampleRate', 'frames', 'peaks', 'framesPerPeak'];
@@ -33,9 +35,10 @@ const omit = (record, fields) => Object.fromEntries(Object.entries(record).filte
 
 /**
  * A project never sent to the account: a beta singer's recording, a lesson's own song, or a
- * friend's project this person was removed from (kept here to listen to).
+ * friend's project this person was removed from (kept here to listen to), or an AI choir's take not yet sent
+ * (js/choir-take-state.js).
  */
-export const staysOnDevice = (project) => !!(project?.beta || project?.course || project?.shared?.removed);
+export const staysOnDevice = (project) => !!(project?.beta || project?.course || project?.shared?.removed || keptTake(project));
 
 /**
  * In a friend's project (contract/api.md, "Collaboration"), a singer changes only the parts they
@@ -193,11 +196,15 @@ export function createSync(deps) {
     /**
      * Another account signed in on this device: the last account's synced projects leave the device
      * (they're safe in that account), with the sync's own state; projects never saved stay, to move
-     * into this account as on a first sign-in.
+     * into this account as on a first sign-in. `was`: the last account's id.
      */
-    async function forget() {
+    async function forget(was = null) {
         for (const project of await db.all('projects')) {
-            if (!(project.version > 0)) continue;
+            if (!(project.version > 0)) {
+                // An AI choir's take from before takes said whose they are, never saved: it's the last account's, not this one's.
+                if (was && isChoirTake(project) && project.choir.whose === undefined) await db.put('projects', { ...project, choir: { ...project.choir, whose: was } });
+                continue;
+            }
             for (const part of await db.allBy('parts', 'projectId', project.id)) {
                 await db.remove('audio', part.id);
                 await db.remove('parts', part.id);

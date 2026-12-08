@@ -106,7 +106,8 @@ export const RecordSetup = {
                 return; // the studio was left while the browser asked for the mic
             }
             if (failed) {
-                micError(failed);
+                // Once the mic is allowed, an AI choir's take starts as they asked.
+                micError(failed, this.clipTake ? () => this.recordPart() : null);
                 this.rerecordId = null;
                 return;
             }

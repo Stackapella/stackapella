@@ -1,7 +1,6 @@
 """Asking anyone to record (Hillel, 2026-12-07: "I should be able to ask anyone through the app"). On Admin > Singers: what's
 left to record by session, from the content; Ask a singer, of someone here (with the message to send them) or of someone new
-by a link, with the session as their first job; taking it back; and why nobody can be asked to speak yet, then can. On the
-singer's phone: a whole session one clip after another, a spoken one's words to read, each easy to sing again.
+by a link, with the session as their first job, spoken lines with the sung; and taking it back. On the singer's phone: a whole session one clip after another, a spoken one's words to read, each easy to sing again.
 """
 import json
 import sys
@@ -54,26 +53,25 @@ def admin(f):
     f.go("/admin/singers?api=mock&scenario=&as=admin", "document.querySelector('main')")
     answers(f, {"admin.beta.singers.list": PEOPLE}, "/admin/singers")
     f.wait("document.querySelector('[data-session=vibrato] [data-take-back]')", what="what's left to record, and who has it")
-    # How far each session is, from the content's own list; why nobody can speak yet, in plain words.
+    # How far each session is, from the content's own list.
     assert f.js("document.querySelector('[data-session=vibrato] [data-session-count]').textContent") == t(f, "admin.singers.sessions.recorded", {"recorded": 1, "count": 3})
     assert f.js("document.querySelector('[data-session=welcome] [data-session-count]').textContent") == t(f, "admin.singers.sessions.recorded", {"recorded": 0, "count": 2})
-    assert f.js("document.querySelector('[data-no-speech]').innerText").strip() == t(f, "admin.singers.sessions.noSpeech")
-    # The agreement still has blanks: said before anyone's invited.
-    assert f.js("document.querySelector('[data-agreement-blanks]').innerText").strip() == t(f, "admin.singers.blanks", {"count": 7})
+    # The agreement has no blanks: nothing to say about it.
+    assert not f.js("!!document.querySelector('[data-agreement-blanks]')"), "an agreement with nothing left to fill in"
     f.no_sideways("the sessions")
     f.shot("sessions")
 
-    # Someone here: only what nobody has, or all of it again; the spoken line waits. Then what to send them.
+    # Someone here: only what nobody has, or all of it again, the spoken line with the rest. Then what to send them.
     f.run("document.querySelector('[data-ask=welcome]').click()")
     f.wait("document.querySelector('[data-ask-singer]')", what="Ask a singer")
-    assert f.js("document.querySelector('[data-speech-waits]').innerText").strip() == t(f, "admin.singers.ask.speechWaits", {"count": 1})
     names = f.js("[...document.querySelectorAll('[data-ask-who] option')].map((o) => o.textContent.trim())")
     assert names[1] == "Ana Ruiz" and names[2].startswith("Kim Lee (") and names[-1] == t(f, "admin.singers.ask.someoneNew"), names
     choose(f, "[data-ask-who]", "Bb2")
+    assert f.js("document.querySelector('[data-ask-summary]').innerText").strip() == t(f, "admin.singers.ask.summaryKinds", {"said": t(f, "admin.singers.ask.summary", {"name": "Kim Lee", "count": 2}), "spoken": 1, "sung": 1})
     f.shot("ask")
     f.run("document.querySelector('[data-ask-singer]').requestSubmit()")
     f.wait("document.querySelector('[data-asked-message]')", what="what to send them")
-    assert f.js(SENT % "admin.beta.assignments.create") == [{"clipId": "stackapella-course.vowels", "minutes": 30}], f.js(SENT % "admin.beta.assignments.create")
+    assert f.js(SENT % "admin.beta.assignments.create") == [{"clipId": "stackapella-course.hello", "minutes": 15}, {"clipId": "stackapella-course.vowels", "minutes": 15}], f.js(SENT % "admin.beta.assignments.create")
     message = f.js("document.querySelector('[data-asked-message]').value")
     assert "Kim" in message and f.js("location.origin") + "/beta" in message, message
     f.wait_text(t(f, "admin.singers.ask.volunteerHelp"))  # a volunteer accepts the singers' agreement first
@@ -81,7 +79,7 @@ def admin(f):
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
     f.wait("!document.querySelector('[data-asked]')", what="closed")
 
-    # All of a session again, to replace what's there: asked for whoever has it.
+    # All of a session again, to replace what's there: asked for whoever has it. What needs a special voice is said.
     f.run("globalThis.mockBodies = []; document.querySelector('[data-ask=vibrato]').click()")
     f.wait("document.querySelector('[data-ask-singer] input[value=all]')", what="which clips")
     f.run("document.querySelector('[data-ask-singer] input[value=all]').click()")
@@ -104,7 +102,7 @@ def admin(f):
     f.run("document.querySelector('[role=dialog] form').requestSubmit()")
     f.wait("document.getElementById('singer-link')", what="the link")
     body = f.js(SENT % "admin.beta.singers.create")[0]
-    assert body["parts"] == [] and body["clips"] == [{"clipId": "stackapella-course.vowels", "minutes": 30}], body
+    assert body["parts"] == [] and body["clips"] == [{"clipId": "stackapella-course.hello", "minutes": 15}, {"clipId": "stackapella-course.vowels", "minutes": 15}], body
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
     f.wait("!document.getElementById('singer-link')", what="closed")
 
@@ -116,15 +114,10 @@ def admin(f):
     f.wait_text(t(f, "admin.singers.sessions.takenBack"))
     assert f.js("globalThis.deleted") == ["vibrato.wobbleto_record"], "only what they hadn't sent"
 
-    # Once the agreement covers speech, the spoken line is asked for with the rest.
-    answers(f, {"admin.beta.singers.list": PEOPLE, "admin.beta.clips.list": "json.speech = true;"}, "/admin/singers")
-    f.wait("document.querySelector('[data-ask=welcome]') && !document.querySelector('[data-no-speech]')", what="speech open")
-    f.run("document.querySelector('[data-ask=welcome]').click()")
-    f.wait("document.querySelector('[data-ask-singer]')", what="Ask a singer")
-    choose(f, "[data-ask-who]", "Aa1")
-    f.run("document.querySelector('[data-ask-singer]').requestSubmit()")
-    f.wait("document.querySelector('[data-asked]')", what="asked")
-    assert [b["clipId"] for b in f.js(SENT % "admin.beta.assignments.create")] == ["stackapella-course.hello", "stackapella-course.vowels"]
+    # An agreement with blanks again would say so before anyone's invited.
+    answers(f, {"admin.beta.singers.list": PEOPLE, "admin.beta.clips.list": "json.agreementBlanks = 2;"}, "/admin/singers")
+    f.wait("document.querySelector('[data-agreement-blanks]')", what="the blanks")
+    assert f.js("document.querySelector('[data-agreement-blanks]').innerText").strip() == t(f, "admin.singers.blanks", {"count": 2})
 
 
 SESSION = """
@@ -192,9 +185,68 @@ def singer(f):
     assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.sitting.start", {"count": 2})
 
 
+def agree_again(f):
+    """The agreement changed while a singer was here (version 2, 2026-12-08): their takes are kept, what they're recording
+    isn't lost, how they're credited stays, and what waited goes once they say yes."""
+    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.expected_errors.append("A take could not be sent")
+    f.mic_checked()
+    f.run(f"""const api = await import('/js/api.js'); const {{ mockFetch }} = await import('/js/api-mock.js');
+        globalThis.agreed = false; globalThis.sentTakes = []; globalThis.mockBodies = []; globalThis.sentClips = [];
+        const reply = (status, json) => new Response(JSON.stringify(json), {{ status, headers: {{ 'Content-Type': 'application/json' }} }});
+        api.useTransport(async (url, init = {{}}) => {{
+            const op = init.operation;
+            if (op === 'beta.submissions.create' && !globalThis.agreed) return reply(403, {{ message: 'consent_required', code: 'consent_required' }});
+            if (op === 'beta.submissions.create') globalThis.sentTakes.push(JSON.parse(init.body).assignmentId);
+            const answer = await mockFetch(url, init);
+            if (!['beta.parts.list', 'beta.me.show', 'beta.consent.create'].includes(op)) return answer;
+            const json = await answer.json();
+            if (op === 'beta.parts.list') {{ {SESSION} }}
+            else json.data.credit = {{ mode: 'anonymous', name: null }};
+            if (op === 'beta.consent.create') globalThis.agreed = true;
+            return reply(answer.status, json);
+        }});
+        const {{ navigate }} = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/beta');""")
+    f.wait("document.querySelector('[data-clip-sit]')", what="the clips")
+    f.run("document.querySelector('[data-clip-sit]').click()")
+    f.wait("document.querySelector('[data-clip-sitting] [data-clip-say]')", what="the first, spoken")
+    # One sent, refused for the new agreement, while the next is being recorded: it's kept, and nothing cuts in.
+    f.click_t("beta.clips.record")
+    f.wait_text(t(f, "beta.clips.sayNow"), timeout=10)
+    f.run("""const box = await import('/js/beta-outbox.js');
+        await box.enqueue({ assignmentId: 'Sing2', templateId: null, partKey: null, samples: new Float32Array(48000).fill(0.1), sampleRate: 48000, latencyFrames: 0, device: 'x', mic: '', scores: { verdict: 'ready' }, note: null });
+        await box.sendAll();""")
+    f.wait("document.querySelector('[data-must-agree]')", what="told why it's waiting")
+    assert f.js("(await (await import('/js/db.js')).all('betaTakes')).length") == 1, "the take is kept"
+    f.wait_text(t(f, "beta.consent.sendFirst"))
+    assert not f.js("!!document.querySelector('[data-read-agreement]')") and t(f, "beta.clips.sayNow") in f.js("document.body.innerText"), "still recording, with nothing to press that would lose it"
+    f.wait_text(t(f, "beta.outbox.agree"))
+    f.no_sideways("told why")
+    f.shot("agree-recording")
+    # Moved on from it: now the agreement, with why, and their own credit still chosen.
+    f.click_t("beta.clips.done")
+    f.wait_text(t(f, "beta.clips.sayAgain"))
+    f.run("document.querySelector('[data-sitting-next]').click()")
+    f.wait("document.querySelector('[data-read-agreement]')", what="Read the agreement")
+    f.run("document.querySelector('[data-read-agreement]').click()")
+    f.wait("document.querySelector('[data-agree-again]')", what="the agreement, and why again")
+    assert f.js("document.querySelector('form input[type=radio]:checked').value") == "anonymous", "agreeing again never changes the credit"
+    f.no_sideways("the agreement")
+    f.shot("agree-again")
+    f.run("document.querySelector('form [type=checkbox]').click()")
+    f.run("globalThis.mockBodies = []")
+    f.click_t("beta.consent.accept")
+    # Back where they were, and what waited has gone by itself.
+    f.wait("globalThis.sentTakes.join() === 'Sing2'", timeout=20, what="the take that waited, sent")
+    f.wait("(await (await import('/js/db.js')).all('betaTakes')).length === 0 && !document.querySelector('[data-must-agree]')", timeout=20, what="nothing left waiting")
+    assert f.js("document.querySelector('[data-clip-sitting]') !== null"), "back in their sitting"
+    assert f.js(SENT % "beta.consent.create")[0]["creditMode"] == "anonymous", "credited as they chose"
+
+
 def journey(f):
     admin(f)
     singer(f)
+    agree_again(f)
 
 
 if __name__ == "__main__":

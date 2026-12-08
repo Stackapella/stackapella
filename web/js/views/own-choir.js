@@ -7,6 +7,16 @@ import { PlusHighCard, choirAskShown, choirFirstDue, choirHeard } from '../compo
 import { keepNext, plusPriceLine, PlusMoment } from '../components/plus-moment.js';
 import { aiOn, aiUse } from '../ai-choice.js';
 import { AiOffNotice } from '../components/ai-off.js';
+import { ChoirGuest } from '../components/choir-guest.js';
+import { choirColor, ChoirHead } from '../components/choir-head.js';
+import { ChoirPlayer, laneBars } from '../components/choir-player.js';
+import { ChoirWaiting } from '../components/choir-waiting.js';
+import { rollRow } from '../choir-sample.js';
+import { keptTake, waitingTake } from '../choir-take-state.js';
+import { paint } from '../colors.js';
+import { appearance } from '../stores/appearance.js';
+import { youChoirOn, YOU_CHOIR_SONG } from '../you-choir-on.js';
+import { Switch } from '../components/controls.js';
 import { loadPrices } from '../stores/plan.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
@@ -17,7 +27,7 @@ import { formatDate, formatNumber, locale, t, tk } from '../i18n.js';
 import { siteHelpUrl } from '../hosts.js';
 import { choirAskDue, contactPath } from '../feedback.js';
 import { wallShowing } from '../asks.js';
-import { navigate } from '../router.js';
+import { goBack, navigate } from '../router.js';
 import { AppScreen } from '../components/page.js';
 import { confirmAction } from '../components/confirm.js';
 import { toast } from '../components/ui.js';
@@ -35,7 +45,6 @@ import { RangeDialog } from '../components/dialogs.js';
 import { learning, loadLearning } from '../stores/learning.js';
 import { FirstNoteStep, HeadphonesPick, rememberedHeadphones } from '../components/first-note.js';
 import { ChoirSettings } from '../components/choir-settings.js';
-import { Segmented } from '../components/controls.js';
 import { isPlus } from '../stores/plan.js';
 import { inviteLine, inviteText, nameList, partList, togetherOn, whoSings, whoseList } from '../own-choir.js';
 import { Icon } from '../components/icon.js';
@@ -49,7 +58,7 @@ import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadMine, mine, ownTemplate } from '../stores/templates.js';
 import { saveProject } from '../stores/projects.js';
 import { CHOIR_FIX } from '../own-choir-state.js';
-import { choirPosition, loadChoir, loadChoirFull, mixChoirShaped, playChoir, stopChoir } from '../own-choir-player.js';
+import { choirPosition, loadChoir, loadChoirFull, mixChoirShaped, mixPlaying, playChoir, stopChoir } from '../own-choir-player.js';
 
 // Why a clip couldn't make a voice, and the one fix (Hillel: "so they know why it failed, to fix it next time"; the
 // server's `failureDetail`, owner-only).
@@ -90,9 +99,9 @@ const NEXT_FIX = { headphones: tk('ownChoir.failed.next.headphones'), tune: tk('
 const FAILURES = { clip_unusable: tk('ownChoir.failed.clip_unusable'), bad_clip: tk('ownChoir.failed.bad_clip'), gates_failed: tk('ownChoir.failed.gates_failed'), render_failed: tk('ownChoir.failed.render_failed'), expired: tk('ownChoir.failed.expired'), reference_gone: tk('ownChoir.failed.reference_gone') };
 
 export const OwnChoirView = {
-    components: { PlusHighCard, AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
+    components: { ChoirGuest, ChoirHead, ChoirPlayer, ChoirWaiting, Switch, PlusHighCard, AiOffNotice, ChoirGalleryRow, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
     props: { id: { type: String, required: true } },
-    data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
+    data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', heard: null, youFailed: false, settingsShown: false, emailStopped: false, clipSeconds: 0, plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
     setup: () => ({ recordingFits, clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
@@ -112,6 +121,56 @@ export const OwnChoirView = {
         /** The one-column header: the start, and the loading, sign-in or terms before it. */
         columnHead() {
             return this.state !== 'ready' || this.intro;
+        },
+        /** On its way, or ready: the three steps' own page (not while our failure is being tried again: its screen says so). */
+        staged() {
+            return this.state === 'ready' && !!this.request && !this.oursScreen && (this.request.status === 'ready' || isOpen(this.request));
+        },
+        /** Their take for this song's choir, sung and not sent, on this device (theirs only: stores/projects.js), or null. */
+        waiting() {
+            return this.canStart && !this.songTooLong && !this.needEmail && !this.freeHad ? waitingTake(projects.all, this.id) : null;
+        },
+        /** The choir's parts being made, as the wait shows them. */
+        waitingParts() {
+            void appearance.version;
+            return this.progress.map((p, i) => ({ key: p.partKey, name: this.partLabel(p.partKey), color: paint(choirColor(p.partKey, i)), status: p.status, word: this.statusWord(p.status) }));
+        },
+        /** Where the one email goes if they're away; only while the server sends it (auth.config's choirEmail), never a promise it won't keep. */
+        waitEmail: (vm) => (account.me && account.config?.choirEmail === true && !vm.emailStopped && account.me.choirEmail !== false ? account.me.email : ''),
+        /** Plus's tools in place of its card: its members, and a song the server says may be downloaded. */
+        toolsOpen() {
+            return isPlus() || this.request?.canDownload === true;
+        },
+        /** Choir settings on the page: opened, or a remake on its way to say so. */
+        settingsOpen() {
+            return this.settingsShown || !!this.request?.remake;
+        },
+        /**
+         * Them in the choir, where their singing is in its key: `lead`, the whole song sung (it takes the tune); `clip`, their 30
+         * seconds of it, which fit (recordingFits), under You + choir's switch or Plus's own level for it. Null: no lane.
+         */
+        youSource() {
+            if (this.youFailed) return null;
+            if (this.request?.leadTake) return 'lead';
+            return recordingFits(this.request) && (this.youChoir || this.sound.recordingLevel != null) ? 'clip' : null;
+        },
+        /** Just you with no lane of theirs (sung in another key): their recording alone, as it is. */
+        clipOnly() {
+            return this.view === 'recording' && !this.youSource;
+        },
+        partKeys() {
+            const order = partsFor(this.template ?? {}).map((p) => p.key);
+            const at = (key) => (order.includes(key) ? order.indexOf(key) : order.length);
+            return (this.request?.parts ?? []).map((p) => p.partKey).sort((a, b) => at(a.replace(/-low$/, '')) - at(b.replace(/-low$/, '')) || a.length - b.length);
+        },
+        /** The choir's lanes: them, where they can be in it, then each part, with its own notes. */
+        lanes() {
+            void appearance.version;
+            const seconds = this.trackSeconds;
+            const bars = (key) => laneBars(rollRow(this.template, key.replace(/-low$/, ''), { seconds }) ?? [{ from: 0, to: 1 }]);
+            const rows = this.partKeys.map((key, i) => ({ key, name: this.laneName(key), color: paint(choirColor(key.replace(/-low$/, ''), i)), you: false, on: this.laneOn(key), bars: bars(key) }));
+            if (!this.youSource) return rows;
+            return [{ key: 'you', name: t('ownChoir.review.you'), color: 'var(--color-cream)', you: true, on: this.laneOn('you'), bars: bars(this.request.leadTake?.partKey ?? tunePart(this.template) ?? this.partKeys[0]) }, ...rows];
         },
         /** The start: nothing made yet, or it failed (not on its way, not ready). */
         intro() {
@@ -294,6 +353,13 @@ export const OwnChoirView = {
         singing() {
             return this.canStart && !this.songTooLong && !this.needEmail && !this.freeHad && !this.savedStep && !(this.hum && !this.resing);
         },
+        /** You + choir (js/you-choir-on.js) is on here. */
+        youChoir: () => youChoirOn(),
+        /** The whole song offered, for You + choir: its own tune chosen, with headphones (a take sung by eye drifts). */
+        wholeOffered() {
+            const song = pickedClip().templateId;
+            return this.youChoir && this.headphonesShown && !clipPick.noHeadphones && song === YOU_CHOIR_SONG && song === (this.freeSongId ?? this.id);
+        },
         /** The song the choir is made of: the free song is the one they sing (Hillel), else this page's. */
         choirSong() {
             return this.freeSongId && this.freeSongId !== this.id ? this.clipTitle : this.song;
@@ -382,14 +448,22 @@ export const OwnChoirView = {
             const respelled = Object.keys(this.template?.sungRespelling ?? {}).length > 0;
             return hasWords(this.template) && !language.toLowerCase().startsWith('en') && !respelled;
         },
-        /** What there is to listen to: their recording (while kept), them with the choir (a whole-song take), the full choir. */
+        /** Who to hear: the full choir, which plays first; them in it, where they can be; and their own singing of this song. */
         viewOptions() {
-            const options = [];
+            const options = [{ value: 'choir', label: t('ownChoir.version.fullChoir') }];
+            if (this.youSource === 'lead' || (this.youSource && this.youChoir)) options.push({ value: 'withChoir', label: t('ownChoir.version.youChoir') });
             // Only a choice that can play here: their recording when it was sung to this song (the coordinator, 2026-11-24).
-            if (this.clipUrl && ownChoir.data?.voice?.clipListen?.templateId === this.request?.templateId) options.push({ value: 'recording', label: t('ownChoir.version.recording') });
-            if (this.request?.leadTake) options.push({ value: 'withChoir', label: t('ownChoir.version.youChoir') });
-            options.push({ value: 'choir', label: t('ownChoir.version.fullChoir') });
+            if (this.youSource || (this.clipUrl && ownChoir.data?.voice?.clipListen?.templateId === this.request?.templateId)) options.push({ value: 'recording', label: t('ownChoir.version.justYou') });
             return options;
+        },
+        /** The choice the lanes make: one of viewOptions, or null for a mix of their own. */
+        view() {
+            if (this.listenTo === 'recording' && !this.youSource) return 'recording';
+            return this.viewOptions.find((o) => this.lanesFor(o.value).join() === this.on.join())?.value ?? null;
+        },
+        /** The lanes heard, in order. */
+        on() {
+            return this.heard ?? this.lanesFor(this.listenTo);
         },
         /**
          * Stop making songs from my singing: not on a first visit (the coordinator's review: nothing to stop yet), but
@@ -437,7 +511,119 @@ export const OwnChoirView = {
     template: `
         <!-- The start (and what comes before it) in Hillel's one 520 px column, its header on that column too: the song
              over the title. A song on its way or ready keeps the app's bar. -->
-        <AppScreen :title="pageTitle" :back="'/?song=' + encodeURIComponent(id)" :column="columnHead && !firstNote ? 'max-w-[520px]' : null" :eyebrow="columnHead && !firstNote ? song || null : null" eyebrow-is-content :measure="columnHead ? 'max-w-[520px]' : 'max-w-2xl'" :compact="state === 'ready' && !columnHead && !!request && (request.status === 'ready' || isOpen(request))">
+        <!-- A guest: Hillel's own screen for it (components/choir-guest.js). -->
+        <ChoirGuest v-if="state === 'off' && offReason === 'signedOut' && account.config?.ownChoir === true" :back="'/?song=' + encodeURIComponent(id)" :here="here" />
+        <!-- A song on its way, or ready (Hillel's choir design, 2026-12-08, screen 6a): the three steps' own head, no app bar. -->
+        <div v-else-if="staged" class="flex min-h-dvh flex-col" data-choir-page :data-choir-state="request.status" data-choir-stage data-choir-screen>
+            <div class="app-wrap w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] min-[900px]:pt-6"><ChoirHead class="mx-auto w-full max-w-[480px] min-[900px]:max-w-[1160px]" :step="3" :done="request.status === 'ready'" @back="leave" /></div>
+            <div class="app-wrap flex w-full flex-1 flex-col">
+                <ChoirWaiting v-if="isOpen(request)" :song="song" :parts="waitingParts" :minutes="request.etaMinutes ?? null" :tomorrow="!!request.startsAfter" :email="waitEmail" :email-off="emailStopped" :busy="busy" :plus="!!ownChoir.data?.quota?.plus" :begun="!!request.claimedAt || request.status === 'rendering' || progress.some((p) => p.status !== 'waiting')" @email-off="stopEmail" @app="navigate('/')" @again="singInstead" />
+                <div v-else class="mx-auto w-full max-w-[480px] pb-16 min-[900px]:max-w-[1160px]">
+                    <div class="flex min-h-[calc(100dvh-5.5rem)] flex-col min-[900px]:grid min-[900px]:min-h-0 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] min-[900px]:items-start min-[900px]:gap-x-16 min-[900px]:gap-y-7 min-[900px]:pt-10">
+                        <header class="pt-6 [@media(max-height:44rem)]:pt-3 min-[900px]:col-span-2 min-[900px]:pt-0">
+                            <p class="choir-kick text-[13px] font-semibold uppercase tracking-[0.06em] text-subtle" data-ai-voice="tag">{{ t('ownChoir.result.eyebrow', { song }) }}</p>
+                            <h1 tabindex="-1" class="mt-1.5 text-[32px] font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none [text-wrap:balance] min-[900px]:text-[48px]" data-choir-ready-title>{{ t('ownChoir.record.readyNow') }}</h1>
+                            <!-- What's so about this choir, each rare and said once: a friend who left, a low voice's arrangement, whose voices
+                                 are in it, words sung on "oo", the earlier voice used (and the new one theirs to take for later songs). -->
+                            <p v-for="name in leftNames" :key="name" class="mt-2 text-[15px] text-cream" role="status" data-choir-left>{{ t('ownChoir.together.friendLeft', { name, song }) }}</p>
+                            <p v-if="request.voicing === 'low'" class="t-hint mt-2" data-choir-low-voice>{{ t('ownChoir.ready.lowVoice') }}</p>
+                            <p v-if="together && (request.members ?? []).length" class="t-hint mt-2" data-choir-label>{{ panelLabel }}</p>
+                            <p v-if="notEnglish" class="t-hint mt-2" data-choir-on-oo>{{ t('ownChoir.ready.onOo') }}</p>
+                            <div v-if="keptLine" class="mt-2 flex flex-col items-start" data-choir-voice-kept :data-choir-voice-kept-why="request.clipDetail || 'clearer'">
+                                <p class="t-hint">{{ keptLine }}</p>
+                                <button v-if="heldVoice" type="button" class="link inline-flex min-h-11 items-center text-sm" :aria-disabled="busy ? 'true' : null" data-choir-use-new @click="useNew">{{ t('ownChoir.ready.useNew') }}</button>
+                            </div>
+                        </header>
+                        <div class="mt-5 min-[900px]:mt-0">
+                            <ChoirPlayer :lanes="lanes" :presets="viewOptions" :chosen="view" :playing="playing || hearingClip" :loading="loadingTrack" :at="at" :seconds="clipOnly ? clipSeconds : trackSeconds" @preset="chooseView" @lane="toggleLane" @play="togglePlay" />
+                        </div>
+                        <div class="flex flex-1 flex-col [@media(max-height:46rem)]:flex-none [@media(max-height:46rem)]:flex-col-reverse min-[900px]:flex-none min-[900px]:flex-col-reverse min-[900px]:gap-5">
+                            <div>
+                                <!-- Plus, in one card: volumes, the room, how it's sung and the download are its members' (Hillel, 2026-12-08). -->
+                                <div v-if="toolsOpen" class="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5 min-[900px]:mt-0" data-choir-tools>
+                                    <button v-if="isPlus()" type="button" class="btn-secondary min-h-12 justify-center gap-2" :aria-expanded="settingsShown ? 'true' : 'false'" aria-controls="choir-settings" data-choir-tune @click="settingsShown = !settingsShown"><Icon name="sliders" :size="18" />{{ t('ownChoir.settings.title') }}</button>
+                                    <button type="button" class="btn-secondary min-h-12 justify-center gap-2" :disabled="loadingTrack" data-choir-download @click="download"><Icon name="download" :size="18" />{{ t('ownChoir.result.download') }}</button>
+                                </div>
+                                <PlusHighCard v-else-if="choirFirst && !askShown" class="mt-3.5 min-[900px]:mt-0" surface="choir_first" :next="here" @close="choirFirst = false" />
+                                <div v-else class="mt-3.5 flex items-center gap-3 rounded-[20px] border border-line px-4 py-3.5 min-[900px]:mt-0" data-ui="choir-box" data-choir-plus-card>
+                                    <div class="min-w-0 flex-1"><p class="text-[15px] font-bold text-cream">{{ t('ownChoir.result.plusTitle') }}</p><p class="mt-0.5 text-[13px] leading-snug text-subtle">{{ t('ownChoir.result.plusLine') }}</p></div>
+                                    <button type="button" class="tap-44 inline-flex min-h-9 shrink-0 items-center rounded-full bg-accent/20 px-3.5 text-sm font-bold text-accent-strong transition hover:bg-accent/30" data-ui="choir-plus" data-choir-see-plus @click="seePlus">{{ t('ownChoir.result.seePlus') }}</button>
+                                </div>
+                            </div>
+                            <div class="min-h-5 flex-1 [@media(max-height:46rem)]:hidden min-[900px]:hidden"></div>
+                            <div class="flex flex-col items-center gap-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [@media(max-height:46rem)]:pb-0 [@media(max-height:46rem)]:pt-4 min-[900px]:pb-0 min-[900px]:pt-0" data-choir-foot>
+                                <p v-if="view !== 'choir' && view !== 'withChoir'" class="text-center text-[13px] text-subtle" data-share-full>{{ view === 'recording' ? t('ownChoir.share.fullOnly') : t('ownChoir.share.full') }}</p>
+                                <!-- Share (the share page credits each part as AI made from their singing): the studio's share sheet. -->
+                                <button type="button" class="btn-primary min-h-14 w-full text-lg font-bold" :disabled="busy" data-choir-share @click="share">{{ t('ownChoir.share.button') }}</button>
+                                <!-- Another song, only where there's one to make: with the free choir had, their own part in this one, which is free. -->
+                                <button v-if="!freeHad" type="button" class="inline-flex min-h-11 items-center px-3 text-center text-base font-semibold text-cream" data-choir-another @click="navigate('/')">{{ t('ownChoir.result.another') }}</button>
+                                <button v-else-if="nextPart" type="button" class="inline-flex min-h-11 items-center px-3 text-center text-base font-semibold text-cream" :disabled="busy" data-choir-learn-part @click="learn(nextPart)">{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-6 min-[900px]:mt-10" data-choir-more>
+                        <ChoirSettings v-if="isPlus() && settingsOpen" id="choir-settings" :sound-now="sound" :who="who" :invitable="inviteShown && !sentInvite ? (request.invite?.parts ?? []) : []" @invite="invite" :request="request" :template="template" plus :busy="busy" :minutes-left="ownChoir.data?.quota?.minutesLeft ?? null" :monthly="ownChoir.data?.quota?.minutesPerMonth ?? null" :has-lead="!!request.leadTake" :has-recording="recordingFits(request)" @sound="saveSound" @remake="remake" @plus="plusSettings = true" />
+                        <p v-for="line in settingsOpen ? listenMissing : []" :key="line" class="t-hint" data-listen-missing>{{ line }}</p>
+                        <!-- The choir ask (feedback2; docs/feedback-plan.md, section 4): after hearing one of their first two AI choir songs,
+                             once a song, inline here (never asks.js's daily slot, never a Not now), and not while another ask is up. -->
+                        <section v-if="askShown" class="card space-y-3 p-5" aria-labelledby="choir-ask-h" data-choir-ask>
+                            <template v-if="askState === 'asking'">
+                                <h2 id="choir-ask-h" class="text-lg font-semibold text-cream">{{ t('ownChoir.ask.title') }}</h2>
+                                <div class="grid gap-2.5 sm:grid-cols-2">
+                                    <button type="button" class="btn-secondary min-h-11 w-full justify-center" data-choir-ask-right @click="askRight">{{ t('ownChoir.ask.right') }}</button>
+                                    <button type="button" class="btn-secondary min-h-11 w-full justify-center" data-choir-ask-off @click="askOff">{{ t('ownChoir.ask.off') }}</button>
+                                </div>
+                            </template>
+                            <p v-else id="choir-ask-h" ref="askThanks" tabindex="-1" class="text-cream outline-none" role="status" data-choir-ask-thanks>{{ t('ownChoir.ask.thanks') }}</p>
+                        </section>
+                        <!-- The choir gallery (docs/choir-gallery-plan.md, behind choir_gallery): one quiet row, heard by staff first. -->
+                        <ChoirGalleryRow :request="request" :song="song" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (request.gallery = item)" />
+                        <!-- A choir with friends (behind own_choir_together): Who sings, one row a part, each with its AI label (or their real
+                             take's), the parts that sit high or low for them, and one invite line. -->
+                    <section v-if="together" class="space-y-2" data-choir-who aria-labelledby="choir-who-h">
+                        <h2 id="choir-who-h" class="t-section">{{ t('ownChoir.together.who.title') }}</h2>
+                        <ul class="card divide-y divide-line px-4" data-ui="who-sings">
+                            <li v-for="row in who" :key="row.part.key" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2" :data-who-part="row.part.key" :data-who-friend="row.friend ? row.friend.id : null">
+                                <span :class="game ? 'chip w-28 shrink-0 justify-center' : 'w-28 shrink-0 font-semibold text-cream'" data-ui="part-chip">{{ templatePartName(row.part) }}</span>
+                                <!-- The name and its AI chip never part (a narrow row moves Remove under them instead). -->
+                                <span class="flex-1 text-sm" :class="game && row.friend ? 'text-part-2' : 'text-cream'">
+                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                        <span class="inline-flex items-center gap-2 whitespace-nowrap"><span>{{ row.label }}</span><span v-if="row.ai" class="chip-tag" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></span>
+                                        <span v-if="row.note" class="text-muted" data-who-fit>{{ row.note }}</span>
+                                    </span>
+                                    <span v-if="row.sub" class="t-hint block" data-who-until>{{ row.sub }}</span>
+                                </span>
+                                <button v-if="row.friend" type="button" class="ms-auto" :class="game ? 'inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-cream' : 'btn-secondary btn-sm min-h-11'" :aria-label="t('ownChoir.together.remove.button', { name: row.friend.name })" data-who-remove @click="removeFriend(row.friend)">{{ t('ownChoir.together.remove.short') }}</button>
+                            </li>
+                        </ul>
+                        <p v-if="minutesLine" class="mt-4 text-sm text-cream" role="status" data-choir-minutes>{{ minutesLine }}</p>
+                        <template v-if="inviteShown && !sentInvite">
+                            <button type="button" class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" :disabled="busy" data-choir-invite @click="invite">{{ inviteLabel }}</button>
+                            <p class="text-sm text-muted" data-choir-invite-why>{{ inviteWhy }}</p>
+                        </template>
+                        <!-- The link, once (it works once, for 14 days): read-only with its lock, Copy link, or cancel. -->
+                        <div v-if="sentInvite" class="space-y-2" data-choir-invite-sent>
+                            <p class="flex min-h-11 items-center text-sm text-cream" role="status">{{ t('ownChoir.together.invite.sent') }}</p>
+                            <div class="flex gap-2">
+                                <div class="relative min-w-0 flex-1"><input ref="inviteLink" :value="sentInvite.url" readonly class="input truncate pe-[46px] text-start" :aria-label="inviteLabel" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div>
+                                <button type="button" class="btn-secondary" data-choir-invite-copy @click="copyInvite">{{ t('ownChoir.together.invite.copy') }}</button>
+                            </div>
+                            <!-- Said here, by the link (a toast would sit over the song's heading). -->
+                            <p v-if="copied" class="text-sm text-muted" data-choir-invite-copied>{{ t('ownChoir.together.invite.copied') }}</p>
+                            <button type="button" class="link inline-flex min-h-11 items-center text-sm" data-choir-invite-cancel @click="cancelInvite">{{ t('ownChoir.together.invite.cancel') }}</button>
+                        </div>
+                        <PlusMoment v-if="plusFriends" :title="inviteLabel" :text="plusFriendsText" from="choir_friends" :next="here" price @close="plusFriends = false" />
+                    </section>
+                    <p class="text-sm text-muted" data-choir-learn><span v-if="!together && realCount" data-choir-progress>{{ t('ownChoir.learn.progress', { n: realCount, total: parts.length }) }}</span><template v-if="nextPart && !freeHad"><template v-if="!together && realCount"> · </template><button type="button" class="link inline-flex min-h-11 items-center font-semibold" :disabled="busy" data-choir-learn-part @click="learn(nextPart)">{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</button></template></p>
+                        <button type="button" class="link-quiet inline-flex min-h-11 items-center self-start text-sm" data-choir-delete @click="remove">{{ t('ownChoir.delete.button') }}</button>
+                    </div>
+                    <!-- Downloading and shaping it are Plus's (Hillel, 2026-11-21); listening, muting and sharing stay free. The server says who may. -->
+                    <PlusMoment v-if="plusFor" :title="t('ownChoir.ready.download')" :text="t('plus.moment.choirDownload')" from="choir_download" :next="here" price @close="plusFor = false" />
+                    <PlusMoment v-if="plusSettings" :title="t('ownChoir.settings.title')" :text="t('plus.moment.choirSettings')" from="choir_settings" :next="here" price @close="plusSettings = false" />
+                </div>
+            </div>
+        </div>
+        <AppScreen v-else :title="pageTitle" :back="'/?song=' + encodeURIComponent(id)" :column="columnHead && !firstNote ? 'max-w-[520px]' : null" :eyebrow="columnHead && !firstNote ? song || null : null" eyebrow-is-content :measure="columnHead ? 'max-w-[520px]' : 'max-w-2xl'">
             <p v-if="state === 'loading'" class="text-muted" role="status">{{ t('common.loading') }}</p>
             <!-- Why it can't open, each in its own words: signed out (sign in), offline (Try again), or not open to them. -->
             <AiOffNotice v-else-if="state === 'off' && offReason === 'aiOff'" data-choir-off="aiOff" @on="load" />
@@ -457,11 +643,8 @@ export const OwnChoirView = {
 
             <!-- The start (nothing yet, or it failed) follows Hillel's intro design to its values: a 600 px column, the
                  eyebrow 12 px over a big heading, the stepper, one card for the headphones and the actions, a quiet footer. -->
-            <section v-else :class="intro ? 'flex flex-col gap-7 pt-7' : 'space-y-5'" data-choir-page :data-choir-state="request?.status ?? 'none'">
-                <p v-if="!intro && request?.status !== 'ready'" class="eyebrow" translate="no">{{ song }}</p>
-                <!-- Ready: the finished track first (Hillel: "some people will just want a finished track"): play it here and
-                     download it, labelled AI; learning a part is one quiet option, never the main button. -->
-<!-- Our failure with the voice saved, and trying again (Hillel's choir error design, 2026-11-24): the title and the line
+            <section v-else class="flex flex-col gap-7 pt-7" data-choir-page :data-choir-state="request?.status ?? 'none'">
+                <!-- Our failure with the voice saved, and trying again (Hillel's choir error design, 2026-11-24): the title and the line
                      under it, then two steps: the voice saved, and the choir (didn't come out with Try again, being made, or ready). -->
                 <template v-if="oursScreen">
                     <!-- Said under its title (Hillel's choir error design, 2026-11-24): what happened, then what it cost only
@@ -509,139 +692,17 @@ export const OwnChoirView = {
                         </li>
                     </ol>
                 </template>
-                <template v-else-if="request?.status === 'ready'">
-                    <p v-for="name in leftNames" :key="name" class="card p-4 text-cream" role="status" data-choir-left>{{ t('ownChoir.together.friendLeft', { name, song }) }}</p>
-                    <!-- Hillel's Choir Result design (2026-11-24): the title and the line under it, then the player card (play or stop
-                         with its progress and times; Download and Share side by side). -->
-                    <header class="space-y-2.5">
-                        <h1 tabindex="-1" class="t-title text-cream outline-none" data-choir-ready-title>{{ t('ownChoir.listen.title', { song }) }} <span class="chip-tag align-middle" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></h1>
-                        <!-- A low voice's arrangement (the server's, from their range): said once, quietly. -->
-                        <p v-if="request.voicing === 'low'" class="t-lead" data-choir-low-voice>{{ t('ownChoir.ready.lowVoice') }}</p>
-                        <!-- A re-recording that made a weaker voice is never silently thrown away (2026-11-29, with ai-backend and
-                             ai-modal): this song used the earlier voice, said once, and the new one is theirs to take for later
-                             songs. A new take that couldn't be used says why, with nothing to choose. -->
-                        <div v-if="keptLine" class="flex flex-col items-start" data-choir-voice-kept :data-choir-voice-kept-why="request.clipDetail || 'clearer'">
-                            <p class="t-hint">{{ keptLine }}</p>
-                            <button v-if="heldVoice" type="button" class="link inline-flex min-h-11 items-center text-sm" :aria-disabled="busy ? 'true' : null" data-choir-use-new @click="useNew">{{ t('ownChoir.ready.useNew') }}</button>
-                        </div>
-                        <!-- The AI label once: the H1 says "in a voice like yours"; this line only when friends' voices join (it names whose). -->
-                        <p v-if="together && (request.members ?? []).length" class="t-hint" data-choir-label>{{ panelLabel }}</p>
-                        <!-- Words not in English: the AI parts are sung on "oo" (ai-modal, via Hillel), from the song's language. -->
-                        <p v-if="notEnglish" class="t-hint" data-choir-on-oo>{{ t('ownChoir.ready.onOo') }}</p>
-                    </header>
-                    <div class="card flex flex-col gap-[18px] p-5" data-choir-track>
-                        <!-- Hillel: "compare your original, to you with choir around, or full choir" (only when there's more than one). -->
-                        <Segmented v-if="viewOptions.length > 1" :model-value="listenTo" :options="viewOptions" :label="t('ownChoir.version.label')" full class="overflow-x-auto [scrollbar-width:none] [&_.seg-option]:min-h-11 [&_.seg-option]:shrink-0" data-scroll-row data-listen-to @update:model-value="chooseView" />
-                        <!-- What can't be heard yet, and why (never hidden: Hillel couldn't find his own recording, 2026-11-24). -->
-                        <p v-for="line in listenMissing" :key="line" class="t-hint -mt-2" data-listen-missing>{{ line }}</p>
-                        <div class="flex items-center gap-4">
-                            <button type="button" class="grid size-[60px] shrink-0 place-items-center rounded-full bg-cream text-ink transition hover:brightness-110" :aria-busy="loadingTrack ? 'true' : null" data-choir-play @click="togglePlay">
-                                <span v-if="loadingTrack" class="spinner size-5" aria-hidden="true"></span>
-                                <Icon v-else :name="playing || hearingClip ? 'stop' : 'play'" :size="22" />
-                                <span class="sr-only">{{ playing || hearingClip ? t('studio.stop') : t('ownChoir.ready.button') }}</span>
-                            </button>
-                            <div class="flex min-w-0 flex-1 flex-col gap-2">
-                                <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true" data-choir-progress-bar>
-                                    <div class="h-full rounded-full bg-accent" :style="{ width: trackSeconds ? Math.min(100, (at / trackSeconds) * 100) + '%' : '0%' }"></div>
-                                </div>
-                                <div class="flex justify-between text-[13px] text-subtle tabular-nums"><span>{{ clock(at) }}</span><span>{{ clock(trackSeconds) }}</span></div>
-                            </div>
-                        </div>
-                        <div class="flex flex-wrap gap-2.5">
-                            <button type="button" class="btn-secondary min-h-[46px] flex-[1_1_160px] justify-center" :disabled="loadingTrack" data-choir-download @click="download">{{ t('ownChoir.ready.download') }}<span v-if="!request.canDownload" class="chip-accent ms-2 text-xs" data-download-plus>{{ t('ownChoir.settings.plusBadge') }}</span></button>
-                            <!-- Share (the share page credits each part as AI made from their singing): the studio's share sheet. -->
-                            <button type="button" class="btn-secondary min-h-[46px] flex-[1_1_160px] justify-center" :disabled="busy" data-choir-share @click="share">{{ t('ownChoir.share.button') }}</button>
-                        </div>
-                        <p v-if="listenTo === 'recording'" class="t-hint" data-share-full>{{ t('ownChoir.share.fullOnly') }}</p>
-                    </div>
-                    <!-- The choir ask (feedback2; docs/feedback-plan.md, section 4): after hearing one of their first two AI choir songs,
-                         once a song, inline here (never asks.js's daily slot, never a Not now), and not while another ask is up. -->
-                    <section v-if="askShown" class="card space-y-3 p-5" aria-labelledby="choir-ask-h" data-choir-ask>
-                        <template v-if="askState === 'asking'">
-                            <h2 id="choir-ask-h" class="text-lg font-semibold text-cream">{{ t('ownChoir.ask.title') }}</h2>
-                            <div class="grid gap-2.5 sm:grid-cols-2">
-                                <button type="button" class="btn-secondary min-h-11 w-full justify-center" data-choir-ask-right @click="askRight">{{ t('ownChoir.ask.right') }}</button>
-                                <button type="button" class="btn-secondary min-h-11 w-full justify-center" data-choir-ask-off @click="askOff">{{ t('ownChoir.ask.off') }}</button>
-                            </div>
-                        </template>
-                        <p v-else id="choir-ask-h" ref="askThanks" tabindex="-1" class="text-cream outline-none" role="status" data-choir-ask-thanks>{{ t('ownChoir.ask.thanks') }}</p>
-                    </section>
-                    <!-- Plus's choir_first (docs/plus-sales-plan.md, section 6): the visit after the first choir song played to its end. -->
-                    <PlusHighCard v-if="choirFirst && !askShown" surface="choir_first" :next="here" @close="choirFirst = false" />
-                    <!-- The choir gallery (docs/choir-gallery-plan.md, behind choir_gallery): one quiet row, heard by staff first. -->
-                    <ChoirGalleryRow :request="request" :song="song" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (request.gallery = item)" />
-                    <!-- Downloading is Plus's (Hillel, 2026-11-21); listening and sharing stay free. The server says who may. -->
-                    <PlusMoment v-if="plusFor" :title="t('ownChoir.ready.download')" :text="t('plus.moment.choirDownload')" from="choir_download" :next="here" price @close="plusFor = false" />
-                    <!-- Choir settings (the coordinator for Hillel): Sound at once, How it's sung by a remake; Plus's, shown to all. -->
-                    <ChoirSettings :sound-now="sound" :who="who" :invitable="inviteShown && !sentInvite ? (request.invite?.parts ?? []) : []" @invite="invite" :request="request" :template="template" :plus="isPlus()" :busy="busy" :minutes-left="ownChoir.data?.quota?.minutesLeft ?? null" :monthly="ownChoir.data?.quota?.minutesPerMonth ?? null" :has-lead="!!request.leadTake" :has-recording="recordingFits(request)" @sound="saveSound" @remake="remake" @plus="plusSettings = true" />
-                    <PlusMoment v-if="plusSettings" :title="t('ownChoir.settings.title')" :text="t('plus.moment.choirSettings')" from="choir_settings" :next="here" price @close="plusSettings = false" />
-                    <!-- A choir with friends (behind own_choir_together): the "really you" line becomes Who sings, one row a part, each
-                         with its AI label (or their real take's), the parts that sit high or low for them, and one invite line. -->
-                    <section v-if="together" class="space-y-2" data-choir-who aria-labelledby="choir-who-h">
-                        <h2 id="choir-who-h" class="t-section">{{ t('ownChoir.together.who.title') }}</h2>
-                        <ul class="card divide-y divide-line px-4" data-ui="who-sings">
-                            <li v-for="row in who" :key="row.part.key" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2" :data-who-part="row.part.key" :data-who-friend="row.friend ? row.friend.id : null">
-                                <span :class="game ? 'chip w-28 shrink-0 justify-center' : 'w-28 shrink-0 font-semibold text-cream'" data-ui="part-chip">{{ templatePartName(row.part) }}</span>
-                                <!-- The name and its AI chip never part (a narrow row moves Remove under them instead). -->
-                                <span class="flex-1 text-sm" :class="game && row.friend ? 'text-part-2' : 'text-cream'">
-                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                        <span class="inline-flex items-center gap-2 whitespace-nowrap"><span>{{ row.label }}</span><span v-if="row.ai" class="chip-tag" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></span>
-                                        <span v-if="row.note" class="text-muted" data-who-fit>{{ row.note }}</span>
-                                    </span>
-                                    <span v-if="row.sub" class="t-hint block" data-who-until>{{ row.sub }}</span>
-                                </span>
-                                <button v-if="row.friend" type="button" class="ms-auto" :class="game ? 'inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-cream' : 'btn-secondary btn-sm min-h-11'" :aria-label="t('ownChoir.together.remove.button', { name: row.friend.name })" data-who-remove @click="removeFriend(row.friend)">{{ t('ownChoir.together.remove.short') }}</button>
-                            </li>
-                        </ul>
-                        <p v-if="minutesLine" class="mt-4 text-sm text-cream" role="status" data-choir-minutes>{{ minutesLine }}</p>
-                        <template v-if="inviteShown && !sentInvite">
-                            <button type="button" class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" :disabled="busy" data-choir-invite @click="invite">{{ inviteLabel }}</button>
-                            <p class="text-sm text-muted" data-choir-invite-why>{{ inviteWhy }}</p>
-                        </template>
-                        <!-- The link, once (it works once, for 14 days): read-only with its lock, Copy link, or cancel. -->
-                        <div v-if="sentInvite" class="space-y-2" data-choir-invite-sent>
-                            <p class="flex min-h-11 items-center text-sm text-cream" role="status">{{ t('ownChoir.together.invite.sent') }}</p>
-                            <div class="flex gap-2">
-                                <div class="relative min-w-0 flex-1"><input ref="inviteLink" :value="sentInvite.url" readonly class="input truncate pe-[46px] text-start" :aria-label="inviteLabel" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div>
-                                <button type="button" class="btn-secondary" data-choir-invite-copy @click="copyInvite">{{ t('ownChoir.together.invite.copy') }}</button>
-                            </div>
-                            <!-- Said here, by the link (a toast would sit over the song's heading). -->
-                            <p v-if="copied" class="text-sm text-muted" data-choir-invite-copied>{{ t('ownChoir.together.invite.copied') }}</p>
-                            <button type="button" class="link inline-flex min-h-11 items-center text-sm" data-choir-invite-cancel @click="cancelInvite">{{ t('ownChoir.together.invite.cancel') }}</button>
-                        </div>
-                        <PlusMoment v-if="plusFriends" :title="inviteLabel" :text="plusFriendsText" from="choir_friends" :next="here" price @close="plusFriends = false" />
-                    </section>
-                    <p class="text-sm text-muted" data-choir-learn><span v-if="!together" data-choir-progress>{{ t('ownChoir.learn.progress', { n: realCount, total: parts.length }) }}</span><template v-if="nextPart"><template v-if="!together"> · </template><button type="button" class="link inline-flex min-h-11 items-center font-semibold" :disabled="busy" data-choir-learn-part @click="learn(nextPart)">{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</button></template></p>
-                    <button type="button" class="link-quiet inline-flex min-h-11 items-center self-start text-sm text-bad" data-choir-delete @click="remove">{{ t('ownChoir.delete.button') }}</button>
-                </template>
-                <!-- On its way: in-app only, never email. -->
-                <div v-else-if="isOpen(request)" class="card space-y-2 p-5" role="status" data-choir-wait>
-                    <h1 class="t-title text-cream">{{ t('ownChoir.wait.title') }}</h1>
-                    <p class="text-cream">{{ t('ownChoir.wait.body', { song }) }}</p>
-                    <!-- Hillel's 1b: each part's real state, and how many are ready (game: the rows as part chips). -->
-                    <div v-if="progress.length" class="space-y-2 pt-1" data-choir-parts>
-                        <ul :class="game ? 'flex flex-wrap gap-2' : 'divide-y divide-line'" class="pb-1">
-                            <li v-for="p in progress" :key="p.partKey" :class="game ? 'chip gap-2' : 'flex min-h-11 items-center justify-between gap-3 py-1'" :data-choir-part="p.partKey" :data-choir-part-status="p.status">
-                                <span :class="game ? '' : 'font-semibold text-cream'">{{ partLabel(p.partKey) }}</span>
-                                <span class="inline-flex items-center gap-2" :class="game ? '' : 'text-sm'">
-                                    <span class="size-2.5 shrink-0 rounded-full" :class="dot(p.status)" aria-hidden="true"></span>
-                                    <span :class="p.status === 'waiting' ? 'text-muted' : 'text-cream'">{{ statusWord(p.status) }}</span>
-                                </span>
-                            </li>
-                        </ul>
-                        <!-- The take review's quiet footer (docs/design-rules.md, Reference layout): the count under a thin line. -->
-                        <p class="border-t border-line pt-3 text-sm text-muted tabular-nums" data-choir-parts-count>{{ t('ownChoir.wait.partsReady', { n: progressReady, count: progress.length }) }}</p>
-                    </div>
-                    <!-- Today's making is full (the server's daily ceiling): it's queued for tomorrow, said plainly. -->
-                    <p v-if="request.startsAfter" class="text-cream" data-choir-tomorrow>{{ t('ownChoir.busy.tomorrow') }}</p>
-                    <p class="text-sm text-muted">{{ t('ownChoir.wait.kept') }}</p>
-                </div>
                 <!-- Nothing yet, or it failed: Hillel's start design (2026-11-22). A 520 px column, 28 px apart: the alert when
                      the last song failed, saying how to fix it; two steps, the first holding the choices and the ONE main
                      action (Start singing, or with a saved voice Make my choir); the quota and Stop in a quiet footer. -->
                 <template v-else>
                     <!-- After Start singing: the first note they'd like (Hillel), in place of the steps; then Sing, in that key. -->
-                    <FirstNoteStep v-if="firstNote" :first="firstNote.pitch" :song="firstNote.song" @go="record($event, rememberedHeadphones() === 'no')" />
+                    <!-- A take sung and not sent (js/choir-take-state.js): back to it, never over it. -->
+                    <div v-if="waiting && !failKind && !firstNote" class="flex flex-col gap-5 rounded-3xl bg-panel p-6" data-ui="choir-panel" data-choir-waiting-take>
+                        <div><h2 class="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-cream">{{ t('ownChoir.waiting.title') }}</h2><p class="mt-1.5 text-base leading-normal text-muted">{{ t('ownChoir.waiting.body') }}</p></div>
+                        <div class="flex flex-col items-center gap-1.5 min-[600px]:flex-row min-[600px]:gap-4"><button type="button" class="btn-primary min-h-14 w-full px-7 text-lg font-bold min-[600px]:w-auto" data-choir-take-open @click="openTake">{{ t('ownChoir.waiting.open') }}</button><button type="button" class="inline-flex min-h-11 items-center px-3 text-base font-semibold text-cream" :disabled="busy" data-choir-take-drop @click="dropTake">{{ t('ownChoir.waiting.again') }}</button></div>
+                    </div>
+                    <FirstNoteStep v-else-if="firstNote" :first="firstNote.pitch" :song="firstNote.song" @go="record($event, rememberedHeadphones() === 'no')" />
                     <template v-else>
                     <!-- The failure said under its title (Hillel's choir error design, 2026-11-24): what happened, then what it cost only
                          where we know it didn't count. No alert box. -->
@@ -679,8 +740,10 @@ export const OwnChoirView = {
                                     <button v-if="captureWay === 'song'" type="button" class="link inline-flex min-h-11 items-center self-start text-[15px] font-medium" :aria-expanded="otherSongs ? 'true' : 'false'" data-capture-other @click="otherSongs = !otherSongs">{{ t('ownChoir.guided.other') }}</button>
                                 </div>
                                 <!-- The choices, only while singing is the way (a saved voice needs none). -->
-                                <ClipChoice v-if="singing && (!guidedOn || (captureWay === 'song' && otherSongs && !guiding))" :song-id="id" />
+                                <ClipChoice v-if="singing && (!guidedOn || (captureWay === 'song' && otherSongs && !guiding))" :song-id="id" :no-whole="youChoir" />
                                 <HeadphonesPick v-if="singing && !guiding && !(guidedOn && captureWay === 'notes')" />
+                                <!-- You + choir (js/you-choir-on.js): with headphones, all of it, so the choir can be made around them. -->
+                                <Switch v-if="wholeOffered" :on="!clipPick.wholeOff" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeYou')" data-you-choir-whole @change="clipPick.wholeOff = !$event" />
                                 <!-- No range kept yet: found first (the app's range check), then the six notes from it. -->
                                 <p v-if="singing && guidedOn && captureWay === 'notes' && !guiding && !rangeNotes" class="text-sm text-cream" data-capture-range-first>{{ t('ownChoir.guided.rangeFirst') }}</p>
                                 <template v-if="singing && guiding">
@@ -752,7 +815,6 @@ export const OwnChoirView = {
                 <footer v-else-if="intro && firstNote && stopShown" class="mx-auto mt-4 w-full max-w-[480px] border-t border-edge pt-5 text-center" data-choir-foot>
                     <button type="button" class="inline-flex min-h-11 items-center text-sm text-subtle underline decoration-current underline-offset-[3px] hover:text-cream" data-choir-stop @click="stopAll">{{ t('ownChoir.stop.button') }}</button>
                 </footer>
-                <p v-else-if="!intro && request?.status !== 'ready' && stopShown" class="pt-4"><button type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-choir-stop @click="stopAll">{{ t('ownChoir.stop.button') }}</button></p>
             </section>
             <!-- Hold the notes with no range kept yet: the app's range check first, then the notes (behind guided_capture). -->
             <RangeDialog v-if="rangeOpen && template" :template="template" @close="rangeClosed" @use="rangeClosed" />
@@ -787,10 +849,6 @@ export const OwnChoirView = {
                 count('choir_resing_better:shown');
             },
         },
-        // Failed again after Try again: the failure screen again (its second-time words), not Trying again.
-        'request.status'(status) {
-            if (status === 'failed') this.retried = false;
-        },
         'request.id': {
             immediate: true,
             handler(id) {
@@ -799,6 +857,8 @@ export const OwnChoirView = {
                 const r = this.request;
                 if (r?.status === 'ready' && (r.settings?.soundSaved === false || !r.settings?.sound?.room) && prefs.choirRoom !== 'small' && isPlus()) this.saveSound(this.sound);
                 const kept = id ? local.get(`stackapella.choirView.${id}`) : null;
+                this.heard = null;
+                this.youFailed = false;
                 this.listenTo = kept && this.viewOptions.some((o) => o.value === kept) ? kept : 'choir';
             },
         },
@@ -840,6 +900,7 @@ export const OwnChoirView = {
         // A refresh (coming back, the poll) that finds the song ready while it's open here: its notice goes too.
         'request.status'(now) {
             if (now === 'ready' && this.state === 'ready') markSeen(this.request);
+            if (now === 'failed') this.retried = false; // failed again after Try again: the failure screen again, not Trying again
         },
     },
     created() {
@@ -878,11 +939,6 @@ export const OwnChoirView = {
             clipPick.chosen = this.better.better;
             this.resing = true;
         },
-        /** A time as the player shows it (m:ss). */
-        clock(seconds) {
-            const s = Math.max(0, Math.round(seconds || 0));
-            return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-        },
         /** A step's dot: the first filled with the accent, the rest ringed (game: its chips, the first its accent chip). */
         /** The choir error design's 44 px dots: done (filled with the accent, a tick) or warn (an amber ring, !); game: its chips. */
         bigDot(kind) {
@@ -899,12 +955,6 @@ export const OwnChoirView = {
         partLabel(key) {
             const part = partsFor(this.template ?? {}).find((p) => p.key === key);
             return templatePartName(part ?? { key, name: key });
-        },
-        /** The dot: green when ready, pulsing while it's being made (still with reduced motion), plain while it waits. */
-        dot(status) {
-            if (status === 'ready') return 'bg-good';
-            if (status === 'making') return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'bg-accent' : 'bg-accent animate-pulse';
-            return 'border border-muted';
         },
         /** A part's name mid-sentence: lower case ("Learn the soprano part"). */
         lower(name) {
@@ -1207,6 +1257,7 @@ export const OwnChoirView = {
             if (this.busy) return;
             if (this.guidedOn) count('cap_choice:song');
             this.busy = true;
+            this.wholeWanted = this.wholeOffered && !clipPick.wholeOff; // as chosen here: the note step comes between
             count(`choir_song_${pickedClip().templateId.replaceAll('-', '_')}`);
             if (this.request?.status === 'failed') count('choir_try_again');
             try {
@@ -1226,14 +1277,14 @@ export const OwnChoirView = {
                 // (`forTemplateId`: the song the choir is for), moved to start on their note; its melody, any octave.
                 const chosen = pickedClip().templateId;
                 const forId = this.freeSongId ?? this.id; // the free choir is the song they sing (Hillel; the server's rule)
-                let project = projects.all.find((p) => p.choir?.forTemplateId === forId && !p.choir.requestId && !p.deleted) ?? null;
+                let project = projects.all.find((p) => keptTake(p) && p.choir.forTemplateId === forId && !p.deleted) ?? null;
                 // A take's project for another tune or key than the one chosen now: it goes, and the tune starts afresh.
                 if (project && (project.template?.id !== chosen || (project.transpose || 0) !== shift || !!project.choir.noHeadphones !== silent)) {
                     await deleteProject(project.id).catch((error) => console.warn('The earlier take was not removed', error));
                     project = null;
                 }
                 // Sung whole (this song's own tune, with headphones): the whole tune, which becomes the lead.
-                const whole = clipPick.whole && chosen === this.id && !silent;
+                const whole = !silent && ((this.wholeWanted ?? false) || (clipPick.whole && chosen === this.id));
                 if (project && !!project.choir.whole !== whole) {
                     await deleteProject(project.id).catch((error) => console.warn('The earlier take was not removed', error));
                     project = null;
@@ -1279,55 +1330,105 @@ export const OwnChoirView = {
             }
             return held[part.partKey].voice;
         },
-        /** Listen to (remembered per song on this device): stops what plays, and plays the new one if something was playing. */
+        /** The lanes a choice turns on: them where they're in it; their whole song takes the tune, so its AI part is left out. */
+        lanesFor(view) {
+            const you = this.youSource ? ['you'] : [];
+            if (view === 'recording') return you;
+            if (view !== 'withChoir') return this.youSource === 'clip' && !this.youChoir ? [...you, ...this.partKeys] : this.partKeys; // (Plus's own level for their recording is in the choir they hear)
+            const blended = (this.sound.leadBlend ?? 0) > 0;
+            return [...you, ...this.partKeys.filter((key) => blended || key !== this.request.leadTake?.partKey)];
+        },
+        laneOn(key) {
+            return !this.clipOnly && this.on.includes(key);
+        },
+        /** A lane's name: the part's, short (both octaves' low twins say so). */
+        laneName(key) {
+            return key.endsWith('-low') ? t('ownChoir.settings.lowTwin', { part: this.partLabel(key.slice(0, -4)) }) : this.partLabel(key);
+        },
+        /** A lane tapped: muted, or heard again, at once. One always stays on. */
+        toggleLane(key) {
+            const order = this.lanes.map((l) => l.key);
+            if (this.clipOnly) {
+                // Their recording alone, and a part tapped: back to the choir, with that part.
+                this.stopClip();
+                this.at = 0;
+                this.listenTo = 'choir';
+                this.heard = [key];
+                return;
+            }
+            const next = this.on.includes(key) ? this.on.filter((k) => k !== key) : order.filter((k) => k === key || this.on.includes(k));
+            if (!next.length) return;
+            this.heard = next;
+            this.remix();
+        },
+        /** One of Listen to's choices (remembered per song on this device): heard at once, from where it's playing. */
         async chooseView(view) {
+            if (view === this.view) return;
+            const wasClip = this.clipOnly;
             const was = this.playing || this.hearingClip;
-            this.stopTrack();
-            this.stopClip();
             this.listenTo = view;
+            this.heard = null;
             local.set(`stackapella.choirView.${this.request.id}`, view);
             count(view === 'recording' ? 'choir_view_recording' : view === 'withChoir' ? 'choir_view_with_choir' : 'choir_view_full');
-            if (was) this.togglePlay();
+            if (wasClip || this.clipOnly) {
+                // Their recording as it is isn't in the choir's key or time: from its start.
+                this.stopTrack();
+                this.stopClip();
+                if (was) this.togglePlay();
+            } else if (this.playing) this.remix();
+            else if (this.youChoir && view === 'withChoir') this.togglePlay(); // them in it, one tap
+        },
+        /** The voice keys heard, for the player: their own lane by the take it plays. */
+        heardVoices() {
+            return this.on.map((key) => (key === 'you' ? (this.youSource === 'lead' ? 'lead-take' : 'your-recording') : key));
         },
         /**
-         * The voices of the version chosen, and the sound to play them with. You + choir: their whole-song take as the tune
-         * (Plus's Lead blend mixes both: 0 their take, 1 the AI's, null as the view says); their recording mixed under at
-         * its level when the clip was sung to this song. Download follows the same.
+         * Every voice there is (so a lane is muted or heard at once), and the sound to play them with: their whole-song take
+         * beside its AI part (Plus's Lead blend, 0 their take, 1 the AI's, where both are heard), or their 30 seconds at its
+         * level. Download follows the same.
          */
         async version(base, sound) {
             const s = { ...(sound ?? {}) };
-            let voices = [...base];
+            const voices = [...base];
             const balance = [...(s.balance ?? [])];
-            const lead = this.request.leadTake;
-            if (this.listenTo === 'withChoir' && lead) {
-                const take = await this.ownTake({ ...lead, partKey: 'lead-take' });
-                const b = s.leadBlend ?? 0;
-                if (b <= 0) voices = voices.filter((v) => v.partKey !== lead.partKey);
-                else if (b < 1) balance.push({ partKey: lead.partKey, db: 20 * Math.log10(b) });
-                if (b < 1) {
-                    voices.push(take);
-                    if (b > 0) balance.push({ partKey: 'lead-take', db: 20 * Math.log10(1 - b) });
+            try {
+                if (this.youSource === 'lead') {
+                    const lead = this.request.leadTake;
+                    voices.push(await this.ownTake({ ...lead, partKey: 'lead-take' }));
+                    const b = s.leadBlend ?? 0;
+                    if (b > 0 && b < 1 && this.on.includes('you') && this.on.includes(lead.partKey)) balance.push({ partKey: lead.partKey, db: 20 * Math.log10(b) }, { partKey: 'lead-take', db: 20 * Math.log10(1 - b) });
+                } else if (this.youSource === 'clip') {
+                    const clip = ownChoir.data.voice.clipListen;
+                    voices.push(await this.ownTake({ id: 'clip', partKey: 'your-recording', url: clip.url, sampleRate: clip.sampleRate, frames: clip.frames, offsetFrames: clip.offsetFrames ?? 0 }));
+                    if (s.recordingLevel != null) balance.push({ partKey: 'your-recording', db: s.recordingLevel });
                 }
-            }
-            const clip = ownChoir.data?.voice?.clipListen;
-            if (s.recordingLevel != null && recordingFits(this.request)) {
-                const mine = await this.ownTake({ id: 'clip', partKey: 'your-recording', url: clip.url, sampleRate: clip.sampleRate, frames: clip.frames, offsetFrames: clip.offsetFrames ?? 0 });
-                voices.push(mine);
-                balance.push({ partKey: 'your-recording', db: s.recordingLevel });
+            } catch (error) {
+                // Their own take didn't come: the choir still plays.
+                console.warn('Their own take did not load', error);
+                this.youFailed = true;
+                this.heard = null;
+                if (this.listenTo !== 'choir') this.listenTo = 'choir';
             }
             return { voices, sound: { ...s, balance } };
         },
+        /** What's playing, as the lanes and the sound say now: heard at once, with nothing started again. */
+        async remix() {
+            if (!this.playing) return;
+            const { voices, sound } = await this.version(await this.voices(), this.sound);
+            if (!this.playing) return;
+            const options = { tune: tunePart(this.template), heard: this.heardVoices() };
+            const same = voices.map((v) => v.partKey).join() === this.mixed;
+            this.mixed = voices.map((v) => v.partKey).join();
+            // A voice that wasn't in it (Plus's level for their recording, just turned up): from where it has got to.
+            await (same ? mixPlaying(voices, sound, options) : playChoir(voices, sound, () => (this.playing ? choirPosition()?.seconds ?? 0 : null), options)).catch((error) => console.warn('The choir was not mixed again', error));
+        },
         /** Plays (or stops) the finished track here; the press answers at once, and it stops by itself at the end. */
-        /** Choir settings' Sound: kept with the song, and heard at once (playing, it carries on from where it was). */
+        /** Choir settings' Sound: kept with the song, and heard at once. */
         async saveSound(sound) {
             const request = this.request;
             prefs.choirRoom = sound.room ?? prefs.choirRoom; // their room, for every later choir
             request.settings = { ...(request.settings ?? {}), sound };
-            if (this.playing) {
-                const shaped = await this.version(await this.voices(), sound);
-                // From where it has got to once the new mix is ready; stopped meanwhile, it stays stopped.
-                await playChoir(shaped.voices, shaped.sound, () => (this.playing ? choirPosition()?.seconds ?? 0 : null), { tune: tunePart(this.template) }).catch((error) => console.warn('The choir did not play', error));
-            }
+            await this.remix();
             try {
                 const { data } = await api.ownChoir.requests.sound(request.id, sound);
                 Object.assign(request, data);
@@ -1352,16 +1453,19 @@ export const OwnChoirView = {
                 this.busy = false;
             }
         },
-        /** Their own 30 seconds (the saved voice's clip), played as it is; the choir stops first. */
+        /** Their own 30 seconds (the saved voice's clip), played as it is, or paused. */
         hearClip() {
             if (this.hearingClip) {
-                this.stopClip();
+                this.clipPlayer?.pause();
+                this.hearingClip = false;
                 return;
             }
             this.stopTrack();
-            const player = new Audio(this.clipUrl);
+            const player = this.clipPlayer ?? new Audio(this.clipUrl);
             this.clipPlayer = player;
-            player.addEventListener('ended', () => this.stopClip());
+            player.onended = () => this.stopClip();
+            player.onloadedmetadata = () => (this.clipSeconds = Number.isFinite(player.duration) ? player.duration : 0);
+            player.ontimeupdate = () => (this.at = player.currentTime); // where it is, on screen only
             player.play().then(() => (this.hearingClip = true), (error) => {
                 console.warn('Their recording did not play', error);
                 this.stopClip();
@@ -1369,32 +1473,42 @@ export const OwnChoirView = {
             });
         },
         stopClip() {
-            this.clipPlayer?.pause();
+            if (this.clipPlayer) {
+                this.clipPlayer.ontimeupdate = null;
+                this.clipPlayer.pause();
+                this.at = 0;
+            }
             this.clipPlayer = null;
             this.hearingClip = false;
         },
+        /** Plays the choir from where it was, or pauses it there. */
         async togglePlay() {
-            if (this.listenTo === 'recording') {
-                this.stopTrack();
+            if (this.clipOnly) {
                 this.hearClip();
                 return;
             }
             this.stopClip();
             if (this.playing || this.loadingTrack) {
+                const at = this.playing ? choirPosition()?.seconds ?? this.at : this.at;
                 this.stopTrack();
+                this.at = at;
                 return;
             }
             this.loadingTrack = true;
+            const from = this.trackSeconds && this.at < this.trackSeconds - 0.3 ? this.at : 0;
             try {
                 const { voices, sound } = await this.version(await this.voices(), this.sound);
                 if (!this.loadingTrack) return; // stopped while it loaded
-                await playChoir(voices, sound, () => (this.loadingTrack ? 0 : null), { tune: tunePart(this.template) });
+                this.mixed = voices.map((v) => v.partKey).join();
+                await playChoir(voices, sound, () => (this.loadingTrack ? from : null), { tune: tunePart(this.template), heard: this.heardVoices() });
                 if (!this.loadingTrack) return; // stopped while it was mixed
                 this.playing = true;
                 countChoir('own_choir_heard');
                 this.maybeAsk();
                 count('choir_listen_played');
                 this.watchEnd();
+                // A lane tapped while it loaded is as they left it.
+                this.remix();
             } catch (error) {
                 console.warn('The choir did not play', error);
                 this.loaded = null;
@@ -1461,7 +1575,8 @@ export const OwnChoirView = {
             try {
                 // The full-quality parts (the page plays the lighter listening copy).
                 const full = await this.version(await loadChoirFull(await downloadParts(this.request)), this.sound);
-                const wav = await mixChoirShaped(full.voices, full.sound, { tune: tunePart(this.template) });
+                const heard = this.clipOnly ? this.partKeys : this.heardVoices(); // as they hear it, a muted part left out
+                const wav = await mixChoirShaped(full.voices.filter((v) => heard.includes(v.partKey)), full.sound, { tune: tunePart(this.template) });
                 const url = URL.createObjectURL(wav);
                 const link = Object.assign(document.createElement('a'), { href: url, download: `${t('ownChoir.ready.fileName', { song: this.song })}.wav` });
                 document.body.append(link);
@@ -1485,7 +1600,7 @@ export const OwnChoirView = {
         async galleryShare() {
             // The mock can't share (cloud save is off there, stores/cloud.js): its flows stand in a share's id.
             if (mockWanted()) return 'hMockGallery';
-            const lead = this.listenTo === 'withChoir' && !!this.request.leadTake;
+            const lead = this.sharesLead();
             const project = await this.choirProject(null, { lead });
             await openSession(project.id);
             return (await shareProject({ title: this.song, visibility: 'unlisted' })).id;
@@ -1496,8 +1611,73 @@ export const OwnChoirView = {
             try {
                 // Share follows Listen to (Hillel): You + choir shares their take as the lead; Your recording shares the
                 // full choir (the bare clip stays private; the coordinator, 2026-11-22).
-                const lead = this.listenTo === 'withChoir' && !!this.request.leadTake;
+                const lead = this.sharesLead();
                 navigate(`/p/${(await this.choirProject(null, { lead })).id}?sheet=share`);
+            } finally {
+                this.busy = false;
+            }
+        },
+        /** Share follows Listen to (Hillel): You + choir shares their take as the lead; anything else, the full choir. */
+        sharesLead() {
+            return this.view === 'withChoir' && !!this.request.leadTake;
+        },
+        /** The Plus card's See Plus: Choir settings' own moment, where its locked panel was. */
+        seePlus() {
+            if (!this.settingsCounted) count('choir_settings_opened_locked');
+            this.settingsCounted = true;
+            this.plusSettings = true;
+        },
+        leave() {
+            goBack('/?song=' + encodeURIComponent(this.id));
+        },
+        openTake() {
+            navigate(`/p/${this.waiting.id}/sing`);
+        },
+        /** The waiting take, sung again from the start: it's asked first, as that take goes. */
+        async dropTake() {
+            const project = this.waiting;
+            const yes = await confirmAction({ title: t('ownChoir.waiting.dropTitle'), body: t('ownChoir.waiting.dropBody'), action: t('ownChoir.waiting.dropYes'), cancel: t('ownChoir.waiting.dropNo') });
+            if (yes) await deleteProject(project.id).catch((error) => console.warn('The waiting take was not removed', error));
+        },
+        /** Don't email me (the wait's line): off for every choir; the Settings row turns it back on. */
+        async stopEmail() {
+            try {
+                account.me = (await api.account.update({ choirEmail: false })).data;
+                this.emailStopped = true; // counted by the server, on the change (choir_email_off)
+            } catch (error) {
+                console.warn('The choir email was not turned off', error);
+                toast(t('common.tryAgain'), { tone: 'error' });
+            }
+        },
+        /**
+         * Stop this choir and sing again, while it's on its way (a real song was lost on 2026-11-30: a tap in the wait deleted it
+         * without a word). It always asks first, Keep it the safe default: before it's begun, that nothing is used yet; once
+         * begun, that it still counts. What's decided from is the song as the server has it now, never the store's copy (up
+         * to 20 s old). Ready or failed meanwhile: the page says so.
+         */
+        async singInstead() {
+            if (this.busy) return;
+            const id = this.request.id;
+            const fresh = async () => {
+                const read = await loadOwnChoir({ force: true }).then(() => true, (error) => (console.info('The choir was not read again; deciding from what was', error?.message ?? error), false));
+                return (ownChoir.data?.requests ?? []).find((r) => r.id === id) ?? (read ? null : { id, status: 'queued' });
+            };
+            const begun = (song) => !!song.claimedAt || song.status === 'rendering';
+            const over = (song) => !song || ['ready', 'failed', 'deleted'].includes(song.status);
+            const ask = (song) => confirmAction({ title: t('choirWait.stop.title'), body: !begun(song) ? t('choirWait.stop.bodyHold') : ownChoir.data?.quota?.plus ? t('choirWait.stop.bodyMinutes', { m: Math.round(song.costMinutes ?? 4) }) : t('choirWait.stop.bodyFree'), action: t('choirWait.stop.confirm'), cancel: t('choirWait.stop.keep') });
+            this.busy = true;
+            try {
+                let sent = await fresh();
+                if (over(sent) || !(await ask(sent))) return;
+                // It may have begun while the question was open: then it's asked again, saying it now counts.
+                const was = begun(sent);
+                sent = await fresh();
+                if (over(sent) || (!was && begun(sent) && !(await ask(sent)))) return;
+                count(begun(sent) ? 'choir_stopped_after_claim' : 'choir_hold_sang_again');
+                await deleteSong(sent);
+            } catch (error) {
+                console.warn('The choir was not stopped', error);
+                toast(t('common.tryAgain'), { tone: 'error' });
             } finally {
                 this.busy = false;
             }

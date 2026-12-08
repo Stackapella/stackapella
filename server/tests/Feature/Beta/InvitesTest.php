@@ -176,7 +176,7 @@ final class InvitesTest extends TestCase
         $this->assertNotNull($singer->refresh()->forgotten_at);
     }
 
-    public function test_the_agreement_comes_as_text_blocks_marked_as_a_draft_and_only_signed_in(): void
+    public function test_the_agreement_comes_as_text_blocks_and_only_signed_in(): void
     {
         // Its blanks are for the singers: never shown to anyone signed out.
         $this->assertSame(401, $this->getJson('/api/beta/agreement')->status());

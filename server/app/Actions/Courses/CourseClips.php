@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Courses;
 
+use App\Actions\Voices\LendVoice;
 use App\Actions\Voices\VolunteerAbuse;
 use App\Enums\SubmissionStatus;
 use App\Models\AuditLog;
@@ -231,7 +232,7 @@ final class CourseClips
                     'language' => (string) ($clip->brief['language'] ?? 'any'),
                     'say' => $clip->brief['say'] ?? null,
                     // Whether we asked for it: the app offers Report beside a volunteer's voice, not our own host's.
-                    'asked' => $singer instanceof BetaSinger && (! $singer->volunteer || $clip->submission?->assignment->asked_at !== null),
+                    'asked' => $singer instanceof BetaSinger && $clip->submission !== null && ! $singer->chose($clip->submission->assignment),
                 ];
             })->all());
     }
@@ -245,12 +246,13 @@ final class CourseClips
     {
         $assignments = BetaAssignment::query()->with(['singer', 'latestSubmission'])->whereNotNull('course_clip_id')->orderBy('id')->get()->groupBy('course_clip_id');
         $lessons = self::lessonTitles();
+        $skills = array_column(LendVoice::skills(), 'words', 'id');
         // Open reports on each clip's voice (Lend your voice's moderation).
         $reports = Report::query()->where('reportable_type', (new CourseClip)->getMorphClass())->where('status', Report::OPEN)
             ->selectRaw('reportable_id, count(*) as n')->groupBy('reportable_id')->pluck('n', 'reportable_id');
 
-        return array_values(CourseClip::query()->with('submission.assignment.singer.user')->orderByRaw('retired_at is not null')->orderBy('course_id')->orderBy('slot')->get()
-            ->map(static function (CourseClip $clip) use ($assignments, $reports, $lessons): array {
+        return array_values(CourseClip::query()->with('submission.assignment.singer.user')->orderByRaw('retired_at is not null')->orderBy('course_id')->orderBy('slot')->get()->sortBy(self::recordingOrder(array_keys($lessons)))
+            ->map(static function (CourseClip $clip) use ($assignments, $reports, $lessons, $skills): array {
                 /** @var BetaAssignment|null $latest the newest assignment of it */
                 $latest = $assignments->get($clip->id)?->sortByDesc('id')->first();
                 $sent = $latest?->latestSubmission !== null;
@@ -263,6 +265,8 @@ final class CourseClips
 
                 return [
                     ...self::brief($clip),
+                    // The special skill it needs (a yodeler), so nobody's asked for what they can't sing.
+                    'skill' => ($clip->brief['skill'] ?? 'any') === 'any' ? null : ($skills[$clip->brief['skill']] ?? (string) $clip->brief['skill']),
                     'courseTitle' => self::courseTitle($clip->course_id),
                     // The lessons that play it; one nothing plays isn't worth anyone's time.
                     'lessons' => array_values(array_map(static fn (string $id): array => ['id' => $id, 'title' => $lessons[$id] ?? $id], array_unique(array_filter([...($clip->brief['used'] ?? []), ($clip->brief['used'] ?? []) === [] ? $clip->lesson_id : null], 'is_string')))),
@@ -345,6 +349,31 @@ final class CourseClips
         }
 
         return $titles[$courseId] ?? $courseId;
+    }
+
+    /**
+     * The order to record them in (the coordinator, 2026-12-08): the beginner course first, as its lessons go, then each
+     * other course in its session's order, where a clip may lean on the one before. Retired ones last, as they came.
+     *
+     * @param  list<string>  $lessons  every lesson's id, in order
+     * @return callable(CourseClip): list<int|string>
+     */
+    private static function recordingOrder(array $lessons): callable
+    {
+        // The first song's days follow lesson 1.
+        $song = array_values(array_filter($lessons, static fn (string $id): bool => str_starts_with($id, 'first-song-')));
+        $course = array_values(array_diff($lessons, $song));
+        $lesson = array_flip([...array_slice($course, 0, 1), ...$song, ...array_slice($course, 1)]);
+        $place = array_flip(array_merge(...array_column(self::sessions(), 'clips')));
+
+        return static fn (CourseClip $clip): array => [
+            $clip->retired_at !== null ? 1 : 0,
+            $clip->course_id === CourseClip::BEGINNER_COURSE ? 0 : 1,
+            $clip->course_id,
+            $clip->course_id === CourseClip::BEGINNER_COURSE ? $lesson[$clip->lesson_id] ?? PHP_INT_MAX : 0,
+            $place[$clip->slot] ?? PHP_INT_MAX,
+            $clip->slot,
+        ];
     }
 
     /**

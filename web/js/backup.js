@@ -7,7 +7,9 @@
 
 import * as db from './db.js';
 import { local } from './storage.js';
+import { otherSingersTake } from './choir-take-state.js';
 import { mergeProgress } from './course.js';
+import { account } from './stores/account.js';
 import { unzip, zip } from './zip.js';
 
 const FORMAT = 1;
@@ -34,6 +36,7 @@ export function backupName(at = new Date()) {
 export async function makeBackup(at = new Date()) {
     const records = {};
     for (const name of RECORDS) records[name] = (await db.all(name)).filter((r) => !r.deleted);
+    records.projects = records.projects.filter((p) => !otherSingersTake(p, account.me?.id)); // another account's AI choir take isn't theirs to keep
     const projectIds = new Set(records.projects.map((p) => p.id));
     records.parts = (await db.all('parts')).filter((p) => projectIds.has(p.projectId));
     const learningKeys = await db.keys('learning');

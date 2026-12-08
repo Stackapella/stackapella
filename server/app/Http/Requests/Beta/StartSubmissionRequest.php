@@ -40,7 +40,10 @@ final class StartSubmissionRequest extends FormRequest
             // The take's verdict as the singer saw it (docs/decisions.md, "beta singers' scores").
             'scores.pitchPercent' => ['nullable', 'numeric', 'between:0,100'],
             'scores.timingPercent' => ['nullable', 'numeric', 'between:0,100'],
-            'scores.verdict' => ['nullable', 'string', 'in:ready'],
+            // `anyway`: a course clip the device's check found fault with (`misses`), sent all the same. Silence never is.
+            'scores.verdict' => ['nullable', 'string', 'in:ready,anyway'],
+            'scores.misses' => ['exclude_unless:scores.verdict,anyway', 'required', 'array', 'min:1'],
+            'scores.misses.*' => ['exclude_unless:scores.verdict,anyway', 'string', 'distinct', 'in:quiet,clipping,short'],
             'scores.tries' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'note' => ['nullable', 'string', 'max:1000'],
         ];

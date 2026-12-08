@@ -47,7 +47,7 @@ final class StoreAssignmentRequest extends FormRequest
                 $template = Template::query()->official()->where('slug', (string) $this->input('templateId'))->first();
 
                 if ($singer instanceof BetaSinger && $template !== null
-                    && BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $this->input('partKey'))->exists()) {
+                    && BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $this->input('partKey'))->whereNull('chosen_at')->exists()) {
                     $validator->errors()->add('partKey', __('validation.already_assigned', ['name' => $singer->name]));
                 }
             },

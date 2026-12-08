@@ -1,5 +1,5 @@
 // Guide audio for template parts, rendered in a worker and kept in memory. The cache key covers
-// everything that changes the sound: template version, part, key, speed and sample rate, and for an
+// everything that changes the sound: template version, part, its notes, key, speed and sample rate, and for an
 // instrument part (js/instrument-parts.js) its samples or the synth, so the samples take over once
 // they're there.
 
@@ -67,7 +67,8 @@ export function forgetGuides(templateId) {
  */
 export function renderGuide({ templateId, templateVersion, part, tempo, transpose = 0, speed = 1, sampleRate, human = 'guide' }) {
     if (part.kind === 'instrument') return renderInstrument({ templateId, templateVersion, part, tempo, transpose, speed, sampleRate });
-    const key = `${templateId}@${templateVersion}:${part.key}:${transpose}:${speed}:${sampleRate}:breaths:${human}`;
+    // How many notes: a song cut short (an AI choir's 30 seconds, js/own-choir.js cutAt) is the same song and version.
+    const key = `${templateId}@${templateVersion}:${part.key}:${transpose}:${speed}:${sampleRate}:breaths:${human}:${part.guide?.notes?.length ?? 0}`;
     const seed = [...`${templateId}:${part.key}`].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
     const options = { bpm: tempo, sampleRate, transpose, speed, human, seed };
     // Plain copies: Vue's reactive objects can't be posted to a worker. Each note ends where its

@@ -269,11 +269,7 @@
     },
     "choirWait": {
         "hold": {
-            "starts": "Tu coro empieza en {n} s",
-            "listening": "Tu coro empieza cuando termines de escuchar.",
-            "costFree": "Usa tu coro gratis.",
-            "costMinutes": "Usa unos {m} de tus {left} minutos.",
-            "startNow": "Empezar ya"
+            "costMinutes": "Usa unos {m} de tus {left} minutos."
         },
         "stop": {
             "title": "¿Parar este coro con IA y cantar otra vez?",
@@ -300,9 +296,10 @@
             "listen": "Escuchar",
             "why": "Ver por qué",
             "close": "Cerrar",
-            "label": "Tu coro con IA"
-        },
-        "makingLeadEta": "Tarda unos {m} minutos. Usa la app mientras esperas: se ve arriba."
+            "label": "Tu coro con IA",
+            "take": "Tu toma de {song} espera para ser un coro.",
+            "finish": "Terminar"
+        }
     },
     "notices": {
         "token": {
@@ -1181,7 +1178,11 @@
             "adult": "Tengo 18 años o más",
             "accept": "Acepto",
             "changed": "El acuerdo se acaba de actualizar. Vuelve a leerlo antes de aceptar.",
-            "byProfileName": "Con mi nombre:"
+            "byProfileName": "Con mi nombre:",
+            "again": "El acuerdo ha cambiado desde que lo aceptaste. Ahora incluye clips para las lecciones, hablados además de cantados. Léelo antes de volver a grabar, por favor. Lo que ya enviaste sigue con el acuerdo que aceptaste.",
+            "mustAgree": "Nuestro acuerdo con los cantantes ha cambiado, así que tus grabaciones esperan aquí, a salvo, hasta que lo leas y lo aceptes.",
+            "sendFirst": "Primero envía el clip que estás grabando, para no perderlo.",
+            "read": "Leer el acuerdo"
         },
         "parts": {
             "title": "Mis voces",
@@ -1349,7 +1350,8 @@
             "wifiTip": "Una toma ocupa unos pocos megabytes: con wifi va más rápido y no gasta tus datos. Hasta entonces está a salvo en este dispositivo.",
             "notSinger": "Esta cuenta no puede enviar tomas para la beta. Entra con tu cuenta de cantante.",
             "signIn": "Se enviará cuando entres.",
-            "belowBar": "Esta toma no alcanza el mínimo para ser guía, y puede que ese mínimo acabe de cambiar. Abre la voz para grabarla otra vez."
+            "belowBar": "Esta toma no alcanza el mínimo para ser guía, y puede que ese mínimo acabe de cambiar. Abre la voz para grabarla otra vez.",
+            "agree": "Se enviará cuando aceptes el acuerdo"
         },
         "credit": {
             "fromProfile": "Tu crédito es el nombre de tu perfil, así que cambia cuando cambias tu nombre.",
@@ -1438,6 +1440,11 @@
             "outboxTitle": "{course}: un clip de curso",
             "micFailed": "El micrófono no se abrió. Revisa el permiso de micrófono del navegador y vuelve a intentarlo.",
             "keepFailed": "Esta toma no se pudo guardar en este dispositivo. Cántala otra vez."
+        },
+        "choose": {
+            "ask": "¿Quieres cantar otra cosa?",
+            "link": "Elige cualquier canción",
+            "yours": "Esta la elegiste tú, así que no se paga."
         }
     },
     "sing": {
@@ -1932,6 +1939,7 @@
         "introLibrary": "Las canciones de la biblioteca piden una cuenta. Es gratis, y las lecciones no la piden.",
         "signIn": "Entrar",
         "intro": "Opcional. Puedes aprender y grabar sin cuenta. Si inicias sesión, tus canciones se sincronizan en todos tus dispositivos.",
+        "introChoir": "Tu coro se crea solo para ti, así que necesita una cuenta. Después, a cantar.",
         "introGroups": "Un grupo necesita una cuenta, para que tus cantantes puedan unirse. Gratis para ti y para todos tus cantantes.",
         "inviteIntro": "Entra o crea una cuenta para cantar para Stackapella. Tu invitación no se pierde.",
         "google": "Continuar con Google",
@@ -2082,7 +2090,8 @@
             "unit": "Conserva tu progreso con una cuenta gratis",
             "risk": "Pon tu trabajo a salvo con una cuenta gratis",
             "school": "Crea una cuenta gratis para unirte a tu clase",
-            "course": "Crea una cuenta gratis para seguir"
+            "course": "Crea una cuenta gratis para seguir",
+            "choir": "Crea una cuenta gratis para oír tu coro con IA"
         }
     },
     "settings": {
@@ -6880,6 +6889,7 @@
             "choose": "¿Qué vas a cantar?",
             "whole": "Cantar la canción entera",
             "wholeHint": "Cántala entera y oye la tuya junto al coro de IA.",
+            "wholeYou": "Unos 10 segundos más. Después podrás oírte cantar, con el coro a tu alrededor.",
             "subFirst": "Los primeros 30 segundos",
             "buildTitle": "Creamos el coro",
             "buildBody": "Cada voz de {song} con una voz como la tuya, marcada como IA.",
@@ -6891,42 +6901,49 @@
             "title": "Canta 30 segundos",
             "start": "Empieza a cantar",
             "short": "Han sido menos de 15 segundos. Canta un poco más para que podamos oír tu voz.",
-            "use": "Haz mi coro",
+            "use": "Crear mi coro",
             "sending": "Enviando tu grabación...",
             "again": "Canta otra vez",
             "failed": "Tu grabación no se envió. Inténtalo de nuevo.",
-            "readyNow": "Tu coro está listo",
-            "listen": "Escuchar tu coro",
-            "done": "Tu canto está grabado",
-            "doneHint": "Escucha tu toma si quieres. Tu coro con IA empieza solo.",
-            "hearAll": "Oirás la melodía y las demás voces.",
-            "hearOthers": "Tu melodía está apagada. Oirás las demás voces."
+            "readyNow": "Tu coro está listo"
         },
         "review": {
-            "step1": "Paso 1 de 2 · Grabado",
-            "step2": "Paso 2 de 2 · Creando",
-            "done": "Listo",
+            "eyebrow": "{song} · {n, plural, one {1 línea} other {# líneas}}",
+            "title": "¿Te gusta esta toma?",
+            "lead": "Escúchala. Tu coro se hace justo con esto, así que canta otra vez si algo no te convence.",
             "listenTake": "Escucha tu toma",
+            "pause": "Pausa",
+            "seek": "Por dónde vas en tu toma",
             "yourTake": "Tu toma",
-            "recorded": "Grabada",
             "you": "Tú",
-            "making": "Creando…",
-            "partsHint": "Cada voz aparece aquí cuando está lista.",
-            "makingHint": "Cada voz aparece aquí cuando está lista.",
-            "makingLead": "Puede tardar unos minutos. Usa la app mientras esperas: se ve arriba.",
-            "readyLead": "Ya están todas las voces. Escucha para oírte como un coro.",
-            "readyCount": "{count, plural, one {{n} de {count} voz lista…} other {{n} de {count} voces listas…}}"
+            "ticks": "Una comprobación rápida",
+            "tick": {
+                "clear": "Voz clara",
+                "whole": "Todas las líneas",
+                "quiet": "Sin ruido"
+            },
+            "noisy": "Se oye algo de ruido de fondo. Puedes hacer tu coro con esto, pero quizá salga más claro en un sitio más tranquilo.",
+            "next": "{n, plural, one {Ahora: tu voz} =4 {Ahora: tus cuatro voces} other {Ahora: tus # voces}}",
+            "nextOf": "{n, plural, one {Ahora: {song}} =4 {Ahora: {song} a cuatro voces} other {Ahora: {song} a # voces}}",
+            "soon": "Unos minutos",
+            "tomorrow": "Mañana",
+            "usesFree": "Usa tu coro gratis",
+            "email": "Te escribiremos si no estás"
         },
         "wait": {
             "title": "Tu coro con IA está en camino",
-            "body": "Estamos haciendo cada voz de {song} con una voz como la tuya. Puede tardar unos minutos; te avisaremos aquí cuando esté listo.",
             "kept": "Guardamos tu voz en privado, para que tu próxima canción no necesite una grabación nueva.",
             "part": {
                 "ready": "Lista",
                 "making": "Creándose",
                 "waiting": "En espera"
             },
-            "partsReady": "{count, plural, one {{n} de {count} voz lista} other {{n} de {count} voces listas}}"
+            "partsReady": "{count, plural, one {{n} de {count} voz lista} other {{n} de {count} voces listas}}",
+            "lead": "Tarda unos minutos. Usa la app mientras esperas: te avisaremos cuando esté listo.",
+            "leadMinutes": "{m, plural, one {Más o menos 1 minuto} other {Unos # minutos}}. Usa la app mientras esperas: te avisaremos cuando esté listo.",
+            "app": "Usar la app mientras",
+            "again": "Parar y cantar otra vez",
+            "keptFree": "Guardamos tu voz en privado."
         },
         "ready": {
             "download": "Descarga mi coro",
@@ -7005,7 +7022,6 @@
             }
         },
         "listen": {
-            "title": "{song}, con una voz como la tuya",
             "label": "Voz de IA hecha con tu canto"
         },
         "learn": {
@@ -7074,9 +7090,10 @@
             "tooLong": "Esta canción es demasiado larga para hacerla con una voz como la tuya: como mucho 8 voces, de hasta 5 minutos cada una."
         },
         "share": {
-            "button": "Comparte mi coro",
+            "button": "Compartir mi coro",
             "realVoice": "Esto comparte tu propio canto, con voces de IA hechas a partir de él.",
-            "fullOnly": "Comparte el coro completo. Tu grabación se queda privada."
+            "fullOnly": "Comparte el coro completo. Tu grabación se queda privada.",
+            "full": "Comparte el coro completo."
         },
         "off": {
             "signedOut": "Inicia sesión para oírte como un coro.",
@@ -7099,7 +7116,6 @@
             "failed": "La comprobación rápida no funcionó. Inténtalo otra vez.",
             "quiet": "Esa toma se oyó muy baja, así que puede que no sirva para hacer una voz. ¿La cantas otra vez un poco más cerca del micrófono?",
             "clipped": "Esa toma se oyó demasiado alta en algunos momentos, así que puede que no sirva para hacer una voz. ¿La cantas otra vez un poco más lejos?",
-            "again": "Cantar de nuevo",
             "send": "Enviarla igualmente",
             "short": "Esa toma se detuvo antes de 17 segundos de frases enteras, así que puede que no sirva para hacer una voz. ¿La cantas otra vez, hasta el final?"
         },
@@ -7208,6 +7224,46 @@
             },
             "friendLeft": "{name} salió de {song}. Sus enlaces compartidos dejaron de funcionar: vuelve a compartirla cuando quieras."
         },
+        "guest": {
+            "title": "Entra una voz.\nSale un coro entero.",
+            "make": "Creamos tu coro",
+            "waitEmail": "Tarda unos minutos. Si no estás, te avisamos por correo.",
+            "waitApp": "Tarda unos minutos y aparece aquí, en la app.",
+            "hear": "Oye las cuatro voces",
+            "byAi": "Cantadas por IA, con una voz como la tuya.",
+            "free": "Tu primer coro es gratis · Sin tarjeta",
+            "sample": "Oye un coro de ejemplo",
+            "sampleLine": "Una voz, cuatro voces de IA · {time}",
+            "becomes": "se convierte en",
+            "lead": "Canta 30 segundos. Unos minutos después, vuelven las cuatro voces con una voz como la tuya."
+        },
+        "take": {
+            "eyebrow": "Canta",
+            "eyebrowFor": "Canta para el coro de {name}",
+            "noWords": "Tararea o canta la melodía con “uu”.",
+            "hearTune": "Oír la melodía",
+            "record": "Empezar a grabar",
+            "countHint": "Contamos hasta {n} y cantas. Puedes escucharte y repetir.",
+            "tuneSwitch": "Melodía en los auriculares",
+            "tuneOn": "Oirás la melodía mientras cantas. ¿Sin auriculares? Quítala.",
+            "tuneOff": "¿Sin auriculares? Canta de memoria: oye antes la melodía",
+            "getReady": "Prepárate: canta justo después del 1",
+            "ready": "Prepárate",
+            "rec": "REC {time}",
+            "mic": "Micro",
+            "cancel": "Cancelar esta grabación",
+            "stopsAt": "Se para solo a los {time}",
+            "left": "Quedan {n} s · se para solo",
+            "onPitch": "Afinado",
+            "high": "Un poco alto",
+            "low": "Un poco bajo",
+            "stop": "Parar",
+            "stopped": "Todavía no se ha grabado nada. Empieza otra vez cuando quieras.",
+            "silent": "No te oímos. Comprueba que el micrófono no esté silenciado ni tapado y empieza otra vez.",
+            "tune": "Melodía",
+            "eyebrowGame": "Paso 2 · Canta",
+            "tuneSwitchGame": "Melodía en auriculares"
+        },
         "firstNote": {
             "title": "Canta una nota fácil",
             "hint": "Sostenla un momento, donde te resulte cómoda. Moveremos {song} para que empiece ahí.",
@@ -7230,7 +7286,6 @@
         "headphones": {
             "yesHint": "Oirás la melodía mientras cantas.",
             "noHint": "No suena nada; sigue la letra a medida que se ilumina.",
-            "silentLine": "No suena nada. Sigue la letra a medida que se ilumina.",
             "label": "¿Llevas auriculares?",
             "noShort": "No",
             "yesShort": "Sí"
@@ -7280,7 +7335,6 @@
             "youRecordingHint": "Tu propio canto, bajo el coro. Apagado hasta que lo subas.",
             "mix": "La mezcla",
             "mixHint": "Cambia al momento · no gasta minutos",
-            "yourVoiceAi": "Tu voz, cantada por IA",
             "inviteFriend": "Invitar a alguien",
             "volume": "Volumen de {part}",
             "changed": "Cambiado",
@@ -7337,9 +7391,12 @@
         },
         "version": {
             "label": "Escuchar",
-            "recording": "Tu grabación",
+            "fullChoir": "Todo el coro",
             "youChoir": "Tú + coro",
-            "fullChoir": "Coro completo",
+            "justYou": "Solo tú",
+            "own": "Tu mezcla",
+            "parts": "Las voces",
+            "tapToMute": "Toca una voz para silenciarla",
             "missing": {
                 "gone": "Tu grabación se va con tu voz guardada: vuelve a cantar para oírte aquí.",
                 "next": "Canta esta canción entera, con auriculares, la próxima vez para oírte en ella."
@@ -7424,6 +7481,29 @@
             "done": "Las {count}, listas.",
             "hear": "Escucharlas",
             "redo": "Mantener las notas otra vez"
+        },
+        "steps": {
+            "of": "{n} de {total}",
+            "done": "Listo",
+            "ofGame": "{n}/{total}"
+        },
+        "result": {
+            "eyebrow": "{song} · Coro con IA",
+            "download": "Descargar",
+            "plusTitle": "Ajústalo con Plus",
+            "plusLine": "Cambia el volumen de cada voz y descárgalo como audio.",
+            "seePlus": "Ver Plus",
+            "another": "Cantar otra canción"
+        },
+        "waiting": {
+            "title": "Tu toma te espera",
+            "body": "La cantaste en este dispositivo. Escúchala y haz tu coro.",
+            "open": "Escucharla",
+            "again": "Cantarla otra vez",
+            "dropTitle": "¿Descartar esta toma?",
+            "dropBody": "Al cantar otra vez se empieza de cero. No se ha usado nada.",
+            "dropYes": "Cantar otra vez",
+            "dropNo": "Conservarla"
         }
     },
     "aiVoice": {
@@ -7446,8 +7526,6 @@
         "settingsHint": "Graba una voz de canción o un clip de lección que aún suene con la voz de práctica.",
         "off": "\"Sé la voz\" aún no está abierto.",
         "offNow": "Mientras tanto, aprende una voz y guarda tus tomas: cuando abra, podrás ofrecer una desde Cantar.",
-        "isBetaSinger": "Ya cantas para Stackapella: tus voces están en tu página de la beta.",
-        "toYourParts": "Tus voces",
         "intro": "Algunas voces de canciones y clips de lecciones aún suenan con la voz de práctica. Graba una, y cuando la aceptemos, quien esté aprendiendo oirá ahí tu voz.",
         "point": {
             "unpaid": "No es remunerado y no se garantiza que se use.",
@@ -7548,7 +7626,8 @@
             "sentLink": "Verla en Tus voces ofrecidas",
             "failed": "No se envió. Tu toma sigue guardada, así que vuelve a intentarlo en un momento.",
             "betaSinger": "Tú grabas tus voces en Mis voces, así que llegan a nuestro equipo desde allí.",
-            "myParts": "Abrir Mis voces"
+            "myParts": "Abrir Mis voces",
+            "askedFor": "Te hemos pedido esta voz, así que grábala en Mis voces."
         },
         "partLineLink": "¿Ofreces la tuya?",
         "creditBy": {
@@ -7569,7 +7648,9 @@
             "stop": "Dejar de usarla",
             "stopBody": "Puedes pedirnos que dejemos de usar una grabación cuando quieras, aquí o por correo; borrar tu cuenta hace lo mismo. Las copias que ya están en proyectos de otras personas se quedan.",
             "read": "Leer el acuerdo completo"
-        }
+        },
+        "invited": "Lo que elijas aquí no se paga. Lo que te hemos pedido sigue en Mis voces.",
+        "creditStays": "Apareces igual que en Mis voces."
     },
     "wall": {
         "requests": "Pedir una canción y votar requieren una cuenta gratis, para que tus peticiones sean tuyas.",

@@ -113,9 +113,7 @@ final class AskAnyoneTest extends TestCase
         $list = $this->getJson('/api/admin/beta/clips');
         $this->assertMatchesContract($list, 'admin.beta.clips.list', 200);
         // In its own order, with only what's there to record.
-        $list->assertJsonPath('sessions.0', ['id' => 'welcome', 'name' => 'The beginner course', 'minutes' => 30, 'clips' => ['stackapella-course.vowels', 'stackapella-course.hello']])->assertJsonPath('speech', false);
-        // The agreement's blanks, as it is now (none once Hillel has filled them in).
-        $this->assertSame(preg_match_all('/\[[^\]]+\]/', (string) preg_replace('/^---.*?---/s', '', (string) file_get_contents(resource_path('legal/en/beta-agreement.md')))), $list->json('agreementBlanks'));
+        $list->assertJsonPath('sessions.0', ['id' => 'welcome', 'name' => 'The beginner course', 'minutes' => 30, 'clips' => ['stackapella-course.vowels', 'stackapella-course.hello']])->assertJsonPath('speech', true)->assertJsonPath('agreementBlanks', 0);
 
         // A file that lists none yet: the four Admin had, of the clips there are.
         $this->assertSame([], $this->sync([self::slot('vibrato.natural'), self::slot('vibrato.straight')]));
@@ -131,8 +129,9 @@ final class AskAnyoneTest extends TestCase
         $this->assertSame('Learn to sing harmony', CourseClips::courseTitle('stackapella-course'));
     }
 
-    public function test_nobody_is_asked_to_speak_until_the_agreement_covers_it(): void
+    public function test_nobody_is_asked_to_speak_under_an_agreement_that_doesnt_cover_it(): void
     {
+        config(['beta.agreement_version' => 1, 'beta.speech_from_version' => null]);
         $this->sync([self::hello(), self::slot('stackapella-course.vowels')]);
         $singer = BetaSinger::factory()->accepted()->consented()->create();
         $ask = fn (string $slot): TestResponse => $this->postJson('/api/admin/beta/singers/'.$singer->sqid().'/assignments', ['clipId' => $slot]);
@@ -195,6 +194,42 @@ final class AskAnyoneTest extends TestCase
         config(['beta.agreement_version' => 3]);
         $this->postJson('/api/beta/submissions', self::take($asked))->assertForbidden();
         $this->postJson('/api/beta/submissions', self::take($own))->assertCreated();
+    }
+
+    public function test_a_clip_the_check_found_fault_with_can_be_sent_anyway_and_the_newest_take_is_the_one_to_hear(): void
+    {
+        $this->sync([self::slot('vibrato.natural'), self::slot('vibrato.straight')]);
+        $singer = BetaSinger::factory()->accepted()->consented()->create();
+        $ask = static fn (string $slot): BetaAssignment => BetaAssignment::factory()->create(['beta_singer_id' => $singer->id, 'template_id' => null, 'part_key' => null, 'course_clip_id' => CourseClip::query()->where('slot', $slot)->value('id'), 'asked_at' => now()]);
+        [$one, $other] = [$ask('vibrato.natural'), $ask('vibrato.straight')];
+        $start = fn (BetaAssignment $to, mixed $scores): TestResponse => $this->asSinger($singer)->postJson('/api/beta/submissions', [...self::take($to), 'scores' => $scores]);
+
+        // Saying what it found; never silence, nothing, or something else.
+        foreach ([['verdict' => 'anyway'], ['verdict' => 'anyway', 'misses' => []], ['verdict' => 'anyway', 'misses' => ['silent']], ['verdict' => 'anyway', 'misses' => ['quiet', 'silent']], ['verdict' => 'sure'], ['misses' => ['quiet']], null] as $scores) {
+            $start($one, $scores)->assertUnprocessable();
+        }
+
+        $send = function (BetaAssignment $to, array $scores) use ($start): BetaSubmission {
+            $created = $start($to, $scores);
+            $this->assertMatchesContract($created, 'beta.submissions.create', 201);
+            $this->call('PUT', (string) $created->json('upload.url'), [], [], [], ['CONTENT_TYPE' => 'audio/wav'], Wav::tone(1.0))->assertOk();
+            $this->postJson('/api/beta/submissions/'.$created->json('data.id').'/complete')->assertOk();
+
+            return BetaSubmission::query()->latest('id')->firstOrFail();
+        };
+        $first = $send($one, ['verdict' => 'anyway', 'misses' => ['quiet', 'short']]);
+        $elsewhere = $send($other, ['verdict' => 'ready']);
+        $this->asAdmin();
+        $this->getJson('/api/admin/beta/submissions/'.$first->sqid())->assertOk()->assertJsonPath('data.scores.misses', ['quiet', 'short']);
+        $this->postJson('/api/admin/beta/submissions/'.$first->sqid().'/open')->assertOk();
+
+        // Done again, though Hillel had opened it: the newest is the one waiting, and only of that clip.
+        $second = $send($one, ['verdict' => 'ready']);
+        $this->assertSame(['not_chosen', 'submitted', 'submitted'], array_map(static fn (BetaSubmission $take): ?string => $take->fresh()?->status->value, [$first, $second, $elsewhere]));
+        $this->assertSame('submitted', collect((array) $this->getJson('/api/beta/parts')->json('data'))->firstWhere('clip.id', 'vibrato.natural')['status'] ?? null);
+        $this->asAdmin();
+        $this->getJson('/api/admin/beta/submissions?status=waiting')->assertJsonCount(2, 'data');
+        $this->postJson('/api/admin/beta/submissions/'.$second->sqid().'/accept')->assertOk();
     }
 
     public function test_one_link_works_for_anyone(): void

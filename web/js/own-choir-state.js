@@ -30,9 +30,8 @@ export function clipSongs() {
 }
 
 /** The singer's consent, quota and songs (ownChoir.show), once loaded; null while off or unknown. */
-// `reviewing`: the song Sing's take review shows now (the banner leaves it to that review).
 // `whose`: the account `data` is for (own-choir.js forgetAllHere).
-export const ownChoir = reactive({ data: null, whose: null, loaded: false, reviewing: null });
+export const ownChoir = reactive({ data: null, whose: null, loaded: false });
 
 /** Loads (or reloads) where things stand; quietly nothing while it's off. */
 export async function loadOwnChoir({ force = false } = {}) {

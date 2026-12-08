@@ -5,6 +5,7 @@
         "templateTitle": "Silent Night",
         "partKey": "tenor",
         "minutes": 30,
+        "chosen": false,
         "status": "to_record",
         "kind": "part",
         "clipId": null

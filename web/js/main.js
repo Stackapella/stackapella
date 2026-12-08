@@ -6,6 +6,7 @@ import { api, apiEvents } from './api.js';
 import { storageEvents } from './db.js';
 import { allWords, chooseLanguage, firstWordsFor, wordsFor, formatDate, formatNumber, isLive, loadLanguage, locale, localized, setLiveLanguages, t, timeAgo, tk } from './i18n.js';
 import { local, session } from './storage.js';
+import './words-mic.js'; // its preview address (?wordsmic=1), read as the app starts
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
 import { liveSession } from './stores/session-live.js';

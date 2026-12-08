@@ -281,9 +281,12 @@ test('sync: a delete is sent only for what the account has; lesson songs and bet
     await device.db.put('projects', project('kept'));
     await device.db.put('projects', project('lesson', { course: { lessonId: '4-words' } }));
     await device.db.put('projects', project('beta', { beta: { partKey: 'alto' } }));
+    await device.db.put('projects', project('take', { choir: { requestId: null, forTemplateId: 'amazing-grace', whose: 'u1' } }));
+    await device.db.put('projects', project('choir', { choir: { requestId: 'rq1' } }));
     await s.adopt();
     await s.run();
     assert(account.projects.has('kept') && !account.projects.has('lesson') && !account.projects.has('beta'), [...account.projects.keys()].join());
+    assert(account.projects.has('choir') && !account.projects.has('take'), "an AI choir's take goes only by Make my choir");
     await s.enqueueDelete('project', { id: 'never-sent', version: 0 });
     assert(!(await device.db.get('outbox', 'deleteProject:never-sent')), 'nothing to tell');
     await s.enqueueDelete('project', await device.db.get('projects', 'kept'));
@@ -471,8 +474,11 @@ test("sync: another account signing in clears the last one's synced projects, an
     const s = sync(account, phone);
     await recorded(account, phone, s);
     await phone.db.put('projects', project('local'));
-    await s.forget();
+    await phone.db.put('projects', project('take', { choir: { requestId: null, whose: 'u1' } }));
+    await phone.db.put('projects', project('old-take', { choir: { requestId: null } }));
+    await s.forget('u1');
     assert(!(await phone.db.get('projects', 'p1')) && !(await phone.db.get('parts', 'a1')) && (await phone.db.get('projects', 'local')), 'synced gone, unsaved kept');
+    assert((await phone.db.get('projects', 'take')) && (await phone.db.get('projects', 'old-take'))?.choir.whose === 'u1', "an AI choir's take waits for whoever sang it; one that doesn't say whose is the last account's");
     assert(!(await phone.db.get('meta', 'cursor')) && !(await phone.db.all('outbox')).length, 'the sync starts afresh');
 });
 
@@ -562,4 +568,24 @@ test('sync: storage failing stops the run calmly, the waiting count kept as it w
         console.warn = warn;
     }
     assert(states.length > 0 && !states.at(-1).offline, `reported, not offline (${JSON.stringify(states.at(-1))})`);
+});
+
+test("sync: an AI choir's take stays on the device until the singer sends it; a choir already made is saved as any song is", async () => {
+    const account = fakeAccount({ projectLimit: 9 });
+    const phone = fakeDevice();
+    const s = sync(account, phone);
+    // As the choir's page, and a friend's invite (views/choir-together.js), make them, sung; and a song of theirs beside them.
+    const made = { own: { choir: { requestId: null, forTemplateId: 'amazing-grace', noHeadphones: false, whole: false, whose: 'u1' } }, invite: { choir: { requestId: null, noHeadphones: true, whose: 'u1' } }, old: { choir: { requestId: null, forTemplateId: 'amazing-grace' } }, choir: { choir: { requestId: 'rq1', parts: [] } }, song: {} };
+    for (const [id, fields] of Object.entries(made)) {
+        await phone.db.put('projects', project(id, fields));
+        await phone.db.put('parts', part(`${id}-part`, id, { takeId: `${id}-take` }));
+        await phone.db.putAudio(`${id}-part`, new Float32Array(4800).fill(0.1));
+    }
+    const kept = () => [account.projects, account.parts, account.uploads].map((map) => [...map.keys()].sort().join()).join(' | ');
+    await s.adopt(); // signing in
+    await s.run();
+    for (const id of Object.keys(made)) await s.enqueue('project', id).then(() => s.enqueue('part', `${id}-part`, { projectId: id })); // and as it's sung
+    await s.run();
+    assert(kept() === 'choir,old,song | choir-part,old-part,song-part | choir-take,old-take,song-take', `on the account, with one from before takes said whose they are, as it always was: ${kept()}`);
+    assert(!(await phone.db.all('outbox')).length, 'nothing left waiting to go');
 });

@@ -3,10 +3,11 @@
         "id": "Pq7Rm2",
         "name": "Sarah Kim",
         "volunteer": false,
+        "lends": false,
         "consent": {
-            "version": 1,
+            "version": 2,
             "acceptedAt": "2026-10-26T15:02:00Z",
-            "current": 1
+            "current": 2
         },
         "credit": {
             "mode": "anonymous",

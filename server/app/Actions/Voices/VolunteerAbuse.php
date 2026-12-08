@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Lend your voice's moderation (docs/lend-your-voice-plan.md, slice 3): a volunteer whose take is
  * refused, or whose published voice is removed, for abuse is blocked from claiming; refusals for
- * quality aren't counted. Paid beta singers are never blocked this way (Hillel manages them).
+ * quality aren't counted. A paid singer is stopped only from choosing songs themselves, and only over one they chose:
+ * what Hillel asks them for is his to manage.
  */
 final class VolunteerAbuse
 {
@@ -22,7 +23,7 @@ final class VolunteerAbuse
     {
         $singer = $submission?->assignment?->singer;
 
-        if (! $singer instanceof BetaSinger || ! $singer->volunteer || $singer->volunteer_blocked_at !== null) {
+        if (! $singer instanceof BetaSinger || (! $singer->volunteer && ! $singer->chose($submission->assignment)) || $singer->volunteer_blocked_at !== null) {
             return;
         }
 

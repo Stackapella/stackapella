@@ -26,6 +26,7 @@ final class BetaAssignmentResource
             'partKey' => $assignment->part_key,
             'clipId' => $assignment->clip?->slot,
             'minutes' => $assignment->minutes,
+            'chosen' => $assignment->chosen_at !== null,
             'status' => PartStatus::of($assignment->latestSubmission, $assignment->isTheVoice(), $assignment->askedAgain()),
         ];
     }

@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $consented_at
  * @property int|null $asked_consent_version a volunteer Hillel asked to record: the singers' agreement they accepted for it
  * @property Carbon|null $asked_consented_at when
+ * @property int|null $volunteer_consent_version an invited singer who also chooses songs: the volunteers' agreement they accepted for those
+ * @property Carbon|null $volunteer_consented_at when
  * @property Carbon|null $ai_licence_offered_at an admin offered them the AI voice licence (docs/ai-voices-build-plan.md, phase 1b)
  * @property CreditMode|null $credit_mode
  * @property bool $credit_links_profile
@@ -80,6 +82,8 @@ final class BetaSinger extends Model
             'consent_version' => 'integer',
             'asked_consent_version' => 'integer',
             'asked_consented_at' => 'datetime',
+            'volunteer_consent_version' => 'integer',
+            'volunteer_consented_at' => 'datetime',
             'volunteer' => 'boolean',
             'volunteer_blocked_at' => 'datetime',
             'credit_mode' => CreditMode::class,
@@ -124,14 +128,33 @@ final class BetaSinger extends Model
         return $this->volunteer && $this->assignments()->whereNotNull('asked_at')->exists();
     }
 
-    /** Has this singer agreed to what this assignment is under: what Hillel asked for, or what a volunteer took themselves? */
+    /**
+     * Did they choose this themselves (unpaid, the volunteers' agreement), or did Hillel ask for it (the singers')? A
+     * volunteer's is their own unless it was asked for; an invited singer's was asked for unless it's marked as chosen.
+     */
+    public function chose(BetaAssignment $assignment): bool
+    {
+        return $this->volunteer ? $assignment->asked_at === null : $assignment->chosen_at !== null;
+    }
+
+    /** Has this singer agreed to what this assignment is under? */
     public function agreedFor(BetaAssignment $assignment): bool
     {
-        if ($this->volunteer && $assignment->asked_at !== null) {
-            return $this->asked_consented_at !== null && $this->asked_consent_version === (int) config('beta.agreement_version');
+        if ($this->chose($assignment)) {
+            return $this->agreedToVolunteer();
         }
 
-        return $this->hasConsented($this->agreementVersion());
+        return $this->volunteer
+            ? $this->asked_consented_at !== null && $this->asked_consent_version === (int) config('beta.agreement_version')
+            : $this->hasConsented($this->agreementVersion());
+    }
+
+    /** Have they accepted the volunteers' agreement as it is now: a volunteer's own, or an invited singer's, kept apart? */
+    public function agreedToVolunteer(): bool
+    {
+        $version = (int) config('beta.volunteer_agreement_version');
+
+        return $this->volunteer ? $this->hasConsented($version) : $this->volunteer_consented_at !== null && $this->volunteer_consent_version === $version;
     }
 
     /**

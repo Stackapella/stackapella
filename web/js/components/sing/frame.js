@@ -20,11 +20,11 @@ export const VIEWS = [
 
 /** The mic's level as five bars, live (your turn and recording). */
 export const MicLevel = {
-    props: { color: { type: String, default: 'currentColor' } },
+    props: { color: { type: String, default: 'currentColor' }, rest: { type: String, default: '' } }, // rest: an unlit bar's own colour, else the colour faint
     data: () => ({ level: 0 }),
     template: `
         <span class="inline-flex h-6 items-end gap-0.5" role="meter" aria-valuemin="0" aria-valuemax="5" :aria-valuenow="lit" :aria-label="t('mic.level')">
-            <span v-for="i in 5" :key="i" class="w-1.5 rounded-full" :style="{ height: (6 + i * 3.5) + 'px', background: color, opacity: i <= lit ? 1 : 0.25 }"></span>
+            <span v-for="i in 5" :key="i" class="w-1.5 rounded-full" :style="{ height: (6 + i * 3.5) + 'px', background: i <= lit || !rest ? color : rest, opacity: i <= lit || rest ? 1 : 0.25 }"></span>
         </span>`,
     computed: {
         // A sung voice is around 0.05 to 0.5 peak: spread over five bars on a log scale.
@@ -66,6 +66,7 @@ export const SingHeader = {
         marked: Boolean, // a dot on Settings while What you hear has anything changed
         // Words, Notes or Staff, chosen right here (Hillel, 2026-11-22: moved out of Session settings); '' hides it.
         view: { type: String, default: '' },
+        noSettings: Boolean, // the AI choir's take: nothing here to set
     },
     emits: ['back', 'part', 'settings', 'view'],
     setup: () => ({ formatTime, VIEWS }),
@@ -83,7 +84,7 @@ export const SingHeader = {
                     <p class="line-clamp-2 text-[17px] font-semibold leading-snug" :class="named ? 'text-cream' : 'italic text-muted'" :translate="named ? 'no' : null">{{ title }}</p>
                     <p class="line-clamp-2 text-[13px] text-subtle">{{ info }}<template v-if="about && !anyPart"> · <span class="text-cream" translate="no" data-sing-part-name>{{ partName }}</span> {{ about }}</template></p>
                 </div>
-                <button type="button" class="icon-btn relative sm:order-last" :aria-label="t('sing.settings.open')" data-settings-open @click="$emit('settings')">
+                <button v-if="!noSettings" type="button" class="icon-btn relative sm:order-last" :aria-label="t('sing.settings.open')" data-settings-open @click="$emit('settings')">
                     <span v-if="marked && !badge" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span>
                     <Icon name="sliders" :size="20" />
                     <span v-if="badge" class="absolute -end-2 -top-2 rounded-full bg-raised px-1.5 text-[10px] font-bold text-cream">{{ badge }}</span>

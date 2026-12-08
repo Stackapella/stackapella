@@ -1,6 +1,6 @@
 {
     "data": {
-        "version": 1,
+        "version": 2,
         "reviewed": false,
         "draft": false,
         "language": "en",
@@ -17,14 +17,14 @@
                 "level": null,
                 "text": null,
                 "items": [
-                    "**You record parts of our songs,** and the ones we accept become the guide voice that learners hear in the app.",
+                    "**You record parts of our songs, and sung or spoken clips for our lessons,** and the ones we accept become the voices learners hear.",
                     "**You must be 18 or over.**"
                 ]
             },
             {
                 "type": "paragraph",
                 "level": null,
-                "text": "1.1 You'll record parts of Stackapella's official arrangements in the app.",
+                "text": "1.2 You choose which takes to send. We may accept a take, ask for another one (with a note), or not use it.",
                 "items": null
             }
         ]

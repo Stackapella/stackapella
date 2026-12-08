@@ -64,7 +64,7 @@ def journey(f):
     tab(f, together=False)
     page(f)
     assert not f.js("document.querySelector('[data-choir-who], [data-choir-invite]')"), "together shows while it's off"
-    assert f.js("!!document.querySelector('[data-choir-progress]')"), "the really-you line is gone while together is off"
+    assert f.js("!!document.querySelector('[data-choir-learn-part]')"), "no part to learn while together is off"
 
     # The owner (Plus): Who sings, the soprano sitting high for them, and the invite naming the high parts.
     tab(f)

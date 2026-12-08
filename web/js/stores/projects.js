@@ -1,10 +1,11 @@
 // Projects and their parts. The only module that knows where they're stored: IndexedDB, the
 // working copy, and through the outbox (stores/cloud.js) the account, while signed in.
 
-import { markRaw, reactive, toRaw } from 'vue';
+import { markRaw, reactive, toRaw, watch } from 'vue';
 import * as db from '../db.js';
 import { local } from '../storage.js';
 import { peaks } from '../dsp.js';
+import { otherSingersTake } from '../choir-take-state.js';
 import { earliestSong, ownSong } from '../first-week.js';
 import { isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
@@ -20,6 +21,9 @@ onCloudChange(() => projects.loaded && loadProjects().catch((error) => console.e
 // `all` adds the beta singers' recording projects, which are kept apart (docs/beta-singers-plan.md).
 export const projects = reactive({ list: [], all: [], loaded: false });
 
+// Someone else here (or no one): an AI choir's take waiting on this device shows only to whoever sang it.
+watch(() => account.me?.id, () => projects.loaded && loadProjects().catch((error) => console.error('The projects did not reload', error)));
+
 
 /** A project as the list shows it, with its parts' sizes and waveform peaks for the thumbnail. */
 async function summarise(project) {
@@ -31,7 +35,7 @@ async function summarise(project) {
 }
 
 export async function loadProjects() {
-    const list = await db.all('projects');
+    const list = (await db.all('projects')).filter((p) => !otherSingersTake(p, account.me?.id));
     ownSong.at = earliestSong(list);
     projects.all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
     projects.list = projects.all.filter((p) => !p.beta);
@@ -130,9 +134,16 @@ function keepSync(fields, plain, had) {
     return plain;
 }
 
+// Deleted here this visit, 'going' and then 'gone': a save still on its way for one (Sing closing it as it goes) never brings it
+// back. Put back since (an Undo, Recently deleted, a backup), it's saved as any song is.
+const gone = new Map();
+
 export async function saveProject(project) {
     const plain = { ...plainCopy(project), updatedAt: Date.now() };
-    keepSync(PROJECT_SYNC, plain, await db.get('projects', plain.id));
+    const had = await db.get('projects', plain.id);
+    if (gone.get(plain.id) === 'going' || (gone.has(plain.id) && !had)) return plain;
+    gone.delete(plain.id);
+    keepSync(PROJECT_SYNC, plain, had);
     await db.put('projects', plain);
     await changed('project', plain);
     const index = projects.list.findIndex((p) => p.id === plain.id);
@@ -150,21 +161,31 @@ export async function saveProject(project) {
  * Undo); signed in, the account keeps it in Recently deleted for 30 days too.
  */
 export async function deleteProject(id) {
-    const project = await db.get('projects', id);
-    const parts = await db.allBy('parts', 'projectId', id);
+    gone.set(id, 'going');
+    let project;
+    let parts = [];
     const audio = new Map();
-    for (const part of parts) {
-        for (const key of [part.id, ...(part.keptTakes ?? []).map((k) => keptKey(k.takeId))]) {
-            audio.set(key, await db.get('audio', key));
-            await db.remove('audio', key);
+    try {
+        project = await db.get('projects', id);
+        parts = await db.allBy('parts', 'projectId', id);
+        for (const part of parts) {
+            for (const key of [part.id, ...(part.keptTakes ?? []).map((k) => keptKey(k.takeId))]) {
+                audio.set(key, await db.get('audio', key));
+                await db.remove('audio', key);
+            }
+            await db.remove('parts', part.id);
         }
-        await db.remove('parts', part.id);
+        await db.remove('projects', id);
+    } catch (error) {
+        gone.delete(id); // still here: it saves as before
+        throw error;
     }
-    await db.remove('projects', id);
+    gone.set(id, 'gone');
     projects.list = projects.list.filter((p) => p.id !== id);
     projects.all = projects.all.filter((p) => p.id !== id);
     if (project) await deleted('project', project);
     return async () => {
+        gone.delete(id);
         if (!project) return;
         await db.put('projects', project);
         for (const part of parts) await db.put('parts', part);
@@ -199,7 +220,7 @@ export async function startFromTemplate(whole, { transpose = 0, focusKey = null,
         practice: { ...PRACTICE_DEFAULTS, seedVoices: true, ...(keyChosen ? { sing: { keyChosen: true } } : {}) },
         ...(beta ? { beta } : {}),
         ...(course ? { course } : {}), // a song a lesson opened: listed, but not counted toward the limit
-        ...(choir ? { choir } : {}), // Hear yourself as a choir (js/own-choir.js): { requestId } once its song is asked for
+        ...(choir ? { choir: choir.requestId ? choir : { ...choir, whose: account.me?.id ?? null } } : {}), // Hear yourself as a choir (js/own-choir.js): { requestId } once its song is asked for; before that, whose take it is
         ...(idea ? { idea } : {}), // an idea's tune (docs/ideas-app-plan.md): { id, writer, partKey }, to add your voice to it
         ...(taste ? { taste: { song: whole.id } } : {}), // the song's first phrase only, until an account opens the rest (wholeSong)
     });
@@ -313,7 +334,7 @@ export function notesSeconds(part, tempo) {
 /** A project with its parts (in order) and each part's samples. */
 export async function openProject(id) {
     const project = await db.get('projects', id);
-    if (!project) {
+    if (!project || otherSingersTake(project, account.me?.id)) {
         return null;
     }
     const parts = (await db.allBy('parts', 'projectId', id)).sort((a, b) => a.order - b.order);

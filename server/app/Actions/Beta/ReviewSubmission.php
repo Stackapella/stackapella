@@ -68,9 +68,13 @@ final class ReviewSubmission
         PublishGuide::dispatch($submission->id, $makeDefault);
 
         // Open takes (docs/open-guide-voices-plan.md): published as the part's voice, every other take of this part still
-        // waiting is kept, marked not chosen, with Hillel's note for them; each counted, anonymously.
+        // waiting is kept, marked not chosen, with Hillel's note for them; each counted, anonymously. A course clip's are the
+        // other takes of that clip (it has no song or part, as no other clip has).
         if ($makeDefault) {
-            $others = BetaSubmission::query()->whereKeyNot($submission->id)->where('template_version_id', $submission->template_version_id)->where('part_key', $submission->part_key)
+            $others = BetaSubmission::query()->whereKeyNot($submission->id)
+                ->when($assignment->course_clip_id !== null,
+                    fn ($query) => $query->whereHas('assignment', fn ($its) => $its->where('course_clip_id', $assignment->course_clip_id)),
+                    fn ($query) => $query->where('template_version_id', $submission->template_version_id)->where('part_key', $submission->part_key))
                 ->whereIn('status', [SubmissionStatus::Submitted->value, SubmissionStatus::InReview->value, SubmissionStatus::Held->value])->pluck('id');
             if ($others->isNotEmpty()) {
                 $note = $notChosenNote !== null && trim($notChosenNote) !== '' ? trim($notChosenNote) : null;

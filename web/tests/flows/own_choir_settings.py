@@ -25,19 +25,23 @@ def journey(f):
     f.run("const p = JSON.parse(localStorage.getItem('stackapella.singPrefs') || '{}'); delete p.choirRoom; localStorage.setItem('stackapella.singPrefs', JSON.stringify(p));")
     clear_projects(f)
 
-    # Free: the panel shows, and a tap opens the Plus sheet; nothing is kept.
-    f.go(PAGE.format(who="member"), "document.querySelector('[data-choir-settings][data-plus=no]')")
-    assert f.js("!!document.querySelector('[data-settings-plus-badge]') && !!document.querySelector('[data-settings-locked]')"), "the locked state isn't shown"
-    f.run("document.querySelector('[data-choir-settings]').scrollIntoView({ block: 'start' })")
-    f.shot("settings-locked")
-    f.run("document.querySelector('[data-settings-room] [role=radio]:nth-child(4)').click()")
+    # Free: one Plus card, no locked mixer; See Plus opens its sheet, counted as the locked settings were.
+    f.go(PAGE.format(who="member"), "document.querySelector('[data-choir-plus-card]')")
+    assert not f.js("document.querySelector('[data-choir-settings]')"), "a locked mixer beside the Plus card"
+    f.shot("plus-card")
+    f.run("document.querySelector('[data-choir-see-plus]').click()")
     f.wait("document.querySelector('[data-plus-moment][data-moment=choir_settings]')", what="the Plus sheet")
     assert t(f, "plus.moment.choirSettings") in f.js("document.querySelector('[data-plus-moment]').innerText")
     assert not f.js("globalThis.mockChoirSound"), "a free account's sound was kept"
     f.press("Escape")
+    counted = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind ?? e)); })()")
+    for kind in ("choir_settings_opened_locked", "choir_plus_sheet_choir_settings"):
+        assert kind in counted, f"{kind} not counted: {counted}"
 
     # Plus: the room at once (kept), a part's balance, then a remake at Fine quality with its exact minutes.
-    f.go(PAGE.format(who="plus"), "document.querySelector('[data-choir-settings][data-plus=yes]')")
+    f.go(PAGE.format(who="plus"), "document.querySelector('[data-choir-tune]')")
+    f.run("document.querySelector('[data-choir-tune]').click()")
+    f.wait("document.querySelector('[data-choir-settings][data-plus=yes]')", what="Choir settings, a tap away")
     # Nothing changed yet: Remake waits, and says so.
     assert f.js("document.querySelector('[data-remake]').disabled"), "Remake is open with nothing changed"
     assert f.js("document.querySelector('[data-remake-cost]').textContent.trim()") == t(f, "ownChoir.settings.remakeNeedsChange")
@@ -53,7 +57,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-settings-room] [role=radio]:nth-child(4)').getAttribute('aria-checked')") == "true"
     f.run("""const input = document.querySelector('[data-balance=alto] input'); input.value = '-6'; input.dispatchEvent(new Event('change'));""")
     f.wait("globalThis.mockChoirSound?.balance?.find((b) => b.partKey === 'alto')?.db === -6", what="the alto's balance kept")
-    # Heard through the app's mix: a shaped sound renders one stereo part.
+    # A download goes through the app's mix.
     shaped = f.js("(async () => (await import('/js/own-choir-player.js')).shaped(globalThis.mockChoirSound))()")
     assert shaped is True, "the sound isn't shaped"
     f.run("document.querySelector('[data-sung=quality] [role=radio]:nth-child(2)').click()")
@@ -92,7 +96,9 @@ def journey(f):
     f.run("sessionStorage.removeItem('stackapella.mockSongLanguage')")
     # In Spanish, the panel (a phone look in both skins).
     if f.size == "phone":
-        f.go(PAGE.format(who="plus") + "&lang=es", "document.querySelector('[data-choir-settings]')")
+        f.go(PAGE.format(who="plus") + "&lang=es", "document.querySelector('[data-choir-tune]')")
+        f.run("if (!document.querySelector('[data-choir-settings]')) document.querySelector('[data-choir-tune]').click()")
+        f.wait("document.querySelector('[data-choir-settings]')", what="Choir settings")
         f.run("document.querySelector('[data-choir-settings]').scrollIntoView({ block: 'start' })")
         f.no_sideways("Choir settings in Spanish")
         f.shot("settings-es")

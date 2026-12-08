@@ -12,6 +12,7 @@
             "seconds": 3,
             "style": "vibrato",
             "voices": "any",
+            "skill": "A singer with an easy, natural vibrato",
             "retired": false,
             "status": "published",
             "assignee": {
@@ -68,6 +69,7 @@
             "seconds": 3,
             "style": "wobble",
             "voices": "any",
+            "skill": "A singer with an easy, natural vibrato",
             "retired": false,
             "status": "open",
             "assignee": null,
@@ -116,6 +118,7 @@
             "seconds": 3,
             "style": "straight",
             "voices": "any",
+            "skill": "A singer with an easy, natural vibrato",
             "retired": false,
             "status": "open",
             "assignee": null,
@@ -162,6 +165,7 @@
             "seconds": 10,
             "style": null,
             "voices": "any",
+            "skill": null,
             "retired": false,
             "status": "open",
             "assignee": null,
@@ -193,6 +197,7 @@
             "seconds": 6,
             "style": null,
             "voices": "any",
+            "skill": null,
             "retired": false,
             "status": "open",
             "assignee": null,
@@ -234,6 +239,6 @@
             ]
         }
     ],
-    "speech": false,
-    "agreementBlanks": 7
+    "speech": true,
+    "agreementBlanks": 0
 }

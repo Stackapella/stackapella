@@ -51,6 +51,7 @@
         '/js/db.js',
         '/js/i18n.js',
         '/js/storage.js',
+        '/js/words-mic.js',
         '/js/note-names.js',
         '/js/router.js',
         '/js/stores/session-live.js',
@@ -247,6 +248,7 @@
         '/js/components/song-bars.js',
         '/js/day-one-note.js',
         '/js/harmony-line.js',
+        '/js/choir-take-state.js',
         '/js/practice.js',
         '/js/ai-voices.js',
         '/js/components/form.js',
@@ -372,6 +374,7 @@
         '/js/stores/projects.js',
         '/js/scoring.js',
         '/js/game/record.js',
+        '/js/choir-take-state.js',
         '/js/practice.js',
     ];
     // preload_list.py: game end

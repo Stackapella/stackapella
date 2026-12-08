@@ -5,6 +5,7 @@
             "kind": "clip",
             "template": null,
             "partKey": null,
+            "chosen": false,
             "style": "free",
             "status": "to_record",
             "recordable": true,
@@ -40,6 +41,7 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "chosen": false,
             "style": "straight",
             "status": "guide",
             "recordable": true,
@@ -86,6 +88,7 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "chosen": false,
             "style": "straight",
             "status": "retake",
             "recordable": true,
@@ -132,6 +135,7 @@
                 "reviewed": false
             },
             "partKey": "alto",
+            "chosen": false,
             "style": "straight",
             "status": "to_record",
             "recordable": false,
@@ -152,6 +156,7 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "chosen": false,
             "style": "straight",
             "status": "accepted",
             "recordable": true,

@@ -10,7 +10,8 @@
         "minutes",
         "status",
         "kind",
-        "clipId"
+        "clipId",
+        "chosen"
     ],
     "properties": {
         "id": {
@@ -48,6 +49,10 @@
                 "integer",
                 "null"
             ]
+        },
+        "chosen": {
+            "type": "boolean",
+            "description": "The singer chose it themselves (unpaid), and wasn't asked for it."
         },
         "status": {
             "type": "string",

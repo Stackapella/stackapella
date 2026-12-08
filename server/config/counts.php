@@ -274,7 +274,7 @@ return [
         // sign-in and headphones steps reached and the take ready, each once a device a day (the app's). Since 2026-12-08 the
         // stop to confirm an email and a take begun (on a device ready that day), and, once a device, one that saw the
         // sign-in card back signed in.
-        'oc_step:terms', 'oc_step:signin', 'oc_step:headphones', 'oc_step:ready', 'oc_step:email', 'oc_step:take', 'oc_step:signed_in',
+        'oc_step:terms', 'oc_step:signin', 'oc_step:headphones', 'oc_step:ready', 'oc_step:email', 'oc_step:take', 'oc_step:review', 'oc_step:signed_in',
         'choir_intro_seen', 'choir_song_voice_capture', 'choir_song_silent_night', 'choir_song_amazing_grace', 'choir_song_joy_to_the_world',
         'choir_first_note_done', 'choir_first_note_skipped', 'choir_headphones_yes', 'choir_headphones_no',
         'choir_level_low', 'choir_level_loud', 'choir_level_ok', 'choir_take_started', 'choir_take_warned_quiet', 'choir_take_warned_clipped', 'choir_take_sent',

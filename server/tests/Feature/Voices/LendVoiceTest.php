@@ -84,8 +84,11 @@ final class LendVoiceTest extends TestCase
         $this->postJson('/api/voices/join', ['agreementVersion' => (int) config('beta.volunteer_agreement_version'), 'credit' => 'name'])->assertForbidden();
 
         $paid = $this->singer('Paid Singer');
-        BetaSinger::factory()->create(['user_id' => $paid->id, 'accepted_at' => now()]);
+        $invited = BetaSinger::factory()->create(['user_id' => $paid->id, 'accepted_at' => now(), 'revoked_at' => now()]);
         $this->assertMatchesContract($this->postJson('/api/voices/join', ['agreementVersion' => (int) config('beta.volunteer_agreement_version'), 'credit' => 'name']), 'voices.join', 409);
+        // Someone invited may join too, while they sing with us (InvitedSingerChoosesTest).
+        $invited->forceFill(['revoked_at' => null])->save();
+        $this->postJson('/api/voices/join', ['agreementVersion' => (int) config('beta.volunteer_agreement_version'), 'credit' => 'name'])->assertOk();
 
         $this->singer('Ana Ruiz');
         $this->assertMatchesContract($this->postJson('/api/voices/join', ['agreementVersion' => (int) config('beta.volunteer_agreement_version') + 1, 'credit' => 'name']), 'voices.join', 409);

@@ -117,7 +117,7 @@ export const ChoirSettings = {
         rows() {
             return this.parts.map((key) => {
                 const w = this.who.find((r) => r.part?.key === key) ?? null;
-                return { key, name: this.partLabel(key), whose: w?.friend ? w.label : t('ownChoir.settings.yourVoiceAi'), note: w?.note ?? '', invite: this.invitable.includes(key), pct: pct(this.moving?.key === key ? this.moving.value : this.db(key)) };
+                return { key, name: this.partLabel(key), whose: w?.friend ? w.label : '', note: w?.note ?? '', invite: this.invitable.includes(key), pct: pct(this.moving?.key === key ? this.moving.value : this.db(key)) };
             });
         },
         remaking() {
@@ -224,7 +224,7 @@ export const ChoirSettings = {
                     <div v-for="row in rows" :key="row.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5" :data-balance="row.key">
                         <div class="min-w-0 flex-[1_1_200px]">
                             <p class="text-base font-semibold text-cream" translate="no">{{ row.name }}</p>
-                            <p class="flex flex-wrap items-center gap-x-1.5 text-[13px] text-subtle"><span>{{ row.whose }}</span><span v-if="row.note">· {{ row.note }}</span>
+                            <p class="flex flex-wrap items-center gap-x-1.5 text-[13px] text-subtle"><span v-if="row.whose">{{ row.whose }}</span><span v-if="row.note">{{ row.whose ? '· ' : '' }}{{ row.note }}</span>
                                 <button v-if="row.invite" type="button" class="link inline-flex min-h-6 items-center font-medium" data-mix-invite @click="$emit('invite')">{{ t('ownChoir.settings.inviteFriend') }}</button></p>
                         </div>
                         <div class="flex min-h-11 flex-[1_1_240px] items-center gap-3">

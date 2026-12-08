@@ -269,11 +269,7 @@
     },
     "choirWait": {
         "hold": {
-            "starts": "Your choir starts in {n} s",
-            "listening": "Your choir starts after you listen.",
-            "costFree": "This uses your free choir.",
-            "costMinutes": "Uses about {m} of your {left} minutes.",
-            "startNow": "Start now"
+            "costMinutes": "Uses about {m} of your {left} minutes."
         },
         "stop": {
             "title": "Stop this AI choir and sing again?",
@@ -300,9 +296,10 @@
             "listen": "Listen",
             "why": "See why",
             "close": "Close",
-            "label": "Your AI choir"
-        },
-        "makingLeadEta": "It takes about {m} minutes. Use the app while you wait: it shows at the top."
+            "label": "Your AI choir",
+            "take": "Your take of {song} is waiting to become a choir.",
+            "finish": "Finish it"
+        }
     },
     "notices": {
         "token": {
@@ -1211,7 +1208,6 @@
             },
             "review": "Review it",
             "askElse": "Ask someone else",
-            "speechWaits": "Waits for the new agreement",
             "pick": "Choose: {clip}",
             "pickCourse": "Choose all of {course}",
             "chosen": "{count, plural, one {1 clip} other {# clips}}",
@@ -1219,7 +1215,8 @@
             "clear": "Clear",
             "allDone": "Nothing needs recording",
             "none": "No recordings like that",
-            "noneHint": "Choose another status, course or language above."
+            "noneHint": "Choose another status, course or language above.",
+            "pickAll": "Select all {count}"
         },
         "singingTests": {
             "lead": "Tests held off the global singing test board for a look. A hold ends by itself after 48 hours; the singer and their friends still see their result meanwhile.",
@@ -2001,7 +1998,6 @@
             "blanks": "The singers' agreement isn't finished: it has {count, plural, one {1 blank} other {# blanks}}, like [rate and currency], and anyone you invite will see {count, plural, one {it} other {them}}.",
             "ask": {
                 "firstJob": "Their first job: {job}",
-                "messageClips": "Hi {name}, could you record {count, plural, one {a short clip} other {# short clips}} for our lessons? You can do it all in one go on your phone: {link}",
                 "title": "Ask a singer",
                 "who": "Who to ask",
                 "whoHelp": "Anyone works: a singer here, a volunteer, or someone new by a link.",
@@ -2014,15 +2010,26 @@
                 "again": "Every clip here has been asked for. A take you accept replaces the one before, with no gap for learners.",
                 "do": "Ask",
                 "theirs": "They already have all of these.",
-                "speechWaits": "{count, plural, one {1 spoken line waits} other {# spoken lines wait}} for the new singers' agreement and won't be asked for now.",
                 "askedTitle": "{name} has been asked",
                 "sendThis": "The app sends nothing, so send them this:",
                 "messageLabel": "Message to send",
                 "copyMessage": "Copy message",
-                "message": "Hi {name}, could you record something for our lessons? It's called {session}, and you can do it all in one go on your phone: {link}",
+                "message": "Hi {name}, could you record {count, plural, one {a short clip} other {# short clips}} for our lessons? Find a quiet room, open this on your phone and sign in as you usually do. {count, plural, one {It's there} other {They're all there, and you can stop any time and carry on another day}}:\n\n{link}",
                 "signInHelp": "They sign in with their own account, and it's waiting there.",
                 "volunteerHelp": "They sign in with their own account. Because you're asking, they accept the singers' agreement first.",
-                "notJoined": "{name} hasn't opened their link yet. Make a new one to send: it has this on it too, and the old one stops working."
+                "notJoined": "{name} hasn't opened their link yet. Make a new one to send: it has this on it too, and the old one stops working.",
+                "messageAgree": "It'll ask you to read and accept our agreement first.",
+                "someAgain": "{count, plural, one {1 of these has} other {# of these have}} already been asked for. A take you accept replaces the one before.",
+                "skills": "Not everyone can record these. Only what's ticked is asked for:",
+                "has": "{name} already has {count, plural, one {1 of these, so it won't be asked for again} other {# of these, so they won't be asked for again}}",
+                "summary": "You're asking {name} for {count, plural, one {1 clip} other {# clips}}",
+                "summaryNew": "You're asking someone new for {count, plural, one {1 clip} other {# clips}}",
+                "summaryKinds": "{said}: {spoken} spoken, {sung} sung",
+                "nothing": "Nothing left to ask for.",
+                "native": "A native {language} speaker",
+                "about": "About",
+                "paidMinutes": "paid minutes, in all",
+                "notAsked": "{count, plural, one {1 clip wasn't asked for, because they have it already or the lessons no longer use it:} other {# clips weren't asked for, because they have them already or the lessons no longer use them:}}"
             },
             "sessions": {
                 "all": "See every recording",
@@ -2030,8 +2037,6 @@
                 "sub": "The lessons' voices, a set at a time. One person records a whole set in one sitting.",
                 "recorded": "{recorded} of {count} recorded",
                 "toReview": "{count} to review",
-                "spoken": "{count, plural, one {1 spoken line waits} other {# spoken lines wait}} for the agreement",
-                "noSpeech": "You can't ask anyone to speak yet, only to sing. The agreement singers accept today covers singing only. Once the new one is live, spoken lines open up here.",
                 "sent": "{sent} of {count} sent",
                 "takeBack": "Take it back",
                 "takeBackTitle": "Take it back from {name}?",
@@ -2147,7 +2152,8 @@
                 "timing": "Timing (%)",
                 "help": "Singers see it on their invite and before recording. A take under it can't be sent.",
                 "saved": "The bar is saved."
-            }
+            },
+            "choseIt": "their own choice, unpaid"
         },
         "review": {
             "notChosen": {
@@ -2230,6 +2236,12 @@
             "clipping": "Some peaks clipped",
             "noiseHigh": "A noisy room",
             "noiseSome": "Some background noise",
+            "anyway": "Sent anyway: {reasons}",
+            "miss": {
+                "quiet": "too quiet",
+                "clipping": "too loud in places",
+                "short": "shorter than asked"
+            },
             "bleed": "Other parts heard in the mic (no headphones?)",
             "device": "Device",
             "mic": "Mic",
@@ -4928,7 +4940,11 @@
             "adult": "I'm 18 or over",
             "accept": "I agree",
             "changed": "The agreement has just been updated. Read it again before you agree.",
-            "byProfileName": "By my name:"
+            "byProfileName": "By my name:",
+            "again": "The agreement has changed since you said yes. It now covers clips for lessons, spoken as well as sung. Please read it before you record again. What you've already sent stays under the one you agreed to.",
+            "mustAgree": "Our agreement with singers has changed, so your recordings are waiting here, safe, until you've read it and agreed.",
+            "sendFirst": "First send the clip you're recording, so you don't lose it.",
+            "read": "Read the agreement"
         },
         "parts": {
             "title": "My parts",
@@ -5096,7 +5112,8 @@
             "wifiTip": "A take is a few megabytes: on Wi-Fi it goes faster and doesn't use your data. It's safe on this device until then.",
             "notSinger": "This account can't send takes for the beta. Sign in with your singer account.",
             "signIn": "It goes once you're signed in.",
-            "belowBar": "This take is under the bar for a guide, which may have just changed. Open the part to record it again."
+            "belowBar": "This take is under the bar for a guide, which may have just changed. Open the part to record it again.",
+            "agree": "It goes once you've agreed"
         },
         "credit": {
             "fromProfile": "Your credit is your profile's name, so it changes when you change your name.",
@@ -5185,6 +5202,11 @@
             "outboxTitle": "{course}: a course clip",
             "micFailed": "The mic didn't open. Check the browser's mic permission, then try again.",
             "keepFailed": "This take couldn't be kept on this device. Sing it again."
+        },
+        "choose": {
+            "ask": "Want to sing something else?",
+            "link": "Choose any song",
+            "yours": "You chose this one, so it's unpaid."
         }
     },
     "sing": {
@@ -5679,6 +5701,7 @@
         "introLibrary": "The library's songs need an account. It's free, and the lessons need none.",
         "signIn": "Sign in",
         "intro": "Optional. You can learn and record without an account. Signing in syncs your songs across your devices.",
+        "introChoir": "Your choir is made just for you, so it needs an account. Then you go straight to singing.",
         "introGroups": "A group needs an account, so your singers can join you. Free for you and every singer.",
         "inviteIntro": "Sign in, or make an account, to sing for Stackapella. Your invite goes with you.",
         "google": "Continue with Google",
@@ -5829,7 +5852,8 @@
             "unit": "Keep your progress with a free account",
             "risk": "Keep your work safe with a free account",
             "school": "Make a free account to join your class",
-            "course": "Create a free account to keep going"
+            "course": "Create a free account to keep going",
+            "choir": "Make a free account to hear your AI choir"
         }
     },
     "settings": {
@@ -10629,6 +10653,7 @@
             "slowLine": "Slow, held notes give the closest voice.",
             "whole": "Sing the whole song",
             "wholeHint": "Sing it all, and hear yours beside the AI choir.",
+            "wholeYou": "About 10 seconds more. Then you can hear yourself singing, with the choir around you.",
             "subFirst": "The first 30 seconds",
             "buildTitle": "We build the choir",
             "buildBody": "Every part of {song} in a voice like yours, labelled as AI.",
@@ -10642,38 +10667,45 @@
             "sending": "Sending your recording...",
             "again": "Sing again",
             "failed": "Your recording didn't send. Try again.",
-            "readyNow": "Your choir is ready",
-            "listen": "Listen to your choir",
-            "done": "Your singing is recorded",
-            "doneHint": "Listen back if you like. Your AI choir starts by itself.",
-            "hearAll": "You'll hear the tune and the other parts.",
-            "hearOthers": "Your tune is off. You'll hear the other parts."
+            "readyNow": "Your choir is ready"
         },
         "review": {
-            "step1": "Step 1 of 2 · Recorded",
-            "step2": "Step 2 of 2 · Making",
-            "done": "Done",
+            "eyebrow": "{song} · {n, plural, one {1 line} other {# lines}}",
+            "title": "Happy with that take?",
+            "lead": "Have a listen. Your choir is built from exactly this, so sing again if anything's off.",
             "listenTake": "Listen to your take",
+            "pause": "Pause",
+            "seek": "Where you are in your take",
             "yourTake": "Your take",
-            "recorded": "Recorded",
             "you": "You",
-            "making": "Making…",
-            "partsHint": "Each part shows here as it's made.",
-            "makingHint": "Each part shows here as it's made.",
-            "makingLead": "It can take a few minutes. Use the app while you wait: it shows at the top.",
-            "readyLead": "Every part is in. Listen to hear yourself as a choir.",
-            "readyCount": "{count, plural, one {{n} of {count} part ready…} other {{n} of {count} parts ready…}}"
+            "ticks": "A quick check",
+            "tick": {
+                "clear": "Clear voice",
+                "whole": "Every line",
+                "quiet": "Quiet room"
+            },
+            "noisy": "We can hear some noise behind you. You can make your choir from this, but it may come out clearer somewhere quieter.",
+            "next": "{n, plural, one {Next: your part} =4 {Next: your four parts} other {Next: your # parts}}",
+            "nextOf": "{n, plural, one {Next: {song}} =4 {Next: {song} in four parts} other {Next: {song} in # parts}}",
+            "soon": "A few min",
+            "tomorrow": "Tomorrow",
+            "usesFree": "Uses your free choir",
+            "email": "We'll email you if you're away"
         },
         "wait": {
             "title": "Your AI choir is on its way",
-            "body": "We're making every part of {song} in a voice like yours. It can take a few minutes; we'll tell you here when it's ready.",
             "kept": "We keep your voice privately, so your next song needs no new recording.",
             "part": {
                 "ready": "Ready",
                 "making": "Making",
                 "waiting": "Waiting"
             },
-            "partsReady": "{count, plural, one {{n} of {count} part ready} other {{n} of {count} parts ready}}"
+            "partsReady": "{count, plural, one {{n} of {count} part ready} other {{n} of {count} parts ready}}",
+            "lead": "It takes a few minutes. Use the app while you wait: we'll show you when it's ready.",
+            "leadMinutes": "About {m, plural, one {1 minute} other {# minutes}}. Use the app while you wait: we'll show you when it's ready.",
+            "app": "Use the app meanwhile",
+            "again": "Stop and sing again",
+            "keptFree": "We keep your voice privately."
         },
         "ready": {
             "download": "Download my choir",
@@ -10752,7 +10784,6 @@
             }
         },
         "listen": {
-            "title": "{song}, in a voice like yours",
             "label": "AI voice made from your singing"
         },
         "learn": {
@@ -10842,7 +10873,8 @@
         "share": {
             "button": "Share my choir",
             "realVoice": "This shares your own singing, with AI voices made from it.",
-            "fullOnly": "Shares the full choir. Your recording stays private."
+            "fullOnly": "Shares the full choir. Your recording stays private.",
+            "full": "Shares the full choir."
         },
         "off": {
             "signedOut": "Sign in to hear yourself as a choir.",
@@ -10865,7 +10897,6 @@
             "failed": "The quick check didn't go through. Try it again.",
             "quiet": "That take was very quiet, so it may not make a voice. Sing it again a little closer to the mic?",
             "clipped": "That take was too loud in places, so it may not make a voice. Sing it again a little further back?",
-            "again": "Sing it again",
             "send": "Send it anyway",
             "short": "That take stopped before 17 seconds of whole lines, so it may not make a voice. Sing it again, to the end?"
         },
@@ -10974,6 +11005,46 @@
             },
             "friendLeft": "{name} left {song}. Its shared links stopped working: share it again when you like."
         },
+        "guest": {
+            "title": "One voice in.\nA whole choir out.",
+            "make": "We make your choir",
+            "waitEmail": "It takes a few minutes. We'll email you if you're away.",
+            "waitApp": "It takes a few minutes, then it's here in the app.",
+            "hear": "Hear all four parts",
+            "byAi": "Sung by AI, in a voice like yours.",
+            "free": "Your first choir is free · No card needed",
+            "sample": "Hear a sample choir",
+            "sampleLine": "One voice, four AI parts · {time}",
+            "becomes": "becomes",
+            "lead": "Sing for 30 seconds. A few minutes later, all four parts come back in a voice like yours."
+        },
+        "take": {
+            "eyebrow": "Sing",
+            "eyebrowFor": "Sing for {name}'s choir",
+            "noWords": "Hum or sing the tune on “oo”.",
+            "hearTune": "Hear the tune",
+            "record": "Start recording",
+            "countHint": "A count of {n}, then sing. You can listen and redo it.",
+            "tuneSwitch": "Play tune in headphones",
+            "tuneOn": "You'll hear the melody while you sing. No headphones? Turn it off.",
+            "tuneOff": "No headphones? Sing from memory: play the tune first",
+            "getReady": "Get ready: sing on the beat after 1",
+            "ready": "Get ready",
+            "rec": "REC {time}",
+            "mic": "Mic",
+            "cancel": "Cancel this recording",
+            "stopsAt": "Stops by itself at {time}",
+            "left": "{n}s left · stops by itself",
+            "onPitch": "On pitch",
+            "high": "A little high",
+            "low": "A little low",
+            "stop": "Stop",
+            "stopped": "Nothing was recorded yet. Start again when you're ready.",
+            "silent": "We couldn't hear you. Check that your mic isn't muted or covered, then start again.",
+            "tune": "Tune",
+            "eyebrowGame": "Step 2 · Sing",
+            "tuneSwitchGame": "Tune in headphones"
+        },
         "firstNote": {
             "title": "Sing one easy note",
             "hint": "Hold it for a moment, wherever feels comfortable. We'll move {song} so it starts there.",
@@ -10996,7 +11067,6 @@
         "headphones": {
             "yesHint": "You'll hear the tune while you sing.",
             "noHint": "Nothing plays; follow the words as they light up.",
-            "silentLine": "Nothing plays. Follow the words as they light up.",
             "label": "Wearing headphones?",
             "noShort": "No",
             "yesShort": "Yes"
@@ -11046,7 +11116,6 @@
             "youRecordingHint": "Your own singing, under the choir. Off until you turn it up.",
             "mix": "The mix",
             "mixHint": "Changes instantly · uses no minutes",
-            "yourVoiceAi": "Your voice, AI-sung",
             "inviteFriend": "Invite a friend",
             "volume": "{part} volume",
             "changed": "Changed",
@@ -11103,9 +11172,12 @@
         },
         "version": {
             "label": "Listen to",
-            "recording": "Your recording",
-            "youChoir": "You + choir",
             "fullChoir": "Full choir",
+            "youChoir": "You + choir",
+            "justYou": "Just you",
+            "own": "Custom mix",
+            "parts": "The parts",
+            "tapToMute": "Tap a part to mute it",
             "missing": {
                 "gone": "Your recording goes with your saved voice: sing again to hear yourself here.",
                 "next": "Sing this whole song, with headphones, next time to hear yourself in it."
@@ -11171,6 +11243,29 @@
             "right": "Sounds right",
             "off": "Something's off",
             "thanks": "Thanks for telling us."
+        },
+        "steps": {
+            "of": "{n} of {total}",
+            "done": "Done",
+            "ofGame": "{n}/{total}"
+        },
+        "result": {
+            "eyebrow": "{song} · AI choir",
+            "download": "Download",
+            "plusTitle": "Fine-tune with Plus",
+            "plusLine": "Set each part's volume and download as audio.",
+            "seePlus": "See Plus",
+            "another": "Sing another song"
+        },
+        "waiting": {
+            "title": "Your take is waiting",
+            "body": "You sang it on this device. Listen back, then make your choir.",
+            "open": "Listen back",
+            "again": "Sing it again",
+            "dropTitle": "Throw this take away?",
+            "dropBody": "Singing again starts from scratch. Nothing has been used.",
+            "dropYes": "Sing again",
+            "dropNo": "Keep it"
         }
     },
     "aiVoice": {
@@ -11193,8 +11288,6 @@
         "settingsHint": "Record a song part or a lesson clip that still plays the practice voice.",
         "off": "Be the voice isn't open yet.",
         "offNow": "Until then, learn a part and keep your takes: once it opens, you can offer one from Sing.",
-        "isBetaSinger": "You already sing for Stackapella: your parts are on your beta page.",
-        "toYourParts": "Your parts",
         "intro": "Some song parts and lesson clips still play the practice voice. Record one, and once we accept it, everyone learning hears your voice there.",
         "point": {
             "unpaid": "It's unpaid, and nothing is promised to be used.",
@@ -11295,7 +11388,8 @@
             "sentLink": "See it in Your offered voices",
             "failed": "It didn't send. Your take is still saved, so try again in a moment.",
             "betaSinger": "You record your parts in My parts, so they reach our team from there.",
-            "myParts": "Open My parts"
+            "myParts": "Open My parts",
+            "askedFor": "We've asked you for this part, so record it on My parts."
         },
         "partLineLink": "Offer yours?",
         "creditBy": {
@@ -11316,7 +11410,9 @@
             "stop": "Stopping",
             "stopBody": "Ask us to stop using a recording any time, here or by email; deleting your account does the same. Copies already in people's projects stay.",
             "read": "Read the full agreement"
-        }
+        },
+        "invited": "Anything you choose here is unpaid. What we've asked you for stays on My parts.",
+        "creditStays": "You're credited as you are on My parts."
     },
     "wall": {
         "requests": "Asking for a song and voting need a free account, so your requests are yours.",

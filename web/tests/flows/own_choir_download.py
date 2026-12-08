@@ -52,29 +52,22 @@ def journey(f):
     f.shot("failed-quiet")
     f.run("sessionStorage.removeItem('stackapella.mockFailureDetail'); sessionStorage.removeItem('stackapella.mockChoir');")
 
-    # Free: Download is there, and opens the Plus sheet; no file is made.
-    f.go(PAGE.format(who="member"), "document.querySelector('[data-choir-download]')")
+    # Free: no Download, one Plus card in its place (own_choir_settings has its sheet); Play, Share and muting stay free.
+    f.go(PAGE.format(who="member"), "document.querySelector('[data-choir-plus-card]')")
     assert f.js("!!document.querySelector('[data-choir-play]') && !document.querySelector('[data-choir-share]').disabled"), "Play and Share stay free"
-    f.run(COUNT_FILES)
+    assert not f.js("document.querySelector('[data-choir-download]')"), "Download beside the Plus card"
+    # Plus ended meanwhile (the server's word): Download says it's Plus's, and no file is made.
+    f.go(PAGE.format(who="plus"), "document.querySelector('[data-choir-download]')")
+    f.run("const { ownChoir } = await import('/js/own-choir.js'); for (const r of ownChoir.data.requests) r.canDownload = false;" + COUNT_FILES)
     f.run("document.querySelector('[data-choir-download]').click()")
     f.wait("document.querySelector('[data-plus-moment][data-moment=choir_download]')", what="the Plus sheet")
     words = f.js("document.querySelector('[data-plus-moment]').innerText")
     assert t(f, "plus.moment.choirDownload") in words, f"not the choir's words: {words}"
-    assert f.js("document.querySelector('[data-plus-go]').textContent.trim()") == t(f, "plus.subscribe"), "the button isn't Get Plus"
     assert f.js("window.__files") == 0, "a file was made without Plus"
     f.no_sideways("the Plus sheet")
-    f.shot("free-download")
+    f.shot("download-plus")
     f.press("Escape")
     f.wait("!document.querySelector('[data-plus-moment]')", what="the sheet closed")
-
-    # Get Plus: the Plus page says why, and keeps the way back to this choir.
-    f.run("document.querySelector('[data-choir-download]').click()")
-    f.wait("document.querySelector('[data-plus-go]')", what="the Plus sheet again")
-    f.run("document.querySelector('[data-plus-go]').click()")
-    f.wait("location.pathname === '/plus' && location.search.includes('from=choir_download')", what="the Plus page from the choir")
-    f.wait(f"document.body.innerText.includes({json.dumps(t(f, 'plus.moment.choirDownload'))})", what="why it's here")
-    assert json.loads(f.js("sessionStorage.getItem('stackapella.plus.next')"))["path"] == "/t/silent-night/choir"
-    f.shot("plus-page")
 
     # The studio's Export of the choir project: the same words, and Get Plus.
     f.go(PAGE.format(who="member"), "document.querySelector('[data-choir-learn-part]')")

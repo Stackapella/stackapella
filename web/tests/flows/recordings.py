@@ -18,8 +18,7 @@ CLIPS = """
     const hold = { ...structuredClone(find('stackapella-course.vowels')), id: 'stackapella-course.hold', sing: 'An easy "oo", held still.', state: 'needs', status: 'open', reviewId: null, lessons: [{ id: '2-hold', title: 'Hold it still' }] };
     const hola = { ...structuredClone(find('stackapella-course.hello')), id: 'stackapella-course.hola', say: 'Hola. Vamos a buscar tu nota.', language: 'es' };
     const spare = { ...structuredClone(hold), id: 'stackapella-course.spare', sing: 'Nothing plays this one.', lessons: [] };
-    json.data.push(hold, hola, spare);
-    json.speech = globalThis.speechOn ?? true;"""
+    json.data.push(hold, hola, spare);"""
 ROWS = "[...document.querySelectorAll('[data-recordings] [data-clip]')].map((r) => r.dataset.clip)"
 
 
@@ -74,9 +73,51 @@ def journey(f):
     choose(f, "[data-ask-who]", "Bb2")
     f.run("globalThis.mockBodies = []; document.querySelector('[data-ask-singer]').requestSubmit()")
     f.wait("document.querySelector('[data-asked-message]')", what="asked")
-    assert f.js(SENT % "admin.beta.assignments.create") == [{"clipId": "vibrato.straight", "minutes": 5}]
+    assert f.js(SENT % "admin.beta.assignments.create") == [{"clipId": "vibrato.straight", "minutes": 7}]
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
     f.wait("!document.querySelector('[data-asked]')", what="closed")
+    # Select all: everything on screen, asked for or not, sung or spoken, in any language; then what will be asked, of whom,
+    # with what needs a special voice to leave out (another language starts left out), the paid minutes, and what they have already.
+    choose(f, "[data-filter-status]", "all")
+    f.wait(f"{ROWS}.length === 7", what="every recording")
+    every = "document.querySelector('[data-pick-all]')"
+    f.run(f"{every}.click()")
+    f.wait_text(t(f, "admin.recordings.chosen", {"count": 7}))
+    assert f.js(f"{every}.checked && [...document.querySelectorAll('[data-recordings] [data-clip] input')].every((i) => i.checked)"), "everything ticked"
+    f.run(f"{row('stackapella-course.hold')}.querySelector('input[type=checkbox]').click()")
+    f.wait(f"{every}.indeterminate", what="all but one")
+    f.run(f"{every}.click()")
+    f.no_sideways("everything ticked")
+    f.shot("select-all")
+    f.run("document.querySelector('[data-ask-picked]').click()")
+    f.wait("document.querySelector('[data-ask-skills]')", what="what needs a special voice")
+    assert f.js("!!document.querySelector('[data-ask-again]')"), "said that some were asked for before"
+    choose(f, "[data-ask-who]", "Aa1")  # Ana has two of the three vibrato ones
+    f.wait("document.querySelector('[data-ask-theirs]')", what="what they have already")
+    summary = lambda n, spoken: t(f, "admin.singers.ask.summaryKinds", {"said": t(f, "admin.singers.ask.summary", {"name": "Ana Ruiz", "count": n}), "spoken": spoken, "sung": n - spoken})
+    assert f.js("document.querySelector('[data-ask-summary]').innerText").strip() == summary(4, 1), f.js("document.querySelector('[data-ask-summary]').innerText")
+    boxes = f.js("[...document.querySelectorAll('[data-ask-skills] label')].map((l) => [l.innerText.replace(/\\s+/g, ' ').trim(), l.querySelector('input').checked])")
+    assert [(("Spanish" in w), on) for w, on in boxes] == [(True, False), (False, True)], boxes
+    # The minutes: the sessions' own estimates, Hillel's to change (and gone for someone with no rate).
+    assert f.js("Number(document.querySelector('[data-ask-minutes]').value)") > 0
+    f.run("document.querySelector('[data-ask-theirs] summary').click()")
+    f.no_sideways("the ask sheet")
+    f.shot("ask-all")
+    f.run("[...document.querySelectorAll('[data-ask-skills] input')].at(-1).click()")
+    f.wait("!document.querySelector('[data-ask-theirs]')", what="the special ones left out")
+    assert f.js("document.querySelector('[data-ask-summary]').innerText").strip() == summary(3, 1)
+    f.run("const m = document.querySelector('[data-ask-minutes]'); m.value = '20'; m.dispatchEvent(new Event('input'))")
+    f.run("globalThis.mockBodies = []; document.querySelector('[data-ask-singer]').requestSubmit()")
+    f.wait("document.querySelector('[data-asked-message]')", what="asked")
+    assert sorted(b["clipId"] for b in f.js(SENT % "admin.beta.assignments.create")) == ["stackapella-course.hello", "stackapella-course.hold", "stackapella-course.vowels"], f.js(SENT % "admin.beta.assignments.create")
+    message = f.js("document.querySelector('[data-asked-message]').value")
+    assert sum(b["minutes"] for b in f.js(SENT % "admin.beta.assignments.create")) == 20, "the minutes as changed"
+    assert "3 short clips" in message and message.count(f.js("location.origin") + "/beta") == 1, message
+    f.shot("message")
+    f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
+    f.wait("!document.querySelector('[data-asked]')", what="closed")
+    choose(f, "[data-filter-status]", "needs")
+    f.wait(f"{ROWS}.length === 4", what="what needs recording")
     # A course's tick: all of it, then none; some of it shows as some.
     tick = "document.querySelector('[data-course=stackapella-course] [data-pick-course]')"
     f.run(f"{tick}.click()")
@@ -107,11 +148,10 @@ def journey(f):
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
     f.wait("!document.querySelector('[data-picked]')", what="nothing chosen any more")
 
-    # A filter changed: only what's on screen is ever ticked. And speech waits for the agreement.
-    f.run("globalThis.speechOn = false")
+    # A filter changed: only what's on screen is ever ticked. A spoken one can be asked for like any other.
     open_page(f, "/admin/recordings?language=es")
     f.wait(f"{ROWS}.length === 1", what="the Spanish one")
-    assert not f.js(f"!!{row('stackapella-course.hola')}.querySelector('[data-ask-clip], input')"), "nobody can be asked to speak yet"
+    assert f.js(f"{row('stackapella-course.hola')}.querySelectorAll('[data-ask-clip], input').length") == 2, "a spoken one, ticked or asked for"
     # From Singers, the sessions link here.
     answers(f, {"admin.beta.clips.list": CLIPS, "admin.beta.singers.list": PEOPLE}, "/admin/singers")
     f.wait("document.querySelector('[data-all-recordings]')", what="See every recording")

@@ -48,6 +48,7 @@ final class BetaPartResource extends JsonResource
                 'kind' => 'clip',
                 'template' => null,
                 'partKey' => null,
+                'chosen' => $assignment->singer->chose($assignment),
                 'style' => 'free',
                 'status' => PartStatus::of($latest, $clip->published_at !== null && $clip->submission?->beta_assignment_id === $assignment->id),
                 'recordable' => $clip->retired_at === null,
@@ -77,6 +78,8 @@ final class BetaPartResource extends JsonResource
                 'reviewed' => (bool) $version?->reviewed,
             ],
             'partKey' => $assignment->part_key,
+            // They chose it themselves (unpaid), rather than being asked.
+            'chosen' => $assignment->singer->chose($assignment),
             // How to use vibrato on this part (docs/vibrato-plan.md): the part's own, else the song's.
             'style' => self::style($data, (string) $assignment->part_key),
             'status' => PartStatus::of($latest, $this->guides->contains(fn (TemplateGuide $guide): bool => $guide->submission?->beta_assignment_id === $assignment->id), $assignment->askedAgain()),

@@ -17433,6 +17433,77 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The choir wait's banner (components/choir-banner.js): an arcade panel, its dot a square. */
 :root[data-skin='game'][data-gs] [data-ui='choir-banner'] { border-radius: var(--arc-radius); border: 3px solid var(--arc-cyan); background: var(--arc-well); box-shadow: 4px 4px 0 var(--arc-line); }
 :root[data-skin='game'][data-gs] [data-ui='choir-banner'] > span:first-child { border-radius: 0; }
+/* The AI choir's one switch (Hillel's 2a): a bigger one than a settings row's, green when the tune plays. */
+:root:not([data-skin='game']):has(#app) [data-choir-tune-switch] .switch-track { width: 52px; height: 32px; }
+:root:not([data-skin='game']):has(#app) [data-choir-tune-switch] .switch-knob { width: 26px; height: 26px; }
+:root:not([data-skin='game']):has(#app) [data-choir-tune-switch][aria-checked='true'] .switch-knob { inset-inline-start: 23px; }
+[data-choir-tune-switch][aria-checked='true'] > .switch-track { background-color: var(--color-good); }
+[data-choir-tune-switch][aria-checked='true'] .switch-knob { background-color: #fff; }
+/* The AI choir, step by step, in the arcade (Hillel's 7a, 2026-12-08; docs/design-rules.md "The AI choir, step by step"): the
+   pixel face on short labels only, in capitals; the words and lyrics in the larger screen face; square corners and hard
+   shadows; the step behind green, the step now yellow, the one ahead an outline; the panels framed, their bars square. */
+:root[data-skin='game'][data-gs] :is([data-choir-screen], [data-choir-recording]) { --color-subtle: color-mix(in srgb, var(--arc-purple) 45%, var(--color-cream)); --color-muted: color-mix(in srgb, var(--arc-purple) 30%, var(--color-cream)); --color-raised: var(--arc-line); }
+:root[data-skin='game'][data-gs] #app :is([data-choir-head], [data-choir-recording]) [data-header-btn] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background: var(--arc-panel); box-shadow: 3px 3px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] [data-choir-head] > span > span { height: 6px; border-radius: 0; background: var(--arc-green); }
+:root[data-skin='game'][data-gs] [data-choir-head] > span > span[data-bar='now'] { background: var(--arc-yellow); }
+:root[data-skin='game'][data-gs] [data-choir-head] > span > span[data-bar='ahead'] { background: none; border: 2px solid var(--arc-line); }
+:root[data-skin='game'][data-gs] [data-choir-head] > p { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; font-size: 11px; color: var(--color-muted); }
+:root[data-skin='game'][data-gs] .choir-kick { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; font-size: 11px; line-height: 1.5; color: var(--arc-yellow); }
+:root[data-skin='game'][data-gs] [data-choir-screen] h1 { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; font-size: clamp(1rem, 4.6vw, 1.125rem); line-height: 1.4; text-shadow: 3px 3px 0 var(--arc-shade); }
+:root[data-skin='game'][data-gs] [data-choir-screen] :is(header > p:not(.choir-kick), [data-ui='choir-box'], [data-choir-foot] > p) { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; }
+:root[data-skin='game'][data-gs] :is([data-choir-review], [data-choir-stage]) header > p:not(.choir-kick) { font-size: 1.375rem; line-height: 1.1; }
+:root[data-skin='game'][data-gs] :is([data-choir-review], [data-choir-stage]) [data-choir-foot] > p:not(.alert-inline) { font-size: 1.1875rem; line-height: 1.1; }
+:root[data-skin='game'][data-gs] :is([data-choir-review], [data-choir-stage]) h1 { font-size: clamp(1.125rem, 5.8vw, 1.5rem); }
+:root[data-skin='game'][data-gs] :is([data-ui='choir-panel'], [data-ui='choir-words']) { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background: var(--arc-panel); box-shadow: 5px 5px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] :is([data-ui='choir-box'], [data-ui='choir-tune-switch']) { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); }
+:root[data-skin='game'][data-gs] [data-ui='choir-box'] :is(p, li, span, button:not([data-ui])) { font-size: 1.1875rem; line-height: 1.15; }
+:root[data-skin='game'][data-gs] [data-choir-scroll] { margin-inline-end: -5px; padding-inline-end: 5px; }
+:root[data-skin='game'][data-gs] [data-choir-screen] .btn-primary { text-transform: uppercase; }
+:root[data-skin='game'][data-gs] [data-ui='choir-words'] > p { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.875rem; line-height: 1.05; }
+:root[data-skin='game'][data-gs] :is([data-choir-words-bar], [data-choir-take-progress]) { box-sizing: content-box; height: 10px; padding: 2px; border-radius: 0; border: 2px solid var(--arc-line); background: none; }
+:root[data-skin='game'][data-gs] :is([data-choir-words-bar], [data-choir-take-progress]) > span { border-radius: 0; }
+:root[data-skin='game'][data-gs] :is([data-choir-words-time], [data-choir-take-time]) { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.25rem; line-height: 1; gap: 1rem; }
+:root[data-skin='game'][data-gs] [data-choir-hear] { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; min-height: 44px; padding-inline: 12px; border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-purple); background: var(--arc-panel); box-shadow: 3px 3px 0 var(--arc-shadow-c); font-size: 11px; }
+/* The red button: the app's own round one, in the design's pink ring. */
+:root[data-skin='game'][data-gs] :is([data-choir-record] > .bubble-record, [data-choir-recording] [data-recording-disc]) { outline: 5px solid var(--arc-pink); }
+:root[data-skin='game'][data-gs] [data-choir-record] > span:last-child { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; margin-top: 14px; font-size: 14px; }
+:root[data-skin='game'][data-gs] #choir-count-hint { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.25rem; line-height: 1.1; }
+:root[data-skin='game'][data-gs] [data-choir-tune-switch] .set-row-title { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; font-size: 11px; line-height: 1.5; }
+:root[data-skin='game'][data-gs] [data-choir-tune-switch] .t-hint { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.125rem; line-height: 1.1; }
+:root[data-skin='game'][data-gs] [data-choir-tune-switch] .switch-track { width: 52px; height: 30px; border-radius: 0; box-shadow: inset 0 0 0 2px var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] [data-choir-tune-switch] .switch-knob { top: 4px; width: 22px; height: 22px; border-radius: 0; box-shadow: none; }
+:root[data-skin='game'][data-gs] [data-choir-tune-switch][aria-checked='true'] .switch-knob { inset-inline-start: 26px; }
+/* The count and the singing. */
+:root[data-skin='game'][data-gs] [data-choir-pill] { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; border-radius: 0; font-size: 11px; }
+:root[data-skin='game'][data-gs] :is([data-choir-beats] > span, [data-choir-pitch], [data-choir-tick]) { border-radius: 0; }
+:root[data-skin='game'][data-gs] [data-choir-recording] [data-hear-line] { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.375rem; line-height: 1.1; }
+:root[data-skin='game'][data-gs] [data-choir-recording] [data-count-big] > span { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; font-size: 104px; text-shadow: 6px 6px 0 var(--arc-shade); }
+:root[data-skin='game'][data-gs] :is([data-choir-pitch], [data-choir-tick]) { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.25rem; }
+:root[data-skin='game'][data-gs] [data-choir-line] { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; max-width: 350px; font-size: 2.75rem; line-height: 1; }
+:root[data-skin='game'][data-gs] [data-choir-next] { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.625rem; line-height: 1.05; }
+/* The take's wave, the parts and their lanes: square bars; Play a square block, as the design's buttons are. */
+:root[data-skin='game'][data-gs] :is([data-choir-wave] span, [data-choir-bar], [data-choir-parts] li span, [data-choir-next-parts] li > span:first-child, [data-choir-lanes] span) { border-radius: 0; }
+:root[data-skin='game'][data-gs] :is([data-choir-play], [data-choir-listen-take]) { border-radius: 0; box-shadow: 3px 3px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] [data-choir-lanes] { --lane-name: 6.25rem; }
+:root[data-skin='game'][data-gs] [data-ui='choir-pill'] { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; border-radius: 0; border-width: var(--arc-edge-w); font-size: 1.125rem; line-height: 1; }
+:root[data-skin='game'][data-gs] [data-ui='choir-pill'][aria-pressed='true'] { box-shadow: 3px 3px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] [data-ui='choir-plus'] { font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; text-transform: uppercase; border-radius: 0; border: var(--arc-edge-w) solid var(--color-accent); font-size: 11px; line-height: 1.4; }
+:root[data-skin='game'][data-gs] :is([data-choir-review], [data-choir-stage]) [data-choir-foot] > button:not(.btn-primary) { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-weight: 400; letter-spacing: 0; font-size: 1.375rem; }
+:root[data-skin='game'][data-gs] [data-choir-start-over] { font-family: var(--arc-screen); font-size-adjust: none; --arc-ex: none; font-size: 1.25rem; }
+@media (max-height: 44rem) {
+    :root[data-skin='game'][data-gs] [data-ui='choir-words'] > p { font-size: 1.5rem; }
+    :root[data-skin='game'][data-gs] [data-choir-recording] [data-count-big] > span { font-size: 72px; }
+    :root[data-skin='game'][data-gs] [data-choir-line] { font-size: 2.25rem; }
+    :root[data-skin='game'][data-gs] [data-choir-next] { font-size: 1.375rem; }
+}
+@media (min-width: 900px) {
+    :root[data-skin='game'][data-gs] [data-choir-screen] h1 { font-size: 2.125rem; }
+    :root[data-skin='game'][data-gs] [data-ui='choir-words'] > p { font-size: 2.375rem; }
+    :root[data-skin='game'][data-gs] [data-choir-recording] [data-count-big] > span { font-size: 144px; }
+    :root[data-skin='game'][data-gs] [data-choir-line] { max-width: 1100px; font-size: clamp(3rem, 5vw, 4.5rem); }
+    :root[data-skin='game'][data-gs] [data-choir-next] { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
+}
+@media (max-height: 38rem) { :root[data-skin='game'][data-gs] [data-choir-line] { font-size: 1.875rem; } :root[data-skin='game'][data-gs] [data-choir-next] { font-size: 1.125rem; } }
 :root[data-skin='game'][data-gs] [data-group-card] { border-radius: var(--arc-radius); border: 3px solid var(--arc-cyan); background: var(--arc-well); box-shadow: 4px 4px 0 var(--arc-line); }
 :root[data-skin='game'][data-gs] [data-group-card]:hover { border-color: var(--color-cream); }
 /* A song part's page in its redesign (marketing's .s-spart-*, 2026-11-10) on the arcade screen, in the 90s design's

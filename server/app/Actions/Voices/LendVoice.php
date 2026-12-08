@@ -52,7 +52,7 @@ final class LendVoice
     {
         $items = collect($this->wanted(null, null)['items']);
         $volunteers = BetaSinger::query()->where('volunteer', true)->pluck('id');
-        $submissions = BetaSubmission::query()->whereHas('assignment', fn ($q) => $q->whereIn('beta_singer_id', $volunteers))->select('id');
+        $submissions = BetaSubmission::query()->whereHas('assignment', fn ($q) => $q->whereIn('beta_singer_id', $volunteers)->orWhereNotNull('chosen_at'))->select('id');
         $lent = TemplateGuide::query()->whereIn('beta_submission_id', $submissions)->count()
             + CourseClip::query()->whereNotNull('media_key')->whereIn('beta_submission_id', $submissions)->count();
 
@@ -127,27 +127,53 @@ final class LendVoice
         }
 
         return DB::transaction(function () use ($user, $version, $credit, $linksProfile): BetaSinger {
-            $singer = BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            $singer = self::mayLend(BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first());
 
-            if ($singer?->volunteer_blocked_at !== null) {
-                throw new Refusal(403, 'volunteer_blocked');
-            }
+            return self::accept($singer, $user, $version, $credit, $linksProfile);
+        });
+    }
 
-            // An invited (paid) beta singer records what Hillel assigns them, not claims.
-            if ($singer !== null && ! $singer->volunteer) {
-                throw new Refusal(409, 'beta_singer');
-            }
+    /**
+     * Anyone's singer record, as it may lend a voice: a volunteer (or nobody yet), or a singer Hillel invited, who may choose
+     * songs too (Hillel, 2026-12-08). Not someone stopped for abuse, or whose singing with us Hillel ended.
+     */
+    public static function mayLend(?BetaSinger $singer): ?BetaSinger
+    {
+        if ($singer?->volunteer_blocked_at !== null) {
+            throw new Refusal(403, 'volunteer_blocked');
+        }
 
-            $singer ??= new BetaSinger;
+        if ($singer !== null && ! $singer->volunteer && ! $singer->isLive()) {
+            throw new Refusal(409, 'beta_singer');
+        }
+
+        return $singer;
+    }
+
+    /**
+     * The volunteers' agreement accepted. An invited singer's yes is kept beside the singers' agreement they accepted, never
+     * over it, and how they're credited stays as they chose: what Hillel asked them for is as it was.
+     */
+    public static function accept(?BetaSinger $singer, User $user, int $version, CreditMode $credit, bool $linksProfile): BetaSinger
+    {
+        if ($singer !== null && ! $singer->volunteer) {
             $singer->forceFill([
-                'user_id' => $user->id, 'name' => $user->name, 'volunteer' => true, 'accepted_at' => $singer->accepted_at ?? now(),
-                'token_hash' => $singer->token_hash ?? hash('sha256', Str::random(40)),
-                'consent_version' => $version, 'consented_at' => now(), 'credit_mode' => $credit, 'credit_links_profile' => $linksProfile,
-                'revoked_at' => null,
+                'volunteer_consent_version' => $version, 'volunteer_consented_at' => now(),
+                ...($singer->credit_mode === null ? ['credit_mode' => $credit, 'credit_links_profile' => $linksProfile] : []),
             ])->save();
 
             return $singer;
-        });
+        }
+
+        $singer ??= new BetaSinger;
+        $singer->forceFill([
+            'user_id' => $user->id, 'name' => $user->name, 'volunteer' => true, 'accepted_at' => $singer->accepted_at ?? now(),
+            'token_hash' => $singer->token_hash ?? hash('sha256', Str::random(40)),
+            'consent_version' => $version, 'consented_at' => now(), 'credit_mode' => $credit, 'credit_links_profile' => $linksProfile,
+            'revoked_at' => null,
+        ])->save();
+
+        return $singer;
     }
 
     /**
@@ -157,14 +183,10 @@ final class LendVoice
     {
         $this->ensureOpen();
         $this->ensureMayLend($user);
-        $singer = BetaSinger::query()->where('user_id', $user->id)->where('volunteer', true)->first();
-
         // A take refused, or a voice removed, for abuse: no more claims (the plan's moderation).
-        if ($singer?->volunteer_blocked_at !== null) {
-            throw new Refusal(403, 'volunteer_blocked');
-        }
+        $singer = self::mayLend(BetaSinger::query()->where('user_id', $user->id)->first());
 
-        if ($singer === null || ! $singer->isLive() || ! $singer->hasConsented($singer->agreementVersion())) {
+        if ($singer === null || ! $singer->isLive() || ! $singer->agreedToVolunteer()) {
             throw new Refusal(403, 'not_volunteer');
         }
 
@@ -189,7 +211,8 @@ final class LendVoice
                     throw new Refusal(409, 'not_wanted');
                 }
 
-                // Several singers may record the same part, and Hillel chooses; one open take a part a person.
+                // Several singers may record the same part, and Hillel chooses; one open take a part a person (one Hillel
+                // already asked them for is that one, under the singers' agreement).
                 $mine = self::forSong($template->id, $part)->where('beta_singer_id', $singer->id)->whereIn('id', self::open()->select('id'))->first();
                 if ($mine !== null) {
                     return $mine;
@@ -208,7 +231,7 @@ final class LendVoice
                 throw new Refusal(404, 'not_found');
             }
 
-            $assignment->forceFill(['beta_singer_id' => $singer->id, 'claimed_at' => now(), 'expires_at' => now()->addDays((int) config('beta.claim_days'))])->save();
+            $assignment->forceFill(['beta_singer_id' => $singer->id, 'claimed_at' => now(), 'chosen_at' => now(), 'expires_at' => now()->addDays((int) config('beta.claim_days'))])->save();
 
             return $assignment;
         });
@@ -222,9 +245,11 @@ final class LendVoice
     public function claims(User $user): array
     {
         $this->ensureOpen();
-        $singer = BetaSinger::query()->where('user_id', $user->id)->where('volunteer', true)->first();
+        $singer = BetaSinger::query()->where('user_id', $user->id)->first();
 
-        return $singer === null ? [] : array_values(self::open()->with(['template', 'clip', 'latestSubmission'])->where('beta_singer_id', $singer->id)->orderBy('expires_at')->get()->all());
+        // An invited singer's: only what they claimed (the rest is Hillel's, on My parts).
+        return $singer === null ? [] : array_values(self::open()->with(['template', 'clip', 'latestSubmission'])->where('beta_singer_id', $singer->id)
+            ->when(! $singer->volunteer, static fn (Builder $q) => $q->whereNotNull('claimed_at'))->orderBy('expires_at')->get()->all());
     }
 
     /**
@@ -267,7 +292,10 @@ final class LendVoice
         Gallery::ensureAdult($user);
         Age::ensureMayClaimAdult($user);
 
-        if ($user->created_at !== null && $user->created_at->gt(now()->subDays(self::ACCOUNT_DAYS))) {
+        // Not asked of someone Hillel invited: their account may be as new as their invite.
+        $invited = static fn (): bool => BetaSinger::query()->where('user_id', $user->id)->where('volunteer', false)->whereNull('revoked_at')->exists();
+
+        if ($user->created_at !== null && $user->created_at->gt(now()->subDays(self::ACCOUNT_DAYS)) && ! $invited()) {
             throw new Refusal(403, 'account_too_new');
         }
     }

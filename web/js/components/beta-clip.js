@@ -27,7 +27,7 @@ export const BetaClip = {
         canRecord: { type: Boolean, default: true },
         alone: { type: Boolean, default: false }, // one at a time (a whole session in a row): bigger words, full-width buttons
     },
-    emits: ['queued'],
+    emits: ['queued', 'holding'], // holding: (the part's id, whether there's a take here that leaving would lose)
     setup: () => ({ BETA_STATUS, MISSES, FIXES, SAY_FIXES, COUNT_IN }),
     data: () => ({
         stage: 'idle', // idle | counting | singing | checked
@@ -73,12 +73,24 @@ export const BetaClip = {
         misses() {
             return this.check ? Object.keys(MISSES).filter((key) => this.check[key]) : [];
         },
+        /** Being recorded, or recorded and good enough to send. */
+        keeping() {
+            return ['counting', 'singing'].includes(this.stage) || (this.stage === 'checked' && !!this.check?.ready);
+        },
         progress() {
             return Math.max(0, Math.min(1, this.at / this.clip.seconds));
         },
         countdown() {
             return Math.max(1, Math.ceil(-this.at));
         },
+    },
+    watch: {
+        keeping(on) {
+            this.$emit('holding', this.item.id, on);
+        },
+    },
+    beforeUnmount() {
+        this.$emit('holding', this.item.id, false);
     },
     unmounted() {
         this.recorder?.stop();

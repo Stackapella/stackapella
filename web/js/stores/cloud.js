@@ -133,7 +133,7 @@ export async function signedInSync() {
     if (!account.me || mockWanted()) return;
     const owner = await db.get('meta', 'owner');
     if (owner && owner !== account.me.id) {
-        await (await syncer()).forget();
+        await (await syncer()).forget(owner);
         await (await templatesStore()).forgetMine();
         listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
     }

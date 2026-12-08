@@ -18,27 +18,27 @@ final class ConsentTest extends TestCase
     {
         $singer = BetaSinger::factory()->create();
 
-        $response = $this->asSinger($singer)->postJson('/api/beta/consent', ['version' => 1, 'adult' => true, 'creditMode' => 'name']);
+        $response = $this->asSinger($singer)->postJson('/api/beta/consent', ['version' => (int) config('beta.agreement_version'), 'adult' => true, 'creditMode' => 'name']);
 
         // The credit is the account's name.
         $this->assertMatchesContract($response, 'beta.consent.create', 200);
-        $response->assertJsonPath('data.consent.version', 1)->assertJsonPath('data.credit.name', 'Sarah K.');
-        $this->assertTrue($singer->refresh()->hasConsented(1));
+        $response->assertJsonPath('data.consent.version', (int) config('beta.agreement_version'))->assertJsonPath('data.credit.name', 'Sarah K.');
+        $this->assertTrue($singer->refresh()->hasConsented((int) config('beta.agreement_version')));
     }
 
     public function test_consent_needs_18_the_current_agreement_and_a_credit_choice(): void
     {
         $singer = BetaSinger::factory()->create();
 
-        $young = $this->asSinger($singer)->postJson('/api/beta/consent', ['version' => 1, 'adult' => false, 'creditMode' => 'anonymous']);
+        $young = $this->asSinger($singer)->postJson('/api/beta/consent', ['version' => (int) config('beta.agreement_version'), 'adult' => false, 'creditMode' => 'anonymous']);
         $this->assertMatchesContract($young, 'beta.consent.create', 422);
         $young->assertJsonPath('errors.adult.0', __('validation.adult'));
 
         $this->assertMatchesContract($this->asSinger($singer)->postJson('/api/beta/consent', ['version' => 0, 'adult' => true, 'creditMode' => 'anonymous']), 'beta.consent.create', 409);
 
-        $this->assertMatchesContract($this->asSinger($singer)->postJson('/api/beta/consent', ['version' => 1, 'adult' => true, 'creditMode' => 'nickname']), 'beta.consent.create', 422);
+        $this->assertMatchesContract($this->asSinger($singer)->postJson('/api/beta/consent', ['version' => (int) config('beta.agreement_version'), 'adult' => true, 'creditMode' => 'nickname']), 'beta.consent.create', 422);
 
-        $this->assertFalse($singer->refresh()->hasConsented(1));
+        $this->assertFalse($singer->refresh()->hasConsented((int) config('beta.agreement_version')));
     }
 
     public function test_the_credit_needs_consent_first(): void

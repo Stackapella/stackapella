@@ -148,10 +148,10 @@ def journey(f):
     f.wait("""(async () => { const { session } = await import('/js/stores/session.js'); const { tunePart } = await import('/js/own-choir.js');
         const focus = session.parts.find((p) => p.id === session.practice?.focus);
         return focus && focus.templatePartKey === tunePart(session.project.template) && session.practice?.sing?.way === 'whole'; })()""", what="Sing on the tune")
-    f.wait("document.querySelector('[data-settings-open]')", what="Sing ready")
+    f.wait("document.querySelector('[data-choir-ready]')", what="the take's screen")
     assert not f.js("document.querySelector('[data-sing-part-picker]') || document.querySelector('[data-sing-part-name]')"), "a voice type shown for the choir's take"
     key_word = f.js("(await import('/js/i18n.js')).t('studio.meta.key', { key: '' }).trim()")
-    assert key_word not in f.js("document.querySelector('header').innerText"), "a key shown for the choir's take (its tune may change key)"
+    assert key_word not in f.js("document.querySelector('[data-choir-ready]').innerText"), "a key shown for the choir's take (its tune may change key)"
     f.shot("clip-sing")
     # Hillel: the clip's count-in is one bar of the song's metre, counted 1 2 3 (4), large and fading, then the singing.
     counted = f.js("""(async () => {
@@ -173,7 +173,7 @@ def journey(f):
     assert counted["seen"] == expected and counted["metre"] == len(expected) and counted["big"], counted
     f.run("(await import('/js/stores/session.js')).startRecording()")
     f.wait("document.querySelector('[data-count-big] span')?.textContent.trim() === '2'", what="the count-in's 2")
-    assert t(f, "ownChoir.headphones.silentLine") in f.js("document.querySelector('[data-recording-stage]').innerText"), "a silent take says it hears the guide"
+    assert t(f, "ownChoir.take.getReady") in f.js("document.querySelector('[data-recording-stage]').innerText"), "when to sing isn't said"
     f.shot("count-in")
     f.run("await (await import('/js/stores/session.js')).finishRecording({ interrupted: true })")
     # As Make my choir sends it: Amazing Grace's own opening (the recommended tune), for Amazing Grace; then the take's project goes.
@@ -192,29 +192,29 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-choir-notice]')")
     f.shot("notice")
     f.run("document.querySelector('[data-choir-notice] button').click()")
-    f.wait("document.querySelector('[data-choir-play]') && document.querySelector('[data-choir-progress]')", what="the ready song")
-    assert "0 of 4" in f.js("document.querySelector('[data-choir-progress]').textContent")
+    f.wait("document.querySelector('[data-choir-play]') && document.querySelector('[data-choir-learn-part]')", what="the ready song")
+    assert not f.js("document.querySelector('[data-choir-progress]')"), "a count of none"
     assert f.js("!document.querySelector('[data-choir-learn-part]').classList.contains('btn-primary')"), "learning is a quiet option"
     # Hillel: "compare your original, to you with choir around, or full choir": Listen to, for everyone, remembered.
     f.wait("document.querySelector('[data-listen-to]')", what="Listen to")
     assert not f.js("document.querySelector('[data-choir-low-voice]')"), "a low-voice line on a song as written"
-    options = f.js("[...document.querySelectorAll('[data-listen-to] [role=radio]')].map((b) => b.textContent.trim())")
-    assert options == [t(f, "ownChoir.version.recording"), t(f, "ownChoir.version.fullChoir")], options  # no whole-song take: no You + choir
+    options = f.js("[...document.querySelectorAll('[data-listen]')].map((b) => b.textContent.trim())")
+    assert options == [t(f, "ownChoir.version.fullChoir"), t(f, "ownChoir.version.justYou")], options  # no whole-song take: no You + choir
     f.shot("ready")
-    f.run("document.querySelector('[data-listen-to] [role=radio]:nth-child(1)').click()")  # Your recording
+    f.run("document.querySelector('[data-listen=recording]').click()")  # Just you
     f.run("document.querySelector('[data-choir-play]').click()")
-    f.wait("(document.querySelector('[data-choir-play]').textContent.trim() === " + json.dumps(t(f, "studio.stop")) + ")", what="their recording playing")
+    f.wait("(document.querySelector('[data-choir-play]').textContent.trim() === " + json.dumps(t(f, "ownChoir.review.pause")) + ")", what="their recording playing")
     f.run("document.querySelector('[data-choir-play]').click()")
     # With a whole-song take (mockChoirLead): You + choir, their take as the lead.
     f.run("sessionStorage.setItem('stackapella.mockChoirLead', '1'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
-    f.wait("document.querySelectorAll('[data-listen-to] [role=radio]').length === 3", what="You + choir offered")
-    f.run("document.querySelector('[data-listen-to] [role=radio]:nth-child(2)').click()")
+    f.wait("document.querySelectorAll('[data-listen]').length === 3", what="You + choir offered")
+    f.run("document.querySelector('[data-listen=withChoir]').click()")
     f.run("(await import('/js/audio.js')).unlock(); document.querySelector('[data-choir-play]').click()")
     # In the mix whether it plays as parts or rendered in its room (Small room by default since 2026-11-24).
-    f.wait("(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing && p.choirPlaying.parts.includes('lead-take'); })()", timeout=30, what="their take as the lead")
+    f.wait("(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing && p.choirPlaying.heard.includes('lead-take'); })()", timeout=30, what="their take as the lead")
     f.run("document.querySelector('[data-choir-play]').click()")
     f.go("/t/amazing-grace/choir?api=mock&scenario=&as=member", "document.querySelector('[data-listen-to]')")
-    assert f.js("document.querySelector('[data-listen-to] [role=radio]:nth-child(2)').getAttribute('aria-checked')") == "true", "Listen to wasn't remembered"
+    assert f.js("document.querySelector('[data-listen=withChoir]').getAttribute('aria-pressed')") == "true", "Listen to wasn't remembered"
     f.shot("ready-you-choir")
     # Share follows it: You + choir shares their take as the lead, and the sheet says it's their own singing.
     f.run("document.querySelector('[data-choir-share]').click()")
@@ -224,9 +224,9 @@ def journey(f):
     f.press("Escape")
     # Your recording: Share shares the full choir, and says the recording stays private.
     f.go("/t/amazing-grace/choir?api=mock&scenario=&as=member", "document.querySelector('[data-listen-to]')")
-    f.run("document.querySelector('[data-listen-to] [role=radio]:nth-child(1)').click()")
+    f.run("document.querySelector('[data-listen=recording]').click()")
     f.wait("document.querySelector('[data-share-full]')", what="the full choir is what's shared")
-    f.run("document.querySelector('[data-listen-to] [role=radio]:last-child').click()")  # back to the full choir
+    f.run("document.querySelector('[data-listen=choir]').click()")  # back to the full choir
     f.run("sessionStorage.removeItem('stackapella.mockChoirLead'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
     # A low voice's arrangement: one quiet line.
     f.run("sessionStorage.setItem('stackapella.mockChoirLow', '1'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
@@ -263,8 +263,22 @@ def journey(f):
     # The finished track plays here, every part on the engine; a second press stops it.
     f.run("(await import('/js/audio.js')).unlock(); document.querySelector('[data-choir-play]').click()")
     f.wait("(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing && p.choirPlaying.parts.length === 4; })()", timeout=30, what="the finished track playing")
-    f.run("document.querySelector('[data-choir-play]').click()")
-    f.wait("(async () => !(await import('/js/audio.js')).engine.playing)()", what="stopped")
+    # Tap a part to mute it, heard at once with nothing started again; one always stays on.
+    heard = "(await import('/js/own-choir-player.js')).choirPlaying.heard"
+    lane = "document.querySelector('[data-choir-lane-key={0}]')"
+    started = f.js("(await import('/js/audio.js')).engine.playing.startTime")
+    f.run(lane.format("alto") + ".click()")
+    f.wait(f"(async () => {heard}.join() === 'soprano,tenor,bass')()", what="the alto muted")
+    assert f.js("(await import('/js/audio.js')).engine.parts.get('choir:alto').mix.audible") is False, "the alto still sounds"
+    assert f.js(lane.format("alto") + ".getAttribute('aria-pressed')") == "false" and f.js("document.querySelector('[data-choir-mode]').textContent.trim()") == t(f, "ownChoir.version.own")
+    assert f.js("(await import('/js/audio.js')).engine.playing?.startTime ?? null") in (None, started), "muting started it again"
+    for part in ("soprano", "tenor", "bass"):
+        f.run(lane.format(part) + ".click()")
+    assert f.js("document.querySelectorAll('[data-choir-lanes] [aria-pressed=true]').length") == 1, "every part muted"
+    f.run("document.querySelector('[data-listen=choir]').click()")
+    f.wait("document.querySelectorAll('[data-choir-lanes] [aria-pressed=true]').length === 4", what="the full choir again")
+    f.run("if ((await import('/js/audio.js')).engine.playing) document.querySelector('[data-choir-play]').click()")
+    f.wait("(async () => !(await import('/js/audio.js')).engine.playing)()", what="paused")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('h1')")
     assert not f.js("document.querySelector('[data-choir-notice]')"), "seen: the notice is gone"
     f.go(f"/p/{project}", "document.querySelectorAll('canvas').length > 3")

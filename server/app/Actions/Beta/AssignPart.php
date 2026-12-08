@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class AssignPart
 {
+    /** Something they'd chosen themselves, now asked for: it's Hillel's, not a claim that runs out, and never there twice. */
+    private const ASKED = ['chosen_at' => null, 'claimed_at' => null, 'expires_at' => null];
+
     /**
      * A course clip to record (CourseClips), once per singer.
      */
@@ -28,12 +31,14 @@ final class AssignPart
     {
         Speech::ensureAskable($clip);
 
-        if (BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('course_clip_id', $clip->id)->exists()) {
+        $theirs = BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('course_clip_id', $clip->id)->first();
+
+        if ($theirs !== null && $theirs->chosen_at === null) {
             throw ValidationException::withMessages(['clipId' => __('validation.clip_assigned')]);
         }
 
-        $assignment = new BetaAssignment(['minutes' => $minutes]);
-        $assignment->forceFill(['course_clip_id' => $clip->id, 'asked_at' => now()]);
+        $assignment = ($theirs ?? new BetaAssignment)->fill(['minutes' => $minutes]);
+        $assignment->forceFill(['course_clip_id' => $clip->id, ...self::ASKED, 'asked_at' => now()]);
         $singer->assignments()->save($assignment);
         AuditLog::record('beta.assigned', $assignment, $actor, after: ['clip' => $clip->slot], ip: $ip);
 
@@ -42,8 +47,9 @@ final class AssignPart
 
     public function add(BetaSinger $singer, Template $template, string $partKey, ?int $minutes, User $actor, ?string $ip = null): BetaAssignment
     {
-        $assignment = new BetaAssignment(['template_id' => $template->id, 'part_key' => $partKey, 'minutes' => $minutes]);
-        $assignment->forceFill(['asked_at' => now()]);
+        $theirs = BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $partKey)->whereNotNull('chosen_at')->first();
+        $assignment = ($theirs ?? new BetaAssignment)->fill(['template_id' => $template->id, 'part_key' => $partKey, 'minutes' => $minutes]);
+        $assignment->forceFill([...self::ASKED, 'asked_at' => now()]);
         $singer->assignments()->save($assignment);
         AuditLog::record('beta.assigned', $assignment, $actor, after: ['template' => $template->slug, 'part' => $partKey], ip: $ip);
 
@@ -62,7 +68,7 @@ final class AssignPart
 
         $singer = $assignment->singer;
 
-        if ($singer->revoked_at !== null || $singer->forgotten_at !== null || $singer->volunteer_blocked_at !== null) {
+        if ($singer->revoked_at !== null || $singer->forgotten_at !== null || ($singer->volunteer && $singer->volunteer_blocked_at !== null)) {
             throw new Refusal(409, 'singer_gone');
         }
 

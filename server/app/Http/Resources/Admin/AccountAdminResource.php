@@ -182,7 +182,7 @@ final class AccountAdminResource extends JsonResource
                 'member' => Group::query()->where('director_id', '!=', $user->id)->whereHas('members', fn ($q) => $q->where('user_id', $user->id))->count(),
             ],
             // Lend your voice: a beta singer who volunteered, not blocked.
-            'lendsVoice' => BetaSinger::query()->where('user_id', $user->id)->where('volunteer', true)->whereNull('volunteer_blocked_at')->exists(),
+            'lendsVoice' => BetaSinger::query()->where('user_id', $user->id)->where(fn ($q) => $q->where('volunteer', true)->orWhereNotNull('volunteer_consented_at'))->whereNull('volunteer_blocked_at')->exists(),
             'stars' => array_sum(array_map(static fn (array $lesson): int => (int) ($lesson['stars'] ?? 0), $lessons)),
             'xp' => $xp,
             // The app's voice level: level n starts at 50 x (n - 1) x n XP (web/js/course.js).

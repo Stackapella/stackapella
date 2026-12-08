@@ -189,7 +189,7 @@ final class SubmissionsTest extends TestCase
         $this->asSinger($other)->postJson('/api/beta/submissions', $take)->assertJsonPath('code', 'not_yours');
         $this->assertMatchesContract($this->asSinger($other)->postJson('/api/beta/submissions', $take), 'beta.submissions.create', 403);
 
-        $singer->forceFill(['consent_version' => 1, 'consented_at' => now()])->save();
+        $singer->forceFill(['consent_version' => (int) config('beta.agreement_version'), 'consented_at' => now()])->save();
         $this->asSinger($singer)->postJson('/api/beta/submissions', $take)->assertJsonPath('code', 'not_recordable');
 
         $this->catalogue();

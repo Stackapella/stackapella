@@ -24,7 +24,6 @@ const STATE = {
     live: { tone: 'good', label: tk('admin.recordings.state.live') },
 };
 const FALLBACK = { description: tk('admin.recordings.now.description'), skip: tk('admin.recordings.now.skip') };
-const MINUTES = 5; // a clip's, when a few are asked for
 const NOTE = 57; // the guide voice's note: the A below middle C, easy in either voice's ear
 
 /** The clips worth recording: still in the courses, and a lesson plays them. */
@@ -62,7 +61,7 @@ export function courseGroups(clips, { status, course, language }) {
 export const RecordingsSection = {
     components: { AskedSheet, AskSheet, ChangeSheet, EmptyState, Icon, LinkSheet, LoadFailed, Notice, SingerForm, StatusChip },
     props: { me: { type: Object, required: true } },
-    data: () => ({ clips: null, speech: true, blanks: 0, singers: [], failed: false, ...filtersFrom(location.search), picked: [], sheet: null, link: null, playing: null, busy: false, errors: null }),
+    data: () => ({ clips: null, sessions: [], blanks: 0, singers: [], failed: false, ...filtersFrom(location.search), picked: [], sheet: null, link: null, playing: null, busy: false, errors: null }),
     setup: () => ({ STATE, STATES, formatDate, formatNumber, navigate, singerName }),
     template: `
         <div class="space-y-6" :class="picked.length ? 'pb-24' : ''" data-recordings>
@@ -74,7 +73,6 @@ export const RecordingsSection = {
             <LoadFailed v-if="failed" :message="failed" @retry="load" />
             <p v-else-if="!clips" class="text-muted" role="status">{{ t('admin.loading') }}</p>
             <template v-else>
-                <Notice v-if="!speech && all.some((c) => c.say)" tone="info">{{ t('admin.singers.sessions.noSpeech') }}</Notice>
                 <div class="grid gap-3 sm:grid-cols-3" role="group" :aria-label="t('admin.recordings.filters')">
                     <label class="space-y-1"><span class="label">{{ t('admin.recordings.status') }}</span>
                         <select v-model="status" class="input" data-filter-status>
@@ -93,9 +91,11 @@ export const RecordingsSection = {
                         </select></label>
                 </div>
                 <EmptyState v-if="!shown.length" icon="mic" :title="status === 'needs' && !course && !language ? t('admin.recordings.allDone') : t('admin.recordings.none')" :body="t('admin.recordings.noneHint')" />
+                <!-- Everything on screen, whatever its course, language or kind (Hillel, 2026-12-08: "allow me to check all parts"). -->
+                <label v-if="onScreen.length" class="flex min-h-11 cursor-pointer items-center gap-3 px-4 font-semibold text-cream"><span class="grid w-6 shrink-0 place-items-center"><input type="checkbox" class="checkbox" :checked="picked.length === onScreen.length" :indeterminate.prop="somePicked" data-pick-all @change="pickAll" /></span> {{ t('admin.recordings.pickAll', { count: onScreen.length }) }}</label>
                 <section v-for="g in shown" :key="g.id" class="space-y-3" :aria-labelledby="'course-' + g.id" :data-course="g.id">
                     <div class="flex items-center gap-3 px-4">
-                        <span class="grid w-6 shrink-0 place-items-center"><input v-if="askableIn(g).length" type="checkbox" class="checkbox" :checked="pickedIn(g) === askableIn(g).length" :indeterminate.prop="someIn(g)" :aria-label="t('admin.recordings.pickCourse', { course: g.title })" data-pick-course @change="pickCourse(g)" /></span>
+                        <span class="grid w-6 shrink-0 place-items-center"><input v-if="g.clips.length" type="checkbox" class="checkbox" :checked="pickedIn(g) === g.clips.length" :indeterminate.prop="someIn(g)" :aria-label="t('admin.recordings.pickCourse', { course: g.title })" data-pick-course @change="pickCourse(g)" /></span>
                         <h2 :id="'course-' + g.id" class="min-w-0 flex-1 text-lg font-bold text-cream" translate="no">{{ g.title }}</h2>
                         <p class="shrink-0 text-sm text-muted">{{ t('admin.singers.sessions.recorded', { recorded: g.recorded, count: g.count }) }}</p>
                     </div>
@@ -103,7 +103,7 @@ export const RecordingsSection = {
                          language. Its state and quiet buttons at the right: the ticks are the way to ask. -->
                     <ul class="card divide-y divide-line overflow-hidden">
                         <li v-for="c in g.clips" :key="c.id" class="flex items-start gap-3 px-4 py-3 sm:items-center" :data-clip="c.id">
-                            <span class="grid w-6 shrink-0 place-items-center pt-0.5 sm:pt-0"><input v-if="canAsk(c)" v-model="picked" type="checkbox" class="checkbox" :value="c.id" :aria-label="t('admin.recordings.pick', { clip: c.say || c.sing })" /></span>
+                            <span class="grid w-6 shrink-0 place-items-center pt-0.5 sm:pt-0"><input v-model="picked" type="checkbox" class="checkbox" :value="c.id" :aria-label="t('admin.recordings.pick', { clip: c.say || c.sing })" /></span>
                             <div class="min-w-0 flex-1 space-y-2 sm:flex sm:items-center sm:gap-4 sm:space-y-0">
                                 <div class="min-w-0 flex-1">
                                     <p class="line-clamp-2 text-cream sm:line-clamp-1" :title="c.say ? c.say + ' (' + c.sing + ')' : c.sing" translate="no"><q v-if="c.say">{{ c.say }}</q><template v-else>{{ c.sing }}</template></p>
@@ -115,8 +115,7 @@ export const RecordingsSection = {
                                     <button v-if="c.published" type="button" class="btn-ghost btn-sm" :aria-pressed="playing?.id === c.id" :aria-label="playing?.id === c.id ? t('studio.stop') : t('admin.recordings.playRecording')" :title="t('admin.recordings.playRecording')" data-play-recording @click="playRecording(c)"><Icon :name="playing?.id === c.id ? 'stop' : 'play'" :size="16" /></button>
                                     <button v-else-if="c.fallback?.guide" type="button" class="btn-ghost btn-sm" :aria-label="t('admin.recordings.playNow')" :title="t('admin.recordings.playNow')" data-play-now @click="playNow(c)"><Icon name="play" :size="16" /></button>
                                     <a v-if="c.reviewId" :href="'/admin/review/' + c.reviewId" class="btn-secondary btn-sm" data-review @click.prevent="navigate('/admin/review/' + c.reviewId)">{{ t('admin.recordings.review') }}</a>
-                                    <button v-else-if="canAsk(c)" type="button" class="btn-ghost btn-sm" data-ask-clip @click="ask([c.id])">{{ c.state === 'needs' ? t('admin.singers.ask.title') : t('admin.recordings.askElse') }}</button>
-                                    <span v-else class="text-sm text-muted">{{ t('admin.recordings.speechWaits') }}</span>
+                                    <button v-else type="button" class="btn-ghost btn-sm" data-ask-clip @click="ask([c.id])">{{ c.state === 'needs' ? t('admin.singers.ask.title') : t('admin.recordings.askElse') }}</button>
                                 </div>
                             </div>
                         </li>
@@ -131,7 +130,7 @@ export const RecordingsSection = {
                 </div>
             </div>
 
-            <AskSheet v-if="sheet?.kind === 'ask'" :session="sheet.session" :singers="singers" @close="sheet = null" @asked="asked" @invite="sheet = { kind: 'invite', ask: $event }" />
+            <AskSheet v-if="sheet?.kind === 'ask'" :session="sheet.session" :singers="singers" :clips="all" :sessions="sessions" @close="sheet = null" @asked="asked" @invite="sheet = { kind: 'invite', ask: $event }" />
             <AskedSheet v-if="sheet?.kind === 'asked'" :singer="sheet.singer" :session="sheet.session" @close="sheet = null" @link="sheet = { kind: 'link', singer: sheet.singer }" />
             <SingerForm v-if="sheet?.kind === 'invite'" :templates="[]" :ask="sheet.ask" :blanks="blanks" @close="sheet = null" @saved="invited" />
             <ChangeSheet v-if="sheet?.kind === 'link'" :needs-sudo="false" :title="t('admin.singers.newLinkTitle', { name: singerName(sheet.singer) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" @close="sheet = null" @confirm="newLink">
@@ -145,6 +144,8 @@ export const RecordingsSection = {
         toReview: (vm) => vm.all.filter((c) => c.state === 'review').length,
         courses: (vm) => courseGroups(vm.clips ?? [], { status: 'all', course: '', language: '' }),
         languages: (vm) => [...new Set(vm.all.map((c) => c.language))].sort(),
+        somePicked: (vm) => vm.picked.length > 0 && vm.picked.length < vm.onScreen.length,
+        onScreen: (vm) => vm.shown.flatMap((g) => g.clips.map((c) => c.id)),
         shown: (vm) => courseGroups(vm.clips ?? [], vm).filter((g) => g.clips.length),
     },
     watch: {
@@ -168,7 +169,7 @@ export const RecordingsSection = {
             try {
                 const [clips, singers] = await Promise.all([api.admin.beta.clips.list(), api.admin.beta.singers.list()]);
                 this.clips = clips.data;
-                this.speech = clips.speech !== false;
+                this.sessions = clips.sessions ?? [];
                 this.blanks = clips.agreementBlanks ?? 0;
                 this.singers = singers.data;
             } catch (error) {
@@ -178,9 +179,6 @@ export const RecordingsSection = {
         },
         countOf(state) {
             return this.all.filter((c) => c.state === state).length;
-        },
-        canAsk(c) {
-            return this.speech || !c.say;
         },
         languageName(code) {
             if (code === 'any') return t('admin.recordings.anyLanguage');
@@ -223,30 +221,31 @@ export const RecordingsSection = {
                 toast(t('admin.guides.playFailed'), { tone: 'error' });
             }
         },
-        askableIn(g) {
-            return g.clips.filter((c) => this.canAsk(c));
-        },
         pickedIn(g) {
-            return this.askableIn(g).filter((c) => this.picked.includes(c.id)).length;
+            return g.clips.filter((c) => this.picked.includes(c.id)).length;
         },
         someIn(g) {
-            return this.pickedIn(g) > 0 && this.pickedIn(g) < this.askableIn(g).length;
+            return this.pickedIn(g) > 0 && this.pickedIn(g) < g.clips.length;
+        },
+        /** Everything on screen, or none once all of it is. */
+        pickAll() {
+            this.picked = this.picked.length === this.onScreen.length ? [] : [...this.onScreen];
         },
         /** A course's tick: all of it on screen, or none once all are. */
         pickCourse(g) {
-            const ids = this.askableIn(g).map((c) => c.id);
+            const ids = g.clips.map((c) => c.id);
             const all = ids.every((id) => this.picked.includes(id));
             this.picked = all ? this.picked.filter((id) => !ids.includes(id)) : [...new Set([...this.picked, ...ids])];
         },
         /** Ticked in any order, recorded in the page's. */
         inOrder(ids) {
-            return this.shown.flatMap((g) => g.clips.map((c) => c.id)).filter((id) => ids.includes(id));
+            return this.onScreen.filter((id) => ids.includes(id));
         },
         ask(ids) {
-            const can = this.all.filter((c) => ids.includes(c.id) && this.canAsk(c));
+            const can = this.all.filter((c) => ids.includes(c.id));
             const all = ids.filter((id) => can.some((c) => c.id === id));
             const only = all.length === 1 ? can[0] : null;
-            this.sheet = { kind: 'ask', session: { id: null, name: only ? only.say || only.sing : t('admin.recordings.chosen', { count: all.length }), minutes: MINUTES * all.length, all, open: all.filter((id) => can.find((c) => c.id === id).state === 'needs'), waiting: 0 } };
+            this.sheet = { kind: 'ask', session: { id: null, name: only ? only.say || only.sing : t('admin.recordings.chosen', { count: all.length }), all, open: all.filter((id) => can.find((c) => c.id === id).state === 'needs') } };
         },
         asked(answer) {
             this.sheet = { kind: 'asked', ...answer };

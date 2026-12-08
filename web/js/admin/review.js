@@ -9,7 +9,7 @@ import { reactive } from 'vue';
 import { api, ApiError } from '../api.js';
 import { unlock as unlockAudio } from '../audio.js';
 import { local } from '../storage.js';
-import { formatDate, formatNumber, t, tk } from '../i18n.js';
+import { formatDate, formatList, formatNumber, t, tk } from '../i18n.js';
 import { navigate, route } from '../router.js';
 import { trackInWorker } from '../pitchtrack.js';
 import { loadTemplate, phrases as phraseList, templatePartName } from '../templates.js';
@@ -52,6 +52,10 @@ const FAILURE = {
     wrong_length: tk('admin.review.failure.wrong_length'),
     processing_error: tk('admin.review.failure.processing_error'),
 };
+// What the device's check found in a clip sent anyway (beta.submissions.create `misses`).
+const MISSES = { quiet: tk('admin.review.miss.quiet'), clipping: tk('admin.review.miss.clipping'), short: tk('admin.review.miss.short') };
+const sentAnyway = (item) => (item.scores?.verdict === 'anyway' ? t('admin.review.anyway', { reasons: formatList((item.scores.misses ?? []).filter((m) => MISSES[m]).map((m) => t(MISSES[m]))) }) : '');
+
 const TENDENCY = { flat: tk('admin.review.tendency.flat'), sharp: tk('admin.review.tendency.sharp'), mixed: tk('admin.review.tendency.mixed') };
 const FILTERS = [
     { value: 'waiting', label: tk('admin.review.filter.waiting') },
@@ -102,7 +106,7 @@ const QueueList = {
         const q = new URLSearchParams(location.search);
         return { groups: null, items: null, failed: false, cursor: null, loadingMore: false, status: q.get('status') ?? 'waiting', template: q.get('template') ?? '', part: q.get('part') ?? '', singer: q.get('singer') ?? '' };
     },
-    setup: () => ({ FILTERS, PARTS, STATUS, statusOf, when, templatePartName, takeTitle, singerName, shortcuts, setShortcuts }),
+    setup: () => ({ FILTERS, PARTS, STATUS, statusOf, when, templatePartName, takeTitle, singerName, sentAnyway, shortcuts, setShortcuts }),
     template: `
         <div class="space-y-6">
             <div class="flex flex-wrap items-end justify-between gap-3">
@@ -147,6 +151,7 @@ const QueueList = {
                                     <span class="block font-bold text-cream" translate="no">{{ singerName(item.singer) }}</span>
                                     <span class="text-sm text-muted">{{ when(item.createdAt) }}</span>
                                 </span>
+                                <span v-if="sentAnyway(item)" class="text-sm text-warn" data-sent-anyway>{{ sentAnyway(item) }}</span>
                                 <span v-if="item.scores?.pitchPercent !== null && item.scores?.pitchPercent !== undefined" class="text-sm text-cream">{{ t('admin.review.onPitch', { percent: item.scores.pitchPercent }) }}<template v-if="item.scores.timingPercent !== null && item.scores.timingPercent !== undefined"> · {{ t('admin.review.timingPercent', { percent: item.scores.timingPercent }) }}</template></span>
                                 <StatusChip :tone="statusOf(item.status).tone" :label="t(statusOf(item.status).label)" />
                             </a>
@@ -162,7 +167,8 @@ const QueueList = {
                             <span v-if="item.kind === 'clip'" class="block text-sm text-cream" data-clip-brief>{{ item.clip.sing }}</span>
                             <span class="text-sm text-muted"><span translate="no">{{ singerName(item.singer) }}</span> · {{ when(item.createdAt) }}</span>
                         </span>
-                        <span v-if="item.scores?.pitchPercent !== null && item.scores?.pitchPercent !== undefined" class="text-sm text-cream">{{ t('admin.review.onPitch', { percent: item.scores.pitchPercent }) }}<template v-if="item.scores.timingPercent !== null && item.scores.timingPercent !== undefined"> · {{ t('admin.review.timingPercent', { percent: item.scores.timingPercent }) }}</template></span>
+                        <span v-if="sentAnyway(item)" class="text-sm text-warn" data-sent-anyway>{{ sentAnyway(item) }}</span>
+                                <span v-if="item.scores?.pitchPercent !== null && item.scores?.pitchPercent !== undefined" class="text-sm text-cream">{{ t('admin.review.onPitch', { percent: item.scores.pitchPercent }) }}<template v-if="item.scores.timingPercent !== null && item.scores.timingPercent !== undefined"> · {{ t('admin.review.timingPercent', { percent: item.scores.timingPercent }) }}</template></span>
                         <StatusChip v-if="item.template && item.template.version !== item.template.currentVersion" tone="warn" :label="t('admin.review.olderVersion', { version: item.template.version })" />
                         <StatusChip :tone="statusOf(item.status).tone" :label="t(statusOf(item.status).label)" />
                     </a>
@@ -305,7 +311,7 @@ const ReviewTake = {
         errors: null,
         newTakeNote: '',
     }),
-    setup: () => ({ STATUS, statusOf, PUBLISH, FAILURE, TENDENCY, ADJUST, templatePartName, takeTitle, singerName, formatDate, formatNumber, when }),
+    setup: () => ({ STATUS, statusOf, PUBLISH, FAILURE, TENDENCY, ADJUST, templatePartName, takeTitle, singerName, sentAnyway, formatDate, formatNumber, when }),
     template: `
         <div class="space-y-6" :class="item ? 'max-sm:pb-40' : ''">
             <a :href="backHref" class="btn-ghost btn-sm" @click.prevent="back"><Icon name="back" :size="16" /> {{ t('admin.review.backToQueue') }}</a>
@@ -366,7 +372,8 @@ const ReviewTake = {
                             <li v-if="item.scores?.tries">{{ t('admin.review.tries', { count: item.scores.tries }) }}</li>
                             <li v-if="item.scores?.timingMs !== null && item.scores?.timingMs !== undefined">{{ item.scores.timingMs >= 0 ? t('admin.review.late', { ms: item.scores.timingMs }) : t('admin.review.early', { ms: -item.scores.timingMs }) }}</li>
                             <li v-if="item.scores?.clipping" class="text-warn">{{ t('admin.review.clipping') }}</li>
-                            <li v-if="item.scores && item.scores.noise !== 'low'" class="text-warn">{{ item.scores.noise === 'high' ? t('admin.review.noiseHigh') : t('admin.review.noiseSome') }}</li>
+                            <li v-if="sentAnyway(item)" class="text-warn" data-sent-anyway>{{ sentAnyway(item) }}</li>
+                            <li v-if="item.scores?.noise && item.scores.noise !== 'low'" class="text-warn">{{ item.scores.noise === 'high' ? t('admin.review.noiseHigh') : t('admin.review.noiseSome') }}</li>
                             <li v-if="item.scores?.bleed" class="text-warn">{{ t('admin.review.bleed') }}</li>
                             <li v-for="p in item.scores?.phrases ?? []" :key="p.index"><button type="button" class="btn-ghost btn-sm" @click="pickPhrase(p.index)">{{ t(TENDENCY[p.tendency] ?? TENDENCY.mixed, { number: p.index + 1, percent: p.pitchPercent }) }}</button></li>
                         </ul>

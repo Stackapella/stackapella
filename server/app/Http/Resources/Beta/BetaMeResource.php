@@ -34,6 +34,8 @@ final class BetaMeResource extends JsonResource
             'name' => $singer->name,
             // Lend your voice: unpaid, and their agreement is the volunteers' (legal/lend-your-voice).
             'volunteer' => $singer->volunteer,
+            // They may choose songs themselves now (voices.claims.create): the volunteers' agreement accepted.
+            'lends' => $singer->isLive() && $singer->volunteer_blocked_at === null && $singer->agreedToVolunteer(),
             'consent' => $singer->agreement(),
             // The name is the account's (changed in the profile); null while anonymous.
             'credit' => ['mode' => $singer->credit_mode?->value, 'name' => $singer->credit()],

@@ -265,6 +265,7 @@ final class BuildExport implements ShouldQueue
         if ($singer !== null) {
             $zip->addFromString('beta-singer.json', (string) json_encode([
                 'agreement' => ['version' => $singer->consent_version, 'acceptedAt' => $singer->consented_at?->utc()->toIso8601ZuluString()],
+                'agreementForSongsYouChose' => $singer->volunteer_consented_at !== null ? ['version' => $singer->volunteer_consent_version, 'acceptedAt' => $singer->volunteer_consented_at->utc()->toIso8601ZuluString()] : null,
                 'agreementForWhatYouWereAsked' => $singer->asked_consented_at !== null ? ['version' => $singer->asked_consent_version, 'acceptedAt' => $singer->asked_consented_at->utc()->toIso8601ZuluString()] : null,
                 // The AI voice licence (phase 1b), each time they accepted it: what its terms say is kept.
                 'aiVoiceLicence' => AiVoice::query()->where('beta_singer_id', $singer->id)->whereNotNull('accepted_at')->orderBy('id')->get()->map(static fn (AiVoice $voice): array => [

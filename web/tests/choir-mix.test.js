@@ -1,7 +1,8 @@
 // Every choir's default mix (the coordinator, 2026-11-22: "vary the balance ... between your voice dupes"): each part a
 // little louder or softer, seeded by the song so it's the same every play, within ±1.5 dB; a small stereo spread (S a
 // little left, A right, T left of centre, B right of it); the tune never quieter than another part; a level Plus set wins.
-import { choirMix, mixChoirShaped, renderChoir, seededUnit } from '/js/own-choir-player.js';
+import { engine, unlock } from '/js/audio.js';
+import { choirMix, choirPlaying, mixChoirShaped, mixPlaying, playChoir, renderChoir, seededUnit, stopChoir } from '/js/own-choir-player.js';
 import { loudness } from '/js/polish.js';
 import { recordingFits } from '/js/own-choir.js';
 import { signedInShown, stepShown, takeBegun } from '/js/choir-steps.js';
@@ -119,4 +120,26 @@ test('the steps to a take: signed in once a device, a take only where the note s
     } finally {
         KEYS.forEach((k, i) => (had[i] === null ? local.remove(k) : local.set(k, had[i])));
     }
+});
+
+test('choir mix: a part is muted at once, and the rest stay as loud as they were', async () => {
+    const parts = sung();
+    const sound = { room: 'small', balance: [] };
+    const level = (key) => engine.parts.get(`choir:${key}`).mix;
+    try {
+        await unlock();
+        await playChoir(parts, sound, 0, { tune: 'soprano' });
+        assert(choirPlaying.heard.length === 4 && engine.room, 'four parts, in the room');
+        const before = level('bass').volume;
+        await mixPlaying(parts, sound, { tune: 'soprano', heard: ['soprano', 'tenor', 'bass'] });
+        assert(level('alto').audible === false && level('soprano').audible && level('bass').volume === before, 'the alto out, the bass as it was');
+        assert(engine.playing && choirPlaying.heard.join() === 'soprano,tenor,bass', 'playing on');
+        await mixPlaying(parts, { room: 'dry', balance: [{ partKey: 'bass', db: -6 }] }, { tune: 'soprano' });
+        assert(!engine.room && level('alto').audible, 'no room, and the alto back');
+        await playChoir(parts, sound, 0, { tune: 'soprano', heard: ['alto'] });
+        assert(level('alto').audible && !level('soprano').audible, 'started with only the alto heard');
+    } finally {
+        stopChoir();
+    }
+    assert(!engine.room && ![...engine.parts.keys()].some((id) => id.startsWith('choir:')), 'nothing left behind');
 });

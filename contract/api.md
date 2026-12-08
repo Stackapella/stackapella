@@ -1201,7 +1201,8 @@ is each clip skill's words for a claimant.
 
 Become a volunteer. **Request:** `{ "agreementVersion": 1, "credit": "name" | "anonymous",
 "linksProfile": true }` (the credit links their public profile only when they have one and choose
-it). The version and the time are kept. An invited, paid beta singer can't (`409 beta_singer`).
+it). The version and the time are kept. Someone we invited may too (since 2026-12-08): their yes is kept beside the
+singers' agreement, and they stay credited as they chose. Not once their singing with us was ended (`409 beta_singer`).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -1264,7 +1265,8 @@ the time, the credit and the 18+ answer); it replaces `voices.join`. Anyone sign
 - several singers may offer takes for the same part, and Hillel chooses one; offering for a part that has a guide
   is allowed (it may replace it);
 - at most 10 shared takes a day; recording is never limited.
-- behind `lend_voice` (off: `404 not_found`); an invited (paid) beta singer records their own assignments instead
+- behind `lend_voice` (off: `404 not_found`); a singer we invited may offer any part a volunteer could (since 2026-12-08),
+  unpaid, but one we asked them for is recorded in My parts (`409 asked_for`); one whose singing with us was ended can't
   (`409 beta_singer`); a held take shows as `held` in the beta lists until its email is confirmed, then it's processed
   into Hillel's queue.
 
@@ -1276,6 +1278,7 @@ the time, the credit and the 18+ answer); it replaces `voices.join`. Anyone sign
 | 404 | `not_found` | `error.json` | `voices.share.not_found.json` |
 | 409 | `agreement_changed` | `error.json` | `voices.share.agreement_changed.json` |
 | 409 | `already_sent` | `error.json` | `voices.share.already_sent.json` |
+| 409 | `asked_for` | `error.json` | `voices.share.asked_for.json` |
 | 409 | `beta_singer` | `error.json` | `voices.share.beta_singer.json` |
 | 429 | `rate_limited` | `error.json` | `voices.share.rate_limited.json` |
 
@@ -1352,7 +1355,8 @@ The signed-in singer: the welcome, consent and My parts read it. **Request:** no
 
 The beta agreement, current version, as text blocks the app shows with `{{ }}` (never HTML).
 `reviewed: false` means the lawyer hasn't checked it yet; `draft` (true only for staff, and only while unreviewed)
-is when the app says it's a draft, so members never see that notice. `?for=own_choir` is Hear yourself as a choir's
+is when the app says it's a draft, so members never see that notice (and nobody does on the singers' own agreement,
+binding since 2026-12-08). `?for=own_choir` is Hear yourself as a choir's
 terms (`OwnChoir::TERMS`, the version `ownChoir.show`'s `termsVersion` names), the ones a friend accepts before
 joining a choir (`ownChoir.consent`), never the AI voice licence. **Request:**
 `?lang=` (optional; English, the only language at launch, otherwise), and `?for=volunteer` for
@@ -1399,7 +1403,9 @@ A course clip (`kind: "clip"`) comes first, by course, lesson, step and slot: `t
 `partKey` are null, `guides` is empty, and `clip` is its brief (`sing`, `pitch` relative to the
 singer's own comfortable note as `{ step }` or `{ low, high }`, `seconds`, `style`, `voices`), with
 `courseTitle`. It's recorded with the same take (`beta.submissions.create` without `templateVersion`
-or `key`; there's no pitch or timing bar for a clip, but `scores.verdict` must be `ready`).
+or `key`; there's no pitch or timing bar for a clip, but `scores.verdict` must be `ready`, or `anyway` with `scores.misses`:
+one or more of `quiet`, `clipping` and `short`, what the device's check found; a silent one isn't sent). A clip's newer
+take sets aside the singer's earlier ones still waiting.
 A take's `url` is their own recording to hear again, signed for 15 minutes, once it's processed.
 There's no email: a part whose song isn't reviewed yet shows that here, and opens for recording when
 it is (docs/beta-singers-plan.md, "No automatic email"). **Request:** none.
@@ -1422,7 +1428,7 @@ for the WAV (contract/api.md, "Uploads"). **Request:**
 ```
 
 `scores.timingPercent` (0 to 100, or null when there were too few moments to time),
-`scores.verdict` (`ready` only: the app offers Send only then) and `scores.tries` (checked takes of
+`scores.verdict` (`ready` only, but for a course clip: the app offers Send only then) and `scores.tries` (checked takes of
 this part on this device, this one included). **The bar** (docs/decisions.md, "beta singers'
 scores"; `beta.me` and `beta.invite.show` carry it as `bar`, set by `admin.beta.bar.*`): a take
 whose `pitchPercent` is missing or under `bar.pitchPercent`, or whose `timingPercent` is under

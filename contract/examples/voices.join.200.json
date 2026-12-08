@@ -3,6 +3,7 @@
         "id": "Pq7Rm2",
         "name": "Sarah Kim",
         "volunteer": true,
+        "lends": true,
         "consent": {
             "version": 1,
             "acceptedAt": "2026-10-26T15:02:00Z",

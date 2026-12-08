@@ -36,7 +36,8 @@
                     "fallback",
                     "state",
                     "reviewId",
-                    "asked"
+                    "asked",
+                    "skill"
                 ],
                 "properties": {
                     "id": {
@@ -87,6 +88,13 @@
                             "type": "string"
                         },
                         "description": "\"any\", or the voices that may record it."
+                    },
+                    "skill": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The special skill it needs, in words (\"A yodeler, or...\"); null for any singer."
                     },
                     "retired": {
                         "type": "boolean",

@@ -13,6 +13,7 @@
                 "id",
                 "name",
                 "volunteer",
+                "lends",
                 "consent",
                 "credit",
                 "voiceOfParts",
@@ -31,6 +32,10 @@
                 "volunteer": {
                     "type": "boolean",
                     "description": "Lend your voice: an unpaid volunteer (their agreement is beta.agreement.show?for=volunteer), not an invited, paid beta singer."
+                },
+                "lends": {
+                    "type": "boolean",
+                    "description": "They may choose songs and clips themselves now (voices.claims.create): the volunteers' agreement accepted as it is now. An invited singer accepts it apart from the singers' one."
                 },
                 "consent": {
                     "type": "object",

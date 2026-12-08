@@ -71,9 +71,24 @@ final class ProcessSubmission implements ShouldQueue
                 'loudness_dbfs' => $volume['mean'],
                 'peak_dbfs' => $volume['peak'],
             ])->save();
+            $this->replaceEarlier($submission);
         } finally {
             @unlink($local);
         }
+    }
+
+    /**
+     * A course clip done again: the singer's newest take of it is the one to hear, so their earlier ones still waiting are
+     * set aside (whichever is processed last).
+     */
+    private function replaceEarlier(BetaSubmission $submission): void
+    {
+        if ($submission->assignment->course_clip_id === null) {
+            return;
+        }
+
+        $waiting = BetaSubmission::query()->where('beta_assignment_id', $submission->beta_assignment_id)->whereIn('status', [SubmissionStatus::Submitted->value, SubmissionStatus::InReview->value]);
+        (clone $waiting)->where('id', '<', (int) $waiting->max('id'))->update(['status' => SubmissionStatus::NotChosen->value]);
     }
 
     /**

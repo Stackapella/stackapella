@@ -85,7 +85,7 @@ def journey(f):
     f.run("document.querySelector('[data-choir-start]').click()")
     f.wait("document.querySelector('[data-first-note-usual]')", what="the first-note step")
     f.run("document.querySelector('[data-first-note-usual]').click()")
-    f.wait("/^\\/p\\/[\\w-]+\\/sing$/.test(location.pathname) && document.querySelector('[data-settings-open]')", what="Sing on the take's project")
+    f.wait("/^\\/p\\/[\\w-]+\\/sing$/.test(location.pathname) && document.querySelector('[data-choir-ready]')", what="Sing on the take's project")
     assert f.js("sessionStorage.getItem('stackapella.choirFix')") == "ownChoir.failed.detail.edge"
     f.run("const audio = await import('/js/audio.js'); await audio.unlock(); audio.engine.setLoopback(true); (await import('/js/stores/session.js')).startRecording()")
     f.wait("document.querySelector('[data-take-tip]') && document.querySelector('[data-count-big] span')", what="the fix over the count-in")

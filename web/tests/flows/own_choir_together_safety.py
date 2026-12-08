@@ -101,7 +101,7 @@ def journey(f):
         ownChoir.data.voice.clipListen.templateId = 'silent-night';
         r.settings = { ...r.settings, soundSaved: true, sound: { ...r.settings.sound, recordingLevel: -6 } };
         await (await import('/js/audio.js')).unlock(); document.querySelector('[data-choir-play]').click();""")
-    f.wait("(async () => (await import('/js/audio.js')).engine.playing && (await import('/js/own-choir-player.js')).choirPlaying.parts.includes('your-recording'))()", timeout=30, what="their recording in the mix")
+    f.wait("(async () => (await import('/js/audio.js')).engine.playing && (await import('/js/own-choir-player.js')).choirPlaying.heard.includes('your-recording'))()", timeout=30, what="their recording in the mix")
     kept = f.js("(async () => (await (await import('/js/db.js')).keys('guides')))()")
     assert kept and not any("your-recording" in key for key in kept), kept
     f.run("document.querySelector('[data-choir-play]').click()")
