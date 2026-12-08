@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class WebAppController extends Controller
 {
     /** The app's pages whose address carries a token: an invite, and the links in our emails. */
-    private const TOKEN_PAGES = ['beta/*', 'early/*', 'invite/*', 'join/*', 'choir/join/*', 'verify', 'reset', 'email/confirm', 'email/revert', 'notice'];
+    private const TOKEN_PAGES = ['beta/*', 'record/*', 'early/*', 'invite/*', 'join/*', 'choir/join/*', 'verify', 'reset', 'email/confirm', 'email/revert', 'notice'];
 
     /** The folders and files of /web the app is made of. Tests, tools and the spike are not served. */
     private const SERVED = ['js/', 'engine/', 'css/', 'icons/', 'sounds/', 'fonts/', 'templates/', 'locales/', 'course/', 'sw.js', 'tools-sw.js', 'manifest.webmanifest', 'favicon.ico'];
@@ -179,7 +179,7 @@ final class WebAppController extends Controller
         $token = (string) $request->segment(2);
 
         return match (true) {
-            $request->is('beta/*') => AcceptInvite::opens($token),
+            $request->is('beta/*', 'record/*') => AcceptInvite::opens($token),
             $request->is('early/*') => EarlyAccess::opens($token, EarlyAccessLink::MUDEO),
             $request->is('invite/*') => EarlyAccess::opens($token, EarlyAccessLink::INVITE),
             default => false,

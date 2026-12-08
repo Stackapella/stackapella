@@ -9,8 +9,8 @@ return [
     'coming_soon' => [
         'title' => 'Coming soon',
         'body' => 'Harmony, made by you. For one voice, or a whole choir: learn your part, write a song, or sing with others. Stackapella opens soon.',
-        'invited' => 'Invited to sing in the beta? Open the link you were sent to make your account.',
-        'sign_in' => 'Already singing in the beta? Sign in',
+        'invited' => 'Invited to sing for Stackapella? Open the link you were sent to make your account.',
+        'sign_in' => 'Already singing for Stackapella? Sign in',
         'more' => 'See what it does',
     ],
     'preview' => [

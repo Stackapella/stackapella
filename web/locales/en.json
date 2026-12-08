@@ -462,6 +462,7 @@
         "verse": "Verse",
         "verseN": "Verse {n}",
         "verseNAgain": "Verse {n} again",
+        "dayN": "Day {n}",
         "refrain": "Refrain",
         "ending": "Ending",
         "round": "Round",
@@ -1103,7 +1104,7 @@
         "singerRange": "{low} to {high}",
         "singersRange": "{low} to {high} parts",
         "singerCount": "{count, plural, one {# part} other {# parts}}",
-        "betaParts": "Your beta parts"
+        "betaParts": "Record for Stackapella"
     },
     "form": {
         "optional": "(optional)"
@@ -1120,6 +1121,7 @@
         "more": "Show more",
         "yours": "Yours",
         "youAsked": "You asked",
+        "youCount": "You asked for this one, so you're already counted.",
         "learnIt": "Learn it",
         "cantLine": "Still under copyright, so we can't arrange it yet. We'll keep an eye on it.",
         "notHere": "Can't find your song?",
@@ -1297,7 +1299,8 @@
             "live": "Live",
             "liveHint": "Who's here right now, and the last 24 hours' sign-ups and activity.",
             "requests": "Requests",
-            "requestsHint": "The songs people ask for, their votes, and what needs a look.",
+            "requestsHint": "The songs people ask for, and telling them when one is ready.",
+            "requestsCount": "{count, plural, one {1 song request waiting} other {# song requests waiting}}",
             "outreach": "Outreach",
             "outreachHint": "One email at a time to organizations that can bring many singers, and how it went.",
             "home": "Home",
@@ -1355,6 +1358,7 @@
             "groupCount": "{count} to look at",
             "ideas": "Ideas",
             "ideasHint": "Tunes waiting for a review before the shelf",
+            "ideasCount": "{count, plural, one {1 idea to approve} other {# ideas to approve}}",
             "growth": "Overview",
             "growthHint": "Today at a glance: who arrived, how far they got, where they came from, and the experiment.",
             "campaigns": "Campaigns",
@@ -1804,6 +1808,7 @@
             "chord_pages": "Chord pages",
             "part_welcome_back": "Welcome back on part pages",
             "part_emails": "Next part emails",
+            "request_emails": "Your song is ready emails",
             "song_pieces": "Song pieces in lessons",
             "feedback2": "Easier feedback",
             "song_offer": "Song pieces: the whole song",
@@ -1869,6 +1874,7 @@
             "chord_pages": "Each song's chords for guitar and ukulele at /songs/<song>/chords, linked from its song and part pages (English). Waits for the lawyer's look at chord display synced to playback. Off: those pages are not found and nothing links to them.",
             "part_welcome_back": "A part page opened again on a later day says \"Welcome back: carry on with <song>, <part>.\" once that day, linking into the app at that part. The page keeps only its address and the day, on the device. Off: no line.",
             "part_emails": "\"Your next part is ready\" goes to whoever tapped \"Email me when my next part is ready\", about a day after a part, three at most, ever. Off: taps are kept and nothing is sent.",
+            "request_emails": "Marking a song request ready can send one email, \"Your song is ready\", to the person who asked, when you tick it. Off: nobody is emailed, and they hear in the app.",
             "song_pieces": "About eight lessons in units 1 to 3 end with a real song's line that sings the lesson's skill (never the stars; skipped where the song is withheld). Off: lessons end on their drill as before.",
             "feedback2": "The new Contact us: no topic chosen for you, guests can send without an email, the choir ask after the first two AI choir songs, and Tell us what happened on error messages. Off: Contact us as before.",
             "song_offer": "A lesson's end offers the whole song once its song piece is sung (needs Song pieces on too).",
@@ -1988,10 +1994,10 @@
         "statusMessage": {
             "to_record": "Hi {name}, your {part} for {song} is ready whenever you are. Open your link and tap Learn and record.",
             "submitted": "Thanks, {name}! Your {part} for {song} arrived, and I'm listening to it now.",
-            "retake": "Hi {name}, I listened to your {part} for {song}. I've left you a note in My parts asking for one more take.",
+            "retake": "Hi {name}, I listened to your {part} for {song}. I've left you a note in My recordings asking for one more take.",
             "guide": "{name}, your {part} for {song} is now the guide everyone learns from. Thank you!",
             "accepted": "{name}, your {part} for {song} is kept as an alternate voice. Thank you!",
-            "rejected": "Thank you for your {part} for {song}, {name}. I won't use this one, and my note is in My parts."
+            "rejected": "Thank you for your {part} for {song}, {name}. I won't use this one, and my note is in My recordings."
         },
         "singers": {
             "volunteer": "volunteer",
@@ -2047,7 +2053,7 @@
                 "offer": "Offer the AI voice license",
                 "offerTitle": "Offer the AI voice license to {name}?",
                 "offerConfirm": "Offer the license",
-                "offerBody": "They'll see it on My parts: the short version first, then the full terms, the credit choice and Accept, or Not now. Until the lawyer has read the terms, offering it here is the only way a singer sees them.",
+                "offerBody": "They'll see it in My recordings: the short version first, then the full terms, the credit choice and Accept, or Not now. Until the lawyer has read the terms, offering it here is the only way a singer sees them.",
                 "offered": "AI voice license offered {date}, not accepted yet",
                 "accepted": "AI voice license version {version} accepted {date}",
                 "credited": "credited by name",
@@ -2157,7 +2163,7 @@
         },
         "review": {
             "notChosen": {
-                "help": "Optional. They see it in My parts; their takes are kept.",
+                "help": "Optional. They see it in My recordings; their takes are kept.",
                 "note": "A note for them",
                 "count": "{count, plural, one {1 other take of this part will be told it wasn't chosen.} other {# other takes of this part will be told they weren't chosen.}}"
             },
@@ -2280,12 +2286,12 @@
             "askRetake": "Ask for another take",
             "retakeTitle": "Ask for another take",
             "retakeNote": "Your note to them",
-            "retakeNoteHelp": "They see it in My parts. Say what went well too.",
+            "retakeNoteHelp": "They see it in My recordings. Say what went well too.",
             "retakePhrase": "Phrase to practice",
             "retakePhraseHelp": "They get a button to loop it.",
             "noPhrase": "The whole part",
             "phrase": "Phrase {number}",
-            "retakeSent": "Asked. They'll see your note in My parts.",
+            "retakeSent": "Asked. They'll see your note in My recordings.",
             "reject": "Not this one",
             "rejectTitle": "Don't use this take?",
             "rejectKind": "Why",
@@ -2294,7 +2300,7 @@
             "rejectAbuseHelp": "For abuse only: the volunteer can't claim to lend their voice again.",
             "refuseAbuse": "Refuse for abuse",
             "rejectNote": "A kind note",
-            "rejectNoteHelp": "They see it in My parts.",
+            "rejectNoteHelp": "They see it in My recordings.",
             "rejected": "Marked as not used",
             "isGuide": "Published: learners hear it now.",
             "publishFailed": "Publishing failed. Try again; if it fails twice, the take's file may be damaged.",
@@ -2519,24 +2525,41 @@
         },
         "requests": {
             "title": "Song requests",
-            "intro": "Every request, held ones first, then by votes. Approve a held one, hide one, say where it stands, mark it Ready with the song it became (everyone who asked or voted is told), or merge a duplicate into another.",
+            "intro": "Songs people have asked us for. Planned shows them \"Being arranged\", and Not this one shows \"Can't do this one yet\".",
             "none": "No requests yet",
-            "line": "{votes} votes · asked {when}",
+            "line": "{count, plural, one {1 person wants it} other {{votes} people want it}} · asked {when}",
             "held": "Held",
             "hidden": "Hidden",
             "merged": "Merged",
             "reports": "{count, plural, one {1 report} other {# reports}}",
             "status": "Where it stands",
-            "readyAs": "Ready as (song id)",
-            "readyHint": "danny-boy",
-            "ready": "Mark ready",
+            "readyAs": "Which song is it?",
+            "readyPick": "Choose the song",
+            "ready": "Ready",
+            "readyDo": "Mark it ready",
+            "readyTells": "{count, plural, one {The person who asked hears in the app, once.} other {All # who want it hear in the app, once each.}}",
             "readyDone": "Ready. Everyone who asked or voted is told.",
+            "readySend": "Mark it ready and send the email",
+            "readySent": "Ready. Everyone is told in the app, and the email is on its way.",
+            "email": "Tell the person who asked by email",
+            "emailSent": "The person who asked has already had an email about it.",
+            "emailNo": "No email can go to the person who asked: emails are switched off, or they have no confirmed address or don't want them.",
+            "planned": "Planned",
+            "notThis": "Not this one",
+            "more": "More",
+            "became": "The song:",
             "mergeInto": "Merge into",
             "mergePick": "Choose a request",
             "merge": "Merge",
             "approve": "Approve",
             "hide": "Hide",
-            "show": "Show again"
+            "show": "Show again",
+            "waiting": "Waiting for you ({count})",
+            "rest": "Dealt with",
+            "clear": "Nothing waiting.",
+            "waitingCard": "{count, plural, one {Song request waiting for you} other {Song requests waiting for you}}",
+            "late": "{count, plural, one {1 has waited more than 2 days} other {# have waited more than 2 days}}",
+            "new": "Asked in the last 2 days"
         },
         "needs": {
             "corrections": "{count, plural, one {1 correction to read} other {# corrections to read}}",
@@ -3290,8 +3313,7 @@
             "undo": "Undo",
             "waiting": "Support messages waiting for an answer",
             "overdue": "{count} past their answer time",
-            "inTime": "All within their answer time",
-            "noneWaiting": "Nothing waiting"
+            "inTime": "All within their answer time"
         },
         "invite": {
             "title": "Your invite link",
@@ -4139,7 +4161,7 @@
                 "togetherSub": "Friends' parts made into someone's song",
                 "failedSplit": "{ours} ours · {take} the recording",
                 "funnel": "{started} recordings started, {made} choirs made",
-                "steps": "Up to the take: {signin} saw the sign-in card and {back} came back signed in, {terms} reached the terms, {email} the confirm-your-email stop, {headphones} headphones, {ready} the first note, {take} sang (each a device once a day; back signed in, once)",
+                "steps": "Up to the take: {signin} saw the sign-in card and {back} came back signed in, {terms} reached the terms, {email} the confirm-your-email stop, {headphones} headphones, {ready} the first note, {take} sang, {review} reviewed their take (each a device once a day; back signed in, once)",
                 "few": "Too few to tell",
                 "rateBefore": "The period before: {rate} of {started}.",
                 "rateBeforeNone": "The period before: none started.",
@@ -4457,9 +4479,9 @@
         "clipMessage": {
             "to_record": "Hi {name}, a short course clip is ready for you to record: {clip} Open your link and tap Record.",
             "submitted": "Thanks, {name}! Your course clip arrived, and I'm listening to it now.",
-            "retake": "Hi {name}, I listened to your course clip. I've left you a note in My parts asking for one more take.",
+            "retake": "Hi {name}, I listened to your course clip. I've left you a note in My recordings asking for one more take.",
             "accepted": "{name}, your course clip is now in the lesson, so everyone learning it hears you. Thank you!",
-            "rejected": "Thank you for your course clip, {name}. I won't use this one, and my note is in My parts."
+            "rejected": "Thank you for your course clip, {name}. I won't use this one, and my note is in My recordings."
         },
         "clips": {
             "clipCount": "{count, plural, one {1 clip} other {# clips}}",
@@ -4481,6 +4503,8 @@
             "noneAdded": "None of this session's clips could be added: they're taken or no longer in the courses."
         },
         "ideas": {
+            "waitingCard": "{count, plural, one {Idea to approve} other {Ideas to approve}}",
+            "newLine": "Nobody can find it until you do",
             "intro": "A new writer's first two tunes, and any that reports held, oldest first.",
             "none": "No tunes waiting for review",
             "failed": "The tunes waiting for review didn't load.",
@@ -4594,7 +4618,7 @@
         "newTake": {
             "button": "Ask for a new take",
             "title": "Ask {name} for a new {part} take?",
-            "body": "{name} gets this part back in My parts with your note, and records it again. Their take stays live until you accept the new one.",
+            "body": "{name} gets this part back in My recordings with your note, and records it again. Their take stays live until you accept the new one.",
             "note": "We asked for a new take of this part.",
             "done": "Asked {name} for a new take."
         },
@@ -4909,12 +4933,11 @@
             "fullTerms": "The full license",
             "accept": "I'm 18 or over: accept the licence",
             "accepted": "Thank you. Your AI voice license is saved.",
-            "back": "Back to my parts",
+            "back": "Back to my recordings",
             "notOffered": "This license isn't open to you just now. Ask us.",
             "alreadyWithdrawn": "Your AI voice was already withdrawn.",
             "failed": "That didn't work. Check your connection and try again."
         },
-        "badge": "Beta",
         "loading": "Loading your parts",
         "ended": {
             "not_found": "This link doesn't work.",
@@ -4924,7 +4947,7 @@
         },
         "welcome": {
             "clips": "{count, plural, one {1 short clip} other {# short clips}} for our lessons",
-            "eyebrow": "The Stackapella beta",
+            "eyebrow": "Record for Stackapella",
             "title": "Welcome, {name}",
             "who": "We're making Stackapella, an app where people learn to sing harmony one part at a time.",
             "what": "You'll record parts of our songs. The takes we accept become the voice learners sing along with, instead of our practice voice. You can always see how your parts are doing here.",
@@ -4949,7 +4972,7 @@
         "parts": {
             "signedOut": "You've been signed out. Your recordings are safe on this device. Sign in to send them.",
             "offline": "You're offline. Keep going: your recordings are safe on this device and will send later.",
-            "title": "My parts",
+            "title": "My recordings",
             "none": "No parts yet",
             "noneHint": "When we ask you to sing a part, it shows here.",
             "processing": "Getting your take ready to send.",
@@ -5109,10 +5132,10 @@
             "not_yours": "This part isn't yours any more.",
             "not_recordable": "This song isn't open for recording now.",
             "template_changed": "The song changed since you recorded: record it again.",
-            "validation_failed": "This take couldn't be sent. Sing it again.",
+            "validation_failed": "This take couldn't be sent. Record it again.",
             "lost": "This take was cleared from this device before it was sent. Please record it again.",
             "wifiTip": "A take is a few megabytes: on Wi-Fi it goes faster and doesn't use your data. It's safe on this device until then.",
-            "notSinger": "This account can't send takes for the beta. Sign in with your singer account.",
+            "notSinger": "This account can't send recordings to us. Sign in with your singer account.",
             "signIn": "It goes once you're signed in.",
             "belowBar": "This take is under the bar for a guide, which may have just changed. Open the part to record it again.",
             "agree": "It goes once you've agreed"
@@ -5136,14 +5159,14 @@
             "join": "Join as {name}"
         },
         "notSinger": {
-            "title": "This account isn't a beta singer",
-            "revoked": "This account doesn't sing for the beta any more",
+            "title": "This account doesn't record for Stackapella",
+            "revoked": "This account doesn't record for Stackapella any more",
             "body": "You're signed in as {name}. If you were invited, open the invite link again, or sign in with the account you used for it.",
             "otherAccount": "Use another account"
         },
         "signIn": {
-            "title": "Sign in to sing for the beta",
-            "intro": "Beta singers sign in with their own account, on any device.",
+            "title": "Sign in to record for Stackapella",
+            "intro": "Singers sign in with their own account, on any device.",
             "accepted": "This invite is already accepted. Sign in with the account you used.",
             "already": "Sign in"
         },
@@ -5169,6 +5192,51 @@
             "uneven": "Drifted from the beat"
         },
         "clips": {
+            "waitingToSend": "{count} waiting to send",
+            "endGoingBody": "Keep this page open until {count, plural, one {it's gone} other {they've gone}}.",
+            "endGoing": "{count, plural, one {Nearly there: one still sending} other {Nearly there: # still sending}}",
+            "onWay": "Saved on this device, and on its way to us.",
+            "recorded": "Recorded. Not sent yet.",
+            "deleteTake": "Delete take {number}",
+            "which": "Which take to send",
+            "hereNote": "Here's your note",
+            "findNote": "Find my note",
+            "again": "We'd love another take.",
+            "stopPlaying": "Stop playing",
+            "state": {
+                "used": "In the lesson. Thank you!",
+                "unsent": "Not sent yet"
+            },
+            "sending": "Sending",
+            "endSkipped": "Record the ones I skipped",
+            "endSomeBody": "{count, plural, one {One left, whenever you like.} other {# left, whenever you like.}}",
+            "endSome": "You've sent {sent} of {count}",
+            "endAllBody": "We'll listen, and ask here if we'd like another take.",
+            "endAll": "All {count} sent. Thank you!",
+            "list": "List",
+            "hearSent": "Hear what you sent",
+            "replaces": "We have your last take. This one will replace it.",
+            "have": "We have your take.",
+            "takeBefore": "My take before",
+            "checkMic": "Check your mic",
+            "sendAnyway": "Send it anyway",
+            "sendNext": "Send and next",
+            "tapDone": "Tap Done when you've finished.",
+            "seconds": "{seconds} s",
+            "noteSkip": "Skip this",
+            "noteUse": "Use this note",
+            "noteBody": "Hum any note that feels easy. We'll play it before each clip, so they all match.",
+            "noteChange": "Change your note",
+            "noteTitle": "First, your note",
+            "changeNote": "Change my note",
+            "firstNote": "Hear your first note",
+            "singThis": "Sing this",
+            "sayThis": "Say this",
+            "retakes": "{count, plural, one {We'd love another take of one.} other {We'd love another take of #.}}",
+            "startHint": "A quiet room, wireless earphones out, and the mic about a hand's length away. Stop any time and carry on another day.",
+            "carryOn": "Carry on: {count} left",
+            "start": "Start recording",
+            "progress": "{sent} of {count} sent",
             "deleteBody": "It hasn't been sent. You can record it again.",
             "deleteTitle": "Delete this recording?",
             "delete": "Delete this recording",
@@ -5178,39 +5246,24 @@
             "cutOff": "That was interrupted, so it wasn't finished.",
             "sayNow": "Speak now",
             "done": "Done",
-            "sayAgain": "Say it again",
             "sayQuiet": "Move closer to the mic, or speak up a little.",
             "sayLoud": "Move back from the mic a little, or speak a touch softer.",
-            "readyLevel": "Ready to send: clear, and not too loud.",
             "sitting": {
-                "start": "Record all {count}, one after another",
-                "at": "{at} of {count}",
                 "leave": "See the list",
                 "skip": "Skip for now",
-                "next": "Next",
-                "doneTitle": "That's all of them",
-                "done": "Thank you! They're on their way. Go back if you'd like another go at any of them."
+                "next": "Next"
             },
             "title": "Course clips",
-            "hint": "Short clips for our lessons. Record each one right here.",
-            "details": "Course clip · {seconds, plural, one {# second} other {# seconds}}",
-            "onHome": "On your comfortable note.",
-            "aboveHome": "{count, plural, one {# semitone} other {# semitones}} above your comfortable note.",
-            "belowHome": "{count, plural, one {# semitone} other {# semitones}} below your comfortable note.",
-            "aroundHome": "Anywhere from {low, plural, one {1 semitone} other {# semitones}} below to {high, plural, one {1 semitone} other {# semitones}} above your comfortable note.",
-            "hearNote": "Hear your note",
+            "hint": "Tap one to record it, or to do it again.",
             "record": "Record",
-            "recordAgain": "Sing again",
+            "recordAgain": "Record again",
             "countIn": "Get ready: {count}",
             "singNow": "Sing now",
-            "ready": "Ready to send: clear, not too loud, and long enough.",
             "short": "That was shorter than the clip asks for.",
             "shortFix": "Sing for the whole {seconds, plural, one {# second} other {# seconds}}.",
             "hearBack": "Hear it back",
             "send": "Send it",
-            "outboxTitle": "{course}: a course clip",
-            "micFailed": "The mic didn't open. Check the browser's mic permission, then try again.",
-            "keepFailed": "This take couldn't be kept on this device. Sing it again."
+            "keepFailed": "This take couldn't be kept on this device. Record it again."
         },
         "choose": {
             "ask": "Want to sing something else?",
@@ -5705,6 +5758,10 @@
         }
     },
     "auth": {
+        "singer": {
+            "intro": "Use the account you already have. Your clips are waiting.",
+            "title": "Sign in to record"
+        },
         "introPhrase": "The whole song, every part, with your progress kept. It's free, and the lessons need none.",
         "introScore": "The full score, each part, MusicXML and MIDI. It's free, and the lessons need none.",
         "introLibrary": "The library's songs need an account. It's free, and the lessons need none.",
@@ -6070,7 +6127,7 @@
             "notBackedUp": "Not backed up",
             "courseTakes": "Course voice takes",
             "drafts": "Drafts",
-            "betaTakes": "Beta takes not sent",
+            "betaTakes": "Recordings not sent",
             "action": "Delete everything",
             "failed": "This device couldn't be cleared. Close the app's other tabs, then try again."
         },
@@ -6092,6 +6149,10 @@
             "ideas": {
                 "title": "When someone sings your tune",
                 "hint": "At most one email a day for each tune you shared as an idea."
+            },
+            "requests": {
+                "title": "When a song you asked for is ready",
+                "hint": "One email, once for each song you asked us for."
             },
             "billing": {
                 "title": "Plan and payment reminders",
@@ -11335,7 +11396,7 @@
             "email": "Confirm your email first: we sent you a link.",
             "adult": "Offering your voice is for people 18 or over.",
             "tooNew": "Your account needs to be a week old first.",
-            "betaSinger": "You already sing for Stackapella as a beta singer.",
+            "betaSinger": "You already record for Stackapella.",
             "agreement": "The agreement just changed: read the new one, then agree again.",
             "limit": "You can hold 3 at a time: record or let one go first.",
             "today": "You can claim six a day. Try again tomorrow.",
@@ -11396,9 +11457,9 @@
             "heldLine": "We'll send it once you confirm your email.",
             "sentLink": "See it in Your offered voices",
             "failed": "It didn't send. Your take is still saved, so try again in a moment.",
-            "betaSinger": "You record your parts in My parts, so they reach our team from there.",
-            "myParts": "Open My parts",
-            "askedFor": "We've asked you for this part, so record it on My parts."
+            "betaSinger": "You record your parts in My recordings, so they reach our team from there.",
+            "myParts": "Open My recordings",
+            "askedFor": "We've asked you for this part, so record it in My recordings."
         },
         "partLineLink": "Offer yours?",
         "creditBy": {
@@ -11420,8 +11481,8 @@
             "stopBody": "Ask us to stop using a recording any time, here or by email; deleting your account does the same. Copies already in people's projects stay.",
             "read": "Read the full agreement"
         },
-        "invited": "Anything you choose here is unpaid. What we've asked you for stays on My parts.",
-        "creditStays": "You're credited as you are on My parts."
+        "invited": "Anything you choose here is unpaid. What we've asked you for stays in My recordings.",
+        "creditStays": "You're credited as you are in My recordings."
     },
     "wall": {
         "requests": "Asking for a song and voting need a free account, so your requests are yours.",

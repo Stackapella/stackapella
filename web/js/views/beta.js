@@ -9,7 +9,9 @@ import { keyLabel } from '../theme.js';
 import { local, session as tabStorage } from '../storage.js';
 import { account, loadAccount, loadAuthConfig, signOut } from '../stores/account.js';
 import { aiOn } from '../ai-choice.js';
+import { closeMic } from '../audio.js';
 import { navigate } from '../router.js';
+import { learning, loadLearning } from '../stores/learning.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadTemplate, phrases, templatePartName } from '../templates.js';
 import { EmptyState, Field, Notice, StatusChip } from '../components/form.js';
@@ -20,7 +22,7 @@ import { Switch } from '../components/controls.js';
 import { betaBar, keepBar, startBetaRecording, TemplateChanged } from '../beta.js';
 import { loadDrafts } from '../beta-drafts.js';
 import { discard, loadOutbox, outbox, sendAll } from '../beta-outbox.js';
-import { BetaClip } from '../components/beta-clip.js';
+import { ClipNote, ClipRows, ClipScreen, ClipStart, onItsWay } from '../components/beta-clip.js';
 import { AiLicenceCard, AiLicenceTerms } from '../components/ai-licence.js';
 
 // How a part is to be sung (its style: the part's own, else the song's), said on its card.
@@ -105,7 +107,7 @@ export const TellUs = {
 };
 
 export const BetaView = {
-    components: { AiLicenceCard, AiLicenceTerms, Logo, Icon, Notice, StatusChip, EmptyState, Field, Agreement, TellUs, Modal, Switch, BetaClip },
+    components: { AiLicenceCard, AiLicenceTerms, Logo, Icon, Notice, StatusChip, EmptyState, Field, Agreement, TellUs, Modal, Switch, ClipNote, ClipRows, ClipScreen, ClipStart },
     props: { token: { type: String, default: null } },
     data: () => ({
         step: 'loading', // loading | retry | ended | invite | signin | notSinger | welcome | consent | parts | aiLicence
@@ -120,7 +122,8 @@ export const BetaView = {
         clips: [],
         holding: null, // the clip being recorded
         behind: null, // the list couldn't be read again: 'offline', or 'signin'. What's on screen stays as it is
-        sitting: null, // the clips being recorded one after another: { ids, at }
+        sitting: null, // clips being recorded one after another: { id: the one on screen (null at the end), past, skipped, note: 'first' | 'change' | null, noteAsked }
+        sentHere: [], // the clips sent since the list was last read
         phraseOf: {}, // a retake's noted phrase, numbered from 1, by the part's id
         agreement: null,
         credit: { mode: 'name' },
@@ -142,7 +145,7 @@ export const BetaView = {
             <header class="border-b border-line">
                 <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
                 <div class="app-wrap app-top">
-                    <Logo /><span class="chip-accent">{{ t('beta.badge') }}</span>
+                    <Logo />
                     <button v-if="me" type="button" class="btn-ghost btn-sm ms-auto" @click="telling = true"><Icon name="info" :size="16" /> {{ t('beta.tell.button') }}</button>
                 </div>
             </header>
@@ -234,6 +237,25 @@ export const BetaView = {
 
                 <!-- My parts (Hillel's 91.png): what needs you first, then what's coming, then what's live,
                      counted at the top; Hillel's note as a note; one status a card; one credit card. -->
+                <!-- Recording clips: one at a time, nothing else on the page but what would stop them. -->
+                <section v-else-if="step === 'parts' && sitting" class="space-y-4" data-clip-sitting>
+                    <Notice v-if="mustAgree && !holding" tone="warn" data-must-agree><p>{{ t('beta.consent.mustAgree') }}</p><button type="button" class="btn-primary btn-sm mt-3" data-read-agreement @click="toConsent">{{ t('beta.consent.read') }}</button></Notice>
+                    <Notice v-if="behind" tone="info" data-beta-behind>{{ behind === 'signin' ? t('beta.parts.signedOut') : t('beta.parts.offline') }} <button v-if="behind === 'signin' && !holding" type="button" class="link" @click="signIn('signin')">{{ t('auth.signIn') }}</button></Notice>
+                    <ClipNote v-if="sitting.note" :key="sitting.note" :changing="sitting.note === 'change'" @done="noteDone" />
+                    <ClipScreen v-else-if="sittingClip" :key="sittingClip.id" :item="sittingClip" :sent="sentCount" :count="clips.length" :going="going" :can-record="canRecord" :can-go-back="!!sitting.past.length" :more="toSing.some((c) => c.id !== sittingClip.id)"
+                        @queued="sentInSitting" @holding="hold" @next="goOn()" @skip="goOn({ skip: true })" @back="goBack" @list="sitting = null" @note="sitting.note = 'change'" />
+                    <!-- The end: thanked for what they sent, and what's left said plainly. -->
+                    <section v-else class="card space-y-4 p-6 text-center" data-clip-end>
+                        <h1 ref="end" tabindex="-1" class="t-title text-cream outline-none">{{ leftCount ? t('beta.clips.endSome', { sent: sentCount, count: clips.length }) : waitingCount ? t('beta.clips.endGoing', { count: waitingCount }) : t('beta.clips.endAll', { count: clips.length }) }}</h1>
+                        <p class="text-cream">{{ leftCount ? t('beta.clips.endSomeBody', { count: leftCount }) : waitingCount ? t('beta.clips.endGoingBody', { count: waitingCount }) : t('beta.clips.endAllBody') }}</p>
+                        <p v-if="going" class="text-sm text-muted" role="status">{{ going }}</p>
+                        <div class="flex flex-col gap-3">
+                            <button v-if="leftCount" type="button" class="btn-primary btn-lg justify-center" data-clip-skipped @click="startSitting">{{ t('beta.clips.endSkipped') }}</button>
+                            <button type="button" class="btn-secondary justify-center" data-clip-list @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
+                        </div>
+                    </section>
+                </section>
+
                 <section v-else-if="step === 'parts'" class="space-y-6">
                     <div class="space-y-3">
                         <h1 class="text-3xl font-bold tracking-tight text-cream">{{ t('beta.parts.title') }}</h1>
@@ -252,20 +274,22 @@ export const BetaView = {
                     <!-- The list couldn't be read again: nothing on screen changes, and what's being recorded goes on. -->
                     <Notice v-if="behind" tone="info" data-beta-behind>{{ behind === 'signin' ? t('beta.parts.signedOut') : t('beta.parts.offline') }} <button v-if="behind === 'signin' && !holding" type="button" class="link" @click="signIn('signin')">{{ t('auth.signIn') }}</button></Notice>
                     <Notice v-if="!canRecord" tone="warn">{{ t('beta.welcome.browser') }}</Notice>
-                    <Notice v-else-if="installHint" tone="info">{{ t('beta.parts.install') }}</Notice>
-                    <section v-if="outbox.takes.length" class="card space-y-3 p-5" aria-labelledby="outbox-heading">
+                    <!-- Not in the way of someone who came to record clips, which work well right here. -->
+                    <Notice v-else-if="installHint && parts?.length && !clips.length" tone="info">{{ t('beta.parts.install') }}</Notice>
+                    <ClipStart v-if="clips.length && (leftCount || going)" :sent="sentCount" :count="clips.length" :left="canRecord ? leftCount : 0" :retakes="retakeCount" :going="going" @start="startSitting" />
+                    <section v-if="outboxShown.length" class="card space-y-3 p-5" aria-labelledby="outbox-heading">
                         <h2 id="outbox-heading" class="font-bold text-cream">{{ t('beta.outbox.title') }}</h2>
-                        <div v-for="take in outbox.takes" :key="take.id" class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div v-for="take in outboxShown" :key="take.id" class="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span class="text-cream">{{ titleOf(take) }}</span>
                             <span v-if="take.state === 'refused'" class="flex flex-wrap items-center gap-2"><span class="text-muted">{{ t(REFUSED[take.refusal] ?? REFUSED.validation_failed) }}</span><button type="button" class="btn-ghost btn-sm" @click="discard(take.id)">{{ t('beta.outbox.remove') }}</button></span>
                             <span v-else class="text-muted">{{ take.state === 'sending' || outbox.sending ? t('beta.outbox.sending') : take.refusal === 'offline' ? t('beta.outbox.offline') : take.refusal === 'unauthenticated' ? t('beta.outbox.signIn') : ['consent_required', 'not_volunteer'].includes(take.refusal) ? t('beta.outbox.agree') : t('beta.outbox.waiting') }}</span>
                         </div>
-                        <p v-if="outbox.takes.some((x) => x.state === 'waiting')" class="help">{{ t('beta.outbox.wifiTip') }}</p>
-                        <button v-if="outbox.takes.some((x) => x.state !== 'refused') && !outbox.sending" type="button" class="btn-secondary btn-sm" @click="sendNow">{{ t('beta.outbox.sendNow') }}</button>
+                        <p v-if="outboxShown.some((x) => x.state === 'waiting')" class="help">{{ t('beta.outbox.wifiTip') }}</p>
+                        <button v-if="outboxShown.some((x) => x.state !== 'refused') && !outbox.sending" type="button" class="btn-secondary btn-sm" @click="sendNow">{{ t('beta.outbox.sendNow') }}</button>
                     </section>
                     <p v-if="!parts" class="text-muted" role="status">{{ t('beta.loading') }}</p>
                     <EmptyState v-else-if="!parts.length && !clips.length" icon="note" :title="t('beta.parts.none')" :body="t('beta.parts.noneHint')" />
-                    <template v-else-if="!sitting">
+                    <template v-else>
                         <template v-for="group in shownGroups" :key="group.key">
                             <!-- Course clips (docs/plus-courses-build-plan.md, section 8): short lines for the courses' lessons, recorded right in their card. -->
                             <section v-if="group.key === 'clips'" class="space-y-3" aria-labelledby="clips-heading">
@@ -273,10 +297,7 @@ export const BetaView = {
                                     <h2 id="clips-heading" class="text-xs font-bold uppercase tracking-wider text-cream">{{ t('beta.clips.title') }}</h2>
                                     <p class="text-xs text-muted">{{ t('beta.clips.hint') }}</p>
                                 </div>
-                                <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" :disabled="!!holding" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
-                                <ul class="space-y-3">
-                                    <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" :locked="!!holding && holding !== clip.id" @queued="sendNow" @holding="hold" />
-                                </ul>
+                                <ClipRows :clips="shownClips" @open="openClip" />
                             </section>
                         <section v-else class="space-y-3" :aria-labelledby="'parts-' + group.key">
                             <div>
@@ -328,23 +349,9 @@ export const BetaView = {
                         </section>
                         </template>
                     </template>
-                    <!-- A whole session in one sitting: one clip at a time, on to the next as each is sent, back to sing one again. -->
-                    <section v-if="sitting" class="space-y-4" aria-labelledby="sitting-heading" data-clip-sitting>
-                        <div class="flex items-center justify-between gap-3">
-                            <h2 id="sitting-heading" ref="sitting" tabindex="-1" class="scroll-mt-6 text-lg font-bold text-cream outline-none">{{ sittingClip ? t('beta.clips.sitting.at', { at: sitting.at + 1, count: sitting.ids.length }) : t('beta.clips.sitting.doneTitle') }}</h2>
-                            <button type="button" class="btn-ghost btn-sm" :disabled="!!holding" data-sitting-leave @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
-                        </div>
-                        <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-accent" :style="{ width: (sitting.at / sitting.ids.length) * 100 + '%' }"></div></div>
-                        <ul v-if="sittingClip"><BetaClip :key="sittingClip.id" :item="sittingClip" :can-record="canRecord" alone @queued="sentInSitting" @holding="hold" /></ul>
-                        <p v-else class="text-cream" role="status">{{ t('beta.clips.sitting.done') }}</p>
-                        <div class="flex justify-between gap-3">
-                            <button type="button" class="btn-secondary" :disabled="!sitting.at || !!holding" data-sitting-back @click="sit(sitting.at - 1)">{{ t('common.back') }}</button>
-                            <button v-if="sittingClip" type="button" class="btn-ghost" :disabled="!!holding" data-sitting-next @click="sit(sitting.at + 1)">{{ sittingClip.status === 'to_record' && !waitingToSend(sittingClip) ? t('beta.clips.sitting.skip') : t('beta.clips.sitting.next') }}</button>
-                        </div>
-                    </section>
                     <!-- A singer we asked may choose songs too (Hillel, 2026-12-08): the volunteers' list, unpaid. -->
-                    <p v-if="!sitting && mayChoose" class="text-sm text-muted" data-choose-song>{{ t('beta.choose.ask') }} <a href="/voices" class="link tap-44" @click.prevent="navigate('/voices')">{{ t('beta.choose.link') }}</a></p>
-                    <section v-if="!sitting" class="space-y-3" aria-labelledby="credit-heading">
+                    <p v-if="mayChoose" class="text-sm text-muted" data-choose-song>{{ t('beta.choose.ask') }} <a href="/voices" class="link tap-44" @click.prevent="navigate('/voices')">{{ t('beta.choose.link') }}</a></p>
+                    <section class="space-y-3" aria-labelledby="credit-heading">
                         <h2 id="credit-heading" class="text-xs font-bold uppercase tracking-wider text-muted">{{ t('beta.parts.creditTitle') }}</h2>
                         <div class="card flex items-center gap-3 p-4">
                             <div class="min-w-0 flex-1">
@@ -356,7 +363,7 @@ export const BetaView = {
                         </div>
                     </section>
                     <!-- The AI voice licence (phase 1b): its own opt-in, only once an admin has offered it; nothing otherwise. -->
-                    <AiLicenceCard v-if="!sitting" :state="aiLicence" :name="me.credit?.name || account.me?.name || ''" @read="readAiLicence" @changed="aiLicence = $event" />
+                    <AiLicenceCard :state="aiLicence" :name="me.credit?.name || account.me?.name || ''" @read="readAiLicence" @changed="aiLicence = $event" />
                 </section>
 
                 <AiLicenceTerms v-else-if="step === 'aiLicence' && aiAgreement" :agreement="aiAgreement" :name="me?.credit?.name || account.me?.name || ''" :credited="aiLicence?.accepted?.credited ?? null"
@@ -408,13 +415,44 @@ export const BetaView = {
         mustAgree() {
             return !outbox.sending && outbox.takes.some((take) => take.state === 'waiting' && take.refusal === 'consent_required');
         },
-        /** The clips still to record, as asked for. */
-        toSing() {
-            return this.clips.filter((clip) => clip.recordable && ['to_record', 'retake'].includes(clip.status) && !this.waitingToSend(clip));
+        /** The clips as they stand now: one that has arrived since the list was read is sent. */
+        shownClips() {
+            return this.clips.map((clip) => (this.sentHere.includes(clip.id) && !this.needed(clip) && !onItsWay(clip.id) && ['to_record', 'retake'].includes(clip.status) ? { ...clip, status: 'submitted' } : clip));
         },
-        /** The clip being recorded in a sitting, or null once they're all done. */
+        /** How many are still on their way. */
+        waitingCount() {
+            return this.clips.filter((clip) => onItsWay(clip.id)).length;
+        },
+        /** The takes the list has to say something about: a song's part on its way, or one refused. The clips' are one line at the top. */
+        outboxShown() {
+            return outbox.takes.filter((take) => take.state === 'refused' || !this.clips.some((clip) => clip.id === take.assignmentId));
+        },
+        /** The clips still to record, another take asked for first, then in the order the server lists them. */
+        toSing() {
+            const left = this.clips.filter((clip) => clip.recordable && this.needed(clip) && !onItsWay(clip.id));
+            return [...left.filter((clip) => clip.status === 'retake'), ...left.filter((clip) => clip.status !== 'retake')];
+        },
+        retakeCount() {
+            return this.toSing.filter((clip) => clip.status === 'retake').length;
+        },
+        leftCount() {
+            return this.toSing.length;
+        },
+        /** Those we have. One on its way isn't sent yet. */
+        sentCount() {
+            return this.clips.filter((clip) => !this.needed(clip) && !onItsWay(clip.id)).length;
+        },
+        /** What's on its way, in a few words. */
+        going() {
+            const on = outbox.takes.filter((take) => take.state !== 'refused');
+            if (!on.length) return '';
+            if (on.some((take) => take.refusal === 'unauthenticated')) return t('beta.outbox.signIn');
+            if (on.some((take) => ['consent_required', 'not_volunteer'].includes(take.refusal))) return t('beta.outbox.agree');
+            return on.some((take) => take.state === 'waiting' && take.refusal) && !outbox.sending ? t('beta.clips.waitingToSend', { count: on.length }) : t('beta.clips.sending');
+        },
+        /** The clip on screen in a sitting, or null once they're all done. */
         sittingClip() {
-            return this.sitting ? this.clips.find((clip) => clip.id === this.sitting.ids[this.sitting.at]) ?? null : null;
+            return this.sitting ? this.shownClips.find((clip) => clip.id === this.sitting.id) ?? null : null;
         },
         /** My parts sorted by what needs you (91.png): needs you, coming up, live in the library, then not used. */
         groups() {
@@ -469,18 +507,22 @@ export const BetaView = {
         // tab until it's accepted, through a sign-up or sign-in.
         if (this.token) {
             tabStorage.set('stackapella.invite', this.token);
-            history.replaceState({}, '', '/beta');
+            history.replaceState({}, '', '/record');
         }
         this.start();
     },
     mounted() {
         window.stackapellaTheme?.apply?.(); // calm here, unless they chose game mode (theme-boot.js)
         this.onOnline = () => this.sendNow();
+        // Something waiting, and no word of a signal coming back (one request that failed): tried again now and then.
+        this.retry = setInterval(() => !this.holding && navigator.onLine && !outbox.sending && outbox.takes.some((take) => take.state === 'waiting') && this.sendNow(), 30000);
         window.addEventListener('online', this.onOnline);
     },
     unmounted() {
         window.stackapellaTheme?.apply?.(); // the look they had, back
         this.playing?.audio.pause();
+        clearInterval(this.retry);
+        closeMic(); // the browser's mic light goes out
         window.removeEventListener('online', this.onOnline);
     },
     methods: {
@@ -637,7 +679,7 @@ export const BetaView = {
         /** To the sign-in screen, the invite carried through it, and back here afterwards. */
         signIn(mode) {
             // The invite stays in the tab (the sign-in screen reads it there), never in the address.
-            const q = new URLSearchParams({ next: '/beta', ...(mode === 'signup' ? { mode } : {}) });
+            const q = new URLSearchParams({ next: '/record', ...(mode === 'signup' ? { mode } : {}) });
             navigate(`/signin?${q}`);
         },
         /**
@@ -680,37 +722,63 @@ export const BetaView = {
             if (on) this.holding = id;
             else if (this.holding === id) this.holding = null;
         },
-        /** Recorded here, and still on its way. */
-        waitingToSend(clip) {
-            return outbox.takes.some((take) => take.assignmentId === clip.id);
+        /** Still to record: never sent, or another take asked for; not one sent since the list was read, unless it was refused. */
+        needed(clip) {
+            if (this.sentHere.includes(clip.id) && !outbox.takes.some((take) => take.assignmentId === clip.id && take.state === 'refused')) return false;
+            return ['to_record', 'retake'].includes(clip.status);
         },
-        /** Every clip still to record, one after another, in the order they were asked for. */
+        /** Every clip still to record, one after another. */
         startSitting() {
-            this.sitting = { ids: this.toSing.map((clip) => clip.id), at: 0 };
-            this.sit(0);
+            this.sitting = { id: null, past: [], skipped: [], note: null, noteAsked: false };
+            this.sit(this.toSing[0]?.id ?? null);
         },
-        sit(at) {
-            this.sitting.at = Math.max(0, Math.min(this.sitting.ids.length, at));
-            this.$nextTick(() => {
-                this.$refs.sitting?.focus({ preventScroll: true });
-                this.$refs.sitting?.scrollIntoView({ block: 'start' });
-            });
+        openClip(id) {
+            this.sitting = { id: null, past: [], skipped: [], note: null, noteAsked: false };
+            this.sit(id);
         },
-        /** On to the next at once: this one goes by itself, and Back sings it again. */
+        /** One on screen (null: the end). Before the first sung one, their note, if it isn't known. */
+        sit(id) {
+            this.sitting.id = id;
+            const clip = this.sittingClip;
+            if (clip && !clip.clip.say && !this.sitting.noteAsked && typeof learning.progress?.home !== 'number' && this.canRecord) {
+                this.sitting.noteAsked = true;
+                this.sitting.note = 'first';
+            }
+            if (!id) this.$nextTick(() => this.$refs.end?.focus());
+        },
+        noteDone() {
+            this.sitting.note = null;
+        },
+        /** On to the next still to record: past any they've skipped, which wait for the end. */
+        goOn({ skip = false } = {}) {
+            const { id, past, skipped } = this.sitting;
+            if (id) past.push(id);
+            if (skip && id) skipped.push(id);
+            // From this one on (another take asked for comes first, then their order), else from the top.
+            const place = (clip) => (clip.status === 'retake' ? 0 : this.clips.length) + this.clips.findIndex((x) => x.id === clip.id);
+            const here = this.clips.find((clip) => clip.id === id);
+            const left = this.toSing.filter((clip) => clip.id !== id && !skipped.includes(clip.id));
+            this.sit((left.find((clip) => !here || place(clip) > place(here)) ?? left[0])?.id ?? null);
+        },
+        goBack() {
+            this.sit(this.sitting.past.pop() ?? null);
+        },
+        /** On to the next at once: this one goes by itself, and Back does it again. */
         sentInSitting() {
-            this.sit(this.sitting.at + 1);
+            if (!this.sentHere.includes(this.sitting.id)) this.sentHere.push(this.sitting.id);
+            this.goOn();
             this.sendNow();
         },
         titleOf(take) {
             const part = this.parts?.find((p) => p.id === take.assignmentId);
             if (part) return `${part.template.title}: ${this.partName(part)}`;
             const clip = this.clips.find((c) => c.id === take.assignmentId);
-            if (clip) return t('beta.clips.outboxTitle', { course: clip.clip.courseTitle });
+            if (clip) return `${this.clips.indexOf(clip) + 1}. ${clip.clip.say ?? clip.clip.sing}`;
             return take.partKey ? templatePartName({ key: take.partKey, name: take.partKey }) : t('beta.clips.title');
         },
         /** Signed in: the welcome and consent the first time, then My parts. */
         async arrive() {
-            await Promise.all([loadOutbox(), loadDrafts()]);
+            await Promise.all([loadOutbox(), loadDrafts(), loadLearning().catch((error) => console.warn('Their note was not read', error))]);
             if (!(await this.loadParts())) return;
             if (outbox.takes.some((take) => take.state !== 'refused')) this.sendNow();
             if (this.me.consent.version !== this.me.consent.current) {
@@ -748,6 +816,7 @@ export const BetaView = {
                 this.clips = items.filter((item) => item.kind === 'clip');
                 this.findPhrases();
                 this.behind = null;
+                this.sentHere = this.sentHere.filter((id) => outbox.takes.some((take) => take.assignmentId === id)); // the list says it now
                 return true;
             } catch (error) {
                 if (again && this.parts) {

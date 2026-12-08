@@ -95,7 +95,7 @@ export function shareMinutes(ids, minutes) {
 /** Singers who can be asked: not ended, not forgotten. */
 const askable = (singers) => singers.filter((s) => s.name && s.link !== 'revoked');
 /** Where a singer who has joined finds what they're asked for. */
-const singerPage = () => `${location.origin}/beta`;
+const singerPage = () => `${location.origin}/record`;
 
 /**
  * Asks a singer for clips (`[{ clipId, minutes }]`), one at a time; one that's theirs already or gone since the list loaded (a 422 on clipId) is

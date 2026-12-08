@@ -73,7 +73,7 @@ def admin(f):
     f.wait("document.querySelector('[data-asked-message]')", what="what to send them")
     assert f.js(SENT % "admin.beta.assignments.create") == [{"clipId": "stackapella-course.hello", "minutes": 15}, {"clipId": "stackapella-course.vowels", "minutes": 15}], f.js(SENT % "admin.beta.assignments.create")
     message = f.js("document.querySelector('[data-asked-message]').value")
-    assert "Kim" in message and f.js("location.origin") + "/beta" in message, message
+    assert "Kim" in message and f.js("location.origin") + "/record" in message, message
     f.wait_text(t(f, "admin.singers.ask.volunteerHelp"))  # a volunteer accepts the singers' agreement first
     f.shot("asked")
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
@@ -132,7 +132,7 @@ SESSION = """
 
 
 def singer(f):
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     # Calm, with a script to read, unless they chose game mode; and the app's own look again on the way out.
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply();")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="My parts calm")
@@ -144,51 +144,70 @@ def singer(f):
     f.wait("document.documentElement.dataset.skin === 'game'", what="game mode, chosen")
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply(); (await import('/js/router.js')).navigate('/');")
     f.wait("document.documentElement.dataset.skin === 'game'", what="the app's own look after My parts")
-    f.run("(await import('/js/router.js')).navigate('/beta')")
+    f.run("(await import('/js/router.js')).navigate('/record')")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="calm again")
     f.mic_checked()
-    answers(f, {"beta.parts.list": SESSION}, "/beta")
-    f.wait("document.querySelector('[data-clip-sit]')", what="Record all 3")
-    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.sitting.start", {"count": 3})
+    answers(f, {"beta.parts.list": SESSION}, "/record")
+    # What they recorded on another run goes; their note isn't known.
+    f.run("""const d = await import('/js/beta-drafts.js'); await d.loadDrafts(); for (const x of [...d.drafts.list]) await d.dropDraft(x.id);
+        const { learning } = await import('/js/stores/learning.js'); learning.progress = { ...learning.progress, home: null };""")
+    f.wait("document.querySelector('[data-clip-sit]')", what="Start recording")
+    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.start")
+    assert f.js("document.querySelector('#clip-start-title').textContent").strip() == t(f, "beta.clips.progress", {"sent": 0, "count": 3})
     f.no_sideways("the clips")
     f.shot("singer-clips")
     f.run("document.querySelector('[data-clip-sit]').click()")
-    f.wait("document.querySelector('[data-clip-sitting] [data-clip-say]')", what="the first, spoken")
-    f.wait_text(t(f, "beta.clips.sitting.at", {"at": 1, "count": 3}))
-    assert not f.js(f"document.querySelector('[data-clip-sitting]').innerText.includes({json.dumps(t(f, 'beta.clips.hearNote'))})"), "no note to match when speaking"
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Say1] [data-clip-say]')", what="the first, spoken")
+    assert not f.js("!!document.querySelector('[data-clip-note]')"), "no note to match when speaking"
+    # Record is in view, whatever the words' length, on a phone with its browser's bars showing.
+    assert f.js("(() => { const r = document.querySelector('[data-clip-record]').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; })()"), "Record is out of view"
     f.no_sideways("a spoken clip")
     f.shot("singer-say")
-    # Said: it runs past its 2 seconds to leave time to finish, and Done ends it; nothing about pitch or how long it was sung.
-    f.click_t("beta.clips.record")
-    f.wait_text(t(f, "beta.clips.sayNow"), timeout=10)
-    f.run("await new Promise((r) => setTimeout(r, 4200))")
-    assert f.js(f"document.body.innerText.includes({json.dumps(t(f, 'beta.clips.sayNow'))})"), "cut off before they'd finished speaking"
-    f.click_t("beta.clips.done")
-    f.wait_text(t(f, "beta.clips.sayAgain"))
-    assert not f.js(f"document.body.innerText.includes({json.dumps(t(f, 'beta.clips.short'))})"), "speech isn't checked for singing"
-    f.shot("singer-said")
-    # On to the next, sung; back again, where the one before can be done again; then on past them all.
-    f.run("document.querySelector('[data-sitting-next]').click()")
-    f.wait_text(t(f, "beta.clips.sitting.at", {"at": 2, "count": 3}))
+    # Skipped, the next is sung: their note first, once. Skipped too, the clip has no note to play.
+    f.run("document.querySelector('[data-clip-skip]').click()")
+    f.wait("document.querySelector('[data-clip-note-step]')", what="First, your note")
+    f.no_sideways("first, your note")
+    f.shot("singer-note")
+    f.run("document.querySelector('[data-clip-note-skip]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing2]')", what="the second, sung")
+    assert f.js("!document.querySelector('[data-clip-note]') && !!document.querySelector('[data-clip-find-note]')"), "a note that isn't known, or no way to find it"
+    f.run("(await import('/js/stores/learning.js')).learning.progress.home = 57")
+    f.wait("document.querySelector('[data-clip-note]')", what="Hear your first note")
     f.shot("singer-sing")
-    f.run("document.querySelector('[data-sitting-back]').click()")
-    f.wait("document.querySelector('[data-clip-sitting] [data-clip-say]')", what="back to the first")
-    for _ in range(3):
-        f.run("document.querySelector('[data-sitting-next]').click()")
-    f.wait_text(t(f, "beta.clips.sitting.done"))
-    f.shot("singer-done")
-    # One sent already can be sung again until it's heard.
-    f.run("globalThis.sentClips = ['Sing2']")
-    f.click_t("beta.clips.sitting.leave")
-    answers(f, {"beta.parts.list": SESSION}, "/beta")
+    # Skipped to the end: thanked for what they sent, none, and what's left said plainly, with a way back to it.
+    f.run("document.querySelector('[data-clip-skip]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3]')", what="the third")
+    f.run("document.querySelector('[data-clip-skip]').click()")
+    f.wait("document.querySelector('[data-clip-end]')", what="the end")
+    f.wait_text(t(f, "beta.clips.endSome", {"sent": 0, "count": 3}))
+    f.wait_text(t(f, "beta.clips.endSomeBody", {"count": 3}))
+    f.no_sideways("the end")
+    f.shot("singer-end")
+    f.run("document.querySelector('[data-clip-skipped]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Say1]')", what="the ones skipped")
+    # One sent already: counted, marked, and theirs to do again until it's accepted.
+    f.run("globalThis.sentClips = ['Sing2']; document.querySelector('[data-clip-list]').click()")
+    answers(f, {"beta.parts.list": SESSION}, "/record")
     f.wait("document.querySelector('[data-clip-sit]')", what="the list, one sent")
-    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.sitting.start", {"count": 2})
+    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.carryOn", {"count": 2})
+    assert f.js("document.querySelector('[data-clip-row=Sing2]').dataset.state") == "submitted"
+    f.no_sideways("the list")
+    f.shot("singer-list")
+    f.run("document.querySelector('[data-clip-row=Sing2]').click()")
+    f.wait("document.querySelector('[data-clip-have]') && document.querySelector('[data-clip-record]') && document.querySelector('[data-clip-next]')", what="we have it, and it can be sung again")
+    f.shot("singer-again")
+    # Another take asked for: first in line, with why.
+    answers(f, {"beta.parts.list": SESSION + "Object.assign(json.data[2], { status: 'retake', latestSubmission: { id: 'x', assignmentId: 'Sing3', status: 'retake', failure: null, templateVersion: null, durationSeconds: 2, adminNote: 'Lovely. A touch slower?', adminNoteBeat: null, adminNoteAt: null, url: null, createdAt: '2026-12-08T10:00:00Z' } });"}, "/record")
+    f.wait("document.querySelector('[data-clip-retakes]')", what="another take, please")
+    f.run("document.querySelector('[data-clip-sit]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3] [data-clip-asked]')", what="the retake first")
+    f.shot("singer-retake")
 
 
 def agree_again(f):
     """The agreement changed while a singer was here (version 2, 2026-12-08): their takes are kept, what they're recording
     isn't lost, how they're credited stays, and what waited goes once they say yes."""
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.expected_errors.append("A take could not be sent")
     f.mic_checked()
     # What they recorded above and didn't send is still theirs: cleared, to begin again.
@@ -208,27 +227,23 @@ def agree_again(f):
             if (op === 'beta.consent.create') globalThis.agreed = true;
             return reply(answer.status, json);
         }});
-        const {{ navigate }} = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/beta');""")
+        const {{ navigate }} = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/record');""")
     f.wait("document.querySelector('[data-clip-sit]')", what="the clips")
     f.run("document.querySelector('[data-clip-sit]').click()")
-    f.wait("document.querySelector('[data-clip-sitting] [data-clip-say]')", what="the first, spoken")
+    f.wait("document.querySelector('[data-clip-screen] [data-clip-say]')", what="the first, spoken")
     # One sent, refused for the new agreement, while the next is being recorded: it's kept, and nothing cuts in.
-    f.click_t("beta.clips.record")
+    f.run("await new Promise((r) => setTimeout(r, 800)); document.querySelector('[data-clip-record]').click()")
     f.wait_text(t(f, "beta.clips.sayNow"), timeout=10)
     f.run("""const box = await import('/js/beta-outbox.js');
         await box.enqueue({ assignmentId: 'Sing2', templateId: null, partKey: null, samples: new Float32Array(48000).fill(0.1), sampleRate: 48000, latencyFrames: 0, device: 'x', mic: '', scores: { verdict: 'ready' }, note: null });
         await box.sendAll();""")
-    f.wait("document.querySelector('[data-must-agree]')", what="told why it's waiting")
+    f.wait(f"document.querySelector('[data-clip-going]')?.textContent === {json.dumps(t(f, 'beta.outbox.agree'))}", what="told why it's waiting")
     assert f.js("(await (await import('/js/db.js')).all('betaTakes')).length") == 1, "the take is kept"
-    f.wait_text(t(f, "beta.consent.sendFirst"))
     assert not f.js("!!document.querySelector('[data-read-agreement]')") and t(f, "beta.clips.sayNow") in f.js("document.body.innerText"), "still recording, with nothing to press that would lose it"
-    f.wait_text(t(f, "beta.outbox.agree"))
     f.no_sideways("told why")
     f.shot("agree-recording")
-    # Moved on from it: now the agreement, with why, and their own credit still chosen.
-    f.click_t("beta.clips.done")
-    f.wait_text(t(f, "beta.clips.sayAgain"))
-    f.run("document.querySelector('[data-sitting-next]').click()")
+    # Done: now the agreement, with why, and their own credit still chosen.
+    f.run("document.querySelector('[data-clip-done]').click()")
     f.wait("document.querySelector('[data-read-agreement]')", what="Read the agreement")
     f.run("document.querySelector('[data-read-agreement]').click()")
     f.wait("document.querySelector('[data-agree-again]')", what="the agreement, and why again")

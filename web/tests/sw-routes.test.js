@@ -6,7 +6,7 @@ import { assert, test } from './harness.js';
 const SAMPLES = {
     sing: '/p/abc/sing', print: '/p/abc/print', scoreSheet: '/t/amazing-grace/sheet', ownChoir: '/t/amazing-grace/choir', readLines: '/learn/c/sight-singing/lines', studio: '/p/abc', admin: '/admin/singers', styleguide: '/styleguide', styleguideGame: '/styleguide/game', auth: '/signin/link',
     settings: '/settings', storage: '/storage', voice: '/voice', 'singing-test': '/voice/test', 'singing-test-how': '/voice/test/how', workout: '/workout', rehearse: '/rehearse/amazing-grace/alto', plus: '/plus', reminders: '/settings/reminders', classes: '/settings/classes', classJoin: '/class/KQ7M-3XPA',
-    course: '/learn', alreadySing: '/learn/already', learn: '/learn/match-a-note', plusCourse: '/learn/c/vibrato', songCourse: '/learn/s/amazing-grace', beta: '/beta/abc', create: '/create/abc', template: '/t/abc', join: '/join/abc',
+    course: '/learn', alreadySing: '/learn/already', learn: '/learn/match-a-note', plusCourse: '/learn/c/vibrato', songCourse: '/learn/s/amazing-grace', beta: '/record/abc', create: '/create/abc', template: '/t/abc', join: '/join/abc',
     early: '/early/abc', invite: '/invite/abc', groups: '/groups', group: '/groups/abc', groupSet: '/groups/abc/set', choir: '/choir/abc', choirTogether: '/choir/join/abc', challenge: '/challenge/abc', moved: '/moved',
     contact: '/contact', notices: '/notices', notice: '/notice', ideas: '/ideas', requests: '/requests', voices: '/voices', fresh: '/start-fresh', cooldown: '/cooldown', warmup: '/warmup', away: '/away', idea: '/ideas/Qx7Lm2Pa9Kd4', projects: '/',
 };
@@ -22,6 +22,25 @@ test('sw: the app shell covers every route the router knows', async () => {
         assert(SAMPLES[name], `the route ${name} has no sample address here`);
         assert(appRoute.test(SAMPLES[name]), `sw.js's APP_ROUTE misses ${name} (${SAMPLES[name]})`);
     }
+});
+
+test('sw: the singers’ page opens offline at its address now, and at the one links already sent have', async () => {
+    const sw = await (await fetch('/sw.js')).text();
+    const appRoute = new RegExp(sw.match(/const APP_ROUTE = \/(.+)\/;\n/)[1]);
+    for (const path of ['/record', '/record/', '/record/abc-1', '/beta', '/beta/', '/beta/abc-1']) assert(appRoute.test(path), path);
+    for (const path of ['/records', '/recordings', '/record/a/b']) assert(!appRoute.test(path), path);
+});
+
+test('router: an old link to the singers’ page goes to it, token and all, and nothing else moves', async () => {
+    const { movedTo } = await import('/js/router.js');
+    assert(movedTo('/beta') === '/record' && movedTo('/beta/') === '/record/' && movedTo('/beta/abc-1_2') === '/record/abc-1_2', movedTo('/beta/abc-1_2'));
+    for (const path of ['/', '/record', '/record/abc', '/betas', '/learn/beta', '/p/beta']) assert(movedTo(path) === path, path);
+});
+
+test('errors: an invite’s private token never leaves in a report, at either address', async () => {
+    const { scrubPath } = await import('/js/errors.js');
+    const { screenOf } = await import('/js/sound-log.js');
+    for (const at of ['record', 'beta']) for (const said of [scrubPath, screenOf]) assert(said(`/${at}/secret-token`) === `/${at}/:token`, said(`/${at}/secret-token`));
 });
 
 test('sw: /?landing goes to the server (the landing, on one host), never the app shell', async () => {

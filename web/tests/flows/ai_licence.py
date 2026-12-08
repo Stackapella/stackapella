@@ -23,7 +23,7 @@ def t(f, key, values=None):
 def my_parts(f, licence):
     f.go("/?api=mock&scenario=&as=singer", "document.querySelector('#app *')")
     f.run(f"sessionStorage.setItem('stackapella.mockAiLicence', {json.dumps(licence)}); localStorage.removeItem('stackapella.aiLicenceLater');")
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
 
 
 def journey(f):

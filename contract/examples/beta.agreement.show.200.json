@@ -1,10 +1,10 @@
 {
     "data": {
-        "version": 2,
+        "version": 3,
         "reviewed": false,
         "draft": false,
         "language": "en",
-        "title": "Singing for Stackapella: the beta agreement",
+        "title": "Singing for Stackapella: the singers' agreement",
         "blocks": [
             {
                 "type": "heading",

@@ -19,6 +19,7 @@ import * as sessionStore from '../stores/session.js';
 import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js';
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
 import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS } from '../theme.js';
+import { barAt, barLines } from '../theory.js';
 import { encodeWav } from '../wav.js';
 import { ExportDialog, HeadphonesDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
 import { Icon } from '../components/icon.js';
@@ -596,12 +597,20 @@ export const StudioView = {
         barSeconds() {
             return this.project.bpm ? (beatsPerBar(this.project.timeSignature) * 60) / this.project.bpm : null;
         },
+        /** The song's bars, as theory.js reads them: after its pickup, and as its metre changes. */
+        barsSong() {
+            return { timeSignature: this.project.timeSignature, pickupBeats: this.pickup, meters: this.project.template?.meters };
+        },
         /** The timeline fits the song (117.png): to its last bar line, so the waveforms fill the lanes; eight bars while it's empty. */
         length() {
             const end = Math.max(this.contentLength, this.recording ? this.position + 1 : 0);
             if (!this.barSeconds) return Math.max(10, Math.ceil(end / 5) * 5);
             const pickup = this.pickup * this.beatSeconds;
             if (end <= 0) return pickup + this.barSeconds * 8;
+            if (this.barsSong.meters) {
+                const last = barAt(this.barsSong, end / this.beatSeconds - 1e-6);
+                return (last.start + last.beats) * this.beatSeconds;
+            }
             return pickup + Math.max(1, Math.ceil((end - pickup) / this.barSeconds - 1e-6)) * this.barSeconds;
         },
         marks() {
@@ -611,9 +620,8 @@ export const StudioView = {
                 const room = this.box.width || 800;
                 const step = [1, 2, 4, 8].find((n) => (room / bars) * n >= 30) ?? 8;
                 // Bar 1 starts after the pickup beats.
-                const first = this.pickup * this.beatSeconds;
-                for (let bar = 0; first + bar * this.barSeconds < this.length; bar += step) {
-                    marks.push({ at: first + bar * this.barSeconds, label: bar + 1 });
+                for (const { beat, number } of barLines(this.barsSong, this.length / this.beatSeconds)) {
+                    if ((number - 1) % step === 0) marks.push({ at: beat * this.beatSeconds, label: number });
                 }
             } else {
                 for (let s = 0; s < this.length; s += 5) {
@@ -625,10 +633,10 @@ export const StudioView = {
         barBeat() {
             if (!this.project.bpm || this.position < 0) return null;
             const beat = 60 / this.project.bpm;
-            const perBar = beatsPerBar(this.project.timeSignature);
-            const total = Math.floor(this.position / beat + 1e-6) - this.pickup;
-            if (total < 0) return t('studio.pickup');
-            return t('studio.barBeat', { bar: Math.floor(total / perBar) + 1, beat: (total % perBar) + 1 });
+            const at = Math.floor(this.position / beat + 1e-6);
+            const bar = barLines(this.barsSong, at + 1).filter((b) => b.beat <= at + 1e-6).at(-1);
+            if (!bar) return t('studio.pickup');
+            return t('studio.barBeat', { bar: bar.number, beat: Math.floor(at - bar.beat + 1e-6) + 1 });
         },
         countInLabel() {
             return t('studio.countInLabel', { count: this.project.countInBars });
@@ -1140,7 +1148,7 @@ export const StudioView = {
          */
         leave() {
             if (this.recording) return;
-            goBack(this.project?.beta ? '/beta' : this.project?.course ? `/learn/${this.project.course.lessonId}` : '/');
+            goBack(this.project?.beta ? '/record' : this.project?.course ? `/learn/${this.project.course.lessonId}` : '/');
         },
         async addMine(partKey) {
             const part = await sessionStore.addMySlot(partKey);
@@ -1449,7 +1457,7 @@ export const StudioView = {
                 const cellular = navigator.connection?.type === 'cellular';
                 toast(t(cellular ? tk('beta.send.queuedCellular') : tk('beta.send.queued')), { seconds: 8 });
                 sendAll().catch((error) => console.error('Sending takes failed', error)); // carries on in the background
-                navigate('/beta');
+                navigate('/record');
             } catch (error) {
                 console.error('The take could not be kept to send', error);
                 toast(t('beta.send.keepFailed'), { tone: 'error', seconds: 12 });

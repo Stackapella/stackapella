@@ -34,7 +34,7 @@ const routes = [
     { name: 'readLines', pattern: /^\/learn\/c\/sight-singing\/lines\/?$/, keys: [] },
     { name: 'plusCourse', pattern: /^\/learn\/c\/([\w-]+)\/?$/, keys: ['id'] },
     { name: 'songCourse', pattern: /^\/learn\/s\/([\w-]+)\/?$/, keys: ['id'] }, // a song's course (docs/song-courses-plan.md)
-    { name: 'beta', pattern: /^\/beta(?:\/([\w-]+))?\/?$/, keys: ['token'] },
+    { name: 'beta', pattern: /^\/record(?:\/([\w-]+))?\/?$/, keys: ['token'] }, // the singers' page: My recordings
     { name: 'create', pattern: /^\/create(?:\/([\w-]+))?\/?$/, keys: ['draft'] },
     { name: 'ownChoir', pattern: /^\/t\/([\w-]+)\/choir\/?$/, keys: ['id'] }, // Hear yourself as a choir (views/own-choir.js)
     { name: 'scoreSheet', pattern: /^\/t\/([\w-]+)\/sheet\/?$/, keys: ['id'] }, // a library song's sheet music (views/score-sheet.js)
@@ -63,7 +63,15 @@ const routes = [
     { name: 'projects', pattern: /^\/?$/, keys: [] },
 ];
 
+/** Where an address that moved is now: the singers' page was /beta until 2026-12-08, and links already sent open it for ever. Pure. */
+export const movedTo = (path) => path.replace(/^\/beta(?=\/|$)/, '/record');
+
 function resolve(path) {
+    const now = movedTo(path);
+    if (now !== path) {
+        history.replaceState(history.state ?? {}, '', now + location.search + location.hash);
+        path = now;
+    }
     for (const candidate of routes) {
         const match = path.match(candidate.pattern);
         if (match) {

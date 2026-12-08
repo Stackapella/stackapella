@@ -25,8 +25,8 @@ export const ScoreSystem = {
     setup: () => ({ GAP, STAFF, GLYPH, CLEF, MUSIC_FONT }),
     template: `
         <svg :viewBox="'0 0 ' + width + ' ' + sys.height" class="block w-full overflow-visible" role="img">
-            <!-- And over the top staff, what the beat was and is ("♩. = ♩"): the pulse goes on unchanged. -->
-            <text v-for="bar in sys.bars.filter((b) => b.time)" :key="'eq' + bar.index" :x="bar.x + 4" :y="sys.staves[0].y - 8 - (sys.staves[0].chords.length ? 30 : 0)" font-size="13" :fill="ink" data-score-equal>{{ (bar.time.from === 'dotted' ? '♩.' : '♩') + ' = ' + (bar.time.to === 'dotted' ? '♩.' : '♩') }}</text>
+            <!-- And over the top staff, what the beat was and is ("♩. = ♩") where its note changes: the pulse goes on unchanged. -->
+            <text v-for="bar in sys.bars.filter((b) => b.time && b.time.from !== b.time.to)" :key="'eq' + bar.index" :x="bar.x + 4" :y="sys.staves[0].y - 8 - (sys.staves[0].chords.length ? 30 : 0)" font-size="13" :fill="ink" data-score-equal>{{ (bar.time.from === 'dotted' ? '♩.' : '♩') + ' = ' + (bar.time.to === 'dotted' ? '♩.' : '♩') }}</text>
             <text v-if="sys.barNumber" :x="edge" :y="sys.staves[0].y - 8 - (sys.staves[0].chords.length ? 16 : 0)" font-size="11" font-style="italic" :fill="ink">{{ sys.barNumber }}</text>
             <line v-if="sys.staves.length > 1" :x1="edge" :x2="edge" :y1="sys.staves[0].y" :y2="sys.staves.at(-1).y + STAFF" :stroke="ink" stroke-width="1.6" />
             <g v-for="st in sys.staves" :key="st.key + (st.cue ? '-cue' : '')" :opacity="st.cue ? 0.55 : 1" :fill="ink" :stroke="ink">

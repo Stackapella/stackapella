@@ -1080,7 +1080,7 @@
         "singerRange": "{low} a {high}",
         "singersRange": "De {low} a {high} voces",
         "singerCount": "{count, plural, one {# voz} other {# voces}}",
-        "betaParts": "Tus voces de la beta"
+        "betaParts": "Graba para Stackapella"
     },
     "form": {
         "optional": "(opcional)"
@@ -1097,6 +1097,7 @@
         "more": "Ver más",
         "yours": "Tuyas",
         "youAsked": "La pediste",
+        "youCount": "Esta la pediste tú, así que ya cuentas.",
         "learnIt": "Aprenderla",
         "cantLine": "Aún tiene derechos de autor, así que todavía no podemos hacer un arreglo. Estaremos pendientes.",
         "notHere": "¿No encuentras tu canción?",
@@ -1152,7 +1153,9 @@
         }
     },
     "beta": {
-        "badge": "Beta",
+        "ai": {
+            "back": "Volver a mis grabaciones"
+        },
         "loading": "Cargando tus voces",
         "ended": {
             "not_found": "Este enlace no funciona.",
@@ -1162,7 +1165,7 @@
         },
         "welcome": {
             "clips": "{count, plural, one {1 clip corto} other {# clips cortos}} para nuestras lecciones",
-            "eyebrow": "La beta de Stackapella",
+            "eyebrow": "Graba para Stackapella",
             "title": "Hola, {name}",
             "who": "Estamos creando Stackapella, una app donde la gente aprende a cantar armonías voz por voz.",
             "what": "Grabarás voces de nuestras canciones. Las tomas que aceptemos serán la voz con la que cantan quienes aprenden, en lugar de nuestra voz de práctica. Aquí siempre puedes ver cómo van tus voces.",
@@ -1186,8 +1189,8 @@
         },
         "parts": {
             "signedOut": "Se cerró tu sesión. Tus grabaciones están a salvo en este dispositivo. Inicia sesión para enviarlas.",
-            "offline": "No tienes conexión. Sigue: tus grabaciones están a salvo en este dispositivo y se enviarán después.",
-            "title": "Mis voces",
+            "offline": "No tienes conexión, pero puedes seguir: tus grabaciones están a salvo en este dispositivo y se enviarán después.",
+            "title": "Mis grabaciones",
             "none": "Aún no hay voces",
             "noneHint": "Cuando te pidamos cantar una voz, aparecerá aquí.",
             "processing": "Preparando tu toma para enviarla.",
@@ -1347,10 +1350,10 @@
             "not_yours": "Esta voz ya no es tuya.",
             "not_recordable": "Ahora esta canción no está abierta para grabar.",
             "template_changed": "La canción cambió desde que grabaste: grábala otra vez.",
-            "validation_failed": "Esta toma no se pudo enviar. Cántala otra vez.",
+            "validation_failed": "Esta toma no se pudo enviar. Grábala otra vez.",
             "lost": "Esta toma se borró de este dispositivo antes de enviarse. Cántala otra vez, por favor.",
             "wifiTip": "Una toma ocupa unos pocos megabytes: con wifi va más rápido y no gasta tus datos. Hasta entonces está a salvo en este dispositivo.",
-            "notSinger": "Esta cuenta no puede enviar tomas para la beta. Entra con tu cuenta de cantante.",
+            "notSinger": "Esta cuenta no puede enviar tomas. Entra con tu cuenta de cantante.",
             "signIn": "Se enviará cuando entres.",
             "belowBar": "Esta toma no alcanza el mínimo para ser guía, y puede que ese mínimo acabe de cambiar. Abre la voz para grabarla otra vez.",
             "agree": "Se enviará cuando aceptes el acuerdo"
@@ -1374,14 +1377,14 @@
             "join": "Unirme como {name}"
         },
         "notSinger": {
-            "title": "Esta cuenta no canta en la beta",
-            "revoked": "Esta cuenta ya no canta en la beta",
+            "title": "Esta cuenta no graba para Stackapella",
+            "revoked": "Esta cuenta ya no graba para Stackapella",
             "body": "Has iniciado sesión como {name}. Si te invitaron, vuelve a abrir el enlace de la invitación o entra con la cuenta que usaste entonces.",
             "otherAccount": "Usar otra cuenta"
         },
         "signIn": {
-            "title": "Entra para cantar en la beta",
-            "intro": "Quienes cantan en la beta entran con su propia cuenta, en cualquier dispositivo.",
+            "title": "Inicia sesión para grabar",
+            "intro": "Usa la cuenta con la que grabas, en cualquier dispositivo.",
             "accepted": "Esta invitación ya está aceptada. Entra con la cuenta que usaste.",
             "already": "Entrar"
         },
@@ -1407,6 +1410,51 @@
             "uneven": "Te desviaste del pulso"
         },
         "clips": {
+            "waitingToSend": "{count} por enviar",
+            "endGoingBody": "Deja esta página abierta hasta que {count, plural, one {se envíe} other {se envíen}}.",
+            "endGoing": "{count, plural, one {Casi listo: falta uno por enviar} other {Casi listo: faltan # por enviar}}",
+            "onWay": "Guardado en este dispositivo y en camino.",
+            "recorded": "Grabado. Aún sin enviar.",
+            "deleteTake": "Borrar la toma {number}",
+            "which": "Qué toma enviar",
+            "hereNote": "Esta es tu nota",
+            "findNote": "Encontrar mi nota",
+            "again": "Nos encantaría otra toma.",
+            "stopPlaying": "Parar",
+            "state": {
+                "used": "En la lección. ¡Gracias!",
+                "unsent": "Sin enviar"
+            },
+            "sending": "Enviando",
+            "endSkipped": "Grabar los que me salté",
+            "endSomeBody": "{count, plural, one {Falta uno, cuando quieras.} other {Faltan #, cuando quieras.}}",
+            "endSome": "Enviaste {sent} de {count}",
+            "endAllBody": "Los escucharemos y, si nos gustaría otra toma, te la pediremos aquí.",
+            "endAll": "Enviaste los {count}. ¡Gracias!",
+            "list": "Lista",
+            "hearSent": "Escuchar lo que enviaste",
+            "replaces": "Tenemos tu última toma. Esta la reemplazará.",
+            "have": "Ya tenemos tu toma.",
+            "takeBefore": "Mi toma anterior",
+            "checkMic": "Revisar el micrófono",
+            "sendAnyway": "Enviar de todos modos",
+            "sendNext": "Enviar y seguir",
+            "tapDone": "Toca Listo cuando termines.",
+            "seconds": "{seconds} s",
+            "noteSkip": "Saltar esto",
+            "noteUse": "Usar esta nota",
+            "noteBody": "Tararea cualquier nota que te resulte cómoda. La tocaremos antes de cada clip, para que todos coincidan.",
+            "noteChange": "Cambia tu nota",
+            "noteTitle": "Primero, tu nota",
+            "changeNote": "Cambiar mi nota",
+            "firstNote": "Escuchar tu primera nota",
+            "singThis": "Canta esto",
+            "sayThis": "Di esto",
+            "retakes": "{count, plural, one {Nos encantaría otra toma de un clip.} other {Nos encantaría otra toma de # clips.}}",
+            "startHint": "Un lugar tranquilo, sin auriculares inalámbricos y con el micrófono a un palmo. Puedes parar cuando quieras y seguir otro día.",
+            "carryOn": "{count, plural, one {Seguir: falta 1} other {Seguir: faltan #}}",
+            "start": "Empezar a grabar",
+            "progress": "{sent} de {count} enviados",
             "deleteBody": "No se ha enviado. Puedes volver a grabarla.",
             "deleteTitle": "¿Borrar esta grabación?",
             "delete": "Borrar esta grabación",
@@ -1416,39 +1464,24 @@
             "cutOff": "Se interrumpió, así que quedó sin terminar.",
             "sayNow": "Habla ahora",
             "done": "Listo",
-            "sayAgain": "Decirlo otra vez",
-            "sayQuiet": "Acércate al micrófono o habla con un poco más de voz.",
+            "sayQuiet": "Acércate al micrófono o habla un poco más fuerte.",
             "sayLoud": "Aléjate un poco del micrófono o habla un poco más suave.",
-            "readyLevel": "Listo para enviar: claro y sin saturar.",
             "sitting": {
-                "start": "Grabar los {count}, uno tras otro",
-                "at": "{at} de {count}",
                 "leave": "Ver la lista",
                 "skip": "Saltar por ahora",
-                    "next": "Siguiente",
-                "doneTitle": "Ya están todos",
-                "done": "¡Gracias! Van en camino. Vuelve atrás si quieres repetir alguno."
+                    "next": "Siguiente"
             },
-            "title": "Clips de curso",
-            "hint": "Clips cortos para nuestras lecciones. Graba cada uno aquí mismo.",
-            "details": "Clip de curso · {seconds, plural, one {# segundo} other {# segundos}}",
-            "onHome": "En tu nota cómoda.",
-            "aboveHome": "{count, plural, one {# semitono} other {# semitonos}} por encima de tu nota cómoda.",
-            "belowHome": "{count, plural, one {# semitono} other {# semitonos}} por debajo de tu nota cómoda.",
-            "aroundHome": "En cualquier punto entre {low, plural, one {1 semitono} other {# semitonos}} por debajo y {high, plural, one {1 semitono} other {# semitonos}} por encima de tu nota cómoda.",
-            "hearNote": "Escuchar tu nota",
+            "title": "Clips para los cursos",
+            "hint": "Toca uno para grabarlo o para repetirlo.",
             "record": "Grabar",
-            "recordAgain": "Canta otra vez",
+            "recordAgain": "Grabar de nuevo",
             "countIn": "Prepárate: {count}",
             "singNow": "Canta ahora",
-            "ready": "Listo para enviar: claro, sin saturar y lo bastante largo.",
             "short": "Fue más corto de lo que pide el clip.",
-            "shortFix": "Canta durante {seconds, plural, one {el # segundo entero} other {los # segundos enteros}}.",
+            "shortFix": "{seconds, plural, one {Canta el segundo completo.} other {Canta los # segundos completos.}}",
             "hearBack": "Escucharlo",
             "send": "Enviar",
-            "outboxTitle": "{course}: un clip de curso",
-            "micFailed": "El micrófono no se abrió. Revisa el permiso de micrófono del navegador y vuelve a intentarlo.",
-            "keepFailed": "Esta toma no se pudo guardar en este dispositivo. Cántala otra vez."
+            "keepFailed": "Esta toma no se pudo guardar en este dispositivo. Grábala otra vez."
         },
         "choose": {
             "ask": "¿Quieres cantar otra cosa?",
@@ -1943,6 +1976,10 @@
         }
     },
     "auth": {
+        "singer": {
+            "intro": "Usa la cuenta que ya tienes. Tus clips te esperan.",
+            "title": "Inicia sesión para grabar"
+        },
         "introPhrase": "La canción entera, todas las voces, con tu progreso guardado. Es gratis, y las lecciones no la piden.",
         "introScore": "La partitura completa, cada voz, MusicXML y MIDI. Es gratis, y las lecciones no la piden.",
         "introLibrary": "Las canciones de la biblioteca piden una cuenta. Es gratis, y las lecciones no la piden.",
@@ -2308,7 +2345,7 @@
             "notBackedUp": "Sin copia",
             "courseTakes": "Tomas de voz del curso",
             "drafts": "Borradores",
-            "betaTakes": "Tomas beta sin enviar",
+            "betaTakes": "Grabaciones sin enviar",
             "action": "Eliminar todo",
             "failed": "No se pudo vaciar este dispositivo. Cierra las otras pestañas de la app y vuelve a intentarlo."
         },
@@ -2330,6 +2367,10 @@
             "ideas": {
                 "title": "Cuando alguien cante tu melodía",
                 "hint": "Como mucho, un correo al día por cada melodía que compartiste como idea."
+            },
+            "requests": {
+                "title": "Cuando esté lista una canción que pediste",
+                "hint": "Un solo correo por cada canción que nos pediste."
             },
             "billing": {
                 "title": "Avisos del plan y de pagos",
@@ -7573,7 +7614,7 @@
             "email": "Primero confirma tu correo: te enviamos un enlace.",
             "adult": "Ofrecer tu voz es solo para mayores de 18 años.",
             "tooNew": "Tu cuenta debe tener al menos una semana.",
-            "betaSinger": "Ya cantas para Stackapella en la beta.",
+            "betaSinger": "Ya grabas para Stackapella.",
             "agreement": "El acuerdo acaba de cambiar: lee el nuevo y vuelve a aceptarlo.",
             "limit": "Puedes reservar 3 a la vez: graba o libera uno antes.",
             "today": "Puedes reservar 6 al día. Vuelve a intentarlo mañana.",
@@ -7634,9 +7675,9 @@
             "heldLine": "La enviaremos en cuanto confirmes tu correo.",
             "sentLink": "Verla en Tus voces ofrecidas",
             "failed": "No se envió. Tu toma sigue guardada, así que vuelve a intentarlo en un momento.",
-            "betaSinger": "Tú grabas tus voces en Mis voces, así que llegan a nuestro equipo desde allí.",
-            "myParts": "Abrir Mis voces",
-            "askedFor": "Te hemos pedido esta voz, así que grábala en Mis voces."
+            "betaSinger": "Tú grabas tus voces en Mis grabaciones, así que llegan a nuestro equipo desde allí.",
+            "myParts": "Abrir Mis grabaciones",
+            "askedFor": "Te hemos pedido esta voz, así que grábala en Mis grabaciones."
         },
         "partLineLink": "¿Ofreces la tuya?",
         "creditBy": {
@@ -7658,8 +7699,8 @@
             "stopBody": "Puedes pedirnos que dejemos de usar una grabación cuando quieras, aquí o por correo; borrar tu cuenta hace lo mismo. Las copias que ya están en proyectos de otras personas se quedan.",
             "read": "Leer el acuerdo completo"
         },
-        "invited": "Lo que elijas aquí no se paga. Lo que te hemos pedido sigue en Mis voces.",
-        "creditStays": "Apareces igual que en Mis voces."
+        "invited": "Lo que elijas aquí no se paga. Lo que te hemos pedido sigue en Mis grabaciones.",
+        "creditStays": "Apareces igual que en Mis grabaciones."
     },
     "wall": {
         "requests": "Pedir una canción y votar requieren una cuenta gratis, para que tus peticiones sean tuyas.",
@@ -7735,6 +7776,7 @@
         "verse": "Estrofa",
         "verseN": "Estrofa {n}",
         "verseNAgain": "Estrofa {n} otra vez",
+        "dayN": "Día {n}",
         "refrain": "Estribillo",
         "ending": "Final",
         "round": "Canon",

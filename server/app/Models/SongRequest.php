@@ -28,8 +28,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $held_at
  * @property Carbon|null $hidden_at
  * @property Carbon|null $released_at
+ * @property Carbon|null $emailed_at "Your song is ready" went to whoever asked
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read User|null $user
  * @property-read Template|null $template
  * @property-read SongRequest|null $mergedInto
  */
@@ -50,6 +52,7 @@ final class SongRequest extends Model
             'held_at' => 'datetime',
             'hidden_at' => 'datetime',
             'released_at' => 'datetime',
+            'emailed_at' => 'datetime',
         ];
     }
 
@@ -67,6 +70,16 @@ final class SongRequest extends Model
     public function mergedInto(): BelongsTo
     {
         return $this->belongsTo(self::class, 'merged_into_id');
+    }
+
+    /**
+     * Whoever asked for it (null once their account's gone).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

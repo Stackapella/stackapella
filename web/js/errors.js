@@ -17,7 +17,7 @@ export { describeBrowser, envelopeFor };
 const MAX_A_PAGE = 10;
 const WAITING_MAX = 5; // kept while offline, sent when the connection is back
 // Addresses that carry a token or a code: reported as their pattern.
-const TOKEN_PATHS = [/^\/(invite|early|join|choir|teacher|beta)\/[^/]+/, /^\/(verify|reset|email\/confirm|email\/revert|signin\/link)(\/.*)?$/];
+const TOKEN_PATHS = [/^\/(invite|early|join|choir|teacher|record|beta)\/[^/]+/, /^\/(verify|reset|email\/confirm|email\/revert|signin\/link)(\/.*)?$/];
 // `__firefox__` and `__gCrWeb`: Firefox's and Chrome's iOS apps inject their own scripts into every page
 // (Sentry JAVASCRIPT-3: `window.__firefox__.reader` undefined, on the page's line 1, no frame of ours).
 // The last ones are scripts in-app browsers inject into the page: Firefox's and Chrome's on iPhones,

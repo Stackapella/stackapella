@@ -107,7 +107,7 @@ export const AuthView = {
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
             <header class="app-wrap app-top justify-between">
                     <a href="/" class="flex" @click.prevent="navigate('/')"><Logo /></a>
-                    <button type="button" class="btn-secondary btn-sm min-h-11" @click="notNow">{{ t('auth.notNow') }}</button>
+                    <button v-if="!toRecord" type="button" class="btn-secondary btn-sm min-h-11" @click="notNow">{{ t('auth.notNow') }}</button>
             </header>
             <div class="px-4 pb-8 pt-2 md:pb-16 md:pt-8">
             <div class="mx-auto flex w-full max-w-md flex-col gap-6">
@@ -221,8 +221,8 @@ export const AuthView = {
                 <!-- Sign in, or sign up -->
                 <template v-else>
                     <div>
-                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : t('auth.signInTitle') }}</h1>
-                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : t(INTROS[reason] ?? INTRO) }}</p>
+                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : t('auth.signInTitle') }}</h1>
+                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t(INTROS[reason] ?? INTRO) }}</p>
                     </div>
                     <Notice v-if="config?.signups === 'paused' && mode === 'signup' && !invite && !early" tone="warn">{{ t('auth.error.paused') }}</Notice>
                     <div v-if="mode === 'signup' || step === 'email'" class="flex flex-col gap-3">
@@ -273,6 +273,8 @@ export const AuthView = {
         reverted: { title: tk('auth.revert.title'), body: tk('auth.revert.body') },
     }, formatWait, account }),
     computed: {
+        /** Someone we asked to record, on their way to My parts. */
+        toRecord: (vm) => /^\/(?:record|beta)(?:$|[/?])/.test(vm.next ?? ''),
         page: () => route.params.page ?? 'signin',
         last: () => lastMethod(),
         /** Google and Apple, the last used first, as the server offers them (a method this app doesn't know yet isn't shown). */
@@ -600,10 +602,10 @@ export const AuthView = {
             tabStorage.set('stackapella.early', ''); // used: the account is made
             // A beta invite stays in the tab until the beta page has accepted it.
             if (this.invite && !account.me?.betaSinger) {
-                navigate('/beta');
+                navigate('/record');
                 return;
             }
-            if (account.me?.betaSinger && (next === '/' || next.startsWith('/beta'))) navigate('/beta');
+            if (account.me?.betaSinger && (next === '/' || this.toRecord)) navigate('/record');
             else navigate(next);
         },
     },

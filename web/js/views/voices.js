@@ -53,7 +53,7 @@ export const VoicesView = {
     data: () => ({ state: 'loading', agreement: null, wanted: null, skills: [], claims: [], kind: 'all', skill: '', credit: 'name', busy: null, refusal: null, refusalCode: null, invited: null }), // invited: their beta.me, when we asked them to sing
     setup: () => ({ KINDS, KIND_WORDS, EXPLAINER, account, day, navigate }),
     template: `
-        <AppScreen :title="t('voices.title')" :back="invited ? '/beta' : '/settings'" :measure="state === 'volunteer' ? '' : 'max-w-3xl'">
+        <AppScreen :title="t('voices.title')" :back="invited ? '/record' : '/settings'" :measure="state === 'volunteer' ? '' : 'max-w-3xl'">
             <!-- Ready to share (Be the voice; the engagement review): your takes of parts that still have no voice, earlier Not nows
                  included. Each opens its take in Sing with the share sheet. -->
             <section v-if="account.me && ready.length" class="mb-8 space-y-3" aria-labelledby="voices-ready" data-voices-ready>
@@ -110,7 +110,7 @@ export const VoicesView = {
                                 <p class="text-sm" :class="c.ending ? 'text-warn' : 'text-muted'">{{ c.take ? t('voices.sent') : c.ending ? t('voices.ending', { date: day(c.expiresAt) }) : t('voices.until', { date: day(c.expiresAt) }) }}</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <a v-if="!c.take" href="/beta" class="btn-primary btn-sm" data-claim-record @click.prevent="navigate('/beta')">{{ t('voices.record') }}</a>
+                                <a v-if="!c.take" href="/record" class="btn-primary btn-sm" data-claim-record @click.prevent="navigate('/record')">{{ t('voices.record') }}</a>
                                 <button v-if="!c.take" type="button" class="btn-ghost btn-sm" :disabled="busy === c.id" data-claim-release @click="release(c)">{{ t('voices.release') }}</button>
                             </div>
                         </li>

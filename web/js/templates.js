@@ -217,6 +217,8 @@ export function sectionName(name) {
     if (!name || locale.lang === 'en' || locale.lang.startsWith('en-')) return name;
     const verse = /^Verse (\d+)( again)?$/.exec(name);
     if (verse) return verse[2] ? t('songSection.verseNAgain', { n: verse[1] }) : t('songSection.verseN', { n: verse[1] });
+    const day = /^Day (\d+)$/.exec(name); // The Twelve Days of Christmas
+    if (day) return t('songSection.dayN', { n: day[1] });
     return SECTION_WORDS[name] ? t(SECTION_WORDS[name]) : name;
 }
 

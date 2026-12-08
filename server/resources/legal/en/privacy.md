@@ -23,7 +23,7 @@ data. Questions: contact@stackapella.com.
   loads only while we're protecting the app from an attack.
 - **Your recordings stay on your device** until you sign in (then your projects are saved to your
   account, and kept in step across your devices), share them, add them to a choir or an idea, sing
-  on a friend's project, send them to a coach or teacher, or submit one as a beta guide. The pitch
+  on a friend's project, send them to a coach or teacher, or submit one as a guide voice. The pitch
   feedback is worked out on your device; only its results (scores) come to us.
 - **Your recordings are private.** A shared harmony can be heard only by people with its link, and
   it isn't offered to search engines, unless you put it in the gallery, a choir or an idea (18 and
@@ -123,14 +123,14 @@ you choose to share.
 - Turn either off at any time, in Settings.
 
 **If you lend your voice** (only if you do)
-- Your recordings and their checks (as a beta singer's), your credit choice (your name or
+- Your recordings and their checks (as for those who sing for Stackapella, below), your credit choice (your name or
   anonymous, and whether it links your public profile), when you accepted the agreement, your
   claims, and whether a take refused for abuse stopped your claiming. A recording we use is kept while it's in use; ask us, or delete your account, and we stop
   using it (copies already in people's projects and exports stay).
 - The credit you chose is shown with your recording in the app, in exports and on the song or
   course page.
 
-**Beta singers** (only if you're one)
+**If you sing for Stackapella** (only if we asked you to)
 - Your name, email, notes, credit, rate and payments, and your submissions: the recordings, your
   device and mic, their scores, and the notes we send you about them (a retake, or a part to
   record again because the song changed).

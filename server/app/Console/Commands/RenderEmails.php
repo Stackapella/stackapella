@@ -24,6 +24,7 @@ use App\Mail\Account\PlusWelcomeMail;
 use App\Mail\Account\RecoveredBySupport;
 use App\Mail\Account\ResetPassword;
 use App\Mail\Account\SignInLinkMail;
+use App\Mail\Account\SongReady;
 use App\Mail\Account\TrialEnding;
 use App\Mail\Account\VerifyEmailAddress;
 use App\Mail\Account\WelcomeNextLesson;
@@ -243,6 +244,7 @@ final class RenderEmails extends Command
             ['next-part-low', 'The same, after their second part', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 2, 'Ana', 2, 'low'))],
             ['next-part-high', 'The same, after their third, with one part left', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 3, 'Ana', 3, 'high', null, true))],
             ['next-part-song', 'The same for a library song', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 1, 'Ana', 1, 'Alto', 'Silent Night'))],
+            ['song-ready', 'A song they asked for is ready, when Hillel ticks it (once a request)', 'Whoever asked for the song', fn () => $this->mail(new SongReady(0, 'Ana Ruiz', 'The Twelve Days of Christmas', 'twelve-days-of-christmas'))],
             ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once: its next lesson and the calendar', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana'))],
         ];
     }

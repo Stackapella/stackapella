@@ -15,7 +15,7 @@
 // 'highest' (the range check: `held` each time a note is held for `holdSeconds`, and it keeps listening; the
 // host keeps the lowest or highest and passes it back as `best`).
 
-import { audio, chooseMic, currentMicId, engine, micChoices, openMic } from '../audio.js';
+import { audio, chooseMic, currentMicId, engine, isAppleMobile, micChoices, openMic } from '../audio.js';
 import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, voiceWatch } from '../mic-check.js';
 import { hearNotes } from '../creator-audio.js';
 import { midiName } from '../dsp.js';
@@ -57,6 +57,7 @@ export const VoiceCapture = {
         // something is wrong (the mic blocked, or no sound: then the no-sound card names the mic and offers another).
         calm: Boolean,
         asked: Boolean, // the screen says which note to sing, so this never says any will do
+        plain: Boolean, // only the note: nothing about lessons or parts (a singer recording for us, components/beta-clip.js)
     },
     emits: ['found', 'held', 'no-sound', 'again'],
     data: () => ({ phase: 'idle', shown: null, markerAlpha: 1, span: WIDE_SPAN, centre: 57, hold: 0, level: 0, db: null, nudge: null, why: null, found: null, showMic: false, switching: false, checking: false, micWorks: false, spoken: '', heldNote: null }),
@@ -138,7 +139,7 @@ export const VoiceCapture = {
                             <span>{{ t('capture.higher') }}</span>
                         </div>
                     </div>
-                    <p v-if="phase === 'found' && mode === 'note'" class="max-w-sm text-cream" data-suits>{{ t(partsFor(found)) }}</p>
+                    <p v-if="phase === 'found' && mode === 'note' && !plain" class="max-w-sm text-cream" data-suits>{{ t(partsFor(found)) }}</p>
                     <button v-if="phase === 'blocked'" type="button" class="btn-secondary" @click="start"><Icon name="mic" :size="18" /> {{ t('listening.micAgain') }}</button>
                     <!-- The mic, named, with its level and Change. -->
                     <div v-if="!calm || phase === 'blocked'" class="flex w-full items-center gap-2.5 border-t border-edge pt-3" data-mic-row data-ui="capture-mic">
@@ -151,7 +152,7 @@ export const VoiceCapture = {
             <MicPicker v-if="showMic && !noSound" />
             <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm">
                 <button v-if="phase === 'found' && mode === 'note'" type="button" class="link-quiet inline-flex min-h-11 items-center gap-1.5" @click="playIt"><Icon name="play" :size="14" /> {{ t('listening.playIt') }}</button>
-                <button v-if="phase === 'found' || listeningNow" type="button" class="link-quiet min-h-11" data-try-another @click="again">{{ mode === 'note' ? t('capture.tryAnother') : t('listening.startOver') }}</button>
+                <button v-if="phase === 'found' || (listeningNow && !plain)" type="button" class="link-quiet min-h-11" data-try-another @click="again">{{ mode === 'note' ? t('capture.tryAnother') : t('listening.startOver') }}</button>
             </div>
         </div>`,
     computed: {
@@ -165,6 +166,7 @@ export const VoiceCapture = {
         micName: () => audio.mic?.label || t('micHelp.yourMic'),
         checks() {
             if (looksLikeInterface(audio.mic?.label)) return [t('micCheck.checkInputWeb'), t('micCheck.checkGain', { number: 1 }), t('micCheck.checkPhantom')];
+            if (this.plain && isAppleMobile()) return [t('micCheck.checkRightMic')]; // the rest are a computer's
             return [t('micCheck.checkRightMic'), t('micCheck.checkMuted'), t('micCheck.checkLevel')];
         },
         /**
@@ -209,6 +211,7 @@ export const VoiceCapture = {
             }[this.phase];
         },
         statusSub() {
+            if (this.phase === 'found' && this.plain) return '';
             if (this.phase === 'found') return t('capture.foundSub', { note: midiName(Math.round(this.found)) });
             if (this.phase === 'holding') return t('capture.holdingSub', { seconds: this.secondsLeft });
             if (this.phase === 'hearing') return t('capture.hearingSub');
@@ -229,7 +232,7 @@ export const VoiceCapture = {
             return this.shown === null ? t('listening.barEmpty') : t('capture.sub.hearing');
         },
         spokenNow() {
-            if (this.phase === 'found') return `${t('capture.found')}: ${midiName(Math.round(this.found))}. ${t(partsFor(this.found))}`;
+            if (this.phase === 'found') return `${t('capture.found')}: ${midiName(Math.round(this.found))}.${this.plain ? '' : ` ${t(partsFor(this.found))}`}`;
             return this.statusTitle;
         },
     },

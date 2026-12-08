@@ -91,12 +91,13 @@ const CREDIT_SITE = 'stackapella.com'; // i18n-ignore: an address
 
 // The sections, in order (87.png), and their names.
 /** Settings' email switches, in the server's order (MailKinds::OFFABLE): each [title, one line]. */
-const EMAIL_KINDS = ['signIn', 'lessons', 'choir', 'ideas', 'billing', 'notices'];
+const EMAIL_KINDS = ['signIn', 'lessons', 'choir', 'ideas', 'requests', 'billing', 'notices'];
 const EMAIL_WORDS = {
     signIn: [tk('settings.emails.signIn.title'), tk('settings.emails.signIn.hint')],
     lessons: [tk('settings.emails.lessons.title'), tk('settings.emails.lessons.hint')],
     choir: [tk('settings.emails.choir.title'), tk('settings.emails.choir.hint')],
     ideas: [tk('settings.emails.ideas.title'), tk('settings.emails.ideas.hint')],
+    requests: [tk('settings.emails.requests.title'), tk('settings.emails.requests.hint')],
     billing: [tk('settings.emails.billing.title'), tk('settings.emails.billing.hint')],
     notices: [tk('settings.emails.notices.title'), tk('settings.emails.notices.hint')],
 };
@@ -520,7 +521,7 @@ export const SettingsView = {
         choirWanted: () => !!account.me && aiOn() && ownChoirOn(),
         /** The email kinds that can reach this person: the choir's while its email is on for them, ideas once Ideas is open. */
         emailKinds() {
-            return EMAIL_KINDS.filter((kind) => (kind === 'choir' ? aiOn() && ownChoirOn() && account.config?.choirEmail === true : kind === 'ideas' ? ideas.open : true));
+            return EMAIL_KINDS.filter((kind) => (kind === 'choir' ? aiOn() && ownChoirOn() && account.config?.choirEmail === true : kind === 'ideas' ? ideas.open : kind === 'requests' ? !!(account.config?.songRequests || account.me?.songRequests) : true));
         },
         navSections() {
             return SECTIONS.filter((key) => key !== 'ai' || this.aiShown);

@@ -64,7 +64,7 @@ export const ShareVoice = {
                 <p v-if="!saved" class="text-sm text-muted" role="status" data-share-voice-saving>{{ t('voices.be.saving') }}</p>
                 <p v-if="state === 'failed'" class="text-sm text-warn" role="alert" data-share-voice-failed>{{ t('voices.be.failed') }}</p>
                 <ContactLink v-if="state === 'failed'" code="upload_failed" />
-                <p v-else-if="state === 'beta' || state === 'asked'" class="text-sm text-muted" role="status" data-share-voice-beta>{{ state === 'asked' ? t('voices.be.askedFor') : t('voices.be.betaSinger') }} <a href="/beta" class="link" @click.prevent="navigate('/beta')">{{ t('voices.be.myParts') }}</a></p>
+                <p v-else-if="state === 'beta' || state === 'asked'" class="text-sm text-muted" role="status" data-share-voice-beta>{{ state === 'asked' ? t('voices.be.askedFor') : t('voices.be.betaSinger') }} <a href="/record" class="link" @click.prevent="navigate('/record')">{{ t('voices.be.myParts') }}</a></p>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" class="btn-primary" :disabled="state === 'sending' || !agreement || !adult || !saved" data-share-voice-send @click="share">{{ state === 'sending' ? t('voices.be.sending') : t('voices.be.share') }}</button>
                     <button type="button" class="btn-ghost" data-share-voice-private @click="$emit('close')">{{ t('voices.be.private') }}</button>

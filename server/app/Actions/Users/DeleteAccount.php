@@ -161,9 +161,9 @@ final class DeleteAccount
 
         // Their votes on song requests go (the counts follow); a request they asked for stays for
         // the others who want it, without their reason.
-        $voted = SongRequestVote::query()->where('user_id', $user->id)->pluck('song_request_id')->all();
+        $voted = [...SongRequestVote::query()->where('user_id', $user->id)->pluck('song_request_id')->all(), ...SongRequest::query()->where('user_id', $user->id)->pluck('id')->all()];
         SongRequestVote::query()->where('user_id', $user->id)->delete();
-        SongRequest::query()->where('user_id', $user->id)->update(['why' => null]);
+        SongRequest::query()->where('user_id', $user->id)->update(['why' => null, 'user_id' => null]);
 
         foreach (SongRequest::query()->whereKey($voted)->get() as $request) {
             SongRequests::recount($request);

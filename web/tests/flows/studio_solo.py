@@ -46,7 +46,7 @@ def expect(f, keys, what):
 
 
 def journey(f):
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.mic_checked()
     f.wait_text(t(f, "beta.parts.title"))
     f.run("[...document.querySelectorAll('li.card')].find((li) => li.textContent.includes('Amazing Grace')).querySelector('.btn-primary').click()")

@@ -497,6 +497,7 @@
                 "lessons",
                 "choir",
                 "ideas",
+                "requests",
                 "billing",
                 "notices"
             ],
@@ -518,9 +519,12 @@
                 },
                 "notices": {
                     "type": "boolean"
+                },
+                "requests": {
+                    "type": "boolean"
                 }
             },
-            "description": "Which emails come, each a switch in Settings (2026-12-06), true while it comes: signIn (new sign-ins and changes to the account), lessons (lesson reminders), choir (the AI choir is ready; the same as choirEmail), ideas (voices on your tunes; the same as ideaEmails), billing (plan and payment reminders), notices (notices about the account). What they ask for (a sign-in link, a reset, a receipt) always comes. Every email's footer link turns its own kind off without signing in."
+            "description": "Which emails come, each a switch in Settings (2026-12-06), true while it comes: signIn (new sign-ins and changes to the account), lessons (lesson reminders), choir (the AI choir is ready; the same as choirEmail), ideas (voices on your tunes; the same as ideaEmails), requests (a song they asked for is ready), billing (plan and payment reminders), notices (notices about the account). What they ask for (a sign-in link, a reset, a receipt) always comes. Every email's footer link turns its own kind off without signing in."
         },
         "aiFeaturesSource": {
             "enum": [

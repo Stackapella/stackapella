@@ -28,7 +28,7 @@ def journey(f):
     f.expected_errors.append("404 (Not Found) http://127.0.0.1")  # a part with no real voice yet
     f.expected_errors.append("419 (Unknown Status Code) http://127.0.0.1")  # a first CSRF token, retried
     # The singer: her link, the agreement, then the alto.
-    f.go("/beta/demo-singer-link-for-the-flow-scripts-0001?api=real", "document.querySelector('main h1')")
+    f.go("/record/demo-singer-link-for-the-flow-scripts-0001?api=real", "document.querySelector('main h1')")
     # On a second run the invite is already Ada's: the page asks her to sign in instead.
     f.wait(f"document.body.innerText.includes({I18N}.t('beta.invite.haveAccount')) || document.body.innerText.includes({I18N}.t('beta.signIn.title'))", what="the invite page")
     f.click_t("beta.invite.haveAccount" if f.js(f"document.body.innerText.includes({I18N}.t('beta.invite.haveAccount'))") else "auth.signIn")
@@ -38,7 +38,7 @@ def journey(f):
     f.wait("document.querySelector('input[autocomplete=current-password]')", what="the password step")
     f.type("input[autocomplete=current-password]", "demo-password-for-the-flows")
     f.run("document.querySelector('form').requestSubmit()")
-    f.wait("location.pathname === '/beta'", timeout=20, what="back to the beta, the invite accepted")
+    f.wait("location.pathname === '/record'", timeout=20, what="back to the beta, the invite accepted")
     if f.js(f"document.body.innerText.includes({I18N}.t('beta.welcome.continue'))"):
         f.click_t("beta.welcome.continue")
         f.wait("document.querySelector('form [type=checkbox]')", what="the agreement")
@@ -68,7 +68,7 @@ def journey(f):
     f.click_t("beta.studio.checkAndSend")
     f.wait(f"document.body.innerText.includes({I18N}.t('beta.report.send'))", timeout=30, what="the report")
     f.click_t("beta.report.send")
-    f.wait("location.pathname === '/beta'", what="back to My parts")
+    f.wait("location.pathname === '/record'", what="back to My parts")
     f.wait("(await (await import('/js/db.js')).all('betaTakes')).length === 0", timeout=60, what="the take on the server")
     f.shot("sent")
 

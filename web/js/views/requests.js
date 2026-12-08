@@ -120,6 +120,7 @@ const AskSheet = {
         },
         /** A vote on a request like it: kept here, and in the page's list. */
         async voteLike(request) {
+            if (request.mine) return toast(t('requests.youCount'));
             try {
                 const now = (await (request.voted ? api.requests.unvote(request.id) : api.requests.vote(request.id))).data;
                 this.like = this.like.map((r) => (r.id === now.id ? now : r));
@@ -292,6 +293,7 @@ export const RequestsView = {
                 this.walled = true;
                 return;
             }
+            if (request.mine) return toast(t('requests.youCount'));
             try {
                 this.put((await (request.voted ? api.requests.unvote(request.id) : api.requests.vote(request.id))).data);
             } catch (error) {

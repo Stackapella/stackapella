@@ -6,11 +6,12 @@
 // that isn't all notes (a breath), checks only its level.
 
 import { audio, engine, leadSeconds } from './audio.js';
-import { clearParts, readyToSing } from './creator-audio.js';
+import { clearParts, hearNotes, readyToSing } from './creator-audio.js';
 import { decibels, trackFrame } from './pitchtrack.js';
 import { levelChecks } from './quality.js';
 
 export const COUNT_IN = 3; // beats at 60 a minute: three seconds to get ready
+const NOTE_SECONDS = 1.6; // a sung clip's first note, heard before the count-in
 const QUIET_SECONDS = 2.5; // a sung clip past its length ends itself once they've been quiet this long
 const QUIET_UNDER_DB = 25; // quiet: this much under their loudest
 const SUSTAIN_FRAMES = 6; // a pitch held this many frames (about 100 ms) is singing
@@ -26,23 +27,24 @@ export function readyClipMic() {
 let recording = false; // one take at a time, whichever card began it
 
 /**
- * Records one clip: COUNT_IN clicks, then until `stop()`, or it ends itself (the top of this file). `onFrame({ seconds,
+ * Records one clip: its first `note` (MIDI) if it has one, COUNT_IN clicks, then until `stop()`, or it ends itself (the top of this file). `onFrame({ seconds,
  * singing })` runs each frame, `seconds` negative during the count-in. Resolves `{ stop, done }`, or null while another is
  * being recorded; `done` resolves `{ samples, sampleRate, sungSeconds, interrupted }` (`interrupted`: a call, a lock or a lost
  * mic cut it off), or null when there's nothing of it.
  */
-export async function recordClip({ seconds, check = 'sung', onFrame = () => {} }) {
+export async function recordClip({ seconds, check = 'sung', note = null, onFrame = () => {} }) {
     if (recording) return null;
     recording = true;
     try {
         await engine.stop(); // a take being heard back, a note
         clearParts(); // a song from the studio would play under it
-        engine.play({ fromSeconds: 0, bpm: 60, beatsPerBar: COUNT_IN, pickupBeats: 0, countInBeats: COUNT_IN, metronome: false, record: true, latencyFrames: audio.latencyFrames ?? 0, leadSeconds: leadSeconds() });
+        engine.play({ fromSeconds: 0, bpm: 60, beatsPerBar: COUNT_IN, pickupBeats: 0, countInBeats: COUNT_IN, metronome: false, record: true, latencyFrames: audio.latencyFrames ?? 0, leadSeconds: Math.max(leadSeconds(), note === null ? 0 : NOTE_SECONDS) });
     } catch (error) {
         recording = false;
         throw error;
     }
     const mine = engine.playing;
+    if (note !== null) hearNotes([{ beat: 0, length: NOTE_SECONDS - 0.3, pitch: note }], { tempo: 60 }).catch((error) => console.warn('The first note did not play', error));
     let run = 0;
     let sung = 0;
     let last = null;
@@ -58,7 +60,10 @@ export async function recordClip({ seconds, check = 'sung', onFrame = () => {} }
         let take = null;
         try {
             // Something else has the engine now: that sound isn't this clip's, and isn't ours to stop.
-            if (engine.playing === mine) take = await engine.stop();
+            if (engine.playing === mine) {
+                if (!cut && engine.positionSeconds() < 0) engine.cancelCapture(); // cancelled in the count-in: nothing to wait for
+                take = await engine.stop();
+            }
         } catch (error) {
             console.error('The take could not be finished', error);
         } finally {

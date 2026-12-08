@@ -188,9 +188,9 @@ final class SongPage
             if ($lines === []) {
                 continue;
             }
-            // A verse, chorus or refrain starts a stanza; any other section (a part joining, a round's entries, an
+            // A verse, chorus, refrain or day (The Twelve Days of Christmas) starts a stanza; any other section (a part joining, a round's entries, an
             // ending) goes on with the one before, as it's sung.
-            if ($verses === [] || preg_match('/^(verse|chorus|refrain|stanza)\b/i', (string) ($section['name'] ?? '')) === 1) {
+            if ($verses === [] || preg_match('/^(verse|chorus|refrain|stanza|day)\b/i', (string) ($section['name'] ?? '')) === 1) {
                 $verses[] = $lines;
             } else {
                 $verses[array_key_last($verses)] = [...$verses[array_key_last($verses)], ...$lines];

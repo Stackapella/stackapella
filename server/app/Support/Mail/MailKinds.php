@@ -23,6 +23,7 @@ use App\Mail\Account\PlusWelcomeMail;
 use App\Mail\Account\RecoveredBySupport;
 use App\Mail\Account\ResetPassword;
 use App\Mail\Account\SignInLinkMail;
+use App\Mail\Account\SongReady;
 use App\Mail\Account\TrialEnding;
 use App\Mail\Account\VerifyEmailAddress;
 use App\Mail\Account\WelcomeNextLesson;
@@ -58,7 +59,7 @@ final class MailKinds
     public const ALL = 'all';
 
     /** What a person can turn off, each a switch in Settings, in the order Settings shows them. */
-    public const OFFABLE = ['sign_in', 'lessons', 'choir', 'ideas', 'billing', 'notices'];
+    public const OFFABLE = ['sign_in', 'lessons', 'choir', 'ideas', 'requests', 'billing', 'notices'];
 
     /** @var array<class-string, string> */
     public const KINDS = [
@@ -82,6 +83,7 @@ final class MailKinds
         NextPartReady::class => 'lessons',
         ChoirReadyMail::class => 'choir',
         IdeaVoicesMail::class => 'ideas',
+        SongReady::class => 'requests',
         TrialEnding::class => 'billing',
         PaymentFailed::class => 'billing',
         ChoirTrialMail::class => 'billing',

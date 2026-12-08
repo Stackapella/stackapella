@@ -87,16 +87,19 @@ export async function enqueue(take) {
 }
 
 let again = false;
+let sending = null;
 
 /**
  * Sends every waiting take, one after another. Safe to call at any time: a call while sending
  * makes the run go round once more, for a take kept meanwhile.
  */
-export async function sendAll() {
-    if (outbox.sending) {
-        again = true;
-        return;
-    }
+export function sendAll() {
+    if (sending) again = true;
+    else sending = sendEach().finally(() => (sending = null));
+    return sending;
+}
+
+async function sendEach() {
     // Only a singer's account sends (another account signed in on this device leaves them waiting).
     if (!account.loaded) await loadAccount();
     if (!account.me?.betaSinger) return;

@@ -2,8 +2,9 @@
 library's full list ends with "Can't find your song? Request it"; /requests lists the most wanted with a
 vote each (pressed once yours), Yours, and Request a song in a sheet that shows requests like the title
 first; a request is reported from its ⋯; a guest reads the list and meets the account wall to ask or vote;
-closed, everyone else sees it isn't open yet. Admin > Content > Requests hides, sets a status, marks one
-Ready with its song and merges. No one's name is ever shown on a request.
+closed, everyone else sees it isn't open yet. Admin > Inbox > Requests, as a support message is (Hillel, 2026-12-08): what
+waits counted on the Inbox and on Home, each with its next step; Ready with its song, a status, hidden, merged. No one's
+name is ever shown on a request.
 """
 import json
 import sys
@@ -74,13 +75,53 @@ def journey(f):
     f.wait_text(t(f, "requests.report.thanks"))
     assert "reports.create" in f.js("globalThis.mockCalls ?? []"), "the report sent"
 
-    # Admin > Content > Requests: hide, a status, Ready with its song.
-    f.go("/admin/requests?api=mock&scenario=&as=admin", "document.querySelector('[data-admin-requests] [data-admin-request]')")
+    # Admin's Home: how many wait, big, beside support's, red once one's waited too long; and on the Inbox's badge.
+    f.go("/admin?api=mock&scenario=&as=admin", "document.querySelector('[data-requests-waiting]')")
+    assert f.js("document.querySelector('[data-requests-waiting-count]').textContent.trim()") == "2" and f.js("document.querySelector('[data-requests-waiting]').dataset.overdue") == "true"
+    assert f.js("!!document.querySelector('[data-support-waiting]') && document.querySelector('[data-support-waiting]').parentElement === document.querySelector('[data-requests-waiting]').parentElement"), "beside support's"
+    # Ideas to approve, the same way.
+    assert f.js("document.querySelector('[data-ideas-waiting-count]').textContent.trim()") == "1" and f.js("document.querySelector('[data-ideas-waiting]').getAttribute('href')") == "/admin/ideas"
+    f.no_sideways("Admin's home")
+    f.shot("admin-home")
+    f.run("document.querySelector('[data-requests-waiting]').click()")
+    # Inbox > Requests: what waits first, the longest-waiting at the top, each with its next step.
+    f.wait("location.pathname === '/admin/requests' && document.querySelectorAll('[data-requests-group=waiting] [data-admin-request]').length === 2", what="what waits")
+    f.wait("[...document.querySelectorAll('[data-nav-sections] a')].some((a) => a.getAttribute('href') === '/admin/requests' && a.querySelector('[data-nav-count]')?.textContent.trim() === '2')", what="counted in the Inbox's pages")
+    assert f.js("[...document.querySelectorAll('[data-nav-groups] a')][0].getAttribute('aria-current')") == "true", "in the Inbox"
+    ids = f.js("[...document.querySelectorAll('[data-admin-request]')].map((r) => r.dataset.adminRequest)")
+    assert ids == ["Rq2Tz8", "Rq9Kp4", "Rq7Lm2"], ids
+    line = f.js("document.querySelector('[data-admin-request=Rq2Tz8] [data-request-line]').innerText")
+    assert "3 people want it" in line, line
     f.no_sideways("Admin's requests")
+    f.run("window.scrollTo(0, 0)")
     f.shot("admin")
-    f.run("window.mockCalls = [];")
-    f.run("document.querySelector('[data-request-hide]').click()")
-    f.wait("(globalThis.mockCalls ?? []).includes('admin.requests.update')", what="hidden")
+    # Ready: the song with its title already chosen; telling everyone who wants it.
+    row = "document.querySelector('[data-admin-request=Rq9Kp4]')"
+    f.wait("true")
+    f.run(f"{row}.querySelector('[data-request-ready]').click()")
+    f.wait(f"{row}.querySelector('[data-request-song]')?.value === 'amazing-grace'", what="the song with its title")
+    # The email to whoever asked: ticked, and shown as it would go; unticked, it's gone from the button too.
+    f.wait(f"{row}.querySelector('[data-request-preview]')?.innerText.includes('Your song is ready: Amazing Grace')", what="the email")
+    send = f"{row}.querySelector('[data-request-ready-form] [type=submit]').innerText.trim()"
+    assert f.js(send) == t(f, "admin.requests.readySend")
+    f.run(f"{row}.querySelector('[data-request-email-tick]').click()")
+    f.wait(f"!{row}.querySelector('[data-request-preview]') && {send} === {json.dumps(t(f, 'admin.requests.readyDo'))}", what="no email")
+    f.run(f"{row}.querySelector('[data-request-email-tick]').click()")
+    f.wait(f"{row}.querySelector('[data-request-preview]')", what="the email again")
+    f.run(f"{row}.scrollIntoView({{ block: 'center' }})")
+    f.no_sideways("marking one ready")
+    f.shot("admin-ready")
+    f.run("globalThis.mockBodies = [];")
+    f.run(f"{row}.querySelector('[data-request-ready-form]').requestSubmit()")
+    f.wait("(globalThis.mockBodies ?? []).some((c) => c.operation === 'admin.requests.update')", what="marked ready")
+    sent = f.js("globalThis.mockBodies.find((c) => c.operation === 'admin.requests.update').body")
+    assert sent["status"] == "ready" and sent["templateId"] == "amazing-grace" and sent["email"] is True, sent
+    f.go("/admin/requests?api=mock&scenario=&as=admin", "document.querySelector('[data-request-planned]')")
+    for button, body in (("planned", {"status": "arranging"}), ("cant", {"status": "cant"}), ("hide", {"hidden": True})):
+        f.go("/admin/requests?api=mock&scenario=&as=admin", f"document.querySelector('[data-request-{button}]')")
+        f.run(f"globalThis.mockBodies = []; document.querySelector('[data-request-{button}]').click()")
+        f.wait("(globalThis.mockBodies ?? []).some((c) => c.operation === 'admin.requests.update')", what=button)
+        assert f.js("globalThis.mockBodies.find((c) => c.operation === 'admin.requests.update').body") == body, button
 
     # A guest, once it's open: reads the list; asking meets the account wall.
     f.go("/requests?api=mock&scenario=&as=signedOut", "document.querySelector('[data-requests]')")

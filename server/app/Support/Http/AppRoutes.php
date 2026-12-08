@@ -17,7 +17,7 @@ final class AppRoutes
 {
     public const PATHS = [
         'p/*', 'admin', 'admin/*', 'styleguide', 'styleguide/*', 'settings', 'settings/*', 'storage', 'voice', 'workout',
-        'plus', 'plus/*', 'class', 'class/*', 'learn', 'learn/*', 'beta', 'beta/*', 'create', 'create/*', 't/*',
+        'plus', 'plus/*', 'class', 'class/*', 'learn', 'learn/*', 'beta', 'beta/*', 'record', 'record/*', 'create', 'create/*', 't/*',
         'join/*', 'early/*', 'invite/*', 'groups', 'groups/*', 'choir/*', 'challenge/*', 'moved', 'contact', 'cooldown',
         'warmup', 'start-fresh', 'ideas', 'ideas/*', 'requests', 'voices', 'notices',
         // Ready by rehearsal's plan for a song's part (web/js/router.js `rehearse`).

@@ -162,7 +162,7 @@ final class MailOptOutTest extends TestCase
 
         $off = $this->patchJson('/api/account', ['emails' => ['signIn' => false, 'lessons' => false]])->assertOk();
         $this->assertMatchesContract($off, 'account.update', 200);
-        $off->assertJsonPath('data.emails', ['signIn' => false, 'lessons' => false, 'choir' => true, 'ideas' => true, 'billing' => true, 'notices' => true]);
+        $off->assertJsonPath('data.emails', ['signIn' => false, 'lessons' => false, 'choir' => true, 'ideas' => true, 'requests' => true, 'billing' => true, 'notices' => true]);
 
         // The older switches and the new ones agree whichever is used.
         $this->patchJson('/api/account', ['choirEmail' => false])->assertOk()->assertJsonPath('data.emails.choir', false);

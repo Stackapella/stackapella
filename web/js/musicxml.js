@@ -72,7 +72,7 @@ const CLEF_XML = {
 };
 const clefOf = (part) => CLEF_XML[clefNameOf(part)];
 
-/** Where a part's words go: MusicXML's single, begin, middle or end, from our hyphens ("val-" goes on). */
+/** Where a part's words go: MusicXML's single, begin, middle or end, from our hyphens ("val-" goes on; "a--" too, a word's own). */
 function syllables(notes) {
     let open = false;
     return notes.map((n) => {
@@ -80,7 +80,7 @@ function syllables(notes) {
         const goesOn = /-$/.test(n.lyric);
         const syllabic = open ? (goesOn ? 'middle' : 'end') : goesOn ? 'begin' : 'single';
         open = goesOn;
-        return { text: n.lyric.replace(/-$/, ''), syllabic };
+        return { text: n.lyric.replace(/-+$/, ''), syllabic };
     });
 }
 

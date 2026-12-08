@@ -25,7 +25,8 @@
                 "held",
                 "hidden",
                 "mergedInto",
-                "reports"
+                "reports",
+                "email"
             ],
             "properties": {
                 "id": {
@@ -106,6 +107,15 @@
                 },
                 "reports": {
                     "type": "integer"
+                },
+                "email": {
+                    "type": "string",
+                    "enum": [
+                        "sent",
+                        "can",
+                        "no"
+                    ],
+                    "description": "\"Your song is ready\", to whoever asked: sent already, could be sent (update's email), or not (switched off, no confirmed address, or they've said no)."
                 }
             }
         }

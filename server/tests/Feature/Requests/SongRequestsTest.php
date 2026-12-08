@@ -8,10 +8,13 @@ use App\Actions\Templates\SyncOfficialTemplates;
 use App\Actions\Users\DeleteAccount;
 use App\Models\BellItem;
 use App\Models\SongRequest;
+use App\Models\SongRequestVote;
 use App\Models\User;
+use App\Notifications\Admin\OpsAlert;
 use App\Support\Flags;
 use App\Support\Ids;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
@@ -150,6 +153,99 @@ final class SongRequestsTest extends TestCase
         // Sam's account goes: his vote with it, the request stays.
         app(DeleteAccount::class)->handle($sam, null);
         $this->assertSame(1, SongRequest::query()->whereKey(Ids::decode($grace))->value('votes_count'));
+    }
+
+    public function test_whoever_asked_stays_counted_and_hears_even_without_a_vote(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $this->open();
+        $ana = $this->person('Ana');
+        $id = (string) $this->postJson('/api/requests', ['title' => 'Amazing Grace'])->json('data.id');
+
+        // A second tap on the vote isn't a change of mind.
+        $tapped = $this->deleteJson('/api/requests/'.$id.'/vote');
+        $this->assertMatchesContract($tapped, 'requests.unvote', 200);
+        $tapped->assertJsonPath('data.votes', 1)->assertJsonPath('data.voted', true);
+
+        // The live one, from before: its asker's vote gone. Counted again (and again), still one; a voter makes two.
+        $request = SongRequest::query()->sole();
+        SongRequestVote::query()->delete();
+        $request->forceFill(['votes_count' => 0])->save();
+        foreach ([1, 2] as $time) {
+            (require database_path('migrations/2026_12_09_100000_count_the_askers_of_song_requests.php'))->up();
+            $this->assertSame(1, $request->refresh()->votes_count, "run {$time}");
+        }
+        $this->getJson('/api/requests')->assertJsonPath('data.0.voted', true)->assertJsonPath('data.0.votes', 1);
+        $sam = $this->person('Sam');
+        $this->putJson('/api/requests/'.$id.'/vote')->assertJsonPath('data.votes', 2);
+
+        // Merged into another, they're wanted there too; ready, each hears once.
+        $kim = $this->person('Kim');
+        $other = (string) $this->postJson('/api/requests', ['title' => 'Amazing Grace (hymn)'])->json('data.id');
+        $this->actingAsAdmin();
+        $this->patchJson('/api/admin/requests/'.$id, ['mergeInto' => $other])->assertOk();
+        $this->assertSame(3, SongRequest::query()->whereKey(Ids::decode($other))->value('votes_count'));
+        foreach ([1, 2] as $ignored) {
+            $this->patchJson('/api/admin/requests/'.$other, ['status' => 'ready', 'templateId' => 'amazing-grace'])->assertOk();
+        }
+        $this->assertEqualsCanonicalizing([$ana->id, $sam->id, $kim->id], BellItem::query()->where('kind', 'request_ready')->pluck('user_id')->all());
+
+        // An asker whose account goes is no longer counted.
+        app(DeleteAccount::class)->handle($kim, null);
+        $this->assertSame(2, SongRequest::query()->whereKey(Ids::decode($other))->value('votes_count'));
+    }
+
+    public function test_a_new_request_reaches_hillel_as_a_support_message_does_until_he_deals_with_it(): void
+    {
+        Notification::fake();
+        $this->open();
+        $hillel = User::factory()->admin()->create()->fresh() ?? throw new \LogicException;
+        $this->person('Ana Ruiz');
+        $ids = [];
+
+        foreach (['Danny Boy', 'Shenandoah', 'Loch Lomond', 'Annie Laurie'] as $title) {
+            $ids[] = (string) $this->postJson('/api/requests', ['title' => $title, 'writer' => 'Traditional', 'why' => 'Our choir loves it'])->json('data.id');
+        }
+
+        // An email as each is asked for: the song and why, never who. The same song again is only a vote.
+        $sent = fn (): array => Notification::sent($hillel, OpsAlert::class)->map(static fn (OpsAlert $alert): string => $alert->toMail($hillel)->subject)->all();
+        $this->assertSame(['Song request: Danny Boy', 'Song request: Shenandoah', 'Song request: Loch Lomond', 'Song request: Annie Laurie'], $sent());
+        $mail = (string) Notification::sent($hillel, OpsAlert::class)->first()?->toMail($hillel)->render();
+        $this->assertStringContainsString('Our choir loves it', $mail);
+        $this->assertStringContainsString('/admin/requests', $mail);
+        $this->assertStringNotContainsString('Ana', $mail);
+        $this->person('Sam');
+        $this->postJson('/api/requests', ['title' => 'danny boy'])->assertOk();
+        $this->assertCount(4, $sent());
+        // One the filter held says only that; and a flood stops emailing (they're all counted in Admin).
+        $this->postJson('/api/requests', ['title' => 'Call me on 555 0101 0101'])->assertCreated();
+        $this->postJson('/api/requests', ['title' => 'One more'])->assertCreated();
+        $this->assertSame('A song request to check', $sent()[4]);
+        $this->assertCount(5, $sent());
+        $this->assertStringNotContainsString('555', (string) Notification::sent($hillel, OpsAlert::class)->last()?->toMail($hillel)->render());
+
+        // Counted until a status, hiding or a merge.
+        $this->actingAsAdmin($hillel);
+        $count = function (): array {
+            $overview = $this->getJson('/api/admin/overview');
+            $this->assertMatchesContract($overview, 'admin.overview', 200);
+
+            return (array) $overview->json('data.requests');
+        };
+        $this->assertSame(['waiting' => 6, 'late' => 0], $count());
+        $this->patchJson('/api/admin/requests/'.$ids[0], ['status' => 'arranging'])->assertOk();
+        $this->patchJson('/api/admin/requests/'.$ids[1], ['status' => 'cant'])->assertOk();
+        $this->patchJson('/api/admin/requests/'.$ids[2], ['hidden' => true])->assertOk();
+        $this->patchJson('/api/admin/requests/'.$ids[3], ['mergeInto' => $ids[0]])->assertOk();
+        $this->assertSame(['waiting' => 2, 'late' => 0], $count());
+
+        // Left too long, it's late, and the morning digest says so.
+        $this->travel(3)->days();
+        $this->actingAsAdmin($hillel);
+        $this->assertSame(['waiting' => 2, 'late' => 2], $count());
+        $this->artisan('app:digest --print')->expectsOutputToContain('2 song requests have waited more than 2 days.');
+        $this->actingAsEditor();
+        $this->getJson('/api/admin/overview')->assertJsonPath('data.requests', null);
     }
 
     public function test_held_words_and_reports_keep_a_request_out_of_sight(): void

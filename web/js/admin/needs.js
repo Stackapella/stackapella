@@ -54,17 +54,30 @@ export function homeCount(overview) {
  * show 0 messages at top of admin, only when there are").
  */
 export const SupportWaiting = {
-    props: { support: { type: Object, default: null } },
+    // requests: the songs people have asked for that nobody's dealt with (admin.overview's `requests`, { waiting, late }), the
+    // same way (Hillel, 2026-12-08: "make sure it's clearer like when we have a support message"); ideas: those to approve.
+    props: { support: { type: Object, default: null }, requests: { type: Object, default: null }, ideas: { type: Object, default: null } },
     setup: () => ({ formatNumber }),
     template: `
-        <a v-if="support?.open > 0" href="/admin/support" class="card-interactive flex items-center gap-4 p-5" :class="support.overdue ? 'border-bad/60 bg-bad/10' : ''" data-support-waiting :data-overdue="support.overdue ? 'true' : 'false'" @click.prevent="navigate('/admin/support')">
-            <span class="text-5xl font-bold leading-none tabular-nums" :class="support.overdue ? 'text-bad' : 'text-cream'" data-support-waiting-count>{{ formatNumber(support.open) }}</span>
-            <span class="min-w-0">
-                <span class="block font-semibold text-cream">{{ t('admin.support.waiting') }}</span>
-                <span v-if="support.overdue" class="block text-sm font-semibold text-bad">{{ t('admin.support.overdue', { count: formatNumber(support.overdue) }) }}</span>
-                <span v-else class="block text-sm text-muted">{{ support.open ? t('admin.support.inTime') : t('admin.support.noneWaiting') }}</span>
-            </span>
-        </a>`,
+        <div v-if="cards.length" class="grid gap-4" :class="cards.length > 1 ? 'sm:grid-cols-2' : ''" data-waiting-cards>
+            <a v-for="c in cards" :key="c.key" :href="c.path" class="card-interactive flex items-center gap-4 p-5" :class="c.late ? 'border-bad/60 bg-bad/10' : ''" v-bind="c.mark" :data-overdue="c.late ? 'true' : 'false'" @click.prevent="navigate(c.path)">
+                <span class="text-5xl font-bold leading-none tabular-nums" :class="c.late ? 'text-bad' : 'text-cream'" v-bind="c.countMark">{{ formatNumber(c.count) }}</span>
+                <span class="min-w-0">
+                    <span class="block font-semibold text-cream">{{ c.title }}</span>
+                    <span class="block text-sm" :class="c.late ? 'font-semibold text-bad' : 'text-muted'">{{ c.line }}</span>
+                </span>
+            </a>
+        </div>`,
+    computed: {
+        cards() {
+            const { support, requests, ideas } = this;
+            return [
+                support?.open > 0 && { key: 'support', path: '/admin/support', count: support.open, late: support.overdue, title: t('admin.support.waiting'), line: support.overdue ? t('admin.support.overdue', { count: formatNumber(support.overdue) }) : t('admin.support.inTime'), mark: { 'data-support-waiting': '' }, countMark: { 'data-support-waiting-count': '' } },
+                requests?.waiting > 0 && { key: 'requests', path: '/admin/requests', count: requests.waiting, late: requests.late, title: t('admin.requests.waitingCard', { count: requests.waiting }), line: requests.late ? t('admin.requests.late', { count: requests.late }) : t('admin.requests.new'), mark: { 'data-requests-waiting': '' }, countMark: { 'data-requests-waiting-count': '' } },
+                ideas?.waiting > 0 && { key: 'ideas', path: '/admin/ideas', count: ideas.waiting, late: ideas.late, title: t('admin.ideas.waitingCard', { count: ideas.waiting }), line: ideas.late ? t('admin.requests.late', { count: ideas.late }) : t('admin.ideas.newLine'), mark: { 'data-ideas-waiting': '' }, countMark: { 'data-ideas-waiting-count': '' } },
+            ].filter(Boolean);
+        },
+    },
     methods: { navigate },
 };
 

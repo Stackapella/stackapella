@@ -34,7 +34,7 @@ export async function cameBackFromSignIn() {
     if (signedIn) {
         const me = await loadAccount({ fresh: true });
         toast(me ? t('auth.back.signedIn', { name: me.name }) : t('auth.back.failed'), { tone: me ? 'info' : 'error' });
-        if (me?.betaSinger && location.pathname === '/') navigate('/beta');
+        if (me?.betaSinger && location.pathname === '/') navigate('/record');
     } else {
         // A blocked or suspended account says to write to us: Contact us as its action (feedback2), as a guest.
         const write = error === 'blocked' || error === 'suspended';

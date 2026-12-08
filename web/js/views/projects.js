@@ -238,10 +238,10 @@ export const ProjectsView = {
 
                     <template v-for="band in bands" :key="band">
                         <HomeBand v-if="band === 'beta' && betaParts?.length" id="band-beta" :title="t('projects.betaParts')" :color="paint(BAND_COLORS.beta)">
-                            <template #aside><a href="/beta" class="btn-go" @click.prevent="navigate('/beta')">{{ t('home.seeAll') }}</a></template>
+                            <template #aside><a href="/record" class="btn-go" @click.prevent="navigate('/record')">{{ t('home.seeAll') }}</a></template>
                             <ul class="card divide-y divide-line px-4">
                                 <li v-for="part in betaShown" :key="part.id">
-                                    <a href="/beta" class="flex items-center gap-3 py-3" @click.prevent="navigate('/beta')">
+                                    <a href="/record" class="flex items-center gap-3 py-3" @click.prevent="navigate('/record')">
                                         <span class="size-2.5 shrink-0 rounded-full" :style="{ background: paint(BAND_COLORS.beta) }" aria-hidden="true"></span>
                                         <span class="min-w-0 flex-1 truncate font-semibold text-cream"><template v-if="part.clip"><span translate="no">{{ part.clip.courseTitle }}</span></template><template v-else><span translate="no">{{ part.template.title }}</span>: {{ partName(part) }}</template></span>
                                         <StatusChip :tone="BETA_STATUS[part.status]?.tone ?? 'muted'" :label="BETA_STATUS[part.status] ? t(BETA_STATUS[part.status].label) : part.status" />

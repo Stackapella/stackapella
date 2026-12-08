@@ -36,6 +36,7 @@ return [
             'lessons' => 'lesson reminders',
             'choir' => 'emails when your AI choir is ready',
             'ideas' => 'emails about voices on your tunes',
+            'requests' => 'emails when a song you asked for is ready',
             'billing' => 'plan and payment reminders',
             'notices' => 'notices about your account',
         ],

@@ -45,7 +45,7 @@ export const Lane = {
         nowLine: { type: String, default: null }, // the now line's colour at half strength (a CSS variable will do), if not by `state`
         ghost: { type: Array, default: () => [] }, // game mode's ghost: your best take's line to race
         flat: Boolean, // Hillel's Notes view look (js/lane-painter.js LANE_DEFAULTS.flat): Sing's lane
-        perBar: { type: Number, default: 0 }, // beats in a bar, for the numbered bar lines (with flat)
+        barLines: { type: Array, default: () => [] }, // the numbered bar lines, [{ beat, number }] (with flat)
     },
     template: `<div class="relative h-full w-full"><canvas ref="canvas" class="touch-pan-y block h-full w-full" aria-hidden="true"></canvas></div>`,
     watch: {

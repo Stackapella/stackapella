@@ -16,6 +16,7 @@
         "held": false,
         "hidden": false,
         "mergedInto": null,
-        "reports": 0
+        "reports": 0,
+        "email": "no"
     }
 }

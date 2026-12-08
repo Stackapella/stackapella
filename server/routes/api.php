@@ -706,6 +706,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::get('/library/held', [AdminLibrary::class, 'held'])->name('library.held');
         Route::get('/ideas/held', [AdminIdeas::class, 'held'])->name('ideas.held');
         Route::get('/requests', [RequestsApi::class, 'adminIndex'])->name('requests.list');
+        Route::get('/requests/{id}/email', [RequestsApi::class, 'email'])->name('requests.email');
         Route::patch('/requests/{id}', [RequestsApi::class, 'update'])->name('requests.update');
         Route::get('/choir-voices/held', [ChoirsApi::class, 'held'])->name('choirs.voices.held');
         Route::post('/choir-voices/{voice}/approve', [ChoirsApi::class, 'approve'])->whereUuid('voice')->name('choirs.voices.approve');

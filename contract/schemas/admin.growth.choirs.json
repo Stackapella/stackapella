@@ -243,7 +243,7 @@
                     "properties": {
                         "steps": {
                             "type": "array",
-                            "description": "The steps up to the take, in order (oc_step:<step>, each a device's once a day; signed_in once a device): signin, signed_in, terms, email, headphones, ready, take; this period and the one before.",
+                            "description": "The steps up to the take and its review, in order (oc_step:<step>, each a device's once a day; signed_in once a device): signin, signed_in, terms, email, headphones, ready, take, review; this period and the one before.",
                             "items": {
                                 "type": "object",
                                 "additionalProperties": false,
@@ -262,7 +262,8 @@
                                             "email",
                                             "headphones",
                                             "ready",
-                                            "take"
+                                            "take",
+                                            "review"
                                         ]
                                     },
                                     "n": {

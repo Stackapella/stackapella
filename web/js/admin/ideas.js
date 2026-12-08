@@ -20,6 +20,7 @@ const REASONS = {
 export const IdeasSection = {
     components: { ChangeSheet, EmptyState, LoadFailed, StatusChip },
     props: { me: { type: Object, required: true } },
+    emits: ['changed'], // the nav's count
     data: () => ({ items: null, failed: false, hiding: null, busy: false, errors: null }),
     setup: () => ({ REASONS, when }),
     template: `
@@ -71,6 +72,7 @@ export const IdeasSection = {
             this.busy = true;
             try {
                 this.items = (await api.admin.ideas.decide({ params: { id: idea.id }, body: { decision, note } })).data;
+                this.$emit('changed');
                 return true;
             } catch (error) {
                 this.errors = errorsFrom(error);

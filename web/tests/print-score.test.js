@@ -57,3 +57,12 @@ test('print: systems hold about sixteen beats, and the key signature sits where 
     assert(signaturePositions('A', 'treble').join() === '8,5,9' && signaturePositions('A', 'bass').join() === '6,3,7', 'three sharps: F, C, G');
     assert(signaturePositions('Bb', 'treble').join() === '4,7' && signaturePositions('C', 'treble').length === 0, 'two flats; none');
 });
+
+test('print: a word\'s own hyphen ("a--" in a song: "a-laying") is written once, as a syllable\'s is', () => {
+    const notes = ['six', 'geese', 'a--', 'lay-', 'ing'].map((lyric, i) => ({ beat: i, length: 1, pitch: 67, lyric }));
+    const song = { key: 'G', timeSignature: '4/4', pickupBeats: 0, tempo: 100, chords: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, range: { low: 67, high: 67 }, guide: { type: 'notes', notes } }] };
+    const words = printLayout(song).systems.flatMap((s) => s.staves[0].items).filter((i) => i.kind === 'note').map((i) => i.word);
+    assert(words.join(' ') === 'six geese a- lay- ing', words.join(' '));
+    const sung = measuresOf(song.parts[0], song, barsOf(song)).flatMap((m) => m.items).filter((i) => !i.rest).map((i) => `${i.word.text}:${i.word.syllabic}`);
+    assert(sung.slice(2).join(' ') === 'a:begin lay:middle ing:end', sung.join(' '));
+});

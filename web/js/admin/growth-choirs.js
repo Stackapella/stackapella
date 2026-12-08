@@ -69,7 +69,7 @@ export const GrowthChoirs = {
                         <span v-if="fewToTell" class="chip-tag ms-1" data-few>{{ t('admin.growth.choirs.few') }}</span>
                     </p>
                     <!-- The steps before the take (oc_step, each a device's once a day), once any is counted: where the half that never starts goes. -->
-                    <p v-if="report.funnel.steps?.some((s) => s.n > 0)" class="t-hint" data-choirs-steps>{{ t('admin.growth.choirs.steps', { signin: formatNumber(stepN('signin')), back: formatNumber(stepN('signed_in')), terms: formatNumber(stepN('terms')), email: formatNumber(stepN('email')), take: formatNumber(stepN('take')), headphones: formatNumber(stepN('headphones')), ready: formatNumber(stepN('ready')) }) }}</p>
+                    <p v-if="report.funnel.steps?.some((s) => s.n > 0)" class="t-hint" data-choirs-steps>{{ t('admin.growth.choirs.steps', { signin: formatNumber(stepN('signin')), back: formatNumber(stepN('signed_in')), terms: formatNumber(stepN('terms')), email: formatNumber(stepN('email')), take: formatNumber(stepN('take')), review: formatNumber(stepN('review')), headphones: formatNumber(stepN('headphones')), ready: formatNumber(stepN('ready')) }) }}</p>
                     <p class="t-hint" data-rate-before>{{ report.funnel.rateBefore === null ? t('admin.growth.choirs.rateBeforeNone') : t('admin.growth.choirs.rateBefore', { rate: pct(report.funnel.rateBefore), started: formatNumber(report.funnel.captureStarted.before) }) }}</p>
                 </div>
 

@@ -9,7 +9,7 @@ import { withClicks } from '/js/practice.js';
 import { printLayout } from '/js/print-score.js';
 import { staffLayout } from '/js/sing.js';
 import { validateTemplate } from '/js/templates.js';
-import { barAt, bars, beatsPerBar, meterAt } from '/js/theory.js';
+import { barAt, barLines, bars, beatsPerBar, meterAt } from '/js/theory.js';
 import { assert, test } from './harness.js';
 
 const fixture = () => fetch('/tests/fixtures/wassail-meters.json').then((r) => r.json());
@@ -147,4 +147,10 @@ test("meters: the printed score writes the new time signature at the changed bar
             }
         }
     }
+});
+
+test('meters: the Notes view\'s bar lines fall where the bars do, after a pickup and as the metre changes, bar 1 the first whole one', () => {
+    const at = (song, to) => barLines(song, to).map((b) => `${b.number}@${b.beat}`).join(' ');
+    assert(at({ timeSignature: '4/4', pickupBeats: 1, meters: [{ beat: 9, timeSignature: '3/4' }, { beat: 12, timeSignature: '4/4' }] }, 16) === '1@1 2@5 3@9 4@12', 'a pickup, then 3/4 and back');
+    assert(at({ timeSignature: '3/4', pickupBeats: 1 }, 8) === '1@1 2@4 3@7' && at({ timeSignature: '4/4' }, 8) === '1@0 2@4', 'one metre, with a pickup and without');
 });

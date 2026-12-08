@@ -86,6 +86,7 @@
                 "lessons": true,
                 "choir": true,
                 "ideas": true,
+                "requests": true,
                 "billing": true,
                 "notices": true
             },

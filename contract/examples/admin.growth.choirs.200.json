@@ -154,6 +154,11 @@
                     "step": "take",
                     "n": 17,
                     "before": 0
+                },
+                {
+                    "step": "review",
+                    "n": 14,
+                    "before": 0
                 }
             ],
             "captureStarted": {

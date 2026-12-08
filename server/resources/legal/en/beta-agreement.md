@@ -1,15 +1,15 @@
 ---
-title: Beta singer agreement
-version: 2
+title: Singer agreement
+version: 3
 reviewed: false
 drafted: 2026-10-26
-changed: 2026-12-08 (version 2: lesson clips, sung or spoken; the blanks filled in; no AI voice; how long backups keep a copy)
+changed: 2026-12-08 (version 2: lesson clips, sung or spoken; the blanks filled in; no AI voice; how long backups keep a copy. Version 3, the same day: the word "beta" gone, as the app is live; nothing else)
 ---
 
-# Singing for Stackapella: the beta agreement
+# Singing for Stackapella: the singers' agreement
 
 Thank you for lending your voice. This is the agreement between you and Stackapella (run by Hillel
-Coren) for what you record in the beta. The short version comes first; the full terms follow.
+Coren) for what you record for Stackapella. The short version comes first; the full terms follow.
 
 ## The short version
 
@@ -111,13 +111,13 @@ your rights.
 
 ## 8. Ending this agreement
 
-8.1 Either of us can end the beta at any time. Sections 3 (for recordings already accepted, until
+8.1 Either of us can end this agreement at any time. Sections 3 (for recordings already accepted, until
 you ask us to stop), 5 and 6 continue after it ends.
 
 ## 9. General
 
 9.1 This, with the rate and time we agreed with you in writing, is the whole agreement about your
-beta recordings. If we change it, we'll ask you to accept the new version before you record again;
-recordings you already sent stay under the version you accepted.
+recordings for Stackapella. If we change it, we'll ask you to accept the new version before you
+record again; recordings you already sent stay under the version you accepted.
 
 9.2 Questions: legal@stackapella.com, or Contact us in the app.

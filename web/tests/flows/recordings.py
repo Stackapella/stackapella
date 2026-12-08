@@ -112,7 +112,7 @@ def journey(f):
     assert sorted(b["clipId"] for b in f.js(SENT % "admin.beta.assignments.create")) == ["stackapella-course.hello", "stackapella-course.hold", "stackapella-course.vowels"], f.js(SENT % "admin.beta.assignments.create")
     message = f.js("document.querySelector('[data-asked-message]').value")
     assert sum(b["minutes"] for b in f.js(SENT % "admin.beta.assignments.create")) == 20, "the minutes as changed"
-    assert "3 short clips" in message and message.count(f.js("location.origin") + "/beta") == 1, message
+    assert "3 short clips" in message and message.count(f.js("location.origin") + "/record") == 1, message
     f.shot("message")
     f.run("document.querySelector('[role=dialog] button[aria-label]')?.click()")
     f.wait("!document.querySelector('[data-asked]')", what="closed")

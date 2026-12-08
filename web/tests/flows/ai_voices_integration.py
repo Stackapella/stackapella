@@ -72,7 +72,7 @@ def journey(f):
     f.press("Escape")
 
     # The AI voice licence: offered to her by the seeder, accepted, then withdrawn.
-    f.go("/beta?api=real", "document.querySelector('main h1')")
+    f.go("/record?api=real", "document.querySelector('main h1')")
     f.wait("document.querySelector('[data-ai-licence-offer]') || document.querySelector('[data-ai-licence-voice]')", timeout=20, what="the licence on My parts")
     if f.js("!!document.querySelector('[data-ai-licence-offer]')"):
         f.run("document.querySelector('[data-ai-licence-read]').click()")

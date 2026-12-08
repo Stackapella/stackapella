@@ -490,6 +490,7 @@ export const OPERATIONS = {
     'requests.unvote': ['DELETE', '/api/requests/{id}/vote'],
     'admin.requests.list': ['GET', '/api/admin/requests'],
     'admin.requests.update': ['PATCH', '/api/admin/requests/{id}'],
+    'admin.requests.email': ['GET', '/api/admin/requests/{id}/email'],
     'admin.beta.bar.show': ['GET', '/api/admin/beta/bar'],
     'admin.beta.bar.update': ['PATCH', '/api/admin/beta/bar'],
     'admin.choirs.voices.held': ['GET', '/api/admin/choir-voices/held'],
@@ -829,6 +830,7 @@ export const api = {
         requests: {
             list: ({ cursor } = {}) => call('admin.requests.list', { query: { cursor } }),
             update: (id, fields) => call('admin.requests.update', { params: { id }, body: fields }),
+            email: (id, templateId) => call('admin.requests.email', { params: { id }, query: { templateId } }),
         },
         social: {
             list: ({ status, cursor } = {}) => call('admin.social.list', { query: { status, cursor } }),

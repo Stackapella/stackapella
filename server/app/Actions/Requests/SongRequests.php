@@ -25,8 +25,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Song requests (N7; docs/more-features-plan.md, 8; contract/api.md, "Song requests (N7)"): what
  * people want to sing next, voted for, behind the `song_requests` flag. Asking is a vote; the same
- * title again is a vote for the one there is. When Hillel releases one, everyone who asked or
- * voted hears of it in the bell, once.
+ * title again is a vote for the one there is. Whoever asked always counts, and can't take that back
+ * (2026-12-08). When Hillel releases one, everyone who asked or voted hears of it in the bell, once;
+ * until he's dealt with one, it waits in Admin's Inbox.
  */
 final class SongRequests
 {
@@ -48,6 +49,23 @@ final class SongRequests
     public function shown(): Builder
     {
         return SongRequest::query()->whereNull('held_at')->whereNull('hidden_at')->whereNull('merged_into_id');
+    }
+
+    /** A request waits in Admin's Inbox until Hillel sets a status, hides it or merges it; past this many days it's late. */
+    public const LATE_DAYS = 2;
+
+    /**
+     * Requests nobody has dealt with yet, and how many of them have waited more than LATE_DAYS.
+     *
+     * @return array{waiting: int, late: int}
+     */
+    public static function waiting(): array
+    {
+        // (One held, by the word filter or by reports, waits whatever its status.)
+        $row = SongRequest::query()->where(fn ($q) => $q->where('status', 'requested')->orWhereNotNull('held_at'))->whereNull('hidden_at')->whereNull('merged_into_id')
+            ->selectRaw('count(*) as waiting, coalesce(sum(created_at < ?), 0) as late', [now()->subDays(self::LATE_DAYS)])->toBase()->first();
+
+        return ['waiting' => (int) ($row->waiting ?? 0), 'late' => (int) ($row->late ?? 0)];
     }
 
     /**
@@ -116,6 +134,7 @@ final class SongRequests
         ])->save();
         $this->addVote($request, $user);
         AuditLog::record('requests.created', $request, $user, ip: $ip);
+        app(SongRequestedEmail::class)->send($request);
 
         return ['request' => $request->refresh(), 'created' => true];
     }
@@ -127,7 +146,8 @@ final class SongRequests
         if ($on) {
             $this->ensureMayAsk($user);
             $this->addVote($request, $user);
-        } elseif (SongRequestVote::query()->where('song_request_id', $request->id)->where('user_id', $user->id)->delete() > 0) {
+            // (Whoever asked for it stays counted: a second tap on the vote isn't a change of mind.)
+        } elseif ($request->user_id !== $user->id && SongRequestVote::query()->where('song_request_id', $request->id)->where('user_id', $user->id)->delete() > 0) {
             self::recount($request);
         }
 
@@ -159,8 +179,19 @@ final class SongRequests
 
     public static function recount(SongRequest $request): void
     {
-        // In one statement, so two votes at once both count.
-        SongRequest::query()->whereKey($request->id)->update(['votes_count' => DB::raw('(select count(*) from song_request_votes where song_request_votes.song_request_id = song_requests.id)')]);
+        // In one statement, so two votes at once both count; and whoever asked, if their own vote isn't there.
+        SongRequest::query()->whereKey($request->id)->update(['votes_count' => DB::raw('(select count(*) from song_request_votes v where v.song_request_id = song_requests.id)
+            + (case when user_id is not null and not exists (select 1 from song_request_votes v where v.song_request_id = song_requests.id and v.user_id = song_requests.user_id) then 1 else 0 end)')]);
+    }
+
+    /**
+     * Everyone who wants it, once each: whoever asked (with a vote or without), and everyone who voted.
+     *
+     * @return list<int>
+     */
+    private static function wantedBy(SongRequest $request): array
+    {
+        return array_values(array_unique(array_map('intval', [...($request->user_id !== null ? [$request->user_id] : []), ...SongRequestVote::query()->where('song_request_id', $request->id)->orderBy('id')->pluck('user_id')->all()])));
     }
 
     /**
@@ -180,15 +211,17 @@ final class SongRequests
      */
     public static function view(SongRequest $request, ?User $viewer, ?bool $voted = null): array
     {
+        $mine = $viewer !== null && $request->user_id === $viewer->id;
+
         return [
             'id' => $request->sqid(),
             'title' => $request->title,
             'writer' => $request->writer,
             'why' => $request->why,
             'votes' => $request->votes_count,
-            'voted' => $voted ?? ($viewer !== null && SongRequestVote::query()->where('song_request_id', $request->id)->where('user_id', $viewer->id)->exists()),
+            'voted' => $mine || ($voted ?? ($viewer !== null && SongRequestVote::query()->where('song_request_id', $request->id)->where('user_id', $viewer->id)->exists())),
             // The caller asked for it ("You asked for this").
-            'mine' => $viewer !== null && $request->user_id === $viewer->id,
+            'mine' => $mine,
             'status' => $request->status,
             'template' => $request->status === 'ready' && $request->template !== null ? ['id' => $request->template->slug, 'title' => $request->template->title] : null,
             'createdAt' => $request->created_at?->utc()->toIso8601ZuluString(),
@@ -197,9 +230,9 @@ final class SongRequests
 
     /**
      * admin.requests.update: the status (ready with one of our songs tells everyone who asked or
-     * voted, once), a merge, hidden, or a held one approved.
+     * voted, once, and with `email` whoever asked hears by email too, once ever), a merge, hidden, or a held one approved.
      *
-     * @param  array{status?: string|null, templateId?: string|null, mergeInto?: string|null, hidden?: bool|null, approve?: bool|null}  $changes
+     * @param  array{status?: string|null, templateId?: string|null, mergeInto?: string|null, hidden?: bool|null, approve?: bool|null, email?: bool|null}  $changes
      */
     public function update(User $admin, string $id, array $changes, ?string $ip): SongRequest
     {
@@ -212,9 +245,9 @@ final class SongRequests
             if (($changes['mergeInto'] ?? null) !== null) {
                 $into = SongRequest::query()->whereKey(Ids::decode((string) $changes['mergeInto']) ?? 0)->whereKeyNot($locked->id)->whereNull('merged_into_id')->first()
                     ?? throw ValidationException::withMessages(['mergeInto' => __('validation.request_merge')]);
-                // Each vote moves once (someone who voted for both keeps one).
-                $voters = SongRequestVote::query()->where('song_request_id', $locked->id)->pluck('user_id');
-                SongRequestVote::query()->insertOrIgnore($voters->map(fn (mixed $user): array => ['song_request_id' => $into->id, 'user_id' => $user, 'created_at' => now()])->all());
+                // Each vote moves once (someone who voted for both keeps one), and whoever asked with them.
+                $voters = self::wantedBy($locked);
+                SongRequestVote::query()->insertOrIgnore(array_map(static fn (int $user): array => ['song_request_id' => $into->id, 'user_id' => $user, 'created_at' => now()], $voters));
                 $locked->forceFill(['merged_into_id' => $into->id, 'hidden_at' => $locked->hidden_at ?? now()]);
                 self::recount($into);
             }
@@ -247,9 +280,14 @@ final class SongRequests
         $request->refresh();
 
         if ($released) {
-            foreach (SongRequestVote::query()->where('song_request_id', $request->id)->pluck('user_id') as $userId) {
-                Bell::tell((int) $userId, 'request_ready', null, request: $request);
+            foreach (self::wantedBy($request) as $userId) {
+                Bell::tell($userId, 'request_ready', null, request: $request);
             }
+        }
+
+        // Hillel's choice, each time (SongReadyEmail: once a request, whoever presses what).
+        if (($changes['status'] ?? null) === 'ready' && ($changes['email'] ?? false) === true) {
+            app(SongReadyEmail::class)->send($request->load(['template', 'user']));
         }
 
         return $request->load('template');

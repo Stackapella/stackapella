@@ -212,5 +212,10 @@
     "Sing your last part": "Cantar tu última voz",
     "Three of these at most.": "Tres correos como máximo.",
     "You asked us to tell you when your next part is ready. To stop now, use the link below.": "Nos pediste que te avisáramos cuando tu próxima voz estuviera lista. Para no recibir más, usa el enlace de abajo.",
-    "you tapped \"Email me when my next part is ready\"": "tocaste «Avisarme por correo cuando mi próxima voz esté lista»"
+    "you tapped \"Email me when my next part is ready\"": "tocaste «Avisarme por correo cuando mi próxima voz esté lista»",
+    "Your song is ready: :song": "Tu canción está lista: :song",
+    "You asked us for :song, and it's ready to sing:": "Nos pediste :song y ya puedes cantarla:",
+    "Thank you for the idea. We hope you enjoy it.": "Gracias por la idea. Esperamos que la disfrutes.",
+    "you asked us for this song": "nos pediste esta canción",
+    "(their first name)": "(su nombre)"
 }

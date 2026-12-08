@@ -17,7 +17,9 @@
                 "songsNotSynced",
                 "sitemapProblems",
                 "corrections",
-                "support"
+                "support",
+                "requests",
+                "ideas"
             ],
             "properties": {
                 "beta": {
@@ -187,6 +189,46 @@
                             "type": "integer"
                         },
                         "overdue": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "requests": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "waiting",
+                        "late"
+                    ],
+                    "description": "For an admin: song requests nobody has dealt with (no status set or held, and not hidden or merged), and how many have waited more than 2 days. Null for an editor.",
+                    "properties": {
+                        "waiting": {
+                            "type": "integer"
+                        },
+                        "late": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "ideas": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "waiting",
+                        "late"
+                    ],
+                    "description": "For an admin: ideas waiting for a yes (admin.ideas.held), and how many have waited more than 2 days. Null for an editor.",
+                    "properties": {
+                        "waiting": {
+                            "type": "integer"
+                        },
+                        "late": {
                             "type": "integer"
                         }
                     }

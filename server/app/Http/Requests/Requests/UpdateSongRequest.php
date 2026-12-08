@@ -27,6 +27,8 @@ final class UpdateSongRequest extends FormRequest
             'mergeInto' => ['sometimes', 'nullable', 'string', 'max:32'],
             'hidden' => ['sometimes', 'boolean'],
             'approve' => ['sometimes', 'boolean'],
+            // Ready: tell whoever asked by email as well.
+            'email' => ['sometimes', 'boolean'],
         ];
     }
 }

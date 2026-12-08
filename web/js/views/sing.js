@@ -83,7 +83,7 @@ import { RingMeter } from '../components/sing/ring-meter.js';
 import { prefs } from '../stores/prefs.js';
 import { easyKey as easiestKey, leftHanded, PLAY_INTENT, playerChords, playing, suggestCapo } from '../play-along.js';
 import { parseKey } from '../notes.js';
-import { meterAt } from '../theory.js';
+import { barLines, meterAt } from '../theory.js';
 import { voiceNote, VoiceNote } from '../components/voice-note.js';
 import { ResingSheet, ResungCard } from '../components/sing/resing.js';
 import { WhatsNext } from '../components/whatsnext.js';
@@ -174,7 +174,7 @@ export const SingView = {
                 <template #hearing><span class="relative block"><button type="button" class="relative grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('sing.settings.open')" data-settings-open @click="dialog = 'settings'"><Icon name="sliders" :size="20" /><span v-if="hearingChanged" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span></button>
                     <!-- Game mode's bonus pop-ups (docs/game-elements-plan.md): under the header's end, never on the lane -->
                     <PopupSlot v-if="effect('popups')" class="ge-slot--float" :queue="hud" /></span></template>
-                <Lane flat :per-bar="perBar" :notes="notes" :words="hasWords ? [] : laneWords" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position" :color="paint(focusPart.color)" state="recording" :note-name="laneName"
+                <Lane flat :bar-lines="laneBars" :notes="notes" :words="hasWords ? [] : laneWords" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position" :color="paint(focusPart.color)" state="recording" :note-name="laneName"
                     :keyboard="prefs.keyboard" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="hintState.hint" :hint-text="hintChip" :data-voice="voice.points.length" :data-lit="voice.lit.size" />
             </RecordingStage>
             <template v-else>
@@ -258,7 +258,7 @@ export const SingView = {
                                         <p v-if="combo >= 3" class="self-start rounded-full bg-raised px-3 py-1 text-sm font-semibold text-cream" data-combo>{{ t('course.combo', { count: combo }) }}</p>
                                         <PopupSlot v-if="effect('popups')" :queue="hud" />
                                     </div>
-                                    <Lane class="min-h-0 flex-1" :class="crt ? 'ge-crt' : ''" flat :per-bar="perBar" :notes="notes" :words="wordsHidden ? [] : laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                    <Lane class="min-h-0 flex-1" :class="crt ? 'ge-crt' : ''" flat :bar-lines="laneBars" :notes="notes" :words="wordsHidden ? [] : laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
                                         :color="paint(focusPart.color)" :state="recording ? 'recording' : turn ? 'turn' : 'listen'" :note-name="laneName"
                                         :keyboard="prefs.keyboard" :chords="laneChords" :loop="laneLoop" :voice="turn ? voice.points : []" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="turn ? hintState.hint : null" :data-voice="turn ? voice.points.length : 0" :data-lit="voice.lit.size" />
                                 </div>
@@ -441,6 +441,8 @@ export const SingView = {
         view: (vm) => vm.practice?.sing?.view ?? 'words',
         partName: (vm) => (vm.focusPart ? vm.nameOf(vm.focusPart) : ''),
         perBar: (vm) => beatsPerBar(vm.project?.timeSignature),
+        /** The Notes view's bar lines, where the song's bars fall: after its pickup, and as its metre changes. */
+        laneBars: (vm) => (vm.project ? barLines({ timeSignature: vm.project.timeSignature, pickupBeats: vm.pickup, meters: vm.project.template?.meters }, vm.lengthSeconds / vm.beatSeconds) : []),
         beat: (vm) => vm.position / vm.beatSeconds,
         songInfo() {
             const p = this.project;

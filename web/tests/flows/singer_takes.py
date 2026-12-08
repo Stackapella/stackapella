@@ -1,7 +1,8 @@
 """A singer's takes are never lost or mixed up (the singers' UX report, 2026-12-08), on My parts against the mock: one recorded
 and not sent is still there after Skip, Back, the list, recording again (begun and stopped, or sung) and a reload, until it's
-deleted or sent; while one is recorded, no other card can record or sound, and nothing leads away from it; a list that can't be
-read again after Send, or while recording, changes nothing on screen; a call cuts a take off, says so, and the next records."""
+deleted or sent; while one is recorded, nothing leads away from it; a double tap on Done sends nothing; one too quiet can be
+sent anyway, saying so; a list that can't be read again after Send, or while recording, changes nothing on screen; a call cuts
+a take off, says so, and the next records."""
 import json
 import sys
 from pathlib import Path
@@ -12,124 +13,218 @@ from singers_ask import SESSION, t  # noqa: E402
 
 AUDIO = "(await import('/js/audio.js'))"
 DRAFTS = "(await import('/js/beta-drafts.js')).drafts.list"
-SITTING = "document.querySelector('[data-clip-sitting]')"
-CARD = "document.querySelectorAll('[data-clip]')"
 
 
 def my_parts(f):
     """My parts with three clips, from a fresh page; `globalThis.down` fails the list."""
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.mic_checked()
     f.run(f"""const api = await import('/js/api.js'); const {{ mockFetch }} = await import('/js/api-mock.js');
         globalThis.down = false; globalThis.sentTakes = [];
         api.useTransport(async (url, init = {{}}) => {{
             if (init.operation === 'beta.parts.list' && globalThis.down) throw new TypeError('Failed to fetch');
-            if (init.operation === 'beta.submissions.create') globalThis.sentTakes.push(JSON.parse(init.body).assignmentId);
+            if (init.operation === 'beta.submissions.create' && globalThis.noSend) throw new TypeError('Failed to fetch');
+            if (init.operation === 'beta.submissions.create') globalThis.sentTakes.push(JSON.parse(init.body));
             const answer = await mockFetch(url, init);
             if (init.operation !== 'beta.parts.list') return answer;
             const json = await answer.json();
             {SESSION}
             return new Response(JSON.stringify(json), {{ status: answer.status, headers: {{ 'Content-Type': 'application/json' }} }});
         }});
-        const {{ navigate }} = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/beta');""")
-    f.wait("document.querySelector('[data-clip-sit]')", what="the clips")
+        const {{ navigate }} = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/record');""")
+    f.wait("document.querySelector('[data-clip-sit]') && document.querySelector('[data-clip-row=Say1]')", what="the clips")
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
 
 
-def begin(f, where="document"):
-    f.run(f"{where}.querySelector('[data-clip-record]').click()")
-    f.wait("(await import('/js/audio.js')).engine.positionSeconds() > 0.2", timeout=12, what="recording")
+def press(f, what):
+    """A button pressed as a person does, so it has the focus."""
+    f.run(f"const b = document.querySelector('[data-clip-{what}]'); b.focus(); b.click();")
 
 
-def tone(f, seconds):
+def begin(f):
+    settle(f)
+    press(f, "record")
+    f.wait("document.querySelector('[data-clip-screen]')?.dataset.stage === 'singing' && (await import('/js/audio.js')).engine.positionSeconds() > 0.2", timeout=15, what="recording")
+
+
+def tone(f, seconds, level=0.3):
     f.run(f"""const {{ engine }} = {AUDIO}; const sr = engine.sampleRate;
-        engine.preview(Float32Array.from({{ length: Math.round(sr * {seconds}) }}, (_, i) => 0.3 * Math.sin(2 * Math.PI * 220 * i / sr)), sr); await new Promise((r) => setTimeout(r, {int(seconds * 1000)} + 200));""")
+        engine.preview(Float32Array.from({{ length: Math.round(sr * {seconds}) }}, (_, i) => {level} * Math.sin(2 * Math.PI * 220 * i / sr)), sr); await new Promise((r) => setTimeout(r, {int(seconds * 1000)} + 200));""")
 
 
-def sing(f, where="document", seconds=2.4):
+def sing(f, seconds=2.4, level=0.3):
     """Record, sing a note over loopback, Done."""
-    begin(f, where)
-    tone(f, seconds)
-    f.run(f"{where}.querySelector('[data-clip-done]').click()")
-    f.wait(f"{where}.querySelector('[data-clip-record]') && !{where}.querySelector('[data-clip-done]')", what="the take")
+    begin(f)
+    tone(f, seconds, level)
+    press(f, "done")
+    f.wait("document.querySelector('[data-clip-screen]')?.dataset.stage === 'idle'", what="the take")
+
+
+def on(f, clip):
+    f.wait(f"document.querySelector('[data-clip-screen]')?.dataset.clip === {json.dumps(clip)}", what=clip)
+
+
+def row(f, clip):
+    return f.js(f"document.querySelector('[data-clip-row={clip}]').dataset.state")
+
+
+def drop(f):
+    f.run(f"const d = await import('/js/beta-drafts.js'); await d.loadDrafts(); for (const x of [...d.drafts.list]) await d.dropDraft(x.id); for (const x of await (await import('/js/db.js')).all('betaTakes')) await (await import('/js/beta-outbox.js')).discard(x.id);")
 
 
 def count(f):
     return f.js(f"{DRAFTS}.length")
 
 
+def settle(f, ms=800):
+    """Past the moment after the bar changes, when a tap is taken as the second of a double tap."""
+    f.run(f"await new Promise((r) => setTimeout(r, {ms}))")
+
+
+def note_known(f):
+    f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js');
+        await db.put('learning', { ...((await db.get('learning', 'progress')) ?? emptyProgress()), home: 57 }, 'progress');""")
+
+
 def journey(f):
     my_parts(f)
-    f.run(f"for (const d of [...{DRAFTS}]) await (await import('/js/beta-drafts.js')).dropDraft(d.id); for (const x of await (await import('/js/db.js')).all('betaTakes')) await (await import('/js/beta-outbox.js')).discard(x.id);")
+    drop(f)
+    note_known(f)
+    my_parts(f)
     f.run("document.querySelector('[data-clip-sit]').click()")
-    f.wait(f"{SITTING}?.querySelector('[data-clip-say]')", what="the first clip")
+    on(f, "Say1")
+
+    # A double tap records nothing, cancels nothing: not on the screen just opened, nor on Record. Cancel ends it at once.
+    press(f, "record")
+    assert f.js("document.querySelector('[data-clip-screen]').dataset.stage") == "idle", "the second of a double tap began recording"
+    settle(f)
+    press(f, "record")
+    f.wait("document.querySelector('[data-clip-screen]').dataset.stage === 'counting'", what="counting in")
+    f.run("document.querySelector('[data-clip-cancel]').click()")
+    f.run("await new Promise((r) => setTimeout(r, 300))")
+    assert f.js("document.querySelector('[data-clip-screen]').dataset.stage") == "counting", "a double tap on Record cancelled it"
+    assert f.js("document.activeElement.hasAttribute('data-clip-cancel')"), "the focus fell off the page"
+    settle(f)
+    f.run("document.querySelector('[data-clip-cancel]').click()")
+    f.wait("document.querySelector('[data-clip-screen]').dataset.stage === 'idle'", timeout=0.8, what="cancelled at once")
 
     # While it records, nothing leads away from it.
     begin(f)
-    assert f.js(f"[...{SITTING}.querySelectorAll('[data-sitting-next], [data-sitting-back], [data-sitting-leave]')].every((b) => b.disabled)"), "a way to leave mid-take"
+    assert f.js("[...document.querySelectorAll('[data-clip-screen] button')].filter((b) => !b.disabled).map((b) => Object.keys(b.dataset).join()).join()") == "clipDone", "a way to leave mid-take"
+    f.no_sideways("recording")
     f.shot("recording")
-    f.run("document.querySelector('[data-clip-done]').click()")
-    f.wait("!document.querySelector('[data-clip-done]')", what="done")
-    f.run(f"for (const d of [...{DRAFTS}]) await (await import('/js/beta-drafts.js')).dropDraft(d.id)")
+    press(f, "done")
+    f.wait("document.querySelector('[data-clip-missed]')", what="nothing heard, said")
+    assert count(f) == 0, "silence kept as a take"
+    f.shot("nothing-heard")
 
-    # Recorded, not sent: there after Skip, Back, the list and a reload.
-    sing(f, SITTING)
-    f.wait("document.querySelector('[data-clip-send]')", what="Send")
+    # Recorded, not sent: a second tap on Done isn't Send, and it's there after Back, the list and a reload.
+    sing(f)
+    f.run("document.querySelector('[data-clip-send]').click()")
+    f.run("await new Promise((r) => setTimeout(r, 300))")
+    assert count(f) == 1 and not f.js("globalThis.sentTakes.length"), "sent by a second tap on Done"
+    assert f.js("document.activeElement.hasAttribute('data-clip-hear')"), "the focus fell off the page, or onto Send"
+    assert f.js("document.querySelector('[data-clip-said]').textContent.trim()") == t(f, "beta.clips.recorded"), "not said to be unsent"
+    f.no_sideways("recorded")
     f.shot("recorded")
-    f.run("document.querySelector('[data-sitting-next]').click()")
-    f.wait(f"!{SITTING}.querySelector('[data-clip-say]')", what="the next")
+    f.run("document.querySelector('[data-clip-list]').click()")
+    f.wait("document.querySelector('[data-clip-row=Say1]')", what="the list")
+    assert row(f, "Say1") == "unsent" and row(f, "Sing2") == "to_record", [row(f, "Say1"), row(f, "Sing2")]
+    f.run("document.querySelector('[data-clip-row=Sing2]').click()")
+    on(f, "Sing2")
     assert not f.js("!!document.querySelector('[data-clip-send]')"), "the first clip's take on the second"
-    f.run("document.querySelector('[data-sitting-back]').click()")
-    f.wait(f"{SITTING}.querySelector('[data-clip-say]') && document.querySelector('[data-clip-send]')", what="the take after Skip and Back")
-    f.run("document.querySelector('[data-sitting-leave]').click()")
-    f.wait(f"{CARD}.length === 3 && {CARD}[0].querySelector('[data-clip-send]')", what="the take in the list")
+    # On from here, not back to the top; then round to the first, its take still there, which can be left for later too.
+    f.run("document.querySelector('[data-clip-skip]').click()")
+    on(f, "Sing3")
+    f.run("document.querySelector('[data-clip-skip]').click()")
+    on(f, "Say1")
+    assert f.js("!!document.querySelector('[data-clip-send]') && !!document.querySelector('[data-clip-skip]')"), "the take gone after Skip, or no way to leave it"
+    f.run("document.querySelector('[data-clip-back]').click()")
+    on(f, "Sing3")
     my_parts(f)
-    f.wait(f"{CARD}[0].querySelector('[data-clip-send]')", what="the take after a reload")
+    assert row(f, "Say1") == "unsent", "the take gone after a reload"
+    f.run("document.querySelector('[data-clip-row=Say1]').click()")
+    on(f, "Say1")
+    f.wait("document.querySelector('[data-clip-send]')", what="the take after a reload")
     assert not f.js("globalThis.sentTakes.length"), "sent by itself"
 
     # Recording again, stopped before it began: the first is still theirs. Sung again: both, to choose from.
-    f.run(f"{CARD}[0].querySelector('[data-clip-record]').click()")
-    f.wait("document.querySelector('[data-clip-done]')", what="counting in")
-    # Meanwhile no other card records, plays or gives a note.
-    assert f.js(f"[...{CARD}].slice(1).every((c) => [...c.querySelectorAll('button')].every((b) => b.disabled)) && document.querySelector('[data-clip-sit]').disabled"), "another clip can be recorded over this one"
-    f.run("document.querySelector('[data-clip-done]').click()")
-    f.wait(f"{CARD}[0].querySelector('[data-clip-send]') && !document.querySelector('[data-clip-done]')", what="the first take, kept")
+    settle(f)
+    press(f, "record")
+    f.wait("document.querySelector('[data-clip-screen]').dataset.stage === 'counting'", what="counting in")
+    settle(f)
+    f.run("document.querySelector('[data-clip-cancel]').click()")
+    f.wait("document.querySelector('[data-clip-send]')", what="the first take, kept")
     assert count(f) == 1, count(f)
-    sing(f, f"{CARD}[0]")
-    f.wait(f"{CARD}[0].querySelectorAll('[data-clip-takes] input').length === 2", what="two to choose from")
-    assert f.js(f"{CARD}[0].querySelectorAll('[data-clip-takes] input')[1].checked"), "the newest isn't the one to send"
+    sing(f, level=0.01)
+    f.wait("document.querySelectorAll('[data-clip-takes] input').length === 2", what="two to choose from")
+    assert f.js("document.querySelectorAll('[data-clip-takes] input')[1].checked"), "the newest isn't the one to send"
+    # Too quiet: said kindly, trying again first, and theirs to send all the same.
+    f.wait("document.querySelector('[data-clip-misses]')", what="too quiet")
+    assert f.js("document.querySelector('[data-clip-record]').classList.contains('btn-primary') && !document.querySelector('[data-clip-send]').classList.contains('btn-primary')"), "Try again isn't first"
     f.no_sideways("two takes")
-    f.shot("two-takes")
-    f.run(f"{CARD}[0].querySelector('[data-clip-delete]').click()")
+    f.shot("too-quiet")
+    f.run("document.querySelectorAll('[data-clip-takes] input')[0].click()")
+    f.wait("!document.querySelector('[data-clip-misses]')", what="the first chosen")
+    f.run("document.querySelectorAll('[data-clip-takes] input')[1].click()")
+    f.run("document.querySelector('[data-clip-delete]').click()")
     f.wait("document.querySelector('[role=dialog] form')", what="asked first")
     f.run("document.querySelector('[role=dialog] form').requestSubmit()")
     f.wait(f"{DRAFTS}.length === 1", what="only the one deleted")
+    sing(f, level=0.01)
+    settle(f, 1700)
 
-    # Sent, and the list can't be read again: on to the next all the same, and what's being recorded goes on.
+    # Sent anyway, and the list can't be read again: on to the next all the same, and what's being recorded goes on.
     f.expected_errors.append("My parts could not be read again")
-    f.run("globalThis.down = true; document.querySelector('[data-clip-sit]').click()")
-    f.wait(f"{SITTING}?.querySelector('[data-clip-send]')", what="the sitting, with the take")
-    f.run("document.querySelector('[data-clip-send]').click()")
-    f.wait("globalThis.sentTakes.join() === 'Say1'", timeout=20, what="sent")
+    f.run("globalThis.down = true; document.querySelector('[data-clip-send]').click()")
+    on(f, "Sing2")
+    f.wait("globalThis.sentTakes.length === 1", timeout=20, what="sent")
+    sent = f.js("globalThis.sentTakes[0]")
+    assert sent["assignmentId"] == "Say1" and sent["scores"] == {"verdict": "anyway", "misses": ["quiet"]}, sent
     f.wait("document.querySelector('[data-beta-behind]')", timeout=20, what="said quietly")
-    assert f.js(f"!!{SITTING} && !{SITTING}.querySelector('[data-clip-say]')"), "the page was replaced, or it didn't move on"
+    f.wait(f"document.querySelector('[data-clip-progress]').textContent === {json.dumps(t(f, 'beta.clips.progress', {'sent': 1, 'count': 3}))}", what="counted")
     f.no_sideways("no signal")
     f.shot("no-signal")
-    begin(f)
+    # A sung one: its first note, by itself, before the count-in.
+    settle(f)
+    press(f, "record")
+    f.wait_text(t(f, "beta.clips.hereNote"))
+    f.wait("document.querySelector('[data-clip-screen]').dataset.stage === 'singing' && (await import('/js/audio.js')).engine.positionSeconds() > 0.2", timeout=15, what="recording")
     f.run("window.dispatchEvent(new Event('online')); await new Promise((r) => setTimeout(r, 800))")
-    assert f.js("!!document.querySelector('[data-clip-done]') && (await import('/js/audio.js')).engine.playing?.recording === true"), "a failed refresh stopped the recording"
+    assert f.js("document.querySelector('[data-clip-screen]').dataset.stage === 'singing' && (await import('/js/audio.js')).engine.playing?.recording === true"), "a failed refresh stopped the recording"
 
     # A call: cut off, said so, and not ready; the next records without a reload.
+    tone(f, 1)
     f.js(f"{AUDIO}.engine.ctx.suspend()")
-    f.wait("!document.querySelector('[data-clip-done]')", what="the take ended by the call")
+    f.wait("document.querySelector('[data-clip-screen]').dataset.stage === 'idle'", what="the take ended by the call")
     f.wait_text(t(f, "beta.clips.cutOff"))
-    assert not f.js("!!document.querySelector('[data-clip-send]')"), "half a take is ready to send"
+    assert f.js("document.querySelector('[data-clip-record]').classList.contains('btn-primary')"), "half a take is ready to send"
     f.shot("cut-off")
-    f.run("globalThis.down = false")
-    begin(f)
-    f.run("document.querySelector('[data-clip-done]').click()")
-    f.wait("!document.querySelector('[data-clip-done]')", what="recorded again after the call")
+    f.run("globalThis.down = false; globalThis.sentClips = ['Say1']")  # as the server has it
+    sing(f)
+    # Heard back by itself, with a way to stop it.
+    f.wait("document.querySelector('[data-clip-hear]')?.textContent.includes(" + json.dumps(t(f, "studio.stop")) + ")", what="playing by itself")
+
+    # The last sent with no signal: not thanked as if it had gone; then it goes, and it's said.
+    settle(f, 1700)
+    f.run("globalThis.noSend = true; document.querySelector('[data-clip-send]').click()")
+    on(f, "Sing3")
+    f.wait("document.querySelector('[data-clip-going]')", timeout=20, what="waiting to send")
+    sing(f)
+    settle(f, 1700)
+    f.run("document.querySelector('[data-clip-send]').click()")
+    f.wait("document.querySelector('[data-clip-end]')", what="the end")
+    f.wait_text(t(f, "beta.clips.endGoing", {"count": 2}))
+    f.no_sideways("the end, two waiting")
+    f.shot("end-waiting")
+    f.run("globalThis.noSend = false; globalThis.sentClips = ['Say1', 'Sing2', 'Sing3']; window.dispatchEvent(new Event('online'))")
+    f.wait_text(t(f, "beta.clips.endAll", {"count": 3}), timeout=20)
+    f.run("document.querySelector('[data-clip-list]').click()")
+    f.wait("document.querySelector('[data-clip-row=Sing3]')", what="the list")
+    assert [row(f, c) for c in ("Say1", "Sing2", "Sing3")] == ["submitted"] * 3, "a row doesn't say it's sent"
+    f.run("document.querySelector('[data-clip-row=Sing3]').click()")
+    on(f, "Sing3")
 
     # Leaving the page mid-take keeps what there is.
     before = count(f)
@@ -137,7 +232,7 @@ def journey(f):
     tone(f, 1)
     f.run("(await import('/js/router.js')).navigate('/settings')")
     f.wait(f"{DRAFTS}.length === {before + 1}", what="the take they left")
-    f.run(f"for (const d of [...{DRAFTS}]) await (await import('/js/beta-drafts.js')).dropDraft(d.id)")
+    drop(f)
 
 
 if __name__ == "__main__":

@@ -567,6 +567,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `requests.unvote` | `DELETE /api/requests/{id}/vote` | Anyone signed in | N7 |
 | `admin.requests.list` | `GET /api/admin/requests` | An admin | N7 |
 | `admin.requests.update` | `PATCH /api/admin/requests/{id}` | An admin | N7 |
+| `admin.requests.email` | `GET /api/admin/requests/{id}/email` | An admin | N7 |
 | `earlyAccess.show` | `GET /api/early/{code}` | Anyone | L |
 | `admin.earlyAccess.show` | `GET /api/admin/early-access` | An admin | L |
 | `admin.earlyAccess.update` | `PATCH /api/admin/early-access` | An admin | L |
@@ -1487,6 +1488,8 @@ days back), for the change. `outreach` (an admin's only; null for an editor) is 
 now": outreach follow-ups due, replies unread, and first emails whose send-by day is near (`sendBySoon`). `support`
 (an admin's only; null for an editor): support messages waiting on an answer (`open`, status open, but never an answer
 to Home's question, which nobody waits on) and how many of them are past their answer time (`overdue`: a working day for payments and account, else two).
+`requests` (an admin's only): song requests nobody has dealt with (`waiting`), and those waiting more than 2 days (`late`).
+`ideas`, the same for ideas waiting for a yes.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -6888,7 +6891,7 @@ One vote an account (again answers the same). **Request:** none.
 
 #### `requests.unvote`
 
-**Request:** none.
+Whoever asked for the song stays counted (it answers as it was). **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -6907,8 +6910,9 @@ count. **Request:** `?cursor=`.
 #### `admin.requests.update`
 
 **Request:** any of `{ "status": "ready", "templateId": "danny-boy", "mergeInto": "<id>",
-"hidden": true, "approve": true }`. `ready` needs one of our songs (`templateId`, `422`
-otherwise) and tells everyone who asked or voted, once. Merging moves its votes to the other
+"hidden": true, "approve": true, "email": true }`. `ready` needs one of our songs (`templateId`, `422`
+otherwise) and tells everyone who asked or voted, once; with `email`, whoever asked also gets "Your song is ready" by
+email, once ever (the `request_emails` switch; an item's `email` says whether it can be sent). Merging moves its votes to the other
 request (one each) and hides it. `approve` lets a held one show. Audited. Answers the request as
 `admin.requests.list` shows it.
 
@@ -6917,6 +6921,17 @@ request (one each) and hides it. `approve` lets a held one show. Audited. Answer
 | 200 |  | `admin.requests.item.json` | `admin.requests.update.200.json` |
 | 404 | `not_found` | `error.json` | `admin.requests.update.not_found.json` |
 | 422 | `validation_failed` | `error.json` | `admin.requests.update.validation_failed.json` |
+
+#### `admin.requests.email`
+
+"Your song is ready" as it would be sent, in the asker's language, with a placeholder for their name. **Request:**
+`?templateId=danny-boy`, the song it became.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `admin.requests.email.json` | `admin.requests.email.200.json` |
+| 404 | `not_found` | `error.json` | `admin.requests.email.not_found.json` |
+| 422 | `validation_failed` | `error.json` | `admin.requests.email.validation_failed.json` |
 
 ### The mudeo email (L)
 
@@ -7561,7 +7576,8 @@ check, the quality gates, the render). A song its singer abandoned or whose voic
 recordings started in the app (`choir_take_started`) to songs made, with `rate` (null with none started), and before them
 `steps` (since 2026-12-03): the sign-in, terms and headphones steps reached, the take ready and, since 2026-12-08, the
 stop to confirm an email and a take begun on a device ready that day (`oc_step:<step>`, each a device's once a day), and
-`signed_in`, once a device: one that saw the sign-in card back signed in. This period and the one before. A number
+`signed_in`, once a device: one that saw the sign-in card back signed in. `review`, the take's review seen, counts from
+9 December 2026. This period and the one before. A number
 over a total under `floor` reads as too few to tell. Counted from 2026-11-24 as they happen, and filled once before that
 from the songs still on the server (so a song deleted before then is missing, and a past song's free or comped is its
 singer's plan at the fill). Numbers only, nothing about anyone. **Request:** none.

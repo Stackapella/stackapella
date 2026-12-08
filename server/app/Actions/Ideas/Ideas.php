@@ -77,7 +77,7 @@ final class Ideas
         $this->ensureOpen();
         $this->ensureMayTakePart($user);
 
-        return DB::transaction(function () use ($user, $data, $ip): array {
+        $made = DB::transaction(function () use ($user, $data, $ip): array {
             $template = app(OwnTemplates::class)->mine($user, $data['templateId'], lock: true);
 
             // Hidden by Hillel in the library: not one to share.
@@ -124,6 +124,28 @@ final class Ideas
 
             return ['idea' => $idea, 'created' => true];
         });
+
+        // Waiting for Hillel's yes: he hears of it, as of a support message.
+        if ($made['created'] && $made['idea']->held_at !== null) {
+            app(IdeaHeldEmail::class)->send($made['idea']);
+        }
+
+        return $made;
+    }
+
+    /** An idea waiting for Hillel's yes longer than this is late. */
+    public const LATE_DAYS = 2;
+
+    /**
+     * Ideas waiting for Hillel's yes (admin.ideas.held), and how many have waited more than LATE_DAYS.
+     *
+     * @return array{waiting: int, late: int}
+     */
+    public static function waiting(): array
+    {
+        $row = Idea::query()->whereNotNull('held_at')->whereNull('hidden_at')->selectRaw('count(*) as waiting, coalesce(sum(held_at < ?), 0) as late', [now()->subDays(self::LATE_DAYS)])->toBase()->first();
+
+        return ['waiting' => (int) ($row->waiting ?? 0), 'late' => (int) ($row->late ?? 0)];
     }
 
     public function heldFirst(User $user): bool

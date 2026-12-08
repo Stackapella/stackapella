@@ -71,7 +71,7 @@ export function placeChords(lines, chords) {
 /**
  * A line of words, karaoke style (the Stage, and the recording stage): sung words bright, the
  * syllable now in your colour (underlined, or a solid pill with `pill`, glowing with `glow`), the
- * coming ones dim. Its hyphens join syllables ("A-maz-ing").
+ * coming ones dim. Its hyphens join syllables ("A-maz-ing"); "a--" is a word's own hyphen ("a-lay-ing"), shown once.
  */
 export const KaraokeLine = {
     // small: the studio's line (20 to 24 px), a thinner underline that fits its fixed height.
@@ -84,7 +84,7 @@ export const KaraokeLine = {
         <div translate="no" :class="chords?.length ? 'kl-chords' : ''" :data-chords-over="chords?.length ? '' : null">
             <template v-for="(s, i) in line.syllables" :key="i"><span v-for="c in placed.gaps[i] ?? []" :key="'g' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span v-if="placed.over[i]" class="kl-at"><span v-for="(c, k) in placed.over[i]" :key="c.beat" class="kl-chord" :style="k ? { insetInlineStart: k * 2.2 + 'em' } : null" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span><span class="rounded-lg transition-colors motion-reduce:transition-none"
                 :class="s.borrowed ? 'opacity-40' : i === active ? (pill ? 'px-1.5' : small ? 'underline decoration-2 underline-offset-4' : 'underline decoration-[6px] underline-offset-8') : i < active || active < 0 ? 'text-cream' : clear ? 'text-cream/75' : 'text-cream/40'"
-                :style="i === active ? (pill ? { background: paint(color), color: paintText(color), boxShadow: glow ? '0 0 22px ' + paint(color) : 'none' } : { color: paintInk(color) }) : null">{{ s.text }}</span>{{ s.text.endsWith('-') ? '' : ' ' }}</template
+                :style="i === active ? (pill ? { background: paint(color), color: paintText(color), boxShadow: glow ? '0 0 22px ' + paint(color) : 'none' } : { color: paintInk(color) }) : null">{{ s.text.replace('--', '-') }}</span>{{ s.text.endsWith('-') ? '' : ' ' }}</template
             ><span v-for="c in placed.gaps[line.syllables.length] ?? []" :key="'e' + c.beat" class="kl-gap" data-chord-gap><span class="kl-chord" :data-on="c === lit ? '' : null" aria-hidden="true">{{ c.name }}</span></span>
         </div>`,
     computed: {

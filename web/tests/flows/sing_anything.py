@@ -42,7 +42,7 @@ def journey(f):
     # The link in the message, signed out: sign in, and straight to what they were asked for.
     f.go("/settings?api=mock&scenario=&as=signedOut", "document.querySelector('main')")
     f.run("sessionStorage.setItem('stackapella.mockLendVoice', '1'); sessionStorage.removeItem('stackapella.mockVolunteer');")
-    f.go("/beta", "document.querySelector('main h1')")
+    f.go("/record", "document.querySelector('main h1')")
     transport(f)
     f.wait_text(t(f, "beta.signIn.title"))
     f.click_t("auth.signIn")
@@ -52,8 +52,8 @@ def journey(f):
     f.wait("document.querySelector('input[autocomplete=current-password]')", what="the password")
     f.type("input[autocomplete=current-password]", "a long enough password")
     f.run("document.querySelector('form').requestSubmit()")
-    f.wait("location.pathname === '/beta' && document.querySelector('[data-clip-sit]')", timeout=20, what="back on what they were asked for")
-    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.sitting.start", {"count": 3})
+    f.wait("location.pathname === '/record' && document.querySelector('[data-clip-sit]')", timeout=20, what="back on what they were asked for")
+    assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.start")
     # What was just asked for is above the songs that are coming up or already live.
     order = f.js("[...document.querySelectorAll('main section[aria-labelledby]')].map((s) => s.getAttribute('aria-labelledby')).filter((id) => id.startsWith('parts-') || id === 'clips-heading')")
     assert "parts-library" in order and order.index("clips-heading") < order.index("parts-library") and order.index("clips-heading") <= 1, order

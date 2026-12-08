@@ -167,7 +167,7 @@ Lend your voice agreement applies as well, and in short:
 ## 5. Our songs, arrangements and guides
 
 The songs in our library are in the public domain, or are our own originals. The arrangements,
-the guide recordings (sung by our beta singers, or from public harmonies as section 4a says) and
+the guide recordings (sung by our singers, or from public harmonies as section 4a says) and
 the app itself belong to Stackapella or the
 people who made them for us.
 

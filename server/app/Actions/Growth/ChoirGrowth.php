@@ -30,8 +30,8 @@ final class ChoirGrowth
 
     private const STARTED = 'choir_take_started';
 
-    /** Up to the take, in order (oc_step:<step>, once a device a day; signed_in once a device). */
-    public const STEPS = ['signin', 'signed_in', 'terms', 'email', 'headphones', 'ready', 'take'];
+    /** Up to the take and its review, in order (oc_step:<step>, once a device a day; signed_in once a device). */
+    public const STEPS = ['signin', 'signed_in', 'terms', 'email', 'headphones', 'ready', 'take', 'review'];
 
     /**
      * @return array<string, mixed>

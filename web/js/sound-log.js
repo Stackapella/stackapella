@@ -10,7 +10,7 @@ const KEY = 'stackapella.soundLog';
 export const MAX = 20; // the server takes 20 lines (context.audioErrors)
 const LINE = 300; // and 500 characters a line: well under it
 // Addresses that carry a token or a code (as errors.js reports them): their pattern only.
-const TOKEN_PATHS = [/^\/(invite|early|join|choir|teacher|beta|challenge|class|notice)\/[^/]+/, /^\/(verify|reset|email\/confirm|email\/revert|signin\/link)(\/.*)?$/];
+const TOKEN_PATHS = [/^\/(invite|early|join|choir|teacher|record|beta|challenge|class|notice)\/[^/]+/, /^\/(verify|reset|email\/confirm|email\/revert|signin\/link)(\/.*)?$/];
 
 /** The screen as it goes in a line: no query or hash, and a token as its pattern. */
 export function screenOf(path) {

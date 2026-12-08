@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Actions\Requests\SongReadyEmail;
 use App\Mail\Account\NextPartReady;
+use App\Mail\Account\SongReady;
 use App\Support\FirstSong\PartEmails;
 use App\Support\Mail\MailKinds;
 use App\Support\Mail\MailPreferences;
@@ -18,7 +20,8 @@ use Symfony\Component\Mime\Address;
  * we don't email them any more"): an email a person turned off, or one to an address that unsubscribed, isn't sent
  * (false stops it). One that goes gets List-Unsubscribe and List-Unsubscribe-Post (RFC 8058) pointing at its own
  * signed link, unless it brought its own. Email to the admins passes untouched. "Your next part is ready", the one email
- * that comes more than once, goes only as PartEmails lets it: to whoever tapped for it, three at most, ever.
+ * that comes more than once, goes only as PartEmails lets it: to whoever tapped for it, three at most, ever. "Your song is
+ * ready" goes only as SongReadyEmail lets it: to whoever asked for the song, once.
  */
 final class MailOptOut
 {
@@ -40,6 +43,11 @@ final class MailOptOut
 
         if (($event->data['__laravel_mailable'] ?? null) === NextPartReady::class
             && (count($to) !== 1 || ! app(PartEmails::class)->go((int) ($event->data['userId'] ?? 0), (int) ($event->data['number'] ?? 0), $to[0]))) {
+            return false;
+        }
+
+        if (($event->data['__laravel_mailable'] ?? null) === SongReady::class
+            && (count($to) !== 1 || ! app(SongReadyEmail::class)->go((int) ($event->data['requestId'] ?? 0), $to[0]))) {
             return false;
         }
 

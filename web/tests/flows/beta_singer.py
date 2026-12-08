@@ -23,8 +23,8 @@ def t(f, key, values=None):
 
 
 def journey(f):
-    f.go("/beta/demo-token?api=mock&scenario=&as=signedOut", "document.querySelector('main h1')")
-    f.wait("location.pathname === '/beta'", what="the token gone from the address bar")
+    f.go("/record/demo-token?api=mock&scenario=&as=signedOut", "document.querySelector('main h1')")
+    f.wait("location.pathname === '/record'", what="the token gone from the address bar")
     f.wait_text(t(f, "beta.welcome.title", {"name": "Sarah Kim"}))
     f.shot("invite")
     f.click_t("beta.invite.makeAccount")
@@ -43,7 +43,7 @@ def journey(f):
     f.wait_text(t(f, "auth.verified.title"))
     f.wait("!location.search.includes('token')", what="the token gone from the address bar")
     f.click_t("auth.continue")
-    f.wait("location.pathname === '/beta'", what="back to the beta")
+    f.wait("location.pathname === '/record'", what="back to the beta")
     f.wait_text(t(f, "beta.welcome.asked"))
     f.shot("welcome")
     f.click_t("beta.welcome.continue")
@@ -70,21 +70,22 @@ def journey(f):
     assert order.startswith("parts-needs,parts-coming,parts-library"), order
     assert "email" not in f.js("document.querySelector('main').innerText.toLowerCase()"), "no email promised"
     f.shot("my-parts")
-    # A course clip (the example's first item): its own card under Course clips, with the course, the
-    # brief, where it sits against the comfortable note, and a recorder right in the card. Recorded
+    # A course clip (the example's first item): a line under Course clips, opening a screen of its own with the
+    # brief, the note to start on and the recorder. Recorded
     # over the test's mic, it runs till they stop it, then says
     # whether it's ready (the device's check, js/beta-clip.js; tests/beta-clip.test.js has its cases).
     clip = json.loads((CONTRACT / "examples/beta.parts.list.200.json").read_text())["data"][0]["clip"]
     f.wait("document.getElementById('clips-heading')", what="Course clips")
-    f.wait_text(t(f, "beta.clips.onHome"))
     f.wait_text(clip["sing"][:40])
     f.mic_checked()
-    f.run("document.getElementById('clips-heading').scrollIntoView()")
-    f.click_t("beta.clips.record")
+    f.run("(await import('/js/stores/learning.js')).learning.progress.home = 57; document.querySelector('[data-clip-row]').click()")
+    f.wait("document.querySelector('[data-clip-screen] [data-clip-note]')", what="the clip, with its first note")
+    f.run("await new Promise((r) => setTimeout(r, 800)); document.querySelector('[data-clip-record]').click()")
     f.wait_text(t(f, "beta.clips.singNow"), timeout=10)
     f.run("await new Promise((r) => setTimeout(r, 1500)); document.querySelector('[data-clip-done]').click()")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.includes({t(f, 'beta.clips.hearBack')!r}))", timeout=clip["seconds"] + 10, what="the clip's check")
     f.shot("course-clip")
+    f.run("document.querySelector('[data-clip-list]').click()")
     # The credit's link to a public profile: off while profiles are closed (the example), offered once
     # they're open and the profile is public, and never for an anonymous credit.
     linked = json.loads((CONTRACT / "examples/beta.me.show.200.json").read_text())
@@ -114,24 +115,24 @@ def journey(f):
     f.click_t("common.send")
     f.wait_text(t(f, "beta.tell.sent"))
     # The same pages in the pseudo-language.
-    f.go("/beta?api=mock&scenario=&as=singer&lang=pseudo", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer&lang=pseudo", "document.querySelector('main h1')")
     f.wait("document.querySelector('main ul li')", what="My parts")
     left = f.js(UNTRANSLATED)
     assert not left, f"My parts: not translated: {left}"
     # A link that's unknown; an account that isn't a singer; signed out.
-    f.go("/beta/old-token?api=mock&scenario=beta.invite.show:invite_not_found&as=signedOut&lang=en", "document.querySelector('main h1')")
+    f.go("/record/old-token?api=mock&scenario=beta.invite.show:invite_not_found&as=signedOut&lang=en", "document.querySelector('main h1')")
     f.wait_text(t(f, "beta.ended.not_found"))
     f.shot("not-found")
-    f.go("/beta?api=mock&scenario=&as=member", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=member", "document.querySelector('main h1')")
     f.wait_text(t(f, "beta.notSinger.title"))
-    f.go("/beta?api=mock&scenario=&as=signedOut", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=signedOut", "document.querySelector('main h1')")
     f.wait_text(t(f, "beta.signIn.title"))
     f.click_t("auth.signIn")
     f.wait("location.pathname === '/signin' && location.search.includes('next')", what="the sign-in, coming back to the beta")
 
     # Hillel's rule: a singer never sees money (rates, what's owed or paid) or the minutes paid per
     # part, and their pages never call the admin's operations.
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.wait("document.querySelector('main ul li')", what="My parts again")
     # Asked again for a changed part: Hillel's note in place of the last take's, until a new take is sent.
     f.run("""const api = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js');
@@ -146,7 +147,7 @@ def journey(f):
             Object.assign(live, { status: 'retake', askedAgain: { note: 'Hillel asked for a new take of this part.', at: new Date().toISOString() } });
             return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } });
         });
-        const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/beta');""")
+        const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/record');""")
     tune_moved = "[...document.querySelectorAll('[data-asked-again]')].find((e) => e.textContent.includes('The tune moved in bar 3.'))"
     f.wait(f"!!{tune_moved}", what="the asked-again note")
     assert "Lovely tone." not in f.js(f"{tune_moved}.textContent"), "the take's note shown with the asked-again one"
@@ -170,7 +171,7 @@ def journey(f):
             json.data.push(closed);
             return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } });
         });
-        const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/beta');""")
+        const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/record');""")
     staged = "document.querySelector('[data-beta-part=Ef5Gh2]')"
     closed = "document.querySelector('[data-beta-part=Zz9Yy8]')"
     f.wait(f"{staged} && {closed}", what="the staged part and the closed one")
@@ -182,11 +183,11 @@ def journey(f):
     f.shot("my-parts-staged")
     labels = json.dumps([t(f, "beta.parts.learnAndRecord"), t(f, "beta.parts.recordAgain")])
     f.run(f"[...{staged}.querySelectorAll('button')].find((b) => {labels}.includes(b.textContent.trim())).click()")
-    f.wait("location.pathname !== '/beta'", timeout=30, what="the staged part's recorder")
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.wait("location.pathname !== '/record'", timeout=30, what="the staged part's recorder")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.run("(await import('/js/api.js')).useTransport((await import('/js/api-mock.js')).mockFetch)")
-    for path in ("/beta", "/settings"):
-        if path != "/beta":
+    for path in ("/record", "/settings"):
+        if path != "/record":
             f.go(f"{path}?api=mock&scenario=&as=singer", "document.querySelector('#app *')")
             f.wait("document.querySelector('form') || document.querySelector('main')", what=path)
         money = f.js(r"(document.body.innerText.match(/[$€£₪¥]\s?\d|\d[.,]\d\d\s?(USD|EUR|GBP|ILS)|\b(USD|EUR|GBP|ILS)\b/) || [null])[0]")

@@ -10,9 +10,9 @@ declare(strict_types=1);
 
 return [
 
-    // The beta agreement's version (resources/legal/en/beta-agreement.md). A singer accepts this
+    // The singers' agreement's version (resources/legal/en/beta-agreement.md). A singer accepts this
     // one before sending a take; a new version asks again.
-    'agreement_version' => 2,
+    'agreement_version' => 3,
 
     // The first version of that agreement that covers speaking, as well as singing (approved by Hillel, 2026-12-08). Null
     // would mean none does, and nobody could be asked for a spoken clip.

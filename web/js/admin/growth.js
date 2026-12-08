@@ -82,13 +82,13 @@ export function sortSources(rows, by, rate = false) {
 export const OverviewSection = {
     mixins: [remembers('growth', { period: PERIODS, sortBy: Object.keys(COLUMNS) })],
     components: { SupportWaiting, CsvLink, LoadFailed, ReachChart, SiteSectionsCard, MetricCard, TrackingPanel, HourChart, ColumnChart, CountStrip, GrowthChoirs, GrowthChoirPlans, GrowthAi, GrowthFirstWeek, GrowthComingBack },
-    // support: admin.overview's waiting support messages, which the shell loads (the big number at the top, as on Home).
-    props: { me: { type: Object, required: true }, support: { type: Object, default: null } },
+    // support, requests, ideas: admin.overview's waiting support messages, song requests and ideas, which the shell loads (the big number at the top, as on Home).
+    props: { me: { type: Object, required: true }, support: { type: Object, default: null }, requests: { type: Object, default: null }, ideas: { type: Object, default: null } },
     data: () => ({ period: 'today', showHow: false, growth: null, sources: null, funnel: null, failed: false, sortBy: 'day2', updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ zoneName, PERIODS, PERIOD_NAMES, METRIC_NAMES, FEW, TILES, STEPS, COLUMNS, SHORT, ARM_COLORS, formatNumber, pct, day, navigate, HOUR_MARGINS, COLUMN_MARGINS }),
     template: `
         <section class="space-y-6" aria-labelledby="growth-h" data-growth>
-            <SupportWaiting :support="support" />
+            <SupportWaiting :support="support" :requests="requests" :ideas="ideas" />
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <h1 id="growth-h" class="t-title text-cream">{{ t('admin.growth.title') }}</h1>

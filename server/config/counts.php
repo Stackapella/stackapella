@@ -587,6 +587,11 @@ return [
         '2026-12-08' => [
             ['kinds' => ['oc_step:email', 'oc_step:take', 'oc_step:signed_in'],
                 'note' => 'three more of the AI choir\'s steps begin: the stop to confirm an email, a take begun on a device ready that day, and, once a device, one that saw the sign-in card back signed in (deploy bae7b8f5, by 12:33 UTC); 9 December is the first whole day'],
+            // Deploy 6ffd5e2d, live by 21:05 UTC (ai-voice): the AI choir's new recording screens and its review (ai-frontend).
+            ['kinds' => ['choir_take_sent', 'oc_step:review'],
+                'note' => 'a take is sent to the AI choir only by a tap, after its review, so choir_take_sent reads lower for each take started; oc_step:review, the review seen, begins (deploy 6ffd5e2d, by 21:05 UTC); 9 December is the first whole day'],
+            ['kinds' => ['choir_auto_started', 'choir_hold_listened', 'choir_start_now', 'choir_hold_sang_again'],
+                'note' => 'a choir no longer starts by itself after a wait: choir_auto_started, choir_hold_listened and choir_start_now stop, and choir_hold_sang_again counts stopping a choir before it begins (deploy 6ffd5e2d, by 21:05 UTC); 9 December is the first whole day'],
         ],
     ],
 

@@ -55,9 +55,8 @@ export const BetaBanner = {
     template: `
         <div class="border-b border-line bg-part-4/10 px-4 py-2.5 text-sm text-cream">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span class="chip-accent">{{ t('beta.badge') }}</span>
                 <span>{{ t('beta.studio.recordingFor', { part: partName, song }) }}</span>
-                <a v-if="!recording" href="/beta" class="btn-go" @click.prevent="$emit('parts')">{{ t('beta.parts.title') }}</a>
+                <a v-if="!recording" href="/record" class="btn-go" @click.prevent="$emit('parts')">{{ t('beta.parts.title') }}</a>
                 <button type="button" class="btn-ghost btn-sm" @click="$emit('tell')">{{ t('beta.tell.button') }}</button>
                 <button v-if="canSend" type="button" class="btn-primary btn-sm ms-auto" @click="$emit('send')">{{ t('beta.studio.checkAndSend') }}</button>
             </div>

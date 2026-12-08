@@ -156,6 +156,9 @@ return [
     // part_emails: "Your next part is ready" goes to whoever tapped for it (docs/first-song-plan.md; three at most, ever).
     // Off until the first song's launch: taps are kept, nothing is sent.
     'part_emails' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // request_emails: "Your song is ready" can go to whoever asked for a song, when Hillel ticks it (one a request). Off until
+    // he approves its words.
+    'request_emails' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Song pieces in lessons, phase 1 (docs/song-snippets-plan.md): a real song's piece at a unit's end. Off, the app
     // reads each course without its songPiece steps.
     'song_pieces' => ['kind' => 'feature', 'values' => ['off', 'on']],

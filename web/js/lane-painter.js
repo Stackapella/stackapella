@@ -111,10 +111,10 @@ export const LANE_DEFAULTS = {
     ghost: [], // your best take's pitch line, faint, to race (game mode's ghost): [{ seconds, midi|null }]
     // Hillel's Notes view (2026-11-23), Sing's lane only (the landing and song pages keep their look): a flat ground with the
     // black keys' rows banded and the note now's row tinted, a wider keyboard naming its white keys, bar lines numbered
-    // (perBar, beats in a bar), the now line a plain 2 px line 200 px in on a wide lane with a fade behind it. The gems
+    // (barLines: [{ beat, number }], theory.js's), the now line a plain 2 px line 200 px in on a wide lane with a fade behind it. The gems
     // stay glass (docs/glass-spec.md).
     flat: false,
-    perBar: 0,
+    barLines: [],
 };
 
 /** A colour a canvas can use: a CSS variable (var(--x)) read from the page, else as it is. */
@@ -218,18 +218,15 @@ export class LanePainter {
             g.fillStyle = rule;
             g.fillRect(left, top + rowH - 1, width - left, 1);
         }
-        if (!this.perBar) return;
-        const barSeconds = seconds(this.perBar);
-        const first = Math.max(0, Math.floor((this.position - this.secondsShown) / barSeconds));
         g.font = '500 11px system-ui, sans-serif';
         g.textBaseline = 'top';
-        for (let k = first; k <= first + Math.ceil((this.secondsShown * 2) / barSeconds) + 1; k++) {
-            const bx = x(k * barSeconds);
+        for (const { beat, number } of this.barLines) {
+            const bx = x(seconds(beat));
             if (bx < left || bx > width) continue;
             g.fillStyle = this.light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)';
             g.fillRect(Math.round(bx), EDGE, 1, rows.length ? mid(rows[0]) + rowH / 2 - EDGE : 0);
             g.fillStyle = this.muted;
-            g.fillText(String(k + 1), Math.round(bx) + 6, EDGE + 6);
+            g.fillText(String(number), Math.round(bx) + 6, EDGE + 6);
         }
     }
 

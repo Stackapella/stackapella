@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Actions\Boards\Boards;
+use App\Actions\Ideas\Ideas;
+use App\Actions\Requests\SongRequests;
 use App\Actions\Support\SupportInbox;
 use App\Enums\SubmissionStatus;
 use App\Models\BetaFeedback;
@@ -66,6 +68,9 @@ final class OpsDigest extends Command
             'support' => SupportInbox::overdue(),
             // Maybe spam support messages aren't emailed as they come (SupportReceivedEmail): yesterday's, counted here.
             'support_spam' => SupportMessage::query()->where('maybe_spam', true)->whereBetween('created_at', [$from, $to])->count(),
+            // Songs people asked for and ideas, as support messages are: those waiting too long.
+            'song_requests' => SongRequests::waiting()['late'],
+            'ideas' => Ideas::waiting()['late'],
             'appeals' => Notice::query()->whereNotNull('appealed_at')->whereNull('decided_at')->count(),
             'reports' => Report::query()->where('status', Report::OPEN)->count(),
             'applications' => CoachApplication::query()->where('status', CoachApplication::SUBMITTED)->count(),

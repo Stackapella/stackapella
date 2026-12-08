@@ -114,7 +114,7 @@ const StaffRow = {
                 <line v-if="n.length < 4" :x1="stemX(n)" :x2="stemX(n)" :y1="y(n.position)" :y2="stemEnd(n)" stroke-width="1.3" />
                 <path v-for="k in n.flags" :key="'f' + k" :d="flag(n, k)" fill="none" stroke-width="1.6" />
                 <circle v-if="n.dotted" :cx="x(n.beat) + 11" :cy="y(n.position % 2 === 0 ? n.position + 1 : n.position)" r="1.8" stroke="none" />
-                <text v-if="n.lyric" :x="x(n.beat)" :y="lyricY" font-size="13" :font-weight="big ? (i === current ? 700 : 600) : null" text-anchor="middle" stroke="none" translate="no">{{ n.lyric }}</text>
+                <text v-if="n.lyric" :x="x(n.beat)" :y="lyricY" font-size="13" :font-weight="big ? (i === current ? 700 : 600) : null" text-anchor="middle" stroke="none" translate="no">{{ n.lyric.replace('--', '-') }}</text>
                 <text v-if="big && n.name" :x="x(n.beat)" :y="lyricY + (n.lyric ? 13 : 0)" font-size="8.5" font-weight="600" letter-spacing="0.3" fill-opacity="0.7" text-anchor="middle" stroke="none" translate="no" data-staff-name>{{ n.name }}</text>
             </g>
         </svg>`,

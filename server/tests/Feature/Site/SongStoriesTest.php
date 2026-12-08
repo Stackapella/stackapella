@@ -7,6 +7,7 @@ namespace Tests\Feature\Site;
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Models\Template;
 use App\Models\TemplateGuide;
+use App\Models\TemplateVersion;
 use App\Support\Flags;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongStories;
@@ -218,6 +219,18 @@ final class SongStoriesTest extends TestCase
         $hidden = SongStories::withoutWords($story);
         $this->assertNull($hidden['fullWords']);
         $this->assertArrayNotHasKey('lyrics', StructuredData::song($song, $hidden)[0]);
+    }
+
+    public function test_each_verse_or_day_of_a_song_is_a_stanza_of_its_words_and_any_other_section_goes_on_with_the_last(): void
+    {
+        $note = static fn (int $beat, string $lyric): array => ['beat' => $beat, 'length' => 1, 'pitch' => 67, 'lyric' => $lyric];
+        $section = static fn (string $name, int $from): array => ['name' => $name, 'startBeat' => $from, 'endBeat' => $from + 2, 'phrases' => [[$from, $from + 2]]];
+        $version = (new TemplateVersion)->forceFill(['data' => [
+            'parts' => [['key' => 'soprano', 'melody' => true, 'guide' => ['notes' => [$note(0, 'One'), $note(2, 'a--'), $note(3, 'two'), $note(4, 'three')]]]],
+            'sections' => [$section('Day 1', 0), $section('Day 2', 2), $section('Ending', 4)],
+        ]]);
+
+        $this->assertSame([['One'], ['a-two', 'three']], SongPage::verses((new Template)->setRelation('currentVersion', $version)));
     }
 
     public function test_a_song_page_shows_the_storys_full_words_with_labels_and_folds_a_long_song_after_three(): void

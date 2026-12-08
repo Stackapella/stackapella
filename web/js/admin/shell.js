@@ -72,6 +72,10 @@ const VIEWER_SECTIONS = ['growth', 'funnel', 'dropoffs', 'sources'];
 export const SECTIONS = [
     { name: 'home', group: 'inbox', path: '/admin', label: tk('admin.nav.home'), hint: null, icon: 'home', role: 'editor', count: (c) => c.home, words: tk('admin.needs.homeCount') },
     { name: 'support', group: 'inbox', path: '/admin/support', label: tk('admin.nav.support'), hint: tk('admin.nav.supportHint'), icon: 'info', role: 'admin', count: (c) => c.support, words: tk('admin.nav.supportCount') },
+    // Songs people ask for, and ideas held for a yes, wait on Hillel as support messages do (Hillel, 2026-12-08: "make sure it's clearer like when we have
+    // a support message"), so they're here, counted, not in the Library.
+    { name: 'requests', group: 'inbox', path: '/admin/requests', label: tk('admin.nav.requests'), hint: tk('admin.nav.requestsHint'), icon: 'list', role: 'admin', count: (c) => c.requests, words: tk('admin.nav.requestsCount') },
+    { name: 'ideas', group: 'inbox', path: '/admin/ideas', label: tk('admin.nav.ideas'), hint: tk('admin.nav.ideasHint'), icon: 'mic', role: 'admin', count: (c) => c.ideas, words: tk('admin.nav.ideasCount') },
     { name: 'feedback', group: 'inbox', path: '/admin/feedback', label: tk('admin.nav.feedback'), hint: tk('admin.nav.feedbackHint'), icon: 'info', role: 'editor', count: (c) => c.unread, words: tk('admin.nav.unreadCount') },
     { name: 'corrections', group: 'inbox', path: '/admin/corrections', label: tk('admin.nav.corrections'), hint: tk('admin.nav.correctionsHint'), icon: 'note', role: 'editor', count: (c) => c.corrections, words: tk('admin.nav.correctionsCount') },
     { name: 'appeals', group: 'inbox', path: '/admin/appeals', label: tk('admin.nav.appeals'), hint: tk('admin.nav.appealsHint'), icon: 'alert', role: 'admin' },
@@ -87,8 +91,6 @@ export const SECTIONS = [
     { name: 'singers', group: 'library', path: '/admin/singers', label: tk('admin.nav.singers'), hint: tk('admin.nav.singersHint'), icon: 'headphones', role: 'admin' },
     { name: 'recordings', group: 'library', path: '/admin/recordings', label: tk('admin.nav.recordings'), hint: tk('admin.nav.recordingsHint'), icon: 'mic', role: 'admin' },
     { name: 'links', group: 'library', path: '/admin/links', label: tk('admin.nav.links'), hint: tk('admin.nav.linksHint'), icon: 'arrow', role: 'admin' },
-    { name: 'requests', group: 'library', path: '/admin/requests', label: tk('admin.nav.requests'), hint: tk('admin.nav.requestsHint'), icon: 'list', role: 'admin' },
-    { name: 'ideas', group: 'library', path: '/admin/ideas', label: tk('admin.nav.ideas'), hint: tk('admin.nav.ideasHint'), icon: 'mic', role: 'admin' },
     { name: 'outreach', group: 'marketing', path: '/admin/outreach', label: tk('admin.nav.outreach'), hint: tk('admin.nav.outreachHint'), icon: 'arrow', role: 'admin' },
     { name: 'posts', group: 'marketing', path: '/admin/posts', label: tk('admin.nav.posts'), hint: tk('admin.nav.postsHint'), icon: 'sparkle', role: 'admin' },
     { name: 'search', group: 'marketing', path: '/admin/search', label: tk('admin.nav.search'), hint: tk('admin.nav.searchHint'), icon: 'arrow', role: 'admin' },
@@ -139,8 +141,9 @@ const HomeSection = {
                 <span class="min-w-0 flex-1 text-cream">{{ t('admin.home.sudoNeeded') }}</span>
                 <a :href="sudoPath" class="tap-44 inline-flex items-center gap-1 font-semibold text-warn hover:underline">{{ t('admin.home.sudoConfirm') }}<span aria-hidden="true" class="rtl:-scale-x-100">→</span></a>
             </p>
-            <!-- Support messages waiting for an answer, big and first (Hillel, 2026-12-02); red once any are past their time. -->
-            <SupportWaiting v-if="me.role === 'admin'" :support="overview?.support ?? null" />
+            <!-- Support messages waiting for an answer, big and first (Hillel, 2026-12-02), and the songs people have asked for
+                 and the ideas to approve (Hillel, 2026-12-08); red once any are past their time. -->
+            <SupportWaiting v-if="me.role === 'admin'" :support="overview?.support ?? null" :requests="overview?.requests ?? null" :ideas="overview?.ideas ?? null" />
             <!-- What needs you now (admin/needs.js): a card for each kind that has something, side by side from 900 px. -->
             <NeedsCard :outreach="overview?.outreach ?? null" :not-synced="overview?.songsNotSynced ?? []" :sitemap="overview?.sitemapProblems ?? []" :corrections="overview?.corrections?.new ?? 0" :admin="me.role === 'admin'" :loaded="!!overview" :failed="overviewFailed" @retry="$emit('retry')" />
             <!-- The last 7 days against the 7 before (docs/admin-analytics-plan.md, slice 1), as Hillel drew it: one ruled
@@ -286,7 +289,7 @@ export const AdminView = {
                 <SingersSection v-else-if="current === 'singers'" :me="me" />
                 <RecordingsSection v-else-if="current === 'recordings'" :me="me" />
                 <PeopleSection v-else-if="current === 'people'" :me="me" />
-                <OverviewSection v-else-if="current === 'growth'" :me="me" :support="overview?.support ?? null" />
+                <OverviewSection v-else-if="current === 'growth'" :me="me" :support="overview?.support ?? null" :requests="overview?.requests ?? null" :ideas="overview?.ideas ?? null" />
                 <SourcesSection v-else-if="current === 'sources'" :me="me" />
                 <ChoirGroupsSection v-else-if="current === 'groups'" :me="me" />
                 <RevenueSection v-else-if="current === 'revenue'" :me="me" />
@@ -312,8 +315,8 @@ export const AdminView = {
                 <ChoirGallerySection v-else-if="current === 'choir-gallery'" :me="me" />
                 <FeedbackSection v-else-if="current === 'feedback'" :me="me" />
                 <ReportsSection v-else-if="current === 'reports'" :me="me" />
-                <IdeasSection v-else-if="current === 'ideas'" :me="me" />
-                <RequestsSection v-else-if="current === 'requests'" :me="me" />
+                <IdeasSection v-else-if="current === 'ideas'" :me="me" @changed="loadOverview" />
+                <RequestsSection v-else-if="current === 'requests'" :me="me" @changed="loadOverview" />
                 <SupportSection v-else-if="current === 'support'" :me="me" />
                 <LinksSection v-else-if="current === 'links'" :me="me" />
                 <PostsSection v-else-if="current === 'posts'" :me="me" />
@@ -410,7 +413,7 @@ export const AdminView = {
         },
         countOf(s) {
             const b = this.overview?.beta;
-            return s.count?.({ waiting: b?.waiting ?? 0, unread: b?.unreadFeedback ?? 0, corrections: this.overview?.corrections?.new ?? 0, home: homeCount(this.overview), support: this.overview?.support?.open ?? 0 }) ?? 0;
+            return s.count?.({ waiting: b?.waiting ?? 0, unread: b?.unreadFeedback ?? 0, corrections: this.overview?.corrections?.new ?? 0, home: homeCount(this.overview), support: this.overview?.support?.open ?? 0, requests: this.overview?.requests?.waiting ?? 0, ideas: this.overview?.ideas?.waiting ?? 0 }) ?? 0;
         },
         closeAccount() {
             this.$refs.account?.removeAttribute('open');

@@ -48,14 +48,16 @@ final class WebAppTest extends TestCase
         $this->assertShell($this->get('/signin/link?token=x')->getContent());
 
         // Neither /beta, a made-up invite, nor a session cookie (any API call sets one) opens it.
-        foreach (['/beta', '/beta/a-made-up-token', '/early/nope', '/join/nope', '/choir/nope'] as $path) {
+        foreach (['/beta', '/beta/a-made-up-token', '/record', '/record/a-made-up-token', '/early/nope', '/join/nope', '/choir/nope'] as $path) {
             $this->get($path)->assertSee(__('meta.coming_soon.title'));
         }
         $this->withCookie((string) config('session.cookie'), 'x')->get('/')->assertSee(__('meta.coming_soon.title'));
 
         // An open beta invite opens it, and gives the pass that opens it from then on.
         BetaSinger::factory()->withToken('an-open-invite-token-0000000000000000001')->create(['expires_at' => now()->addDays(14)]);
-        $invite = $this->get('/beta/an-open-invite-token-0000000000000000001');
+        // (At /record since 2026-12-08; a link sent before then, at /beta, works the same.)
+        $this->assertShell($this->get('/beta/an-open-invite-token-0000000000000000001')->assertHeader('Referrer-Policy', 'no-referrer')->getContent());
+        $invite = $this->get('/record/an-open-invite-token-0000000000000000001');
         $this->assertShell($invite->getContent());
         $invite->assertHeader('Referrer-Policy', 'no-referrer');
         $pass = collect($invite->headers->getCookies())->first(fn ($c) => $c->getName() === BetaPass::COOKIE);

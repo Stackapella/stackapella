@@ -37,6 +37,14 @@
         "support": {
             "open": 3,
             "overdue": 1
+        },
+        "requests": {
+            "waiting": 2,
+            "late": 1
+        },
+        "ideas": {
+            "waiting": 1,
+            "late": 0
         }
     }
 }

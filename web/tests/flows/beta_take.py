@@ -22,7 +22,7 @@ def t(f, key, values=None):
 
 
 def journey(f):
-    f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.mic_checked()  # the mic check (5.1) has its own journeys
     f.wait_text(t(f, "beta.parts.title"))
     # Amazing Grace's alto has a retake note: Record another take.
@@ -116,7 +116,7 @@ def journey(f):
     f.click_t("studio.stop")
     f.type("[role=dialog] textarea", "Phrase 3 felt better this time")
     f.click_t("beta.report.send")
-    f.wait("location.pathname === '/beta'", what="back to My parts")
+    f.wait("location.pathname === '/record'", what="back to My parts")
     f.wait("(await (await import('/js/db.js')).all('betaTakes')).length === 0", timeout=20, what="the take sent and gone from the outbox")
     sent = f.js("window.sentFrames")
     assert sent and abs(sent[0] - good) < 0.5, f"the good take wasn't the one sent: {sent} vs {good}"

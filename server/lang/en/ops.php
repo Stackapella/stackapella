@@ -164,6 +164,28 @@ return [
         'rollup_open' => 'Open the inbox',
     ],
 
+    'request_mail' => [
+        'subject' => 'Song request: :title',
+        'title' => 'A song request',
+        'line' => 'Someone would like to sing this. In Admin, say whether it\'s ready, planned, or not one we can do.',
+        'held_subject' => 'A song request to check',
+        'held_line' => 'The word filter held a new song request, so nobody can see it until you\'ve looked.',
+        'table' => 'The song',
+        'rows' => ['song' => 'Song', 'writer' => 'Writer', 'why' => 'Why'],
+        'open' => 'Open it in Admin',
+    ],
+
+    'idea_mail' => [
+        'subject' => 'An idea to approve: :title',
+        'title' => 'An idea waiting for you',
+        'line' => 'A new writer shared a tune. Nobody can find it until you approve it in Admin.',
+        'reported_subject' => 'An idea was reported',
+        'reported_line' => 'People reported an idea, so it\'s off the shelf until you\'ve looked.',
+        'table' => 'The idea',
+        'rows' => ['tune' => 'Tune', 'note' => 'Their note'],
+        'open' => 'Open it in Admin',
+    ],
+
     'choir_sale' => [
         'subject' => [
             'card' => 'Choir plan chosen: :plan for :choir',
@@ -275,6 +297,8 @@ return [
         'waiting' => [
             'support' => ':count support messages are past their answer time.',
             'support_spam' => ':count support messages marked Maybe spam came in yesterday (not emailed).',
+            'song_requests' => ':count song requests have waited more than 2 days.',
+            'ideas' => ':count ideas have waited more than 2 days for your yes.',
             'appeals' => ':count people asked for a review.',
             'reports' => ':count reports to look at.',
             'applications' => ':count coach applications to decide.',

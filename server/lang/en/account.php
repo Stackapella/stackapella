@@ -57,6 +57,15 @@ return [
             'note' => 'You asked us to tell you when your next part is ready. To stop now, use the link below.',
             'because' => 'you tapped "Email me when my next part is ready"',
         ],
+        // "Your song is ready" (2026-12-08): a plain note to whoever asked for a song. No name in it (Hillel: "dont use my name").
+        'song_ready' => [
+            'subject' => 'Your song is ready: :song',
+            'body' => 'You asked us for :song, and it\'s ready to sing:',
+            'thanks' => 'Thank you for the idea. We hope you enjoy it.',
+            'from' => 'Stackapella',
+            'because' => 'you asked us for this song',
+            'their_name' => '(their first name)',
+        ],
         'welcome' => [
             'subject' => 'Your next lesson on Stackapella',
             'title' => 'Your next lesson',

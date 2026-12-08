@@ -6,6 +6,7 @@ namespace App\Actions\Sharing;
 
 use App\Actions\Boards\Boards;
 use App\Actions\Choirs\Choirs;
+use App\Actions\Ideas\IdeaHeldEmail;
 use App\Actions\Ideas\Ideas;
 use App\Actions\Notices\Notices;
 use App\Actions\Requests\SongRequests;
@@ -272,12 +273,20 @@ final class FileReport
             'status' => Report::OPEN,
         ]);
 
-        DB::transaction(function () use ($report, $idea): void {
+        $held = DB::transaction(function () use ($report, $idea): bool {
             if (Report::query()->insertOrIgnore([array_merge($report->getAttributes(), ['created_at' => now(), 'updated_at' => now()])]) > 0 && $this->hides($idea)) {
-                Idea::query()->whereKey($idea->id)->whereNull('held_at')->update(['held_at' => now()]);
+                $held = Idea::query()->whereKey($idea->id)->whereNull('held_at')->update(['held_at' => now()]) > 0;
                 Template::query()->whereKey($idea->template_id)->update(['idea_review_at' => now()]);
+
+                return $held;
             }
+
+            return false;
         });
+
+        if ($held) {
+            app(IdeaHeldEmail::class)->send($idea, reported: true);
+        }
 
         $this->securityLog->record(SecurityEventType::Report, $user, $ip, ['idea' => $idea->public_id, 'reason' => $data['reason']]);
     }

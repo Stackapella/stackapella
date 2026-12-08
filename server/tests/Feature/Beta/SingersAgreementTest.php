@@ -20,7 +20,7 @@ use Tests\Support\Wav;
 use Tests\TestCase;
 
 /**
- * The singers' agreement's version 2 (Hillel, 2026-12-08: "please get the new contract live"): lesson clips, sung and
+ * The singers' agreement since version 2 (Hillel, 2026-12-08: "please get the new contract live"): lesson clips, sung and
  * spoken, all the way from asking for every one to a learner hearing it; and someone who said yes to version 1 is asked
  * again, with nothing lost.
  */
@@ -69,7 +69,7 @@ final class SingersAgreementTest extends TestCase
         // The singer: the link, every clip there with a spoken one's words, and nothing sent before they agree.
         $user = User::factory()->create(['name' => 'Sam Green']);
         $this->actingAs(User::query()->findOrFail($user->id));
-        $this->postJson('/api/beta/invites/'.basename((string) parse_url((string) $made->json('link'), PHP_URL_PATH)).'/accept')->assertOk()->assertJsonPath('data.consent', ['version' => null, 'acceptedAt' => null, 'current' => 2]);
+        $this->postJson('/api/beta/invites/'.basename((string) parse_url((string) $made->json('link'), PHP_URL_PATH)).'/accept')->assertOk()->assertJsonPath('data.consent', ['version' => null, 'acceptedAt' => null, 'current' => 3]);
         $parts = collect((array) $this->getJson('/api/beta/parts')->assertOk()->json('data'));
         $this->assertEqualsCanonicalizing($all, $parts->pluck('clip.id')->all());
         $this->assertTrue($parts->every(static fn (array $part): bool => $part['recordable'] === true));
@@ -85,11 +85,11 @@ final class SingersAgreementTest extends TestCase
 
         $agreement = $this->getJson('/api/beta/agreement');
         $this->assertMatchesContract($agreement, 'beta.agreement.show', 200);
-        $agreement->assertJsonPath('data.version', 2)->assertJsonPath('data.reviewed', false)->assertJsonPath('data.draft', false);
+        $agreement->assertJsonPath('data.version', 3)->assertJsonPath('data.reviewed', false)->assertJsonPath('data.draft', false);
         $this->assertStringContainsString('sung or spoken', (string) $agreement->getContent());
         $agree = ['adult' => true, 'creditMode' => 'name'];
         $this->postJson('/api/beta/consent', ['version' => 1, ...$agree])->assertStatus(409)->assertJsonPath('code', 'agreement_changed');
-        $this->postJson('/api/beta/consent', ['version' => 2, ...$agree])->assertOk()->assertJsonPath('data.consent.version', 2);
+        $this->postJson('/api/beta/consent', ['version' => 3, ...$agree])->assertOk()->assertJsonPath('data.consent.version', 3);
 
         foreach ($wavs as $slot => $wav) {
             $this->finish($this->postJson('/api/beta/submissions', self::take($assignments[$slot], $wav)), $wav);
@@ -149,17 +149,17 @@ final class SingersAgreementTest extends TestCase
         [$one, $two] = [$ask(self::SUNG), $ask('stackapella-course.hold')];
         $wav = Wav::tone(1.0);
 
-        // Part way through an upload as version 2 arrives: it finishes.
+        // Part way through an upload as the new version arrives: it finishes.
         $started = $this->asSinger($singer)->postJson('/api/beta/submissions', self::take($one, $wav));
-        config(['beta.agreement_version' => 2, 'beta.speech_from_version' => 2]);
+        config(['beta.agreement_version' => 3, 'beta.speech_from_version' => 2]);
         $this->finish($started, $wav);
         $this->assertSame('submitted', BetaSubmission::query()->sole()->status->value);
 
         // The next waits on their device (a refusal the app keeps the take for), and goes once they've said yes.
-        $this->getJson('/api/beta/me')->assertJsonPath('data.consent.version', 1)->assertJsonPath('data.consent.current', 2)->assertJsonPath('data.credit.mode', 'anonymous');
+        $this->getJson('/api/beta/me')->assertJsonPath('data.consent.version', 1)->assertJsonPath('data.consent.current', 3)->assertJsonPath('data.credit.mode', 'anonymous');
         $this->postJson('/api/beta/submissions', self::take($two, $wav))->assertForbidden()->assertJsonPath('code', 'consent_required');
         $this->getJson('/api/beta/parts')->assertOk()->assertJsonCount(2, 'data');
-        $this->postJson('/api/beta/consent', ['version' => 2, 'adult' => true, 'creditMode' => 'anonymous'])->assertOk();
+        $this->postJson('/api/beta/consent', ['version' => 3, 'adult' => true, 'creditMode' => 'anonymous'])->assertOk();
         $this->finish($this->postJson('/api/beta/submissions', self::take($two, $wav)), $wav);
         $this->assertSame(2, BetaSubmission::query()->where('status', 'submitted')->count());
     }
@@ -167,9 +167,12 @@ final class SingersAgreementTest extends TestCase
     public function test_the_text_is_finished_and_the_volunteers_own_is_as_it_was(): void
     {
         $legal = app(LegalText::class);
-        $this->assertSame([2, false, 0], [$legal->read('beta-agreement')['version'], $legal->read('beta-agreement')['reviewed'], $legal->blanks('beta-agreement')]);
+        $this->assertSame([3, false, 0], [$legal->read('beta-agreement')['version'], $legal->read('beta-agreement')['reviewed'], $legal->blanks('beta-agreement')]);
         $this->assertSame((int) config('beta.agreement_version'), $legal->read('beta-agreement')['version']);
         $this->assertSame((int) config('beta.volunteer_agreement_version'), $legal->read('lend-your-voice')['version']);
+
+        // No "beta" left in what they agree to: the app is live (Hillel, 2026-12-08).
+        $this->assertDoesNotMatchRegularExpression('/\bbeta\b/i', (string) json_encode($legal->read('beta-agreement')));
 
         // Binding, so never called a draft, even to staff; the volunteers', unreviewed too, still is to them.
         $this->actingAsAdmin();

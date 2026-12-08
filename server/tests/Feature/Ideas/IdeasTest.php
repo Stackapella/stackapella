@@ -15,9 +15,11 @@ use App\Models\Report;
 use App\Models\Template;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Notifications\Admin\OpsAlert;
 use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -368,5 +370,56 @@ final class IdeasTest extends TestCase
         $this->artisan('app:ideas:notify')->assertSuccessful();
         Mail::assertQueued(IdeaVoicesMail::class, 2);
         $this->assertSame(1, collect(Mail::queued(IdeaVoicesMail::class))->filter(fn (IdeaVoicesMail $m): bool => $m->complete)->count());
+    }
+
+    public function test_an_idea_waiting_for_a_yes_reaches_hillel_as_a_support_message_does(): void
+    {
+        Notification::fake();
+        $this->open();
+        $hillel = User::factory()->admin()->create()->fresh() ?? throw new \LogicException;
+        $subjects = fn (): array => Notification::sent($hillel, OpsAlert::class)->map(static fn (OpsAlert $alert): string => $alert->toMail($hillel)->subject)->all();
+        $share = fn (string $title): TestResponse => $this->postJson('/api/ideas', ['templateId' => $this->tune($title), 'note' => 'Hummed on the bus.', 'rightsConfirmed' => true]);
+
+        // A new writer's: the tune and its note, never whose.
+        $this->person('Ana Ruiz', 1);
+        $share('Bus Stop Hum')->assertCreated()->assertJsonPath('data.status', 'held');
+        $this->assertSame(['An idea to approve: Bus Stop Hum'], $subjects());
+        $mail = (string) Notification::sent($hillel, OpsAlert::class)->first()?->toMail($hillel)->render();
+        $this->assertStringContainsString('Hummed on the bus.', $mail);
+        $this->assertStringContainsString('/admin/ideas', $mail);
+        $this->assertStringNotContainsString('Ana', $mail);
+        // One that needs no yes emails nobody; nor does the same one again.
+        $this->person('Trusted', 3);
+        $share('Train Hum')->assertCreated()->assertJsonPath('data.status', 'listed');
+        $this->assertCount(1, $subjects());
+
+        // Reported off the shelf: said, without its words.
+        $train = Idea::query()->latest('id')->firstOrFail();
+        foreach (['Kim' => '203.0.113.1', 'Lee' => '203.0.113.2', 'Max' => '203.0.113.3'] as $name => $ip) {
+            $this->person($name, 2);
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/reports', ['ideaId' => $train->public_id, 'reason' => 'offensive'])->assertNoContent();
+        }
+        $this->assertNotNull($train->refresh()->held_at);
+        $this->assertSame('An idea was reported', $subjects()[1] ?? null);
+        $this->assertCount(2, $subjects());
+        $this->assertStringNotContainsString('Train Hum', (string) Notification::sent($hillel, OpsAlert::class)->last()?->toMail($hillel)->render());
+
+        // Counted until it's approved or hidden; late past two days, and in the digest.
+        $count = function () use ($hillel): array {
+            $this->actingAsAdmin($hillel);
+            $overview = $this->getJson('/api/admin/overview');
+            $this->assertMatchesContract($overview, 'admin.overview', 200);
+
+            return (array) $overview->json('data.ideas');
+        };
+        $this->assertSame(['waiting' => 2, 'late' => 0], $count());
+        $this->travel(3)->days();
+        $this->assertSame(['waiting' => 2, 'late' => 2], $count());
+        $this->artisan('app:digest --print')->expectsOutputToContain('2 ideas have waited more than 2 days for your yes.');
+        [$bus] = Idea::query()->orderBy('id')->get()->all();
+        $this->postJson('/api/admin/ideas/'.$bus->public_id, ['decision' => 'approve'])->assertOk();
+        $this->assertSame(['waiting' => 1, 'late' => 1], $count());
+        $this->postJson('/api/admin/ideas/'.$train->public_id, ['decision' => 'hide', 'note' => 'Not this one.'])->assertOk();
+        $this->assertSame(['waiting' => 0, 'late' => 0], $count());
     }
 }

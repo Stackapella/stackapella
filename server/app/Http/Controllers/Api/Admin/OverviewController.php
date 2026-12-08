@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Actions\Ideas\Ideas;
+use App\Actions\Requests\SongRequests;
 use App\Actions\Support\SupportInbox;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -26,6 +28,10 @@ final class OverviewController extends Controller
         // Support waiting on an answer, and how many are past their answer time, the admin's too (Hillel, 2026-12-02).
         $support = $user->is_admin ? ['open' => SupportInbox::waitingCount(), 'overdue' => SupportInbox::overdue()] : null;
 
-        return response()->json(['data' => [...$overview->numbers(), 'outreach' => $outreach, 'support' => $support, 'timezone' => ReportDay::zone()]]);
+        // Songs people asked for that nobody's dealt with, and ideas waiting for a yes, beside support (Hillel, 2026-12-08).
+        $requests = $user->is_admin ? SongRequests::waiting() : null;
+        $ideas = $user->is_admin ? Ideas::waiting() : null;
+
+        return response()->json(['data' => [...$overview->numbers(), 'outreach' => $outreach, 'support' => $support, 'requests' => $requests, 'ideas' => $ideas, 'timezone' => ReportDay::zone()]]);
     }
 }

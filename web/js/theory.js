@@ -75,6 +75,11 @@ export function bars(song, toBeat, fromBeat = 0) {
     }
     return out;
 }
+
+/** The bar lines up to `toBeat`, numbered as a score's bars are: `[{ beat, number }]`, bar 1 the first whole bar (a pickup has none). */
+export function barLines(song, toBeat) {
+    return bars(song, toBeat, song?.pickupBeats ?? 0).map((bar, i) => ({ beat: bar.start, number: i + 1 }));
+}
 const DEGREES = { I: 0, II: 2, III: 4, IV: 5, V: 7, VI: 9, VII: 11 };
 // A chord's tones by quality, in semitones from its root.
 export const QUALITIES = {

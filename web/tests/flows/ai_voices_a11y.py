@@ -83,7 +83,7 @@ def journey(f):
         tab(mockAiLicence="none")
         # My parts is calm until a look is chosen (theme-boot.js): game mode's run chooses game, so both are checked.
         f.run(f"window.stackapellaTheme.choose({{ skin: {json.dumps(f.skin)} }})")
-        visit(f"{lang} licence offer", lambda: f.go(f"/beta?{q}&as=singer", "document.querySelector('[data-ai-licence-offer]')"), "document.querySelector('[data-ai-licence-read]')")
+        visit(f"{lang} licence offer", lambda: f.go(f"/record?{q}&as=singer", "document.querySelector('[data-ai-licence-offer]')"), "document.querySelector('[data-ai-licence-read]')")
         visit(f"{lang} licence terms", lambda: f.run("document.querySelector('[data-ai-licence-read]').click()"), "document.querySelector('[data-ai-licence-accept]')")
         def accept():
             f.run("document.querySelector('[data-ai-licence-terms] [data-ai-credit=plain]').click()")
