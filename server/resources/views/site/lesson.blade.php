@@ -93,7 +93,7 @@
                                             <figure class="s-card">
                                                 <audio controls preload="none" src="{{ $clip['url'] }}" class="w-full"></audio>
                                                 @if ($clip['credit'])
-                                                    <figcaption>{{ __('site.lessons.sungBy', ['name' => $clip['credit']]) }}</figcaption>
+                                                    <figcaption>{{ __($clip['say'] === null ? 'site.lessons.sungBy' : 'site.lessons.spokenBy', ['name' => $clip['credit']]) }}</figcaption>
                                                 @endif
                                             </figure>
                                         @endforeach

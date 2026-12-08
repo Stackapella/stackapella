@@ -1,6 +1,6 @@
 """On your own in Sing's Words and Staff views opens the mic (js/words-mic.js; off, previewed with ?wordsmic=1), so the lane over
 the words shows your voice. It opens before the song starts; someone who says no, or has no mic, sings on as before and isn't
-asked again; it never opens where no lane shows. Opened mid-song instead (the mode changed as it plays), the other parts
+asked again; it never opens where no lane shows, nor in a lesson's song or an AI choir's take. Opened mid-song instead (the mode changed as it plays), the other parts
 keep their time and their loudness, and an iPhone whose audio has to be rebuilt plays on from where it was.
 """
 import sys
@@ -95,7 +95,31 @@ def journey(f):
         assert f.js("window.order") == ["play"], f"{refusal}: asked again: {f.js('window.order')}"
         stop(f)
 
-    # Where no lane draws a voice, it stays shut: Listen, and a lesson's song.
+    # The view changed mid-turn, every way round: the mic stays open, nothing's asked twice, and the dot goes on.
+    song(f, name)
+    f.run(f"{AUDIO}.closeMic()")
+    f.click_t("studio.play")
+    playing(f, "before the view changes")
+    for view in ("notes", "staff", "words"):
+        f.run(f"const s = {SESSION}; s.session.practice.sing = {{ ...s.session.practice.sing, view: '{view}' }}")
+        voice(f)
+        f.wait("document.querySelector('[data-head=live]')", timeout=8, what=f"your dot, the view changed to {view}")
+        assert f.js(MIC) and f.js("window.order") == ["ask", "play with the mic"], f"{view}: {f.js('window.order')}"
+    assert f.js(f"{SESSION}.session.playing"), "the song stopped as the view changed"
+    stop(f)
+    f.js(f"{AUDIO}.engine.setLoopback(false)")
+
+    # A lesson's song, and an AI choir's take, have their own mic: none from here, in Words.
+    for what, project in (("a lesson's song", "{ course: { lessonId: '4-words' } }"), ("an AI choir's take", "{ choir: {} }")):
+        other = new_song(f)  # its own, since what it's made into is kept with it
+        song(f, other)
+        f.run(f"{AUDIO}.closeMic(); Object.assign({SESSION}.session.project, {project}); window.order = []")
+        f.run(f"await {SESSION}.togglePlay()")
+        f.js("new Promise((r) => setTimeout(r, 1200))")
+        assert not f.js(MIC) and "ask" not in f.js("window.order"), f"{what}: {f.js('window.order')}"
+        stop(f)
+
+    # Where nobody is to sing, it stays shut: Listen.
     song(f, name, mode="listen")
     f.run(f"{AUDIO}.closeMic()")
     f.click_t("studio.play")

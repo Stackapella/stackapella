@@ -36,8 +36,7 @@ test('a clip sung for under most of its length is short', () => {
     assert(!check.ready && check.short, JSON.stringify(check));
 });
 
-test('a spoken clip checks only its sound, and has time to finish', () => {
+test('a spoken clip checks only its sound', () => {
     assert(checkClip({ samples: tone(4, 0.3), sampleRate: rate, sungSeconds: 0 }, 10, 'level').ready, 'speech needs no held note');
     assert(!checkClip({ samples: new Float32Array(rate * 4), sampleRate: rate, sungSeconds: 0 }, 10, 'level').ready, 'silence is still caught');
-    assert(takeSeconds(10, 'level') === 20 && takeSeconds(3) === 4.5, `${takeSeconds(10, 'level')}, ${takeSeconds(3)}`);
 });

@@ -268,6 +268,8 @@ def itself(f):
 
 def song_end(f):
     """The first song's day 1: the host's line at its end, by itself, and the way on still in view."""
+    # Lesson 1's clips, held until their switch (js/unit1-voices.js), on every page from here (the lesson starts by clearing the tab).
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "try { sessionStorage.setItem('stackapella.hello', '1'); } catch (e) {}"})
     sing_note(f, "signedOut")
     prepare(f)
     f.run(f"const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ 'stackapella-course': {json.dumps(clips({HARMONY: 'ok'}))} }}; voices.fresh = {{}}; (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")

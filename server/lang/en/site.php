@@ -13964,6 +13964,7 @@ return [
         'across' => 'Learn it in lessons',
         'hear' => 'Hear it',
         'sungBy' => 'Sung by :name',
+        'spokenBy' => 'Spoken by :name',
         'try' => 'Try one round',
         'tryStart' => 'Try it here',
         'tryWords' => [

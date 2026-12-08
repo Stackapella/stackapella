@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use App\Enums\CreditMode;
+use App\Models\BetaSubmission;
 use App\Models\CourseClip;
+use App\Models\User;
 use App\Support\Flags;
 use App\Support\Pages\Lessons;
 use App\Support\Site\SitemapPaths;
@@ -144,6 +147,39 @@ final class LessonPagesTest extends TestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), '<audio'));
         // A page whose lessons have no recording has no player.
         $this->get(self::SITE.'/courses/perfect-your-pitch/scoop-or-clean')->assertOk()->assertDontSee('data-lesson-clips', false);
+    }
+
+    public function test_the_beginner_courses_first_unit_holds_its_recordings_and_its_other_units_play_theirs(): void
+    {
+        $this->open();
+        foreach (['breath' => '1-breath', 'hold' => '2-hold'] as $name => $lesson) {
+            CourseClip::factory()->create(['slot' => 'stackapella-course.'.$name, 'course_id' => 'stackapella-course', 'brief' => ['used' => [$lesson]]])
+                ->forceFill(['media_key' => "clips/{$name}.m4a", 'sample_rate' => 48000, 'frames' => 144000, 'published_at' => now()])->save();
+        }
+        $first = self::SITE.'/courses/harmony/find-your-voice';
+
+        $this->get($first)->assertOk()->assertDontSee('data-lesson-clips', false)->assertDontSee('clips/breath.m4a', false);
+        $slug = Lessons::slugFor('harmony', '2-hold');
+        $this->assertNotNull($slug);
+        $this->get(self::SITE.'/courses/harmony/'.$slug)->assertOk()->assertSee('clips/hold.m4a', false);
+
+        config(['beta.unit_one_voices' => true]);
+        $this->get($first)->assertOk()->assertSee('clips/breath.m4a', false);
+    }
+
+    public function test_a_spoken_clip_is_credited_as_spoken_and_a_sung_one_as_sung(): void
+    {
+        $this->open();
+        $take = BetaSubmission::factory()->create();
+        $take->assignment->singer->forceFill(['user_id' => User::factory()->create(['name' => 'Sarah Kay'])->id, 'credit_mode' => CreditMode::Name])->save();
+        foreach (['unit-2' => ['say' => 'Let us hold one.', 'language' => 'en'], 'hold' => []] as $name => $brief) {
+            CourseClip::factory()->create(['slot' => 'stackapella-course.'.$name, 'course_id' => 'stackapella-course', 'brief' => ['used' => ['2-hold'], ...$brief]])
+                ->forceFill(['beta_submission_id' => $take->id, 'media_key' => "clips/{$name}.m4a", 'sample_rate' => 48000, 'frames' => 144000, 'published_at' => now()])->save();
+        }
+
+        $html = (string) $this->get(self::SITE.'/courses/harmony/'.Lessons::slugFor('harmony', '2-hold'))->assertOk()->getContent();
+        preg_match_all('#src="[^"]*clips/([a-z0-9-]+)\.m4a".*?<figcaption>([^<]+)</figcaption>#s', $html, $credits);
+        $this->assertSame(['hold' => 'Sung by Sarah Kay', 'unit-2' => 'Spoken by Sarah Kay'], array_combine($credits[1], $credits[2]));
     }
 
     public function test_every_lesson_page_sings_its_own_lesson_by_a_plain_link_our_referrer_rides_on(): void

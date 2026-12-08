@@ -1184,6 +1184,8 @@
             "read": "Read the agreement"
         },
         "parts": {
+            "signedOut": "You've been signed out. Your recordings are safe on this device. Sign in to send them.",
+            "offline": "You're offline. Keep going: your recordings are safe on this device and will send later.",
             "title": "My parts",
             "none": "No parts yet",
             "noneHint": "When we ask you to sing a part, it shows here.",
@@ -1404,6 +1406,13 @@
             "uneven": "Drifted from the beat"
         },
         "clips": {
+            "deleteBody": "It hasn't been sent. You can record it again.",
+            "deleteTitle": "Delete this recording?",
+            "delete": "Delete this recording",
+            "take": "Take {number}",
+            "notKept": "This device has no room to keep that recording. Send it before you leave this page.",
+            "cutOffFix": "Record it again when you're ready.",
+            "cutOff": "That was interrupted, so it wasn't finished.",
             "sayNow": "Speak now",
             "done": "Done",
             "sayAgain": "Say it again",

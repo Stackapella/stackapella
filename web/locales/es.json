@@ -1185,6 +1185,8 @@
             "read": "Leer el acuerdo"
         },
         "parts": {
+            "signedOut": "Se cerró tu sesión. Tus grabaciones están a salvo en este dispositivo. Inicia sesión para enviarlas.",
+            "offline": "No tienes conexión. Sigue: tus grabaciones están a salvo en este dispositivo y se enviarán después.",
             "title": "Mis voces",
             "none": "Aún no hay voces",
             "noneHint": "Cuando te pidamos cantar una voz, aparecerá aquí.",
@@ -1405,6 +1407,13 @@
             "uneven": "Te desviaste del pulso"
         },
         "clips": {
+            "deleteBody": "No se ha enviado. Puedes volver a grabarla.",
+            "deleteTitle": "¿Borrar esta grabación?",
+            "delete": "Borrar esta grabación",
+            "take": "Toma {number}",
+            "notKept": "Este dispositivo no tiene espacio para guardar esa grabación. Envíala antes de salir de esta página.",
+            "cutOffFix": "Vuelve a grabarlo cuando quieras.",
+            "cutOff": "Se interrumpió, así que quedó sin terminar.",
             "sayNow": "Habla ahora",
             "done": "Listo",
             "sayAgain": "Decirlo otra vez",

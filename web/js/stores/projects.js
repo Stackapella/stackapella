@@ -22,7 +22,8 @@ onCloudChange(() => projects.loaded && loadProjects().catch((error) => console.e
 export const projects = reactive({ list: [], all: [], loaded: false });
 
 // Someone else here (or no one): an AI choir's take waiting on this device shows only to whoever sang it.
-watch(() => account.me?.id, () => projects.loaded && loadProjects().catch((error) => console.error('The projects did not reload', error)));
+// (Not read: this device's data was just deleted, or a newer version of the app has it, and the page says to reload.)
+watch(() => account.me?.id, () => projects.loaded && loadProjects().catch((error) => console.warn('The projects were not listed again', error)));
 
 
 /** A project as the list shows it, with its parts' sizes and waveform peaks for the thumbnail. */

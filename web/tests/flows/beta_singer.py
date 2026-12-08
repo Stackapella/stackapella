@@ -72,7 +72,7 @@ def journey(f):
     f.shot("my-parts")
     # A course clip (the example's first item): its own card under Course clips, with the course, the
     # brief, where it sits against the comfortable note, and a recorder right in the card. Recorded
-    # over the test's mic, it stops by itself after the count-in and the clip's seconds, then says
+    # over the test's mic, it runs till they stop it, then says
     # whether it's ready (the device's check, js/beta-clip.js; tests/beta-clip.test.js has its cases).
     clip = json.loads((CONTRACT / "examples/beta.parts.list.200.json").read_text())["data"][0]["clip"]
     f.wait("document.getElementById('clips-heading')", what="Course clips")
@@ -82,6 +82,7 @@ def journey(f):
     f.run("document.getElementById('clips-heading').scrollIntoView()")
     f.click_t("beta.clips.record")
     f.wait_text(t(f, "beta.clips.singNow"), timeout=10)
+    f.run("await new Promise((r) => setTimeout(r, 1500)); document.querySelector('[data-clip-done]').click()")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.includes({t(f, 'beta.clips.hearBack')!r}))", timeout=clip["seconds"] + 10, what="the clip's check")
     f.shot("course-clip")
     # The credit's link to a public profile: off while profiles are closed (the example), offered once

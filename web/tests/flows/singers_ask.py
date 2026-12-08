@@ -191,6 +191,8 @@ def agree_again(f):
     f.go("/beta?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
     f.expected_errors.append("A take could not be sent")
     f.mic_checked()
+    # What they recorded above and didn't send is still theirs: cleared, to begin again.
+    f.run("const d = await import('/js/beta-drafts.js'); await d.loadDrafts(); for (const x of [...d.drafts.list]) await d.dropDraft(x.id);")
     f.run(f"""const api = await import('/js/api.js'); const {{ mockFetch }} = await import('/js/api-mock.js');
         globalThis.agreed = false; globalThis.sentTakes = []; globalThis.mockBodies = []; globalThis.sentClips = [];
         const reply = (status, json) => new Response(JSON.stringify(json), {{ status, headers: {{ 'Content-Type': 'application/json' }} }});

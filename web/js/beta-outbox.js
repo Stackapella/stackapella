@@ -20,7 +20,12 @@ const FINAL = new Set(['not_yours', 'not_recordable', 'template_changed', 'valid
 // Signed out, or signed in as someone who isn't the singer: the take waits for the singer's account.
 
 export async function loadOutbox() {
-    outbox.takes = (await db.all('betaTakes').catch(() => [])).map(summary).sort((a, b) => a.createdAt - b.createdAt);
+    outbox.takes = (await waiting().catch(() => [])).map(summary);
+}
+
+/** This account's takes, in the order they were sung (one kept before they said whose it was is anyone's, as it was). */
+async function waiting() {
+    return (await db.all('betaTakes')).filter((take) => !take.account || take.account === account.me?.id).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 function summary(take) {
@@ -54,6 +59,7 @@ export async function enqueue(take) {
     const wav = await encodeWav([take.samples], take.sampleRate).arrayBuffer();
     const record = {
         id: crypto.randomUUID(),
+        account: account.me?.id ?? null, // whose: nobody else signing in here sends it, or sees it
         assignmentId: take.assignmentId,
         templateId: take.templateId,
         partKey: take.partKey,
@@ -98,8 +104,9 @@ export async function sendAll() {
     try {
         do {
             again = false;
-            for (const take of await db.all('betaTakes')) {
+            for (const take of await waiting()) {
                 if (take.state === 'refused') continue;
+                if (!(await db.get('betaTakes', take.id))) continue; // a newer one of the same clip has arrived meanwhile
                 try {
                     await send(take);
                 } catch (error) {
@@ -173,10 +180,15 @@ async function send(take) {
     }
 }
 
-/** The server has it: the take leaves the device. */
+/** The server has it: the take leaves the device, with any older one of the same part (sent after it, that would count instead). */
 async function sent(take) {
-    await db.remove('betaTakes', take.id);
-    await db.remove('audio', wavKey(take.id));
+    const older = (await waiting()).filter((x) => x.assignmentId === take.assignmentId && x.createdAt < take.createdAt);
+    for (const { id } of [take, ...older]) {
+        await db.remove('betaTakes', id);
+        await db.remove('audio', wavKey(id));
+    }
+    const { dropDraftsOf } = await import('./beta-drafts.js'); // Home, which loads this, doesn't need it
+    await dropDraftsOf(take.assignmentId, take.createdAt);
 }
 
 async function save(take, fields) {

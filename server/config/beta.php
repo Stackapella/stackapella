@@ -26,6 +26,11 @@ return [
     'claim_remind_after_days' => 10,
     'claims_at_once' => 3,
 
+    // The recorded voices of the beginner course's unit 1, on its public lesson page: held, though an accepted take is live
+    // everywhere else at once, until the first song's launch reads are done (docs/human-voice-plan.md). The app's own
+    // switch is web/js/unit1-voices.js; they go on together.
+    'unit_one_voices' => false,
+
     // A take: at most 10 minutes, mono 16-bit WAV, at a sample rate a browser records at.
     'max_seconds' => 600,
     'sample_rates' => [16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000],

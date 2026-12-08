@@ -18,6 +18,7 @@ import { Icon, Logo } from '../components/icon.js';
 import { Modal, toast } from '../components/ui.js';
 import { Switch } from '../components/controls.js';
 import { betaBar, keepBar, startBetaRecording, TemplateChanged } from '../beta.js';
+import { loadDrafts } from '../beta-drafts.js';
 import { discard, loadOutbox, outbox, sendAll } from '../beta-outbox.js';
 import { BetaClip } from '../components/beta-clip.js';
 import { AiLicenceCard, AiLicenceTerms } from '../components/ai-licence.js';
@@ -117,7 +118,8 @@ export const BetaView = {
         me: null,
         parts: null,
         clips: [],
-        holding: null, // the clip being recorded, or recorded and not sent yet
+        holding: null, // the clip being recorded
+        behind: null, // the list couldn't be read again: 'offline', or 'signin'. What's on screen stays as it is
         sitting: null, // the clips being recorded one after another: { ids, at }
         phraseOf: {}, // a retake's noted phrase, numbered from 1, by the part's id
         agreement: null,
@@ -247,6 +249,8 @@ export const BetaView = {
                         <p v-if="holding" class="mt-2">{{ t('beta.consent.sendFirst') }}</p>
                         <button v-else type="button" class="btn-primary btn-sm mt-3" data-read-agreement @click="toConsent">{{ t('beta.consent.read') }}</button>
                     </Notice>
+                    <!-- The list couldn't be read again: nothing on screen changes, and what's being recorded goes on. -->
+                    <Notice v-if="behind" tone="info" data-beta-behind>{{ behind === 'signin' ? t('beta.parts.signedOut') : t('beta.parts.offline') }} <button v-if="behind === 'signin' && !holding" type="button" class="link" @click="signIn('signin')">{{ t('auth.signIn') }}</button></Notice>
                     <Notice v-if="!canRecord" tone="warn">{{ t('beta.welcome.browser') }}</Notice>
                     <Notice v-else-if="installHint" tone="info">{{ t('beta.parts.install') }}</Notice>
                     <section v-if="outbox.takes.length" class="card space-y-3 p-5" aria-labelledby="outbox-heading">
@@ -269,9 +273,9 @@ export const BetaView = {
                                     <h2 id="clips-heading" class="text-xs font-bold uppercase tracking-wider text-cream">{{ t('beta.clips.title') }}</h2>
                                     <p class="text-xs text-muted">{{ t('beta.clips.hint') }}</p>
                                 </div>
-                                <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
+                                <button v-if="canRecord && toSing.length > 1" type="button" class="btn-primary w-full sm:w-auto" :disabled="!!holding" data-clip-sit @click="startSitting"><Icon name="mic" :size="16" /> {{ t('beta.clips.sitting.start', { count: toSing.length }) }}</button>
                                 <ul class="space-y-3">
-                                    <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" @queued="sendNow" @holding="hold" />
+                                    <BetaClip v-for="clip in clips" :key="clip.id" :item="clip" :can-record="canRecord" :locked="!!holding && holding !== clip.id" @queued="sendNow" @holding="hold" />
                                 </ul>
                             </section>
                         <section v-else class="space-y-3" :aria-labelledby="'parts-' + group.key">
@@ -313,11 +317,11 @@ export const BetaView = {
                                     <p v-if="processing(part)" class="text-sm text-muted">{{ t('beta.parts.processing') }}</p>
                                     <Notice v-if="part.latestSubmission?.status === 'failed'" tone="warn">{{ t('beta.parts.failed') }}</Notice>
                                     <div class="flex flex-wrap gap-2">
-                                        <button v-if="canRecordPart(part) && part.status !== 'accepted'" type="button" class="btn-sm" :class="group.key === 'needs' ? 'btn-primary' : 'btn-secondary'" @click="record(part)">{{ part.latestSubmission ? t('beta.parts.recordAgain') : t('beta.parts.learnAndRecord') }}</button>
-                                        <button v-if="part.status === 'retake' && canRecordPart(part) && phraseOf[part.id]" type="button" class="btn-secondary btn-sm" @click="record(part, { loop: true })">{{ t('beta.parts.practisePhrase', { number: phraseOf[part.id] }) }}</button>
-                                        <button v-if="part.status === 'retake' && part.latestSubmission?.url" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === part.latestSubmission.url" @click="play({ url: part.latestSubmission.url })"><Icon :name="playing?.url === part.latestSubmission.url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === part.latestSubmission.url ? t('studio.stop') : t('beta.parts.hearLastTake') }}</button>
-                                        <button v-if="ownGuide(part)" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === ownGuide(part).url" @click="play(ownGuide(part))"><Icon :name="playing?.url === ownGuide(part).url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === ownGuide(part).url ? t('studio.stop') : t('beta.parts.hearYourVoice') }}</button>
-                                        <button v-if="part.status === 'accepted' && canRecordPart(part)" type="button" class="btn-secondary btn-sm" @click="record(part)">{{ t('beta.parts.tryForGuide') }}</button>
+                                        <button v-if="canRecordPart(part) && part.status !== 'accepted'" type="button" class="btn-sm" :class="group.key === 'needs' ? 'btn-primary' : 'btn-secondary'" :disabled="!!holding" @click="record(part)">{{ part.latestSubmission ? t('beta.parts.recordAgain') : t('beta.parts.learnAndRecord') }}</button>
+                                        <button v-if="part.status === 'retake' && canRecordPart(part) && phraseOf[part.id]" type="button" class="btn-secondary btn-sm" :disabled="!!holding" @click="record(part, { loop: true })">{{ t('beta.parts.practisePhrase', { number: phraseOf[part.id] }) }}</button>
+                                        <button v-if="part.status === 'retake' && part.latestSubmission?.url" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === part.latestSubmission.url" :disabled="!!holding" @click="play({ url: part.latestSubmission.url })"><Icon :name="playing?.url === part.latestSubmission.url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === part.latestSubmission.url ? t('studio.stop') : t('beta.parts.hearLastTake') }}</button>
+                                        <button v-if="ownGuide(part)" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === ownGuide(part).url" :disabled="!!holding" @click="play(ownGuide(part))"><Icon :name="playing?.url === ownGuide(part).url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === ownGuide(part).url ? t('studio.stop') : t('beta.parts.hearYourVoice') }}</button>
+                                        <button v-if="part.status === 'accepted' && canRecordPart(part)" type="button" class="btn-secondary btn-sm" :disabled="!!holding" @click="record(part)">{{ t('beta.parts.tryForGuide') }}</button>
                                     </div>
                                 </li>
                             </ul>
@@ -328,14 +332,14 @@ export const BetaView = {
                     <section v-if="sitting" class="space-y-4" aria-labelledby="sitting-heading" data-clip-sitting>
                         <div class="flex items-center justify-between gap-3">
                             <h2 id="sitting-heading" ref="sitting" tabindex="-1" class="scroll-mt-6 text-lg font-bold text-cream outline-none">{{ sittingClip ? t('beta.clips.sitting.at', { at: sitting.at + 1, count: sitting.ids.length }) : t('beta.clips.sitting.doneTitle') }}</h2>
-                            <button type="button" class="btn-ghost btn-sm" @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
+                            <button type="button" class="btn-ghost btn-sm" :disabled="!!holding" data-sitting-leave @click="sitting = null">{{ t('beta.clips.sitting.leave') }}</button>
                         </div>
                         <div class="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-accent" :style="{ width: (sitting.at / sitting.ids.length) * 100 + '%' }"></div></div>
                         <ul v-if="sittingClip"><BetaClip :key="sittingClip.id" :item="sittingClip" :can-record="canRecord" alone @queued="sentInSitting" @holding="hold" /></ul>
                         <p v-else class="text-cream" role="status">{{ t('beta.clips.sitting.done') }}</p>
                         <div class="flex justify-between gap-3">
-                            <button type="button" class="btn-secondary" :disabled="!sitting.at" data-sitting-back @click="sit(sitting.at - 1)">{{ t('common.back') }}</button>
-                            <button v-if="sittingClip" type="button" class="btn-ghost" data-sitting-next @click="sit(sitting.at + 1)">{{ sittingClip.status === 'to_record' && !waitingToSend(sittingClip) ? t('beta.clips.sitting.skip') : t('beta.clips.sitting.next') }}</button>
+                            <button type="button" class="btn-secondary" :disabled="!sitting.at || !!holding" data-sitting-back @click="sit(sitting.at - 1)">{{ t('common.back') }}</button>
+                            <button v-if="sittingClip" type="button" class="btn-ghost" :disabled="!!holding" data-sitting-next @click="sit(sitting.at + 1)">{{ sittingClip.status === 'to_record' && !waitingToSend(sittingClip) ? t('beta.clips.sitting.skip') : t('beta.clips.sitting.next') }}</button>
                         </div>
                     </section>
                     <!-- A singer we asked may choose songs too (Hillel, 2026-12-08): the volunteers' list, unpaid. -->
@@ -670,7 +674,7 @@ export const BetaView = {
         /** Takes kept on this device go now (if the connection allows), then My parts reloads. */
         async sendNow() {
             await sendAll();
-            if (this.me) await this.loadParts();
+            if (this.me) await this.loadParts({ again: true });
         },
         hold(id, on) {
             if (on) this.holding = id;
@@ -706,7 +710,7 @@ export const BetaView = {
         },
         /** Signed in: the welcome and consent the first time, then My parts. */
         async arrive() {
-            await loadOutbox();
+            await Promise.all([loadOutbox(), loadDrafts()]);
             if (!(await this.loadParts())) return;
             if (outbox.takes.some((take) => take.state !== 'refused')) this.sendNow();
             if (this.me.consent.version !== this.me.consent.current) {
@@ -735,16 +739,22 @@ export const BetaView = {
                 toast(t('beta.ai.failed'), { tone: 'error' });
             }
         },
-        /** My parts; false if the page moved on (the link ended, or nothing could load). */
-        async loadParts() {
+        /** My parts; false if the page moved on (the link ended, or nothing could load). Read `again`, a failure changes nothing on screen. */
+        async loadParts({ again = false } = {}) {
             try {
                 // Course clips (kind "clip") have no song; they're kept apart from the parts, which all have one.
                 const items = (await api.beta.parts.list()).data;
                 this.parts = items.filter((item) => item.kind !== 'clip');
                 this.clips = items.filter((item) => item.kind === 'clip');
                 this.findPhrases();
+                this.behind = null;
                 return true;
             } catch (error) {
+                if (again && this.parts) {
+                    console.warn('My parts could not be read again', error);
+                    this.behind = error?.status === 401 || error?.code === 'unauthenticated' ? 'signin' : 'offline';
+                    return true;
+                }
                 this.handle(error, { retry: true });
                 return false;
             }

@@ -7,7 +7,7 @@
 import { heardTime } from '../engine/clock.js';
 import { audio, engine, leadSeconds, unlock } from './audio.js';
 import { isSilent } from './dsp.js';
-import { micNeedsCheck, readyMic } from './mic-check.js';
+import { readyMic } from './mic-check.js';
 import { trackFrame } from './pitchtrack.js';
 import { partVoice } from './guide-voice.js';
 import { renderPart } from './synth.js';
@@ -19,7 +19,7 @@ const MAX_BARS = 24; // a line longer than this stops by itself
 const SUSTAIN_FRAMES = 6; // a pitch held this many frames (about 100 ms) is singing, not the click
 
 /** Takes the engine's parts away (the studio's, or the creator's last), so only ours play. */
-function clearParts() {
+export function clearParts() {
     for (const id of [...engine.parts.keys()]) engine.removePart(id);
     engine.projectId = null; // the studio loads its own parts again next time
 }
@@ -62,8 +62,7 @@ function watch(finished, onFrame = () => {}) {
  */
 export async function readyToSing() {
     await unlock();
-    if (audio.mic && !micNeedsCheck()) return true;
-    return !!(await readyMic());
+    return !!(await readyMic()); // the mic that's open, or a new one after a call or another app took it (engine.openMic)
 }
 
 /**

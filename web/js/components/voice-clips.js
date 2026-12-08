@@ -9,7 +9,7 @@ import { engine, onHush, unlock } from '../audio.js';
 import { clipCredit } from '../course-clips.js';
 import { formatList, t, tk } from '../i18n.js';
 import { count } from '../usage.js';
-import { lineHeard, mayPlayItself, offeredVoices, READY_MS, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
+import { inTime, lineHeard, mayPlayItself, offeredVoices, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { ReportVoice } from './report-voice.js';
 
@@ -19,13 +19,6 @@ const LOOK_MS = 100; // how often a line about to play by itself looks (a screen
 const QUIET_MS = 600; // it plays after this long with nothing else sounding
 const GIVE_UP_MS = 3000; // or waits for a tap after this
 const played = new Set(); // the clips heard this visit: a line plays by itself once
-
-/** `promise`, or a failure once READY_MS have passed (a screen's timer, never audio). */
-const soon = (promise) => {
-    let timer;
-    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the clip was not ready in time')), READY_MS)));
-    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
-};
 
 export const VoiceClips = {
     components: { Icon, ReportVoice },
@@ -113,7 +106,7 @@ export const VoiceClips = {
             this.starting = clip.slot;
             let sound;
             try {
-                sound = await soon(unlock().then(() => voiceSound(clip.url)));
+                sound = await inTime(unlock().then(() => voiceSound(clip.url)));
             } catch (error) {
                 if (turn !== this.turn) return;
                 if (itself) this.starting = null; // not pressed, so nothing's lost: its Play stays

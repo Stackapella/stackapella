@@ -32,9 +32,10 @@ export async function deleteCourseTakes() {
  * the course voice takes, the creator's drafts and beta takes not yet sent.
  */
 export async function deviceSummary() {
-    const [projects, takes, drafts, beta] = await Promise.all([db.all('projects'), courseTakes(), db.all('templateDrafts'), db.all('betaTakes')]);
+    const [projects, takes, drafts, beta, meta] = await Promise.all([db.all('projects'), courseTakes(), db.all('templateDrafts'), db.all('betaTakes'), db.keys('meta')]);
+    const unsent = meta.filter((key) => String(key).startsWith('betaDraft:')); // a singer's takes recorded and not sent (js/beta-drafts.js)
     const songs = projects.filter((p) => !p.course && !p.deleted);
-    return { songs: songs.length, notBackedUp: songs.filter((p) => !(p.version > 0)).length, courseTakes: takes.keys.length, drafts: drafts.length, betaTakes: beta.length };
+    return { songs: songs.length, notBackedUp: songs.filter((p) => !(p.version > 0)).length, courseTakes: takes.keys.length, drafts: drafts.length, betaTakes: beta.length + unsent.length };
 }
 
 /**

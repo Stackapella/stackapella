@@ -63,8 +63,8 @@ final class LessonPagesController extends Controller
             ],
             'area' => 'courses',
             'page' => $found,
-            // The real voices its lessons play, where a beta singer's recording is published.
-            'clips' => Lessons::clips(array_values(array_map(static fn (array $lesson): string => (string) $lesson['id'], (array) $found['lessons']))),
+            // The real voices its lessons play, where a beta singer's recording is published (the beginner course's unit 1 waits).
+            'clips' => $course === 'harmony' && $found['unitNumber'] === 1 && ! config('beta.unit_one_voices') ? [] : Lessons::clips(array_values(array_map(static fn (array $lesson): string => (string) $lesson['id'], (array) $found['lessons']))),
             // "Try one round" (docs/lesson-page-try-it-plan.md): dark until the lesson_try switch is on.
             'tryOn' => app(Flags::class)->on('lesson_try'),
             'tryWords' => (array) Lang::get('site.lessons.tryWords'),

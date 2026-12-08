@@ -28,6 +28,7 @@ import { overOwnTakes, partOfLesson } from '../song-part.js';
 import { keepScore } from '../stores/cloud.js';
 import { audio, closeMic, engine, hush, unlock } from '../audio.js';
 import { HEAR_FIRST, SONG_OFFERED, yourSongOn } from '../your-song-on.js';
+import { helloPreview, unit1VoicesOn } from '../unit1-voices.js';
 import { deviceOf, micExplained, micHelp } from '../mic-help.js';
 import { playSound, starsSound } from '../sounds.js';
 import { prefetchStores, projectsStore } from '../lazy-stores.js';
@@ -188,7 +189,7 @@ export const LearnView = {
                 <!-- Day 1 of your first song (docs/first-song-plan.md): their part of it, in place of the note's own end. -->
                 <component :is="firstSong.SongEnd" v-else-if="done && noteDone && songSung.length" ref="end" :sung="songSung" just="held" :song="SONG_TITLE" :place="{ place: done.place, total: done.total }" :note="learning.progress.home" :range="easyRange(learning.progress.home, learning.progress.range)" :guest="!account.me" :next="songNext" :email="songEmail" :playing="songPlaying" :stars="done.stars" :fresh="done.fresh" longer @keep="continueOn" @next="continueOn" @back="continueOn" @sing="singPart" @again="singHeld" @hear="hearSong" @email="emailMe">
                     <!-- Our host on what they've just done, when it's recorded (docs/human-voice-plan.md). -->
-                    <VoiceClips v-if="voiceFits(HARMONY, songSung)" :slots="[HARMONY]" @play="stopSong" @gone="$refs.end?.focus()" />
+                    <VoiceClips v-if="!voicesHeld && voiceFits(HARMONY, songSung)" :slots="[HARMONY]" @play="stopSong" @gone="$refs.end?.focus()" />
                     <template #note>
                         <p v-if="friendNote" class="text-cream" translate="no" data-friend-compare>{{ t('course.friendNote.both', { theirs: friendNote, yours: midiName(Math.round(learning.progress.home)) }) }}</p>
                         <div v-if="askHeard" class="space-y-3 border-t border-line pt-5">
@@ -337,7 +338,7 @@ export const LearnView = {
                     <!-- mic2's arm b (docs/improvement-log.md row 11): hear it first, one tip, and the mic ask below; no reading screen. -->
                     <template v-if="hearFirst">
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none" data-step-line>{{ t('mic2.title') }}</h1>
-                        <HearFirst :color="color" @heard="countOnce('l1_hear')" />
+                        <HearFirst :color="color" :hello="helloVoices" @heard="countOnce('l1_hear')" />
                         <p class="text-cream" data-mic2-tip>{{ t('mic2.tip') }}</p>
                         <button v-if="!cantSing" type="button" class="link inline-flex min-h-11 items-center self-start" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
                     </template>
@@ -628,7 +629,7 @@ export const LearnView = {
          * singing test (the site's page, or a test before its lessons: singing-test/store.js cameForTest).
          */
         // With your first song on, arm b is everyone's (HEAR_FIRST turns it off alone).
-        mic2: (vm) => (!vm.lessonOne || vm.inApp || cameForTest() ? { arm: null, ready: true } : yourSongOn() ? { arm: HEAR_FIRST ? 'b' : null, ready: true } : experiment('mic2')),
+        mic2: (vm) => (!vm.lessonOne || vm.inApp || cameForTest() ? { arm: null, ready: true } : helloPreview() ? { arm: 'b', ready: true } : yourSongOn() ? { arm: HEAR_FIRST ? 'b' : null, ready: true } : experiment('mic2')),
         /**
          * A very first visit, before auth.config (and its withheld list) has come: a lesson that could sing another song where
          * the singer is waits for it, at most CONFIG_WAIT_MS, so a withheld song never shows and then swaps. Lessons with no
@@ -697,7 +698,10 @@ export const LearnView = {
         },
         current: (vm) => vm.entry?.lesson.steps[vm.step] ?? null,
         /** The step's clips of a person (`voice`). The hello has its own place, on Hear it first's card. */
-        stepVoices: (vm) => (vm.hearFirst ? [] : (vm.current?.voice ?? []).filter((slot) => voiceGroup(slot) !== 'hello' && voiceFits(slot, vm.songPart?.sung))),
+        /** Beginner unit 1's clips wait for their switch (js/unit1-voices.js). */
+        voicesHeld: (vm) => !!vm.entry && !vm.entry.course && !vm.entry.cooldown && vm.entry.unitIndex === 0 && !unit1VoicesOn(),
+        helloVoices: (vm) => (vm.voicesHeld ? [] : (vm.current?.voice ?? []).filter((slot) => voiceGroup(slot) === 'hello')),
+        stepVoices: (vm) => (vm.hearFirst || vm.voicesHeld ? [] : (vm.current?.voice ?? []).filter((slot) => voiceGroup(slot) !== 'hello' && voiceFits(slot, vm.songPart?.sung))),
         /** The voice card: the free course's first unit, every lesson in it with stars. */
         voiceCardShown() {
             if (!this.done || this.done.unheard || this.entry?.course || this.entry?.boss || this.entry?.unitIndex !== 0) return false;

@@ -2506,6 +2506,7 @@
     "The melody of :song, sung by the :part, in :key, from :low to :high. Hear it on its own or with the others, then sing it and watch each note light up.": "La melodía de :song, que canta la voz de :part, en :key, de :low a :high. Escúchala sola o con las demás y luego cántala mientras cada nota se ilumina.",
     "Guide voice": "Voz guía",
     "Sung by :name": "La canta :name",
+    "Spoken by :name": "Habla :name",
     "A real singer": "Una voz real",
     "Practice voice": "Voz de práctica",
     "Free": "Gratis",

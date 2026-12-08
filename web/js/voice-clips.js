@@ -141,3 +141,10 @@ export async function voiceSound(url) {
     const bytes = await voiceFile(url);
     return engine.ctx.decodeAudioData(bytes.slice(0));
 }
+
+/** `promise`, or a failure once READY_MS have passed (a screen's timer, never audio). */
+export const inTime = (promise) => {
+    let timer;
+    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the clip was not ready in time')), READY_MS)));
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+};
