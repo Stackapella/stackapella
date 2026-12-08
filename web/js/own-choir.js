@@ -11,7 +11,7 @@ import { local } from './storage.js';
 import { api, uploadTo } from './api.js';
 import * as db from './db.js';
 import { account, loadAuthConfig } from './stores/account.js';
-import { guideKey } from './recorded-guides.js';
+import { forgetChoirFiles, forgetOtherChoirFiles, guideKey } from './recorded-guides.js';
 import { encodeWav } from './wav.js';
 import { count } from './usage.js';
 import { formatDate, formatNumber, locale, t } from './i18n.js';
@@ -262,15 +262,30 @@ export async function forgetGone() {
         const stored = await db.get('projects', project.id).catch(() => null);
         if (stored?.choir) await db.put('projects', { ...stored, choir: { ...stored.choir, parts: (now.parts ?? []).map((p) => ({ ...p })) } }).catch((error) => console.warn('The choir project was not updated', error));
     }
+    // And any part heard with no project to keep it (the choir page, a song they sing in), looked for only when the parts
+    // they may hear have changed.
+    const ids = [...live.values()].flatMap((song) => (song.parts ?? []).map((p) => p.id)).sort();
+    if (local.get(HEARABLE) !== ids.join()) {
+        await forgetOtherChoirFiles(new Set(ids));
+        local.set(HEARABLE, ids.join());
+    }
     forgetStaleJoins();
 }
+// The parts this device may keep, as forgetGone last saw them.
+const HEARABLE = 'stackapella.choirParts';
 
-/** Signing out: every choir part kept on this device goes (they're the singer's, not this device's). */
-export async function forgetAllHere() {
+/**
+ * Signing out, or anyone else here from now on (`now`, their account's id): every choir file kept on this device goes
+ * (they're the singer's, not this device's).
+ */
+export async function forgetAllHere({ now = null } = {}) {
+    const requests = ownChoir.data?.requests ?? [];
+    if (now === null || ownChoir.whose !== now) ownChoir.data = null; // (the next person's, already loaded, stays)
     local.set(JOINS, '{}'); // the invites this device was joining by go with the person (sign-out, account deletion)
+    local.remove(HEARABLE);
+    await forgetChoirFiles();
     for (const { project, request } of await keptChoirs()) await forgetParts({ ...request, templateId: request.templateId ?? project.template?.id, id: request.requestId });
-    for (const request of ownChoir.data?.requests ?? []) await forgetParts(request);
-    ownChoir.data = null;
+    if (now === null) for (const request of requests) await forgetParts(request);
 }
 
 /** A song's newest request, or null. */
@@ -683,6 +698,7 @@ export async function deleteEverything() {
     const requests = ownChoir.data?.requests ?? [];
     await api.ownChoir.delete();
     for (const request of requests) await forgetParts(request);
+    await forgetChoirFiles();
     // Their choir projects go too, as a single song's delete does, so Home never lists songs whose parts are gone.
     const { deleteProject, loadProjects, projects } = await import('./stores/projects.js');
     await loadProjects();

@@ -3,9 +3,12 @@
 // synced: `course:<id>` in `audio` (the voice) and in `learning` (its line and trace).
 
 import * as db from './db.js';
+import { neverKept } from './recorded-guides.js';
+import { local } from './storage.js';
 
 const COURSE = 'course:';
 const PREFIX = 'stackapella.'; // every key the app keeps in the browser's storage
+const CLEARED = 'stackapella.ownTakesCleared';
 
 /** The course voice takes kept here: their keys and their size. */
 export async function courseTakes() {
@@ -32,6 +35,16 @@ export async function deviceSummary() {
     const [projects, takes, drafts, beta] = await Promise.all([db.all('projects'), courseTakes(), db.all('templateDrafts'), db.all('betaTakes')]);
     const songs = projects.filter((p) => !p.course && !p.deleted);
     return { songs: songs.length, notBackedUp: songs.filter((p) => !(p.version > 0)).length, courseTakes: takes.keys.length, drafts: drafts.length, betaTakes: beta.length };
+}
+
+/**
+ * The copies an older app kept of singers' own takes in the AI choir, never kept now (js/recorded-guides.js neverKept):
+ * cleared once on this device, at the app's start (main.js).
+ */
+export async function clearOldTakes() {
+    if (local.get(CLEARED)) return;
+    for (const key of (await db.keys('guides')).filter(neverKept)) await db.remove('guides', key);
+    local.set(CLEARED, '1');
 }
 
 /** Everything kept here: the database, and the app's keys in the browser's storage. */

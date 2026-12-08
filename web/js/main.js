@@ -273,6 +273,7 @@ whenIdle(() => import('./tried-backfill.js').then((m) => m.startTried()).catch((
 count(game() ? 'open_game' : 'open_serious'); // and in which skin
 // A range the free range test found (?range=A2-D4; docs/retention-plan.md, idea 7): the singer's range from the first screen.
 takeToolRange().catch((error) => console.info('The range from the tool was not kept', error?.message ?? error));
+whenIdle(() => import('./device.js').then((m) => m.clearOldTakes()).catch((error) => console.warn('Old choir recordings were not cleared', error))); // once on a device
 whenIdle(() => import('./live-beat.js').then((m) => m.startBeat()).catch((error) => console.info('Live beat was not started', error?.message ?? error))); // Admin > Live's right now: an area and a screen, no ID
 
 // Who's signed in (never needed to learn or record), and what a Google or Apple sign-in came back with.

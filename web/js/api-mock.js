@@ -711,7 +711,7 @@ async function stateful(operation, params, body, cases, query = {}) {
             r.slow = !!tabStorage.get('stackapella.mockChoirSlow') && ['queued', 'rendering'].includes(r.status);
             r.costMinutes ??= 4;
             // Their whole-song take as the lead (mockChoirLead this tab, or a song sung whole here), once it's ready.
-            r.leadTake = r.status === 'ready' && (r.wholeTake || tabStorage.get('stackapella.mockChoirLead')) && r.parts?.length ? { ...r.parts[0], id: `${r.parts[0].id}-lead`, url: `${location.origin}/tests/fixtures/guide-48000.m4a?lead=1` } : null;
+            r.leadTake = r.status === 'ready' && (r.wholeTake || tabStorage.get('stackapella.mockChoirLead')) && r.parts?.length ? { ...r.parts[0], id: `lead-${r.id}`, url: `${location.origin}/tests/fixtures/guide-48000.m4a?lead=1` } : null;
             r.canUseRecordingAsLead = !!r.leadTake;
             r.remake ??= null;
             const friends = choir.members.filter((m) => m.requestId === r.id);

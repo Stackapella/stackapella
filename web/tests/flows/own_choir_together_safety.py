@@ -3,7 +3,9 @@
     what plays now; a friend's Learn copy of a song they sing in is never wiped as "gone";
 (b) the invites this device was joining by go on sign-out, and any past their 14 days go with their project;
 (c) a friend's Learn copy of someone else's song is never shared (its mix carries the owner's AI parts);
-(e) with the switch off, a song someone sings in still shows, with Leave (leaving must always work).
+(e) with the switch off, a song someone sings in still shows, with Leave (leaving must always work);
+(f) their own recording, mixed into the choir, plays and is never kept on the device; a copy an older app kept goes at the
+    next start (2026-12-08).
 """
 import json
 import sys
@@ -88,6 +90,21 @@ def journey(f):
     assert "pJoinNow" in left, left
     f.run("await (await import('/js/own-choir.js')).forgetAllHere()")
     assert f.js("localStorage.getItem('stackapella.choirJoins')") in (None, "{}"), "an invite kept past sign-out"
+
+    # (f) Their recording at a level, the choir played: heard, and not on the device. An older app's copy goes at the start.
+    f.run("""localStorage.removeItem('stackapella.ownTakesCleared');
+        await (await import('/js/db.js')).put('guides', { url: 'x', bytes: new ArrayBuffer(4) }, 'silent-night@3:your-recording#clip');""")
+    tab(f)
+    f.go("/t/silent-night/choir?api=mock&scenario=&as=plus", "document.querySelector('[data-choir-play]')")
+    f.wait(f"(async () => !(await {KEPT}('silent-night@3:your-recording#clip')))()", what="the older app's copy off the device")
+    f.run("""const { ownChoir } = await import('/js/own-choir.js'); const r = ownChoir.data.requests.find((x) => x.templateId === 'silent-night' && x.status === 'ready');
+        ownChoir.data.voice.clipListen.templateId = 'silent-night';
+        r.settings = { ...r.settings, soundSaved: true, sound: { ...r.settings.sound, recordingLevel: -6 } };
+        await (await import('/js/audio.js')).unlock(); document.querySelector('[data-choir-play]').click();""")
+    f.wait("(async () => (await import('/js/audio.js')).engine.playing && (await import('/js/own-choir-player.js')).choirPlaying.parts.includes('your-recording'))()", timeout=30, what="their recording in the mix")
+    kept = f.js("(async () => (await (await import('/js/db.js')).keys('guides')))()")
+    assert kept and not any("your-recording" in key for key in kept), kept
+    f.run("document.querySelector('[data-choir-play]').click()")
 
     # (e) The switch off, a song they sing in: still shown, with Leave.
     tab(f, together=False, mockChoirJoined="ready")

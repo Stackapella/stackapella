@@ -1272,6 +1272,19 @@ export const OwnChoirView = {
             if (this.loaded?.id !== this.request.id) this.loaded = { id: this.request.id, voices: loadChoir(this.request) };
             return this.loaded.voices;
         },
+        /**
+         * One of their own takes, decoded: never kept on the device (js/recorded-guides.js), so it's held here by its link
+         * while the page is open (a slider moved doesn't fetch it again; a new recording has a new link).
+         */
+        async ownTake(part) {
+            const held = this.ownTakes ?? {};
+            if (held[part.partKey]?.url !== part.url) {
+                const [voice] = await loadChoir({ ...this.request, parts: [part] });
+                this.ownTakes = { ...held, [part.partKey]: { url: part.url, voice } };
+                return voice;
+            }
+            return held[part.partKey].voice;
+        },
         /** Listen to (remembered per song on this device): stops what plays, and plays the new one if something was playing. */
         async chooseView(view) {
             const was = this.playing || this.hearingClip;
@@ -1293,7 +1306,7 @@ export const OwnChoirView = {
             const balance = [...(s.balance ?? [])];
             const lead = this.request.leadTake;
             if (this.listenTo === 'withChoir' && lead) {
-                const [take] = await loadChoir({ ...this.request, parts: [{ ...lead, partKey: 'lead-take' }] });
+                const take = await this.ownTake({ ...lead, partKey: 'lead-take' });
                 const b = s.leadBlend ?? 0;
                 if (b <= 0) voices = voices.filter((v) => v.partKey !== lead.partKey);
                 else if (b < 1) balance.push({ partKey: lead.partKey, db: 20 * Math.log10(b) });
@@ -1304,7 +1317,7 @@ export const OwnChoirView = {
             }
             const clip = ownChoir.data?.voice?.clipListen;
             if (s.recordingLevel != null && clip?.url && clip.templateId === this.request.templateId) {
-                const [mine] = await loadChoir({ ...this.request, parts: [{ id: 'clip', partKey: 'your-recording', url: clip.url, sampleRate: clip.sampleRate, frames: clip.frames, offsetFrames: clip.offsetFrames ?? 0 }] });
+                const mine = await this.ownTake({ id: 'clip', partKey: 'your-recording', url: clip.url, sampleRate: clip.sampleRate, frames: clip.frames, offsetFrames: clip.offsetFrames ?? 0 });
                 voices.push(mine);
                 balance.push({ partKey: 'your-recording', db: s.recordingLevel });
             }

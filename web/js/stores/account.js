@@ -32,6 +32,12 @@ watch(() => account.me, (me) => {
     else local.remove(KEPT);
 }, { deep: true });
 
+// Someone no longer signed in here, however it came about (a session that ended, another account signing in): the choir
+// files kept on this device are theirs, and go. Signing out waits for the same thing itself (signOut).
+watch(() => account.me?.id, (id, was) => {
+    if (was) import('../own-choir.js').then((m) => m.forgetAllHere({ now: id ?? null })).catch((error) => console.warn('Choir parts not cleared', error));
+});
+
 let loading = null;
 
 /** Loads the signed-in account once (again with `fresh`); signed out leaves `me` null. */

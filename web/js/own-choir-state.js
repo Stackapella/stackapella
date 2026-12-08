@@ -31,7 +31,8 @@ export function clipSongs() {
 
 /** The singer's consent, quota and songs (ownChoir.show), once loaded; null while off or unknown. */
 // `reviewing`: the song Sing's take review shows now (the banner leaves it to that review).
-export const ownChoir = reactive({ data: null, loaded: false, reviewing: null });
+// `whose`: the account `data` is for (own-choir.js forgetAllHere).
+export const ownChoir = reactive({ data: null, whose: null, loaded: false, reviewing: null });
 
 /** Loads (or reloads) where things stand; quietly nothing while it's off. */
 export async function loadOwnChoir({ force = false } = {}) {
@@ -45,7 +46,9 @@ export async function loadOwnChoir({ force = false } = {}) {
         return null;
     }
     try {
+        const whose = account.me.id;
         ownChoir.data = (await api.ownChoir.show()).data;
+        ownChoir.whose = whose;
         // Old parts this device kept, cleared by own-choir.js, loaded only for this.
         import('./own-choir.js').then((m) => m.forgetGone()).catch((error) => console.warn('Old choir parts were not cleared', error));
     } catch (error) {

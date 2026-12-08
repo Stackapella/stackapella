@@ -12,6 +12,17 @@ import { softenBreaths } from './soften-breaths.js';
 
 const PRIMING_FRAMES = 1024; // ffmpeg's AAC encoder delay, at the file's rate
 
+// A singer's own singing (the AI choir's "You, your recording" and their whole-song take, wherever it's played), and the
+// song an invite plays to someone who hasn't joined it: played, never kept on the device (privacy, 2026-12-08: a kept one
+// outlived its deletion and the sign-out, and its key was the same for every take and account). The server's id for a
+// whole-song take starts with "lead-" (OwnChoir::leadTake).
+const NEVER_KEPT = /@listen:|:(?:your-recording|lead-take)(?:#|$)|#lead-/;
+export const neverKept = (key) => NEVER_KEPT.test(key);
+
+// A private file's link is signed: how a choir part kept before they were marked (`choir`) is told from a library voice.
+const SIGNED = /[?&](?:X-Amz-Signature|signature)=/i;
+let wiped = 0; // each time every choir file here went: one still on its way then isn't kept
+
 /**
  * When a part plays its recorded guide: the template's own key, full speed, the version the
  * recording belongs to (`version`, its catalogue entry's), and the singer hasn't chosen the synth.
@@ -49,18 +60,21 @@ export function trimDecoded(decoded, recording, sampleRate) {
 
 /** The file's bytes: from the device when kept, otherwise fetched and kept. */
 async function fileFor(recording, key, fetchImpl) {
-    const kept = await db.get('guides', key).catch(() => null);
+    const passing = neverKept(key);
+    const at = wiped;
+    const kept = passing ? null : await db.get('guides', key).catch(() => null);
     // A part made from the singer's own singing has a fresh signed URL each time: kept by its key (its id), whatever the URL.
     if (kept && (kept.url === recording.url || recording.choir)) {
         return kept.bytes;
     }
-    const response = await fetchImpl(recording.url, { mode: 'cors', credentials: 'omit' });
+    const response = await fetchImpl(recording.url, { mode: 'cors', credentials: 'omit', ...(passing ? { cache: 'no-store' } : {}) });
     if (!response.ok) {
         throw new Error(`The guide ${recording.url} answered ${response.status}`);
     }
     const bytes = await response.arrayBuffer();
+    if (passing || (recording.choir && at !== wiped)) return bytes;
     // Kept on the device (IndexedDB copies it), so the caller's copy is free to be decoded.
-    await db.put('guides', { url: recording.url, bytes }, key).catch((error) => console.warn('The guide was not kept on the device', error));
+    await db.put('guides', { url: recording.url, bytes, ...(recording.choir ? { choir: true } : {}) }, key).catch((error) => console.warn('The guide was not kept on the device', error));
     return bytes;
 }
 
@@ -70,6 +84,17 @@ async function fileFor(recording, key, fetchImpl) {
  */
 export async function keepAhead(recording, key, fetchImpl = fetch) {
     await fileFor(recording, key, fetchImpl);
+}
+
+/** Every choir file on this device goes (signing out, another person, all of it deleted): library voices stay. */
+export async function forgetChoirFiles() {
+    wiped++;
+    await db.removeWhere('guides', (key, kept) => neverKept(key) || !!kept?.choir || SIGNED.test(kept?.url ?? ''));
+}
+
+/** The choir files of parts not in `ids` go (a song deleted, a friend gone, a part made again). */
+export async function forgetOtherChoirFiles(ids) {
+    await db.removeWhere('guides', (key, kept) => neverKept(key) || (!!kept?.choir && !ids.has(key.split('#')[1])));
 }
 
 /** The key a recorded guide is kept under: templateId@version:partKey, and its version's id. */

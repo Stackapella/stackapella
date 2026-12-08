@@ -207,6 +207,22 @@ export async function remove(storeName, key) {
     return committed((await store(storeName, 'readwrite')).delete(key));
 }
 
+/** Deletes the records `gone(key, value)` picks, in one transaction, read one at a time. */
+export async function removeWhere(storeName, gone) {
+    const request = (await store(storeName, 'readwrite')).openCursor();
+    return new Promise((resolve, reject) => {
+        const transaction = request.transaction;
+        request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return;
+            if (gone(cursor.key, cursor.value)) cursor.delete();
+            cursor.continue();
+        };
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? request.error ?? new DOMException('The delete did not finish', 'AbortError'));
+    });
+}
+
 /**
  * Deletes everything kept on this device, every store (Settings, "Delete everything on this
  * device"). Another tab with it open steps aside (onversionchange), and the delete waits for that.
