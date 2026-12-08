@@ -15,7 +15,7 @@ PEOPLE = [
     ("Chiamaka Okonkwo-Fairweather", "chiamaka.okonkwo.fairweather@example.com", {"choirs": 12, "lessonsDone": 0, "songs": 41, "takes": 1380, "shares": 22, "lastActivity": {"kind": "choir", "at": "2026-11-28T08:00:00Z"}}, {"staff": "editor", "plan": {"plus": True, "endsAt": "2027-01-08T12:00:00Z"}}),
     ("Dmitri", "dmitri@example.com", {"lessonsDone": 1, "lastActivity": {"kind": "sign_in", "at": "2026-11-20T08:00:00Z"}}, {}),
     ("Eun-ji Park", "eunji@example.com", {"songs": 2, "takes": 9, "shares": 1, "lastActivity": {"kind": "share", "at": "2026-11-26T19:00:00Z"}}, {"betaSinger": True, "storeTesterSince": "2026-11-01T00:00:00Z"}),
-    ("Fatima", "fatima@example.com", {}, {"adult": False}),
+    ("Fatima", "fatima@example.com", {}, {"adult": False, "plan": {"plus": True, "choir": True, "endsAt": None}}),
     ("Gus Vale", "gus@example.com", {"choirs": 1, "lessonsDone": 18, "coursesStarted": 2, "songs": 5, "takes": 33, "shares": 0, "streakWeeks": 2}, {"plan": {"plus": True, "endsAt": "2027-12-01T12:00:00Z"}}),
     ("Hana Ito", "hana@example.com", {"lessonsDone": 3, "coursesStarted": 1, "lastActivity": {"kind": "practice", "at": "2026-11-28T07:00:00Z"}}, {"suspendedAt": "2026-11-27T00:00:00Z"}),
 ]
@@ -46,8 +46,9 @@ def journey(f):
     assert f.js("document.querySelectorAll('[data-person-activity]')[5].textContent.trim()") == "Nothing yet"
     # The plan (Hillel, 2026-12-08: someone who pays for Plus read Free): Plus, or Plus until its last day, never cut off.
     plans = f.js("[...document.querySelectorAll('[data-person-plan]')].map((e) => e.textContent.replaceAll('\\u00a0', ' ').trim())")
-    assert plans == ["Plus", "Free", "Plus until Jan 8", "Free", "Free", "Free", "Plus until Dec 1, 2027", "Free"], plans
-    cut = f.js("[...document.querySelectorAll('[data-person-plan]')].filter((e) => e.parentElement.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent.trim())")
+    assert plans == ["Plus", "Free", "Plus until Jan 8", "Free", "Free", "Plus", "Plus until Dec 1, 2027", "Free"], plans
+    assert f.js("[...document.querySelectorAll('[data-people] li')].map((li) => !!li.querySelector('[data-person-choir-plan]')).indexOf(true)") == 5, "a choir's director says it's the choir's plan"
+    cut = f.js("[...document.querySelectorAll('[data-person-plan], [data-person-choir-plan]')].filter((e) => e.parentElement.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent.trim())")
     assert not cut, f"a plan cut off: {cut}"
     f.wait("document.querySelector('[data-countries] button')", what="the countries, above the list")
     f.run("const row = document.querySelector('[data-people]'); window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - (document.querySelector('#app header')?.offsetHeight ?? 0) - 12)")

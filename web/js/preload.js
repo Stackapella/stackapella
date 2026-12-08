@@ -226,6 +226,7 @@
         '/js/stores/templates.js',
         '/js/stores/catalogue.js',
         '/js/camera.js',
+        '/js/livevoice.js',
         '/js/scoring.js',
         '/js/components/gems.js',
         '/js/glass.js',

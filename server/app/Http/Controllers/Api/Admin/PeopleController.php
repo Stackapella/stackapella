@@ -49,8 +49,8 @@ final class PeopleController extends Controller
 
         // Sorted and paged over the computed columns as a table of their own, so a page's cursor can name them (a sort by
         // last seen or by choirs pages on like the newest).
-        // The plan's own rows are loaded for the page at once (a subscription's items aren't read).
-        $page = User::query()->fromSub($people, 'users')->select('users.*')->with(['learning', 'storeSubscriptions', 'subscriptions' => fn ($query) => $query->without('items')])
+        // The plan's own rows are loaded for the page at once (a subscription's items, which Cashier would add, aren't read).
+        $page = User::query()->fromSub($people, 'users')->select('users.*')->with(['learning', 'storeSubscriptions', 'directedGroups:id,director_id,plan_override,plan_until,invoice_due_at', 'subscriptions' => fn ($query) => $query->without('items')])
             ->when($request->validated('sort') === 'active', fn ($query) => $query->orderByDesc('active_order'))
             ->when($request->validated('sort') === 'choirs', fn ($query) => $query->orderByDesc('choirs_made_count'))
             ->orderByDesc('users.id')
@@ -60,7 +60,7 @@ final class PeopleController extends Controller
     }
 
     /**
-     * Their own Plus now, as the list's plan column says it (Plans::ownPlan), so the two agree.
+     * Plus now, as the list's plan column says it (Plans::plan), so the two agree.
      *
      * @param  Builder<User>  $query
      */

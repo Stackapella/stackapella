@@ -3444,6 +3444,7 @@
             "plus": "Plus",
             "via": "{plan}, through {source}",
             "renews": "{plan}, renews {date}",
+            "choirPlan": "Choir plan",
             "adult": "18 or over",
             "under18": "Under 18",
             "ageUnknown": "Not given",

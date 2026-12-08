@@ -127,6 +127,27 @@ final class Plans
     }
 
     /**
+     * As ownPlusEndsAt, for the Plus a choir's paid plan gives its director too: the later of the two, null while either
+     * goes on.
+     */
+    public function plusEndsAt(User $user): ?Carbon
+    {
+        $own = $this->ownPlusEndsAt($user);
+
+        if (! $this->fromChoirPlan($user)) {
+            return $own;
+        }
+
+        $choir = app(ChoirPlans::class)->directsPaidUntil($user);
+
+        if ($choir === null || $this->ownPlan($user) === 'free') {
+            return $choir;
+        }
+
+        return $own === null || $own->gt($choir) ? $own : $choir;
+    }
+
+    /**
      * Plus through Stripe: a valid subscription, kept while Stripe retries a failed payment, but never past the last
      * retry plus billing.past_due_grace_days (the billing review, 2026-11-21), whatever Stripe does with it.
      */

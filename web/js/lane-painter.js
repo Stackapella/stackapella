@@ -22,10 +22,20 @@ const RELEASE = GEM.motion.releaseMs / 1000;
 const SETTLE = GEM.motion.settleMs / 1000;
 const POP = GEM.hit.popMs / 1000;
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
+const between = (low, value, high) => Math.max(low, Math.min(high, value));
 const easeOut = (t) => 1 - (1 - t) ** 3;
 // cubic-bezier(.2,.8,.2,1) and (.16,1,.3,1), near enough on a canvas: a quick start, a long soft end.
 const onsetCurve = (t) => 1 - (1 - t) ** 4;
 const settleCurve = (t) => 1 - (1 - t) ** 5;
+const HEAD_EASE = 0.1; // seconds: how fast your voice's dot follows its size
+const UNHEARD = 2; // seconds of your own notes gone by with no voice heard before the empty ring
+const HEAD_LATE = 0.6; // seconds: the longest a reading can lag the song (Bluetooth) and still be your voice now
+/**
+ * Your voice's dot, its outer radius in px: by the bar's height (`barH`, so by the lane's rows) and how loud you sing
+ * (`level`, 0 to 1). Hillel, 2026-12-08: "larger/more visible at all volumes while still growing while the singer is louder".
+ */
+export const dotRadius = (barH, level = 0) => quietRadius(barH) * (1 + 0.4 * clamp01(level));
+const quietRadius = (barH) => between(11, 6 + 0.23 * barH, 16);
 const stillMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 /** `color` (a hex, #rgb or #rrggbb, as a theme token or a part colour reads) at `alpha`, as rgba; anything else as it is. */
 const withAlpha = (color, alpha) => {
@@ -54,6 +64,7 @@ export const LANE_DEFAULTS = {
     voice: [], // your voice: [{ seconds, midi, level, alpha }]
     lit: new Set(), // the beats of the notes you hit
     hits: new Map(), // beat: [[fromSeconds, toSeconds]] where you were in tune
+    listening: false, // your turn, with the mic open: a voice not heard for UNHEARD seconds of notes leaves an empty ring where its dot would be
     tolerance: 35, // cents either side: the in-tune band (bars are at least this tall)
     hint: null, // 'higher' or 'lower', shown with an arrow at the head
     hintText: '', // the hint in words, as a chip beside the head
@@ -217,11 +228,28 @@ export class LanePainter {
         cancelAnimationFrame(this.again);
     }
 
+    /**
+     * Seconds since your voice was last heard, by the song's clock. A reading is placed where you sang it, which the
+     * headphones' delay (Bluetooth: up to 0.3 s) puts behind the song, so it's the reading's coming that says you're
+     * singing, never how far back it was placed.
+     */
+    voiceAge() {
+        const last = this.voice.at(-1);
+        if (!last) return Infinity;
+        if (last.seconds !== this.heardPoint) {
+            const on = this.heardPoint !== undefined && last.seconds > this.heardPoint && this.position - last.seconds < HEAD_LATE;
+            this.heardAt = on ? this.position : last.seconds;
+            this.heardPoint = last.seconds;
+        }
+        const age = this.position - this.heardAt;
+        return age < -0.05 ? Infinity : age; // the song went back (a loop, a seek): that reading isn't now
+    }
+
     /** The camera's frame now: framing the notes ahead and your voice, eased; a phrase at a time with reduced motion. */
     frame(dt, nowNote) {
         const still = stillMotion();
         const last = this.voice.at(-1);
-        const live = last && this.position - last.seconds < 0.15 ? last.midi : null;
+        const live = last && this.voiceAge() < 0.15 ? last.midi : null;
         if (nowNote && live !== null && Math.abs(live - (nowNote.pitch + this.transpose)) * 100 <= this.tolerance) this.inTuneFor += dt;
         else this.inTuneFor = 0;
         const options = { voice: live, maxSpan: this.maxSpan };
@@ -352,7 +380,8 @@ export class LanePainter {
                 }
             }
         }
-        // The words after every gem, so a word above one is never under the next; then a hit's tick, inside at the
+        this.drawTrail(g, { x, mid, barH });
+        // The words after every gem (and your voice's ribbon), so a word above one is never under the next; then a hit's tick, inside at the
         // gem's end, or just above it when the word fills the gem (the word never moves for a hit).
         for (const d of drawn) {
             const { n, index, from, w, top, pitch, lit, settle, fresh, hitAge, ringT } = d;
@@ -381,7 +410,6 @@ export class LanePainter {
             if (bx < left || bx > width) return;
             this.breathMark(g, bx, mid(n.pitch + this.transpose) - barH / 2 - 10, Math.max(8, Math.min(11, barH * 0.4)));
         });
-        this.drawVoice(g, { x, mid, nowX, nowPitch: nowNote, seconds });
         g.restore();
         const nowColour = this.state === 'recording' ? this.record : this.state === 'turn' ? this.color : this.cream;
         if (this.flat) {
@@ -398,6 +426,14 @@ export class LanePainter {
             // The now line: a glowing beam.
             beam(g, nowX, EDGE, height - EDGE, nowColour, { light: this.light });
         }
+        // Your voice's dot over the now line, which would cut it in two.
+        g.save();
+        g.beginPath();
+        g.rect(left, 0, width - left, height);
+        g.clip();
+        this.drawUnheard(g, { mid, nowX, nowNote, barH, dt, still });
+        this.drawHead(g, { x, mid, nowX, nowPitch: nowNote, seconds, barH, top: EDGE, bottom: height - EDGE, dt, game, still });
+        g.restore();
         // The chords along the top, and the other parts' names at the edges.
         g.textBaseline = 'alphabetic';
         g.font = '600 12px system-ui, sans-serif';
@@ -473,24 +509,19 @@ export class LanePainter {
     }
 
     /**
-     * Your voice (Hillel: steady, easy to see, louder is bigger): a ribbon in your colour whose
-     * path is your pitch and whose thickness is how loud you sing (to a cap that never hides the
-     * notes), fading with age; the head at the now line, a solid dot in your colour with a cream
-     * ring and a soft glow, sized by loudness, fading through a dropout rather than vanishing.
-     * Out of tune: an arrow and a dotted lead to the bar. After a breath the head is a hollow
-     * ring where you stopped, and a dashed dot marks where the next note starts.
+     * Your voice so far (Hillel: steady, easy to see, louder is bigger): a ribbon in your colour whose path is your pitch
+     * and whose thickness is how loud you sing (to a cap that never hides the notes), fading with age.
      */
-    drawVoice(g, { x, mid, nowX, nowPitch, seconds }) {
+    drawTrail(g, { x, mid, barH }) {
         const points = this.voice;
-        if (!points.length) return;
-        const half = (p) => 1.5 + 4.5 * (p.level ?? 0.5); // the ribbon's half-thickness, px
-        const trail = canvasColor(this.trail) ?? this.color;
-        const glow = canvasColor(this.trailGlow) ?? trail;
-        g.fillStyle = trail;
+        const scale = between(0.85, barH / 34, 1.3);
+        const half = (p) => (2.5 + 4.5 * (p.level ?? 0.5)) * scale; // the ribbon's half-thickness, px
+        g.fillStyle = canvasColor(this.trail) ?? this.color;
         for (let i = 1; i < points.length; i++) {
             const [a, b] = [points[i - 1], points[i]];
             if (b.seconds - a.seconds > 0.12) continue; // a breath: the ribbon breaks
-            const age = Math.max(0, this.position - b.seconds);
+            if (b.seconds <= a.seconds || b.seconds > this.position) continue; // a loop's last time round
+            const age = this.position - b.seconds;
             g.globalAlpha = 0.6 * Math.min(a.alpha ?? 1, b.alpha ?? 1) * Math.max(0, 1 - age / 4);
             if (g.globalAlpha <= 0) continue;
             const [ax, bx, ay, by] = [x(a.seconds), x(b.seconds), mid(a.midi), mid(b.midi)];
@@ -503,77 +534,144 @@ export class LanePainter {
             g.fill();
         }
         g.globalAlpha = 1;
-        const last = points.at(-1);
+    }
+
+    /**
+     * Your voice now: a dot in your colour inside a ring of the text's colour and one of the page's, so it stands off any
+     * gem in any theme (they differ in lightness, never only in hue); sized by the bar and your loudness (dotRadius), and
+     * fading through a dropout rather than vanishing. Out of tune: an arrow and a dotted lead to the bar. After a breath
+     * it's a hollow ring where you stopped, and a dashed one marks where the next note starts. Plain discs, no canvas
+     * shadow (dear on an old phone).
+     */
+    drawHead(g, { x, mid, nowX, nowPitch, seconds, barH, top, bottom, dt, game, still }) {
+        const last = this.voice.at(-1);
+        if (!last) {
+            this.headSize = null;
+            return;
+        }
         // Points keep coming while you sing, hold or fade: the head stays until the fade is over.
-        const live = this.position - last.seconds < 0.1;
+        const live = this.voiceAge() < 0.1;
         if (this.host?.dataset && this.host.dataset.head !== (live ? 'live' : 'off')) this.host.dataset.head = live ? 'live' : 'off'; // for the flows
         if (live) {
+            const goal = dotRadius(barH, last.level ?? 0.5);
+            this.headSize = this.headSize && !still ? this.headSize + (goal - this.headSize) * (1 - Math.exp(-dt / HEAD_EASE)) : goal;
+            const r = this.headSize;
             const hx = Math.min(nowX, x(last.seconds));
-            const hy = mid(last.midi);
+            const hy = between(top, mid(last.midi), bottom); // a voice off the lane waits at its edge; on it, always at its own pitch
             const target = nowPitch ? nowPitch.pitch + this.transpose : null;
-            if (target !== null && this.hint) {
-                // Out: a dotted lead to the bar's middle, and an arrow the way to go.
-                g.strokeStyle = this.color;
-                g.lineWidth = 1.5;
-                g.setLineDash([3, 4]);
+            if (target !== null && this.hint) this.drawWay(g, { hx, hy, r, to: mid(target) - (this.hint === 'higher' ? -1 : 1) * (barH / 2 + 6) });
+            const trail = canvasColor(this.trail) ?? this.color;
+            const alpha = last.alpha ?? 1;
+            const disc = (radius, colour, strength = 1) => {
+                g.globalAlpha = alpha * strength;
+                g.fillStyle = colour;
                 g.beginPath();
-                g.moveTo(hx, hy);
-                g.lineTo(hx, mid(target));
-                g.stroke();
-                g.setLineDash([]);
-                const up = this.hint === 'higher';
-                const ay = hy + (up ? -16 : 16);
-                g.fillStyle = this.color;
-                g.beginPath();
-                g.moveTo(hx - 6, ay + (up ? 4 : -4));
-                g.lineTo(hx + 6, ay + (up ? 4 : -4));
-                g.lineTo(hx, ay + (up ? -5 : 5));
-                g.closePath();
+                g.arc(hx, hy, radius, 0, Math.PI * 2);
                 g.fill();
-                if (this.hintText) this.chip(g, hx + 16, hy + (up ? 14 : -14), this.hintText);
+            };
+            const halo = Math.max(3, 0.18 * r);
+            const ring = Math.max(3, 0.22 * r);
+            const glow = game ? null : canvasColor(this.trailGlow) ?? trail;
+            if (glow && withAlpha(glow, 0) !== glow) {
+                const soft = g.createRadialGradient(hx, hy, r, hx, hy, r * 1.5);
+                soft.addColorStop(0, withAlpha(glow, this.light ? 0.25 : 0.35));
+                soft.addColorStop(1, withAlpha(glow, 0));
+                disc(r * 1.5, soft);
             }
-            const r = 7 * (0.8 + 0.7 * (last.level ?? 0.5)); // 0.8x to 1.5x, by loudness
-            g.globalAlpha = last.alpha ?? 1;
-            g.save();
-            g.shadowColor = glow;
-            g.shadowBlur = 16;
-            g.fillStyle = trail;
-            g.beginPath();
-            g.arc(hx, hy, r, 0, Math.PI * 2);
-            g.fill();
-            g.restore();
-            g.strokeStyle = this.cream;
-            g.lineWidth = 2.5;
-            g.beginPath();
-            g.arc(hx, hy, r, 0, Math.PI * 2);
-            g.stroke();
-            // A halo in the page's colour: the dot stands off its own bar, in either theme.
-            g.strokeStyle = this.ink;
-            g.lineWidth = 2;
-            g.beginPath();
-            g.arc(hx, hy, r + 2.25, 0, Math.PI * 2);
-            g.stroke();
+            disc(r, this.ink);
+            disc(r - halo, this.cream);
+            disc(r - halo - ring, trail);
             g.globalAlpha = 1;
-        } else if (this.position - last.seconds < 2) {
-            // A breath: a hollow ring where you stopped, and the next note's start marked.
-            g.globalAlpha = Math.max(0.3, last.alpha);
-            g.strokeStyle = this.cream;
-            g.lineWidth = 2;
-            g.beginPath();
-            g.arc(x(last.seconds), mid(last.midi), 6, 0, Math.PI * 2);
-            g.stroke();
-            g.globalAlpha = 1;
-            const next = this.notes.find((n) => seconds(n.beat) > this.position);
-            if (next) {
-                g.strokeStyle = this.color;
-                g.setLineDash([2, 3]);
-                g.beginPath();
-                g.arc(x(seconds(next.beat)), mid(next.pitch + this.transpose), 5, 0, Math.PI * 2);
-                g.stroke();
-                g.setLineDash([]);
-            }
+            return;
         }
+        this.headSize = null;
+        if (last.seconds > this.position || this.position - last.seconds >= 2) return;
+        // A breath: a hollow ring where you stopped, and the next note's start marked.
+        const quiet = dotRadius(barH);
+        const circle = (cx, cy, radius, dash = []) => {
+            for (const [colour, thick, dashes] of [[this.ink, 5.5, []], [this.cream, 2.5, dash]]) {
+                g.strokeStyle = colour;
+                g.lineWidth = thick;
+                g.setLineDash(dashes);
+                g.beginPath();
+                g.arc(cx, cy, radius, 0, Math.PI * 2);
+                g.stroke();
+            }
+            g.setLineDash([]);
+        };
+        g.globalAlpha = Math.max(0.3, last.alpha ?? 1);
+        circle(x(last.seconds), mid(last.midi), 0.6 * quiet);
+        g.globalAlpha = 1;
+        const next = this.notes.find((n) => seconds(n.beat) > this.position);
+        // Beside its gem, never over its word.
+        const small = Math.max(6, 0.55 * quiet);
+        if (next) circle(x(seconds(next.beat)) - small - 4, mid(next.pitch + this.transpose), small, [3, 3]);
     }
+
+    /**
+     * No voice heard on your turn: an empty ring where the dot would be, eight dashes on the now line at the note's pitch,
+     * after UNHEARD seconds of your notes (rests hold the count; hearing you, a pause, a seek or a loop clears it). No words.
+     */
+    drawUnheard(g, { mid, nowX, nowNote, barH, dt, still }) {
+        const moved = this.position - (this.unheardAt ?? this.position);
+        this.unheardAt = this.position;
+        const heard = this.voiceAge() < 0.1;
+        if (!this.listening || heard || moved < 0 || moved > 0.5) this.unheard = 0;
+        else if (nowNote) this.unheard = (this.unheard ?? 0) + moved;
+        const on = this.listening && !!nowNote && this.unheard >= UNHEARD;
+        if (on) this.unheardPitch = nowNote.pitch + this.transpose;
+        this.unheardAlpha = heard ? 0 : still ? Number(on) : clamp01((this.unheardAlpha ?? 0) + (on ? dt / 0.3 : -dt / 0.15));
+        if (this.host?.dataset && (this.host.dataset.unheard !== undefined) !== on) on ? (this.host.dataset.unheard = '') : delete this.host.dataset.unheard; // for the flows
+        if (!this.unheardAlpha) return;
+        const r = 1.2 * dotRadius(barH);
+        const eighth = (2 * Math.PI * r) / 8;
+        g.globalAlpha = this.unheardAlpha;
+        for (const [colour, thick, dashes] of [[this.ink, 6, []], [this.cream, 3, [0.6 * eighth, 0.4 * eighth]]]) {
+            g.strokeStyle = colour;
+            g.lineWidth = thick;
+            g.lineCap = 'butt';
+            g.setLineDash(dashes);
+            g.beginPath();
+            g.arc(nowX, mid(this.unheardPitch), r, 0, Math.PI * 2);
+            g.stroke();
+        }
+        g.setLineDash([]);
+        g.globalAlpha = 1;
+    }
+
+    /** Out of tune: from the dot's edge a dashed lead to the bar's near edge (`to`), an arrow the way to go, and the hint in words. */
+    drawWay(g, { hx, hy, r, to }) {
+        const up = this.hint === 'higher';
+        const way = up ? -1 : 1;
+        if ((to - hy) * way - r > 4) {
+            for (const [colour, thick, dashes] of [[this.ink, 5.5, []], [this.cream, 2.5, [4, 4]]]) {
+                g.strokeStyle = colour;
+                g.lineWidth = thick;
+                g.setLineDash(dashes);
+                g.beginPath();
+                g.moveTo(hx, hy + way * r);
+                g.lineTo(hx, to);
+                g.stroke();
+            }
+            g.setLineDash([]);
+        }
+        const ay = hy + way * (r + 8);
+        g.beginPath();
+        g.moveTo(hx - 7, ay - way * 5);
+        g.lineTo(hx + 7, ay - way * 5);
+        g.lineTo(hx, ay + way * 6);
+        g.closePath();
+        g.lineJoin = 'round';
+        for (const [colour, thick] of [[this.ink, 8], [this.cream, 4]]) {
+            g.strokeStyle = colour;
+            g.lineWidth = thick; // half of it outside the arrow
+            g.stroke();
+        }
+        g.fillStyle = this.color;
+        g.fill();
+        if (this.hintText) this.chip(g, hx + r + 10, hy - way * Math.max(14, 0.5 * r + 8), this.hintText);
+    }
+
     /** A tick on a lit bar: it keeps it, so a hit isn't colour alone. */
     /** The hint in words: a pill in your colour from `left`, centred on `cy`, kept on the canvas. */
     chip(g, left, cy, text) {

@@ -337,6 +337,16 @@ final class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * The choir groups they direct.
+     *
+     * @return HasMany<Group, $this>
+     */
+    public function directedGroups(): HasMany
+    {
+        return $this->hasMany(Group::class, 'director_id');
+    }
+
+    /**
      * Plus bought in the apps (the App Store, Google Play).
      *
      * @return HasMany<StoreSubscription, $this>

@@ -115,7 +115,7 @@ final class AccountAdminResource extends JsonResource
             'appleRelay' => $user->email !== null && str_ends_with($user->email, '@privaterelay.appleid.com'),
             'methods' => ['google' => $user->google_id !== null, 'apple' => $user->apple_id !== null, 'eventSchedule' => $user->event_schedule_id !== null, 'password' => $user->password !== null],
             'staff' => $user->is_admin ? 'admin' : ($user->is_editor ? 'editor' : null),
-            'plan' => $this->detail ? $this->planNow($user) : self::ownPlan($user),
+            'plan' => $this->detail ? $this->planNow($user) : self::rowPlan($user),
             // Plus paid by invoice (M10), until this time.
             'plusPaidUntil' => $user->plus_paid_until?->utc()->toIso8601ZuluString(),
             // Their sandbox store purchases give Plus (App Review, TestFlight), since then.
@@ -247,34 +247,37 @@ final class AccountAdminResource extends JsonResource
     }
 
     /**
-     * A list row's plan: their own Plus (a choir's aside, as the plan filter has it), and its last day when it's set to
-     * end. Read through PeopleController::index's loaded rows, with no query for each person.
+     * A list row's plan: Plus or not (as the plan filter has it), whether it's only from directing a choir on a paid plan,
+     * and its last day when it's set to end. Read through PeopleController::index's loaded rows, with no query for each
+     * person.
      *
-     * @return array{plus: bool, endsAt: string|null}
+     * @return array{plus: bool, choir: bool, endsAt: string|null}
      */
-    private static function ownPlan(User $user): array
+    private static function rowPlan(User $user): array
     {
         $plans = app(Plans::class);
+        $plus = $plans->isPlus($user);
 
-        return ['plus' => $plans->ownPlan($user) === 'plus', 'endsAt' => $plans->ownPlusEndsAt($user)?->utc()->toIso8601ZuluString()];
+        return ['plus' => $plus, 'choir' => $plus && $plans->ownPlan($user) === 'free', 'endsAt' => $plans->plusEndsAt($user)?->utc()->toIso8601ZuluString()];
     }
 
     /**
      * The person page's plan: where it comes from too, and the day it ends or the day it renews, never both.
      *
-     * @return array{plus: bool, source: string|null, until: string|null, endsAt: string|null, renewsAt: string|null}
+     * @return array{plus: bool, source: string|null, until: string|null, choir: bool, endsAt: string|null, renewsAt: string|null}
      */
     private function planNow(User $user): array
     {
+        $user->loadMissing(['directedGroups', 'subscriptions']);
         $billing = app(BillingState::class)->show($user);
-        $endsAt = self::ownPlan($user)['endsAt'];
-        $renewsAt = $endsAt !== null ? null : match ($billing['source']) {
+        $row = self::rowPlan($user);
+        $renewsAt = $row['endsAt'] !== null ? null : match ($billing['source']) {
             'stripe' => $billing['subscription']['renewsAt'] ?? null,
             'apple', 'google' => ($billing['store']['willRenew'] ?? false) === true ? $billing['store']['expiresAt'] : null,
             default => null,
         };
 
-        return [...self::plan($user, $billing), 'endsAt' => $endsAt, 'renewsAt' => is_string($renewsAt) && Carbon::parse($renewsAt)->isFuture() ? $renewsAt : null];
+        return [...self::plan($user, $billing), ...$row, 'renewsAt' => is_string($renewsAt) && Carbon::parse($renewsAt)->isFuture() ? $renewsAt : null];
     }
 
     /**

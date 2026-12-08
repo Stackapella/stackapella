@@ -14,6 +14,8 @@ import { CAMERA, frameFor } from '../camera.js';
 import { hzToMidi, midiName } from '../dsp.js';
 import { formatNumber, t, tk } from '../i18n.js';
 import { isSolfa, naming } from '../note-names.js';
+import { loudnessStep } from '../livevoice.js';
+import { pitchDisplay, stepDisplay } from '../pitch-display.js';
 import { rangeFor, trackFrame, trackInWorker, WHISTLE_RANGE } from '../pitchtrack.js';
 import { foldLive, foldTrack, sayFoldOnce } from '../whistle.js';
 import { scoreTake, STRICTNESS } from '../scoring.js';
@@ -300,7 +302,7 @@ export const Exercise = {
     // done: { percent, word, tips, sung } after a run (sung: the target notes lit, for the range);
     // practised: the seconds of a run with the mic, for the weekly goal.
     emits: ['done', 'practised', 'lower', 'higher', 'lit'],
-    data: () => ({ width: 0, running: false, starting: false, scoring: false, position: 0, live: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
+    data: () => ({ width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
     template: `
         <div class="space-y-4">
             <!-- The lane (Hillel's arcade pass, ux-spec 5.7c): the exercise framed tight and centred, its
@@ -324,7 +326,7 @@ export const Exercise = {
                         <div class="absolute flex items-center px-4 text-base font-bold" :style="{ left: '8%', width: '84%', top: (waitY(waitNote.pitch) - 24) + 'px', height: '48px', color: fill > 0.12 ? gemInk(color) : 'var(--color-cream)' }">
                             <span class="relative" translate="no">{{ name(waitNote.pitch) }}</span>
                         </div>
-                        <div v-if="running && liveWait !== null" class="gem absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full" :style="{ left: beadX + '%', top: waitY(liveWait) + 'px', '--gem': 'var(--color-cream)' }" aria-hidden="true"></div>
+                        <div v-if="running && liveWait !== null" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: beadX + '%', top: waitY(liveWait) + 'px', '--bead': color, ...bead.style }" aria-hidden="true"></div>
                         <p v-if="running && !onNote" data-ui="facts" class="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-raised px-3 py-1 text-xs font-bold text-cream" role="status">
                             {{ t('course.wait.waiting') }}<span v-if="waiting?.direction" class="text-accent-strong">· {{ waiting.direction === 'higher' ? t('course.wait.slideUp') : t('course.wait.comeDown') }}</span>
                         </p>
@@ -359,7 +361,7 @@ export const Exercise = {
                 <span v-if="moreRight" class="pointer-events-none absolute inset-y-0 end-0 w-20" style="background: linear-gradient(to left, var(--color-ink) 15%, transparent)" aria-hidden="true" data-lane-more></span>
                 <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
                 <span v-if="cheer" :key="cheer.at" class="pointer-events-none absolute -translate-x-1/2 rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink" :class="cheer.still ? '' : 'cheer-pop'" :style="{ left: cheer.x + 'px', top: cheer.y + 'px' }">{{ t(PRAISE[cheer.word]) }}</span>
-                <div v-if="running && live !== null && !coldTurn" class="gem absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', '--gem': color }"></div>
+                <div v-if="running && bead && !coldTurn" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', '--bead': color, ...bead.style }"></div>
             </div>
             <!-- Tune the chord (exercise.tuning, ux-spec 5.10c): a held chord note against its pure tuning, a view only, never scored; hidden through a speaker -->
             <RingMeter v-if="running && ring" class="mx-auto w-full max-w-md" :reading="ring" :color="color" data-lesson-ring />
@@ -554,12 +556,10 @@ export const Exercise = {
         waitDone: (vm) => vm.waitFoundAll || !!vm.waiting?.done,
         waitFound: (vm) => (vm.waiting?.found ?? []).map((f) => f.index),
         /** Your voice in the note's octave (a man on an alto line sits on its note). */
-        liveWait() {
-            if (this.live === null || !this.waitNote) return null;
-            return this.live + 12 * Math.round((this.waitNote.pitch - this.live) / 12);
-        },
+        liveWait: (vm) => vm.inWaitOctave(vm.bead?.midi ?? null),
         onNote() {
-            return this.running && this.liveWait !== null && Math.abs(this.liveWait - this.waitNote.pitch) * 100 <= (STRICTNESS[this.strictness] ?? STRICTNESS.relaxed);
+            const heard = this.inWaitOctave(this.live);
+            return this.running && heard !== null && Math.abs(heard - this.waitNote.pitch) * 100 <= (STRICTNESS[this.strictness] ?? STRICTNESS.relaxed);
         },
         /** The bar fills only while you're on the note. */
         fill: (vm) => (vm.waiting ? Math.min(1, vm.waiting.held / HOLD_TO_LIGHT) : vm.waitDone ? 1 : 0),
@@ -584,9 +584,9 @@ export const Exercise = {
         },
         /** The live voice, folded into the frame's octave (a man on a treble line sits on its notes). */
         liveShown() {
-            if (this.live === null) return null;
+            if (!this.bead) return null;
             const c = this.camFrame.centre;
-            const folded = this.live + 12 * Math.round((c - this.live) / 12);
+            const folded = this.bead.midi + 12 * Math.round((c - this.bead.midi) / 12);
             return Math.max(this.low + 0.3, Math.min(this.high - 0.3, folded)); // kept in the frame: at its edge when far off
         },
         phaseKey() {
@@ -900,6 +900,19 @@ export const Exercise = {
         foldLive(midi, around) {
             return this.exercise.whistle ? foldLive(midi, around) : midi;
         },
+        /** A pitch in the octave of the note waited for, or null. */
+        inWaitOctave(midi) {
+            return midi === null || !this.waitNote ? null : midi + 12 * Math.round((this.waitNote.pitch - midi) / 12);
+        },
+        /** Your voice as it's drawn (Sing's own smoothing and loudness, so it never blinks); what's judged is `live`, the reading itself. */
+        showVoice(reading) {
+            const now = performance.now();
+            const dt = Math.min(0.25, (now - (this.beadAt ?? now)) / 1000);
+            this.beadAt = now;
+            this.beadLine = stepDisplay(this.beadLine ?? pitchDisplay(), { midi: this.live, dt });
+            this.beadLoud = loudnessStep(this.beadLoud ?? {}, reading?.loudness, this.live !== null, dt);
+            this.bead = this.beadLine.shown === null ? null : { midi: this.beadLine.shown, style: { opacity: this.beadLine.alpha, '--bead-level': this.beadLoud.level.toFixed(2) } };
+        },
         startWaiting() {
             this.waiting = startWaiting();
             this.combo = 0;
@@ -914,6 +927,7 @@ export const Exercise = {
                 const frame = engine.inputFrame();
                 const reading = frame ? trackFrame(frame, engine.sampleRate, this.liveRange) : null;
                 this.live = reading?.hz ? this.foldLive(hzToMidi(reading.hz), this.laid.guide[this.waiting.index]?.pitch) : null;
+                this.showVoice(reading);
                 this.voiced(reading);
                 const { state, event } = heardFrame(this.waiting, this.laid.guide, this.live, dt, cents);
                 if (event) {
@@ -1050,6 +1064,7 @@ export const Exercise = {
                 // A whistle's dot is moved to the octave of the note now (or next): its take is folded the same way.
                 const around = (at >= 0 ? target[at] : target.find((n) => n.beat >= this.beatNow) ?? target.at(-1))?.pitch;
                 this.live = reading?.hz ? this.foldLive(hzToMidi(reading.hz), around) : null;
+                this.showVoice(reading);
                 this.voiced(reading);
                 if (this.tuning) this.readRing(at >= 0 ? target[at] : null);
                 const landed = at >= 0 && this.live !== null && !this.coldTurn && !this.lightsOff && !this.lit.has(firstTarget + at) ? this.landedOn(at, cents) : null;
@@ -1185,6 +1200,7 @@ export const Exercise = {
                 console.warn('Stopped before the recording began', error);
             }
             this.live = null;
+            this.bead = this.beadAt = this.beadLine = null;
             const seconds = (performance.now() - this.startedAt) / 1000;
             if (this.mode !== 'listen') this.$emit('practised', seconds);
             if (this.withGuide) {

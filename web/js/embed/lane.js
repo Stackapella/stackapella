@@ -185,7 +185,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
                 emit('note', { index, hit: result.hit, word: n.lyric ?? '', beat: n.beat });
             }
         });
-        painter.set({ position: seconds, voice, lit, hits }).draw();
+        painter.set({ position: seconds, voice, lit, hits, listening: state.playing && state.mode === 'sing' && !!state.listening }).draw();
         const now = song.notes.findIndex((n) => seconds >= n.beat * (60 / song.template.tempo) && seconds < (n.beat + n.length) * (60 / song.template.tempo));
         emit('time', { seconds, duration: song.duration, note: now });
     }
@@ -242,7 +242,10 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         }));
         // Paused while it was asked for: closeMic() lets it go, and nothing is said.
         const asked = opener({ onFrame: liveFrame }).then((mic) => {
-            if (state.mic === asked) emit('mic', { listening: true });
+            if (state.mic === asked) {
+                state.listening = true;
+                emit('mic', { listening: true });
+            }
             return mic;
         }, (error) => {
             if (state.mic !== asked) return null;
@@ -361,7 +364,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
             const clear = hz > 0 && tracked.clarity[i] >= VOICED_CLARITY ? hz : 0;
             const note = song.notes.find((n) => seconds >= n.beat * beat && seconds < (n.beat + n.length) * beat);
             voice = follow(voice, { seconds, hz: clear, shownHz: hz > 0 ? hz : 0, loudness: tracked.loudness[i] }, note ? { beat: note.beat, pitch: note.pitch } : null);
-            if (clear) track.push({ seconds, midi: hzToMidi(clear), level: Math.max(0.15, Math.min(1, (tracked.loudness[i] + 50) / 40)) });
+            if (clear) track.push({ seconds, midi: hzToMidi(clear), level: voice.loud.level });
         }
         song.track = track;
         song.results = song.notes.map((n) => ({ beat: n.beat, hit: voice.lit.has(n.beat), inTune: voice.hits.get(n.beat) ?? [] }));
@@ -378,7 +381,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         const note = song.notes.find((n) => seconds >= n.beat * beat && seconds < (n.beat + n.length) * beat);
         const hz = frame.hz > 0 ? frame.hz : 0;
         state.live = follow(state.live, { seconds, hz, shownHz: hz, loudness: frame.loudness ?? -30 }, note ? { beat: note.beat, pitch: note.pitch } : null);
-        if (hz) song.track.push({ seconds, midi: hzToMidi(hz), level: Math.max(0.15, Math.min(1, ((frame.loudness ?? -30) + 50) / 40)) });
+        if (hz) song.track.push({ seconds, midi: hzToMidi(hz), level: state.live.loud.level });
         // Each voiced reading, for the part page's "Is this part for me?" (part-player.js): the pitch heard, the part's note
         // then (null in a rest) and when.
         if (hz) emit('sung', { seconds, midi: hzToMidi(hz), target: note ? note.pitch : null });
@@ -386,6 +389,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
     }
 
     function closeMic() {
+        state.listening = false;
         state.mic?.then((m) => m?.stop()).catch(() => {});
         state.mic = null;
     }

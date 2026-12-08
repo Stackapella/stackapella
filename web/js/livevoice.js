@@ -71,16 +71,18 @@ const folded = (midi, target) => target + ((((midi - target) % 12) + 18) % 12) -
  * Returns the new follower; the old one is untouched.
  */
 const LOUD_RANGE = 24; // dB under your own recent peak that the dot and ribbon span (quietest to loudest)
+const LOUD_PEAK = -26; // dBFS: a full voice near a phone; your peak never counts as quieter, so a quiet voice draws small and a louder one grows
 const PEAK_FALL = 3; // dB a second: your peak follows you down slowly
 const LEVEL_EASE = 0.08; // seconds: how fast the size follows your loudness
 
 /**
- * How loud you're singing, 0 to 1, against your own recent peak (never the mic's absolute level),
- * eased: the dot's size and the ribbon's thickness.
+ * How loud you're singing, 0 to 1, against your own recent peak or a full voice (LOUD_PEAK), whichever is louder, eased:
+ * the dot's size and the ribbon's thickness, never the score. (It was your own peak alone, which starts at your first
+ * reading, so a steady voice drew the same quiet or loud: Hillel, 2026-12-08, "still growing while the singer is louder".)
  */
-function loudnessStep(state, loudness, voiced, dt) {
+export function loudnessStep(state, loudness, voiced, dt) {
     if (!voiced || !Number.isFinite(loudness)) return { peak: state.peak ?? null, level: state.level ?? 0.5 };
-    const peak = state.peak === null || state.peak === undefined ? loudness : Math.max(loudness, state.peak - PEAK_FALL * dt);
+    const peak = Math.max(LOUD_PEAK, loudness, (state.peak ?? LOUD_PEAK) - PEAK_FALL * dt);
     const target = Math.max(0, Math.min(1, (loudness - (peak - LOUD_RANGE)) / LOUD_RANGE));
     const level = (state.level ?? target) + (target - (state.level ?? target)) * Math.min(1, dt / LEVEL_EASE);
     return { peak, level };

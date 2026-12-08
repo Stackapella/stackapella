@@ -28,6 +28,7 @@
         "betaSinger": false,
         "plan": {
             "plus": true,
+            "choir": false,
             "source": "stripe",
             "until": "2027-01-08T09:00:00Z",
             "endsAt": "2027-01-08T09:00:00Z",

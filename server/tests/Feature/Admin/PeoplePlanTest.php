@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\StoreSubscription;
 use App\Models\User;
+use App\Support\Flags;
+use App\Support\Groups\ChoirPlans;
 use App\Support\Usage\Plans;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Admin > People's plan (Hillel saw someone who pays for Plus by card listed as Free, 2026-12-08): the list's column says
- * what Plans::ownPlan says, the filter agrees, and a Plus that's set to end says its last day.
+ * what Plans::plan says, the filter agrees, and a Plus that's set to end says its last day.
  */
 final class PeoplePlanTest extends TestCase
 {
@@ -24,6 +28,7 @@ final class PeoplePlanTest extends TestCase
     {
         parent::setUp();
         $this->freezeSecond();
+        app(Flags::class)->set('choir_seats', 'on', null, 'test');
     }
 
     /**
@@ -48,7 +53,30 @@ final class PeoplePlanTest extends TestCase
         return $user;
     }
 
-    /** @return array<string, array{plus: bool, endsAt: string|null}> each person's plan in the list */
+    /**
+     * The director of a choir group, with its plan's subscription (none for null).
+     *
+     * @param  array<string, mixed>|null  $subscription
+     * @param  array<string, mixed>  $group
+     */
+    private function director(?array $subscription = [], array $group = []): User
+    {
+        $user = User::factory()->create();
+        $choir = Group::factory()->create(['director_id' => $user->id, ...$group]);
+
+        return $subscription === null ? $user : $this->card('active', ['type' => ChoirPlans::type($choir), ...$subscription], $user);
+    }
+
+    /** A singer in a choir on a paid plan. */
+    private function singer(): User
+    {
+        $user = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $this->director()->directedGroups()->firstOrFail()->id, 'user_id' => $user->id]);
+
+        return $user;
+    }
+
+    /** @return array<string, array{plus: bool, choir: bool, endsAt: string|null}> each person's plan in the list */
     private function listed(string $query = ''): array
     {
         $list = $this->getJson('/api/admin/people'.$query)->assertOk();
@@ -58,9 +86,9 @@ final class PeoplePlanTest extends TestCase
     }
 
     /**
-     * Each way to have Plus or not: [the person, Plus?, its last day].
+     * Each way to have Plus or not: [the person, Plus?, its last day, only from their choir's plan?].
      *
-     * @return array<string, array{0: User, 1: bool, 2: string|null}>
+     * @return array<string, array{0: User, 1: bool, 2: string|null, 3?: bool}>
      */
     private function everyone(): array
     {
@@ -72,6 +100,8 @@ final class PeoplePlanTest extends TestCase
         $this->card('active', ['created_at' => now()->subDay()], $back);
         $left = $this->card('active', ['created_at' => now()->subYear()]);
         $this->card('canceled', ['ends_at' => now()->subDay(), 'created_at' => now()->subWeek()], $left);
+        $returned = $this->director(['stripe_status' => 'canceled', 'ends_at' => now()->subMonth(), 'created_at' => now()->subYear()]);
+        $this->card('active', ['type' => ChoirPlans::type($returned->directedGroups()->firstOrFail())], $returned);
         $twice = $this->card('active', ['ends_at' => $month]);
         StoreSubscription::factory()->create(['user_id' => $twice->id]);
         $twice->forceFill(['store_plus_until' => now()->addYear()])->save();
@@ -90,7 +120,22 @@ final class PeoplePlanTest extends TestCase
             'card, back again' => [$back, true, null],
             'card, the latest over' => [$left, false, null],
             'card cancelled, a store renewing' => [$twice, true, null],
-            'a choir plan\'s subscription' => [$this->card('active', ['type' => 'choir_1']), false, null],
+            'a choir\'s plan' => [$this->director(), true, null, true],
+            'a choir\'s plan, cancelled, still running' => [$this->director(['ends_at' => $month]), true, $end, true],
+            'a choir\'s plan, over' => [$this->director(['stripe_status' => 'canceled', 'ends_at' => now()->subDay()]), false, null],
+            'a choir\'s plan, a payment retried' => [$this->director(['stripe_status' => 'past_due']), true, null, true],
+            'a choir\'s plan, its year not begun' => [$this->director(['stripe_status' => 'trialing', 'trial_ends_at' => now()->addWeek()]), false, null],
+            'a choir\'s plan, its invoice not due yet' => [$this->director([], ['invoice_due_at' => now()->addDay()]), true, null, true],
+            'a choir\'s plan, its invoice overdue' => [$this->director([], ['invoice_due_at' => now()->subDay()]), false, null],
+            'a choir\'s plan set by hand' => [$this->director(null, ['plan_override' => 'founding', 'plan_limit' => 60]), true, null, true],
+            'a choir\'s plan set by hand until a day' => [$this->director(null, ['plan_override' => 'larger', 'plan_limit' => 90, 'plan_until' => $month]), true, $end, true],
+            'a choir\'s plan set by hand, over' => [$this->director(null, ['plan_override' => 'larger', 'plan_limit' => 90, 'plan_until' => now()->subDay()]), false, null],
+            'a choir with no plan' => [$this->director(null), false, null],
+            'a choir\'s plan come back to' => [$returned, true, null, true],
+            'a choir\'s plan for a choir since handed over' => [$this->card('active', ['type' => 'choir_0']), false, null],
+            'their own Plus ending, the choir\'s going on' => [$this->card('active', ['ends_at' => $month], $this->director()), true, null],
+            'their own Plus and the choir\'s, both ending' => [$this->card('active', ['ends_at' => $month], $this->director(['ends_at' => now()->addWeek()])), true, $end],
+            'a choir\'s singer' => [$this->singer(), false, null],
             'App Store' => [$this->store(), true, null],
             'App Store, cancelled, still running' => [$this->store(['will_renew' => false]), true, $end],
             'Google Play' => [$this->store(['store' => StoreSubscription::GOOGLE]), true, null],
@@ -111,9 +156,10 @@ final class PeoplePlanTest extends TestCase
         $plans = app(Plans::class);
         $rows = $this->listed();
 
-        foreach ($everyone as $what => [$person, $plus, $endsAt]) {
-            $this->assertSame($plus ? 'plus' : 'free', $plans->ownPlan($person->fresh() ?? $person), "{$what}: the plan itself");
-            $this->assertSame(['plus' => $plus, 'endsAt' => $endsAt], $rows[$person->sqid()], $what);
+        foreach ($everyone as $what => $one) {
+            [$person, $plus, $endsAt] = $one;
+            $this->assertSame($plus ? 'plus' : 'free', $plans->plan($person->fresh() ?? $person), "{$what}: the plan itself");
+            $this->assertSame(['plus' => $plus, 'choir' => $one[3] ?? false, 'endsAt' => $endsAt], $rows[$person->sqid()], $what);
         }
 
         $ids = fn (bool $plus): array => collect($rows)->filter(fn (array $plan): bool => $plan['plus'] === $plus)->keys()->sort()->values()->all();
@@ -129,9 +175,10 @@ final class PeoplePlanTest extends TestCase
         $iso = $end->copy()->utc()->toIso8601ZuluString();
         $card = $this->card('active', ['ends_at' => $end]);
         $store = $this->store(['will_renew' => false]);
+        $director = $this->director(['ends_at' => $end]);
 
-        foreach ([$card, $store] as $person) {
-            $this->assertSame(['plus' => true, 'endsAt' => $iso], $this->listed()[$person->sqid()]);
+        foreach ([$card, $store, $director] as $person) {
+            $this->assertSame(['plus' => true, 'choir' => $person->is($director), 'endsAt' => $iso], $this->listed()[$person->sqid()]);
             $this->assertArrayHasKey($person->sqid(), $this->listed('?plan=plus'));
             $this->getJson('/api/admin/people/'.$person->sqid())->assertOk()->assertJsonPath('data.plan.plus', true)->assertJsonPath('data.plan.endsAt', $iso)->assertJsonPath('data.plan.renewsAt', null);
         }
@@ -139,8 +186,8 @@ final class PeoplePlanTest extends TestCase
         $this->travelTo($end->copy()->addMinute());
         $this->actingAsAdmin($admin);
 
-        foreach ([$card, $store] as $person) {
-            $this->assertSame(['plus' => false, 'endsAt' => null], $this->listed()[$person->sqid()]);
+        foreach ([$card, $store, $director] as $person) {
+            $this->assertSame(['plus' => false, 'choir' => false, 'endsAt' => null], $this->listed()[$person->sqid()]);
             $this->assertArrayHasKey($person->sqid(), $this->listed('?plan=free'));
             $this->assertArrayNotHasKey($person->sqid(), $this->listed('?plan=plus'));
             $this->getJson('/api/admin/people/'.$person->sqid())->assertOk()->assertJsonPath('data.plan.plus', false)->assertJsonPath('data.plan.endsAt', null);
@@ -163,12 +210,22 @@ final class PeoplePlanTest extends TestCase
         $class->assertJsonPath('data.plan.source', 'school')->assertJsonPath('data.plan.renewsAt', null)->assertJsonPath('data.plan.endsAt', $school->school_plus_until?->utc()->toIso8601ZuluString());
     }
 
+    public function test_choir_plans_switched_off_give_their_directors_nothing(): void
+    {
+        $this->actingAsAdmin();
+        $director = $this->director();
+        app(Flags::class)->set('choir_seats', 'off', null, 'test');
+
+        $this->assertSame(['plus' => false, 'choir' => false, 'endsAt' => null], $this->listed('?plan=free')[$director->sqid()]);
+        $this->assertSame([], $this->listed('?plan=plus'));
+    }
+
     public function test_a_self_hosted_install_lists_everyone_as_plus(): void
     {
         config(['selfhost.enabled' => true]);
         $admin = $this->actingAsAdmin();
 
-        $this->assertSame([$admin->sqid() => ['plus' => true, 'endsAt' => null]], $this->listed('?plan=plus'));
+        $this->assertSame([$admin->sqid() => ['plus' => true, 'choir' => false, 'endsAt' => null]], $this->listed('?plan=plus'));
         $this->assertSame([], $this->listed('?plan=free'));
     }
 
@@ -186,12 +243,13 @@ final class PeoplePlanTest extends TestCase
 
             return count($queries);
         };
-        $this->card();
+        $this->director();
         $this->listed(); // what's loaded once
         $few = $count(2);
 
-        foreach (range(1, 25) as $i) {
+        foreach (range(1, 16) as $i) {
             $this->card('active', ['ends_at' => now()->addMonth()]);
+            $this->director();
             $this->store(['environment' => 'Sandbox']);
         }
 

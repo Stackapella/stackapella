@@ -583,6 +583,11 @@ return [
             ['kinds' => ['plus_page_shown:*', 'checkout_open:*'],
                 'note' => 'the Plus page\'s openings, by where from, and Stripe\'s window not opening in the installed app begin (deploy a42eb96f, 18:00 UTC); 8 December is the first whole day'],
         ],
+        // Deploy bae7b8f5, live by 12:33 UTC (ai-voice), with ai-frontend's bae7b8f52: three more of the AI choir's steps.
+        '2026-12-08' => [
+            ['kinds' => ['oc_step:email', 'oc_step:take', 'oc_step:signed_in'],
+                'note' => 'three more of the AI choir\'s steps begin: the stop to confirm an email, a take begun on a device ready that day, and, once a device, one that saw the sign-in card back signed in (deploy bae7b8f5, by 12:33 UTC); 9 December is the first whole day'],
+        ],
     ],
 
     // At most this many of one kind, and this many kinds, in one request.

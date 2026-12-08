@@ -631,6 +631,19 @@
     transform: rotate(-12deg);
     pointer-events: none;
 }
+/* Your voice in a lesson: Sing's dot (js/lane-painter.js drawHead), so it's one thing everywhere. Your colour in a ring of the
+   text's colour and one of the page's, bigger the louder you sing (--bead-level, 0 to 1). */
+.voice-bead {
+    --bead-size: calc(28px * (1 + 0.4 * var(--bead-level, 0)) - 6px); /* the rim round it makes up the 6 */
+    width: var(--bead-size);
+    height: var(--bead-size);
+    border-radius: 999px;
+    background: var(--bead, var(--color-accent));
+    border: calc(var(--bead-size) * 0.14) solid var(--color-cream);
+    box-shadow: 0 0 0 3px var(--color-ink), 0 0 14px 4px color-mix(in srgb, var(--bead, var(--color-accent)) 35%, transparent);
+    pointer-events: none;
+}
+:root[data-skin='game'] .voice-bead { box-shadow: 0 0 0 3px var(--color-ink); }
 /* A bar (a note): the crescent becomes a gloss along the top. */
 .gem-bar::before {
     left: 6px;

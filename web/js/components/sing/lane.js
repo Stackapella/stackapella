@@ -7,10 +7,17 @@
 // the notes are glass gems (js/glass.js), the pitch camera (js/camera.js) frames the notes ahead
 // and your voice, and the stage has faint pitch lines, a floor glow, drifting specks and a beam.
 
+import { engine } from '../../audio.js';
 import { appearance } from '../../stores/appearance.js';
 import { LanePainter } from '../../lane-painter.js';
 import { t } from '../../i18n.js';
 import { KaraokeLine } from './stage.js';
+
+/** The mic is open and giving sound (never off, refused, or muted by the system). */
+const micLive = () => {
+    const track = engine.mic?.stream?.getAudioTracks()[0];
+    return !!track && track.readyState === 'live' && track.enabled && !track.muted;
+};
 
 // The drawing is js/lane-painter.js's (shared with the landing's embedded lane); this is its Vue side.
 export const Lane = {
@@ -64,7 +71,7 @@ export const Lane = {
     setup: () => ({ appearance }),
     methods: {
         draw() {
-            this.painter?.set({ ...this.$props }).draw();
+            this.painter?.set({ ...this.$props, listening: this.state !== 'listen' && micLive() }).draw();
         },
     },
 };

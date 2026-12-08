@@ -24,6 +24,7 @@
             "lastSignInAt": "2026-10-26T18:12:00Z",
             "plan": {
                 "plus": true,
+                "choir": false,
                 "endsAt": "2027-01-08T09:00:00Z"
             },
             "plusPaidUntil": null,
@@ -70,6 +71,7 @@
             "lastSignInAt": null,
             "plan": {
                 "plus": false,
+                "choir": false,
                 "endsAt": null
             },
             "plusPaidUntil": null,

@@ -189,12 +189,17 @@
             "additionalProperties": false,
             "required": [
                 "plus",
+                "choir",
                 "endsAt"
             ],
-            "description": "Their plan now. A list row has plus and endsAt: their own Plus, as ?plan= filters it (a choir's plan aside). admin.people.show and its actions add the rest, from the billing state, where plus counts a paid choir's director too.",
+            "description": "Their plan now, as ?plan= filters it. A list row has plus, choir and endsAt; admin.people.show and its actions add the rest, from the billing state.",
             "properties": {
                 "plus": {
                     "type": "boolean"
+                },
+                "choir": {
+                    "type": "boolean",
+                    "description": "Their Plus comes only from directing a choir on a paid plan."
                 },
                 "source": {
                     "type": [
@@ -228,7 +233,7 @@
                         "null"
                     ],
                     "format": "date-time",
-                    "description": "Their own Plus's last day when it's set to end: cancelled but paid up, or a Plus that never renews (an invoice, a class code). Null while it renews or has no end, and on the free plan."
+                    "description": "Plus's last day when it's set to end: cancelled but paid up, or a Plus that never renews (an invoice, a class code). Null while it renews or has no end, and on the free plan."
                 },
                 "renewsAt": {
                     "type": [

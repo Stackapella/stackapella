@@ -141,12 +141,11 @@ final class ChoirPlans
     /** Paid for now: a plan set by hand, or a subscription that's valid and not an overdue invoice. */
     public function paid(Group $group): bool
     {
-        if ($this->override($group) !== null) {
-            return true;
-        }
+        return $this->override($group) !== null || $this->running($group, $this->subscription($group));
+    }
 
-        $subscription = $this->subscription($group);
-
+    private function running(Group $group, ?Subscription $subscription): bool
+    {
         return $subscription !== null && ($subscription->valid() || $subscription->pastDue()) && ! $this->overdue($group);
     }
 
@@ -435,21 +434,67 @@ final class ChoirPlans
 
     /**
      * Whether the person directs a group on a paid plan now (not a trial): one Plus per paid plan, the director's. A plan
-     * chosen in the trial brings Plus when its paid year starts, at the trial's end.
+     * chosen in the trial brings Plus when its paid year starts, at the trial's end. (App\Support\Admin\PlusQuery keeps
+     * this rule for lists.)
      */
     public function directsPaid(User $user): bool
     {
-        if (! $user->exists || ! $this->on()) {
-            return false;
+        return $this->paidGroups($user) !== [];
+    }
+
+    /**
+     * The last day of the Plus directing gives, when every paid plan of theirs is set to end (canceled, or set by hand until
+     * a day). Null while one goes on, and with none.
+     */
+    public function directsPaidUntil(User $user): ?Carbon
+    {
+        $last = null;
+
+        foreach ($this->paidGroups($user) as [$group, $subscription]) {
+            $end = $this->override($group) !== null ? $group->plan_until : $subscription?->ends_at;
+
+            if ($end === null) {
+                return null;
+            }
+
+            $last = $last === null || $end->gt($last) ? Carbon::instance($end) : $last;
         }
 
-        foreach (Group::query()->where('director_id', $user->id)->get() as $group) {
-            if ($this->paid($group) && $this->subscription($group)?->onTrial() !== true) {
-                return true;
+        return $last;
+    }
+
+    /**
+     * The groups the person directs on a paid plan now, each with its subscription. A list loads `directedGroups` and
+     * `subscriptions` for everyone at once; they're read from there, with no query for each person.
+     *
+     * @return list<array{Group, Subscription|null}>
+     */
+    private function paidGroups(User $user): array
+    {
+        if (! $user->exists || ! $this->on()) {
+            return [];
+        }
+
+        $loaded = $user->relationLoaded('directedGroups') && $user->relationLoaded('subscriptions');
+        $paid = [];
+
+        foreach ($loaded ? $user->directedGroups : Group::query()->where('director_id', $user->id)->get() as $group) {
+            $subscription = $loaded ? self::loadedSubscription($user, $group) : $this->subscription($group);
+
+            if (($this->override($group) !== null || $this->running($group, $subscription)) && $subscription?->onTrial() !== true) {
+                $paid[] = [$group, $subscription];
             }
         }
 
-        return false;
+        return $paid;
+    }
+
+    /** The group's latest plan subscription, as subscription() finds it, among its director's loaded ones. */
+    private static function loadedSubscription(User $director, Group $group): ?Subscription
+    {
+        $latest = $director->subscriptions->where('type', self::type($group))->sortBy([['created_at', 'desc'], ['id', 'desc']])->first();
+
+        return $latest instanceof Subscription ? $latest : null;
     }
 
     /**

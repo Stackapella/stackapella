@@ -802,9 +802,9 @@ Accounts, newest first, 50 a page. **Request:** `?q=` (part of an email, a handl
 (or `free`), `?role=singer` (a beta singer) or `tester` (a store tester), `?uses=choir` (made, asked for or joined
 an AI choir song), `?sort=newest` (or `active`: last seen first; `choirs`: most AI choir songs made first) and
 `?cursor=`, all optional. Each row has `adult` (true, false, or
-null with no birth date; never the date), `betaSinger`, `lastActiveAt` and `plan`: `plus`, their own Plus as `?plan=`
-filters it, and `endsAt`, its last day when it's set to end (cancelled but paid up, or an invoice's or class code's,
-which never renew; null while it renews). The person page
+null with no birth date; never the date), `betaSinger`, `lastActiveAt` and `plan`: `plus`, as `?plan=`
+filters it, `choir`, whether it comes only from directing a choir on a paid plan, and `endsAt`, its last day when it's
+set to end (cancelled but paid up, or an invoice's or class code's, which never renew; null while it renews). The person page
 (`admin.people.show` and its actions) adds to `plan` its `source`, `until` and `renewsAt`, and `counts`
 (`publicHarmonies`, `groups`) and `given`, never their recordings or private songs. `given` is the
 songs staff gave them through `admin.people.songs.create` and still in their account, newest first
