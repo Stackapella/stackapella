@@ -1,7 +1,9 @@
 // Your first song's thread on Home (docs/first-song-plan.md, days 2 to 4): the song under way, read from this device, and the
-// card that says it. Nothing is read, and nothing changes, with the song off (js/your-song-on.js).
+// card that says it. It's the first line of Amazing Grace, or the song a song or part page brought them to
+// (js/arrived-song.js), whichever they sang last. Nothing is read, and nothing changes, with the song off (js/your-song-on.js).
 
 import { markRaw, reactive } from 'vue';
+import { arrivalSong } from './already-sing.js';
 import { allWords } from './i18n.js';
 import { local } from './storage.js';
 import { SONG_OFFERED, yourSongOn } from './your-song-on.js';
@@ -11,7 +13,7 @@ const LEADS_DAYS = 14; // after the last part sung, as long as its emails go; th
 const OFFERED_DAYS = 7; // and with nothing sung
 const SEEN = 'stackapella.songCard'; // '1' while this device's Home has the card, so the next load keeps its place
 
-/** `song`: `{ sung, next }` while a part is still to sing, else null. `Card`: how it's drawn, in with it. */
+/** `song`: `{ sung, next }` while a part is still to sing (and an arrived song's `project`, `song` and `parts`), else null. `Card`: how it's drawn, in with it. */
 export const songThread = reactive({ read: false, song: null, Card: null });
 
 /** The song leads Home: it's under way, or it was here last time and isn't read yet. */
@@ -23,6 +25,21 @@ export function leading(song, offeredAt, now = Date.now()) {
     return offeredAt && now - offeredAt < OFFERED_DAYS * DAY ? { sung: [], next: 'held' } : null;
 }
 
+/** Of the first song and the one they arrived at, the one Home leads with: whichever was sung last. Pure. */
+export function leadingOf(first, arrived, offeredAt, now = Date.now()) {
+    const begun = [first, arrived].filter((song) => song && leading(song, 0, now)).sort((a, b) => b.at - a.at)[0];
+    return begun ?? (arrived ? null : leading(first, offeredAt, now)); // (a song of theirs kept: lesson 1's isn't offered over it)
+}
+
+/** The song they arrived at, with a part of it theirs, or null. */
+async function arrived() {
+    const id = arrivalSong();
+    if (!id) return null;
+    const [{ arrivedSong }, { loadProjects, projects }, { learning }] = await Promise.all([import('./arrived-song.js'), import('./stores/projects.js'), import('./stores/learning.js')]);
+    if (!projects.loaded) await loadProjects();
+    return arrivedSong(id, projects.list, learning.progress?.range ?? null);
+}
+
 /** Reads the song, and the card with it. */
 export async function readSongThread() {
     if (!yourSongOn()) return;
@@ -30,7 +47,7 @@ export async function readSongThread() {
         const { yourSong } = await import('./your-song.js');
         const mine = await yourSong();
         if (mine) local.set(SONG_OFFERED, ''); // begun: deleted later, it isn't offered again
-        const song = leading(mine, Number(local.get(SONG_OFFERED)));
+        const song = leadingOf(mine, await arrived(), Number(local.get(SONG_OFFERED)));
         if (song && !songThread.Card) {
             const [{ SongCard }] = await Promise.all([import('./components/song-end.js'), allWords()]);
             songThread.Card = markRaw(SongCard);

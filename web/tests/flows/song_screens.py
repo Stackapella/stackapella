@@ -28,6 +28,15 @@ NEXT = {"number": 2, "title": {"en": "Match a note", "es": "Iguala una nota"}, "
 DAY1 = {**SONG, "sung": ["held"], "just": "held", "place": {"place": 1, "total": 5}, "note": 57, "range": {"low": 53, "high": 64, "guess": True}, "stars": 3, "fresh": True}
 TWO = {**SONG, "sung": ["held", "tune"], "just": "tune"}
 ALL = {**SONG, "sung": ["held", "tune", "low", "high"], "just": "high"}
+PART = {"s": "Soprano", "s2": "Soprano 2", "m": "Mezzo-soprano 2", "a": "Alto", "a2": "Contralto", "t": "Tenor", "b": "Baritone", "b2": "Bass"}
+
+
+def another(keys, sung, then):
+    """Another song's card: its parts by their keys (PART), those sung, and the one to sing next."""
+    colours = ["#f47b31", "#ffea6b", "#45eca4", "#968dfd", "#4cc9f0", "#f72585", "#8ac926", "#d56a9f"]
+    return {"song": "The Lanterns Along the Harbor Wall", "sung": sung, "next": then, "parts": [{"key": k, "name": PART[k], "color": c} for k, c in zip(keys, colours)]}
+
+
 SCREENS = [
     ("day1-guest", "end.SongEnd", {**DAY1, "guest": True}, "{}", "keep"),
     ("day1-signed-in", "end.SongEnd", {**DAY1, "next": NEXT, "email": "offer"}, "{}", "next"),
@@ -35,6 +44,9 @@ SCREENS = [
     ("day4", "end.SongEnd", ALL, "{ share }", "hear"),
     ("day4-heard", "end.SongEnd", {**ALL, "just": None, "heard": True}, "{ share }", "whole"),
     ("home-card", "end.SongCard", {**SONG, "sung": ["held"]}, "{}", "sing:tune"),
+    ("card-2-parts", "end.SongCard", another(["a", "t"], ["a"], "t"), "{}", "sing:t"),
+    ("card-4-parts", "end.SongCard", another(["s", "a", "t", "b2"], [], "a"), "{}", "sing:a"),
+    ("card-8-parts", "end.SongCard", another(list(PART), ["a", "t", "b2"], "m"), "{}", "sing:m"),
     ("wall", "CourseWall", {"lessonId": "1-match", "place": "lesson", "home": "/learn", "yourSong": {"song": "Amazing Grace", "sung": ["held"], "tune": True}}, "{}", None),
 ]
 
@@ -85,13 +97,13 @@ def journey(f):
     # A guest keeps the part now; tomorrow comes after the button that does it.
     mount(f, "end.SongEnd", {**DAY1, "guest": True}, "{}")
     assert f.js("!!(document.querySelector('[data-song-keep]').compareDocumentPosition(document.querySelector('[data-song-tomorrow]')) & Node.DOCUMENT_POSITION_FOLLOWING)"), "Tomorrow is read before Keep my part"
-    # The wall, in the song's words, with the tune first under Not now.
+    # The wall, in the song's words, with the tune first under Not now (song_thread taps it: it goes to the song's part 2).
     mount(f, *SCREENS[-1][1:4], wide=False)
-    f.run("document.querySelector('[data-wall-not-now]').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-wall-tune]').click()")
-    assert f.js("window.said") == ["tune"], f.js("window.said")
+    f.run("document.querySelector('[data-wall-not-now]').click(); await new Promise((r) => setTimeout(r, 300));")
+    assert f.js("document.querySelector('[data-wall-tune]')?.textContent.trim()") == t(f, "yourSong.wall.tuneFirst"), "no tune first under Not now"
     f.shot("wall-not-now")
     # Accessible in every theme, the last one light.
-    for label, component, props, slots, _ in (SCREENS[0], SCREENS[4], SCREENS[5]):
+    for label, component, props, slots, _ in (SCREENS[0], SCREENS[4], SCREENS[5], SCREENS[8]):
         mount(f, component, props, slots)
         f.run("if (!document.querySelector('#song-test h1')) { const h = document.createElement('h1'); h.className = 'sr-only'; h.textContent = 'Home'; document.querySelector('#song-test').prepend(h); }")
         checked(f, label)

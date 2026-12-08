@@ -5,7 +5,7 @@
 
 import { PlusHighCard, choirFirstOnHome } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
-import { arrivalPart, keepArrivalPart } from '../already-sing.js';
+import { arrivalPart, keepArrivalPart, keepArrivalSong } from '../already-sing.js';
 import { aiOn } from '../ai-choice.js';
 import { offerRoom } from '../asks.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
@@ -33,7 +33,7 @@ import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onD
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
 import { HomeSong } from '../components/home-song.js';
-import { songLeads } from '../song-thread.js';
+import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
@@ -494,7 +494,7 @@ export const ProjectsView = {
         nextUp() {
             if (!account.config?.nextPart || !this.offersRoom) return null; // waits once the session's two offers have shown (asks.js offerRoom)
             for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
-                if (!p.template?.id || p.course || p.beta || p.idea || p.shared || p.choir || p.readOnly || !p.yourParts?.length) continue;
+                if (!p.template?.id || p.course || p.beta || p.idea || p.shared || p.choir || p.readOnly || !p.yourParts?.length || p.id === songThread.song?.project) continue;
                 if (tuneKept(p) && !lineSung(p)) continue;
                 const parts = this.templates.find((s) => s.id === p.template.id)?.parts ?? mine.list.find((r) => r.id === p.template.id)?.template?.parts;
                 if (!parts?.length) continue;
@@ -592,6 +592,7 @@ export const ProjectsView = {
             if (this.hasRehearsalPlan()) return 'rehearsal';
             if (this.choirParts.length) return 'choir';
             const arrived = account.me ? arrivalPart() : null;
+            if (arrived && (songThread.read ? songThread.song?.id === arrived.song : songLeads())) return null; // the song's own card leads (js/song-thread.js)
             if (arrived && projects.list.some((p) => (p.template?.id ?? p.templateId) === arrived.song && !p.course && !p.choir && !p.beta)) return 'song';
             return null;
         },
@@ -947,6 +948,7 @@ export const ProjectsView = {
             if (part && song.parts?.some((p) => p.key === part)) this.linkedPart = { song: song.id, part };
             // From a part page: kept, so a pass of "I already sing" can offer that part's song course (js/already-sing.js).
             if (part && ['part-page', 'part-sung', 'part-back'].includes(query.get('ref'))) keepArrivalPart(song.id, part);
+            if (['song-page', 'part-page', 'part-sung', 'part-back'].includes(query.get('ref'))) keepArrivalSong(song.id); // their song, once a part of it is kept
             // The site's "Try it with <song>" (/your-choir: ?choir=1): straight to that song's Hear yourself as a choir when it's
             // on for this account; otherwise the song's sheet, as any song link.
             if (query.get('choir') === '1' && account.me) {

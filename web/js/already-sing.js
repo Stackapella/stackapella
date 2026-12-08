@@ -13,6 +13,8 @@ export const PATTERN_TO_PASS = 3; // of the pattern's 4 notes
 const DONE = 'stackapella.ias'; // the check, taken on this device (it's offered once a device)
 const PART = 'stackapella.arrivalPart'; // a part page's song and part, kept on arrival
 
+const SONG = 'stackapella.arrivalSong'; // a song or part page's song, kept on arrival
+
 const near = (cents) => typeof cents === 'number' && Math.abs(cents) <= CENTS;
 
 /** Whether the check passed: 2 of 3 notes within 50 cents, and 3 of the pattern's 4. `back` is backItem's measures. */
@@ -49,6 +51,13 @@ export const taken = () => local.set(DONE, '1');
 export function keepArrivalPart(song, part) {
     if (song && part) local.set(PART, JSON.stringify({ song, part }));
 }
+
+/** The song a song or part page brought them to: with a part of it kept, it's their song (js/arrived-song.js). */
+export function keepArrivalSong(song) {
+    if (song) local.set(SONG, song);
+}
+
+export const arrivalSong = () => local.get(SONG) || arrivalPart()?.song || null;
 
 export function arrivalPart() {
     try {

@@ -322,6 +322,8 @@ const SHELL = [
     '/js/your-song-parts.js',
     '/js/song-part.js',
     '/js/song-thread.js',
+    '/js/arrived-song.js', // the song someone arrived at as their song, loaded with Home's thread
+    '/js/components/song-email.js',
     '/js/components/week-song.js',
     '/js/licence.js',
     '/js/components/together.js',

@@ -152,13 +152,17 @@
         document.cookie = 'sa_theme=' + encodeURIComponent(JSON.stringify(choice)) + '; path=/; max-age=31536000; samesite=lax' + (domain ? '; domain=' + domain : '') + secure;
         if (domain) document.cookie = 'sa_theme=; path=/; max-age=0; samesite=lax' + secure;
     }
+    /** The skin a choice shows as here: game unless calm is chosen, or none is yet and this is My parts. */
+    function showsGame(choice) {
+        // Someone recording for us (My parts, /beta) reads a script and a brief there: calm, unless they chose game mode.
+        return choice.skin ? choice.skin !== 'serious' : !/^\/beta(\/|$)/.test(location.pathname);
+    }
     function apply() {
         const choice = chosen();
         // Not chosen yet: serious (calm) mode follows the device, light or dark (Hillel, 2026-11-17: "Auto
         // everywhere, calm"). Game mode turns dark by itself and keeps its own choice (Hillel: "auto set to dark
         // but show toggle to return to light"); serious mode's is kept apart, so each skin comes back as it was left.
-        // Someone recording for us (My parts, /beta) reads a script and a brief there: calm, unless they chose game mode.
-        const game = choice.skin ? choice.skin !== 'serious' : !/^\/beta(\/|$)/.test(location.pathname);
+        const game = showsGame(choice);
         // Game mode turned on with its sheet not loaded yet: the page stays exactly as it is until it has, then turns.
         if (game && booted && !gameReady()) {
             gameCss().then(() => apply());
@@ -206,7 +210,7 @@
         // game look is no choice of game mode, so the part pages leave that visitor where they are (docs/decisions.md,
         // 2026-11-18); null shows as game, as before.
         // A light or dark chosen in game mode (the app's or the site's) is game mode's own: serious mode's stays as it was.
-        if (choice.skin !== 'serious' && change && 'mode' in change && !('gameMode' in change)) {
+        if (showsGame(choice) && change && 'mode' in change && !('gameMode' in change)) {
             choice.gameMode = change.mode;
             choice.mode = before.mode ?? null; // not chosen: Auto
         }

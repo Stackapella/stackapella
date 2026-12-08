@@ -88,7 +88,10 @@ import { appearance } from '../stores/appearance.js';
 import { phraseBests, phraseReview, scoreSummary, sinceLast } from '../report.js';
 import { keepTomorrow, pickPhrases, tomorrowLine } from '../two-phrases.js';
 import { dayAfter, dayNow, daysLeft, livePlans, readyVerdict } from '../rehearsal-plan.js';
-import { arrivalPart } from '../already-sing.js';
+import { arrivalPart, arrivalSong } from '../already-sing.js';
+import { arrivedSong } from '../arrived-song.js';
+import { SongEmail } from '../components/song-email.js';
+import { yourSongOn } from '../your-song-on.js';
 import { localDate } from '../rehearsal.js';
 import { bleedCheck } from '../quality.js';
 import * as db from '../db.js';
@@ -123,7 +126,7 @@ const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted 
 
 export const SingView = {
     mixins: [RecordSetup],
-    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, ChordStrip, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
+    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, SongEmail, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, ChordStrip, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
     // playedNow: this take is played and sung (Play along's Playing while you sing?).
@@ -199,7 +202,7 @@ export const SingView = {
                     <div class="relative min-h-0 flex-1 flex-col overflow-y-auto text-cream" :class="way === 'parts' && !overlay && !recording ? 'hidden md:flex' : 'flex'" :data-stage-view="phraseStage ? 'phrase' : view">
                         <ResungCard v-if="resung" class="m-auto" :different="resung.different" :hearing="playing" :line="resungLine"
                             @hear="hearResung" @keep="keepResung" @again="resingAgain" @whole="resingWhole" @cancel="dropResung" />
-                        <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="recorded.next ? nameOf(recorded.next) : ''" :hearing="playing"
+                        <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="reviewNext ? nameOf(reviewNext) : ''" :hearing="playing"
                             :nudge-ms="nudgeMsOf(recorded.part)" :lining="lining" :lined="lined" :can-resing="phraseRows.length > 1" :color="paint(recorded.part.color)" :stack="recordedStack"
                             :score="recorded.report?.score ?? null" :notes="reportNotes" :track="recorded.report?.track ?? null" :beat-seconds="fullBeatSeconds" :offset-seconds="recorded.part.offsetSeconds + (recorded.part.nudgeSeconds || 0)"
                             :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :played="!!recorded.report?.played" :sung-by="sungBy" :voice="voiceInvite" :choir="choirTake" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase" @choir-make="makeChoir" @choir-force="(token) => makeChoir(token, { force: true })" @choir-listen="listenToChoir" @choir-start="choirStartNow" @choir-stop="choirStop" @choir-email-off="choirEmailStop"
@@ -213,6 +216,8 @@ export const SingView = {
                                     :title="shownTitle(project)" :part-name="nameOf(recorded.part)" :score="recorded.report?.score ?? null" :bleed="!!recorded.report?.bleed" :color="paint(recorded.part.color)" />
                                 <!-- A song started from an idea's tune (docs/ideas-app-plan.md): add this take to it -->
                                 <IdeaVoice v-if="project.idea && recorded.part.templatePartKey" :key="'idea-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" :idea="project.idea" :part="recorded.part" :part-name="nameOf(recorded.part)" />
+                                <!-- The song they arrived at: its next part by email, if they ask (docs/first-song-plan.md) -->
+                                <SongEmail v-if="songEmail" :key="'email-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" v-bind="songEmail" />
                                 <!-- Voice care: one quiet line after a long day's singing (docs/voice-care-plan.md) -->
                                 <VoiceCareLine :key="'care-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" />
                                 <!-- A fresh timing check, offered over Bluetooth after a reconnect or many takes (components/timing-line.js) -->
@@ -467,6 +472,23 @@ export const SingView = {
             if (tabStorage.get(`stackapella.fromGroup.${this.project.id}`)) return { why: 'group', next: '' };
             const arrived = arrivalPart();
             return arrived?.song === song && arrived.part === key ? { why: 'page', next: '' } : null;
+        },
+        /** A take of the song they arrived at (js/arrived-song.js): where they've got to in it; null for any other song. */
+        arrivedMine() {
+            const p = this.project;
+            if (!yourSongOn() || !this.recorded?.part?.templatePartKey || !p?.template?.id || p.template.id !== arrivalSong()) return null;
+            const yourParts = session.parts.filter((x) => x.templatePartKey && hasTake(x) && sessionStore.mine(x)).map((x) => x.templatePartKey);
+            return arrivedSong(p.template.id, [{ ...p, yourParts }], learning.progress?.range ?? null);
+        },
+        /** Its next part by email (components/song-email.js), with a confirmed address to send it to. */
+        songEmail() {
+            const mine = account.me?.emailVerified ? this.arrivedMine : null;
+            return mine && { song: mine.id, sung: mine.sung.length, next: mine.next };
+        },
+        /** The part the review offers next: for the song they arrived at, the one Home and its email name. */
+        reviewNext() {
+            const next = this.recorded?.next ?? null;
+            return (next && this.arrivedMine && session.parts.find((p) => p.templatePartKey === this.arrivedMine.next)) || next;
         },
         /**
          * Tomorrow's two phrases (docs/next-features-2026-11-29.md item 4): a song's scored take, the one or two phrases sung
@@ -2306,7 +2328,7 @@ export const SingView = {
             if (Number.isInteger(index)) this.pickResing(index);
         },
         nextPart() {
-            const next = this.recorded?.next;
+            const next = this.reviewNext;
             this.recorded = null;
             if (next) {
                 sessionStore.practise(next);

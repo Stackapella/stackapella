@@ -4,7 +4,7 @@
 // audio: the lanes pass what's true and take the events, behind YOUR_SONG (js/your-song.js).
 //
 // - SongEnd: a part's end. Day 1 (the held note, lesson 1's end), days 2 and 3, and all four.
-// - SongCard: Home's lead while the song is under way.
+// - SongCard: Home's lead while the song is under way. With `parts`, the same card for a song someone came for.
 
 import { midiName } from '../dsp.js';
 import { localized, t, tk } from '../i18n.js';
@@ -130,21 +130,30 @@ export const SongEnd = {
 /** Home's lead while the song is under way: whose it is so far, the next part, and the one way on. */
 export const SongCard = {
     components: { Icon, SongBars },
-    props: { sung: { type: Array, required: true }, song: { type: String, required: true }, quiet: Boolean }, // quiet: Home's one primary is elsewhere
+    props: {
+        sung: { type: Array, required: true }, // the keys of the parts that are yours
+        song: { type: String, required: true }, // its title
+        quiet: Boolean, // Home's one primary is elsewhere
+        parts: { type: Array, default: null }, // another song's parts, high to low: [{ key, name, color }] (SongBars)
+        next: { type: String, default: null }, // and the key of the one to sing next (null: no card)
+    },
     emits: ['sing'],
     setup: () => ({ MINUTES, TOTAL }),
     template: `
-        <section v-if="nextKey" data-your-song aria-labelledby="song-card-title">
+        <section v-if="nextKey" data-your-song :aria-labelledby="titleId">
             <div data-song-card-words>
                 <p class="t-section">{{ t('yourSong.card.eyebrow') }}</p>
-                <h2 id="song-card-title" class="text-cream" translate="no">{{ song }}</h2>
-                <p><strong>{{ t('yourSong.card.count', { count: sung.length, total: TOTAL }) }}</strong> {{ t(ahead) }} {{ t('yourSong.minutes', { minutes: MINUTES }) }}</p>
-                <button type="button" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" data-song-card-sing @click="$emit('sing', nextKey)">{{ t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
+                <h2 :id="titleId" class="text-cream" translate="no">{{ song }}</h2>
+                <p v-if="parts"><strong>{{ t('yourSong.card.countAny', { count: sung.length, total: parts.length }) }}</strong> {{ t('yourSong.card.next', { part: nextName }) }}</p>
+                <p v-else><strong>{{ t('yourSong.card.count', { count: sung.length, total: TOTAL }) }}</strong> {{ t(ahead) }} {{ t('yourSong.minutes', { minutes: MINUTES }) }}</p>
+                <button type="button" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" data-song-card-sing @click="$emit('sing', nextKey)">{{ parts ? (sung.length ? t('yourSong.card.sing') : t('yourSong.card.singFirst')) : t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
             </div>
-            <SongBars :sung="sung" :song="song" soon="next" />
+            <SongBars :sung="sung" :song="song" :parts="parts" :next="next" soon="next" />
         </section>`,
     computed: {
-        nextKey: (vm) => nextSongPart(vm.sung),
+        nextKey: (vm) => (vm.parts ? vm.next : nextSongPart(vm.sung)),
+        nextName: (vm) => vm.parts?.find((part) => part.key === vm.next)?.name ?? '',
+        titleId: (vm) => (vm.parts ? 'song-card-title-parts' : 'song-card-title'), // both cards may be on one page
         ahead: (vm) => AHEAD[vm.nextKey],
         sing: (vm) => SING[vm.nextKey],
     },

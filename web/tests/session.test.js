@@ -55,6 +55,45 @@ test('session: practising a part focuses it, and the modes set what you hear', a
     }
 });
 
+test('session: the audio rebuilt under the song (an iPhone\'s mic opening at another rate): it plays on from where it was', async () => {
+    await freshDatabase();
+    const { engine } = await import('/js/audio.js');
+    const { togglePlay } = await import('/js/stores/session.js');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const rate = () => (engine.sampleRate === 48000 ? 44100 : 48000);
+    try {
+        const project = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 });
+        await openSession(project.id);
+        practise(session.parts.find((p) => p.templatePartKey === 'alto'));
+        setMode('own');
+        session.position = 3;
+        await togglePlay();
+        await wait(700);
+        const was = session.position;
+        assert(was > 3 && was < 5, `playing: ${was}`);
+        await engine.rebuild(rate());
+        await wait(700);
+        assert(session.playing && engine.playing, `stopped: ${session.playing} ${!!engine.playing}`);
+        assert(session.position > was && session.position < was + 2, `from ${was} to ${session.position}`);
+        // Stopped by the person while it was rebuilt: it stays stopped.
+        const building = engine.rebuild(rate());
+        await stopPlayback();
+        await building;
+        await wait(300);
+        assert(!session.playing && !engine.playing, 'it started again by itself');
+        // Listen then repeat goes on listening and repeating.
+        selectPhrase(1);
+        await listenThenRepeat();
+        await engine.rebuild(rate());
+        await wait(300);
+        assert(session.playing && engine.timeline, 'listen then repeat stopped');
+        await stopPlayback();
+        await closeSession();
+    } finally {
+        useDatabase('stackapella-test');
+    }
+});
+
 test('session: a project opened while another is still loading wins, and the first never shows', async () => {
     await freshDatabase();
     try {

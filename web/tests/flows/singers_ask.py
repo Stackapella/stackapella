@@ -143,6 +143,10 @@ def singer(f):
     # Calm, with a script to read, unless they chose game mode; and the app's own look again on the way out.
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply();")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="My parts calm")
+    # A light or dark picked there is calm's, the look showing, and no choice of game mode's.
+    f.run("window.stackapellaTheme.choose({ mode: 'light' })")
+    f.wait("document.documentElement.dataset.theme.endsWith('-light') && document.documentElement.dataset.skin === 'serious'", what="My parts calm and light")
+    assert f.js("window.stackapellaTheme.chosen().gameMode") is None, "game mode's own light or dark untouched"
     f.run("window.stackapellaTheme.choose({ skin: 'game' })")
     f.wait("document.documentElement.dataset.skin === 'game'", what="game mode, chosen")
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply(); (await import('/js/router.js')).navigate('/');")

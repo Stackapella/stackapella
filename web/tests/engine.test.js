@@ -429,3 +429,55 @@ test('engine: rebuilding at another sample rate keeps the parts, the mic and loo
     close(result.lagFrames, 0, 0.01, 'lag at the new rate');
     await engine.rebuild(from);
 });
+
+test('engine: a rebuild never touches a take being recorded: it goes on, every sample in its place', async () => {
+    const sr = engine.sampleRate;
+    const a = harmonyPart(sr, { notes: [60, 65], bpm: 120 });
+    engine.setPart('a', a, sr, mix);
+    const before = engine.onRebuilt;
+    let told = 0;
+    engine.onRebuilt = () => told++;
+    const ctx = engine.ctx;
+    const playing = engine.play({ fromSeconds: 0, record: true, latencyFrames: 0 });
+    await untilAudioTime(playing.startTime + 0.3);
+    let refused = null;
+    await engine.rebuild(sr === 48000 ? 44100 : 48000).catch((error) => (refused = error));
+    assert(refused?.name === 'InvalidStateError' && engine.ctx === ctx && told === 0, `left alone: ${refused}`);
+    await untilAudioTime(playing.startTime + 1);
+    const take = await engine.stop();
+    assert(!take.interrupted && take.samples.length > 0.9 * sr, `the whole take: ${take.samples.length} frames`);
+    const expected = new Float32Array(take.samples.length).map((_, i) => (a[i] ?? 0) * Math.SQRT1_2);
+    close(worstDifference(take.samples, expected), 0, 1e-5, 'worst sample difference');
+    engine.onRebuilt = before;
+    engine.removePart('a');
+});
+
+test('engine: a take keeps the mic it began with', async () => {
+    const mic = await engine.openMic();
+    const playing = engine.play({ fromSeconds: 0, record: true, latencyFrames: 0 });
+    await untilAudioTime(playing.startTime + 0.2);
+    assert((await engine.openMic('another')) === mic && engine.mic === mic, 'another mic chosen mid-take');
+    assert(mic.stream.getAudioTracks()[0].readyState === 'live', 'still listening');
+    await engine.stop();
+    engine.closeMic();
+});
+
+test('engine: a rebuild under something playing says it may play on; two at once are one', async () => {
+    const from = engine.sampleRate;
+    const to = from === 48000 ? 44100 : 48000;
+    const before = engine.onRebuilt;
+    let told = 0;
+    engine.onRebuilt = () => told++;
+    engine.setPart('a', harmonyPart(from, { notes: [60], bpm: 120 }), from, mix);
+    const playing = engine.play({ fromSeconds: 0 });
+    await untilAudioTime(playing.startTime + 0.2);
+    const first = engine.rebuild(to);
+    const ctx = engine.ctx;
+    await Promise.all([first, engine.rebuild(to), engine.unlock()]);
+    assert(engine.sampleRate === to && engine.ctx !== ctx && engine.ctx.state === 'running', `${engine.sampleRate} ${engine.ctx.state}`);
+    assert(told === 1, `said ${told} times`);
+    await engine.rebuild(from);
+    assert(told === 1, 'nothing playing: nothing said');
+    engine.onRebuilt = before;
+    engine.removePart('a');
+});

@@ -37,6 +37,8 @@ export class Engine {
         this.timeline = null; // the segments being played (see play)
         this.clicks = null;
         this.onDeviceChange = null;
+        this.onRebuilt = null; // () => void: what was playing stopped for a new context (rebuild), and may play on
+        this.rebuilding = null; // a rebuild going on: opening the mic and playing wait for it
         this.onInterrupt = null; // (reason) => void: 'audio' (the context stopped) or 'mic' (the mic ended)
         this.micPending = null;
         this.micGeneration = 0;
@@ -53,6 +55,7 @@ export class Engine {
 
     /** Must run from a tap: browsers (iOS above all) only start audio after a user gesture. */
     async unlock() {
+        await this.rebuilding?.catch(() => {});
         if (!this.ctx) {
             if (navigator.audioSession) {
                 try {
@@ -143,9 +146,28 @@ export class Engine {
      * open mic and loopback. On iOS the hardware rate can switch when the mic opens, and a context
      * left at the old rate then plays and records wrongly; Firefox refuses a mic at another rate
      * than the context. Saved timings are per sample rate, so the timing check is offered again.
-     * If the new context can't be made, the old one stays as it was.
+     * If the new context can't be made, the old one stays as it was. Never during a take, which would be lost: it's left as it
+     * is, and the mic goes on at the rate it had. What was only playing stops, and onRebuilt says it may play on.
      */
     async rebuild(sampleRate) {
+        while (this.rebuilding) {
+            await this.rebuilding.catch(() => {});
+            if (this.ctx.sampleRate === sampleRate) return; // two screens asked for the same one
+        }
+        if (this.playing?.recording) {
+            throw new DOMException('A take is being recorded', 'InvalidStateError');
+        }
+        const wasPlaying = !!this.playing;
+        this.rebuilding = this.newContext(sampleRate);
+        try {
+            await this.rebuilding;
+        } finally {
+            this.rebuilding = null;
+        }
+        if (wasPlaying) this.onRebuilt?.();
+    }
+
+    async newContext(sampleRate) {
         this.projectId = null; // callers that cache what they loaded (guides at a rate) reload
         if (this.playing) {
             await this.stop();
@@ -163,10 +185,8 @@ export class Engine {
         // The old context goes first: some WebKit versions give silence to a second source on a stream.
         oldMicSource?.disconnect();
         await old.close().catch(() => {});
-        if (this.mic) {
-            this.attachMic(this.mic);
-            this.connectInput();
-        }
+        if (this.mic) this.attachMic(this.mic);
+        this.connectInput(); // the mic, or loopback with no mic open
         await this.ctx.resume();
     }
 
@@ -221,7 +241,8 @@ export class Engine {
         // A mic whose track has ended (a call, another app taking it, AirPods away) is never handed out again: every take
         // on it would be silence (the Safari audit, 2026-11-14). It's closed and opened afresh.
         if (this.mic?.stream.getAudioTracks()[0]?.readyState === 'ended') this.closeMic();
-        if (this.mic && (!deviceId || deviceId === this.mic.deviceId)) {
+        // A take keeps the mic it began with: changing it would leave the rest of the take silent.
+        if (this.mic && (!deviceId || deviceId === this.mic.deviceId || this.playing?.recording)) {
             return this.mic;
         }
         this.micPending = this.startMic(deviceId);

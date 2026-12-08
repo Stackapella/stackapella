@@ -1,0 +1,31 @@
+// Someone who arrived at a song or part page (docs/first-song-plan.md, "People who don't fit the path"): that song is their
+// song, in Sing, and once one part of it is kept it's the thread on Home: whose it is so far, and the next part. Pure, for
+// the tests; js/song-thread.js decides whether it leads.
+
+import { nextPart } from './next-part.js';
+import { partsFor, templatePartName } from './templates.js';
+import { PART_COLORS } from './theme.js';
+
+const MOST = 8; // parts the card's bars can show
+
+/** A part's lowest and highest note as written, or null. */
+function rangeOf(part) {
+    const pitches = (part.guide?.notes ?? []).map((n) => n.pitch).filter(Number.isFinite);
+    return pitches.length ? { low: Math.min(...pitches), high: Math.max(...pitches) } : null;
+}
+
+/**
+ * The song with the id `id` among `list` (stores/projects.js), with at least one of its parts theirs: `{ id, project, song,
+ * parts, sung, next, at }`, as the first song's thread has them (`parts`: `[{ key, name, color }]`, the song's order; `next` null once
+ * every part is sung; `at`: when the last was). Null with none kept, a guest's first phrase only, or a song of one part.
+ */
+export function arrivedSong(id, list, range = null) {
+    if (!id) return null;
+    const mine = list.filter((p) => p.template?.id === id && p.yourParts?.length && !p.course && !p.beta && !p.idea && !p.shared && !p.choir && !p.readOnly && !p.taste);
+    const p = mine.sort((a, b) => (b.sungAt ?? 0) - (a.sungAt ?? 0))[0];
+    const parts = p ? partsFor(p.template, p.singers || undefined).filter((x) => x.kind !== 'instrument') : [];
+    const sung = parts.map((x) => x.key).filter((key) => p.yourParts.includes(key));
+    if (parts.length < 2 || parts.length > MOST || !sung.length) return null;
+    const next = nextPart({ parts: parts.map((x) => ({ key: x.key, range: rangeOf(x) })), sung, range, transpose: p.transpose ?? 0 });
+    return { id, project: p.id, song: p.title?.trim() || p.template.title, parts: parts.map((x) => ({ key: x.key, name: templatePartName(x), color: PART_COLORS[p.template.parts.indexOf(x) % PART_COLORS.length] })), sung, next: next?.key ?? null, at: p.sungAt ?? 0 };
+}

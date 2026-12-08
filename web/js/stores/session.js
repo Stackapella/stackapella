@@ -1273,6 +1273,13 @@ export function startPlayback({ to = null } = {}) {
     tick();
 }
 
+/** The audio was rebuilt under the song (an iPhone's mic opening at another rate stops it): it plays on from where it was. */
+engine.onRebuilt = () => {
+    if (!session.playing || session.recording) return;
+    if (kept.repeating) listenThenRepeat();
+    else startPlayback();
+};
+
 export async function stopPlayback() {
     await engine.stop();
     if (kept.repeating) {
