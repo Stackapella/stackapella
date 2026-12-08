@@ -21,6 +21,7 @@ const PART_LUFS = -24; // each part's level before the mix (room for several to 
 const MELODY_DB = 1.5;
 const UNDER_DB = 8; // the chords underneath sit well below the voices
 const MOST_GAIN_DB = 18;
+const LOUDEST_LUFS = -10; // the most that parts turned up may raise a mix
 
 // ---- Loudness (ITU-R BS.1770-4: K-weighting, 400 ms blocks, absolute and relative gates) --------
 
@@ -233,7 +234,10 @@ export function finish(channels, sampleRate, target = TARGET_LUFS) {
         const level = loudness(channels, sampleRate);
         if (!Number.isFinite(level)) return channels;
         const gain = 10 ** ((target - level) / 20);
-        if (Math.abs(target - level) < 0.1) break;
+        if (Math.abs(target - level) < 0.1) {
+            limit(channels, sampleRate); // already there: still nothing above the ceiling
+            break;
+        }
         for (const c of channels) for (let i = 0; i < c.length; i++) c[i] *= gain;
         limit(channels, sampleRate);
     }
@@ -259,17 +263,25 @@ async function atRate(samples, from, to) {
  * each voice may carry its `spread` (a pan offset) and `under` (the chords); `voices` [{ samples, sampleRate, offsetSeconds, volume, pan,
  * audible, melody }] in the order of the parts (highest first), placed exactly where the dry mix
  * puts them, the room's tail after the last note. Returns { channels, sampleRate }.
+ * With `usual` on the voices (the volume each has before anyone moves it), the mix is brought to `target` as it would be
+ * at those volumes, so turning every part down plays softer rather than being levelled back up. `prepared` (a WeakMap)
+ * keeps each voice levelled and compressed for the next render, so only the mix is worked out again.
  */
-export async function polishRender({ voices, lengthSeconds, sampleRate, room = DEFAULT_ROOM }) {
+export async function polishRender({ voices, lengthSeconds, sampleRate, room = DEFAULT_ROOM, target = TARGET_LUFS, prepared = null }) {
     const heard = voices.filter((v) => v.audible && v.samples?.length);
-    const gains = levelGains(heard);
+    const moved = heard.some((v) => 'usual' in v && v.usual !== v.volume);
     const tail = ROOMS[room] ? ROOMS[room].decay : 0;
     const frames = Math.max(1, Math.ceil((lengthSeconds + tail) * sampleRate));
     const channels = [new Float32Array(frames), new Float32Array(frames)];
+    const usual = moved ? [new Float32Array(frames), new Float32Array(frames)] : null;
     for (const [n, voice] of heard.entries()) {
-        // Level first, so every part meets the compressor at the same loudness.
-        const levelled = (await atRate(voice.samples, voice.sampleRate, sampleRate)).map((v) => v * gains[n]);
-        const samples = compress(levelled, sampleRate).map((v) => v * voice.volume);
+        let samples = prepared?.get(voice.samples);
+        if (!samples) {
+            // Level first, so every part meets the compressor at the same loudness.
+            const [gain] = levelGains([voice]);
+            samples = compress((await atRate(voice.samples, voice.sampleRate, sampleRate)).map((v) => v * gain), sampleRate);
+            prepared?.set(voice.samples, samples);
+        }
         // Equal-power panning, as the dry mix's StereoPannerNode does for one channel; `spread` as
         // the studio's Hear it polished gives it (by part), else by place among the voices.
         const x = (Math.max(-1, Math.min(1, voice.pan + (voice.spread ?? spread(n, heard.length)))) + 1) / 2;
@@ -277,10 +289,17 @@ export async function polishRender({ voices, lengthSeconds, sampleRate, room = D
         const right = Math.sin((x * Math.PI) / 2);
         const at = Math.round(voice.offsetSeconds * sampleRate);
         for (let i = Math.max(0, -at); i < samples.length && at + i < frames; i++) {
-            channels[0][at + i] += samples[i] * left;
-            channels[1][at + i] += samples[i] * right;
+            const sample = Math.fround(samples[i] * voice.volume);
+            channels[0][at + i] += sample * left;
+            channels[1][at + i] += sample * right;
+            if (usual && voice.usual) {
+                usual[0][at + i] += samples[i] * left * voice.usual;
+                usual[1][at + i] += samples[i] * right * voice.usual;
+            }
         }
     }
+    const by = usual ? loudness(channels, sampleRate) - loudness(usual, sampleRate) : 0;
+    const wanted = Number.isFinite(by) ? Math.min(Math.max(target, LOUDEST_LUFS), target + by) : target;
     const response = impulseResponse(room, sampleRate);
     if (response) {
         // The room hears the mix in mono and answers in stereo; `frames` has room for its tail.
@@ -290,5 +309,5 @@ export async function polishRender({ voices, lengthSeconds, sampleRate, room = D
             for (let i = 0; i < frames; i++) channels[k][i] += ROOMS[room].wet * wet[i];
         });
     }
-    return { channels: finish(channels, sampleRate), sampleRate };
+    return { channels: finish(channels, sampleRate, wanted), sampleRate };
 }

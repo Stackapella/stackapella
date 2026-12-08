@@ -7,7 +7,7 @@ import { VoiceCareLine } from '../components/voice-care.js';
 import { TimingLine } from '../components/timing-line.js';
 import { game } from '../skin.js';
 import { defineAsyncComponent, toRefs } from 'vue';
-import { audio, closeMic, engine, latencyNow, openMic } from '../audio.js';
+import { audio, chooseRoute, closeMic, engine, latencyNow, openMic } from '../audio.js';
 import { follow, hintStep, voiceFollower } from '../livevoice.js';
 import { formatDate, formatList, formatNumber, t, tk } from '../i18n.js';
 import { aiOn } from '../ai-choice.js';
@@ -2072,6 +2072,17 @@ export const SingView = {
         },
 
         // ---- Recording ----
+
+        /**
+         * An AI choir's take: headphones or not was chosen on its start screen, so Record doesn't ask again. That answer is
+         * this take's only (kept with its project): No plays nothing, and leaves the device's own setting as it was.
+         */
+        headphonesAnswered() {
+            const none = this.clipTake ? this.project.choir.noHeadphones : undefined;
+            if (typeof none !== 'boolean') return false;
+            if (!none && audio.route === 'speakers') chooseRoute('wired'); // they've just said they're wearing some
+            return true;
+        },
 
         /** Records your part from the start (the pickup included), after the usual setup. */
         recordPart() {

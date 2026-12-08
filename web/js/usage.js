@@ -113,8 +113,8 @@ for (let k = 1; k <= 6; k++) KINDS.add(`week_song_pick:d${k}`);
 // capo and key changed, a played take, a pedal or arrow key, and back on day 7 after turning it on.
 for (const kind of ['pa_on:guitar', 'pa_on:ukulele', 'pa_on:baritone', 'pa_off', 'pa_song', 'pa_easy', 'pa_capo', 'pa_key', 'pa_take', 'pa_pedal', 'pa_d7']) KINDS.add(kind);
 // The song offer and its detour (docs/song-snippets-plan.md sections 2 and 3, js/song-offer.js).
-// The AI choir's steps before a take (views/own-choir.js stepShown): sign-in, terms, headphones, ready.
-for (const step of ['signin', 'terms', 'headphones', 'ready']) KINDS.add(`oc_step:${step}`);
+// The AI choir's steps up to a take (js/choir-steps.js).
+for (const kind of ['oc_step:signin', 'oc_step:signed_in', 'oc_step:terms', 'oc_step:email', 'oc_step:headphones', 'oc_step:ready', 'oc_step:take']) KINDS.add(kind);
 for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown', 'song_offer_ask_open', 'song_offer_ask_not', 'song_detour_back', 'song_detour_done']) KINDS.add(kind);
 // What's been built since (Hillel: "update the admin usage page with all of the new stuff, ie
 // courses, etc"): the skins, the Plus courses' extras, Hum a tune, the studio, the onboarding's

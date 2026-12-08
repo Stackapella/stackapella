@@ -67,7 +67,8 @@ export const RecordSetup = {
                     this.dialog = 'played';
                     return;
                 }
-                if (!tabStorage.get('stackapella.headphones') && !local.get('stackapella.headphones.never')) {
+                // Already answered for this take (an AI choir's start screen asks): never twice.
+                if (!this.headphonesAnswered?.() && !tabStorage.get('stackapella.headphones') && !local.get('stackapella.headphones.never')) {
                     this.dialog = 'headphones';
                     return;
                 }

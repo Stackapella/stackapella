@@ -401,6 +401,7 @@ const SHELL = [
     '/js/components/choir-settings.js',
     '/js/components/choir-gallery-row.js',
     '/js/choir-gallery.js',
+    '/js/choir-steps.js',
     '/js/components/choir-banner.js',
     '/js/singing-test/store.js',
     '/js/singing-test/warmup.js',

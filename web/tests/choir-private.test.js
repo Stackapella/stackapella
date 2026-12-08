@@ -5,7 +5,7 @@ import { nextTick } from 'vue';
 import { api } from '/js/api.js';
 import * as db from '/js/db.js';
 import { loadChoir } from '/js/own-choir-player.js';
-import { deleteEverything, deleteSong, forgetGone, ownChoir } from '/js/own-choir.js';
+import { deleteEverything, deleteSong, forgetGone, humFor, keepHum, moveHum, ownChoir } from '/js/own-choir.js';
 import { clearOldTakes } from '/js/device.js';
 import { guideKey } from '/js/recorded-guides.js';
 import { account, loadAccount, signOut } from '/js/stores/account.js';
@@ -16,7 +16,10 @@ import { assert, test } from './harness.js';
 const FILE = '/tests/fixtures/guide-48000.m4a';
 const part = (id, partKey, url = `${FILE}?X-Amz-Signature=${id}`) => ({ id, partKey, url, sampleRate: 48000, frames: 144000, offsetFrames: 0 });
 const song = (id, templateId, parts, more = {}) => ({ id, templateId, version: 3, status: 'ready', parts, ...more });
-const mine = () => song('rq1', 'silent-night', [part('p1', 'soprano'), part('p2', 'alto')], { leadTake: part('lead-rq1', 'soprano') });
+const mine = () => song('rq1', 'silent-night', [part('p1', 'soprano'), part('p2', 'alto')], { leadTake: part('lead-rq1', 'soprano'), readyAt: '2026-12-01T10:03:00Z' });
+// The same song made as written: their recording plays in it (recordingFits; with a whole take it's You + choir instead).
+const written = () => ({ ...mine(), leadTake: null });
+const voice = (take) => ({ savedAt: '2026-12-01T10:00:00Z', clipListen: clip(take) });
 const friends = () => song('rq9', 'silent-night', [part('p9', 'tenor')]);
 const clip = (take) => ({ url: `${FILE}?X-Amz-Signature=clip-${take}`, templateId: 'silent-night', sampleRate: 48000, frames: 144000, offsetFrames: 0 });
 const LIBRARY = guideKey('silent-night', 3, 'bass', 'lib1');
@@ -24,7 +27,7 @@ const LIBRARY = guideKey('silent-night', 3, 'bass', 'lib1');
 /** Everything this device keeps in `guides`. */
 const keptKeys = async () => (await db.keys('guides')).sort();
 
-/** The choir page, as far as the voices it plays: You + choir, with their recording mixed in. */
+/** The choir page, as far as the voices it plays: You + choir, and their recording mixed in. */
 const page = (request) => ({ ...OwnChoirView.methods, request, listenTo: 'withChoir' });
 
 /** `body` on a device of its own, signed in as u1 with one choir song, a friend's song and a library voice kept. */
@@ -39,7 +42,7 @@ async function onDevice(body) {
         account.me = { id: 'u1' };
         account.loaded = true;
         await nextTick();
-        ownChoir.data = { voice: { clipListen: clip('one') }, requests: [mine()], joined: [{ song: friends() }] };
+        ownChoir.data = { voice: voice('one'), requests: [mine()], joined: [{ song: friends() }] };
         api.ownChoir = { show: async () => ({ data: { requests: [], joined: [] } }), delete: async () => ({}), requests: { delete: async () => ({}) } };
         api.auth = { ...real.auth, signout: Object.assign(async () => ({}), { everywhere: async () => ({}) }) };
         await db.put('guides', { url: 'https://cdn.example.com/lib1.m4a', bytes: new ArrayBuffer(4) }, LIBRARY);
@@ -55,12 +58,14 @@ async function onDevice(body) {
     }
 }
 
-/** Plays it all once: their song with both of their own takes, and the friend's. */
+/** Plays it all once: their song with each of their own takes, and the friend's. */
 async function playAll() {
     const request = ownChoir.data.requests[0];
-    const { voices } = await page(request).version(await loadChoir(request), { recordingLevel: -6, leadBlend: 0.5 });
+    const base = await loadChoir(request);
+    const { voices: around } = await page(request).version(base, { recordingLevel: -6, leadBlend: 0.5 });
+    const { voices: under } = await page(written()).version(base, { recordingLevel: -6 });
     await loadChoir(ownChoir.data.joined[0].song);
-    return voices.map((v) => v.partKey);
+    return [...around, ...under].map((v) => v.partKey);
 }
 
 /** Once the device keeps nothing but the library's voice (cleared in the background), or after two seconds whatever it keeps. */
@@ -91,13 +96,13 @@ test('choir privacy: an invite’s song, and You + choir’s project, keep no on
 
 test('choir privacy: a new recording of the same song is the one that plays', () => onDevice(async ({ asked }) => {
     await playAll();
-    ownChoir.data.voice = { clipListen: clip('two') };
+    ownChoir.data.voice = voice('two');
     await playAll();
     assert(asked.some((url) => url.endsWith('clip-one')) && asked.some((url) => url.endsWith('clip-two')), `asked for ${asked.filter((url) => url.includes('clip'))}`);
 }));
 
 test('choir privacy: their takes are fetched once while the page is open', () => onDevice(async ({ asked }) => {
-    const request = ownChoir.data.requests[0];
+    const request = written();
     const open = page(request);
     const base = await loadChoir(request);
     for (const recordingLevel of [-6, -12]) await open.version(base, { recordingLevel });
@@ -173,4 +178,33 @@ test('choir privacy: a copy an older app left is never played, even before it’
     await db.put('guides', { url: 'x', bytes: new ArrayBuffer(4) }, guideKey('silent-night', 3, 'your-recording', 'clip'));
     await playAll();
     assert(asked.some((url) => url.endsWith('clip-one')), 'the old copy played');
+}));
+
+test('choir privacy: humming kept for a song is its singer’s alone, and goes with everything', () => onDevice(async () => {
+    const take = { samples: new Float32Array(48), sampleRate: 48000 };
+    const hums = async () => (await db.keys('audio')).filter((key) => String(key).startsWith('hum:')).sort().join();
+    await keepHum('d1', take);
+    await moveHum('d1', 's1');
+    assert((await humFor('s1'))?.samples.length === 48, 'theirs, moved with its song');
+    account.me = null;
+    await nextTick();
+    await keepHum('g1', take); // hummed before signing in
+    account.me = { id: 'u2' };
+    await nextTick();
+    assert((await humFor('s1')) === null, 'another account got someone’s humming');
+    assert((await humFor('g1'))?.samples.length === 48, 'a guest’s is theirs once they sign in');
+    // Kept before hums said whose: only with a song saved to this account.
+    await db.put('audio', { samples: new Int16Array(48), sampleRate: 48000 }, 'hum:old');
+    assert((await humFor('old')) === null, 'not known to be theirs');
+    await db.put('templates', { id: 'old', savedVersion: 2 });
+    assert((await humFor('old'))?.samples.length === 48, 'their own saved song’s');
+    await db.remove('templates', 'old');
+    // Everything deleted: theirs goes, and another account's unsent work stays.
+    await deleteEverything();
+    assert((await hums()) === 'hum:s1', await hums());
+    account.me = { id: 'u1' };
+    await nextTick();
+    assert((await humFor('s1'))?.samples.length === 48, 'and is there for them again');
+    await deleteEverything();
+    assert((await hums()) === '', await hums());
 }));

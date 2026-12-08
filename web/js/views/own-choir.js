@@ -11,7 +11,7 @@ import { loadPrices } from '../stores/plan.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { count } from '../usage.js';
-import { localDay } from '../week-song.js';
+import { signedInShown, stepShown } from '../choir-steps.js';
 import { local, session as tabStorage } from '../storage.js';
 import { formatDate, formatNumber, locale, t, tk } from '../i18n.js';
 import { siteHelpUrl } from '../hosts.js';
@@ -44,7 +44,7 @@ import { galleryConfig } from '../choir-gallery.js';
 import { openSession } from '../stores/session.js';
 import { shareProject } from '../stores/sharing.js';
 import { game as gameSkin } from '../stores/appearance.js';
-import { checkKey, choirOf, choirRefusal, countChoir, downloadParts, emailNeeded, songsLeft, deleteEverything, deleteSong, dropHum, hasWords, humFor, isOpen, loadOwnChoir, makeFromVoice, markSeen, ownChoir, ownChoirOn, ownChoirSongsOn, requestFor, savedVoice, sendClip, termsNeeded, tunePart } from '../own-choir.js';
+import { checkKey, choirOf, choirRefusal, countChoir, downloadParts, emailNeeded, songsLeft, deleteEverything, deleteSong, dropHum, hasWords, humFor, isOpen, loadOwnChoir, makeFromVoice, markSeen, ownChoir, ownChoirOn, ownChoirSongsOn, recordingFits, requestFor, savedVoice, sendClip, termsNeeded, tunePart } from '../own-choir.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadMine, mine, ownTemplate } from '../stores/templates.js';
 import { saveProject } from '../stores/projects.js';
@@ -82,19 +82,6 @@ const NOISY_HINTS = { quietSinger: tk('ownChoir.failed.detail.noisyQuiet'), near
 // The choir songs the choir ask has shown on, on this device (docs/feedback-plan.md: the first two, once each).
 const CHOIR_ASK_KEY = 'stackapella.choirAsk';
 
-/**
- * The AI choir's steps before a take, for its funnel (ai-voice, from ai-choir-page's read, 2026-12-03): oc_step:signin,
- * :terms, :headphones and :ready, each once a device a local day as it's shown; a step skipped (signed in, terms agreed)
- * sends nothing.
- */
-export function stepShown(step) {
-    const key = `stackapella.ocStep.${step}`;
-    const today = localDay();
-    if (local.get(key) === today) return;
-    local.set(key, today);
-    count(`oc_step:${step}`);
-}
-
 export const NOTES_GUIDE = tk('ownChoir.failed.detail.notesGuide');
 // The second take problem in a row: the next fix, headphones if they sang without, else another tune.
 // The failure's title, by kind (Hillel's choir error design, 2026-11-24).
@@ -106,7 +93,7 @@ export const OwnChoirView = {
     components: { PlusHighCard, AiOffNotice, ChoirGalleryRow, Segmented, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
     props: { id: { type: String, required: true } },
     data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
-    setup: () => ({ clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
+    setup: () => ({ recordingFits, clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
         here: () => location.pathname,
@@ -160,6 +147,7 @@ export const OwnChoirView = {
             const clip = ownChoir.data?.voice?.clipListen ?? null;
             const recording = !!clip && clip.templateId === this.request?.templateId;
             if (recording && this.request?.leadTake) return [];
+            if (this.freeHad) return []; // no next time without Plus: nothing to promise
             return [clip ? t('ownChoir.version.missing.next') : t('ownChoir.version.missing.gone')];
         },
         /** The finished track's length (its longest part), for the player's times. */
@@ -298,6 +286,10 @@ export const OwnChoirView = {
         /** Step 1's headphones choice is on screen (HeadphonesPick, as the template shows it). */
         headphonesShown() {
             return this.state === 'ready' && this.singing && !this.guiding && !(this.guidedOn && this.captureWay === 'notes');
+        },
+        /** The stop that asks them to confirm their email is on screen (as the template shows it). */
+        emailShown() {
+            return this.state === 'ready' && this.intro && this.canStart && !this.songTooLong && this.needEmail;
         },
         singing() {
             return this.canStart && !this.songTooLong && !this.needEmail && !this.freeHad && !this.savedStep && !(this.hum && !this.resing);
@@ -457,8 +449,8 @@ export const OwnChoirView = {
 
             <!-- The terms, once: the short version, the terms, one button (English only, as the AI licence). -->
             <section v-else-if="state === 'terms' && terms" class="space-y-5" data-choir-terms>
-                <!-- The coordinator's review: no heading repeating the bar's title, no box scrolling inside the page, one wide button. -->
-                <h1 v-if="terms.title !== t('ownChoir.title')" class="t-title text-cream" translate="no">{{ terms.title }}</h1>
+                <!-- The coordinator's review: no heading repeating the bar's title, no box scrolling inside the page, one wide button.
+                     The terms' own title says the page's in other words: it names the box, unseen. -->
                 <div class="card p-5" role="region" :aria-label="terms.title"><Agreement :agreement="terms" :level="2" /></div>
                 <button type="button" class="btn-primary w-full" :disabled="busy" data-choir-agree @click="agree">{{ t('ownChoir.terms.agree') }}</button>
             </section>
@@ -581,7 +573,7 @@ export const OwnChoirView = {
                     <!-- Downloading is Plus's (Hillel, 2026-11-21); listening and sharing stay free. The server says who may. -->
                     <PlusMoment v-if="plusFor" :title="t('ownChoir.ready.download')" :text="t('plus.moment.choirDownload')" from="choir_download" :next="here" price @close="plusFor = false" />
                     <!-- Choir settings (the coordinator for Hillel): Sound at once, How it's sung by a remake; Plus's, shown to all. -->
-                    <ChoirSettings :sound-now="sound" :who="who" :invitable="inviteShown && !sentInvite ? (request.invite?.parts ?? []) : []" @invite="invite" :request="request" :template="template" :plus="isPlus()" :busy="busy" :minutes-left="ownChoir.data?.quota?.minutesLeft ?? null" :monthly="ownChoir.data?.quota?.minutesPerMonth ?? null" :has-lead="!!request.leadTake" :has-recording="ownChoir.data?.voice?.clipListen?.templateId === request.templateId" @sound="saveSound" @remake="remake" @plus="plusSettings = true" />
+                    <ChoirSettings :sound-now="sound" :who="who" :invitable="inviteShown && !sentInvite ? (request.invite?.parts ?? []) : []" @invite="invite" :request="request" :template="template" :plus="isPlus()" :busy="busy" :minutes-left="ownChoir.data?.quota?.minutesLeft ?? null" :monthly="ownChoir.data?.quota?.minutesPerMonth ?? null" :has-lead="!!request.leadTake" :has-recording="recordingFits(request)" @sound="saveSound" @remake="remake" @plus="plusSettings = true" />
                     <PlusMoment v-if="plusSettings" :title="t('ownChoir.settings.title')" :text="t('plus.moment.choirSettings')" from="choir_settings" :next="here" price @close="plusSettings = false" />
                     <!-- A choir with friends (behind own_choir_together): the "really you" line becomes Who sings, one row a part, each
                          with its AI label (or their real take's), the parts that sit high or low for them, and one invite line. -->
@@ -772,6 +764,7 @@ export const OwnChoirView = {
     watch: {
         // The funnel's last two steps before a take: the headphones choice in step 1, and the first note just before it.
         headphonesShown: { immediate: true, handler(on) { if (on) stepShown('headphones'); } },
+        emailShown: { immediate: true, handler(on) { if (on) stepShown('email'); } },
         firstNote: { handler(on) { if (on) stepShown('ready'); } },
         // The tunes' titles (the two ways name the recommended one) once the server's list is here.
         'ownChoir.data.clipSongs'() {
@@ -930,6 +923,7 @@ export const OwnChoirView = {
                 if (this.offReason === 'signedOut') stepShown('signin');
                 return;
             }
+            signedInShown();
             // AI features off (docs/ai-optional-plan.md): the choir isn't reachable; it says so, with the way to turn them on.
             if (!aiOn()) {
                 this.state = 'off';
@@ -1316,7 +1310,7 @@ export const OwnChoirView = {
                 }
             }
             const clip = ownChoir.data?.voice?.clipListen;
-            if (s.recordingLevel != null && clip?.url && clip.templateId === this.request.templateId) {
+            if (s.recordingLevel != null && recordingFits(this.request)) {
                 const mine = await this.ownTake({ id: 'clip', partKey: 'your-recording', url: clip.url, sampleRate: clip.sampleRate, frames: clip.frames, offsetFrames: clip.offsetFrames ?? 0 });
                 voices.push(mine);
                 balance.push({ partKey: 'your-recording', db: s.recordingLevel });
@@ -1330,9 +1324,9 @@ export const OwnChoirView = {
             prefs.choirRoom = sound.room ?? prefs.choirRoom; // their room, for every later choir
             request.settings = { ...(request.settings ?? {}), sound };
             if (this.playing) {
-                const at = choirPosition()?.seconds ?? 0;
                 const shaped = await this.version(await this.voices(), sound);
-                await playChoir(shaped.voices, shaped.sound, at, { tune: tunePart(this.template) }).catch((error) => console.warn('The choir did not play', error));
+                // From where it has got to once the new mix is ready; stopped meanwhile, it stays stopped.
+                await playChoir(shaped.voices, shaped.sound, () => (this.playing ? choirPosition()?.seconds ?? 0 : null), { tune: tunePart(this.template) }).catch((error) => console.warn('The choir did not play', error));
             }
             try {
                 const { data } = await api.ownChoir.requests.sound(request.id, sound);
@@ -1394,7 +1388,8 @@ export const OwnChoirView = {
             try {
                 const { voices, sound } = await this.version(await this.voices(), this.sound);
                 if (!this.loadingTrack) return; // stopped while it loaded
-                await playChoir(voices, sound, 0, { tune: tunePart(this.template) });
+                await playChoir(voices, sound, () => (this.loadingTrack ? 0 : null), { tune: tunePart(this.template) });
+                if (!this.loadingTrack) return; // stopped while it was mixed
                 this.playing = true;
                 countChoir('own_choir_heard');
                 this.maybeAsk();

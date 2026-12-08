@@ -17,6 +17,7 @@ STATE = f"(async () => {{ const {{ session }} = {SESSION}; return {{ guide: sess
 def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('h1')")
     tab(f, True)
+    f.mic_checked()
     f.run("localStorage.setItem('stackapella.clipHeadphones', 'yes')")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]') || document.querySelector('[data-browse-all]')")
     clear_projects(f)
@@ -41,6 +42,22 @@ def journey(f):
     f.wait(f"location.pathname === {take!r} && {SESSION}.session.practice?.sing?.way === 'whole'", what="the take again")
     again = f.js(STATE)
     assert again["guide"] is False, f"the singer's choice kept after the first take: {again}"
+
+    # Record, headphones chosen on the start screen, yes or no: never asked again, and nothing kept that stops other songs asking.
+    for none in (False, True):
+        f.run(f"""const {{ session, startRecording }} = {SESSION}; session.project.choir.noHeadphones = {str(none).lower()};
+            sessionStorage.removeItem('stackapella.headphones'); localStorage.removeItem('stackapella.headphones.never'); localStorage.setItem('stackapella.route', 'wired');
+            const a = await import('/js/audio.js'); await a.unlock(); a.engine.setLoopback(true); a.chooseRoute('{"wired" if none else "speakers"}');""")
+        f.wait("document.querySelector('[data-record-disc], [data-choir-record]')", what="Record")
+        f.run("document.querySelector('[data-record-disc], [data-choir-record]').click()")
+        f.wait("document.querySelector('[data-recording-stage]') || document.querySelector('[data-headphones]')", what="the take")
+        assert not f.js("!!document.querySelector('[data-headphones]')"), "headphones asked a second time"
+        assert f.js("sessionStorage.getItem('stackapella.headphones')") is None, "the answer kept for every song"
+        assert f.js("(await import('/js/audio.js')).audio.route") == "wired", "the device's own setting was changed, or headphones weren't believed"
+        f.run(f"await {SESSION}.finishRecording({{ interrupted: true }})")
+        f.wait("!document.querySelector('[data-recording-stage]')", what="the take stopped")
+    sent = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()")
+    assert sent.count("oc_step:take") == 1 and sent.count("oc_step:ready") <= 1, f"a take counted once a day, after the note step: {[k for k in sent if k.startswith('oc_')]}"
 
 
 if __name__ == "__main__":

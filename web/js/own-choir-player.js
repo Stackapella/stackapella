@@ -38,14 +38,23 @@ export async function loadChoirFull(request) {
 /** What's playing: its voices' part keys, whether mixed as parts or rendered into one (a room), for the screen and the flows. */
 export const choirPlaying = { parts: [] };
 
+let asked = 0; // each time a play was asked for: a mix still being worked out for an earlier one is dropped
+
+/** `fromSeconds`: where to start, or a function asked once the mix is ready (a change while it plays carries on from there; null: don't). */
 export async function playChoir(voices, sound = null, fromSeconds = 0, { tune = null } = {}) {
+    const turn = ++asked;
     await unlock();
+    // What's playing plays on until the new mix is ready.
+    const render = shaped(sound) ? await renderChoir(voices, sound, { tune }) : null;
+    if (turn !== asked) return;
+    const from = typeof fromSeconds === 'function' ? fromSeconds() : fromSeconds;
+    if (from === null) return;
     choirPlaying.parts = voices.map((v) => v.partKey);
     [...engine.parts.keys()].forEach((id) => engine.removePart(id));
     engine.projectId = 'choir';
-    if (shaped(sound)) {
+    if (render) {
         // Choir settings' Sound (Plus): the room and each part's balance, rendered by the app's own mix (polish.js), in stereo.
-        const { channels, sampleRate } = await renderChoir(voices, sound, { tune });
+        const { channels, sampleRate } = render;
         const buffer = new AudioBuffer({ length: Math.max(1, channels[0].length), numberOfChannels: 2, sampleRate });
         channels.forEach((channel, i) => buffer.copyToChannel(channel, i));
         engine.addPart(PREFIX + 'mix', buffer, { volume: 1, pan: 0, audible: true }, 0);
@@ -54,7 +63,7 @@ export async function playChoir(voices, sound = null, fromSeconds = 0, { tune = 
         const mix = choirMix(voices, sound, { tune });
         for (const v of voices) engine.addPart(PREFIX + v.partKey, engine.toBuffer(v.samples, v.sampleRate), { volume: level * 10 ** (mix[v.partKey].db / 20), pan: mix[v.partKey].pan, audible: true }, v.offsetSeconds);
     }
-    engine.play({ fromSeconds, leadSeconds: 0.1 });
+    engine.play({ fromSeconds: from, leadSeconds: 0.1 });
 }
 
 /** Whether a sound setting changes anything (a room, or any part not at 0 dB); else the plain mix plays, as ever. */
@@ -77,11 +86,11 @@ export function seededUnit(text) {
 /**
  * Every choir's default mix, so copies of one voice don't sound like one track: each part a little louder or softer
  * (seeded by the song, within ±1.5 dB) and a small choir-like stereo spread. The tune stays clear: never quieter than
- * any other part, and nearer the middle. Plus's Balance overrides a part's level; the lead take and their own
+ * any other part, and nearer the middle. Plus's Balance moves a part up or down from there; the lead take and their own
  * recording take the tune's place and the middle. `{ [partKey]: { db, pan } }`.
  */
 export function choirMix(voices, sound = null, { tune = null } = {}) {
-    // A level set (Plus's Balance, the lead blend, their recording's level) wins; a part left at 0 keeps its variance.
+    // A level set (Plus's Balance, the lead blend) is from the part's own level, so one step down is always softer.
     const set = Object.fromEntries((sound?.balance ?? []).filter((b) => b.db).map((b) => [b.partKey, b.db]));
     const parts = voices.map((v) => v.partKey).filter((key) => key !== 'lead-take' && key !== 'your-recording');
     const melody = tune && parts.includes(tune) ? tune : parts[0];
@@ -90,23 +99,32 @@ export function choirMix(voices, sound = null, { tune = null } = {}) {
     const mix = {};
     parts.forEach((key, i) => {
         const pan = PANS[key] ?? (i % 2 ? 1 : -1) * Math.max(0.1, 0.3 - 0.05 * Math.floor(i / 2));
-        mix[key] = { db: key in set ? set[key] : key === melody ? loudest : varied[key], pan: key === melody ? pan / 2 : pan };
+        mix[key] = { db: (key === melody ? loudest : varied[key]) + (set[key] ?? 0), pan: key === melody ? pan / 2 : pan };
     });
-    if (voices.some((v) => v.partKey === 'lead-take')) mix['lead-take'] = { db: set['lead-take'] ?? mix[melody]?.db ?? 0, pan: mix[melody]?.pan ?? 0 };
+    if (voices.some((v) => v.partKey === 'lead-take')) mix['lead-take'] = { db: set['lead-take'] ?? loudest, pan: mix[melody]?.pan ?? 0 };
     if (voices.some((v) => v.partKey === 'your-recording')) mix['your-recording'] = { db: set['your-recording'] ?? 0, pan: 0 };
     return mix;
 }
 
+// Each voice levelled for the mix, kept while its samples are: a slider moved works out only the mix again.
+const prepared = new WeakMap();
+
 /** The choir through the app's mix: each part at its level and place (choirMix), then the room. `{ channels, sampleRate }`. */
 export async function renderChoir(voices, sound, { tune = null } = {}) {
-    const { polishRender } = await import('./polish.js');
+    const { loudness, polishRender, TARGET_LUFS } = await import('./polish.js');
     const mix = choirMix(voices, sound, { tune });
+    // Every part as it is before anyone moves it: the mix's loudness is set by that, so lower is lower (their own recording is extra).
+    const plain = choirMix(voices, null, { tune });
+    const usual = (v) => (v.partKey === 'your-recording' ? 0 : 10 ** (plain[v.partKey].db / 20));
+    // Dry, the choir as made plays as it is, with no levelling (playChoir): a part moved there starts from that loudness.
+    const target = (sound?.room ?? 'dry') === 'dry' ? loudness(plainMix(voices.filter((v) => v.partKey !== 'your-recording'), plain), RATE) : TARGET_LUFS;
     const lengthSeconds = Math.max(0, ...voices.map((v) => v.offsetSeconds + v.samples.length / v.sampleRate));
-    return polishRender({ voices: voices.map((v) => ({ ...v, volume: 10 ** (mix[v.partKey].db / 20), pan: mix[v.partKey].pan, spread: 0, audible: true })), lengthSeconds, sampleRate: RATE, room: sound?.room ?? 'dry' });
+    return polishRender({ voices: voices.map((v) => ({ ...v, volume: 10 ** (mix[v.partKey].db / 20), usual: usual(v), pan: mix[v.partKey].pan, spread: 0, audible: true })), lengthSeconds, sampleRate: RATE, room: sound?.room ?? 'dry', target: Number.isFinite(target) ? target : TARGET_LUFS, prepared });
 }
 
 /** Stops it and leaves the engine empty for the studio to load its project again. */
 export function stopChoir() {
+    asked++;
     engine.stop();
     [...engine.parts.keys()].filter((id) => id.startsWith(PREFIX)).forEach((id) => engine.removePart(id));
     engine.projectId = null;
@@ -125,11 +143,11 @@ export async function mixChoirShaped(voices, sound, { tune = null } = {}) {
     return encodeWav(channels, sampleRate, { aiMark: aiMark() }); // every part here is AI-made: marked (EU AI Act Article 50)
 }
 
-export function mixChoir(voices, { tune = null } = {}) {
+/** The parts added up in stereo at `mix`'s levels and places, as the engine plays them. */
+function plainMix(voices, mix) {
     const length = Math.max(0, ...voices.map((v) => Math.round(v.offsetSeconds * RATE) + v.samples.length));
     const out = [new Float32Array(length), new Float32Array(length)];
     const level = 1 / Math.sqrt(Math.max(1, voices.length));
-    const mix = choirMix(voices, null, { tune });
     for (const v of voices) {
         // Equal-power panning, as the engine's StereoPannerNode plays it.
         const gain = level * 10 ** (mix[v.partKey].db / 20);
@@ -141,6 +159,11 @@ export function mixChoir(voices, { tune = null } = {}) {
             out[1][at + i] += v.samples[i] * right;
         }
     }
+    return out;
+}
+
+export function mixChoir(voices, { tune = null } = {}) {
+    const out = plainMix(voices, choirMix(voices, null, { tune }));
     const peak = out.reduce((most, channel) => channel.reduce((m, s) => Math.max(m, Math.abs(s)), most), 0);
     if (peak > 0.98) for (const channel of out) for (let i = 0; i < channel.length; i++) channel[i] *= 0.98 / peak;
     return encodeWav(out, RATE, { aiMark: aiMark() });

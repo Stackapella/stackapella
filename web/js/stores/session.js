@@ -40,6 +40,7 @@ import { trackPeaks } from '../share.js';
 import { compress, DEFAULT_ROOM, impulseResponse, levelGains, limit, polishRender, ROOMS, spread } from '../polish.js';
 import { prefs } from './prefs.js';
 import { local, session as tabStorage } from '../storage.js';
+import { takeBegun } from '../choir-steps.js';
 import { count, sangBack, tried } from '../usage.js';
 import { countAiHeard, isAi } from '../ai-voices.js';
 import { choirVoices, countChoir, joinFor, loadOwnChoir } from '../own-choir.js';
@@ -1410,7 +1411,10 @@ export async function startRecording({ fromStart = false } = {}) {
     // The count-in (Hillel, 2026-11-22: "count to 4 and show 1 2 3 4", "or count to 3 if it's a waltz", and for every
     // recording): one bar of the song's metre (2/4 counts four, over two bars), ending exactly where the singing starts,
     // pickup or not. Off when the song's Count-in is off, except a no-headphones clip take, which needs one to see.
-    if (clipTake()) count('choir_take_started'); // the choir's anonymous counts (no IDs)
+    if (clipTake()) {
+        count('choir_take_started'); // the choir's anonymous counts (no IDs)
+        takeBegun();
+    }
     const counted = session.project.countInBars || silent || clipTake();
     const oneBar = perBar === 2 ? 4 : perBar;
     engine.play({

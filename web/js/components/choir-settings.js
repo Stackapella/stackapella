@@ -66,7 +66,7 @@ export const ChoirSettings = {
     data() {
         // Only the fields the app sends (an older song's `humanize` is read by the server as vibrato and variation).
         const saved = this.request.settings?.sung ?? {};
-        return { sung: Object.fromEntries(Object.keys(DEFAULT_SUNG).map((key) => [key, saved[key] ?? DEFAULT_SUNG[key]])), opened: false, fine: false };
+        return { sung: Object.fromEntries(Object.keys(DEFAULT_SUNG).map((key) => [key, saved[key] ?? DEFAULT_SUNG[key]])), opened: false, fine: false, moving: null };
     },
     setup: () => ({ ROOMS, SUNG, WORDS, LABEL, HINT, MAIN, FINE }),
     computed: {
@@ -117,7 +117,7 @@ export const ChoirSettings = {
         rows() {
             return this.parts.map((key) => {
                 const w = this.who.find((r) => r.part?.key === key) ?? null;
-                return { key, name: this.partLabel(key), whose: w?.friend ? w.label : t('ownChoir.settings.yourVoiceAi'), note: w?.note ?? '', invite: this.invitable.includes(key), pct: pct(this.db(key)) };
+                return { key, name: this.partLabel(key), whose: w?.friend ? w.label : t('ownChoir.settings.yourVoiceAi'), note: w?.note ?? '', invite: this.invitable.includes(key), pct: pct(this.moving?.key === key ? this.moving.value : this.db(key)) };
             });
         },
         remaking() {
@@ -164,7 +164,12 @@ export const ChoirSettings = {
             if (!this.gate() || room === this.sound.room) return;
             this.$emit('sound', { ...this.sound, room });
         },
+        /** A volume on its way: its number follows the thumb; heard as it's let go. */
+        move(key, event) {
+            if (this.plus) this.moving = { key, value: Number(event.target.value) };
+        },
         setBalance(key, event) {
+            this.moving = null;
             if (!this.gate()) {
                 event.target.value = this.db(key);
                 return;
@@ -223,7 +228,7 @@ export const ChoirSettings = {
                                 <button v-if="row.invite" type="button" class="link inline-flex min-h-6 items-center font-medium" data-mix-invite @click="$emit('invite')">{{ t('ownChoir.settings.inviteFriend') }}</button></p>
                         </div>
                         <div class="flex min-h-11 flex-[1_1_240px] items-center gap-3">
-                            <input type="range" min="-12" max="6" step="1" class="block min-w-0 flex-1 accent-[var(--color-accent)]" :value="db(row.key)" :aria-label="t('ownChoir.settings.volume', { part: row.name })" :aria-valuetext="row.pct + '%'" @change="setBalance(row.key, $event)" />
+                            <input type="range" min="-12" max="6" step="1" class="block min-w-0 flex-1 accent-[var(--color-accent)]" :value="db(row.key)" :aria-label="t('ownChoir.settings.volume', { part: row.name })" :aria-valuetext="row.pct + '%'" @input="move(row.key, $event)" @change="setBalance(row.key, $event)" />
                             <span class="min-w-10 shrink-0 text-end text-[13px] text-subtle tabular-nums" aria-hidden="true">{{ row.pct }}%</span>
                         </div>
                     </div>

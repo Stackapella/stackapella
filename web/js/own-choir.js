@@ -206,17 +206,30 @@ export function clipSecondsFor(template, stopBeat, beatSeconds) {
 }
 
 // A hummed tune's humming, kept on this device only while own songs are on, so "Hear it in your voice" can use it as the
-// clip (Hillel: "they could hum it and have their voice replace their humming"); deleted once it's sent.
+// clip (Hillel: "they could hum it and have their voice replace their humming"); deleted once it's sent. It's its singer's:
+// a song never saved to an account stays here when someone else signs in, but its humming is never theirs to send.
 const humKey = (id) => `hum:${id}`;
 
 /** Keeps a hum's take for a draft or a song (`id`). */
 export async function keepHum(id, take) {
-    await db.put('audio', { samples: db.toInt16(take.samples), sampleRate: take.sampleRate }, humKey(id));
+    await db.put('audio', { samples: db.toInt16(take.samples), sampleRate: take.sampleRate, whose: account.me?.id ?? null }, humKey(id));
 }
 
-/** The kept hum for `id`: `{ samples, sampleRate }`, or null. */
+/**
+ * Whether a kept hum is the signed-in person's: hummed signed in as them, or before anyone was (it's theirs once they sign
+ * in, as a guest's songs are). One kept before hums said whose (`whose` missing) is, when its song is saved to their account:
+ * another account's saved songs leave the device (stores/templates.js forgetMine).
+ */
+async function ourHum(id, kept) {
+    if (kept.whose !== undefined) return kept.whose === null || kept.whose === account.me?.id;
+    const song = await db.get('templates', id).catch(() => null);
+    return (song?.savedVersion ?? 0) > 0;
+}
+
+/** The kept hum for `id`, if it's this person's: `{ samples, sampleRate }`, or null. */
 export async function humFor(id) {
     const kept = await db.get('audio', humKey(id)).catch((error) => (console.warn('The kept hum was not read', error), null));
+    if (kept && !(await ourHum(id, kept))) return null;
     return kept?.samples ? { samples: db.toFloat32(kept.samples), sampleRate: kept.sampleRate } : null;
 }
 
@@ -698,6 +711,9 @@ export async function deleteEverything() {
     const requests = ownChoir.data?.requests ?? [];
     await api.ownChoir.delete();
     for (const request of requests) await forgetParts(request);
+    // Their humming waiting here too (not another account's, known to be).
+    const me = account.me?.id ?? null;
+    await db.removeWhere('audio', (key, kept) => String(key).startsWith('hum:') && (kept?.whose == null || kept.whose === me)).catch((error) => console.warn('The kept hums were not removed', error));
     await forgetChoirFiles();
     // Their choir projects go too, as a single song's delete does, so Home never lists songs whose parts are gone.
     const { deleteProject, loadProjects, projects } = await import('./stores/projects.js');
@@ -719,6 +735,19 @@ export async function markSeen(request) {
     request.seen = true;
     for (const gone of request.left ?? []) gone.seen = true;
     await api.ownChoir.requests.seen(request.id).catch((error) => console.warn('The choir notice was not marked seen', error));
+}
+
+/**
+ * Whether their own recording (the saved voice's clip) can sound inside this choir: sung to this song, and in the key the
+ * choir was made in. A choir is made as written, unless it was made around a whole take of theirs, which moves it to the key
+ * they sang; that choir has You + choir instead. Where the key can't be known (a choir older than the saved voice, whose own
+ * take may have been deleted), it isn't offered: never in another key.
+ */
+export function recordingFits(request, voice = ownChoir.data?.voice) {
+    const clip = voice?.clipListen;
+    if (!clip?.url || !request || clip.templateId !== request.templateId) return false;
+    if (request.leadTake || request.canUseRecordingAsLead || clip.clipTranspose) return false;
+    return !!request.readyAt && Date.parse(voice.savedAt) <= Date.parse(request.readyAt);
 }
 
 /** The anonymous counts the app sends (contract: own_choir_heard, _sing, _replaced). */
