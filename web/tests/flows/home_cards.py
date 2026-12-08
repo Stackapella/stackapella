@@ -25,6 +25,28 @@ def items(f):
     return f.js("[...document.querySelectorAll('[role=menu] [data-menu-item]')].map((b) => b.dataset.menuItem).join(' ')")
 
 
+def wear(f, skin):
+    """The skin from the next page on: this device's choice, and the mock account's."""
+    f.run(f"""for (const [kept, key] of [[localStorage, 'stackapella.appearance'], [sessionStorage, 'stackapella.mockAppearance']]) kept.setItem(key, JSON.stringify({{ ...JSON.parse(kept.getItem(key) || '{{}}'), skin: {json.dumps(skin)}, at: Date.now() }}));""")
+
+
+def library_cards(f):
+    """The library's song cards as they are: no fill, padding or edge of their own, and their picture and words the card's whole
+    width (on 2026-12-07 another card's styles squashed them)."""
+    for skin in ("serious", "game") if f.skin == "game" else (f.skin,):
+        wear(f, skin)
+        f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]')")
+        f.wait(f"document.documentElement.dataset.skin === {json.dumps(skin)} || ({json.dumps(skin)} !== 'game' && document.documentElement.dataset.skin !== 'game')", what=f"the {skin} skin")
+        cards = f.js("""[...document.querySelectorAll('#home-songs [data-song-card]')].map((card) => { const cs = getComputedStyle(card); const width = (el) => Math.round(el.getBoundingClientRect().width);
+            return { padding: cs.padding, fill: cs.backgroundColor, picture: cs.backgroundImage, border: cs.borderWidth, shadow: cs.boxShadow, width: width(card), inside: width(card.querySelector('button')) }; })""")
+        plain = {"padding": "0px", "fill": "rgba(0, 0, 0, 0)", "picture": "none", "border": "0px", "shadow": "none"}
+        for card in cards:
+            assert {k: card[k] for k in plain} == plain, f"{skin}: a library card with a look of its own: {card}"
+            assert card["inside"] == card["width"] >= 140, f"{skin}: a library card squashed: {card}"
+        f.run("document.querySelector('#home-songs').scrollIntoView({ block: 'center' })")
+        f.shot(f"library-{skin}")
+
+
 def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-new-song]')")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
@@ -157,6 +179,7 @@ def journey(f):
     f.wait(f"location.pathname === '/p/{song}' && document.querySelector('[role=dialog]')", timeout=20, what="the studio with Share open")
     f.run("const { mine } = await import('/js/stores/templates.js'); mine.list.splice(0); mine.drafts.splice(0);")
     clear_projects(f)
+    library_cards(f)
 
 
 if __name__ == "__main__":

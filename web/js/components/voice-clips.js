@@ -1,18 +1,24 @@
 // A step's clips of a person speaking or singing (docs/human-voice-plan.md, task A; js/voice-clips.js): Play, its words as
-// captions while it plays, and Skip. Never by itself, and nothing waits for it: what's offered is settled as the step
-// opens, so nothing appears late; one that won't load or isn't ready within a second of Play goes quietly, keeping its
-// room so nothing moves. The mic opening, an exercise starting or the step being left stops it (js/audio.js onHush).
+// captions while it plays, and Skip. A spoken line plays by itself only for someone who has played one (voice-clips.js
+// mayPlayItself), once a visit, and never over another sound; singing is always a tap. Nothing waits for it: what's offered
+// is settled as the step opens, so nothing appears late; one that won't load or isn't ready within a second of Play goes
+// quietly, keeping its room so nothing moves. The mic opening, an exercise starting or the step being left stops it
+// (js/audio.js onHush).
 
 import { engine, onHush, unlock } from '../audio.js';
 import { clipCredit } from '../course-clips.js';
-import { t, tk } from '../i18n.js';
+import { formatList, t, tk } from '../i18n.js';
 import { count } from '../usage.js';
-import { offeredVoices, READY_MS, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
+import { lineHeard, mayPlayItself, offeredVoices, READY_MS, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { ReportVoice } from './report-voice.js';
 
 const WORD = tk('voiceClip.word');
 const SOUND = tk('voiceClip.sound');
+const LOOK_MS = 100; // how often a line about to play by itself looks (a screen's timer, never audio)
+const QUIET_MS = 600; // it plays after this long with nothing else sounding
+const GIVE_UP_MS = 3000; // or waits for a tap after this
+const played = new Set(); // the clips heard this visit: a line plays by itself once
 
 /** `promise`, or a failure once READY_MS have passed (a screen's timer, never audio). */
 const soon = (promise) => {
@@ -23,10 +29,24 @@ const soon = (promise) => {
 
 export const VoiceClips = {
     components: { Icon, ReportVoice },
-    props: { slots: { type: Array, required: true } },
-    emits: ['gone'], // the clip that had the focus went: the step takes it
+    props: { slots: { type: Array, required: true }, hold: Boolean }, // hold: something covers the step (game mode's title card)
+    emits: ['gone', 'play'], // gone: the clip that had the focus went, so the step takes it; play: one is about to sound
     data: (vm) => ({ clips: offeredVoices(vm.slots), failed: {}, starting: null, playing: null, reporting: null }),
     setup: () => ({ clipCredit }),
+    computed: {
+        /** The step's one credit line, on its first clip: who sang or spoke it, or (several clips) whose voices they are. */
+        credit() {
+            const heard = this.clips.filter((clip) => !this.out(clip));
+            const names = [...new Set(heard.map((clip) => clip.credit).filter(Boolean))];
+            const line = heard.length === 1 ? clipCredit(heard[0]) : names.length ? t('voiceClip.by', { names: formatList(names) }) : '';
+            return { slot: heard[0]?.slot, line };
+        },
+    },
+    watch: {
+        hold(on) {
+            if (on && this.itself) this.stop(); // the title card came up after the line began
+        },
+    },
     template: `
         <section v-if="clips.length" class="card w-full max-w-xl divide-y divide-line" :class="clips.every(out) ? 'invisible' : ''" :aria-label="t('voiceClip.title')" data-voice-clips>
             <div v-for="clip in clips" :key="clip.slot" class="flex items-center gap-3 px-4 py-3" :class="out(clip) ? 'invisible' : ''" :data-voice-clip="clip.slot" :data-state="out(clip) ? 'gone' : playing === clip.slot ? 'playing' : 'ready'">
@@ -34,7 +54,9 @@ export const VoiceClips = {
                 <!-- The name and the captions share one place, as tall as the taller, so playing moves nothing. -->
                 <div class="grid min-w-0 flex-1 items-center *:col-start-1 *:row-start-1">
                     <div :class="playing === clip.slot && clip.say ? 'invisible' : ''"><p class="font-semibold text-cream">{{ name(clip) }}</p>
-                        <p v-if="clipCredit(clip)" class="text-sm text-muted" translate="no">{{ clipCredit(clip) }} <button type="button" class="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:text-cream" :aria-label="t('voices.report.button', { who: clipCredit(clip) })" data-report-clip @click="reporting = clip">{{ t('voices.report.short') }}</button></p></div>
+                        <p v-if="credit.line && credit.slot === clip.slot" class="text-sm text-muted" translate="no" data-voice-credit>{{ credit.line }}</p>
+                        <!-- Report, on a volunteer's clip only: our own singers were asked (the coordinator, 2026-12-07). -->
+                        <p v-if="clip.asked !== true && clipCredit(clip)" class="text-sm text-muted"><button type="button" class="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:text-cream" :aria-label="t('voices.report.button', { who: clipCredit(clip) })" data-report-clip @click="reporting = clip">{{ t('voices.report.short') }}</button></p></div>
                     <p v-if="clip.say" class="invisible" aria-hidden="true" translate="no">{{ clip.say }}</p>
                     <!-- Kept on the page and filled as it plays: a region made with its words isn't always read. -->
                     <p class="text-cream" role="status" translate="no" :lang="clip.say ? clip.language : null" data-voice-captions>{{ playing === clip.slot ? clip.say : '' }}</p>
@@ -51,7 +73,12 @@ export const VoiceClips = {
         }
         this.unhush = onHush(() => this.stop());
     },
+    mounted() {
+        const line = this.clips.find((clip) => clip.say);
+        if (line && !played.has(line.slot) && mayPlayItself()) this.playItself(line);
+    },
     unmounted() {
+        clearTimeout(this.looking);
         this.unhush();
         this.stop();
     },
@@ -61,7 +88,25 @@ export const VoiceClips = {
         out(clip) {
             return !!this.failed[clip.slot] || (voiceGone(clip) && this.playing !== clip.slot);
         },
-        async play(clip) {
+        /** A spoken line on its own: once the step shows and nothing else has sounded for a moment; else it waits for a tap. */
+        playItself(clip) {
+            const turn = this.turn;
+            let waited = 0;
+            let quiet = 0;
+            const look = () => {
+                if (turn !== this.turn || this.out(clip) || !mayPlayItself()) return; // played, stopped, gone, or something else is playing
+                if (this.hold || document.querySelector('[role=dialog]')) quiet = 0;
+                else {
+                    waited += LOOK_MS;
+                    quiet = sounding() ? 0 : quiet + LOOK_MS;
+                    if (quiet >= QUIET_MS) return void this.play(clip, { itself: true });
+                    if (waited >= GIVE_UP_MS) return;
+                }
+                this.looking = setTimeout(look, LOOK_MS);
+            };
+            this.looking = setTimeout(look, LOOK_MS);
+        },
+        async play(clip, { itself = false } = {}) {
             if (this.playing === clip.slot || this.starting === clip.slot) return;
             this.stop();
             const turn = this.turn;
@@ -70,22 +115,29 @@ export const VoiceClips = {
             try {
                 sound = await soon(unlock().then(() => voiceSound(clip.url)));
             } catch (error) {
-                if (turn === this.turn) this.fail(clip, error);
+                if (turn !== this.turn) return;
+                if (itself) this.starting = null; // not pressed, so nothing's lost: its Play stays
+                else this.fail(clip, error);
                 return;
             }
-            if (turn !== this.turn) return; // the mic opened, the step was left, or another was played
+            if (turn !== this.turn || (itself && (!mayPlayItself() || this.hold))) return void (turn === this.turn && (this.starting = null)); // the mic opened, the step was left, or another was played
+            this.$emit('play');
             const source = engine.ctx.createBufferSource();
             source.buffer = sound;
             source.connect(engine.playBus);
             source.onended = () => {
                 this.stop();
+                if (clip.say) lineHeard('end');
                 count(`hv_end:${voiceGroup(clip.slot)}`);
             };
             source.start(engine.ctx.currentTime + 0.03);
             this.source = source;
             this.starting = null;
             this.playing = clip.slot;
-            count(`hv_play:${voiceGroup(clip.slot)}`);
+            this.itself = itself;
+            played.add(clip.slot);
+            if (clip.say && !itself) lineHeard('tap');
+            count(`${itself ? 'hv_auto' : 'hv_play'}:${voiceGroup(clip.slot)}`);
         },
         stop() {
             this.turn++;
@@ -96,9 +148,11 @@ export const VoiceClips = {
             }
             this.starting = null;
             this.playing = null;
+            this.itself = false;
         },
         skip(clip) {
             const row = this.$el.querySelector(`[data-voice-clip="${CSS.escape(clip.slot)}"]`);
+            if (this.itself) lineHeard('skip');
             this.stop();
             count(`hv_skip:${voiceGroup(clip.slot)}`);
             row?.querySelector('[data-voice-play]').focus(); // Skip hides: the focus stays in the row

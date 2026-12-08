@@ -19,6 +19,7 @@ import { Icon } from './icon.js';
 import { game } from '../skin.js';
 import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { countUnitSong, unitSongProject } from '../unit-song.js';
+import { count } from '../usage.js';
 import { toast } from './ui.js';
 import { TomorrowCalendar } from './tomorrow-calendar.js';
 import { wallDown, wallUp } from '../asks.js';
@@ -28,7 +29,6 @@ const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
 export const CourseWall = {
     components: { Icon, SongBars, TomorrowCalendar },
-    emits: ['tune'], // yourSong's Sing the tune first, under Not now
     setup: () => ({ PROVIDERS, navigate, addTomorrow, sendMyselfTheLink }), // navigate: the template's sign-in link (Sentry, 2026-11-10: it wasn't there)
     props: {
         course: { type: Object, default: null }, // a course from the catalogue, or null for the free course
@@ -75,7 +75,7 @@ export const CourseWall = {
                 </div>
                 <div v-if="later" :id="uid + '-later'" class="flex flex-col items-start gap-1 text-sm" data-wall-later>
                     <!-- Unit 1's song (retention row 8, idea 4): a minute inside a real song first, the free course's full wall only. -->
-                    <p v-if="yourSong?.tune" class="flex items-center"><button type="button" class="link inline-flex min-h-11 items-center" data-wall-tune @click="$emit('tune')">{{ t('yourSong.wall.tuneFirst') }}</button></p>
+                    <p v-if="yourSong?.tune" class="flex items-center"><button type="button" class="link inline-flex min-h-11 items-center" data-wall-tune @click="singTune">{{ t('yourSong.wall.tuneFirst') }}</button></p>
                     <p v-else-if="song" class="flex items-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
                     <!-- The compact card's quiet way back for later (idea 2): the share sheet where the device has one, else a
                          calendar entry for tomorrow, morning or evening, made here. -->
@@ -133,6 +133,10 @@ export const CourseWall = {
     watch: {
         // The song's offer is seen once Not now opens it (us_shown:wall, as before when it showed at once).
         later(open) {
+            if (open && this.yourSong?.tune && !this.tuneShown) {
+                this.tuneShown = true;
+                count('ys_next_shown:wall');
+            }
             if (open && this.song && !this.songShown) {
                 this.songShown = true;
                 countUnitSong('shown', 'wall');
@@ -162,6 +166,11 @@ export const CourseWall = {
             } finally {
                 this.songOpening = false;
             }
+        },
+        /** Sing the tune first: the first song's part 2, which a guest may sing. */
+        singTune() {
+            count('ys_next_tap:wall');
+            navigate('/learn/first-song-tune');
         },
         notNow() {
             askNot('acct_course');

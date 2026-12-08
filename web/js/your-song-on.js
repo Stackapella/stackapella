@@ -7,6 +7,8 @@ import { session } from './storage.js';
 export const YOUR_SONG = false;
 /** With it, lesson 1 opens on hearing the chord first, with no reading screen (experiment mic2's arm b). Off alone if first notes fall. */
 export const HEAR_FIRST = true;
+/** Kept on this device: when lesson 1 ended with the song and no part of it theirs (no mic, or no note). */
+export const SONG_OFFERED = 'stackapella.songOffered';
 const PREVIEW = 'stackapella.yourSong'; // this tab previews it: '1'
 
 /** Whether Your first song is on here: launched, or previewed in this tab (?yoursong=1, and 0 to stop). */

@@ -4,7 +4,8 @@
         "play": "Play: {name}",
         "playing": "Playing: {name}",
         "word": "A quick word",
-        "sound": "Hear how it sounds"
+        "sound": "Hear how it sounds",
+        "by": "Voice: {names}"
     },
     "yourSong": {
         "barsLabel": "The four parts of {song}",
@@ -89,6 +90,13 @@
             "eyebrow": "Your song",
             "count": "{count, plural, =0 {One of these four parts is yours to sing.} one {1 of {total} parts is you.} other {# of {total} parts are you.}}"
         },
+        "move": {
+            "ask": "Too low?",
+            "go": "Move it up",
+            "title": "Sing your first note again, a little higher.",
+            "higher": "That one wasn't higher. Try again."
+        },
+        "after": "After your song",
         "wall": {
             "title": "Keep your part",
             "titleMany": "Keep your parts",
@@ -5926,6 +5934,8 @@
             "askingAgain": "You'll be asked before discarding a draft again.",
             "sounds": "Sounds",
             "soundsHint": "A short sound when your stars land, your mic is heard, or something special happens.",
+            "spoken": "Spoken lines in lessons",
+            "spokenHint": "They play by themselves as a step opens. Skip two in a row and this turns off.",
             "singWay": "How you sing",
             "singWayHint": "When you open a song to sing.",
             "singWayAsk": "Ask each time",

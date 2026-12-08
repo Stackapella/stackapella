@@ -27,6 +27,7 @@ import { appearanceSummary } from '../components/appearance.js';
 import { Switch } from '../components/controls.js';
 import { playAlongOffered, setPlay } from '../play-along.js';
 import { prefs } from '../stores/prefs.js';
+import { spokenKnown } from '../voice-clips.js';
 import { game, sk } from '../skin.js';
 
 const GameElements = lazyComponent('settings', 'GameElements'); // game mode's switches: loaded with game mode
@@ -130,7 +131,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ EMAIL_WORDS, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
+    setup: () => ({ EMAIL_WORDS, spokenKnown, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -264,6 +265,8 @@ export const SettingsView = {
                     <h2 id="sound-heading" class="t-section">{{ t('settings.nav.sound') }}</h2>
                     <div class="card divide-y divide-line overflow-hidden">
                         <div class="py-3 pe-3 ps-5" data-sounds><Switch :on="prefs.sounds" :label="t('settings.device.sounds')" :hint="sk('settings.device.soundsHintSerious', 'settings.device.soundsHint')" @change="(on) => (prefs.sounds = on)" /></div>
+                        <!-- A lesson's spoken lines (docs/human-voice-plan.md), once there's one to hear. -->
+                        <div v-if="spokenKnown()" class="py-3 pe-3 ps-5" data-spoken-auto><Switch :on="prefs.spokenAuto === true" :label="t('settings.device.spoken')" :hint="t('settings.device.spokenHint')" @change="(on) => Object.assign(prefs, { spokenAuto: on, spokenSkips: 0 })" /></div>
                         <!-- Voice care (docs/voice-care-plan.md): the 20 and 40 minute notes, on by default; the cool-down stays either way. -->
                         <div class="py-3 pe-3 ps-5" data-voice-notes><Switch :on="voiceCare.notesOn" :label="t('voiceCare.settingsTitle')" :hint="t('voiceCare.settingsHint')" @change="setNotes" /></div>
                     </div>

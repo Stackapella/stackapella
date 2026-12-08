@@ -2,7 +2,9 @@
 // "Hear yesterday's chord. Sing your note inside it." Two guide voices sound the chord built on the note the singer found
 // (it doesn't follow them this time), and they hold their note inside it for 5 seconds. Kept as numbers only, in synced
 // progress (`progress.chordAgain`: [{ date, inTuneSeconds, centsOff }], at most 14, day one's included): the seconds in
-// tune of 5 and the mean cents off. Never audio. Pure, no imports: course.js merges with it.
+// tune of 5 and the mean cents off. Never audio. Pure: course.js merges with it.
+
+import { weekStart } from './first-week.js';
 
 export const CHORD_SECONDS = 5; // the chord rings this long; in tune is counted inside it
 export const IN_TUNE_CENTS = 50; // the lesson's relaxed band (scoring.js STRICTNESS.relaxed)
@@ -28,7 +30,7 @@ export const withResult = (list, entry) => mergeChordAgain(list, [entry]);
 
 /** Whether the step may be offered now: days 2 to 7 of the singer's start, a found note, and not yet sung today. */
 export function chordAgainDue(progress, at = Date.now()) {
-    const started = progress?.startedAt;
+    const started = weekStart(progress, at);
     if (!started || typeof progress?.home !== 'number') return false;
     const days = Math.round((Date.parse(dayKey(at)) - Date.parse(dayKey(started))) / DAY);
     if (days < 1 || days > 6) return false;

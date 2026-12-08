@@ -18,6 +18,7 @@ import { count, countFor, tried } from '../usage.js';
 import { askYes, first, goalMet } from '../funnel.js';
 import { courseLessons, courseOf, recordCourseLesson, restartedCourseProgress } from '../courses.js';
 import { recordBoss, unitOfBoss } from '../boss.js';
+import { earliestSong, ownSong, pastFirstWeek } from '../first-week.js';
 import { coursePart, lessonForPart, partsOf } from '../course-parts.js';
 import { keepWithheld, withheldSongs, withholdCourse as withheldFrom } from '../withheld.js';
 import { songPieces } from '../song-pieces.js';
@@ -53,6 +54,8 @@ async function readProgress() {
         learning.epoch = reset.epoch ?? 0;
         learning.undoUntil = reset.undoUntil && reset.undoUntil > Date.now() ? reset.undoUntil : null;
         readOk = true;
+        // Someone who only sings songs has no lesson to be dated by: their earliest song, read only while it could matter.
+        if (!pastFirstWeek(progress)) ownSong.at = earliestSong(await db.all('projects'));
     } catch (error) {
         console.error('Course progress could not be read', error);
     }

@@ -217,7 +217,7 @@ const AI_USE = new RegExp(`^ai_use:(?:choir_start|choir_heard|guide_heard):${BAN
 const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind) && kind.startsWith('aic:wk1_lessons:') === (kind.split(':').length === 5));
 
 // A human voice in the lessons (docs/human-voice-plan.md): its Play shown, played, heard out and skipped, by what it's for.
-for (const group of ['hello', 'song', 'unit', 'demo']) for (const kind of ['hv_shown', 'hv_play', 'hv_end', 'hv_skip']) KINDS.add(`${kind}:${group}`);
+for (const group of ['hello', 'song', 'unit', 'demo']) for (const kind of ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip']) KINDS.add(`${kind}:${group}`); // hv_auto: it played by itself
 
 // Feedback (docs/feedback-plan.md, "What we'd measure"), as server/config/counts.php allows them: Contact us opened, by
 // where from (support.create's moments, or `direct`), the choir ask shown and answered, and Home's one question shown. (fb_sent and fb_home_sent are

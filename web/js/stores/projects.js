@@ -5,6 +5,7 @@ import { markRaw, reactive, toRaw } from 'vue';
 import * as db from '../db.js';
 import { local } from '../storage.js';
 import { peaks } from '../dsp.js';
+import { earliestSong, ownSong } from '../first-week.js';
 import { isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
 import { PART_COLORS, transposeKey } from '../theme.js';
@@ -31,6 +32,7 @@ async function summarise(project) {
 
 export async function loadProjects() {
     const list = await db.all('projects');
+    ownSong.at = earliestSong(list);
     projects.all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
     projects.list = projects.all.filter((p) => !p.beta);
     projects.loaded = true;
@@ -93,6 +95,7 @@ export async function createProject(fields) {
     };
     await db.put('projects', project);
     await changed('project', project);
+    ownSong.at ??= project.createdAt;
     const summary = await summarise(project);
     projects.all.unshift(summary);
     if (!project.beta) projects.list.unshift(summary);

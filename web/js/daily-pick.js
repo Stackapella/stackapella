@@ -9,13 +9,13 @@ import * as db from './db.js';
 import { call } from './api.js';
 import { DAY_SECONDS, dayOf } from './course.js';
 import { navigate } from './router.js';
+import { WEEK, weekStart } from './first-week.js';
 import { session as tabStorage } from './storage.js';
 import { learning } from './stores/learning.js';
 import { projectsStore } from './lazy-stores.js';
 import { count } from './usage.js';
 
 const STARTED = 'stackapella.daily'; // this tab's challenge taken: { date, templateId, partKey }
-const WEEK = 7 * 86400000; // the first week, as components/voice-care.js inFirstWeek counts it
 
 /** Today in UTC, as the server dates the challenge: "2026-10-30". */
 export const utcDay = (at = Date.now()) => new Date(at).toISOString().slice(0, 10);
@@ -44,7 +44,7 @@ export async function loadPick() {
  * are sung, so the first-week path is untouched until the day's lesson is done.
  */
 export function dailyOpen(progress = learning.progress, now = Date.now()) {
-    const started = progress?.startedAt;
+    const started = weekStart(progress, now);
     if (started && now - started >= WEEK) return true;
     const today = dayOf(now);
     return !!started && dayOf(started) !== today && (progress.practice?.[today] ?? 0) >= DAY_SECONDS;

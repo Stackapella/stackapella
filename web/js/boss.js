@@ -6,18 +6,13 @@
 
 import { addXp } from './course.js';
 import { tally } from './badges.js';
+import { pastFirstWeek } from './first-week.js';
 
 /** The percent that beats a boss. */
 export const BOSS_PASS = 80;
 
-/** A new singer's first week, from their course start: no boss shows in it (reading-lines.js keeps the same rule). */
-export const FIRST_WEEK = 7 * 86400000;
-
 /** The unit's challenge (its lesson marked `challenge`, else its last lesson): its stars open the boss. */
 export const challengeOf = (unit) => unit.lessons.find((lesson) => lesson.challenge) ?? unit.lessons.at(-1) ?? null;
-
-/** Past the first week of the course (a course not started has none). */
-export const pastFirstWeek = (progress, now = Date.now()) => !!progress.startedAt && now - progress.startedAt >= FIRST_WEEK;
 
 /**
  * Whether a unit's boss can be taken: the unit has one, its challenge has stars, and the first week is over. Plus and

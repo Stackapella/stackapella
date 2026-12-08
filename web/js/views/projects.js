@@ -32,6 +32,9 @@ import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
 import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onDraftsChange, partsFor, singerOptions, templatePartName } from '../templates.js';
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
+import { HomeSong } from '../components/home-song.js';
+import { songLeads } from '../song-thread.js';
+import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
 import { YourChoir, directed } from '../components/director-choir.js';
@@ -117,8 +120,8 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
+    components: { HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    setup: () => ({ songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
     data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
@@ -172,7 +175,9 @@ export const ProjectsView = {
                 <!-- A director's choir card arrives with the groups: until then, where this device last had it, its skeleton holds the
                      place, so the plan isn't pushed down once it's drawn (Hillel, 2026-12-04: Home "moves too much" as it loads). -->
                 <section v-if="groups === null && directedBefore" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
-                <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs">
+                <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
+                <HomeSong v-if="yourSongOn()" :quiet="directs || !!cameFor" />
+                <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs || songLeads()" :song-first="songLeads()">
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
@@ -529,8 +534,8 @@ export const ProjectsView = {
         /** Storage 80% full on the free plan, past the first week: Home shows the meter (usage.show, read once). */
         storageNear: (vm) => !vm.plus && !vm.firstWeek && !!vm.storageUsage?.storage?.limitBytes && vm.storageUsage.storage.usedBytes / vm.storageUsage.storage.limitBytes >= 0.8,
         /** The projects that count toward the free plan's limit (the course's own don't). */
-        /** Songs of your own (not the course's, nor friends'): the first week reads it. */
-        used: () => projects.list.filter((p) => !p.course && !p.shared).length,
+        /** Songs of your own (not the course's, nor friends', nor your first song, which lesson 1 makes): the first week reads it. */
+        used: () => projects.list.filter((p) => !p.course && !p.shared && !p.yourSong).length,
         /**
          * Open a file takes sheet music after the first week (the coordinator's default for import),
          * once the server's sheetImport switch is on (it keeps imports private), and for staff before.
@@ -553,9 +558,8 @@ export const ProjectsView = {
             return directed(this.groups ?? []).length > 0;
         },
         firstWeek() {
-            // From the course's start (a device that hasn't started is new); a song made ends it too.
-            const started = learning.progress.startedAt;
-            if (this.used > 0 || (started && Date.now() - started > 7 * 86400000)) return false;
+            // From when they began (a device that hasn't is new: js/first-week.js); a song made ends it too.
+            if (this.used > 0 || !inFirstWeek()) return false;
             const early = (learning.course?.units ?? []).slice(0, 3).flatMap((u) => u.lessons.map((l) => l.id));
             return !early.length || !early.every((id) => learning.progress.lessons?.[id]?.stars);
         },
@@ -942,7 +946,7 @@ export const ProjectsView = {
             const part = query.get('part');
             if (part && song.parts?.some((p) => p.key === part)) this.linkedPart = { song: song.id, part };
             // From a part page: kept, so a pass of "I already sing" can offer that part's song course (js/already-sing.js).
-            if (part && ['part-page', 'part-sung'].includes(query.get('ref'))) keepArrivalPart(song.id, part);
+            if (part && ['part-page', 'part-sung', 'part-back'].includes(query.get('ref'))) keepArrivalPart(song.id, part);
             // The site's "Try it with <song>" (/your-choir: ?choir=1): straight to that song's Hear yourself as a choir when it's
             // on for this account; otherwise the song's sheet, as any song link.
             if (query.get('choir') === '1' && account.me) {

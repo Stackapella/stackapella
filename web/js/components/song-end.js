@@ -130,7 +130,7 @@ export const SongEnd = {
 /** Home's lead while the song is under way: whose it is so far, the next part, and the one way on. */
 export const SongCard = {
     components: { Icon, SongBars },
-    props: { sung: { type: Array, required: true }, song: { type: String, required: true } },
+    props: { sung: { type: Array, required: true }, song: { type: String, required: true }, quiet: Boolean }, // quiet: Home's one primary is elsewhere
     emits: ['sing'],
     setup: () => ({ MINUTES, TOTAL }),
     template: `
@@ -139,7 +139,7 @@ export const SongCard = {
                 <p class="t-section">{{ t('yourSong.card.eyebrow') }}</p>
                 <h2 id="song-card-title" class="text-cream" translate="no">{{ song }}</h2>
                 <p><strong>{{ t('yourSong.card.count', { count: sung.length, total: TOTAL }) }}</strong> {{ t(ahead) }} {{ t('yourSong.minutes', { minutes: MINUTES }) }}</p>
-                <button type="button" class="btn-primary btn-lg" data-song-card-sing @click="$emit('sing', nextKey)">{{ t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
+                <button type="button" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" data-song-card-sing @click="$emit('sing', nextKey)">{{ t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
             </div>
             <SongBars :sung="sung" :song="song" soon="next" />
         </section>`,

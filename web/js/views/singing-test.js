@@ -353,7 +353,7 @@ export const SingingTestView = {
                 </template>
                 <p class="alert-inline" style="--alert-c: var(--color-accent)" data-st-early><span>{{ t('singingTest.early') }}</span></p>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <a v-if="lessonOne" href="/learn/1-comfortable" class="btn-primary inline-flex h-[52px] items-center justify-center px-7 text-[17px] max-sm:w-full" data-st-lesson-one @click.prevent="navigate('/learn/1-comfortable')">{{ t('singingTest.result.lessonOne') }}</a>
+                    <a v-if="lessonOne" href="/learn/1-comfortable" class="btn-primary inline-flex min-h-[52px] items-center justify-center px-7 py-2 text-center text-[17px] leading-tight whitespace-normal max-sm:w-full" data-st-lesson-one @click.prevent="navigate('/learn/1-comfortable')">{{ t('singingTest.result.lessonOne') }}</a>
                     <button type="button" :class="lessonOne ? 'link inline-flex min-h-11 items-center' : 'btn-primary h-[52px] px-7 text-[17px] max-sm:w-full'" data-st-done @click="navigate('/voice')">{{ t('singingTest.result.done') }}</button>
                     <a href="/voice/test/how" class="link inline-flex min-h-11 items-center" data-st-how @click.prevent="navigate('/voice/test/how')">{{ t('singingTest.how.link') }}</a>
                 </div>

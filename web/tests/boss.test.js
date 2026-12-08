@@ -1,7 +1,8 @@
 // The boss round (js/boss.js, docs/boss-round-plan.md): when it opens (the challenge's stars, never in the first week),
 // its one honest percent (notes-weighted, null if any step wasn't heard), 80% beats it, the XP paid once outside the
 // day's cap, the Every boss count, two devices merged, and the course started over clearing it.
-import { BOSS_PASS, bossBeaten, bossOpen, bossPercent, bossShown, challengeOf, pastFirstWeek, recordBoss, unitOfBoss } from '/js/boss.js';
+import { BOSS_PASS, bossBeaten, bossOpen, bossPercent, bossShown, challengeOf, recordBoss, unitOfBoss } from '/js/boss.js';
+import { pastFirstWeek } from '/js/first-week.js';
 import { DAILY_XP_CAP, emptyProgress, maxStars, mergeProgress, nextLesson, restartedCourse, starsToOpen, unitOpen } from '/js/course.js';
 import { newBadges } from '/js/badges.js';
 import { assert, test } from './harness.js';

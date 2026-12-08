@@ -2,6 +2,7 @@
 // kept on this device, and what they have so far, played. The held note alone is heard inside the song, as on day 1; two or
 // three parts sound together; all four come in one at a time, the line four times round. The lesson view shows it once the part's own lesson is over, sung or skipped.
 
+import { markRaw } from 'vue';
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { account } from '../stores/account.js';
@@ -13,6 +14,7 @@ import { lessonMinutes } from '../results.js';
 import { lineMix, loadLine } from '../song-line.js';
 import { LINE_SECONDS, PARTS, yourSong, yourTakes } from '../your-song.js';
 import { count } from '../usage.js';
+import { Icon } from './icon.js';
 import { SongEnd } from './song-end.js';
 import { toast } from './ui.js';
 
@@ -24,19 +26,20 @@ const LEAD_SECONDS = 0.05;
 export const roundsOf = (parts) => (parts.length === PARTS.length ? parts.map((_, i) => parts.slice(0, i + 1)) : [parts]);
 
 export const SongPartEnd = {
-    components: { SongEnd },
+    components: { Icon, SongEnd },
     props: {
         just: { type: String, default: null }, // the part sung just now, or null (skipped)
         kept: { type: Promise, default: null }, // its take on the way to being kept: what's theirs is read after it
     },
-    data: () => ({ song: null, read: false, email: null, playing: false, sounding: null, heard: false }),
+    data: () => ({ sharing: null, opening: false, song: null, read: false, email: null, playing: false, sounding: null, heard: false }),
     setup: () => ({ account, SONG }),
     template: `
-        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back" />
+        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back"><template #share><button type="button" class="btn-secondary" :disabled="opening" data-song-share @click="share"><Icon name="share" :size="18" /> {{ t('share.title') }}</button></template></SongEnd>
         <section v-else-if="read" class="flex flex-col items-center gap-6 py-10 text-center" data-song-none>
             <h1 ref="none" tabindex="-1" class="t-title text-cream outline-none">{{ t('yourSong.ahead.held') }}</h1>
             <button type="button" class="btn-primary" @click="back">{{ t('common.done') }}</button>
-        </section>`,
+        </section>
+        <component :is="sharing.Sheet" v-if="sharing" :title="SONG" :parts="sharing.parts" @close="shared" />`,
     computed: {
         next: () => (learning.course ? nextLesson(learning.course.units, learning.progress) : null),
         /** The next lesson of the course, as the end names it; null once there's none. */
@@ -59,6 +62,7 @@ export const SongPartEnd = {
     },
     unmounted() {
         this.gone = true;
+        this.shared();
         this.stop();
     },
     methods: {
@@ -143,6 +147,27 @@ export const SongPartEnd = {
         /** The next lesson: a guest's is the account ask, which keeps their parts. */
         onward() {
             navigate(this.next ? `/learn/${this.next.lesson.id}` : '/learn');
+        },
+        /** Share all four: the song's own share sheet (components/share.js), which sends the song that's open. */
+        async share() {
+            this.stop();
+            this.opening = true;
+            try {
+                const [{ ShareSheet }, { closeSession, openSession, session }] = await Promise.all([import('./share.js'), import('../stores/session.js'), unlock()]);
+                await openSession(this.song.song);
+                if (this.gone) return closeSession();
+                this.sharing = markRaw({ Sheet: ShareSheet, close: closeSession, parts: session.parts.filter((p) => p.frames > 0).map(({ id, name, color }) => ({ id, name, color })) });
+                count('ys_share');
+            } catch (error) {
+                console.error('The song could not be shared', error);
+                toast(t('common.didntWork'), { tone: 'error' });
+            } finally {
+                this.opening = false;
+            }
+        },
+        shared() {
+            this.sharing?.close();
+            this.sharing = null;
         },
         whole() {
             navigate(LIBRARY);

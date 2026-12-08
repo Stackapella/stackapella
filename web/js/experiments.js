@@ -79,7 +79,7 @@ export function decide(experiment, { kept, facts, random }) {
 
 /** What this device knows of itself, for the audiences. */
 function facts() {
-    const started = learning.progress?.startedAt ?? null;
+    const started = learning.progress?.startedAt ?? null; // not js/first-week.js's date: who is in a running experiment stays as it was
     return {
         isNew: !started && !account.me,
         firstWeek: !started || Date.now() - started < WEEK,

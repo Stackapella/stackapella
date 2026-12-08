@@ -4,7 +4,8 @@
         "play": "Reproducir: {name}",
         "playing": "Sonando: {name}",
         "word": "Unas palabras",
-        "sound": "Escucha cómo suena"
+        "sound": "Escucha cómo suena",
+        "by": "Se oye a {names}"
     },
     "yourSong": {
         "barsLabel": "Las cuatro voces de {song}",
@@ -89,6 +90,13 @@
             "eyebrow": "Tu canción",
             "count": "{count, plural, =0 {Una de estas cuatro voces es la tuya.} one {1 de las {total} voces es tuya.} other {# de las {total} voces son tuyas.}}"
         },
+        "move": {
+            "ask": "¿Demasiado grave?",
+            "go": "Subirla",
+            "title": "Canta otra vez tu primera nota, un poco más aguda.",
+            "higher": "Esa no era más aguda. Inténtalo otra vez."
+        },
+        "after": "Después de tu canción",
         "wall": {
             "title": "Guarda lo que cantaste",
             "titleMany": "Guarda lo que cantaste",
@@ -2183,6 +2191,8 @@
             "askingAgain": "Te volveremos a preguntar antes de descartar un borrador.",
             "sounds": "Sonidos",
             "soundsHint": "Un sonido corto cuando aparecen tus estrellas, cuando se oye tu micrófono o cuando pasa algo especial.",
+            "spoken": "Mensajes hablados en las lecciones",
+            "spokenHint": "Suenan solos al abrirse un paso. Si omites dos seguidos, esto se desactiva.",
             "singWay": "Cómo cantas",
             "singWayHint": "Al abrir una canción para cantarla.",
             "singWayAsk": "Preguntar cada vez",

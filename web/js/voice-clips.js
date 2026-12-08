@@ -9,6 +9,7 @@ import { engine } from './audio.js';
 import { clipList, courseOfSlot } from './course-clips.js';
 import { locale } from './i18n.js';
 import { local } from './storage.js';
+import { prefs } from './stores/prefs.js';
 
 const KEPT = 'stackapella.voiceClips'; // { course id: [clip] }, as last listed
 
@@ -33,6 +34,12 @@ export function voiceGroup(slot) {
     const name = String(slot).split('.').pop();
     return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('unit-') ? 'unit' : 'demo';
 }
+
+// The first song's lines that speak of parts already sung: "your own voice is already there", "you're all four voices".
+const SUNG_FIRST = { 'song-harmony': ['held'], 'song-tune': ['held'], 'song-high': ['held', 'tune', 'low'] };
+
+/** Whether a line is true of someone who has sung these parts of their first song. */
+export const voiceFits = (slot, sung) => (SUNG_FIRST[String(slot).split('.').pop()] ?? []).every((part) => (sung ?? []).includes(part));
 
 /** Whether a lesson in `lang` may play it: speech only in its own language, singing marked `any` in every one. */
 export function voiceSpeaks(clip, lang = locale.lang) {
@@ -73,6 +80,45 @@ export async function loadVoices(slots) {
             console.info('The lesson has no clip list', error?.message ?? error);
         }
     }));
+}
+
+// ---- Spoken lines that play by themselves (the coordinator for Hillel, 2026-12-07): never until someone has chosen to hear one.
+const SKIPS = 2; // skipped in a row: back to tapping, until Settings turns it on
+
+/** What a spoken line heard changes: `tap` (they played it), `end` (heard out) or `skip` (one that played by itself). */
+export function afterLine({ auto, skips }, what) {
+    if (what === 'tap') return { auto: auto ?? true, skips: 0 };
+    if (what === 'end') return { auto, skips: 0 };
+    return skips + 1 >= SKIPS ? { auto: false, skips: 0 } : { auto, skips: skips + 1 };
+}
+
+export function lineHeard(what) {
+    const { auto, skips } = afterLine({ auto: prefs.spokenAuto, skips: prefs.spokenSkips }, what);
+    Object.assign(prefs, { spokenAuto: auto, spokenSkips: skips });
+}
+
+/**
+ * Whether a spoken line may play by itself now: chosen, sound already let play by a tap, nothing playing or recording, in
+ * view, and no data to save. A mic left open by the lesson before isn't listening; one about to listen stops it (hush()).
+ */
+export function mayPlayItself() {
+    if (prefs.spokenAuto !== true || engine.playing || engine.ctx?.state !== 'running' || document.hidden) return false;
+    return !navigator.connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
+}
+
+/** Whether Settings has anything to switch: a spoken line to hear in this language, or a choice already made. */
+export const spokenKnown = () => prefs.spokenAuto !== null || Object.values(voices.lists).some((list) => Array.isArray(list) && list.some((clip) => clip?.say && voiceSpeaks(clip)));
+
+let meter = null; // listens to everything the app plays
+/** Whether the app is sounding now (a chime, a fanfare, a lesson's notes). */
+export function sounding() {
+    if (meter?.context !== engine.ctx) {
+        meter = engine.ctx.createAnalyser();
+        engine.playBus.connect(meter);
+    }
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return samples.some((value) => Math.abs(value) > 0.001);
 }
 
 const files = new Map(); // url: a promise of the file's bytes

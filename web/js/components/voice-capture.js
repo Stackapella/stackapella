@@ -56,6 +56,7 @@ export const VoiceCapture = {
         // Lesson 1's first capture (the first-week UX review, 2026-11-12): the mic's name, Change and the zoom row wait until
         // something is wrong (the mic blocked, or no sound: then the no-sound card names the mic and offers another).
         calm: Boolean,
+        asked: Boolean, // the screen says which note to sing, so this never says any will do
     },
     emits: ['found', 'held', 'no-sound', 'again'],
     data: () => ({ phase: 'idle', shown: null, markerAlpha: 1, span: WIDE_SPAN, centre: 57, hold: 0, level: 0, db: null, nudge: null, why: null, found: null, showMic: false, switching: false, checking: false, micWorks: false, spoken: '', heldNote: null }),
@@ -201,7 +202,7 @@ export const VoiceCapture = {
                 starting: t('listening.starting'),
                 waiting: t('listening.tapToStart'),
                 blocked: t('listening.noMic'),
-                listening: range ? t(RANGE_WORDS[this.mode].listening) : t('capture.listening'),
+                listening: range ? t(RANGE_WORDS[this.mode].listening) : this.asked ? t('capture.sub.listening') : t('capture.listening'),
                 hearing: t('capture.hearing'),
                 holding: t('capture.holding'),
                 found: t('capture.found'),
@@ -213,7 +214,7 @@ export const VoiceCapture = {
             if (this.phase === 'hearing') return t('capture.hearingSub');
             if (this.phase === 'listening') {
                 if (this.mode !== 'note' && this.best !== null) return t(RANGE_WORDS[this.mode].more, { note: midiName(this.best) });
-                return t('capture.listeningSub');
+                return this.asked ? '' : t('capture.listeningSub');
             }
             return '';
         },

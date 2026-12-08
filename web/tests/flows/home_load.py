@@ -1,8 +1,8 @@
 """Home as it loads (Hillel, 2026-12-04: "I don't like how the main app home page looks as it loads ... Things move too
 much"): a returning visit's load (the app's files cached, as a singer who came before has them) on a slow line (a 150 ms
 round trip, about 1.6 Mbit/s) with the CPU at a quarter, every layout shift recorded with what moved, and the
-load's total shift (CLS) held under 0.05. Four cases: a signed-in singer with data (a range, the singing test taken, AI
-on), a signed-out new singer, a regular whom Home asks its one question (js/home-question.js: the band holds its height), and the singer again with their singing tests and the AI choir arriving two seconds late.
+load's total shift (CLS) held under 0.05. The cases: a signed-in singer with data (a range, the singing test taken, AI
+on), the same one whose course Home's Start never dated (js/first-week.js), a signed-out new singer, a regular whom Home asks its one question (js/home-question.js: the band holds its height), and the singer again with their singing tests and the AI choir arriving two seconds late.
 
 FILM=<dir> also keeps a frame about every 100 ms and writes, per case, a contact sheet and the list of jumps there (the
 before and after films). BEFORE=1 records without failing on the total.
@@ -51,6 +51,7 @@ SHIFTS = """(() => {
 
 CASES = {
     "singer": {"as": "member", "data": True, "ai": True, "slow": {}},
+    "undated": {"as": "member", "data": True, "ai": True, "undated": True, "slow": {}},
     "new": {"as": "signedOut", "data": False, "ai": False, "slow": {}},
     "question": {"as": "member", "data": True, "ai": False, "question": True, "slow": {}},
     "courses": {"as": "admin", "data": True, "ai": False, "courses": True, "slow": {}},
@@ -61,8 +62,8 @@ CASES = {
 def prepare(f, case):
     """The case's data, set on an ordinary load: the progress, the singing tests, AI and the late answers."""
     f.go(HOME.format(as_=case["as"]), "document.querySelector('#app header')")
-    progress = "null" if not case["data"] else f"""{{ ...emptyProgress(), startedAt: Date.now() - 12 * 86400000, home: 57, range: {{ low: 50, high: 67 }}, rangeAt: Date.now() - 3 * 86400000,
-        lessons: Object.fromEntries({json.dumps(UNIT1)}.map((id, i) => [id, {{ stars: 2, bestPercent: 80, at: Date.now() - 7 * 86400000 + i * 60000 }}])), xp: {{ total: 300, days: {{}} }} }}"""
+    progress = "null" if not case["data"] else f"""{{ ...emptyProgress(), startedAt: {"null" if case.get("undated") else "Date.now() - 12 * 86400000"}, home: 57, range: {{ low: 50, high: 67 }}, rangeAt: Date.now() - 3 * 86400000,
+        lessons: Object.fromEntries({json.dumps(UNIT1)}.map((id, i) => [id, {{ stars: 2, bestPercent: 80, at: Date.now() - 9 * 86400000 + i * 60000 }}])), xp: {{ total: 300, days: {{}} }} }}"""
     f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const db = await import('/js/db.js');
         const p = {progress}; if (p) await db.put('learning', p, 'progress'); else await db.remove?.('learning', 'progress');
         localStorage.setItem('stackapella.weekSongAsked', '1'); localStorage.removeItem('stackapella.singingTests');

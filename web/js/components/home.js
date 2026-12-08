@@ -45,6 +45,7 @@ import { askSeen, lazyWall } from '../asks.js';
 import { ask, dueNow, homeQuestion } from '../home-question.js';
 import { choirReady } from './choir-panel.js';
 import { chordAgainDue } from '../chord-again.js';
+import { weekStart } from '../first-week.js';
 import { ChordAgain } from './lazy-lesson.js';
 import { NameAsk } from './name-ask.js';
 
@@ -394,7 +395,8 @@ export const HomeLead = {
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
-    props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean },
+    // songFirst: Your first song's card leads Home (components/home-song.js), so this is what comes after it: no wall, no primary.
+    props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean },
     setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
     data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1' }),
@@ -463,11 +465,11 @@ export const HomeLead = {
                  (the week, Your voice, then the slot). Under 900 px the panels stack and the rail is Your voice's strip. -->
             <div v-else-if="next && !short" data-plan :data-plan-steps="plan.steps.length">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ t('home.plan.title') }}</h2>
+                    <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ songFirst ? t('yourSong.after') : t('home.plan.title') }}</h2>
                     <p class="text-sm tabular-nums text-muted" data-plan-meta>{{ planMeta }}</p>
                 </div>
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
-                <p v-if="welcome && !chordFirst" class="mt-3 font-semibold text-cream" data-welcome>{{ welcome }}</p>
+                <p v-if="welcome && !chordFirst && !songFirst" class="mt-3 font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <WeekSong v-if="weekSongShows" />
                 <!-- An account with no name: What should we call you?, once, never blocking (Hillel, 2026-12-02). -->
                 <NameAsk v-if="!chordFirst" home-card="name" />
@@ -535,7 +537,7 @@ export const HomeLead = {
 
             <template v-else-if="next">
                 <!-- Short, so your own work stays above the fold on a phone, but still the unit's progress (Hillel: "why don't I see course progress"). -->
-                <p v-if="welcome && !chordFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
+                <p v-if="welcome && !chordFirst && !songFirst" class="mb-3 text-sm font-semibold text-cream" data-welcome>{{ welcome }}</p>
                 <TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" />
                 <WeekSong v-if="weekSongShows" />
                 <NameAsk v-if="!chordFirst" home-card="name" />
@@ -746,10 +748,10 @@ export const HomeLead = {
         /**
          * A guest whose next lesson is past lesson 1: the course map's account ask here too, in place of Continue, which led
          * a returning guest straight into the wall (the first-week walk, 2026-11-08). Only once the account is known, so a
-         * member never sees it flash.
+         * member never sees it flash. Not under their first song's card: Continue, quiet, opens the wall in the song's words.
          */
         walled() {
-            return !!this.next && !this.finished && account.loaded && !account.me && !guestOpen(learning.course, this.next.lesson.id);
+            return !this.songFirst && !!this.next && !this.finished && account.loaded && !account.me && !guestOpen(learning.course, this.next.lesson.id);
         },
         /**
          * A returning guest's chord again before the wall (docs/coming-back-plan.md change 2): days 2 to 7, a note found, not
@@ -1109,7 +1111,7 @@ export const WorkoutStrip = {
         },
         /** The day the course started: Continue lesson is the one primary action, so Start is secondary (the lead's F20). */
         firstDay() {
-            const started = learning.progress.startedAt;
+            const started = weekStart(learning.progress);
             return !started || dayOf(started) === dayOf();
         },
         /**

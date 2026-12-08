@@ -4,18 +4,16 @@
 
 import { navigate } from '../router.js';
 import { sk } from '../skin.js';
+import { pastFirstWeek } from '../first-week.js';
 import { learning } from '../stores/learning.js';
 import { markShown, noteDue } from '../voice-day.js';
 
-const WEEK = 7 * 86400000;
-
 /**
  * A new singer's first week stays as it is (Hillel's rule): no note and no cool-down offered while
- * the course started under seven days ago, as Home's week one counts it.
+ * they began under seven days ago, or there's nothing yet to say when (js/first-week.js).
  */
 export function inFirstWeek(now = Date.now()) {
-    const started = learning.progress?.startedAt;
-    return !started || now - started < WEEK;
+    return !pastFirstWeek(learning.progress, now);
 }
 
 export const VoiceCareLine = {

@@ -9,11 +9,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from first_song_day1 import sing_note  # noqa: E402
 from first_week_a11y import checked  # noqa: E402
 from flow import run  # noqa: E402
 
 LESSON = "2-hold"
+HARMONY = "stackapella-course.song-harmony"
 LINE, SUNG = "stackapella-course.unit-2", "stackapella-course.hold"
+VOLUNTEER = "stackapella-course.vowels"
 SAY = "Let's hold one note, nice and steady. If it wobbles, so does mine."
 CARD = "document.querySelector('[data-voice-clips]')"
 STATES = "[...document.querySelectorAll('[data-voice-clip]')].map((r) => r.dataset.voiceClip.split('.')[1] + ' ' + r.dataset.state).join(', ')"
@@ -25,11 +28,12 @@ VISITS = itertools.count()  # each step's files are its own: a file is fetched o
 
 def clips(files):
     visit = next(VISITS)
-    made = {
-        LINE: {"slot": LINE, "url": f"/voice-test/line-{visit}-{files.get(LINE)}", "durationSeconds": 3, "credit": "Sarah K.", "creditHandle": None, "creditStyle": "spoken", "language": "en", "say": SAY},
-        SUNG: {"slot": SUNG, "url": f"/voice-test/sung-{visit}-{files.get(SUNG)}", "durationSeconds": 3, "credit": "Sarah K.", "creditHandle": None, "creditStyle": "plain", "language": "any", "say": None},
-    }
-    return [made[slot] for slot in made if slot in files]
+
+    def clip(slot):
+        spoken = any(name in slot for name in (".unit-", ".song-"))
+        return {"slot": slot, "url": f"/voice-test/{slot.split('.')[1]}-{visit}-{files[slot]}", "durationSeconds": 3, "credit": "Sarah K.", "creditHandle": None, "creditStyle": "spoken" if spoken else "plain",
+                "language": "en" if spoken else "any", "say": SAY if spoken else None, "asked": slot != VOLUNTEER}
+    return [clip(slot) for slot in files]
 
 
 def prepare(f):
@@ -101,6 +105,7 @@ def some(f):
     step(f, {SUNG: "ok"}, listed=False)
     assert f.js(STATES) == "hold ready", f"no list: {f.js(STATES)}"
     can_go_on(f, "no list")
+    assert words(f, "choose.sungBy", {"name": "Sarah K."}) in f.js(f"{CARD}.innerText"), "one clip: its own credit"
     # Taken down in Admin: this visit's list hasn't got it.
     before = f.js(PLACES)
     f.run("const { voices } = await import('/js/voice-clips.js'); voices.lists = { 'stackapella-course': [] }; voices.fresh = { 'stackapella-course': true };")
@@ -113,7 +118,9 @@ def both(f):
     assert f.js(STATES) == "unit-2 ready, hold ready", f.js(STATES)
     assert f.js("window.fetched.length") == 2, f"its files fetched as it opens: {f.js('window.fetched')}"
     text = f.js(f"{CARD}.innerText")
-    assert words(f, "voices.creditBy.spoken", {"name": "Sarah K."}) in text and words(f, "choose.sungBy", {"name": "Sarah K."}) in text, text
+    # One credit for the step, and no Report beside someone we asked.
+    assert text.count("Sarah K.") == 1 and words(f, "voiceClip.by", {"names": "Sarah K."}) in text, text
+    assert not f.js("document.querySelector('[data-report-clip]')"), "Report beside our own singer"
     f.no_sideways("both clips")
     f.shot("ready")
     before = f.js(PLACES)
@@ -190,6 +197,97 @@ def spanish(f):
     f.run("await (await import('/js/i18n.js')).chooseLanguage('en')")
 
 
+def line(n):
+    return f"stackapella-course.unit-{n}"
+
+
+def waits(f, slot, where):
+    f.run("await new Promise((r) => setTimeout(r, 4200))")
+    assert f.js(f"document.querySelector('[data-voice-clip=\"{slot}\"]').dataset.state") == "ready", f"{where}: it played by itself"
+
+
+def pref(f):
+    return f.js("(await import('/js/stores/prefs.js')).prefs.spokenAuto")
+
+
+def skip(f):
+    f.run("document.querySelector('[data-voice-clip][data-state=playing] [data-voice-skip]').click()")
+
+
+def itself(f):
+    """Spoken lines by themselves: only once one's been played, never over another sound, and off after two skips."""
+    f.run("(await import('/js/stores/prefs.js')).prefs.spokenAuto = null; await (await import('/js/audio.js')).unlock()")
+    step(f, {line(3): "ok"}, named=[line(3)])
+    waits(f, line(3), "before anyone chose to hear one")
+    play(f, line(3))
+    playing(f, line(3))
+    assert pref(f) is True, "one played: the next play by themselves"
+    skip(f)
+    assert f.js("(await import('/js/stores/prefs.js')).prefs.spokenSkips") == 0, "one they tapped, skipped, isn't a skip"
+    # The next one, with its captions and Skip, moving nothing.
+    step(f, {line(4): "ok", SUNG: "ok"}, named=[line(4), SUNG])
+    before = f.js(PLACES)
+    playing(f, line(4))
+    assert f.js(PLACES) == before, f"by itself: the screen moved, {before} to {f.js(PLACES)}"
+    assert f.js(f"document.querySelector('[data-voice-clip=\"{line(4)}\"] [data-voice-captions]').textContent") == SAY, "its captions"
+    skip(f)
+    # Singing waits for a tap; so does a line over another sound, one on saved data, and one once the mic's asked for.
+    step(f, {"stackapella-course.breath": "ok"}, named=["stackapella-course.breath"])
+    waits(f, "stackapella-course.breath", "singing")
+    f.run("const { engine } = await import('/js/audio.js'); window.tone = engine.ctx.createOscillator(); window.tone.connect(engine.playBus); window.tone.start()")
+    step(f, {line(5): "ok"}, named=[line(5)])
+    waits(f, line(5), "over another sound")
+    f.run("window.tone.disconnect(); Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ saveData: true }) })")
+    step(f, {line(5): "ok"}, named=[line(5)])
+    waits(f, line(5), "saving data")
+    f.run("delete navigator.connection")
+    step(f, {line(5): "ok"}, named=[line(5)])
+    f.run("(await import('/js/audio.js')).hush()")
+    playing_now = f.js("!!document.querySelector('[data-voice-clip][data-state=playing]')")
+    assert not playing_now, "hushed"
+    waits(f, line(5), "after the mic was asked for")
+    # A second in a row skipped: back to tapping.
+    step(f, {line(6): "ok"}, named=[line(6)])
+    playing(f, line(6))
+    skip(f)
+    assert pref(f) is False, "two skipped in a row: off"
+    step(f, {line(7): "ok"}, named=[line(7)])
+    waits(f, line(7), "after two skips")
+    # A volunteer's clip keeps Report.
+    step(f, {VOLUNTEER: "ok"}, named=[VOLUNTEER])
+    assert f.js("!!document.querySelector('[data-voice-clips] [data-report-clip]')"), "Report on a volunteer's clip"
+    # Settings turns them on again.
+    f.run("(await import('/js/router.js')).navigate('/settings')")
+    f.wait("document.querySelector('[data-spoken-auto] [role=switch]')", what="the switch in Settings")
+    f.run("document.querySelector('[data-spoken-auto]').scrollIntoView({ block: 'center' })")
+    f.no_sideways("Settings")
+    f.shot("settings")
+    f.run("document.querySelector('[data-spoken-auto] [role=switch]').click()")
+    assert pref(f) is True, "turned on in Settings"
+
+
+def song_end(f):
+    """The first song's day 1: the host's line at its end, by itself, and the way on still in view."""
+    sing_note(f, "signedOut")
+    prepare(f)
+    f.run(f"const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ 'stackapella-course': {json.dumps(clips({HARMONY: 'ok'}))} }}; voices.fresh = {{}}; (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")
+    f.wait("document.querySelector('[data-song-line]')", timeout=20, what="the song")
+    f.wait("document.querySelector('[data-song-end] [data-voice-clips]')", timeout=20, what="the host's line at day 1's end")
+    playing(f, HARMONY)
+    f.run("window.scrollTo(0, 0)")
+    f.no_sideways("day 1's end")
+    f.shot("song-end")
+    ways = f.js("(() => { const p = document.querySelector('[data-song-end] .btn-primary').getBoundingClientRect(); return [Math.round(p.top), Math.round(p.bottom), innerHeight]; })()")
+    assert ways[1] <= ways[2], f"the way on is out of view: {ways}"
+    checked(f, "day 1's end with the host's line")
+    # Hear yourself in it stops the line, and playing the line stops that.
+    f.run("document.querySelector('[data-song-hear]').click()")
+    f.wait(f"{STATES} === 'song-harmony ready'", what="the line stopped for the song")
+    play(f, HARMONY)
+    playing(f, HARMONY)
+    f.wait(f"document.querySelector('[data-song-hear]').textContent.includes({json.dumps(words(f, 'yourSong.first.hear'))})", what="the song stopped for the line")
+
+
 def journey(f):
     f.go("/learn?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.mic_checked()
@@ -199,7 +297,10 @@ def journey(f):
     stopped(f)
     failing(f)
     spanish(f)
+    itself(f)
+    f.run("(await import('/js/stores/prefs.js')).prefs.spokenAuto = null")
     both(f)
+    song_end(f)
 
 
 if __name__ == "__main__":

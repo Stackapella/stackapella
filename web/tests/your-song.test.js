@@ -1,7 +1,7 @@
 // Your first song's parts, kept (js/your-song.js; docs/first-song-plan.md): one ordinary song made by the first part, a part
 // sung again replaced, a made part never over a sung one, and the key fixed but for Move it up. In the tests' own database.
 import * as db from '/js/db.js';
-import { projectBody, projectFromServer } from '/js/sync.js';
+import { partBody, partFromServer, projectBody, projectFromServer } from '/js/sync.js';
 import { projects } from '/js/stores/projects.js';
 import { keepPart, LINE_SECONDS, lineOf, yourSong, yourTakes } from '/js/your-song.js';
 import { assert, test } from './harness.js';
@@ -54,6 +54,8 @@ test('your song: the key is fixed once a part is kept, but for Move it up', () =
     assert((await keepPart('tune', take(), { home: 52, move: true })) === null, 'another key with another part');
     const up = await keepPart('held', take(), { home: 52, move: true });
     assert(up.home === 52 && up.song === song && up.sung.join() === 'held', 'moved up, the same song');
+    const made = await keepPart('held', take(), { home: 53, made: true, move: true });
+    assert(made.home === 53 && made.song === song, 'moved up with a made part, over the sung one');
     // With the tune sung too, moving starts a new song: what was sung in the old key stays theirs.
     await keepPart('tune', take());
     const again = await keepPart('held', take(), { home: 54, move: true });
@@ -80,6 +82,26 @@ test('your song: its mark and key go to the account and come back', () => alone(
     assert(sent.settings.fromLesson === 'first-song' && sent.settings.yourSong.home === 57, JSON.stringify(sent.settings));
     const back = projectFromServer({ ...sent, id: song });
     assert(back.fromLesson === 'first-song' && back.yourSong.home === 57, JSON.stringify(back));
+}));
+
+test('your song: sung on one device, it is sung over and heard on another', () => alone(async () => {
+    const { song } = await keepPart('held', take(0.1), { home: 57, made: true });
+    await keepPart('tune', take(0.2));
+    // What the account keeps, then what a pull writes on a device with nothing of it (js/sync.js).
+    const project = projectBody(await db.get('projects', song), 'change');
+    const sent = await Promise.all((await db.allBy('parts', 'projectId', song)).map(async (part) => ({ body: { ...partBody(part, 'change'), id: part.id }, samples: await db.getAudio(part.id), frames: part.frames })));
+    for (const p of sent) await db.remove('parts', p.body.id);
+    await db.remove('projects', song);
+    assert((await yourSong()) === null, 'an empty device');
+    await db.put('projects', projectFromServer({ ...project, id: song }));
+    for (const { body, samples, frames } of sent) {
+        await db.putAudio(body.id, samples);
+        await db.put('parts', partFromServer(body, { id: 'take', sampleRate: RATE, frames, offsetFrames: 0 }));
+    }
+    const there = await yourSong();
+    assert(there.home === 57 && there.sung.join() === 'held,tune' && there.next === 'low' && there.at > 0, JSON.stringify(there));
+    const takes = await yourTakes();
+    assert(takes.map((x) => `${x.part} ${x.sampleRate} ${x.samples[100].toFixed(1)}`).join() === `held ${RATE} 0.1,tune ${RATE} 0.2`, 'the takes, theirs');
 }));
 
 test('your song: the line is cut from a take that heard it first, nine seconds from its own beat 0', () => {

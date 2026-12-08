@@ -51,14 +51,14 @@ async function kept() {
 }
 
 /**
- * Where they are: `song` (its id), `home` (the key: the singer's note, a whole MIDI number), `sung` (the parts with a take)
- * and `next` (the first without one; null once all four are theirs). Null before the first part.
+ * Where they are: `song` (its id), `home` (the key: the singer's note, a whole MIDI number), `sung` (the parts with a take),
+ * `next` (the first without one; null once all four are theirs) and `at` (when the last was sung). Null before the first part.
  */
 export async function yourSong() {
     const here = await kept();
     const sung = PARTS.filter((part) => here?.parts[part]);
     if (!sung.length) return null;
-    return { song: here.song.id, home: here.song.yourSong.home, sung, next: PARTS.find((part) => !sung.includes(part)) ?? null };
+    return { song: here.song.id, home: here.song.yourSong.home, sung, next: PARTS.find((part) => !sung.includes(part)) ?? null, at: Math.max(...sung.map((part) => here.parts[part].recordedAt ?? 0)) };
 }
 
 /** The takes to sing over and to hear together, in order: `[{ part, samples, sampleRate }]`, each from the line's beat 0. */
@@ -77,7 +77,7 @@ let last = Promise.resolve(); // one at a time: two parts kept at once would eac
  * Keeps `part` ('held', 'tune', 'low' or 'high'): `take` is `{ samples, sampleRate }` with frame 0 on the line's beat 0
  * (lineOf cuts one). The first part makes the song, in the key `home`. Sung again, it replaces the take (the old one stays
  * among the part's kept takes).
- *   - `made`: built from a held note, not sung through. It never replaces a sung one.
+ *   - `made`: built from a held note, not sung through. It never replaces a sung one, but when the key moves.
  *   - `home`: the key, a whole MIDI number. It's fixed once a part is kept: another is refused, unless `move` (Too low? Move
  *     it up, with the held note sung again). Moving it with more sung starts a new song, so no take in the old key is lost.
  * Resolves with yourSong(), or null when it was refused.
@@ -95,7 +95,7 @@ async function keep(part, { samples, sampleRate }, { home = null, made = false, 
     if (!here && !Number.isInteger(home)) throw new Error('The first part needs the key');
     const moved = !!here && Number.isInteger(home) && home !== here.song.yourSong.home;
     if (moved && !(move && part === 'held')) return null;
-    if (made && here?.parts[part] && !here.parts[part].made) return null;
+    if (made && !moved && here?.parts[part] && !here.parts[part].made) return null;
     if (moved && Object.keys(here.parts).some((p) => p !== 'held')) {
         await saveProject({ ...here.song, fromLesson: null }); // theirs still, an ordinary song
         here = null;

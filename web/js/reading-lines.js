@@ -4,9 +4,10 @@
 // Only for someone who has started Sight-singing, and never in a new singer's first week. Pure:
 // unit-tested in tests/reading-lines.test.js; the lines are lesson exercises the Exercise plays.
 
+import { WEEK, weekStart } from './first-week.js';
+
 export const COURSE = 'sight-singing';
 const PREFIX = /^ss-(\d+)-/;
-const FIRST_WEEK = 7 * 86400000;
 
 // The degrees a level reads, as semitones from do (the courses lead, 2026-11-08: low la and ti, and la above,
 // only from Further from do, which teaches them): level 1 do to so, levels 2 to 4 with the so below, level 5
@@ -27,13 +28,14 @@ const ENDS = { 1: [[1, 1, 2], [2, 2], [4]], 3: [[1, 1, 2], [2, 2], [3, -1], [1, 
 
 /**
  * The reading level reached: the highest Sight-singing unit with a lesson sung (1 to 4), or null
- * when the course hasn't been started. Never in the singer's first week (from their course start).
+ * when the course hasn't been started. Never in the singer's first week (js/first-week.js), where it's known.
  */
 export function readingLevel(progress, now = Date.now()) {
     const lessons = progress?.courses?.[COURSE]?.lessons ?? {};
     const units = Object.entries(lessons).filter(([, kept]) => kept?.stars > 0).map(([id]) => Number(PREFIX.exec(id)?.[1])).filter(Number.isFinite);
     if (!units.length) return null;
-    if (progress.startedAt && now - progress.startedAt < FIRST_WEEK) return null;
+    const start = weekStart(progress, now);
+    if (start !== null && now - start < WEEK) return null;
     return Math.min(TOP_LEVEL, Math.max(...units)); // units unlock in order: Further from do (ss-5) before ss-4
 }
 

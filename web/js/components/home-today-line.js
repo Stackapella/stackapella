@@ -32,6 +32,7 @@ import { lazyComponent } from '../game/modules.js';
 import { dailyOpen, dailyPick, takeChallenge } from '../daily-pick.js';
 
 const DailySheet = lazyComponent('daily', 'DailySheet'); // game mode's only: loaded with game mode
+import { weekStart } from '../first-week.js';
 import { inFirstWeek } from './voice-care.js';
 import { isStuck, onePick, resumeAt, watchNext, weekOnePick } from '../home-today.js';
 import { homeToday, resumeLesson } from '../home-today-store.js';
@@ -222,7 +223,7 @@ export const TodayLine = {
         },
         /** A return on days 1 to 6 of week one: the course started on an earlier day, and this device arrived on one. */
         returnDay() {
-            const started = learning.progress.startedAt;
+            const started = weekStart(learning.progress);
             return inFirstWeek() && !!started && dayOf(started) !== dayOf() && daysSinceArrival() !== 0;
         },
         /** The free course's lesson stopped in, still without stars, and the step it was left at: { entry, step }, or null. */

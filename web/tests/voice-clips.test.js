@@ -1,5 +1,5 @@
 // A human voice in the lessons (js/voice-clips.js): each clip an extra that decides for itself, and speech only in its language.
-import { courseVoices, offeredVoices, voiceGone, voiceGroup, voiceSpeaks } from '/js/voice-clips.js';
+import { afterLine, courseVoices, offeredVoices, voiceFits, voiceGone, voiceGroup, voiceSpeaks } from '/js/voice-clips.js';
 import { assert, test } from './harness.js';
 
 const clip = (slot, more = {}) => ({ slot, url: `/${slot}.m4a`, language: 'any', say: null, ...more });
@@ -34,4 +34,20 @@ test('voice clips: one taken down goes only once this visit\'s list says so', ()
 test('voice clips: what they count as, and every slot a course names', () => {
     assert(['stackapella-course.hello', 'stackapella-course.song-low', 'stackapella-course.unit-8', 'vibrato.bloom'].map(voiceGroup).join(' ') === 'hello song unit demo', 'the groups');
     assert(courseVoices({ units: [{ lessons: [{ steps: [{ voice: ['a.b', 'a.c'] }, {}] }] }] }).join(' ') === 'a.b a.c' && !courseVoices(null).length, 'the slots');
+});
+
+test('voice clips: a line about the parts you have sung is only for someone who has', () => {
+    const fits = (name, ...sung) => voiceFits(`stackapella-course.${name}`, sung);
+    assert(fits('song-harmony', 'held') && !fits('song-harmony') && !voiceFits('stackapella-course.song-harmony', null), 'harmony: the note held');
+    assert(fits('song-tune', 'held') && !fits('song-tune', 'low'), 'the tune: over your own note');
+    assert(fits('song-high', 'held', 'tune', 'low') && !fits('song-high', 'held', 'tune'), 'the high part: the last of four');
+    assert(fits('song-low') && fits('unit-2') && fits('hold'), 'any other: everyone');
+});
+
+test('voice clips: spoken lines play by themselves once one is chosen, until two in a row are skipped', () => {
+    const after = (auto, skips, what) => JSON.stringify(Object.values(afterLine({ auto, skips }, what)));
+    assert(after(null, 0, 'tap') === '[true,0]', 'one played: on');
+    assert(after(false, 0, 'tap') === '[false,0]', 'turned off: a tap is only a tap');
+    assert(after(true, 0, 'skip') === '[true,1]' && after(true, 1, 'skip') === '[false,0]', 'two skipped: off');
+    assert(after(true, 1, 'end') === '[true,0]' && after(null, 0, 'end') === '[null,0]', 'one heard out: not in a row');
 });

@@ -12,6 +12,7 @@ import { hzToMidi, midiName } from '../dsp.js';
 import { trackFrame } from '../pitchtrack.js';
 import { count } from '../usage.js';
 import { CHORD_SECONDS, compare, dayOne, measure, resultOf } from '../chord-again.js';
+import { weekStart } from '../first-week.js';
 import { learning, keepChordAgain } from '../stores/learning.js';
 import { guidesAround } from './chord-moment.js';
 import { dayOneNote } from '../day-one-note.js';
@@ -62,12 +63,12 @@ export const ChordAgain = {
                 <!-- Day 2's promise (change 4): day 7 hears day one beside it (or sees the numbers, without the kept note). -->
                 <div v-if="promise" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3" data-chord-again-promise>
                     <p class="text-sm text-cream">{{ promise === 'hear' ? t('chordMoment.week.promiseHear') : t('chordMoment.week.promiseSee') }}</p>
-                    <button type="button" class="link tap-44 text-sm" data-chord-again-calendar @click="addDaySeven(learning.progress.startedAt)">{{ t('chordMoment.week.calendar') }}</button>
+                    <button type="button" class="link tap-44 text-sm" data-chord-again-calendar @click="addDaySeven(weekStart(learning.progress))">{{ t('chordMoment.week.calendar') }}</button>
                 </div>
             </template>
             <p v-else class="text-sm text-muted" role="status">{{ t('chordMoment.week.noMic') }}</p>
         </section>`,
-    setup: () => ({ CHORD_SECONDS, learning, addDaySeven, midiName }),
+    setup: () => ({ CHORD_SECONDS, learning, addDaySeven, midiName, weekStart }),
     computed: {
         verdict() {
             return this.result ? compare(this.result, this.first) : null;
@@ -171,7 +172,7 @@ export const ChordAgain = {
             if (this.verdict === 'up') count('chord_again_up');
             await keepChordAgain(this.result).catch((error) => console.warn('The chord again result was not kept', error));
             // Day 2 (the day after the start): the promise of day 7, heard if day one's note is kept on this device.
-            const days = daysIn(learning.progress?.startedAt);
+            const days = daysIn(weekStart(learning.progress));
             if (days === 1) this.promise = (await dayOneNote().catch(() => null)) ? 'hear' : 'see';
             if (days >= FROM_DAY && this.result.inTuneSeconds >= CHORD_SECONDS_FOR_IT) this.h1 = await this.harmonyLine().catch(() => null);
             this.$emit('done', this.result);

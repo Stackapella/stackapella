@@ -27,9 +27,9 @@ export function homeBands({ betaSinger = false, betaWaiting = 0, recentProject =
     return { bands, compactCourse: waiting || recentProject };
 }
 
-/** A project they sang in this week (course lessons' own projects don't count: the course band has them). */
+/** A project they sang in this week (course lessons' own and Your first song don't count: the course band and its card have them). */
 export function sangThisWeek(projects, now = Date.now()) {
-    return projects.some((p) => !p.course && !p.beta && p.recorded && now - p.updatedAt < WEEK);
+    return projects.some((p) => !p.course && !p.yourSong && !p.beta && p.recorded && now - p.updatedAt < WEEK);
 }
 
 /** Parts that wait on a beta singer: still to record, or asked for another take. */

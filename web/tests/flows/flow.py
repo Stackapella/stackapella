@@ -57,7 +57,9 @@ class Flow:
         self.step = 0
         # Substrings of console errors this journey causes on purpose. Without a server, the
         # app's start-up calls (the catalogue, the account, coming soon, Admin > Live's heartbeat) are 404s, all handled.
-        self.expected_errors = ["404 (Not Found) " + self.base + "/api/templates", "404 (Not Found) " + self.base + "/api/account", "404 (Not Found) " + self.base + "/api/auth/config", "404 (Not Found) " + self.base + "/api/boards/daily", "404 (Not Found) " + self.base + "/api/live/beat"]
+        self.expected_errors = ["404 (Not Found) " + self.base + "/api/templates", "404 (Not Found) " + self.base + "/api/account", "404 (Not Found) " + self.base + "/api/auth/config", "404 (Not Found) " + self.base + "/api/boards/daily", "404 (Not Found) " + self.base + "/api/live/beat",
+                                # The beginner course's recorded voices, asked for by every one of its lessons.
+                                "404 (Not Found) " + self.base + "/api/courses/stackapella-course/clips", "404 (Not Found) " + self.base + "/api/courses/vibrato/clips"]
 
     PERSON = "Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); window.__stackapellaPerson = true;"
 
