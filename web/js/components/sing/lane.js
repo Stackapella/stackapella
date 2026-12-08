@@ -41,6 +41,8 @@ export const Lane = {
         hint: { type: String, default: null }, // 'higher' or 'lower', shown with an arrow at the head
         hintText: { type: String, default: '' }, // the hint in words, as a chip beside the head (the recording stage)
         trail: { type: String, default: null }, // your voice's ribbon and dot, if not in your colour (game mode's on-fire run)
+        nowOnly: Boolean, // only the note now in your colour, the others grey
+        nowLine: { type: String, default: null }, // the now line's colour at half strength (a CSS variable will do), if not by `state`
         ghost: { type: Array, default: () => [] }, // game mode's ghost: your best take's line to race
         flat: Boolean, // Hillel's Notes view look (js/lane-painter.js LANE_DEFAULTS.flat): Sing's lane
         perBar: { type: Number, default: 0 }, // beats in a bar, for the numbered bar lines (with flat)

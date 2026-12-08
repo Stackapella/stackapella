@@ -106,3 +106,37 @@ test('lane voice: listening to the song, or to a take, never shows the empty rin
     assert(l.host.dataset.unheard === undefined, 'nothing asked of you');
     l.done();
 });
+
+test('lane voice: the glow swells as a voice comes in after a silence, and not after a gap in a word', () => {
+    const l = lane();
+    l.painter.set({ position: 0.5, voice: [] }).draw();
+    const first = sing(l, { delay: 0, from: 1, seconds: 0.3 });
+    const came = l.painter.cameInAt;
+    assert(came >= 1 && came < 1.1, `came in: ${came}`);
+    // A reading after a quarter of a second of silence: the same voice, going on.
+    for (let at = first.end; at < first.end + 0.25; at += 0.02) l.painter.set({ position: at, voice: first.voice.points }).draw();
+    sing(l, { delay: 0, from: first.end + 0.25, seconds: 0.2 });
+    assert(l.painter.cameInAt === null, `a short gap: ${l.painter.cameInAt}`);
+    const last = sing(l, { delay: 0, from: 2, seconds: 0.2 });
+    for (let at = last.end; at < last.end + 0.7; at += 0.02) l.painter.set({ position: at, voice: last.voice.points }).draw();
+    sing(l, { delay: 0, from: last.end + 0.7, seconds: 0.2 });
+    assert(l.painter.cameInAt > 2.5, `after a breath: ${l.painter.cameInAt}`);
+    l.done();
+});
+
+test('lane voice: the dot sits at its own pitch, louder or softer, in both modes', () => {
+    const skin = document.documentElement.dataset.skin;
+    for (const mode of ['game', 'serious']) {
+        document.documentElement.dataset.skin = mode;
+        for (const level of [0, 1]) {
+            const l = lane();
+            const at = { position: 2, voice: [{ seconds: 2, midi: 66.4, alpha: 1, level }] };
+            l.painter.set(at).draw();
+            const head = l.painter.headNow({ x: () => 100, mid: (p) => 10 * (70 - p), nowX: 100, barH: 34, top: 0, bottom: 300, dt: 0, still: true });
+            assert(Math.abs(head.y - 36) < 1e-6 && head.x === 100, `${mode} ${level}: ${head.x}, ${head.y}`);
+            l.done();
+        }
+    }
+    if (skin === undefined) delete document.documentElement.dataset.skin;
+    else document.documentElement.dataset.skin = skin;
+});

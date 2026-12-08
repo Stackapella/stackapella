@@ -640,10 +640,18 @@
     border-radius: 999px;
     background: var(--bead, var(--color-accent));
     border: calc(var(--bead-size) * 0.14) solid var(--color-cream);
-    box-shadow: 0 0 0 3px var(--color-ink), 0 0 14px 4px color-mix(in srgb, var(--bead, var(--color-accent)) 35%, transparent);
+    box-shadow: 0 0 0 calc(6px - 2px * var(--bead-level, 0)) var(--color-ink); /* its rim, and the gap that keeps it off the note under it */
     pointer-events: none;
 }
-:root[data-skin='game'] .voice-bead { box-shadow: 0 0 0 3px var(--color-ink); }
+/* Calm mode's glow, outside the gap. */
+:root:not([data-skin='game']) .voice-bead::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(-28px - 0.14 * var(--bead-size));
+    border-radius: 999px;
+    background: radial-gradient(closest-side, transparent calc(100% - 22px), color-mix(in srgb, var(--bead, var(--color-accent)) 35%, transparent) calc(100% - 21px), transparent);
+}
 /* A bar (a note): the crescent becomes a gloss along the top. */
 .gem-bar::before {
     left: 6px;
