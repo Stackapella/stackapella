@@ -114,7 +114,7 @@ final class SingersController extends Controller
     {
         return response()->json([
             'data' => BetaSingerResource::fields($singer->refresh()->load(BetaSingerResource::RELATIONS)),
-            'link' => url('/beta/'.$token),
+            'link' => url('/record/'.$token),
         ], $status);
     }
 }

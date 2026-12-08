@@ -97,7 +97,7 @@ def journey(f):
     f.type("[role=dialog] input", "Sarah Kim")
     f.run("document.querySelector('[role=dialog] form').requestSubmit()")
     f.wait_text(t(f, "admin.singers.linkOnce"))
-    assert "beta.stackapella.com/beta/" in f.js("document.querySelector('#singer-link').value"), "no link shown"
+    assert "app.stackapella.com/record/" in f.js("document.querySelector('#singer-link').value"), "no link shown"
     f.shot("link")
     f.run("document.querySelector('[role=dialog] header button').click()")
     f.wait("!document.querySelector('[role=dialog]')", what="the link sheet closed")

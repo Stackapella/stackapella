@@ -33,6 +33,7 @@ final class SingersTest extends TestCase
 
         $this->assertMatchesContract($response, 'admin.beta.singers.create', 201);
         $response->assertJsonPath('data.currency', 'USD')->assertJsonPath('data.assignments.0.partKey', 'alto')->assertJsonPath('data.link', 'active');
+        $this->assertStringContainsString('/record/', (string) $response->json('link'));
         $token = basename((string) $response->json('link'));
         $this->assertSame(hash('sha256', $token), BetaSinger::query()->firstOrFail()->token_hash, 'Only the hash is kept.');
 

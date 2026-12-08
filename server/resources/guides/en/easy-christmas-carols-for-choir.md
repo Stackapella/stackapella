@@ -74,6 +74,7 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **Silent Night:** [soprano](/songs/silent-night/soprano), [alto](/songs/silent-night/alto), [tenor](/songs/silent-night/tenor), [bass](/songs/silent-night/bass)
 - **O Little Town of Bethlehem:** [soprano](/songs/o-little-town-of-bethlehem/soprano), [alto](/songs/o-little-town-of-bethlehem/alto), [tenor](/songs/o-little-town-of-bethlehem/tenor), [bass](/songs/o-little-town-of-bethlehem/bass)
 - **Good King Wenceslas:** [soprano](/songs/good-king-wenceslas/soprano), [alto](/songs/good-king-wenceslas/alto), [tenor](/songs/good-king-wenceslas/tenor), [bass](/songs/good-king-wenceslas/bass)
+- **The Twelve Days of Christmas:** [soprano](/songs/the-twelve-days-of-christmas/soprano), [alto](/songs/the-twelve-days-of-christmas/alto), [tenor](/songs/the-twelve-days-of-christmas/tenor), [bass](/songs/the-twelve-days-of-christmas/bass)
 - **God Rest Ye Merry, Gentlemen:** [soprano](/songs/god-rest-ye/soprano), [alto](/songs/god-rest-ye/alto), [tenor](/songs/god-rest-ye/tenor), [bass](/songs/god-rest-ye/bass)
 - **Away in a Manger:** [soprano](/songs/away-in-a-manger/soprano), [alto](/songs/away-in-a-manger/alto), [tenor](/songs/away-in-a-manger/tenor), [bass](/songs/away-in-a-manger/bass)
 - **O Holy Night:** [soprano](/songs/o-holy-night/soprano), [alto](/songs/o-holy-night/alto), [tenor](/songs/o-holy-night/tenor), [bass](/songs/o-holy-night/bass)

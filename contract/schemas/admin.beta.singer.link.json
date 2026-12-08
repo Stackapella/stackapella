@@ -13,7 +13,7 @@
         "link": {
             "type": "string",
             "format": "uri",
-            "description": "The invite link, shown once: APP_URL/beta/<token>. A new one replaces it."
+            "description": "The invite link, shown once: APP_URL/record/<token>. A new one replaces it."
         }
     }
 }

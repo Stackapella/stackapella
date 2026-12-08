@@ -794,4 +794,10 @@ return [
         'tenor' => 'Sings a line of our own under the tune in the first stanza and, in the second, after a bar\'s rest, Franck\'s cello part, his tune a bar behind the sopranos and an octave lower from "Panis angelicus" to "Dominum", skipping the next "Pauper" to join the others; most often on E, then A, up to its top F-sharp only three times, all in that canon, on "Dat pa-" and the "du-" of "Manducat", and down to its low E only at the end, on the "Pau-" that starts the last line and on every note from the "vus" of its first "servus" to the last "lis.".',
         'bass' => 'Holds A under the whole opening, "Panis angelicus, fit panis hominum, dat panis cœlicus", as Franck\'s harp holds its low note, first moving on the "gu-" of "Figuris"; most often on A, then E and B, up to its top F-sharp only once, on the "per" of the last "pauper" of the first stanza, and down to its low F-sharp, an octave lower, only on both syllables of the first "Pauper" of the first stanza and on the two "pau-"s of the last line.',
     ],
+    'the-twelve-days-of-christmas' => [
+        'soprano' => 'Carries the tune through all twelve days, starting each day on its low D and rising to its top E on the "tridge" of "partridge" every day, and on "gold" in "five gold rings" from day 5 on.',
+        'alto' => 'Sings the words mostly under the tune, most often on F-sharp. From day 5 on it climbs a scale from C on "two" to its top B on the "par-" of "partridge", passing the tune on "doves", and it ends the song above the tune, on B.',
+        'tenor' => 'Sings in the middle of the chord, most often on G, then A. It echoes "dancing" after the nine ladies, hums one long A under "eleven pipers piping", and drops to its low D only for "On the twelfth", when all four parts sing in octaves.',
+        'bass' => 'Sings the bass line, most often on D, then G. It ends every day on its low G, hums one long D under "eleven pipers piping", and jumps up a fifth to its top A for the "leap-" of "lords a-leaping".',
+    ],
 ];

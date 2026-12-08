@@ -911,7 +911,7 @@ the old address is told, and every session ends. **Request:** `{ "email": "...",
 The catalogue and the beta singers (`docs/beta-singers-plan.md`, and Hillel's decision "beta
 singers have accounts"). **A beta singer is an account** (Google, Apple, or email and password)
 with a singer record, which an invite link attaches to it once:
-- the link (`/beta/<token>`) opens the invite page (`beta.invite.show`): who it's for, then Sign up
+- the link (`/record/<token>`; `/beta/<token>` before 2026-12-09, which still opens) opens the invite page (`beta.invite.show`): who it's for, then Sign up
   or Sign in with the token carried through (`invite` on `auth.register` and on the Google or Apple
   sign-in navigation). An open invite gets that one sign-up through paused sign-ups;
 - the server accepts the invite itself once the account can: at `auth.verify` (or the set-password

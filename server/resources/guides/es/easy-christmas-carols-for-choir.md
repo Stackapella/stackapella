@@ -77,6 +77,7 @@ Cada enlace abre una voz para oírla sola, o con las demás, y cantar mientras s
 - **Silent Night:** [soprano](/songs/silent-night/soprano), [contralto](/songs/silent-night/alto), [tenor](/songs/silent-night/tenor), [bajo](/songs/silent-night/bass)
 - **O Little Town of Bethlehem:** [soprano](/songs/o-little-town-of-bethlehem/soprano), [contralto](/songs/o-little-town-of-bethlehem/alto), [tenor](/songs/o-little-town-of-bethlehem/tenor), [bajo](/songs/o-little-town-of-bethlehem/bass)
 - **Good King Wenceslas:** [soprano](/songs/good-king-wenceslas/soprano), [contralto](/songs/good-king-wenceslas/alto), [tenor](/songs/good-king-wenceslas/tenor), [bajo](/songs/good-king-wenceslas/bass)
+- **The Twelve Days of Christmas:** [soprano](/songs/the-twelve-days-of-christmas/soprano), [contralto](/songs/the-twelve-days-of-christmas/alto), [tenor](/songs/the-twelve-days-of-christmas/tenor), [bajo](/songs/the-twelve-days-of-christmas/bass)
 - **God Rest Ye Merry, Gentlemen:** [soprano](/songs/god-rest-ye/soprano), [contralto](/songs/god-rest-ye/alto), [tenor](/songs/god-rest-ye/tenor), [bajo](/songs/god-rest-ye/bass)
 - **Away in a Manger:** [soprano](/songs/away-in-a-manger/soprano), [contralto](/songs/away-in-a-manger/alto), [tenor](/songs/away-in-a-manger/tenor), [bajo](/songs/away-in-a-manger/bass)
 - **O Holy Night:** [soprano](/songs/o-holy-night/soprano), [contralto](/songs/o-holy-night/alto), [tenor](/songs/o-holy-night/tenor), [bajo](/songs/o-holy-night/bass)
