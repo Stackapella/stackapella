@@ -67,7 +67,7 @@ export const ReadStave = {
         <div class="space-y-3" data-read-stave>
             <!-- A long part (a song's) scrolls in its card, the line being sung kept in view -->
             <div ref="card" class="overflow-y-auto rounded-2xl border border-line px-3 py-4 text-cream" :style="layout.systems.length > 3 ? { maxHeight: '45vh' } : null" :aria-label="label" role="img">
-                <ScoreSystem v-for="(sys, s) in layout.systems" :key="s" ref="systems" :sys="sys" :layout="layout" :song-key="song.key" ink="currentColor" :label-of="nameOf" :label-opacity="names === 'faint' ? FAINT : 1" :lit="lit" :lit-color="color" class="mx-auto max-w-xl" :class="s ? 'mt-2' : ''" aria-hidden="true" />
+                <ScoreSystem v-for="(sys, s) in layout.systems" :key="s" ref="systems" :sys="sys" :layout="layout" :song-key="song.key" ink="currentColor" :label-of="nameOf" :label-opacity="names === 'faint' ? FAINT : 1" :lit="lit" :lit-color="color" class="mx-auto max-w-xl" :class="s ? 'mt-4' : ''" aria-hidden="true" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="min-h-6 text-sm font-semibold text-cream" aria-live="polite" data-read-look>{{ look !== null && look > 0 ? t('course.read.look', { seconds: formatNumber(Math.ceil(look)) }) : counting ? t('course.read.counting', { beat: formatNumber(counting) }) : '' }}</p>
@@ -99,9 +99,10 @@ export const ReadStave = {
         song() {
             return readSong(this.notes, { home: this.home, tempo: this.tempo, timeSignature: this.time, key: this.musicKey, pickup: this.pickup }).template;
         },
-        /** Two bars a line on a phone (the plan: readable at 375 px), the page's four on a wider screen. */
+        /** Two bars a line on a phone (the plan: readable at 375 px), the page's four on a wider screen, every line drawn at one size. */
         layout() {
-            return printLayout(this.song, { names: false, perSystem: this.narrow ? 2 : null, page: this.narrow ? 460 : 760 });
+            const layout = printLayout(this.song, { names: false, perSystem: this.narrow ? 2 : null, page: this.narrow ? 460 : 760, fullFirst: true });
+            return { ...layout, width: Math.max(...layout.systems.map((s) => s.right)) + 8 };
         },
         litSystem() {
             return this.lit < 0 ? -1 : this.layout.systems.findIndex((s) => s.staves[0].items.some((i) => i.note === this.lit));

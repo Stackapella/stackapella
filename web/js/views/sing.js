@@ -230,7 +230,7 @@ export const SingView = {
                         <PhraseStage v-else-if="phraseStage" v-bind="phraseStage" :names="pitchName" :color="paint(focusPart.color)" @first-note="firstNote" />
                         <template v-else-if="view === 'notes'">
                             <div class="flex min-h-0 flex-1" data-ui="sing-stage">
-                                <div class="flex min-h-0 flex-1 flex-col gap-2 pt-2">
+                                <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 pt-2">
                                     <NowCard class="mx-4 md:mx-6" :note="nowCard.note" :word="nowCard.word" :next="nowCard.next" :color="paint(focusPart.color)" :outlined="turn" :hint="turn ? hintState.hint : null" :line="hasWords ? currentLine : null" :position="position" :tuning="turn || recording ? stageTuning : null" :live="turn || recording" />
                                     <!-- Tune the chord (docs/tune-chord-plan.md): a held chord note against its pure tuning, when Sing's settings turn it on -->
                                     <RingMeter v-if="shownRing" class="mx-4 md:mx-6" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />

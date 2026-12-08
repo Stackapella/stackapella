@@ -46,14 +46,16 @@ export function signaturePositions(key, clef) {
  * The song as printed systems: `{ systems, signature, time, melodyKey }`. `partKeys`: the parts, in
  * the template's order (default every part with notes). `names`: false for no part-names column (a
  * lesson's reading line). `perSystem`: bars a system, when not the page's (a phone reads two), and
- * `page` the width they share (a reading line's is narrower, so its stave draws larger). `cue`: with one part that isn't the tune,
+ * `page` the width they share (a reading line's is narrower, so its stave draws larger). `fullFirst`: the first
+ * system holds its whole count of bars (and a pickup) too, set closer beside its time signature (a reading line's;
+ * otherwise bars are as wide as a later system's, and the first holds one fewer). `cue`: with one part that isn't the tune,
  * the tune's staff above it, greyed (the plan's "melody small above"). Each system:
  * `{ height, barNumber, left, right, bars: [{ x, width }], staves }`, a staff
  * `{ key, cue, clef, y, items, ties, triplets, chords }` (`y` its top line), an item a note or rest
  * with its `x` and, for a note, its staff `position` (0 the bottom line), `accidental`, `ledgers`,
  * `stem`, `flags`, `hollow`, `dot`, `word` and `breath`.
  */
-export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1 } = {}) {
+export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1, fullFirst = false } = {}) {
     const edge = names ? (typeof names === 'number' ? names : NAMES) : 8; // where the staves start: after the part names (a number: a narrower column, for short names), or at once (a reading line)
     // The engraver's options (js/engrave.js; the app's print leaves them off): `fill` ends a last system more than half
     // full at the margin, `most` caps a system's bars without widening them, `measure` is a word's true width,
@@ -122,19 +124,21 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
     const right = page - 2;
     // One width per division for every system, so a short last system ends early (ragged right), as before.
     const unit = (right - leftOf(1)) / (per * fullBar);
-    const natural = (i) => Math.max(bars[i].length, fullBar / 3) * unit;
+    const lengthOf = (i) => Math.max(bars[i].length, fullBar / 3);
+    const firstUnit = fullFirst ? (right - leftOf(0)) / (per * fullBar + (bars[0].pickup ? lengthOf(0) : 0)) : unit;
+    const natural = (i, s) => lengthOf(i) * (s === 0 ? firstUnit : unit);
     // A bar where the metre changes (docs/meters-plan.md) keeps room for its new time signature too.
     const changesAt = (i) => i > 0 && bars[i].timeSignature && bars[i].timeSignature !== bars[i - 1].timeSignature;
-    const widthOf = (i) => Math.max(natural(i), spacingOf[i].min + (changesAt(i) ? TIME_CHANGE : 0));
+    const widthOf = (i, s) => Math.max(natural(i, s), spacingOf[i].min + (changesAt(i) ? TIME_CHANGE : 0));
     const groups = [];
     let b = 0;
     while (b < bars.length) {
         const cap = (most ?? per) + (b === 0 && bars[0].pickup ? 1 : 0);
         const room = right - leftOf(groups.length);
         const group = [b];
-        let used = widthOf(b);
-        while (group.length < cap && b + group.length < bars.length && used + widthOf(b + group.length) <= room + 0.5) {
-            used += widthOf(b + group.length);
+        let used = widthOf(b, groups.length);
+        while (group.length < cap && b + group.length < bars.length && used + widthOf(b + group.length, groups.length) <= room + 0.5) {
+            used += widthOf(b + group.length, groups.length);
             group.push(b + group.length);
         }
         groups.push(group);
@@ -143,7 +147,7 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
     const systems = groups.map((indexes, s) => {
         const left = leftOf(s);
         // Every system but the last fills the line; the last ends where its bars do (and may not run past the page).
-        const widths = indexes.map(widthOf);
+        const widths = indexes.map((i) => widthOf(i, s));
         const total = widths.reduce((a, w) => a + w, 0);
         const stretch = s < groups.length - 1 || total > right - left || (fill && total > (right - left) * 0.6) ? (right - left) / total : 1; // `fill`: a last system more than half full ends at the margin too
         let x = left;

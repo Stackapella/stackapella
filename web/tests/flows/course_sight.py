@@ -101,6 +101,8 @@ def journey(f):
     assert not f.js("[...document.querySelectorAll('[data-read-stave] svg text')].some((x) => /^(do|re|mi|fa|so|la|ti)$/.test(x.textContent))"), "names off in the finale"
     lines = f.js("document.querySelectorAll('[data-read-stave] svg').length")
     assert lines == (2 if f.size == "phone" else 1), f"four bars: two lines on a phone, one on a wide screen ({lines})"
+    sizes = f.js("[...new Set([...document.querySelectorAll('[data-read-stave] svg')].map((s) => s.viewBox.baseVal.width))]")
+    assert len(sizes) == 1, f"every line drawn at one size: {sizes}"
     f.no_sideways("the finale's stave")
     f.shot("ode-to-joy")
 

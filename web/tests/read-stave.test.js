@@ -1,7 +1,7 @@
 // Sight-singing's stave (components/read-stave.js; docs/sight-singing-plan.md): a lesson's line as
 // one engraved part, its bars from the first note's bar, in the key whose do is the singer's note,
 // in the clef its range wants, every note on the stave once, each piece of a tied note knowing its note.
-import { readClef, readSong } from '/js/components/read-stave.js';
+import { readClef, ReadStave, readSong } from '/js/components/read-stave.js';
 import { noteLabel } from '/js/notes.js';
 import { printLayout } from '/js/print-score.js';
 import { assert, test } from './harness.js';
@@ -28,6 +28,19 @@ test('read stave: every note on the stave once, in order, a tied note\'s pieces 
     assert(items.find((i) => i.note === 2 && i.tieIn), 'the third note tied over the bar');
     assert(layout.edge < 20 && layout.width === null, 'no names column; as wide as the music');
     assert(notes.map((n) => noteLabel(n.pitch, 'solfege', 'C')).join(' ') === 'do re mi do' && noteLabel(64, 'solfege', 'E') === 'do', 'movable do');
+});
+
+test('read stave: the first line holds its whole count of bars, its pickup too, and every line is drawn at one size', () => {
+    const four = line(57, [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 2, 2, 0, 0], 0);
+    const bars = (notes, narrow, song = {}) => ReadStave.computed.layout.call({ song: readSong(notes, { home: 57, ...song }).template, narrow }).systems.map((s) => s.bars.length).join('+');
+    assert(bars(four, true) === '2+2' && bars(four, false) === '4', `four bars: ${bars(four, true)} on a phone, ${bars(four, false)} wide`);
+    assert(bars(four.slice(0, 8), true) === '2', `two bars: one line on a phone (${bars(four.slice(0, 8), true)})`);
+    assert(bars(four.slice(0, 13), true, { timeSignature: '3/4', pickup: 1 }) === '3+2', `a pickup goes with its first line: ${bars(four.slice(0, 13), true, { timeSignature: '3/4', pickup: 1 })}`);
+    // A last line of one bar is as wide a drawing as the rest, so its stave isn't blown up.
+    const three = ReadStave.computed.layout.call({ song: readSong(four.slice(0, 9), { home: 57 }).template, narrow: true });
+    assert(three.systems.at(-1).right < three.systems[0].right && three.width >= three.systems[0].right, `one size: ${three.width}, ${three.systems.map((s) => Math.round(s.right))}`);
+    // Only a reading line: a printed page's systems keep their own spacing.
+    assert(printLayout(readSong(four, { home: 57 }).template, { names: false, perSystem: 2, page: 460 }).systems.map((s) => s.bars.length).join('+') === '1+2+1', 'not unless asked');
 });
 
 test('read scorer: pitch alone; with rhythm, a reader on time keeps the score and one late loses timing\'s share', async () => {
