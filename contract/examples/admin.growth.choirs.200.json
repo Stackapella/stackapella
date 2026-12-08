@@ -121,14 +121,24 @@
         "funnel": {
             "steps": [
                 {
+                    "step": "signin",
+                    "n": 26,
+                    "before": 20
+                },
+                {
+                    "step": "signed_in",
+                    "n": 15,
+                    "before": 0
+                },
+                {
                     "step": "terms",
                     "n": 40,
                     "before": 31
                 },
                 {
-                    "step": "signin",
-                    "n": 26,
-                    "before": 20
+                    "step": "email",
+                    "n": 3,
+                    "before": 0
                 },
                 {
                     "step": "headphones",
@@ -139,6 +149,11 @@
                     "step": "ready",
                     "n": 21,
                     "before": 16
+                },
+                {
+                    "step": "take",
+                    "n": 17,
+                    "before": 0
                 }
             ],
             "captureStarted": {

@@ -49,7 +49,8 @@ final class PeopleController extends Controller
 
         // Sorted and paged over the computed columns as a table of their own, so a page's cursor can name them (a sort by
         // last seen or by choirs pages on like the newest).
-        $page = User::query()->fromSub($people, 'users')->select('users.*')->with('learning')
+        // The plan's own rows are loaded for the page at once (a subscription's items aren't read).
+        $page = User::query()->fromSub($people, 'users')->select('users.*')->with(['learning', 'storeSubscriptions', 'subscriptions' => fn ($query) => $query->without('items')])
             ->when($request->validated('sort') === 'active', fn ($query) => $query->orderByDesc('active_order'))
             ->when($request->validated('sort') === 'choirs', fn ($query) => $query->orderByDesc('choirs_made_count'))
             ->orderByDesc('users.id')
@@ -59,9 +60,7 @@ final class PeopleController extends Controller
     }
 
     /**
-     * Plus now, as the database has it (the person page asks the billing state for the source):
-     * a demo or coach's Plus, an invoice or a store's day still to come, or a Stripe subscription
-     * that's running or still in its paid-for time.
+     * Their own Plus now, as the list's plan column says it (Plans::ownPlan), so the two agree.
      *
      * @param  Builder<User>  $query
      */

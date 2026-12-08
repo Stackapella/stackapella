@@ -27,9 +27,11 @@
         "adult": true,
         "betaSinger": false,
         "plan": {
-            "plus": false,
-            "source": null,
-            "until": null
+            "plus": true,
+            "source": "stripe",
+            "until": "2027-01-08T09:00:00Z",
+            "endsAt": "2027-01-08T09:00:00Z",
+            "renewsAt": null
         },
         "counts": {
             "publicHarmonies": 0,

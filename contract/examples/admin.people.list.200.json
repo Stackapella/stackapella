@@ -22,6 +22,10 @@
             "heardFrom": "choir",
             "createdAt": "2026-10-20T09:00:00Z",
             "lastSignInAt": "2026-10-26T18:12:00Z",
+            "plan": {
+                "plus": true,
+                "endsAt": "2027-01-08T09:00:00Z"
+            },
             "plusPaidUntil": null,
             "storeTesterSince": null,
             "lastActiveAt": "2026-10-26T18:12:00Z",
@@ -64,6 +68,10 @@
             "heardFrom": null,
             "createdAt": "2026-10-20T09:00:00Z",
             "lastSignInAt": null,
+            "plan": {
+                "plus": false,
+                "endsAt": null
+            },
             "plusPaidUntil": null,
             "storeTesterSince": null,
             "lastActiveAt": null,

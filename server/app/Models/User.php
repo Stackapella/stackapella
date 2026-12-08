@@ -337,6 +337,16 @@ final class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Plus bought in the apps (the App Store, Google Play).
+     *
+     * @return HasMany<StoreSubscription, $this>
+     */
+    public function storeSubscriptions(): HasMany
+    {
+        return $this->hasMany(StoreSubscription::class)->chaperone('user');
+    }
+
+    /**
      * Their synced course progress (account.learning), when they've saved any.
      *
      * @return HasOne<UserLearning, $this>

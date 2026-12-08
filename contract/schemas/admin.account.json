@@ -20,6 +20,7 @@
         "heardFrom",
         "createdAt",
         "lastSignInAt",
+        "plan",
         "plusPaidUntil",
         "storeTesterSince",
         "lastActiveAt",
@@ -188,10 +189,9 @@
             "additionalProperties": false,
             "required": [
                 "plus",
-                "source",
-                "until"
+                "endsAt"
             ],
-            "description": "admin.people.show (and its actions) only: their plan now, from the billing state.",
+            "description": "Their plan now. A list row has plus and endsAt: their own Plus, as ?plan= filters it (a choir's plan aside). admin.people.show and its actions add the rest, from the billing state, where plus counts a paid choir's director too.",
             "properties": {
                 "plus": {
                     "type": "boolean"
@@ -207,10 +207,12 @@
                         "google",
                         "coach",
                         "invoice",
+                        "school",
+                        "choir",
                         "demo",
                         null
                     ],
-                    "description": "Where Plus comes from: the web (Stripe), a store, a coach's, an invoice, or the demo; null on the free plan."
+                    "description": "Where Plus comes from: the web (Stripe), a store, a coach's, an invoice, a class code (school), directing a choir on a paid plan (choir), or the demo; null on the free plan."
                 },
                 "until": {
                     "type": [
@@ -219,6 +221,22 @@
                     ],
                     "format": "date-time",
                     "description": "When Plus next renews or ends, when known."
+                },
+                "endsAt": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Their own Plus's last day when it's set to end: cancelled but paid up, or a Plus that never renews (an invoice, a class code). Null while it renews or has no end, and on the free plan."
+                },
+                "renewsAt": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "format": "date-time",
+                    "description": "admin.people.show (and its actions) only: the day Plus next renews; null when it's set to end, has no renewal, or isn't known."
                 }
             }
         },

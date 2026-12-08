@@ -49,7 +49,7 @@ const USES = [
     { value: 'choir', label: tk('admin.people.filter.choir') },
 ];
 // How Plus came: the billing state's own sources.
-const SOURCES = { stripe: tk('admin.people.source.stripe'), apple: tk('admin.people.source.apple'), google: tk('admin.people.source.google'), coach: tk('admin.people.source.coach'), invoice: tk('admin.people.source.invoice'), demo: tk('admin.people.source.demo') };
+const SOURCES = { stripe: tk('admin.people.source.stripe'), apple: tk('admin.people.source.apple'), google: tk('admin.people.source.google'), coach: tk('admin.people.source.coach'), invoice: tk('admin.people.source.invoice'), school: tk('admin.people.source.school'), choir: tk('admin.people.source.choir'), demo: tk('admin.people.source.demo') };
 const TRUST = [0, 1, 2, 3];
 // What the server says when it refuses a change, for this screen's own refusals.
 const REFUSALS = { staff_account: tk('admin.people.refused.staff'), email_taken: tk('admin.people.refused.emailTaken'), no_payment: tk('admin.people.refused.noPayment'), email_unverified: tk('admin.people.refused.emailUnverified'), import_blocked: tk('admin.people.refused.importBlocked') };
@@ -58,7 +58,7 @@ const day = (time) => (time ? formatDate(time, { dateStyle: 'medium' }) : '');
 // The list's columns: Person, Plan, Joined (and from where), Last active, Activity, Status (a fixed last column, so a chip
 // never moves the others). A table from 1024 px, Activity given the room (Hillel, 2026-11-28: "i cant read the activity
 // column"; the UX review); narrower, each person is a card.
-const COLUMNS = 'lg:grid-cols-[minmax(10rem,1fr)_4rem_8rem_7.5rem_minmax(14rem,1.6fr)_9rem]';
+const COLUMNS = 'lg:grid-cols-[minmax(10rem,1fr)_5.5rem_8rem_7.5rem_minmax(14rem,1.6fr)_9rem]';
 const SUMMARY_COUNTRIES = 8;
 
 /** A country (its two letters, as Cloudflare names it) as its flag and its name in the admin's language, or "Not known". */
@@ -84,10 +84,17 @@ function shortDay(time, now = new Date()) {
     return formatDate(date, date.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** The list's plan: Plus or Free (the page says until when, and how it came). */
-function listPlan(person) {
-    const plus = person.plan ? person.plan.plus : !!person.plusPaidUntil && new Date(person.plusPaidUntil) > new Date();
-    return plus ? t('admin.people.plus') : t('admin.people.free');
+/**
+ * The list's plan: Free, Plus, or "Plus until Jan 8" when it's set to end (cancelled, or never renewing); the year only
+ * when the day is most of a year off. The page says how it came.
+ */
+export function listPlan(person, now = new Date()) {
+    const { plus, endsAt } = person.plan;
+    if (!plus) return t('admin.people.free');
+    if (!endsAt) return t('admin.people.plus');
+    const far = new Date(endsAt) - now > 300 * 86400000;
+    // The date stays on one line in the narrow column.
+    return t('admin.people.plusUntil', { date: formatDate(endsAt, { month: 'short', day: 'numeric', ...(far ? { year: 'numeric' } : {}) }).replaceAll(' ', '\u00a0') });
 }
 
 // The person's numbers, by the name the server sends them under.
@@ -148,15 +155,12 @@ function chipsOf(person) {
     return chips;
 }
 
-/** Plus until a date (and how it came, when the page says), or Free. */
-function planOf(person) {
-    const plan = person.plan;
-    if (plan) {
-        if (!plan.plus) return t('admin.people.free');
-        const until = plan.until ? t('admin.people.plusUntil', { date: day(plan.until) }) : t('admin.people.plus');
-        return SOURCES[plan.source] ? t('admin.people.via', { plan: until, source: t(SOURCES[plan.source]) }) : until;
-    }
-    return person.plusPaidUntil && new Date(person.plusPaidUntil) > new Date() ? t('admin.people.plusUntil', { date: day(person.plusPaidUntil) }) : t('admin.people.free');
+/** The page's plan: Free, or Plus and how it came, with the day it ends ("Plus until") or the day it renews, never mixed up. */
+export function planOf({ plan }) {
+    if (!plan.plus) return t('admin.people.free');
+    const said = plan.endsAt ? t('admin.people.plusUntil', { date: day(plan.endsAt) }) : t('admin.people.plus');
+    const via = SOURCES[plan.source] ? t('admin.people.via', { plan: said, source: t(SOURCES[plan.source]) }) : said;
+    return plan.renewsAt ? t('admin.people.renews', { plan: via, date: day(plan.renewsAt) }) : via;
 }
 
 /** 18 or over, under 18, or not given. */
@@ -212,7 +216,7 @@ const PeopleList = {
                                 <span v-else class="block text-base text-muted">{{ t('admin.people.noName') }}</span>
                                 <span class="block truncate text-muted" :title="person.email" translate="no">{{ person.email }}</span>
                             </span>
-                            <span><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.plan') }}</span><span class="text-cream">{{ listPlan(person) }}</span></span>
+                            <span><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.plan') }}</span><span class="text-cream" data-person-plan>{{ listPlan(person) }}</span></span>
                             <span class="min-w-0"><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.joinedLabel') }}</span><span class="block whitespace-nowrap text-cream">{{ shortDay(person.createdAt) }}</span><span v-if="'country' in person" class="block truncate text-muted" :title="countryOf(person.country)">{{ countryOf(person.country) }}</span></span>
                             <!-- Last active, and what they did then, so the date says what it means. -->
                             <span class="min-w-0"><span class="block text-xs text-muted lg:sr-only">{{ t('admin.people.lastActiveLabel') }}</span><span class="block whitespace-nowrap text-cream">{{ (person.lastActiveAt ?? person.lastSignInAt) ? shortDay(person.lastActiveAt ?? person.lastSignInAt) : t('admin.people.never') }}</span><span v-if="lastThing(person)" class="block truncate text-muted" :title="lastThing(person)" data-person-last>{{ lastThing(person) }}</span></span>
@@ -342,7 +346,7 @@ const PersonPage = {
                         </template>
                         <button type="button" class="btn-secondary btn-sm" @click="openSheet('trust')">{{ t('admin.people.setTrust') }}</button>
                         <button v-if="!person.staff" type="button" class="btn-secondary btn-sm" @click="openSheet('recover')">{{ t('admin.people.recover') }}</button>
-                        <button v-if="!person.plan || person.plan.source === 'stripe'" type="button" class="btn-secondary btn-sm" @click="openSheet('refund')">{{ t('admin.people.refund') }}</button>
+                        <button v-if="person.plan.source === 'stripe'" type="button" class="btn-secondary btn-sm" @click="openSheet('refund')">{{ t('admin.people.refund') }}</button>
                         <button type="button" class="btn-secondary btn-sm" @click="openSheet('boards')">{{ t('admin.people.boardsReset') }}</button>
                         <!-- A partner's song, given to this person as their own private song (docs/partner-songs.md). -->
                         <button type="button" class="btn-secondary btn-sm" data-give-song @click="openSheet('song')">{{ t('admin.people.giveSong') }}</button>
@@ -365,7 +369,7 @@ const PersonPage = {
                     <p class="help">{{ t('admin.people.song.linkHelp') }}</p>
                 </section>
 
-                    <p v-if="person.plan && ['apple', 'google'].includes(person.plan.source)" class="text-sm text-muted">{{ t('admin.people.storeRefund') }}</p>
+                    <p v-if="['apple', 'google'].includes(person.plan.source)" class="text-sm text-muted">{{ t('admin.people.storeRefund') }}</p>
 
                 <section class="space-y-3" aria-labelledby="audit-h">
                     <h2 id="audit-h" class="text-lg font-bold text-cream">{{ t('admin.people.audit') }}</h2>

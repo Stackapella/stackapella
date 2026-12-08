@@ -108,10 +108,12 @@
                                                 "google",
                                                 "coach",
                                                 "invoice",
+                                                "school",
+                                                "choir",
                                                 "demo",
                                                 null
                                             ],
-                                            "description": "Where Plus comes from: the web (Stripe), a store, a coach's, an invoice, or the demo; null on the free plan."
+                                            "description": "Where Plus comes from: the web (Stripe), a store, a coach's, an invoice, a class code (school), directing a choir on a paid plan (choir), or the demo; null on the free plan."
                                         },
                                         "until": {
                                             "type": [

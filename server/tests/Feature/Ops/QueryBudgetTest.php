@@ -263,6 +263,13 @@ final class QueryBudgetTest extends TestCase
                 $project = Project::factory()->create(['user_id' => $person->id]);
                 $part = Part::factory()->create(['project_id' => $project->id]);
                 Take::factory()->create(['part_id' => $part->id, 'project_id' => $project->id, 'user_id' => $person->id]);
+                // Plus by card for one, in a store for the next: whose plan each row says.
+                if ($i % 2 === 0) {
+                    $person->subscriptions()->create(['type' => 'default', 'stripe_id' => 'sub_list_'.$person->id, 'stripe_status' => 'active', 'stripe_price' => 'price_x', 'quantity' => 1, 'ends_at' => now()->addWeek()]);
+                } else {
+                    StoreSubscription::factory()->create(['user_id' => $person->id, 'environment' => 'Sandbox']);
+                    $person->forceFill(['store_plus_until' => now()->addYear(), 'store_tester_at' => now()])->save();
+                }
                 (new UserLearning)->forceFill(['user_id' => $person->id, 'version' => 1, 'progress' => ['lessons' => ['1-a' => ['stars' => 2]], 'xp' => ['total' => 120, 'days' => []], 'weeks' => ['streak' => 1, 'last' => now()->startOfWeek()->toDateString()], 'practice' => []]])->save();
             }
         };
@@ -270,7 +277,8 @@ final class QueryBudgetTest extends TestCase
             $this->actingAsAdmin($admin);
 
             return $this->getJson('/api/admin/people');
-        }, 12);
+            // The plan's subscriptions, Stripe's and the stores', in one read each (2026-12-08).
+        }, 14);
     }
 
     public function test_the_admin_analytics_pages(): void

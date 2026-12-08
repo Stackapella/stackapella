@@ -8,6 +8,7 @@ use App\Exceptions\Refusal;
 use App\Models\Group;
 use App\Models\Harmony;
 use App\Models\Project;
+use App\Models\StoreSubscription;
 use App\Models\Take;
 use App\Models\Template;
 use App\Models\TemplateRecording;
@@ -87,6 +88,42 @@ final class Plans
         // Plus by choice (demo), free for an active coach, paid by invoice until a date, a class
         // code's free year, bought in an app (the stores' latest day), or by Stripe.
         return $user->plan === 'plus' || ($user->getAttributes()['coach_active_at'] ?? null) !== null || (is_string($paidUntil) && $paidUntil > $now) || (is_string($schoolUntil) && $schoolUntil > $now) || (is_string($storeUntil) && $storeUntil > $now) || $this->stripePlus($user) ? 'plus' : 'free';
+    }
+
+    /**
+     * Their own Plus's last day, when it's set to end: cancelled but paid up, or a Plus that never renews (an invoice, a
+     * class code's year). Null while anything keeps it going (a subscription that renews, a coach's, the demo), and on
+     * the free plan. No queries for someone loaded with `subscriptions` and `storeSubscriptions`.
+     */
+    public function ownPlusEndsAt(User $user): ?Carbon
+    {
+        if ($this->ownPlan($user) === 'free' || config('selfhost.enabled') === true || $user->plan === 'plus' || ($user->getAttributes()['coach_active_at'] ?? null) !== null) {
+            return null;
+        }
+
+        $ends = [$user->plus_paid_until, $user->school_plus_until];
+
+        if ($this->stripePlus($user)) {
+            $subscription = $user->subscription('default');
+
+            if ($subscription?->ends_at === null) {
+                return null;
+            }
+
+            array_push($ends, $subscription->ends_at, $subscription->trial_ends_at);
+        }
+
+        if ($user->store_plus_until?->isFuture() === true) {
+            if ($user->storeSubscriptions->contains(static fn (StoreSubscription $row): bool => $row->will_renew && $row->plusUntil()?->isFuture() === true)) {
+                return null;
+            }
+
+            $ends[] = $user->store_plus_until;
+        }
+
+        $last = collect($ends)->filter(static fn (?\DateTimeInterface $at): bool => $at !== null && $at > now())->max();
+
+        return $last !== null ? Carbon::instance($last) : null;
     }
 
     /**

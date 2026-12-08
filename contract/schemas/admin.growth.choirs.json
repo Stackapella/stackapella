@@ -243,7 +243,7 @@
                     "properties": {
                         "steps": {
                             "type": "array",
-                            "description": "The steps before the take, in order (oc_step:<step>, each a device's once a day): terms, signin, headphones, ready; this period and the one before.",
+                            "description": "The steps up to the take, in order (oc_step:<step>, each a device's once a day; signed_in once a device): signin, signed_in, terms, email, headphones, ready, take; this period and the one before.",
                             "items": {
                                 "type": "object",
                                 "additionalProperties": false,
@@ -256,10 +256,13 @@
                                     "step": {
                                         "type": "string",
                                         "enum": [
-                                            "terms",
                                             "signin",
+                                            "signed_in",
+                                            "terms",
+                                            "email",
                                             "headphones",
-                                            "ready"
+                                            "ready",
+                                            "take"
                                         ]
                                     },
                                     "n": {

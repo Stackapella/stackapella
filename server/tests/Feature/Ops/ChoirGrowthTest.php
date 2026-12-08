@@ -57,8 +57,8 @@ final class ChoirGrowthTest extends TestCase
         $this->counted($today, 'choir_failed_ours', 1);
         $this->counted($earlier, 'choir_failed_take', 2);
         $this->counted($today, 'choir_take_started', 8);
-        // The steps before the take (ai-voice, 2026-12-03): 20 reached the terms, 12 sign-in, 10 headphones, 9 ready.
-        foreach (['terms' => 20, 'signin' => 12, 'headphones' => 10, 'ready' => 9] as $step => $n) {
+        // The steps up to the take (ai-voice, 2026-12-03 and 12-08).
+        foreach (['signin' => 12, 'signed_in' => 7, 'terms' => 20, 'email' => 2, 'headphones' => 10, 'ready' => 9, 'take' => 6] as $step => $n) {
             $this->counted($today, 'oc_step:'.$step, $n);
         }
         $this->counted($before, 'oc_step:terms', 15);
@@ -79,7 +79,10 @@ final class ChoirGrowthTest extends TestCase
             ->assertJsonPath('data.totals.together.n', 3)->assertJsonPath('data.totals.partMinutes.n', 25)
             ->assertJsonPath('data.totals.failedOurs.n', 1)->assertJsonPath('data.totals.failedTake.n', 2)
             ->assertJsonPath('data.funnel.captureStarted', ['n' => 8, 'before' => 5])
-            ->assertJsonPath('data.funnel.steps', [['step' => 'terms', 'n' => 20, 'before' => 15], ['step' => 'signin', 'n' => 12, 'before' => 0], ['step' => 'headphones', 'n' => 10, 'before' => 0], ['step' => 'ready', 'n' => 9, 'before' => 0]])
+            ->assertJsonPath('data.funnel.steps', [
+                ['step' => 'signin', 'n' => 12, 'before' => 0], ['step' => 'signed_in', 'n' => 7, 'before' => 0], ['step' => 'terms', 'n' => 20, 'before' => 15], ['step' => 'email', 'n' => 2, 'before' => 0],
+                ['step' => 'headphones', 'n' => 10, 'before' => 0], ['step' => 'ready', 'n' => 9, 'before' => 0], ['step' => 'take', 'n' => 6, 'before' => 0],
+            ])
             ->assertJsonPath('data.funnel.made', ['n' => 4, 'before' => 4])
             ->assertJsonPath('data.funnel.rate', 0.5)->assertJsonPath('data.funnel.rateBefore', 0.8);
 

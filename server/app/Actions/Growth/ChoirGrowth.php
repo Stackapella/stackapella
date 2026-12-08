@@ -30,8 +30,8 @@ final class ChoirGrowth
 
     private const STARTED = 'choir_take_started';
 
-    /** Before the take, in order (oc_step:<step>, once a device a day): terms, sign-in, headphones, ready. */
-    public const STEPS = ['terms', 'signin', 'headphones', 'ready'];
+    /** Up to the take, in order (oc_step:<step>, once a device a day; signed_in once a device). */
+    public const STEPS = ['signin', 'signed_in', 'terms', 'email', 'headphones', 'ready', 'take'];
 
     /**
      * @return array<string, mixed>
@@ -113,6 +113,6 @@ final class ChoirGrowth
      */
     public static function kinds(): array
     {
-        return array_values(array_unique([...array_merge(...array_values(self::METRICS)), self::STARTED, ...ChoirCounts::GROWTH]));
+        return array_values(array_unique([...array_merge(...array_values(self::METRICS)), self::STARTED, ...array_map(static fn (string $s): string => 'oc_step:'.$s, self::STEPS), ...ChoirCounts::GROWTH]));
     }
 }

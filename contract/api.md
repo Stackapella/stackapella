@@ -802,8 +802,10 @@ Accounts, newest first, 50 a page. **Request:** `?q=` (part of an email, a handl
 (or `free`), `?role=singer` (a beta singer) or `tester` (a store tester), `?uses=choir` (made, asked for or joined
 an AI choir song), `?sort=newest` (or `active`: last seen first; `choirs`: most AI choir songs made first) and
 `?cursor=`, all optional. Each row has `adult` (true, false, or
-null with no birth date; never the date), `betaSinger` and `lastActiveAt`; the person page
-(`admin.people.show` and its actions) adds `plan` (`plus`, `source`, `until`), `counts`
+null with no birth date; never the date), `betaSinger`, `lastActiveAt` and `plan`: `plus`, their own Plus as `?plan=`
+filters it, and `endsAt`, its last day when it's set to end (cancelled but paid up, or an invoice's or class code's,
+which never renew; null while it renews). The person page
+(`admin.people.show` and its actions) adds to `plan` its `source`, `until` and `renewsAt`, and `counts`
 (`publicHarmonies`, `groups`) and `given`, never their recordings or private songs. `given` is the
 songs staff gave them through `admin.people.songs.create` and still in their account, newest first
 (at most 50): `id` (the template's, for `/t/<id>`), `title`, `url` (the app's `/t/<id>`), `givenAt`
@@ -7551,8 +7553,9 @@ the part-minutes the renderer took on (the daily meter's measure, on the day it 
 songs whose recording couldn't be used (`clip_unusable`); `failedOurs`: songs that failed on our side (the upload's
 check, the quality gates, the render). A song its singer abandoned or whose voice they deleted is neither. `funnel`:
 recordings started in the app (`choir_take_started`) to songs made, with `rate` (null with none started), and before them
-`steps` (since 2026-12-03): the terms, sign-in and headphones steps reached and the take ready (`oc_step:<step>`, each
-a device's once a day), this period and the one before. A number
+`steps` (since 2026-12-03): the sign-in, terms and headphones steps reached, the take ready and, since 2026-12-08, the
+stop to confirm an email and a take begun on a device ready that day (`oc_step:<step>`, each a device's once a day), and
+`signed_in`, once a device: one that saw the sign-in card back signed in. This period and the one before. A number
 over a total under `floor` reads as too few to tell. Counted from 2026-11-24 as they happen, and filled once before that
 from the songs still on the server (so a song deleted before then is missing, and a past song's free or comped is its
 singer's plan at the fill). Numbers only, nothing about anyone. **Request:** none.
