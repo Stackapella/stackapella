@@ -34,6 +34,22 @@ const OURS = /^(?:https?:\/\/(?:[\w-]+\.)*stackapella\.com\/|https:\/\/cdn\.jsde
 // event still goes, tagged injected and at the info level, so an odd stack of ours can never vanish (the coordinator).
 const PAGE_LINES = typeof document === 'undefined' ? 0 : document.documentElement.outerHTML.split('\n').length + 1;
 
+// A module that couldn't be fetched, as Safari, Chrome and Firefox each word it (Sentry JAVASCRIPT-S, 2026-12-09: an
+// unhandled one on a first visit's lesson 1, with no stack to say which import).
+const IMPORT_FAILED = /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i;
+
+/**
+ * For a failed import only, whether the singer was left on a dead page (the coordinator, 2026-12-09): had the app started,
+ * was a screen drawn (not a loading one), and was the page in view. Three yes or no answers about the page, nothing
+ * about the person or the device.
+ */
+export function importState(doc = document, win = window) {
+    const main = doc.getElementById('main');
+    const drawn = !!main && main.childElementCount > 0 && !doc.querySelector('[data-screen-loading], [data-lesson-loading], [data-boot-failed]');
+    const yes = (value) => (value ? 'yes' : 'no');
+    return { import_started: yes(win.stackapellaStarted), import_screen: yes(drawn), import_visible: yes(doc.visibilityState === 'visible') };
+}
+
 const sent = new Set();
 let count = 0;
 const waiting = [];
@@ -80,11 +96,12 @@ export function injected(stack, { origin = location.origin, lines = PAGE_LINES }
 }
 
 /** The event JSON for an error: its type, message and frames, and what it happened in. */
-export function eventFor(error, { mechanism = 'onerror', context = null, path = location.pathname, ua = navigator.userAgent, release = APP_VERSION, build = null, pageLines = PAGE_LINES } = {}) {
+export function eventFor(error, { mechanism = 'onerror', context = null, path = location.pathname, ua = navigator.userAgent, release = APP_VERSION, build = null, pageLines = PAGE_LINES, pageState = importState } = {}) {
     const type = error?.name || 'Error';
     const foreign = injected(error?.stack, { lines: pageLines });
     const value = String(error?.message ?? error ?? '').slice(0, 1000);
     const { browser, os } = describeBrowser(ua);
+    const importing = IMPORT_FAILED.test(value) ? pageState() : null;
     return {
         event_id: crypto.randomUUID().replace(/-/g, ''),
         timestamp: Date.now() / 1000,
@@ -95,7 +112,7 @@ export function eventFor(error, { mechanism = 'onerror', context = null, path = 
         exception: { values: [{ type, value, stacktrace: { frames: framesOf(error?.stack) }, mechanism: { type: mechanism, handled: false } }] },
         request: { url: `${location.origin}${scrubPath(path)}` },
         contexts: { browser, os },
-        tags: { route: scrubPath(path), ...(context ? { vue: context } : {}), ...(foreign ? { injected: 'true' } : {}) },
+        tags: { route: scrubPath(path), ...(context ? { vue: context } : {}), ...(foreign ? { injected: 'true' } : {}), ...importing },
     };
 }
 

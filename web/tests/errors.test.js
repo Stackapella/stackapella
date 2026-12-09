@@ -1,5 +1,5 @@
 // Error reporting (js/errors.js): the envelope Sentry reads, and what never goes in it.
-import { describeBrowser, envelopeFor, eventFor, framesOf, injected, isNoise, scrubPath } from '/js/errors.js';
+import { describeBrowser, envelopeFor, eventFor, framesOf, importState, injected, isNoise, scrubPath } from '/js/errors.js';
 import { assert, test } from './harness.js';
 
 test('errors: token addresses are reported as their pattern, never with the token or a query', () => {
@@ -49,6 +49,23 @@ test('errors: extensions, resize loops and aborted fetches are noise; Firefox fr
     assert(isNoise({ name: 'Error', message: 'Script error.', filename: '', stack: '' }), "a cross-origin script's hidden error, as window.onerror gives it");
     assert(framesOf('play@https://h/js/a.js:3:4').length === 1, 'Firefox frames');
     assert(describeBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1').os.name === 'iOS', 'iOS');
+});
+
+test('errors: a failed import says whether the page was left dead, and nothing else', () => {
+    const failed = { name: 'TypeError', message: 'Importing a module script failed.', stack: '' };
+    const page = () => ({ import_started: 'yes', import_screen: 'no', import_visible: 'yes' });
+    const event = eventFor(failed, { path: '/learn/1-comfortable', pageState: page });
+    assert(event.tags.import_started === 'yes' && event.tags.import_screen === 'no' && event.tags.import_visible === 'yes', JSON.stringify(event.tags));
+    for (const message of ['Failed to fetch dynamically imported module: https://app.example.com/js/x.js', 'error loading dynamically imported module: https://app.example.com/js/x.js']) {
+        assert(eventFor({ name: 'TypeError', message, stack: '' }, { pageState: page }).tags.import_screen === 'no', message);
+    }
+    assert(!('import_screen' in eventFor(new TypeError('x is undefined'), { pageState: page }).tags), 'any other error: no page state');
+    // Read from the page: yes or no only.
+    const doc = { getElementById: () => ({ childElementCount: 3 }), querySelector: () => null, visibilityState: 'hidden' };
+    const state = importState(doc, { stackapellaStarted: true });
+    assert(JSON.stringify(state) === JSON.stringify({ import_started: 'yes', import_screen: 'yes', import_visible: 'no' }), JSON.stringify(state));
+    assert(importState({ ...doc, querySelector: () => ({}) }, {}).import_screen === 'no', 'a loading screen is no screen');
+    assert(importState({ ...doc, getElementById: () => null }, {}).import_started === 'no', 'not started');
 });
 
 test('errors: a script injected into the page (every frame at the page itself, past its last line) goes as info, tagged', () => {
