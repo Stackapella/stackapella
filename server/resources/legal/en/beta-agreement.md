@@ -40,7 +40,7 @@ use it.
 
 2.1 We'll pay you the hourly rate we agreed with you in writing, for the time we agreed for each
 recording we accept (an estimate we agree with you before you start, including the time you
-practise). If we've agreed in writing that you're doing it for free, there's no payment.
+practice). If we've agreed in writing that you're doing it for free, there's no payment.
 
 2.2 You'll send us a short invoice, or we'll send you a list of the recordings we accepted. We'll
 pay you by PayPal or bank transfer, within 30 days of accepting a recording, or of getting your

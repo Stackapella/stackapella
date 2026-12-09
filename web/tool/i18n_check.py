@@ -184,6 +184,41 @@ for path in sorted((WEB / "locales").glob("*.json")):
         if isinstance(message, str) and not parses(message) and path.name != "en.json":
             problems.append(f"{path.name}: {key} doesn't parse: {message}")
 
+# American spelling of practice (Hillel, 2026-12-09: "always spell it practicing"): no English words say practise,
+# practised or practising, in the app's words, the site's, the guides and legal pages, or the songs' stories and courses
+# linked from the content repo. Slugs, keys and code names keep their spelling (practise-a-choir-part, 'practise' =>,
+# practiseAway); a source quoted in double quotes in a story keeps its own.
+PRACTISE = re.compile(r"(?<![\w/-])[Pp]ractis(e|es|ed|ing)(?![\w-])")
+SERVER = WEB.parent / "server"
+
+
+def practise(where, text, quoted_ok=False):
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith(("//", "*", "/*", "#")):
+            continue
+        for match in PRACTISE.finditer(line):
+            if re.match(r"'\s*=>", line[match.end():]) or line[match.start() - 1:match.start()] in ("'", '"') and line[match.end():match.end() + 1] in ("'", '"'):
+                continue  # a key or a code name standing alone in quotes
+            if quoted_ok and line[:match.start()].count('"') % 2 == 1:
+                continue
+            problems.append(f"{where}:{number}: \"{match.group(0)}\" in English; spell it practice, practiced, practicing")
+
+
+for path in sorted((WEB / "locales").rglob("en.json")):
+    for key, message in flatten(json.loads(path.read_text())).items():
+        if isinstance(message, str) and PRACTISE.search(message):
+            problems.append(f"{path.relative_to(WEB)}: {key} says \"{PRACTISE.search(message).group(0)}\"; spell it practice, practiced, practicing")
+for path in sorted((SERVER / "lang/en").glob("*.php")):
+    practise(path.relative_to(WEB.parent), path.read_text())
+for path in sorted((SERVER / "resources").glob("*/en/**/*.md")):
+    practise(path.relative_to(WEB.parent), re.sub(r"\]\([^)]*\)", "]()", path.read_text()))
+for path in sorted((SERVER / "database/templates/stories").glob("*.md")):
+    practise(path.relative_to(WEB.parent), re.sub(r"\]\([^)]*\)|https?://\S+", "", path.read_text()), quoted_ok=True)
+for path in sorted((WEB / "course").rglob("*.json")):
+    for match in re.finditer(r'"en":\s*"((?:[^"\\]|\\.)*)"', path.read_text()):
+        if PRACTISE.search(match.group(1)):
+            problems.append(f"{path.relative_to(WEB)}: \"{match.group(1)[:60]}\" says {PRACTISE.search(match.group(1)).group(0)}; spell it practice, practiced, practicing")
+
 for problem in problems:
     print(problem)
 print(f"words: {len(en)} keys, {len(problems)} problems")

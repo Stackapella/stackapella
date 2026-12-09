@@ -151,7 +151,7 @@
         @endif
 
         {{-- How each part goes: a row a part, its tag, its range on the page's one scale and its guide voice, then where it
-             goes in the words (kept whole and unfolded: it's the page's facts) and its own page to practise it. Nothing to
+             goes in the words (kept whole and unfolded: it's the page's facts) and its own page to practice it. Nothing to
              pick here: the hero's player picks. --}}
         @if ($cards !== [])
             <section id="parts" class="s-wrap s-sec2 s-sg-parts" aria-labelledby="parts-h">

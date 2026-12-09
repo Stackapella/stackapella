@@ -198,7 +198,7 @@ final class RenderEmails extends Command
             // An outreach note (Hillel's own words, plain text) with the line every email ends with: made-up words here.
             ['outreach', 'An outreach note to an organization, sent by Hillel\'s press of Send', 'An organization on the outreach list', function (): void {
                 config(['outreach.from' => config('outreach.from') ?: 'hello@example.com']);
-                $this->mail(new OutreachEmail('A free harmony tool for your singers', "Hi,\n\nI made a free tool for practising harmony parts.\n\nHillel", 'example'), 'choir@example.org');
+                $this->mail(new OutreachEmail('A free harmony tool for your singers', "Hi,\n\nI made a free tool for practicing harmony parts.\n\nHillel", 'example'), 'choir@example.org');
             }],
             ['verify', 'After signing up with a password (and when asked again)', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', 'Ana'))],
             ['verify-no-name', 'The same, when no name was given', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', ''))],
