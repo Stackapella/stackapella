@@ -148,9 +148,8 @@ def singer(f):
     f.wait("document.documentElement.dataset.skin === 'serious'", what="calm again")
     f.mic_checked()
     answers(f, {"beta.parts.list": SESSION}, "/record")
-    # What they recorded on another run goes; their note isn't known.
-    f.run("""const d = await import('/js/beta-drafts.js'); await d.loadDrafts(); for (const x of [...d.drafts.list]) await d.dropDraft(x.id);
-        const { learning } = await import('/js/stores/learning.js'); learning.progress = { ...learning.progress, home: null };""")
+    # What they recorded on another run goes, and a note they chose.
+    f.run("const d = await import('/js/beta-drafts.js'); await d.loadDrafts(); for (const x of [...d.drafts.list]) await d.dropDraft(x.id); for (const k of Object.keys(localStorage)) if (k.startsWith('stackapella.recordNote:')) localStorage.removeItem(k); (await import('/js/components/beta-clip.js')).loadNote();")
     f.wait("document.querySelector('[data-clip-sit]')", what="Start recording")
     assert f.js("document.querySelector('[data-clip-sit]').innerText").strip() == t(f, "beta.clips.start")
     assert f.js("document.querySelector('#clip-start-title').textContent").strip() == t(f, "beta.clips.progress", {"sent": 0, "count": 3})
@@ -163,17 +162,23 @@ def singer(f):
     assert f.js("(() => { const r = document.querySelector('[data-clip-record]').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; })()"), "Record is out of view"
     f.no_sideways("a spoken clip")
     f.shot("singer-say")
-    # Skipped, the next is sung: their note first, once. Skipped too, the clip has no note to play.
+    # Skipped, the next is sung: it starts on middle C, with nothing to find first; theirs to change, and kept for their recording alone.
     f.run("document.querySelector('[data-clip-skip]').click()")
-    f.wait("document.querySelector('[data-clip-note-step]')", what="First, your note")
-    f.no_sideways("first, your note")
-    f.shot("singer-note")
-    f.run("document.querySelector('[data-clip-note-skip]').click()")
-    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing2]')", what="the second, sung")
-    assert f.js("!document.querySelector('[data-clip-note]') && !!document.querySelector('[data-clip-find-note]')"), "a note that isn't known, or no way to find it"
-    f.run("(await import('/js/stores/learning.js')).learning.progress.home = 57")
-    f.wait("document.querySelector('[data-clip-note]')", what="Hear your first note")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing2] [data-clip-note]')", what="the second, sung, with its note")
     f.shot("singer-sing")
+    lessons = f.js("(await import('/js/stores/learning.js')).learning.progress?.home ?? null")
+    f.run("document.querySelector('[data-clip-change-note]').click()")
+    f.wait("document.querySelector('[data-clip-note-name]')", what="Your note")
+    assert f.js("document.querySelector('[data-clip-note-name]').textContent") == "C4", "not middle C"
+    f.run("document.querySelector('[data-clip-note-higher]').click(); document.querySelector('[data-clip-note-higher]').click()")
+    f.wait("document.querySelector('[data-clip-note-name]').textContent === 'D4'", what="D, two steps up")
+    f.no_sideways("their note")
+    f.shot("singer-note")
+    f.run("document.querySelector('[data-clip-note-use]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing2]')", what="back to the clip")
+    assert f.js("(await import('/js/components/beta-clip.js')).firstNote({ pitch: { low: -5, high: 4 } })") == 57, "Amazing Grace starts five below their note"
+    assert f.js("(await import('/js/components/beta-clip.js')).firstNote({ say: 'Hey.', pitch: null })") is None and f.js("(await import('/js/components/beta-clip.js')).firstNote({ say: 'Hey. Ooo.', pitch: { step: 0 } })") == 62, "a spoken one has a note only if it sings one"
+    assert f.js("(await import('/js/stores/learning.js')).learning.progress?.home ?? null") == lessons, "their lessons' note changed with it"
     # Skipped to the end: thanked for what they sent, none, and what's left said plainly, with a way back to it.
     f.run("document.querySelector('[data-clip-skip]').click()")
     f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3]')", what="the third")

@@ -29,14 +29,14 @@ function kept() {
 /** Each course's clips as last listed, and the courses listed on this visit. */
 export const voices = reactive({ lists: kept(), fresh: {} });
 
-/** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, a unit's line, or a sung demonstration. */
+/** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, a unit's line (or any other), or a demonstration. */
 export function voiceGroup(slot) {
     const name = String(slot).split('.').pop();
-    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('unit-') ? 'unit' : 'demo';
+    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : /^(unit-|unheard$|back-)/.test(name) ? 'unit' : 'demo';
 }
 
 // The first song's lines that speak of parts already sung: "your own voice is already there", "you're all four voices".
-const SUNG_FIRST = { 'song-harmony': ['held'], 'song-tune': ['held'], 'song-high': ['held', 'tune', 'low'] };
+const SUNG_FIRST = { 'song-harmony': ['held'], 'song-tune': ['held'], 'song-high': ['held', 'tune', 'low'], 'song-done': ['held', 'tune', 'low', 'high'] };
 
 /** Whether a line is true of someone who has sung these parts of their first song. */
 export const voiceFits = (slot, sung) => (SUNG_FIRST[String(slot).split('.').pop()] ?? []).every((part) => (sung ?? []).includes(part));
@@ -96,6 +96,28 @@ export function lineHeard(what) {
     const { auto, skips } = afterLine({ auto: prefs.spokenAuto, skips: prefs.spokenSkips }, what);
     Object.assign(prefs, { spokenAuto: auto, spokenSkips: skips });
 }
+
+const PLAYED = 'stackapella.linesPlayed'; // the slots of the lines this device has played
+
+function playedLines() {
+    try {
+        const slots = JSON.parse(local.get(PLAYED) || '[]');
+        return Array.isArray(slots) ? slots : [];
+    } catch (error) {
+        console.info('The lines played could not be read', error?.message ?? error);
+        return [];
+    }
+}
+
+/** Whether this device has ever played a line: one plays by itself once ever, then waits for a tap (the coordinator, 2026-12-09). */
+export const linePlayed = (slot) => playedLines().includes(slot);
+
+export function keepPlayed(slot) {
+    if (!linePlayed(slot)) local.set(PLAYED, JSON.stringify([...playedLines(), slot]));
+}
+
+/** The line of `clips` that may play by itself: spoken, not a demonstration with a few words in it, and never played here. */
+export const firstLine = (clips) => clips.find((clip) => clip.say && voiceGroup(clip.slot) !== 'demo' && !linePlayed(clip.slot)) ?? null;
 
 /**
  * Whether a spoken line may play by itself now: chosen, sound already let play by a tap, nothing playing or recording, in

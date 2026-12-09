@@ -78,7 +78,7 @@ def journey(f):
     f.wait("document.getElementById('clips-heading')", what="Course clips")
     f.wait_text(clip["sing"][:40])
     f.mic_checked()
-    f.run("(await import('/js/stores/learning.js')).learning.progress.home = 57; document.querySelector('[data-clip-row]').click()")
+    f.run("document.querySelector('[data-clip-row]').click()")
     f.wait("document.querySelector('[data-clip-screen] [data-clip-note]')", what="the clip, with its first note")
     f.run("await new Promise((r) => setTimeout(r, 800)); document.querySelector('[data-clip-record]').click()")
     f.wait_text(t(f, "beta.clips.singNow"), timeout=10)

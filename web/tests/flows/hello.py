@@ -14,7 +14,7 @@ from mic2 import NOT_ASKED, t  # noqa: E402
 from voice_clips import prepare  # noqa: E402
 
 SLOT = "stackapella-course.hello"
-SAY = "Hi! Everyone has a note that's easy to sing. Here's mine: ooo. Now let's find yours."
+SAY = "Hey. This can feel a bit silly, so I'll go first. Ooo. That's mine. Yours is next: any easy note, high or low. And don't worry, I can't hear you. I'm a recording."
 CARD = "document.querySelector('[data-hear-first]')"
 SAYING = f"{CARD}.dataset.saying !== undefined"
 CHORD = f"{CARD}.dataset.playing === 'true' && {CARD}.dataset.saying === undefined"

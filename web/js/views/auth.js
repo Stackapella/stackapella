@@ -317,6 +317,7 @@ export const AuthView = {
     },
     unmounted() {
         clearInterval(this.waitTimer);
+        if (this.toRecord) window.stackapellaTheme?.apply?.(); // calm for My recordings (theme-boot.js): the look they had, back
     },
     watch: {
         mode() {

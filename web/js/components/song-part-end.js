@@ -8,33 +8,36 @@ import { t } from '../i18n.js';
 import { account } from '../stores/account.js';
 import { nextLesson } from '../course.js';
 import { findLesson, learning } from '../stores/learning.js';
-import { engine, unlock } from '../audio.js';
+import { engine, hush, unlock } from '../audio.js';
 import { navigate } from '../router.js';
 import { lessonMinutes } from '../results.js';
 import { lineMix, loadLine } from '../song-line.js';
 import { LINE_SECONDS, PARTS, yourSong, yourTakes } from '../your-song.js';
 import { count } from '../usage.js';
+import { voiceFits } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { SongEnd } from './song-end.js';
+import { VoiceClips } from './voice-clips.js';
 import { toast } from './ui.js';
 
 const SONG = 'Amazing Grace'; // i18n-ignore: the song's name, the same in every language
 const LIBRARY = '/t/amazing-grace';
+const DONE = 'stackapella-course.song-done'; // our host, once all four parts are theirs (docs/human-voice-plan.md)
 const LEAD_SECONDS = 0.05;
 
 /** What sounds when: each time round the line, the parts heard in it. All four come in one at a time; fewer, all at once. Pure. */
 export const roundsOf = (parts) => (parts.length === PARTS.length ? parts.map((_, i) => parts.slice(0, i + 1)) : [parts]);
 
 export const SongPartEnd = {
-    components: { Icon, SongEnd },
+    components: { Icon, SongEnd, VoiceClips },
     props: {
         just: { type: String, default: null }, // the part sung just now, or null (skipped)
         kept: { type: Promise, default: null }, // its take on the way to being kept: what's theirs is read after it
     },
     data: () => ({ sharing: null, opening: false, song: null, read: false, email: null, playing: false, sounding: null, heard: false }),
-    setup: () => ({ account, SONG }),
+    setup: () => ({ account, DONE, SONG, voiceFits }),
     template: `
-        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back"><template #share><button type="button" class="btn-secondary" :disabled="opening" data-song-share @click="share"><Icon name="share" :size="18" /> {{ t('share.title') }}</button></template></SongEnd>
+        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back"><VoiceClips v-if="voiceFits(DONE, song.sung)" :slots="[DONE]" :hold="playing" @play="stop" @gone="$refs.end?.focus()" /><template #share><button type="button" class="btn-secondary" :disabled="opening" data-song-share @click="share"><Icon name="share" :size="18" /> {{ t('share.title') }}</button></template></SongEnd>
         <section v-else-if="read" class="flex flex-col items-center gap-6 py-10 text-center" data-song-none>
             <h1 ref="none" tabindex="-1" class="t-title text-cream outline-none">{{ t('yourSong.ahead.held') }}</h1>
             <button type="button" class="btn-primary" @click="back">{{ t('common.done') }}</button>
@@ -69,6 +72,7 @@ export const SongPartEnd = {
         /** What they have, or stop it. Scheduled on the audio clock, as every sound; a frame only reads where it is. */
         async hear() {
             if (this.playing) return this.stop();
+            hush(); // our host, still speaking
             this.playing = true;
             const run = (this.run = {});
             try {

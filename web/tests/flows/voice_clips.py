@@ -15,6 +15,7 @@ from flow import run  # noqa: E402
 
 LESSON = "2-hold"
 HARMONY = "stackapella-course.song-harmony"
+UNHEARD = "stackapella-course.unheard"
 LINE, SUNG = "stackapella-course.unit-2", "stackapella-course.hold"
 VOLUNTEER = "stackapella-course.vowels"
 SAY = "Let's hold one note, nice and steady. If it wobbles, so does mine."
@@ -30,7 +31,7 @@ def clips(files):
     visit = next(VISITS)
 
     def clip(slot):
-        spoken = any(name in slot for name in (".unit-", ".song-"))
+        spoken = any(name in slot for name in (".unit-", ".song-", ".unheard"))
         return {"slot": slot, "url": f"/voice-test/{slot.split('.')[1]}-{visit}-{files[slot]}", "durationSeconds": 3, "credit": "Sarah K.", "creditHandle": None, "creditStyle": "spoken" if spoken else "plain",
                 "language": "en" if spoken else "any", "say": SAY if spoken else None, "asked": slot != VOLUNTEER}
     return [clip(slot) for slot in files]
@@ -216,7 +217,7 @@ def skip(f):
 
 def itself(f):
     """Spoken lines by themselves: only once one's been played, never over another sound, and off after two skips."""
-    f.run("(await import('/js/stores/prefs.js')).prefs.spokenAuto = null; await (await import('/js/audio.js')).unlock()")
+    f.run("localStorage.removeItem('stackapella.linesPlayed'); (await import('/js/stores/prefs.js')).prefs.spokenAuto = null; await (await import('/js/audio.js')).unlock()")
     step(f, {line(3): "ok"}, named=[line(3)])
     waits(f, line(3), "before anyone chose to hear one")
     play(f, line(3))
@@ -231,6 +232,9 @@ def itself(f):
     assert f.js(PLACES) == before, f"by itself: the screen moved, {before} to {f.js(PLACES)}"
     assert f.js(f"document.querySelector('[data-voice-clip=\"{line(4)}\"] [data-voice-captions]').textContent") == SAY, "its captions"
     skip(f)
+    # Once ever on this device: from then on that line waits for a tap.
+    step(f, {line(4): "ok"}, named=[line(4)])
+    waits(f, line(4), "played by itself before")
     # Singing waits for a tap; so does a line over another sound, one on saved data, and one once the mic's asked for.
     step(f, {"stackapella-course.breath": "ok"}, named=["stackapella-course.breath"])
     waits(f, "stackapella-course.breath", "singing")
@@ -272,6 +276,7 @@ def song_end(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "try { sessionStorage.setItem('stackapella.hello', '1'); } catch (e) {}"})
     sing_note(f, "signedOut")
     prepare(f)
+    f.run("localStorage.removeItem('stackapella.linesPlayed')")
     f.run(f"const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ 'stackapella-course': {json.dumps(clips({HARMONY: 'ok'}))} }}; voices.fresh = {{}}; (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")
     f.wait("document.querySelector('[data-song-line]')", timeout=20, what="the song")
     f.wait("document.querySelector('[data-song-end] [data-voice-clips]')", timeout=20, what="the host's line at day 1's end")
@@ -290,6 +295,25 @@ def song_end(f):
     f.wait(f"document.querySelector('[data-song-hear]').textContent.includes({json.dumps(words(f, 'yourSong.first.hear'))})", what="the song stopped for the line")
 
 
+def unheard(f):
+    """A lesson we couldn't hear: the host's line beside "Let's try that again", never by itself, with the ways on as they were."""
+    f.run("localStorage.removeItem('stackapella.linesPlayed'); (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")
+    for files in ({}, {UNHEARD: "ok"}):
+        step(f, {LINE: "ok", **files}, named=[])
+        # The lesson's own screen, told it heard nothing.
+        f.run("""const find = (v) => { if (!v || typeof v !== 'object') return null; if (Array.isArray(v)) { for (const x of v) { const hit = find(x); if (hit) return hit; } return null; }
+            if (v.component) { if (v.component.data && 'songJust' in v.component.data) return v.component; return find(v.component.subTree); } return find(v.children); };
+            find(document.getElementById('app')._vnode).proxy.done = { unheard: true, skipped: false };""")
+        f.wait("document.getElementById('done-title')", what="Let's try that again")
+        assert f.js("document.querySelectorAll('[data-voice-clip]').length") == len(files), f"the host's line with {files or 'nothing'} recorded"
+    waits(f, UNHEARD, "just told it didn't work")
+    f.no_sideways("couldn't hear")
+    f.shot("unheard")
+    play(f, UNHEARD)
+    playing(f, UNHEARD)
+    checked(f, "couldn't hear, with the host's line")
+
+
 def journey(f):
     f.go("/learn?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.mic_checked()
@@ -298,6 +322,7 @@ def journey(f):
     some(f)
     stopped(f)
     failing(f)
+    unheard(f)
     spanish(f)
     itself(f)
     f.run("(await import('/js/stores/prefs.js')).prefs.spokenAuto = null")

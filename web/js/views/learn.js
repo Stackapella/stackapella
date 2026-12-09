@@ -115,6 +115,7 @@ function celebrateAt(stars, el) {
 const SING_PART = { held: tk('yourSong.sing.held'), tune: tk('yourSong.sing.tune'), low: tk('yourSong.sing.low'), high: tk('yourSong.sing.high') };
 const SONG_TITLE = 'Amazing Grace'; // i18n-ignore: the first song's name, the same in every language
 const HARMONY = 'stackapella-course.song-harmony'; // our host's line at the first song's day 1
+const UNHEARD = 'stackapella-course.unheard'; // and when we couldn't hear them
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
@@ -128,7 +129,7 @@ export const LearnView = {
     provide() {
         return { lessonShare: () => this.thenShareContext };
     },
-    setup: () => ({ SING_PART, SONG_TITLE, HARMONY, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
+    setup: () => ({ SING_PART, SONG_TITLE, HARMONY, UNHEARD, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
     template: `
         <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink">
             <!-- Game mode's title card, the first time a lesson opens (docs/game-elements-plan.md) -->
@@ -180,6 +181,8 @@ export const LearnView = {
                 <section v-else-if="done && done.unheard" class="flex flex-col items-center gap-5 text-center" aria-labelledby="done-title">
                     <h1 id="done-title" ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ done.skipped ? t('course.done.skippedTitle') : sk('course.done.unheardTitle', 'game.done.continue') }}</h1>
                     <p class="max-w-prose text-muted">{{ done.skipped ? sk('course.done.skippedSerious', 'course.done.skipped') : sk('course.done.unheardSerious', 'course.done.unheard') }}</p>
+                    <!-- Our host on it, when it's recorded: a tap, never by itself, as they've just been told it didn't work. -->
+                    <VoiceClips v-if="!done.skipped && !voicesHeld" class="text-start" :slots="[UNHEARD]" tap @gone="$refs.heading?.focus({ preventScroll: true })" />
                     <div class="flex flex-wrap justify-center gap-3">
                         <button type="button" class="btn-primary" @click="replay">{{ t('course.tryAgain') }}</button>
                         <button type="button" class="btn-secondary" @click="continueOn">{{ next ? t('course.next') : t('course.backToCourse') }}</button>

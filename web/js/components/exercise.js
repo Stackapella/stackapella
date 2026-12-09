@@ -381,7 +381,7 @@ export const Exercise = {
             <HeadphonesDialog v-if="asking" speaker-option simple :needed="!!headphonesFor" :action="t('headphones.on')" @ok="headphonesOn" @speaker="useSpeaker" @close="asking = false" />
             <!-- Waiting for you needs no Stop: Hear the note again, or Start over. -->
             <div v-if="mode === 'try' && (running || waitDone)" class="flex flex-wrap justify-center gap-3">
-                <button v-if="waitNote && !waitDone" type="button" class="btn-secondary" @click="playNote(waitIndex)"><Icon name="play" :size="16" /> {{ t('course.wait.hear', { note: name(waitNote.pitch) }) }}</button>
+                <button v-if="waitNote && !waitDone" type="button" class="btn-secondary" data-wait-hear @click="playNote(waitIndex)"><Icon name="play" :size="16" /> {{ t('course.wait.hear', { note: name(waitNote.pitch) }) }}</button>
                 <button type="button" :class="waitDone ? 'link-quiet min-h-11 text-sm' : 'btn-secondary'" @click="startOver">{{ t('course.wait.startOver') }}</button>
             </div>
             <!-- 128.png: the key with Lower and Higher, then the big round play with what it does under it. -->

@@ -80,8 +80,9 @@ export const HearFirst = {
                     </div>
                 </div>
             </div>
-            <div class="mt-4 grid border-t border-line pt-4 *:col-start-1 *:row-start-1">
-            <ol class="space-y-2" :class="saying ? 'invisible' : ''" :aria-label="t('mic2.lanes')">
+            <!-- With a hello to come, recorded or not, the lanes leave room for its words (the game's letters are wider). -->
+            <div class="mt-4 grid border-t border-line pt-4 *:col-start-1 *:row-start-1" :class="hello.length ? 'min-h-[6.5rem] [[data-skin=game]_&]:min-h-[9rem]' : ''" data-hello-room>
+            <ol class="flex flex-col justify-evenly gap-2" :class="saying ? 'invisible' : ''" :aria-label="t('mic2.lanes')">
                 <li v-for="lane in lanes" :key="lane.index" class="flex items-center gap-3" :data-hear-lane="lane.index === GAP ? 'gap' : 'voice'">
                     <span class="w-24 shrink-0 text-xs font-semibold" :class="lane.index === GAP ? 'text-cream' : 'text-muted'">{{ lane.index === GAP ? (filled ? t('mic2.guideHere') : t('mic2.yourVoice')) : t('mic2.voice') }}</span>
                     <span class="relative h-2.5 flex-1 overflow-hidden rounded-full" :class="lane.index === GAP && !filled ? 'border border-dashed' : ''" :style="{ background: lane.index === GAP && !filled ? 'transparent' : lane.index === GAP ? color : 'var(--color-muted)', borderColor: lane.index === GAP ? color : null, opacity: lane.index === GAP || playing || heard ? 1 : 0.45 }" aria-hidden="true">

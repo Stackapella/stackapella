@@ -1,6 +1,6 @@
 // A step's clips of a person speaking or singing (docs/human-voice-plan.md, task A; js/voice-clips.js): Play, its words as
 // captions while it plays, and Skip. A spoken line plays by itself only for someone who has played one (voice-clips.js
-// mayPlayItself), once a visit, and never over another sound; singing is always a tap. Nothing waits for it: what's offered
+// mayPlayItself), once ever on a device, and never over another sound; a demonstration is always a tap. Nothing waits for it: what's offered
 // is settled as the step opens, so nothing appears late; one that won't load or isn't ready within a second of Play goes
 // quietly, keeping its room so nothing moves. The mic opening, an exercise starting or the step being left stops it
 // (js/audio.js onHush).
@@ -9,7 +9,7 @@ import { engine, onHush, unlock } from '../audio.js';
 import { clipCredit } from '../course-clips.js';
 import { formatList, t, tk } from '../i18n.js';
 import { count } from '../usage.js';
-import { inTime, lineHeard, mayPlayItself, offeredVoices, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
+import { firstLine, inTime, keepPlayed, lineHeard, mayPlayItself, offeredVoices, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { ReportVoice } from './report-voice.js';
 
@@ -18,11 +18,10 @@ const SOUND = tk('voiceClip.sound');
 const LOOK_MS = 100; // how often a line about to play by itself looks (a screen's timer, never audio)
 const QUIET_MS = 600; // it plays after this long with nothing else sounding
 const GIVE_UP_MS = 3000; // or waits for a tap after this
-const played = new Set(); // the clips heard this visit: a line plays by itself once
 
 export const VoiceClips = {
     components: { Icon, ReportVoice },
-    props: { slots: { type: Array, required: true }, hold: Boolean }, // hold: something covers the step (game mode's title card)
+    props: { slots: { type: Array, required: true }, hold: Boolean, tap: Boolean }, // hold: something covers the step (game mode's title card), or is sounding; tap: never by itself
     emits: ['gone', 'play'], // gone: the clip that had the focus went, so the step takes it; play: one is about to sound
     data: (vm) => ({ clips: offeredVoices(vm.slots), failed: {}, starting: null, playing: null, reporting: null }),
     setup: () => ({ clipCredit }),
@@ -67,8 +66,8 @@ export const VoiceClips = {
         this.unhush = onHush(() => this.stop());
     },
     mounted() {
-        const line = this.clips.find((clip) => clip.say);
-        if (line && !played.has(line.slot) && mayPlayItself()) this.playItself(line);
+        const line = this.tap ? null : firstLine(this.clips);
+        if (line && mayPlayItself()) this.playItself(line);
     },
     unmounted() {
         clearTimeout(this.looking);
@@ -76,7 +75,7 @@ export const VoiceClips = {
         this.stop();
     },
     methods: {
-        name: (clip) => t(clip.say ? WORD : SOUND),
+        name: (clip) => t(clip.say && voiceGroup(clip.slot) !== 'demo' ? WORD : SOUND),
         /** Not to be heard: its file failed, or it's been taken down (one playing is let finish). */
         out(clip) {
             return !!this.failed[clip.slot] || (voiceGone(clip) && this.playing !== clip.slot);
@@ -128,7 +127,7 @@ export const VoiceClips = {
             this.starting = null;
             this.playing = clip.slot;
             this.itself = itself;
-            played.add(clip.slot);
+            if (clip.say) keepPlayed(clip.slot);
             if (clip.say && !itself) lineHeard('tap');
             count(`${itself ? 'hv_auto' : 'hv_play'}:${voiceGroup(clip.slot)}`);
         },

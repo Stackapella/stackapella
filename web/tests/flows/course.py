@@ -134,9 +134,13 @@ def journey(f):
     f.wait("document.querySelector('[data-wait-lane]') && document.querySelector('[data-wait-pills]')", what="Wait for me's lane and pills")
     # Its line names the note's own sound, never an "ah" the guide doesn't sing (the courses lead's first-week read).
     assert "'ah'" not in f.js("document.querySelector('[data-wait-lane]').closest('section, main').innerText"), "Hum or sing 'ah' under an 'oo'"
+    # The app's own note is the voice here, and it sounds for a beat at most: if the page is held up just then it's never
+    # found, so it's heard again, as a singer would, until it is.
+    f.run("window.hearAgain = setInterval(() => document.querySelector('[data-wait-hear]')?.click(), 3000)")
     f.wait("document.querySelectorAll('[data-wait-pills] li svg').length >= 1", what="a note found (its pill ticked)")
     f.shot("wait-for-me")
     f.wait("document.querySelector('[data-wait-done]')", timeout=30, what="every note found")  # it ends by itself
+    f.run("clearInterval(window.hearAgain)")
     # It promises nothing about the next step (it said "without the guide" before steps that sing with it).
     assert t(f, "course.wait.next") in f.js("document.querySelector('[data-wait-done]').innerText"), "the try's last line"
     f.click_t("course.continue")

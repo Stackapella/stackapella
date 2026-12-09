@@ -59,10 +59,11 @@ final class SingersAgreementTest extends TestCase
         $this->assertContains(self::SPOKEN, $all);
         $this->assertGreaterThan(40, count($all));
         // In the order to record them: the beginner course as its lessons go, the first song's days after lesson 1, then each
-        // course in its session's order, where a clip may lean on the one before.
-        $this->assertSame(['hello', 'song-harmony', 'song-tune', 'song-low', 'song-high', 'breath', 'unit-2', 'hold', 'vowels', 'unit-3', 'unit-4', 'words', 'two-lines'], array_map(static fn (string $id): string => explode('.', $id)[1], array_slice($all, 0, 13)));
+        // course in its session's order, where a clip may lean on the one before; within a lesson, its session's order too.
+        $this->assertSame(['song-harmony', 'back-1', 'back-2', 'back-3', 'hello', 'song-tune', 'song-low', 'song-high', 'song-done', 'unit-1-match', 'unheard', 'unit-1-high-low', 'breath'], array_map(static fn (string $id): string => explode('.', $id)[1], array_slice($all, 0, 13)));
         $this->assertLessThan(array_search('vibrato.straight-high', $all, true), array_search('vibrato.straight', $all, true));
-        $this->assertLessThan(array_search('breath.end-ranout', $all, true), array_search('breath.end-steady', $all, true));
+        // One in a session comes before one that's in none, whatever their names.
+        $this->assertLessThan(array_search('breath.end-steady', $all, true), array_search('breath.onset-hard', $all, true));
         $made = $this->postJson('/api/admin/beta/singers', ['name' => 'Sam', 'parts' => [], 'clips' => array_map(static fn (string $id): array => ['clipId' => $id, 'minutes' => 5], $all)]);
         $this->assertMatchesContract($made, 'admin.beta.singers.create', 201);
 
@@ -73,10 +74,10 @@ final class SingersAgreementTest extends TestCase
         $parts = collect((array) $this->getJson('/api/beta/parts')->assertOk()->json('data'));
         $this->assertEqualsCanonicalizing($all, $parts->pluck('clip.id')->all());
         $this->assertTrue($parts->every(static fn (array $part): bool => $part['recordable'] === true));
-        // For them, a session at a time, however they were asked for: the beginner course's first, all its speaking and then its singing.
+        // For them, a session at a time, however they were asked for: the hour's, all its singing and then its speaking, the hello last.
         $sessions = array_merge(...array_column((array) $clips->json('sessions'), 'clips'));
         $this->assertSame([...$sessions, ...array_values(array_diff(collect($all)->sort()->values()->all(), $sessions))], $parts->pluck('clip.id')->all());
-        $this->assertStringStartsWith('stackapella-course.', $sessions[0]);
+        $this->assertSame([self::SUNG, self::SPOKEN, 26], [$sessions[0], $sessions[25], count($sessions)]);
         $this->assertNotEmpty($parts->firstWhere('clip.id', self::SPOKEN)['clip']['say'] ?? '');
 
         $assignments = BetaAssignment::query()->with('clip')->get()->keyBy(static fn (BetaAssignment $a): string => (string) $a->clip?->slot);

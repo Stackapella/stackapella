@@ -155,7 +155,8 @@
     /** The skin a choice shows as here: game unless calm is chosen, or none is yet and this is My parts. */
     function showsGame(choice) {
         // Someone recording for us (My recordings, /record, or an old link to /beta) reads a script and a brief there: calm, unless they chose game mode.
-        return choice.skin ? choice.skin !== 'serious' : !/^\/(record|beta)(\/|$)/.test(location.pathname);
+        // So is signing in on the way there.
+        return choice.skin ? choice.skin !== 'serious' : !/^\/(record|beta)(\/|$)/.test(location.pathname) && !(location.pathname === '/signin' && /[?&]next=(%2F|\/)(record|beta)(&|%2F|\/|$)/i.test(location.search));
     }
     function apply() {
         const choice = chosen();

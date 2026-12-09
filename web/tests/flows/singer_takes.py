@@ -82,16 +82,9 @@ def settle(f, ms=800):
     f.run(f"await new Promise((r) => setTimeout(r, {ms}))")
 
 
-def note_known(f):
-    f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js');
-        await db.put('learning', { ...((await db.get('learning', 'progress')) ?? emptyProgress()), home: 57 }, 'progress');""")
-
-
 def journey(f):
     my_parts(f)
     drop(f)
-    note_known(f)
-    my_parts(f)
     f.run("document.querySelector('[data-clip-sit]').click()")
     on(f, "Say1")
 
@@ -148,6 +141,38 @@ def journey(f):
     on(f, "Say1")
     f.wait("document.querySelector('[data-clip-send]')", what="the take after a reload")
     assert not f.js("globalThis.sentTakes.length"), "sent by itself"
+
+    # The browser's Back, from a clip: the list, where they were; List goes the same way.
+    f.run("history.back()")
+    f.wait("document.querySelector('[data-clip-row=Say1]') && location.pathname === '/record'", what="Back, to the list")
+    assert f.js("document.activeElement?.dataset.clipRow") == "Say1", "the list lost their place"
+    f.run("document.querySelector('[data-clip-row=Say1]').click()")
+    on(f, "Say1")
+    length = f.js("history.length")
+    f.run("document.querySelector('[data-clip-list]').click()")
+    f.wait("document.querySelector('[data-clip-row=Say1]')", what="the list")
+    settle(f)
+    f.run("document.querySelector('[data-clip-row=Say1]').click()")
+    on(f, "Say1")
+    assert f.js("history.length") == length, "each look at the list lengthens the way back"
+
+    # A sheet pressed shut twice (Tell us, Delete?) never lands on Send, nor does the take before one that heard nothing.
+    settle(f, 1300)
+    f.run("document.querySelector('[data-clip-delete]').click()")
+    f.wait("document.querySelector('[role=dialog] form')", what="Delete?")
+    f.run("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.type !== 'submit').click()")
+    f.wait("!document.querySelector('[role=dialog]')", what="kept")
+    f.run("document.querySelector('[data-clip-send]').click(); document.querySelector('[data-clip-record]').click(); await new Promise((r) => setTimeout(r, 200))")
+    assert not f.js("globalThis.sentTakes.length") and f.js("document.querySelector('[data-clip-screen]').dataset.stage") == "idle", "a double tap on a sheet sent it, or recorded"
+    begin(f)
+    settle(f)
+    press(f, "done")
+    f.wait("document.querySelector('[data-clip-before]')", what="nothing heard, and the take before")
+    settle(f)
+    f.run("document.querySelector('[data-clip-before]').click()")
+    f.wait("document.querySelector('[data-clip-send]')", what="the take before")
+    f.run("document.querySelector('[data-clip-send]').click(); await new Promise((r) => setTimeout(r, 300))")
+    assert not f.js("globalThis.sentTakes.length"), "a double tap on My take before sent it"
 
     # Recording again, stopped before it began: the first is still theirs. Sung again: both, to choose from.
     settle(f)

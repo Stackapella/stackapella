@@ -81,13 +81,21 @@ def journey(f):
     keep(f, "held", "tune", "low", "high")
     lesson(f, "high")
     f.wait("document.querySelector('[data-go-on]')", what="the high part's lesson")
+    # Our host's line for all four, recorded: at their end, and the song stops it.
+    f.run("const { voices } = await import('/js/voice-clips.js'); voices.lists = { 'stackapella-course': [{ slot: 'stackapella-course.song-done', url: '/tests/fixtures/guide-44100.m4a', durationSeconds: 3, credit: 'Sarah K.', creditHandle: null, creditStyle: 'spoken', language: 'en', say: 'All four parts, all you.', asked: true }] }; voices.fresh = {};")
     f.go_on()
     for _ in range(2):
         f.run("document.querySelector('[data-skip]').click()")
         f.js("new Promise((r) => setTimeout(r, 300))")
     f.wait(f"{END}?.dataset.sung === '4'", what="all four")
+    f.wait(f"{END}.querySelector('[data-voice-clip]')", what="the host's line")
+    f.run(f"{END}.querySelector('[data-voice-play]').click()")
+    f.wait(f"{END}.querySelector('[data-voice-clip]').dataset.state === 'playing'", what="it plays")
+    f.no_sideways("all four, with the host's line")
+    f.shot("all-four-said")
     f.run(f"{END}.querySelector('[data-song-hear]').click()")
     f.wait(f"{END}.querySelectorAll('[data-quiet]').length === 3", what="one voice first")
+    assert f.js(f"{END}.querySelector('[data-voice-clip]').dataset.state") == "ready", "the host talks over their song"
     f.wait(f"{END}.querySelectorAll('[data-quiet]').length === 2", timeout=15, what="then two")
     f.shot("all-four")
     f.wait(f"{END}.querySelector('[data-song-whole]')", timeout=45, what="the whole song, once heard")

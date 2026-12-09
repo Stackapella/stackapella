@@ -42,6 +42,7 @@ def journey(f):
         f.click_t("auth.signIn", )
         f.wait("location.pathname === '/signin' && new URLSearchParams(location.search).get('next') === '/record'", what="signing in, then back")
         f.wait_text(t(f, "auth.singer.title"))
+        assert f.js("document.documentElement.dataset.skin") == "serious", "signing in to record isn't calm"
     f.go("/signin?next=/beta&api=mock&scenario=&as=signedOut", "document.querySelector('h1')")
     f.wait_text(t(f, "auth.singer.title"))  # a tab left open on the old way back
 

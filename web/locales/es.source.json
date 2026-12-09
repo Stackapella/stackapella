@@ -1409,6 +1409,9 @@
             "uneven": "Drifted from the beat"
         },
         "clips": {
+            "friendHint": "Say each line to one person you like.",
+            "plainHint": "Sing it plain: no vibrato, slides or extra notes, unless a clip asks.",
+            "noteHear": "Hear it",
             "waitingToSend": "{count} waiting to send",
             "endGoingBody": "Keep this page open until {count, plural, one {it's gone} other {they've gone}}.",
             "endGoing": "{count, plural, one {Nearly there: one still sending} other {Nearly there: # still sending}}",
@@ -1417,7 +1420,6 @@
             "deleteTake": "Delete take {number}",
             "which": "Which take to send",
             "hereNote": "Here's your note",
-            "findNote": "Find my note",
             "again": "We'd love another take.",
             "stopPlaying": "Stop playing",
             "state": {
@@ -1440,11 +1442,9 @@
             "sendNext": "Send and next",
             "tapDone": "Tap Done when you've finished.",
             "seconds": "{seconds} s",
-            "noteSkip": "Skip this",
             "noteUse": "Use this note",
-            "noteBody": "Hum any note that feels easy. We'll play it before each clip, so they all match.",
-            "noteChange": "Change your note",
-            "noteTitle": "First, your note",
+            "noteBody": "Everything you sing starts from this note. We chose middle C (C4). If that's low for you, go up to D4.",
+            "noteTitle": "Your note",
             "changeNote": "Change my note",
             "firstNote": "Hear your first note",
             "singThis": "Sing this",

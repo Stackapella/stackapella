@@ -1410,6 +1410,9 @@
             "uneven": "Te desviaste del pulso"
         },
         "clips": {
+            "friendHint": "Di cada frase como si hablaras con alguien que te cae bien.",
+            "plainHint": "Canta sin adornos: sin vibrato, sin deslizarte y sin notas de más, salvo que un clip lo pida.",
+            "noteHear": "Escucharla",
             "waitingToSend": "{count} por enviar",
             "endGoingBody": "Deja esta página abierta hasta que {count, plural, one {se envíe} other {se envíen}}.",
             "endGoing": "{count, plural, one {Casi listo: falta uno por enviar} other {Casi listo: faltan # por enviar}}",
@@ -1418,7 +1421,6 @@
             "deleteTake": "Borrar la toma {number}",
             "which": "Qué toma enviar",
             "hereNote": "Esta es tu nota",
-            "findNote": "Encontrar mi nota",
             "again": "Nos encantaría otra toma.",
             "stopPlaying": "Parar",
             "state": {
@@ -1441,11 +1443,9 @@
             "sendNext": "Enviar y seguir",
             "tapDone": "Toca Listo cuando termines.",
             "seconds": "{seconds} s",
-            "noteSkip": "Saltar esto",
             "noteUse": "Usar esta nota",
-            "noteBody": "Tararea cualquier nota que te resulte cómoda. La tocaremos antes de cada clip, para que todos coincidan.",
-            "noteChange": "Cambia tu nota",
-            "noteTitle": "Primero, tu nota",
+            "noteBody": "Todo lo que cantes parte de esta nota. Elegimos el do central (C4). Si te queda grave, sube a D4.",
+            "noteTitle": "Tu nota",
             "changeNote": "Cambiar mi nota",
             "firstNote": "Escuchar tu primera nota",
             "singThis": "Canta esto",

@@ -1,5 +1,6 @@
 // A human voice in the lessons (js/voice-clips.js): each clip an extra that decides for itself, and speech only in its language.
-import { afterLine, courseVoices, offeredVoices, voiceFits, voiceGone, voiceGroup, voiceSpeaks } from '/js/voice-clips.js';
+import { afterLine, courseVoices, firstLine, keepPlayed, linePlayed, offeredVoices, voiceFits, voiceGone, voiceGroup, voiceSpeaks } from '/js/voice-clips.js';
+import { local } from '/js/storage.js';
 import { assert, test } from './harness.js';
 
 const clip = (slot, more = {}) => ({ slot, url: `/${slot}.m4a`, language: 'any', say: null, ...more });
@@ -41,7 +42,27 @@ test('voice clips: a line about the parts you have sung is only for someone who 
     assert(fits('song-harmony', 'held') && !fits('song-harmony') && !voiceFits('stackapella-course.song-harmony', null), 'harmony: the note held');
     assert(fits('song-tune', 'held') && !fits('song-tune', 'low'), 'the tune: over your own note');
     assert(fits('song-high', 'held', 'tune', 'low') && !fits('song-high', 'held', 'tune'), 'the high part: the last of four');
+    assert(fits('song-done', 'held', 'tune', 'low', 'high') && !fits('song-done', 'held', 'tune', 'low'), 'all four: only once they are');
     assert(fits('song-low') && fits('unit-2') && fits('hold'), 'any other: everyone');
+});
+
+test('voice clips: a line plays by itself once ever on a device, and a demonstration with words in it never does', () => {
+    const kept = local.get('stackapella.linesPlayed');
+    try {
+        local.remove('stackapella.linesPlayed');
+        const demo = clip('stackapella-course.hold', { language: 'en', say: 'Sliding up: ooo.' });
+        const line = clip('stackapella-course.unit-2', { language: 'en', say: 'A steady note.' });
+        assert(firstLine([demo, line])?.slot === line.slot && firstLine([demo, hold]) === null, 'the line, not the demonstration');
+        keepPlayed(line.slot);
+        keepPlayed(line.slot);
+        assert(linePlayed(line.slot) && firstLine([demo, line]) === null, 'played: it waits for a tap');
+        assert(JSON.parse(local.get('stackapella.linesPlayed')).length === 1, 'kept once');
+        local.set('stackapella.linesPlayed', 'broken');
+        assert(firstLine([line])?.slot === line.slot, 'nothing readable: as never played');
+    } finally {
+        if (kept) local.set('stackapella.linesPlayed', kept);
+        else local.remove('stackapella.linesPlayed');
+    }
 });
 
 test('voice clips: spoken lines play by themselves once one is chosen, until two in a row are skipped', () => {

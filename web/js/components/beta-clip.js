@@ -3,7 +3,7 @@
 // view: Record, then Done, then Send and next or Try again. Each take is kept on the device as it's recorded and played back by
 // itself; nothing is sent but by Send, and no button takes the second of a double tap on the one that was there before.
 //
-// - ClipScreen: one clip. - ClipNote: their comfortable note, once, before the first sung clip (or changed).
+// - ClipScreen: one clip. - ClipNote: the note everything they sing starts from, changed (middle C until they do).
 // - ClipStart: My parts' top: how many are sent, and the one way on. - ClipRows: every clip on a line.
 
 import { audio, engine, openMic } from '../audio.js';
@@ -11,23 +11,24 @@ import { draftTake, drafts, dropDraft, keepDraft } from '../beta-drafts.js';
 import { describeDevice, enqueue, outbox } from '../beta-outbox.js';
 import { checkClip, COUNT_IN, readyClipMic, recordClip } from '../beta-clip.js';
 import { hearNotes, hearTake } from '../creator-audio.js';
+import { reactive } from 'vue';
 import { midiName } from '../dsp.js';
 import { t, tk } from '../i18n.js';
 import { showMicCheck } from '../mic-check.js';
 import { showMicHelp } from '../mic-help.js';
 import { keepAwake } from '../public/wake-lock.js';
-import { learning, setHome } from '../stores/learning.js';
+import { local } from '../storage.js';
+import { account } from '../stores/account.js';
 import { confirmAction } from './confirm.js';
 import { Notice } from './form.js';
 import { Icon } from './icon.js';
 import { toast } from './ui.js';
-import { VoiceCapture } from './voice-capture.js';
 
 const MISSES = { interrupted: tk('beta.clips.cutOff'), silent: tk('beta.check.silent'), quiet: tk('beta.check.quiet'), clipping: tk('beta.check.clipping'), short: tk('beta.clips.short') };
 const FIXES = { interrupted: tk('beta.clips.cutOffFix'), silent: tk('beta.fix.silent'), quiet: tk('beta.fix.quiet'), clipping: tk('beta.fix.clipping'), short: tk('beta.clips.shortFix') };
 const SAY_FIXES = { ...FIXES, quiet: tk('beta.clips.sayQuiet'), clipping: tk('beta.clips.sayLoud') };
 const SETTLE_MS = 700; // after the bar changes, how long a tap is the second of a double tap, not a yes to what's there now
-const SEND_MS = 1500; // and for Send, which can't be taken back
+const SEND_MS = 1000; // and for Send, which can't be taken back: it's faded till then
 // A row's state, in the singer's words.
 const STATES = {
     unsent: { label: tk('beta.clips.state.unsent'), tone: 'text-warn' },
@@ -43,11 +44,28 @@ const STATES = {
     not_chosen: { label: tk('beta.status.rejected'), tone: 'text-muted' },
 };
 
-/** The note a sung clip starts on: their comfortable note, moved as the clip says (a step, or the lowest of its stretch). Null: spoken, or not known. */
-export function firstNote(clip, home) {
-    if (clip.say || typeof home !== 'number') return null;
+// The note everything they sing starts from: middle C, which is the note missing from the chord after the hello's "Ooo"
+// (hear-first.js MIDDLE), unless that's low or high for them. Apart from their own lessons' note, so neither changes the other.
+const MIDDLE_C = 60;
+const LOWEST = 48;
+const HIGHEST = 67;
+const noteKey = () => `stackapella.recordNote:${account.me?.id ?? ''}`;
+export const singerNote = reactive({ midi: MIDDLE_C });
+
+export function loadNote() {
+    const kept = Number(local.get(noteKey()));
+    singerNote.midi = kept >= LOWEST && kept <= HIGHEST ? kept : MIDDLE_C;
+}
+
+function keepNote(midi) {
+    singerNote.midi = Math.max(LOWEST, Math.min(HIGHEST, midi));
+    local.set(noteKey(), String(singerNote.midi));
+}
+
+/** The note a clip starts on: theirs, moved as the clip says (a step, or the lowest of its stretch). Null: nothing in it is sung. */
+export function firstNote(clip, note = singerNote.midi) {
     const { step, low } = clip.pitch ?? {};
-    return Math.round(home) + (typeof step === 'number' ? step : typeof low === 'number' ? low : 0);
+    return typeof step === 'number' ? note + step : typeof low === 'number' ? note + low : null;
 }
 
 const unsent = (id) => drafts.list.some((d) => d.assignmentId === id);
@@ -81,13 +99,14 @@ export const ClipScreen = {
         missed: null, // the last try heard nothing ('silent', or 'interrupted' before it did): said, and not kept
         chosen: null, // which of its takes, when it isn't the newest
         hearing: null, // what's playing: 'take' or 'sent'
+        settled: false, // the bar hasn't just changed: Send may be pressed
         busy: false,
     }),
     computed: {
         clip: (vm) => vm.item.clip,
         /** Something to say: the words are on screen, and only the sound's level is checked. */
         spoken: (vm) => !!vm.clip.say,
-        note: (vm) => firstNote(vm.clip, learning.progress?.home),
+        note: (vm) => firstNote(vm.clip),
         /** Theirs to do again until it's accepted: the newest is the one that counts. */
         recordable: (vm) => vm.item.recordable && vm.canRecord && !['guide', 'accepted'].includes(vm.item.status),
         /** Its takes recorded and not sent, oldest first. */
@@ -135,12 +154,17 @@ export const ClipScreen = {
             else if (this.recordable && !this.recording && !this.draft) this.record();
         };
         window.addEventListener('keydown', this.onKey);
+        // A sheet pressed shut (Tell us, Delete?, the mic's check): the second of a double tap lands on what was under it.
+        this.onSheet = () => document.querySelector('[role=dialog]') && this.changed();
+        document.addEventListener('click', this.onSheet, true);
         this.$refs.title?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
     },
     beforeUnmount() {
         this.$emit('holding', this.item.id, false);
         window.removeEventListener('keydown', this.onKey);
+        document.removeEventListener('click', this.onSheet, true);
+        clearTimeout(this.settling);
     },
     unmounted() {
         this.gone = true;
@@ -151,6 +175,9 @@ export const ClipScreen = {
     methods: {
         changed() {
             this.changedAt = performance.now();
+            this.settled = false;
+            clearTimeout(this.settling);
+            this.settling = setTimeout(() => (this.settled = true), SEND_MS); // the bar's look, never audio
         },
         /** A tap this soon after the bar changed was meant for what was there before. */
         tooSoon(ms = SETTLE_MS) {
@@ -158,6 +185,11 @@ export const ClipScreen = {
         },
         next() {
             if (!this.tooSoon()) this.$emit('next');
+        },
+        /** The take before the try that heard nothing. */
+        before() {
+            this.missed = null;
+            this.changed();
         },
         cancel() {
             if (!this.tooSoon()) this.stop();
@@ -276,7 +308,7 @@ export const ClipScreen = {
         },
         async send() {
             const draft = this.draft;
-            if (!draft || this.busy || this.recording || this.tooSoon(SEND_MS)) return;
+            if (!draft || this.busy || this.recording || !this.settled) return;
             this.busy = true;
             this.hush();
             let kept = false;
@@ -321,7 +353,6 @@ export const ClipScreen = {
                     <button type="button" class="btn-secondary" data-clip-note @click="hearNote"><Icon name="play" :size="16" /> {{ t('beta.clips.firstNote') }}</button>
                     <button type="button" class="link tap-44 text-sm text-muted" data-clip-change-note @click="$emit('note')">{{ t('beta.clips.changeNote') }}</button>
                 </div>
-                <button v-else-if="!spoken && note === null && !recording && recordable" type="button" class="btn-secondary" data-clip-find-note @click="$emit('note')">{{ t('beta.clips.findNote') }}</button>
             </div>
 
             <!-- Recording: three counts, then the seconds going by. -->
@@ -362,11 +393,11 @@ export const ClipScreen = {
                     <button v-else-if="stage === 'singing'" type="button" class="btn-primary btn-lg flex-1" data-clip-done @click="stop"><Icon name="stop" :size="18" /> {{ t('beta.clips.done') }}</button>
                     <template v-else-if="draft && !missed">
                         <button type="button" class="flex-1" :class="misses.length ? 'btn-primary' : 'btn-secondary'" :disabled="busy" data-clip-record @click="record">{{ t('common.tryAgain') }}</button>
-                        <button type="button" class="flex-[1.6]" :class="misses.length ? 'btn-secondary' : 'btn-primary'" :disabled="busy" data-clip-send @click="send">{{ misses.length ? t('beta.clips.sendAnyway') : more ? t('beta.clips.sendNext') : t('beta.clips.send') }}</button>
+                        <button type="button" class="flex-[1.6] transition-opacity" :class="[misses.length ? 'btn-secondary' : 'btn-primary', settled ? '' : 'opacity-60']" :disabled="busy" data-clip-send @click="send">{{ misses.length ? t('beta.clips.sendAnyway') : more ? t('beta.clips.sendNext') : t('beta.clips.send') }}</button>
                     </template>
                     <template v-else>
                         <button v-if="recordable" type="button" class="flex-1" :class="have ? 'btn-secondary' : 'btn-primary btn-lg'" :disabled="busy" data-clip-record @click="record"><Icon name="mic" :size="18" /> {{ missed ? t('common.tryAgain') : have ? t('beta.clips.recordAgain') : t('beta.clips.record') }}</button>
-                        <button v-if="missed && draft" type="button" class="btn-secondary flex-1" data-clip-before @click="missed = null">{{ t('beta.clips.takeBefore') }}</button>
+                        <button v-if="missed && draft" type="button" class="btn-secondary flex-1" data-clip-before @click="before">{{ t('beta.clips.takeBefore') }}</button>
                         <button v-else-if="have || !recordable" type="button" class="btn-primary flex-1" data-clip-next @click="next">{{ more ? t('beta.clips.sitting.next') : t('beta.clips.done') }}</button>
                     </template>
                 </div>
@@ -374,24 +405,25 @@ export const ClipScreen = {
         </section>`,
 };
 
-/** Their comfortable note, found once (stores/learning.js setHome, the course's own), so every sung clip matches. */
+/** Their note, changed: a step lower or higher, heard each time. */
 export const ClipNote = {
-    components: { VoiceCapture },
-    props: { changing: Boolean },
+    components: { Icon },
     emits: ['done'],
-    data: () => ({ found: null }),
+    setup: () => ({ HIGHEST, LOWEST, midiName, singerNote }),
     template: `
-        <section class="space-y-5 pb-28" aria-labelledby="clip-note-title" data-clip-note-step>
+        <section class="space-y-6 pb-28" aria-labelledby="clip-note-title" data-clip-note-step>
             <div class="space-y-2">
-                <h1 id="clip-note-title" ref="title" tabindex="-1" class="t-title text-cream outline-none">{{ changing ? t('beta.clips.noteChange') : t('beta.clips.noteTitle') }}</h1>
+                <h1 id="clip-note-title" ref="title" tabindex="-1" class="t-title text-cream outline-none">{{ t('beta.clips.noteTitle') }}</h1>
                 <p class="text-cream">{{ t('beta.clips.noteBody') }}</p>
             </div>
-            <VoiceCapture mode="note" calm plain color="var(--color-accent)" @found="found = $event" @again="found = null" />
+            <div class="flex items-center justify-center gap-5">
+                <button type="button" class="btn-secondary" :disabled="singerNote.midi <= LOWEST" data-clip-note-lower @click="move(-1)">{{ t('capture.lower') }}</button>
+                <p class="t-hero min-w-24 text-center text-cream" role="status" translate="no" data-clip-note-name>{{ midiName(singerNote.midi) }}</p>
+                <button type="button" class="btn-secondary" :disabled="singerNote.midi >= HIGHEST" data-clip-note-higher @click="move(1)">{{ t('capture.higher') }}</button>
+            </div>
+            <div class="flex justify-center"><button type="button" class="btn-secondary" data-clip-note-hear @click="hear"><Icon name="play" :size="16" /> {{ t('beta.clips.noteHear') }}</button></div>
             <div class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]">
-                <div class="mx-auto flex max-w-3xl gap-3 px-4 py-3 *:min-h-14 *:justify-center">
-                    <button type="button" class="btn-ghost flex-1" data-clip-note-skip @click="$emit('done')">{{ changing ? t('common.cancel') : t('beta.clips.noteSkip') }}</button>
-                    <button type="button" class="btn-primary flex-[1.6]" :disabled="found === null" data-clip-note-use @click="use">{{ t('beta.clips.noteUse') }}</button>
-                </div>
+                <div class="mx-auto flex max-w-3xl gap-3 px-4 py-3 *:min-h-14 *:justify-center"><button type="button" class="btn-primary flex-1" data-clip-note-use @click="$emit('done')">{{ t('beta.clips.noteUse') }}</button></div>
             </div>
         </section>`,
     mounted() {
@@ -400,9 +432,13 @@ export const ClipNote = {
     },
     methods: {
         t,
-        async use() {
-            await setHome(this.found).catch((error) => console.error('The note was not kept', error));
-            this.$emit('done');
+        move(by) {
+            keepNote(singerNote.midi + by);
+            this.hear();
+        },
+        async hear() {
+            if (engine.ctx) await engine.stop(); // the one before
+            await hearNotes([{ beat: 0, length: 2, pitch: singerNote.midi }], { tempo: 60 });
         },
     },
 };
@@ -422,40 +458,28 @@ export const ClipStart = {
             <p v-if="retakes" class="text-cream" data-clip-retakes>{{ t('beta.clips.retakes', { count: retakes }) }}</p>
             <template v-if="left">
                 <button type="button" class="btn-primary btn-lg w-full justify-center" :disabled="disabled" data-clip-sit @click="$emit('start')"><Icon name="mic" :size="18" /> {{ sent ? t('beta.clips.carryOn', { count: left }) : t('beta.clips.start') }}</button>
-                <p class="text-sm text-muted">{{ t('beta.clips.startHint') }}</p>
+                <ul class="space-y-1.5 text-sm text-muted" data-clip-hints><li>{{ t('beta.clips.startHint') }}</li><li>{{ t('beta.clips.plainHint') }}</li><li>{{ t('beta.clips.friendHint') }}</li></ul>
             </template>
         </section>`,
 };
 
-/** Every clip on a line, by course: its number, its first words and where it is. Tapped, its own screen. */
+/** Every clip on a line, in the order to record them: its number, its first words and where it is. Tapped, its own screen. */
 export const ClipRows = {
     components: { Icon },
     props: { clips: { type: Array, required: true } },
     emits: ['open'],
     template: `
-        <div class="space-y-4" data-clip-rows>
-            <div v-for="group in groups" :key="group.id" class="space-y-2">
-                <h3 class="text-sm font-semibold text-cream" translate="no">{{ group.title }}</h3>
-                <ul class="card divide-y divide-line overflow-hidden">
-                    <li v-for="row in group.rows" :key="row.id"><button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start hover:bg-raised" :data-clip-row="row.id" :data-state="row.state" @click="$emit('open', row.id)">
-                        <span class="w-6 shrink-0 text-sm tabular-nums text-muted">{{ row.number }}</span>
-                        <span class="min-w-0 flex-1 truncate text-sm text-cream" translate="no">{{ row.words }}</span>
-                        <span class="flex shrink-0 items-center gap-1 text-xs font-semibold" :class="row.tone"><Icon v-if="row.tone === 'text-good'" name="check" :size="14" />{{ t(row.label) }}</span>
-                    </button></li>
-                </ul>
-            </div>
-        </div>`,
+        <ul class="card divide-y divide-line overflow-hidden" data-clip-rows>
+            <li v-for="row in rows" :key="row.id"><button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start hover:bg-raised" :data-clip-row="row.id" :data-state="row.state" @click="$emit('open', row.id)">
+                <span class="w-6 shrink-0 text-sm tabular-nums text-muted">{{ row.number }}</span>
+                <span class="min-w-0 flex-1 truncate text-sm text-cream" translate="no">{{ row.words }}</span>
+                <span class="flex shrink-0 items-center gap-1 text-xs font-semibold" :class="row.tone"><Icon v-if="row.tone === 'text-good'" name="check" :size="14" />{{ t(row.label) }}</span>
+            </button></li>
+        </ul>`,
     computed: {
-        groups() {
-            const groups = [];
-            this.clips.forEach((item, i) => {
-                const { courseId: id, courseTitle: title, say, sing } = item.clip;
-                let group = groups.find((g) => g.id === id);
-                if (!group) groups.push((group = { id, title, rows: [] }));
-                const state = onItsWay(item.id) ? 'sending' : unsent(item.id) ? 'unsent' : item.status;
-                group.rows.push({ id: item.id, number: i + 1, words: say ?? sing, state, ...(STATES[state] ?? STATES.to_record) });
-            });
-            return groups;
-        },
+        rows: (vm) => vm.clips.map((item, i) => {
+            const state = onItsWay(item.id) ? 'sending' : unsent(item.id) ? 'unsent' : item.status;
+            return { id: item.id, number: i + 1, words: item.clip.say ?? item.clip.sing, state, ...(STATES[state] ?? STATES.to_record) };
+        }),
     },
 };
