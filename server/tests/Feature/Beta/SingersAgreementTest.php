@@ -74,10 +74,13 @@ final class SingersAgreementTest extends TestCase
         $parts = collect((array) $this->getJson('/api/beta/parts')->assertOk()->json('data'));
         $this->assertEqualsCanonicalizing($all, $parts->pluck('clip.id')->all());
         $this->assertTrue($parts->every(static fn (array $part): bool => $part['recordable'] === true));
-        // For them, a session at a time, however they were asked for: the hour's, all its singing and then its speaking, the hello last.
+        // For them, a session at a time, however they were asked for: the hour's, all its singing and then its speaking, the hello
+        // last; then the extras, another day.
         $sessions = array_merge(...array_column((array) $clips->json('sessions'), 'clips'));
         $this->assertSame([...$sessions, ...array_values(array_diff(collect($all)->sort()->values()->all(), $sessions))], $parts->pluck('clip.id')->all());
-        $this->assertSame([self::SUNG, self::SPOKEN, 26], [$sessions[0], $sessions[25], count($sessions)]);
+        $this->assertSame([self::SUNG, self::SPOKEN, 'stackapella-course.unit-6', 44], [$sessions[0], $sessions[25], $sessions[26], count($sessions)]);
+        // One no lesson plays yet (held until its lesson is ready) is still there to ask for: Recordings lists a clip by its lessons.
+        $this->assertSame(['pop-3-colours'], array_column(collect((array) $clips->json('data'))->firstWhere('id', 'pop.twang')['lessons'] ?? [], 'id'));
         $this->assertNotEmpty($parts->firstWhere('clip.id', self::SPOKEN)['clip']['say'] ?? '');
 
         $assignments = BetaAssignment::query()->with('clip')->get()->keyBy(static fn (BetaAssignment $a): string => (string) $a->clip?->slot);
