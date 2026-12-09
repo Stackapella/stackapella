@@ -235,7 +235,7 @@ return [
         'the-turn' => ['title' => 'Folk singing ornaments: the turn', 'description' => 'Wrap a turn around a long note: the note above, the note, the note below and back, small and light, sung slowly first, then a touch quicker. Free to sing.'],
         'spot-the-ornament' => ['title' => 'Hear folk ornaments: spot the flick', 'description' => 'A good ornament is small. Sing a line with a flick, then listen to another and pick the word that carries a flick or a turn. Ear training for folk. Free.'],
         'where-do-re-mi-come-from' => ['title' => 'Where do re mi come from? Sing the hymn', 'description' => 'Learn how Guido of Arezzo named the notes about a thousand years ago from a hymn whose lines each start a note higher, then sing ut, re, mi up and down. Free.'],
-        'lining-out' => ['title' => 'Lining out: how congregations sang hymns', 'description' => 'Learn lining out, where a leader sang each line and everyone sang it back, then answer the lines of Wondrous Love, a shape-note hymn, with no drone. Free.'],
+        'lining-out' => ['title' => 'What Is Lining Out? Hymns Sung Line by Line', 'description' => 'Lining out is singing a hymn line by line after a leader, from the days when few in church had books. Hear how it works, then try it on Wondrous Love. Free.'],
         'on-your-own' => ['title' => 'Sing unaccompanied and stay in key', 'description' => 'Sing a ballad line over a drone, then as the drone fades, then a whole verse alone, and hear the home note at the end to find out if you stayed in key. Free.'],
     ],
     'yodeling' => [

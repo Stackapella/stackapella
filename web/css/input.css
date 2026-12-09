@@ -17594,6 +17594,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
    the app's wordmark steps the same, so the logo is one size on both (Hillel, 2026-11-08). */
 @media (max-width: 25rem) { :root[data-skin='game'][data-gs] body.s-arcade .s-brand .s-word { font-size-adjust: 0.35; --arc-ex: 0.35; } }
 @media (max-width: 374px) { :root[data-skin='game'][data-gs] body.s-arcade .s-brand .s-word { font-size-adjust: 0.3; --arc-ex: 0.3; } }
+/* With a language's code in the bar the pixel name needs 545 px (459 in the site's own font): below, the mark stands for it. */
+@media (max-width: 34rem) { :root[data-skin='game'][data-gs] body.s-arcade .s-top:has(> .s-look--lang) .s-brand .s-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 /* Landing v2 on the arcade screen (marketing's pieces, docs/landing-v2-plan.md; reskin, don't add): the Start here card,
    the coach bar and the choir group's picture framed like the step cards, in the edge and the hard shadow; Try lesson 1
    as the arcade's primary button; On the way's frame in the edge's dashes, its chips edged like the other chip rows; the

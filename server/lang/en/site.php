@@ -3540,7 +3540,7 @@ return [
                 'tie' => 'You\'ve got the starting note. Now ring the chord.',
                 'tag' => 'Give everyone the starting note',
                 'group' => 'tune',
-                'title' => 'Online Pitch Pipe for Choirs and Singers',
+                'title' => 'Free Online Pitch Pipe for Choirs and Singers',
                 'description' => 'A free online pitch pipe for choirs, barbershop and a cappella. Hold a note as long as you need, or sound the key chord. No account, works offline.',
                 'headline' => 'Online pitch pipe',
                 'lead' => 'Hold a note for your starting pitch, or play the chord. Works offline at rehearsal.',
