@@ -53,11 +53,12 @@ final class JewishSongs
             if ($f['collection'] === self::SLUG && $f['key'] === $festival['key'] && $f['from']->equalTo($festival['from'])) {
                 $w = 'site.collections.'.self::SLUG;
                 $learn = trans()->has($w.'.count_learn.'.$f['key']) ? (string) __($w.'.count_learn.'.$f['key']) : null;
+                $learnOn = trans()->has($w.'.count_learn_on.'.$f['key']) ? (string) __($w.'.count_learn_on.'.$f['key']) : null;
 
                 return Festivals::card($f, (string) __($w.'.festivals.'.$f['key']), [
                     'kick' => $w.'.count_label', 'kick_on' => $w.'.count_on_label', 'days' => $w.'.count_days', 'tonight' => $w.'.count_tonight',
                     'today' => $w.'.count_tonight', 'start' => $w.'.count_sundown', 'start_evening' => $w.'.count_sundown', 'until' => $w.'.count_until',
-                ], $learn !== null ? $songs : [], $learn);
+                ], $learn !== null ? $songs : [], $learn, null, null, $learnOn);
             }
         }
 

@@ -57,6 +57,12 @@ if (box) {
         soon.hidden = s.on;
         card.querySelector('[data-start]').hidden = s.on;
         card.querySelector('[data-until]').hidden = !s.on;
+        // The festival's choir guide is for before it begins (_festival-card).
+        const guide = card.querySelector('[data-guide]');
+        if (guide) guide.hidden = s.on;
+        // Its songs to learn in time before it, to sing while it's on.
+        const learn = card.querySelector('[data-learn]');
+        if (learn) learn.textContent = s.on ? learn.dataset.tLearnOn : learn.dataset.tLearn;
         const also = box.querySelector(`[data-also="${i}"]`);
         if (also) {
             also.hidden = i !== order[1];

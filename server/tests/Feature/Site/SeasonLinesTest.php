@@ -32,7 +32,9 @@ final class SeasonLinesTest extends TestCase
         $this->assertStringContainsString(e(__('site.collections.jewish-songs.ai_choir')), (string) $this->get('/songs/jewish-songs')->assertOk()->getContent());
         $this->assertStringNotContainsString(e(__('pages.song.choir.own_words')), (string) $this->get('/songs/amazing-grace')->getContent());
 
-        // After Hanukkah, no guide line.
+        // While Hanukkah is on, and after it, no guide line.
+        Carbon::setTestNow('2026-12-08 12:00:00');
+        $this->assertStringNotContainsString('href="/guides/hanukkah-songs-for-choir"', (string) $this->get('/songs/maoz-tzur')->getContent());
         Carbon::setTestNow('2026-12-20 12:00:00');
         $this->assertStringNotContainsString('href="/guides/hanukkah-songs-for-choir"', (string) $this->get('/songs/maoz-tzur')->getContent());
 

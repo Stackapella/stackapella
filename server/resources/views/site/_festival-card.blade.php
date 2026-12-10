@@ -19,17 +19,20 @@
         </div>
     </div>
     @if ($card['learn'] !== null)
-        <p class="s-jcount-learn">{{ $card['learn'] }}</p>
+        <p class="s-jcount-learn" data-learn data-t-learn="{{ $card['learn'] }}" data-t-learn-on="{{ $card['learnOn'] }}">{{ $card['on'] ? $card['learnOn'] : $card['learn'] }}</p>
         <ul class="s-jcount-songs">
             @foreach ($card['songs'] as $song)
                 <li><a href="{{ $song['url'] }}"><b translate="no">{{ $song['title'] }}</b>@if (($song['level'] ?? null) !== null)<span>{{ $song['level'] }}</span>@endif<x-site.icon name="arrow" size="16" /></a></li>
             @endforeach
-            {{-- Our guide to the festival's songs for a choir, when there is one (the Hanukkah guide). --}}
-            @php($guide = 'site.collections.jewish-songs.count_guide.'.$card['key'])
-            @if (trans()->has($guide))
-                <li><a href="/guides/{{ $card['key'] }}-songs-for-choir"><b>{{ __($guide) }}</b><span>{{ __('site.collections.jewish-songs.count_guide_tag') }}</span><x-site.icon name="arrow" size="16" /></a></li>
-            @endif
         </ul>
+        {{-- Our guide to the festival's songs for a choir, when there is one (the Hanukkah guide): its own line under the
+             songs, never one of them (a Reddit commenter took "A three-week plan" for a song, 2026-12-09), and only before
+             the festival begins: once it's on, there's no time to plan. js/public/coming-up.js hides it on the visitor's
+             own day too. --}}
+        @php($guide = 'site.collections.jewish-songs.count_guide.'.$card['key'])
+        @if (trans()->has($guide) && ! $card['on'])
+            <p class="s-jcount-learn" data-guide>{{ __($guide) }} <a href="/guides/{{ $card['key'] }}-songs-for-choir" class="s-lk">{{ __('site.collections.jewish-songs.count_guide_link') }}</a></p>
+        @endif
     @endif
     @if ($card['link'] !== null)
         <a href="{{ $card['link']['url'] }}" class="s-jcount-all"><x-site.arrow-end :text="$card['link']['label']" size="16" spaced /></a>

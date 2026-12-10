@@ -14,8 +14,9 @@
 {{-- Behind own_choir_teaser (docs/ai-voices-build-plan.md, phase 2, finding out cheaply): one quiet button, Coming soon
      beside it; a tap says what it will be, leading with the angle (this real arrangement, from 30 seconds of singing) and
      naming AI once, and counts choir_teaser once (js/public/choir-teaser.js). Nothing is recorded or kept. --}}
-{{-- In Hanukkah's window (JewishSongs::seasonKey), a Hanukkah song's page offers the choir guide (2026-11-23). --}}
-@if (in_array('hanukkah', $song['genre'] ?? [], true) && \App\Support\Pages\JewishSongs::seasonKey() === 'hanukkah')
+{{-- In Hanukkah's window (JewishSongs::seasonKey) and before it begins, a Hanukkah song's page offers the choir guide
+     (2026-11-23; not while it's on, 2026-12-10: there's no time left to plan). --}}
+@if (in_array('hanukkah', $song['genre'] ?? [], true) && \App\Support\Pages\JewishSongs::seasonKey() === 'hanukkah' && ! (\App\Support\Pages\JewishSongs::festival()['on'] ?? false))
     <p class="s-sg-note">{{ __('pages.song.hanukkah_guide') }} <a href="/guides/hanukkah-songs-for-choir" class="s-lk">{{ __('pages.song.hanukkah_guide_link') }}</a></p>
 @endif
 @if (($choirLive ?? null) !== null)

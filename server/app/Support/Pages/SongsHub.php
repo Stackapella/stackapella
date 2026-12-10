@@ -175,7 +175,7 @@ final class SongsHub
             $cards[] = Festivals::card($f, (string) __('site.festivals.'.$f['key']), [
                 'kick' => 'pages.songs.next.kick', 'kick_on' => 'pages.songs.next.kick_on', 'days' => 'pages.songs.next.days', 'tonight' => 'pages.songs.next.tonight',
                 'today' => 'pages.songs.next.today', 'start' => 'pages.songs.next.start', 'start_evening' => 'pages.songs.next.start_evening', 'until' => 'pages.songs.next.until',
-            ], $songs, (string) __('pages.songs.next.learn'), ['url' => $band === 'christmas' ? Carols::PATH : SongCollections::path($band), 'label' => (string) __($words.'.all', ['count' => $count])]);
+            ], $songs, (string) __('pages.songs.next.learn'), ['url' => $band === 'christmas' ? Carols::PATH : SongCollections::path($band), 'label' => (string) __($words.'.all', ['count' => $count])], null, (string) __('pages.songs.next.learn_on'));
         }
         $open = array_map(static fn (array $f): ?int => $index[$f['key'].'@'.$f['from']->format('Y-m-d')] ?? null, Festivals::open($live));
 

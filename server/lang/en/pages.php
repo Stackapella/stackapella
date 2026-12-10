@@ -102,7 +102,7 @@ return [
         // Hear yourself as a choir (docs/ai-voices-build-plan.md, phase 2, behind own_choir_teaser): its angle first, AI said once.
         // A Hanukkah song's page while it's Hanukkah's window: the choir guide.
         'hanukkah_guide' => 'Singing it with a choir this Hanukkah?',
-        'hanukkah_guide_link' => 'A three-week plan',
+        'hanukkah_guide_link' => 'Read our guide',
         'choir' => [
             'button' => 'Hear yourself as a choir',
             'soon' => 'Sing a song you know for 30 seconds, and hear every part of this arrangement in a voice like yours, made by AI.',
@@ -188,6 +188,8 @@ return [
             'start_evening' => 'From sundown, :date',
             'until' => 'Until :date',
             'learn' => 'Songs to learn in time',
+            // While it's on.
+            'learn_on' => 'Sing them this week',
             'also' => 'Also coming up:',
         ],
         'all_short' => 'All :count',

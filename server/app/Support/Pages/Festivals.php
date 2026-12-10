@@ -111,7 +111,9 @@ final class Festivals
     /**
      * A festival's card (site._festival-card): its name, what it says on `today` in `words` (the page's own: `kick`,
      * `kick_on`, `days` (a choice, "{1} Tomorrow|[2,*] :count days"), `tonight`, `today`, `start`, `start_evening`,
-     * `until`), and the templates its script needs to say it again on the visitor's day.
+     * `until`), and the templates its script needs to say it again on the visitor's day. Its songs come under `learn`
+     * before the festival and under `learnOn` while it's on ("Learn in time for the first candle" makes no sense once
+     * the candles are lit; the coordinator, 2026-12-10).
      *
      * @param  array{key: string, collection: string, from: Carbon, until: Carbon, evening: bool, days: int, ahead: int}  $f
      * @param  array<string, string>  $words
@@ -119,7 +121,7 @@ final class Festivals
      * @param  array{url: string, label: string}|null  $link
      * @return array<string, mixed>
      */
-    public static function card(array $f, string $name, array $words, array $songs = [], ?string $learn = null, ?array $link = null, ?Carbon $today = null): array
+    public static function card(array $f, string $name, array $words, array $songs = [], ?string $learn = null, ?array $link = null, ?Carbon $today = null, ?string $learnOn = null): array
     {
         $state = self::state($f, $today ?? now());
         $when = match (true) {
@@ -147,6 +149,7 @@ final class Festivals
             'tonight' => (string) __($words['tonight']),
             'today' => (string) __($words['today']),
             'learn' => $songs !== [] ? $learn : null,
+            'learnOn' => $songs !== [] ? ($learnOn ?? $learn) : null,
             'songs' => $songs,
             'link' => $link,
         ];

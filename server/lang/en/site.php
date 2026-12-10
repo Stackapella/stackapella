@@ -2401,9 +2401,11 @@ return [
             'count_until' => 'Until :date',
             // Under the countdown, before that festival's songs (only a festival with songs here has a line).
             'count_learn' => ['hanukkah' => 'Learn in time for the first candle', 'passover' => 'Learn in time for the seder'],
-            // The card's last row while it's Hanukkah: our guide (/guides/hanukkah-songs-for-choir), in place of a level, Guide.
-            'count_guide' => ['hanukkah' => 'A three-week plan for your choir'],
-            'count_guide_tag' => 'Guide',
+            // The same line while the festival is on.
+            'count_learn_on' => ['hanukkah' => 'Sing them this week', 'passover' => 'Sing them this week'],
+            // A line under the card's songs before the festival begins: our guide (/guides/hanukkah-songs-for-choir).
+            'count_guide' => ['hanukkah' => 'Singing them with a choir?'],
+            'count_guide_link' => 'Read our guide',
         ],
         // Google's suggestions, 2026-11-12: "folk songs for choir", "folk songs satb", "irish folk songs satb",
         // "folk songs to sing acapella". The courses lead checked the history (2026-11-12).

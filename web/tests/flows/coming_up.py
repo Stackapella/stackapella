@@ -2,10 +2,14 @@
 "have the main songs page automatically highlight which section is coming up next"): on the device's own date, the
 festival on now or nearest as its card in its collection's tone, a second as a smaller line, and that collection's panel
 first; nothing near, no card and the panels in their usual order. Only live collections take part (no American songs page
-is open, so mid-July has nothing). Needs the real server (a site page) on a date before 13 November or after,
-as the cards the server renders are those opening within 60 days of its own day."""
+is open, so mid-July has nothing). Needs the real server (a site page). The server renders the cards of the festivals
+opening within 60 days of its own day, so the flow reads them first and sets its own dates from theirs (the coordinator,
+2026-12-10: it once named fixed days and failed once the calendar moved past them): for each card, a day shortly before
+it and a day while it's on, and a day after them all. Before a festival its songs are to learn in time and its guide (if
+any) shows; while it's on, its songs are to sing this week and the guide is gone."""
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -27,6 +31,7 @@ LOOK = """JSON.stringify((() => {
     kick: text(card?.querySelector('[data-kick]')), when: text(card?.querySelector('[data-when]')), until: text(card?.querySelector('[data-until]')),
     songs: card ? card.querySelectorAll('.s-jcount-songs a').length : 0, link: card?.querySelector('.s-jcount-all')?.getAttribute('href') ?? null,
     also: also ? also.textContent.replace(/\\s+/g, ' ').trim() : null,
+    learn: text(card?.querySelector('[data-learn]')), guide: !!card?.querySelector('[data-guide]') && !!text(card.querySelector('[data-guide]')),
     panels: [...document.querySelectorAll('.s-sh-grid > [data-band]')].map((p) => p.dataset.band),
     orders: [...document.querySelectorAll('.s-sh-grid > [data-band]')].map((p) => Number(p.dataset.order)),
   };
@@ -45,36 +50,75 @@ def songs_on(f, when):
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": script})
 
 
+CARDS = """JSON.stringify([...document.querySelectorAll('[data-coming-up] [data-festival]')].map((c) => ({
+  key: c.dataset.key, band: c.dataset.band, from: c.dataset.from, until: c.dataset.until, ahead: Number(c.dataset.ahead),
+  evening: c.hasAttribute('data-evening'), kick: c.dataset.tKick, kickOn: c.dataset.tKickOn,
+  learn: c.querySelector('[data-learn]')?.dataset.tLearn ?? null, learnOn: c.querySelector('[data-learn]')?.dataset.tLearnOn ?? null,
+  guide: !!c.querySelector('[data-guide]') })))"""
+
+
+def ymd(text):
+    return date(*map(int, text.split("-")))
+
+
+def state(today, f):
+    """coming-up.js's state(), at noon on `today`: days until it begins, whether it's on, whether its window is open."""
+    days = (ymd(f["from"]) - today).days
+    ended = today > ymd(f["until"])
+    return {"days": days, "on": not ended and (days < 0 or (days == 0 and not f["evening"])), "open": f["ahead"] > 0 and not ended and days <= f["ahead"]}
+
+
+def pick(today, cards):
+    """coming-up.js's pick(): the open festivals, one on now first, then the nearest."""
+    open_ = [(i, state(today, c)) for i, c in enumerate(cards) if state(today, c)["open"]]
+    open_.sort(key=lambda x: (not x[1]["on"], ymd(cards[x[0]]["from"])))
+    return [i for i, _ in open_]
+
+
+def check(f, today, cards, label):
+    seen = songs_on(f, (today.year, today.month, today.day, 12))
+    order = pick(today, cards)
+    if not order:
+        assert not seen["box"] and seen["cards"] == 0 and seen["also"] is None, f"{label}: nothing near: {seen}"
+        assert seen["orders"] == sorted(seen["orders"]), f"{label}: the panels in their usual order: {seen}"
+        return
+    c, s = cards[order[0]], state(today, cards[order[0]])
+    assert seen["box"] and seen["cards"] == 1 and seen["key"] == c["key"], f"{label}: {c['key']}'s card: {seen}"
+    assert seen["kick"] == (c["kickOn"] if s["on"] else c["kick"]), f"{label}: its kicker: {seen}"
+    if s["on"]:
+        assert seen["until"] and seen["when"] is None, f"{label}: until when, while it's on: {seen}"
+    else:
+        assert seen["when"] and seen["until"] is None, f"{label}: how soon: {seen}"
+    if c["learn"]:
+        assert seen["learn"] == (c["learnOn"] if s["on"] else c["learn"]), f"{label}: its songs' line: {seen}"
+        assert seen["songs"] >= 1, f"{label}: its songs: {seen}"
+    if c["guide"]:
+        assert seen["guide"] == (not s["on"]), f"{label}: the guide only before it begins: {seen}"
+    if c["band"] in seen["panels"]:
+        assert seen["panels"][0] == c["band"], f"{label}: {c['band']}'s panel first: {seen['panels']}"
+    else:  # the carols have their own page, not a panel: the panels keep their usual order
+        assert seen["orders"] == sorted(seen["orders"]), f"{label}: the panels in their usual order: {seen}"
+    if len(order) > 1:
+        assert seen["also"], f"{label}: the second festival as the line: {seen}"
+    else:
+        assert seen["also"] is None, f"{label}: no second festival: {seen}"
+
+
 def journey(f):
-    # Thanksgiving's hymns opened after this flow was written: on 20 November it leads, Hanukkah as the line under it.
-    nov = songs_on(f, (2026, 11, 20, 12))
-    assert nov["box"] and nov["cards"] == 1 and nov["key"] == "thanksgiving", f"20 Nov: Thanksgiving's card: {nov}"
-    assert nov["kick"] == "Coming up" and nov["when"] == "In 6 days" and nov["until"] is None, f"20 Nov: how soon: {nov}"
-    assert nov["songs"] >= 1 and nov["link"] == "/songs/thanksgiving-hymns", f"20 Nov: its songs and its page: {nov}"
-    assert nov["also"] and "Hanukkah" in nov["also"] and "In 14 days" in nov["also"], f"20 Nov: Hanukkah as the line: {nov}"
-    assert nov["panels"][0] == "thanksgiving-hymns", f"20 Nov: the Thanksgiving hymns' panel first: {nov['panels']}"
-    f.no_sideways("20 November")
-    f.shot("20-nov")
-
-    dec = songs_on(f, (2026, 12, 10, 12))
-    assert dec["key"] == "hanukkah" and dec["kick"] == "On now" and dec["when"] is None and dec["until"], f"10 Dec: Hanukkah on: {dec}"
-    assert dec["also"] and "Christmas" in dec["also"] and "In 15 days" in dec["also"], f"10 Dec: Christmas near: {dec}"
-    assert dec["panels"][0] == "jewish-songs", f"10 Dec: {dec['panels']}"
-    f.shot("10-dec")
-
-    # The Scottish songs are open now, so New Year leads on 28 December.
-    ny = songs_on(f, (2026, 12, 28, 12))
-    assert ny["box"] and ny["key"] == "new-year" and ny["link"] == "/songs/scottish-songs", f"28 Dec: New Year's card: {ny}"
-    assert ny["panels"][0] == "scottish-songs", f"28 Dec: the Scottish songs' panel first: {ny['panels']}"
-    f.no_sideways("28 December")
-    f.shot("28-dec")
-
-    quiet = songs_on(f, (2027, 7, 15, 12))
-    # No American songs page is open, so Independence Day takes no part: nothing near.
-    assert not quiet["box"] and quiet["cards"] == 0 and quiet["also"] is None, f"15 Jul: nothing near: {quiet}"
-    assert quiet["orders"] == sorted(quiet["orders"]), f"15 Jul: the panels in their usual order: {quiet}"
-    f.no_sideways("15-jul")
-    f.shot("15-jul")
+    f.go("/songs", "document.querySelector('.s-sh-grid')")
+    cards = json.loads(f.js(CARDS))
+    days = []
+    for c in cards:
+        start = ymd(c["from"])
+        days.append((start - timedelta(days=min(2, c["ahead"])), f"2 days before {c['key']}"))
+        days.append((min(start + timedelta(days=1), ymd(c["until"])), f"while {c['key']} is on"))
+    last = max([ymd(c["until"]) for c in cards], default=date.today())
+    days.append((last + timedelta(days=1), "after them all"))
+    for today, label in days:
+        check(f, today, cards, f"{today} ({label})")
+    f.no_sideways("coming up")
+    f.shot("coming-up")
+    print(f"     coming_up: {len(cards)} festival cards, {len(days)} days checked")
 
 
 run("coming_up", journey)
