@@ -31,6 +31,11 @@ def words(step):
     return (step.get("text") or step.get("prompt") or {}).get("en", "")
 
 
+def opening(step):
+    """The start of those words: a step heard and then sung shows its first sentence as its title (js/turns.js)."""
+    return words(step).split(". ")[0].rstrip(".")[:30]
+
+
 def journey(f):
     open_course(f, COURSE)
     f.run(f"{ROUTER}.navigate('/learn/c/{COURSE}')")
@@ -53,7 +58,7 @@ def journey(f):
                 f.wait("document.querySelector('[data-course-map]')", what="the course page between steps")
                 f.run(f"{ROUTER}.navigate('/learn/{lesson['id']}')")
                 where = f"{lesson['id']} step {i} ({step['kind']})"
-                f.wait_text(words(step)[:30])
+                f.wait_text(opening(step))
                 f.no_sideways(where)
                 if i == 0:
                     needed = lesson.get("headphones") == "needed"
@@ -78,7 +83,7 @@ def speaker_calls(f, course):
     f.run(f"{ROUTER}.navigate('/learn/c/{COURSE}')")
     f.wait("document.querySelector('[data-course-map]')", what="the course page")
     f.run(f"{ROUTER}.navigate('/learn/sh-2-pull')")
-    f.wait_text(words(lesson["steps"][1])[:30])
+    f.wait_text(opening(lesson["steps"][1]))
     f.run("sessionStorage.removeItem('stackapella.headphones'); sessionStorage.setItem('stackapella.speaker', '1'); localStorage.removeItem('stackapella.headphones.never');")
     f.run("document.querySelector('[data-play-disc]').closest('button').click()")
     f.wait(f"{AUDIO}.engine.parts.get('ex:with0')", timeout=10, what="the shantyman's line, as a part")

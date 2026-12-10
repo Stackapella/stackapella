@@ -13,7 +13,7 @@ export const HomeSong = {
     props: { quiet: Boolean }, // something else is Home's one primary (a director's choir, what they came for)
     setup: () => ({ SONG, songThread, songLeads }),
     template: `
-        <component :is="songThread.Card" v-if="songThread.song" :sung="songThread.song.sung" :song="songThread.song.song ?? SONG" v-bind="songThread.song.parts ? { parts: songThread.song.parts.map((p) => ({ ...p, color: paint(p.color) })), next: songThread.song.next } : {}" :quiet="quiet" @sing="sing" />
+        <component :is="songThread.Card" v-if="songThread.song" :sung="songThread.song.sung" :song="songThread.song.title ?? SONG" v-bind="songThread.song.parts ? { parts: songThread.song.parts.map((p) => ({ ...p, color: paint(p.color) })), next: songThread.song.next } : {}" :quiet="quiet" @sing="sing" />
         <div v-else-if="songLeads()" class="skeleton min-h-[25.25rem] rounded-stage md:min-h-[21rem]" aria-hidden="true" data-song-card-skel data-loading></div>`,
     watch: {
         songs: {

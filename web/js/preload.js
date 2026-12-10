@@ -153,6 +153,7 @@
     // preload_list.py: learn begin
     const LEARN = [
         '/js/views/learn.js',
+        '/js/turns.js',
         '/js/components/plus-high.js',
         '/js/components/voice-care.js',
         '/js/components/skill-line.js',

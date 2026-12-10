@@ -34,5 +34,7 @@ return [
         'choir_groups' => '/for/choir-directors',
         'course' => '/courses',
         'practice_tool' => '/',
+        // The repertoire draft links each song's part pages instead (App\Actions\Outreach\Concerts).
+        'repertoire' => '/songs',
     ],
 ];

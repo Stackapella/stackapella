@@ -121,7 +121,8 @@ export const TakeResult = {
     // result: { stars, percent, word, line: { key, values }, dots, target, cents, hold, take: { samples, sampleRate } }
     // heard: a step that only listens for a voice (`score: "heard"`): "We heard you" and the take to listen to, no measure.
     // togetherFirst: the free course's first unit (onboarding step 4), where Listen back is Hear it together until switched off.
-    props: { result: { type: Object, required: true }, xp: { type: Number, default: null }, togetherFirst: Boolean },
+    // brief: the notes say how many were matched already (a lesson step in turns): the measure, and the take to listen to.
+    props: { result: { type: Object, required: true }, xp: { type: Number, default: null }, togetherFirst: Boolean, brief: Boolean },
     data: () => ({ playing: false, elapsed: 0 }),
     setup: () => ({ CHART, midiName, formatTime, prefs, game, ON_PITCH, ON_PITCH_STAT }),
     template: `
@@ -131,7 +132,7 @@ export const TakeResult = {
                 <div class="min-w-0">
                     <!-- Serious mode: the measure, not the praise (docs/skins-plan.md). -->
                     <h2 tabindex="-1" class="t-title-lg text-cream outline-none" data-result-heading>{{ game() || result.percent == null ? t(result.word) : t(result.label?.key ?? ON_PITCH, { percent: Math.round(result.percent) }) }}</h2>
-                    <p v-if="result.line" class="mt-1 text-cream">{{ t(result.line.key, result.line.values) }}</p>
+                    <p v-if="result.line && !brief" class="mt-1 text-cream">{{ t(result.line.key, result.line.values) }}</p>
                 </div>
                 <StarDiscs v-if="!result.heard" :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
             </div>
@@ -164,7 +165,7 @@ export const TakeResult = {
             </div>
             <div v-if="!result.heard" class="space-y-4">
                 <!-- One panel (design rules), each figure on one line -->
-                <dl class="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-edge bg-panel rtl:divide-x-reverse" data-ui="result-stats">
+                <dl v-if="!brief || (xp && game())" class="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-edge bg-panel rtl:divide-x-reverse" data-ui="result-stats">
                     <div class="min-w-0 p-3" data-stat-percent><dt class="sr-only">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.percent', { percent: result.percent }) }}</span><span class="block break-words t-hint">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</span></dd></div>
                     <div v-if="result.hold && result.target.length === 1" class="min-w-0 p-3"><dt class="sr-only">{{ t('results.stat.hold') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.seconds', { seconds: result.hold }) }}</span><span class="block break-words t-hint">{{ t('results.stat.hold') }}</span></dd></div>
                     <div v-else-if="result.lit !== undefined && result.target.length > 1" class="min-w-0 p-3"><dt class="sr-only">{{ t('results.stat.lit') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.litOf', { lit: result.lit, count: result.target.length }) }}</span><span class="block break-words t-hint">{{ t('results.stat.lit') }}</span></dd></div>
@@ -187,8 +188,10 @@ export const TakeResult = {
             return { lo, hi: Math.max(Math.max(...notes) + 2, lo + 7) };
         },
         duration() {
-            return this.result.take ? this.result.take.samples.length / this.result.take.sampleRate : 0;
+            return this.result.take ? this.result.take.samples.length / this.result.take.sampleRate - this.from : 0;
         },
+        /** Where in the take they begin to sing, if it's heard from there (seconds). */
+        from: (vm) => vm.result.from ?? 0,
         /** With the guide is offered on a take of the lesson's own notes (not one already mixed with partner lines). */
         canGuide: (vm) => !!vm.result.take && !vm.result.together && (vm.result.target?.length ?? 0) > 0,
         /** Your take alone, or with the partner lines mixed in (the Counterpoint course's Hear it together). */
@@ -259,7 +262,7 @@ export const TakeResult = {
                 this.elapsed = 0;
             };
             const at = engine.ctx.currentTime + 0.03;
-            source.start(at);
+            source.start(at, this.from);
             this.source = source;
             this.playing = true;
             // The time shown follows the audio clock (it schedules nothing).

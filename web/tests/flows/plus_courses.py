@@ -111,7 +111,8 @@ def journey(f):
     f.wait("document.querySelector('[data-wave-result] [data-wave-line]')", timeout=40, what="the second take's result")
     f.js(f"{AUDIO}.engine.setLoopback(false)")
 
-    # Listen and choose (Hear the difference): hear a clip, answer each round, a why after each,
+    # Listen and choose (Hear the difference): hear a clip, answer each round it plays (one that waits for a recording isn't
+    # there yet), a why after each,
     # then the total; the lesson's stars come from the rounds heard right first time.
     f.go("/learn/vib-1-hear", "document.querySelector('h1')")
     f.click_t("course.continue")
@@ -121,7 +122,7 @@ def journey(f):
     f.no_sideways("listen and choose")
     assert f.js("document.querySelector('[data-go-on-hint]')?.textContent") == t(f, "choose.toFinish"), "a listening step's own hint, never 'Sing it once'"
     picture(f, "plus-course-choose")
-    answers = f.js("(async () => { const { learning } = await import('/js/stores/learning.js'); const l = learning.courses.vibrato.units[0].lessons.find((x) => x.id === 'vib-1-hear'); return l.steps[1].exercise.rounds.map((r) => ({ answer: r.answer, words: !!r.options })); })()")
+    answers = f.js("(async () => { const { learning } = await import('/js/stores/learning.js'); const l = learning.courses.vibrato.units[0].lessons.find((x) => x.id === 'vib-1-hear'); const { playableRounds } = await import('/js/ear-rounds.js'); return playableRounds(l.steps[1].exercise.rounds).map((r) => ({ answer: r.answer, words: !!r.options })); })()")
     for i, r in enumerate(answers):
         if r["words"]:
             f.run(f"document.querySelectorAll('[data-choose] [role=group] button')[{r['answer']}].click()")

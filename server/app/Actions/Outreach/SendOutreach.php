@@ -287,6 +287,10 @@ final class SendOutreach
      */
     private function opening(OutreachTarget $target): array
     {
+        if ($target->angle === Concerts::ANGLE) {
+            return Concerts::opening($target) ?? throw new Refusal(409, 'outreach_concert_needed');
+        }
+
         $words = ['org' => $target->name, 'link' => Outreach::link()];
 
         return [CloudflareTransport::oneLine((string) __("outreach.angles.{$target->angle}.subject", $words)), trim((string) __("outreach.angles.{$target->angle}.body", $words))];

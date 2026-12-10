@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Actions\Outreach\Concerts;
 use App\Models\OutreachMessage;
 use App\Models\OutreachReply;
 use App\Models\OutreachTarget;
@@ -53,6 +54,7 @@ final class OutreachResource
             'outcome' => $target->outcome,
             'outcomeNote' => $target->outcome_note,
             'notes' => $target->notes,
+            'concert' => Concerts::shown($target),
             'research' => $target->research_note !== null || $target->research_links !== null ? ['note' => $target->research_note, 'links' => array_values($target->research_links ?? [])] : null,
             'suppressed' => $suppressed === null ? Outreach::suppressed($target) : ($target->status === 'do_not_contact' || in_array(strtolower((string) $target->contact_email), $suppressed, true)),
             // A partner's codes: seats and seats used only, never who (docs/outreach-plan.md).
@@ -70,6 +72,7 @@ final class OutreachResource
 
         return [
             ...self::target($target),
+            'concert' => Concerts::shown($target, parts: true),
             'link' => Outreach::link(),
             'messages' => $target->messages->map(static fn (OutreachMessage $m): array => self::message($m))->values()->all(),
             'replyLog' => $target->replies->map(static fn (OutreachReply $r): array => self::reply($r))->values()->all(),

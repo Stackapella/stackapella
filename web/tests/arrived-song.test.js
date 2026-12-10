@@ -11,6 +11,7 @@ test('arrived song: one part kept is one of the song’s parts, and the next is 
     const mine = arrivedSong('silent-night', [song()]);
     assert(mine.parts.map((p) => p.key).join() === 'soprano,alto,tenor,bass', `its sung parts, no instrument: ${mine.parts.map((p) => p.key)}`);
     assert(mine.sung.join() === 'alto' && mine.next === 'soprano' && mine.project === 'p1' && mine.at === 1000, JSON.stringify(mine));
+    assert(mine.title === 'Silent Night' && mine.song === undefined, `named by its title, never its project: ${JSON.stringify(mine)}`);
     assert(new Set(mine.parts.map((p) => p.color)).size === 4, 'a colour each');
 });
 

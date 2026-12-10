@@ -13,7 +13,7 @@ const LEADS_DAYS = 14; // after the last part sung, as long as its emails go; th
 const OFFERED_DAYS = 7; // and with nothing sung
 const SEEN = 'stackapella.songCard'; // '1' while this device's Home has the card, so the next load keeps its place
 
-/** `song`: `{ sung, next }` while a part is still to sing (and an arrived song's `project`, `song` and `parts`), else null. `Card`: how it's drawn, in with it. */
+/** `song`: `{ sung, next }` while a part is still to sing (and an arrived song's `project`, `title` and `parts`; the first song's `song` is its project's id), else null. `Card`: how it's drawn, in with it. */
 export const songThread = reactive({ read: false, song: null, Card: null });
 
 /** The song leads Home: it's under way, or it was here last time and isn't read yet. */

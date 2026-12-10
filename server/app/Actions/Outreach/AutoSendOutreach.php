@@ -96,6 +96,8 @@ final class AutoSendOutreach
             ->where('outreach_targets.status', 'drafted')
             ->whereNotNull('outreach_targets.contact_email')
             ->whereNotNull('outreach_targets.source_url')
+            // A concert's email only once Hillel has said yes to its words (Concerts::FLAG).
+            ->when(! $this->flags->on(Concerts::FLAG), fn ($q) => $q->where('outreach_targets.angle', '!=', Concerts::ANGLE))
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('outreach_messages as sent')->whereColumn('sent.outreach_target_id', 'outreach_targets.id')->where('sent.kind', OutreachMessage::FIRST)->whereNotNull('sent.sent_at'))
             ->orderByRaw('outreach_targets.send_by is null')
             ->orderBy('outreach_targets.send_by')

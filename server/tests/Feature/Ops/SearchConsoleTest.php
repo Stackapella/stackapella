@@ -7,6 +7,7 @@ namespace Tests\Feature\Ops;
 use App\Models\User;
 use App\Support\Ops\Check;
 use App\Support\Ops\Readiness;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -53,7 +54,7 @@ final class SearchConsoleTest extends TestCase
             }
 
             if (str_ends_with($request->url(), '/searchAnalytics/query')) {
-                return $this->status === 200 ? Http::response(['rows' => $rows[$request['dimensions'][0]] ?? []]) : Http::response(['error' => ['message' => 'User does not have sufficient permission for site']], $this->status);
+                return $this->status === 200 ? Http::response(['rows' => $rows[implode(',', $request['dimensions'])] ?? []]) : Http::response(['error' => ['message' => 'User does not have sufficient permission for site']], $this->status);
             }
 
             return Http::response(['sitemap' => [['path' => 'https://stackapella.com/sitemap.xml', 'errors' => '0', 'warnings' => '1', 'lastDownloaded' => '2026-10-31T22:14:03.000Z']]]);
@@ -198,5 +199,46 @@ final class SearchConsoleTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $this->getJson('/api/admin/search')->assertForbidden();
+    }
+
+    public function test_each_week_the_searches_with_no_good_page_are_listed_with_our_closest_page(): void
+    {
+        Http::preventStrayRequests();
+        $this->artisan('app:search-console:gaps')->expectsOutputToContain('nothing to do')->assertSuccessful();
+
+        $this->connect();
+        $search = fn (string $q, int $impressions, float $position): array => ['keys' => [$q], 'clicks' => 0, 'impressions' => $impressions, 'ctr' => 0.0, 'position' => $position];
+        $pair = fn (string $q, string $path, int $impressions, float $position): array => ['keys' => [$q, 'https://stackapella.com'.$path], 'clicks' => 0, 'impressions' => $impressions, 'ctr' => 0.0, 'position' => $position];
+        $this->fakeGoogle([
+            'page' => [],
+            'query' => [
+                $search('amazing grace alto part', 140, 18.4),
+                $search('choir rehearsal tracks', 60, 31.2),
+                $search('stackapella', 420, 1.1),             // a good page already
+                $search('how to sing harmony', 9, 40.0),      // too few to say
+                $search('vocal warm up for choir', 30, 12.5),
+            ],
+            'query,page' => [
+                $pair('amazing grace alto part', '/songs/amazing-grace', 120, 18.0),
+                $pair('amazing grace alto part', '/', 20, 45.0),
+                $pair('choir rehearsal tracks', '/', 60, 31.2),
+            ],
+        ]);
+        $this->artisan('app:search-console:sync')->assertSuccessful();
+        $this->artisan('app:search-console:gaps')->expectsOutput('Searches with no good page listed.')->assertSuccessful();
+        Http::assertSent(fn (Request $r): bool => str_ends_with($r->url(), '/searchAnalytics/query') && $r['dimensions'] === ['query', 'page'] && $r['startDate'] === '2026-10-02' && $r['endDate'] === '2026-10-29');
+
+        $this->actingAsAdmin();
+        $shown = $this->getJson('/api/admin/search');
+        $this->assertMatchesContract($shown, 'admin.search.show', 200);
+        $shown->assertJsonPath('data.gaps.at', '2026-11-01T05:40:00Z')->assertJsonPath('data.gaps.items', [
+            ['query' => 'amazing grace alto part', 'kind' => 'part', 'impressions' => 140, 'position' => 18.4, 'page' => 'https://stackapella.com/songs/amazing-grace'],
+            ['query' => 'choir rehearsal tracks', 'kind' => 'tracks', 'impressions' => 60, 'position' => 31.2, 'page' => 'https://stackapella.com/'],
+            ['query' => 'vocal warm up for choir', 'kind' => 'other', 'impressions' => 30, 'position' => 12.5, 'page' => null],
+        ]);
+
+        // Its own run, Wednesdays after the morning's sync.
+        $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => $e->description === 'search-gaps');
+        $this->assertSame('4 6 * * 3', $event?->expression);
     }
 }

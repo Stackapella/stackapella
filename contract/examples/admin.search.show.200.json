@@ -86,6 +86,29 @@
             "nearTop": [
                 8,
                 20
+            ],
+            "gapMinImpressions": 10,
+            "gapPosition": 10
+        },
+        "gaps": {
+            "at": "2026-11-04T06:04:00Z",
+            "from": "2026-10-02",
+            "to": "2026-10-29",
+            "items": [
+                {
+                    "query": "amazing grace alto part",
+                    "kind": "part",
+                    "impressions": 140,
+                    "position": 18.4,
+                    "page": "https://stackapella.com/songs/amazing-grace"
+                },
+                {
+                    "query": "choir rehearsal tracks",
+                    "kind": "tracks",
+                    "impressions": 60,
+                    "position": 31.2,
+                    "page": "https://stackapella.com/"
+                }
             ]
         }
     }

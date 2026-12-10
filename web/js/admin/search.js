@@ -12,6 +12,7 @@ import { Notice } from '../components/form.js';
 const REASONS = { lowCtr: tk('admin.search.reason.lowCtr'), nearTop: tk('admin.search.reason.nearTop') };
 const DOC = 'docs/search-console.md'; // i18n-ignore: a path in the repo
 const VIEWS = { pages: tk('admin.search.byPage'), queries: tk('admin.search.byQuery') };
+const KINDS = { part: tk('admin.search.kind.part'), tracks: tk('admin.search.kind.tracks'), other: tk('admin.search.kind.other') };
 
 /** A page's address without the site's origin ("/courses/perfect-your-pitch"); a search as typed. */
 export function shortKey(key) {
@@ -31,7 +32,7 @@ export const SearchSection = {
     components: { LoadFailed, Notice },
     props: { me: { type: Object, required: true } },
     data: () => ({ report: null, failed: false, view: 'pages' }),
-    setup: () => ({ DOC, REASONS, VIEWS, formatNumber, rate, shortKey }),
+    setup: () => ({ DOC, KINDS, REASONS, VIEWS, formatNumber, rate, shortKey }),
     template: `
         <section class="space-y-6" aria-labelledby="search-h" data-search>
             <div>
@@ -79,6 +80,37 @@ export const SearchSection = {
                                     <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ formatNumber(row.impressions) }}</td>
                                     <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ formatNumber(row.clicks) }}</td>
                                     <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ rate(row.ctr) }}</td>
+                                    <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ position(row.position) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section v-if="report.gaps" class="card min-w-0 p-5 md:p-6" aria-labelledby="search-gaps-h" data-search-gaps>
+                    <h2 id="search-gaps-h" class="text-lg font-bold text-cream">{{ t('admin.search.gaps') }}</h2>
+                    <p class="text-sm text-muted">{{ t('admin.search.gapsWhy', { min: formatNumber(report.rules.gapMinImpressions), when: formatDate(report.gaps.at, { dateStyle: 'medium' }) }) }}</p>
+                    <p v-if="!report.gaps.items.length" class="mt-3 text-sm text-muted">{{ t('admin.search.gapsNone') }}</p>
+                    <div v-else class="mt-3 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-xs text-muted">
+                                <tr>
+                                    <th scope="col" class="pb-2 text-start font-semibold">{{ t('admin.search.col.query') }}</th>
+                                    <th scope="col" class="pb-2 ps-3 text-end font-semibold">{{ t('admin.search.col.impressions') }}</th>
+                                    <th scope="col" class="pb-2 ps-3 text-end font-semibold">{{ t('admin.search.col.position') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in report.gaps.items" :key="row.query" class="border-t border-line align-top" data-gap :data-kind="row.kind">
+                                    <td class="py-2">
+                                        <span class="text-cream" translate="no">{{ row.query }}</span>
+                                        <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                            <span class="rounded-md border border-line px-1.5 py-0.5">{{ t(KINDS[row.kind]) }}</span>
+                                            <a v-if="row.page" :href="row.page" target="_blank" rel="noopener" class="link break-all" translate="no">{{ t('admin.search.closest', { page: shortKey(row.page) }) }}</a>
+                                            <span v-else>{{ t('admin.search.noPage') }}</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ formatNumber(row.impressions) }}</td>
                                     <td class="py-2 ps-3 text-end tabular-nums text-cream">{{ position(row.position) }}</td>
                                 </tr>
                             </tbody>

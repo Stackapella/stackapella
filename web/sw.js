@@ -225,6 +225,7 @@ const SHELL = [
     '/js/components/trim.js',
     '/js/stores/account.js',
     '/js/components/account.js',
+    '/js/turns.js',
     '/js/turnstile.js',
     '/js/components/install.js',
     '/js/components/account-wall.js',

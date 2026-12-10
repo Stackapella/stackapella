@@ -31,7 +31,8 @@
         "research",
         "suppressed",
         "partnerCodes",
-        "updatedAt"
+        "updatedAt",
+        "concert"
     ],
     "properties": {
         "id": {
@@ -101,7 +102,8 @@
                 "school",
                 "choir_groups",
                 "course",
-                "practice_tool"
+                "practice_tool",
+                "repertoire"
             ]
         },
         "sendBy": {
@@ -278,6 +280,91 @@
                 "null"
             ],
             "format": "date-time"
+        },
+        "concert": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+                "title",
+                "date",
+                "url",
+                "pieces"
+            ],
+            "description": "Its upcoming concert, for the repertoire angle, or null.",
+            "properties": {
+                "title": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "YYYY-MM-DD"
+                },
+                "url": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The page it was published on."
+                },
+                "pieces": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "song",
+                            "source"
+                        ],
+                        "properties": {
+                            "song": {
+                                "type": "string",
+                                "description": "The library song's slug."
+                            },
+                            "source": {
+                                "type": "string",
+                                "description": "The page that says they're singing it."
+                            },
+                            "title": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "admin.outreach.show only: the song's title (null if it no longer has part pages)."
+                            },
+                            "parts": {
+                                "type": "array",
+                                "description": "admin.outreach.show only: its part pages.",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "key",
+                                        "name",
+                                        "url"
+                                    ],
+                                    "properties": {
+                                        "key": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "title": "An organization Hillel may write to: one row of Admin > Growth > Outreach"

@@ -25,6 +25,7 @@ const FLAGS = {
     pause_messages: tk('admin.flag.pause_messages'),
     read_only: tk('admin.flag.read_only'),
     outreach_autosend: tk('admin.flag.outreach_autosend'),
+    outreach_repertoire: tk('admin.flag.outreach_repertoire'),
     indexnow: tk('admin.flag.indexnow'),
     gallery: tk('admin.flag.gallery'),
     coaching: tk('admin.flag.coaching'),
@@ -82,6 +83,7 @@ const FLAGS = {
 const FLAG_HINTS = {
     shield_mode: tk('admin.flagHint.shield_mode'),
     outreach_autosend: tk('admin.flagHint.outreach_autosend'),
+    outreach_repertoire: tk('admin.flagHint.outreach_repertoire'),
     indexnow: tk('admin.flagHint.indexnow'),
     pause_signups: tk('admin.flagHint.pause_signups'),
     pause_sharing: tk('admin.flagHint.pause_sharing'),

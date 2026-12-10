@@ -31,6 +31,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $follow_up_not_before its follow-up waits for this day (the report's)
  * @property Carbon|null $send_not_before the first email waits for this day (a busy week, spacing, a hold)
  * @property string|null $timing_note why its dates are what they are, and checks to make on the day
+ * @property string|null $concert_title its upcoming concert (the repertoire angle, App\Actions\Outreach\Concerts)
+ * @property Carbon|null $concert_on
+ * @property string|null $concert_url the page it was published on
+ * @property list<array{song: string, source: string}>|null $concert_pieces library songs it sings, each with its page
  * @property string $status
  * @property string|null $notes
  * @property string|null $research_note what marketing found about it, in plain words
@@ -52,18 +56,18 @@ final class OutreachTarget extends Model
     public const STATUSES = ['to_research', 'ready', 'drafted', 'sent', 'replied', 'partner', 'closed', 'do_not_contact'];
 
     /** The angles a draft can start from (lang/en/outreach.php). */
-    public const ANGLES = ['school', 'choir_groups', 'course', 'practice_tool'];
+    public const ANGLES = ['school', 'choir_groups', 'course', 'practice_tool', 'repertoire'];
 
     public const OUTCOMES = ['interested', 'joined', 'declined', 'no_reply', 'other'];
 
     /** Outcomes that count as a yes in the results. */
     public const POSITIVE = ['interested', 'joined'];
 
-    protected $fillable = ['name', 'group', 'country', 'reach', 'fit', 'contact_email', 'contact_form_url', 'source_url', 'angle', 'notes', 'outcome_note', 'research_note', 'research_links', 'send_by', 'send_not_before', 'follow_up_not_before', 'timing_note'];
+    protected $fillable = ['name', 'group', 'country', 'reach', 'fit', 'contact_email', 'contact_form_url', 'source_url', 'angle', 'notes', 'outcome_note', 'research_note', 'research_links', 'send_by', 'send_not_before', 'follow_up_not_before', 'timing_note', 'concert_title', 'concert_on', 'concert_url', 'concert_pieces'];
 
     protected function casts(): array
     {
-        return ['research_links' => 'array', 'send_by' => 'date:Y-m-d', 'send_not_before' => 'date:Y-m-d', 'follow_up_not_before' => 'date:Y-m-d'];
+        return ['research_links' => 'array', 'send_by' => 'date:Y-m-d', 'send_not_before' => 'date:Y-m-d', 'follow_up_not_before' => 'date:Y-m-d', 'concert_on' => 'date:Y-m-d', 'concert_pieces' => 'array'];
     }
 
     /**

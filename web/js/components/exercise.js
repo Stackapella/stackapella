@@ -46,7 +46,10 @@ import { compareLines, openChoices, pitchAt, pulls, resolveChoices, speciesCheck
 import { chordAt, ringReading } from '../tuning.js';
 import { RING } from '../ring.js';
 import { RingMeter } from './sing/ring-meter.js';
+import { onTheBeat } from '../turns.js';
 
+const TURN_SUNG = 'stackapella.turnSung'; // this device has sung a turn: the line that only they hear it has been said
+const BREATH = 1.2; // seconds from the tap to their turn, at least
 const PHASE = { listen: tk('course.phase.listen'), turn: tk('course.phase.turn'), wait: tk('course.phase.wait') };
 const PRAISE = { nice: tk('course.praise.nice'), perfect: tk('course.praise.perfect') };
 const HELD_BEATS = 24; // a note in Wait for me holds this long, at most (with headphones)
@@ -107,6 +110,13 @@ function laidNote(n, base) {
  */
 function styledNotes(notes, exercise) {
     return notes.map((n, i) => (n.style && !n.bend ? { ...n, bend: styleBend(n, notes[i + 1], exercise, notes[i - 1] ?? null) ?? undefined } : n));
+}
+
+/** A take that began `frames` into a run, in its place in it: silence before. Pure. */
+export function placedAt(samples, frames) {
+    const whole = new Float32Array(frames + samples.length);
+    whole.set(samples, frames);
+    return whole;
 }
 
 /**
@@ -298,13 +308,23 @@ export const Exercise = {
         // A lesson's own scored step (views/learn.js): its runs of 10 or more earn the combo bonus; the
         // workout's rounds and anything else don't (game mode's pop-ups never promise it there).
         earnsBonus: { type: Boolean, default: false },
+        // Listen, then your turn (js/turns.js, Hillel's 8a): whose turn it is, a tap before they sing, numbered notes that tick.
+        turns: { type: Boolean, default: false },
+        noMore: { type: Boolean, default: false }, // with turns: the step's takes are used up (no Sing again)
     },
     // done: { percent, word, tips, sung } after a run (sung: the target notes lit, for the range);
     // practised: the seconds of a run with the mic, for the weekly goal.
-    emits: ['done', 'practised', 'lower', 'higher', 'lit'],
-    data: () => ({ width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
+    emits: ['done', 'practised', 'lower', 'higher', 'lit', 'stage'], // stage: with turns, whose turn it is now
+    // stage, with turns: 'idle' (nothing heard yet), 'listen', 'ready' (heard), 'sing' or 'done'; matched: the notes the score says were.
+    data: () => ({ stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
     template: `
-        <div class="space-y-4">
+        <div :class="turns ? 'flex flex-col gap-3.5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_340px] min-[900px]:grid-rows-[1fr_1.4fr_auto] min-[900px]:gap-x-12' : 'space-y-4'" :data-turns="turns ? turnStage : null">
+            <!-- With turns, from a wide screen: the lane takes the width, whose turn it is and the button beside it (Hillel: "extrapolate for desktop"). -->
+            <!-- Whose turn it is (Hillel's 8a): each half starts it too, so the notes can be heard again at any time. -->
+            <div v-if="turns" class="grid grid-cols-2 gap-1 rounded-full bg-panel p-1 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:mb-4 min-[900px]:self-end" role="group" :aria-label="t('course.turns.label')" data-turn-tabs>
+                <button type="button" class="tap-44 flex min-h-8 items-center justify-center rounded-full px-2 py-1 text-center text-sm font-bold leading-tight transition-colors" :class="listening ? 'bg-cream text-ink' : 'text-subtle hover:text-cream'" :aria-pressed="listening ? 'true' : 'false'" :disabled="scoring" data-turn="listen" @click="hearTurn">{{ t('course.turns.listen') }}</button>
+                <button type="button" class="tap-44 flex min-h-8 items-center justify-center rounded-full px-2 py-1 text-center text-sm font-bold leading-tight transition-colors" :class="listening ? 'text-subtle hover:text-cream' : 'bg-record text-record-label'" :aria-pressed="listening ? 'false' : 'true'" :disabled="scoring || noMore || (onBeat && !running)" data-turn="sing" @click="singTurn">{{ t('course.turns.sing') }}</button>
+            </div>
             <!-- The lane (Hillel's arcade pass, ux-spec 5.7c): the exercise framed tight and centred, its
                  notes as glass gems on a stage; the next breathes, the note now glows with a rim, a hit
                  pops and sparkles and keeps a tick, a miss dims. Notes only to listen to are dashed. -->
@@ -343,7 +363,7 @@ export const Exercise = {
             </template>
             <!-- Sight-singing (docs/sight-singing-plan.md): a step with \`staff\` is read from a stave, not the lane -->
             <ReadStave v-else-if="staffStep" :notes="laid.target" :home="base" :tempo="exercise.tempo ?? 72" :time="exercise.staff.time ?? '4/4'" :pickup="exercise.staff.pickup ?? 0" :music-key="exercise.song || exercise.staff.pickup !== undefined ? musicKey : null" :names="exercise.staff.names ?? 'on'" :lit="staffLit" :look="running && lookLeft > 0 ? lookLeft : null" :counting="running && lookLeft <= 0 && lead > 0 ? countBeat : null" :color="color" />
-            <div v-else class="lane-stage relative overflow-hidden rounded-2xl border border-line bg-ink" :style="{ height: height + 'px' }" role="img" :aria-label="label">
+            <div v-else class="lane-stage relative overflow-hidden border-line" :class="turns ? 'rounded-3xl bg-panel min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1' : 'rounded-2xl border bg-ink'" :style="{ height: height + 'px' }" role="img" :aria-label="label">
                 <template v-if="labelled">
                     <template v-for="p in pitchesUsed" :key="'l' + p">
                         <span class="absolute end-0 h-px bg-cream/10" :style="{ top: y(p) + 'px', left: edge - 6 + 'px' }" aria-hidden="true"></span>
@@ -353,20 +373,25 @@ export const Exercise = {
                 <span v-for="p in labelled ? [] : rows" :key="'r' + p" class="absolute inset-x-0 h-px" :class="p % 12 === 0 ? 'bg-cream/10' : 'bg-cream/[0.04]'" :style="{ top: y(p - 0.5) + 'px' }" aria-hidden="true"></span>
                 <span v-for="(s, i) in specks" :key="'s' + i" class="lane-speck" :style="s" aria-hidden="true"></span>
                 <Gems :bricks="laneBricks" />
-                <template v-for="(n, i) in shown" :key="i"><div v-if="drawn(n, i) === 'full'" class="absolute flex items-center gap-1 text-sm font-bold" :class="wide(n) ? 'px-3' : labelled ? 'justify-center px-0 text-xs' : 'justify-center px-1'" :style="bar(n, i)" :data-lane-note="brickState(n, i).ghost ? 'guide' : 'sung'">
+                <template v-if="numbered"><div v-for="(n, i) in shown" :key="'n' + i" class="absolute flex items-center justify-end gap-[5px] whitespace-nowrap pe-[8px] text-[14px] font-extrabold tabular-nums min-[900px]:text-[16px]" :style="bar(n, i)" :data-lane-note="'sung'" :data-matched="litNow(i) ? '' : null"><Icon v-if="litNow(i)" name="check" :size="16" class="shrink-0" /><span translate="no">{{ litNow(i) ? formatNumber(i + 1) : numberWord(n, i) }}</span></div></template>
+                <template v-for="(n, i) in numbered ? [] : shown" :key="i"><div v-if="drawn(n, i) === 'full'" class="absolute flex items-center gap-1 font-bold" :class="turns ? 'justify-end whitespace-nowrap pe-2.5 text-[14px] min-[900px]:text-[16px]' : wide(n) ? 'px-3 text-sm' : labelled ? 'justify-center px-0 text-xs' : 'justify-center px-1 text-sm'" :style="bar(n, i)" :data-lane-note="brickState(n, i).ghost ? 'guide' : 'sung'" :data-matched="turns && litNow(i) ? '' : null">
                     <span v-if="labelFits(n)" class="truncate" translate="no">{{ noteWord(n) }}</span>
                     <Icon v-if="litNow(i) && wide(n)" name="check" :size="14" class="ms-auto shrink-0" />
+                    <!-- With turns, a short note keeps its word and has its tick at the corner: never colour alone. -->
+                    <span v-else-if="turns && litNow(i)" class="absolute -end-1.5 -top-2 grid size-[18px] place-items-center rounded-full bg-cream text-ink"><Icon name="check" :size="12" /></span>
                 </div></template>
                 <!-- More of the exercise to the right (it scrolls into view as it plays): the edge fades, so nothing looks cut off. -->
                 <span v-if="moreRight" class="pointer-events-none absolute inset-y-0 end-0 w-20" style="background: linear-gradient(to left, var(--color-ink) 15%, transparent)" aria-hidden="true" data-lane-more></span>
-                <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
+                <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': turns || phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
                 <span v-if="cheer" :key="cheer.at" class="pointer-events-none absolute -translate-x-1/2 rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink" :class="cheer.still ? '' : 'cheer-pop'" :style="{ left: cheer.x + 'px', top: cheer.y + 'px' }">{{ t(PRAISE[cheer.word]) }}</span>
                 <div v-if="running && bead && !coldTurn" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', '--bead': color, ...bead.style }"></div>
             </div>
             <!-- Tune the chord (exercise.tuning, ux-spec 5.10c): a held chord note against its pure tuning, a view only, never scored; hidden through a speaker -->
             <RingMeter v-if="running && ring" class="mx-auto w-full max-w-md" :reading="ring" :color="color" data-lesson-ring />
             <!-- Bare (the host has its own Start): at rest the empty line takes no room, so no gap sits under the lane (the finish-line audit); it stays a live region. -->
-            <p v-if="mode !== 'try'" class="text-center text-sm font-semibold" :style="{ color: phaseKey === 'listen' ? null : color }" :class="[phaseKey === 'listen' ? 'text-muted' : '', bare && !running && !scoring ? 'sr-only' : 'min-h-6']" aria-live="polite" data-lane-status>{{ running ? (restLabel && beatNow < restBeats ? restLabel : t(PHASE[phaseKey])) : scoring ? t('course.scoring') : '' }}</p>
+            <p v-if="mode !== 'try'" class="text-center text-sm font-semibold" :style="{ color: phaseKey === 'listen' ? null : color }" :class="[phaseKey === 'listen' ? 'text-muted' : '', turns || (bare && !running && !scoring) ? 'sr-only' : 'min-h-6']" aria-live="polite" data-lane-status>{{ running ? (restLabel && beatNow < restBeats ? restLabel : t(PHASE[phaseKey])) : scoring ? t('course.scoring') : turns && stage === 'ready' ? t('course.turns.ready') : turns && stage === 'done' ? said : '' }}</p>
+            <!-- Under the lane, one row: the key, or that it starts from a typical note (views/learn.js). -->
+            <div v-if="turns" class="min-[900px]:col-start-1 min-[900px]:row-start-3" :class="running || scoring ? 'invisible' : ''" data-turn-row><KeyControl v-if="musicKey" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" /><slot name="under" /></div>
             <div v-if="running && combo >= COMBO_SHOWN && game() && courseRules.combo" class="flex items-center justify-center gap-4 text-sm">
                 <span class="whitespace-nowrap rounded-full bg-raised px-3 py-1 font-semibold text-cream" data-combo>{{ t('course.combo', { count: combo }) }}</span>
                 <span v-if="earnsBonus && bonusRate(combo) >= 2" class="ge-rate whitespace-nowrap" data-bonus-rate><span aria-hidden="true">{{ t('game.popup.rateChip', { count: bonusRate(combo) }) }}</span><span class="sr-only">{{ t('game.popup.rateChipLabel', { count: bonusRate(combo) }) }}</span></span>
@@ -385,9 +410,17 @@ export const Exercise = {
                 <button type="button" :class="waitDone ? 'link-quiet min-h-11 text-sm' : 'btn-secondary'" @click="startOver">{{ t('course.wait.startOver') }}</button>
             </div>
             <!-- 128.png: the key with Lower and Higher, then the big round play with what it does under it. -->
-            <div v-else-if="!bare" class="flex flex-col items-center gap-5">
-                <KeyControl v-if="musicKey && !running && !scoring" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" />
-                <button type="button" class="group flex flex-col items-center gap-2 disabled:opacity-50" :disabled="scoring" @click="running ? stop() : start()">
+            <div v-else-if="!bare" class="flex flex-col items-center gap-5" :class="turns ? 'pt-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-2 min-[900px]:pt-2' : ''">
+                <KeyControl v-if="musicKey && !running && !scoring && !turns" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" />
+                <!-- One button, which always says what it does (8a). -->
+                <button v-if="turns" type="button" class="group flex max-w-full flex-col items-center gap-2.5 disabled:opacity-50" :disabled="scoring || (noMore && stage === 'done')" data-turn-go @click="go">
+                    <span class="grid size-20 place-items-center transition group-hover:scale-105 bubble bubble-lg bubble-ringed [@media(max-height:45rem)]:size-16 min-[900px]:size-24" :class="listening ? 'bubble-primary' : 'bubble-record'" data-play-disc aria-hidden="true"><span v-if="scoring" class="spinner size-6"></span><Icon v-else :name="goIcon" :size="30" /></span>
+                    <span class="text-center text-base font-bold text-cream [text-wrap:balance]" data-turn-words><template v-if="said">{{ said }}<span data-turn-dot> · </span></template><span class="whitespace-nowrap" data-turn-does>{{ goWords }}</span></span>
+                </button>
+                <p v-if="turns && stage === 'ready' && firstGo && !onBeat" class="-mt-3 text-center text-sm text-muted" data-turn-private>{{ t('course.turns.onlyYou') }}</p>
+                <p v-if="turns && stage === 'done' && unheard && !running" class="-mt-2 max-w-xs text-center text-sm text-muted [text-wrap:balance]" role="status" data-turn-unheard>{{ t('course.turns.closer') }}</p>
+                <button v-if="turns && stage === 'done' && !running && !scoring && !noMore && !unheard && (matched?.size ?? 0) < laid.target.length" type="button" class="link -mt-3 inline-flex min-h-11 items-center text-[15px]" data-turn-hear @click="hearTurn">{{ t('course.turns.hearAgain', { count: laid.target.length }) }}</button>
+                <button v-if="!turns" type="button" class="group flex flex-col items-center gap-2 disabled:opacity-50" :disabled="scoring" @click="running ? stop() : start()">
                     <span class="grid size-20 place-items-center transition group-hover:scale-105 bubble bubble-lg bubble-primary bubble-ringed" data-play-disc><Icon :name="running ? 'stop' : startIcon" :size="30" /></span>
                     <span class="text-sm font-semibold text-cream">{{ running ? t('studio.stop') : startLabel }}</span>
                 </button>
@@ -400,7 +433,7 @@ export const Exercise = {
                 <p v-if="withGuide && running" class="text-sm text-muted" role="status">{{ t('course.withGuideNote') }}</p>
             </div>
         </div>`,
-    setup: () => ({ PHASE, PRAISE, COMBO_SHOWN, HINT_AFTER, gemInk, game, effect, bonusRate, courseRules }),
+    setup: () => ({ formatNumber, PHASE, PRAISE, COMBO_SHOWN, HINT_AFTER, gemInk, game, effect, bonusRate, courseRules }),
     computed: {
         /** What the live reading listens for: a whistle's range (pitchtrack.js WHISTLE_RANGE), else a voice's, at the lane's bar. */
         liveRange: (vm) => ({ ...(vm.exercise.whistle ? WHISTLE_RANGE : {}), minClarity: LISTEN_CLARITY }),
@@ -409,7 +442,7 @@ export const Exercise = {
             const bricks = this.shown.flatMap((n, i) => {
                 const drawn = this.drawn(n, i);
                 if (drawn === 'hidden') return [];
-                const own = n.choices ? this.choiceBricks(n, i) : [{ ...this.place(n), color: this.color, ...this.brickState(n, i) }];
+                const own = n.choices ? this.choiceBricks(n, i) : [{ ...this.place(n), color: this.turns ? this.turnColor(n, i) : this.color, ...this.brickState(n, i) }];
                 return drawn === 'faint' ? own.map((b) => ({ ...b, ghost: true, glow: 0 })) : own;
             });
             return this.partnerBricks.length ? [...this.partnerBricks, ...bricks] : bricks;
@@ -430,6 +463,34 @@ export const Exercise = {
             const on = this.onNote;
             return ({ width }) => (note && !this.waitDone ? [{ x: width * 0.08, y, w: width * 0.84, h: 48, color, rim: on, glow: on ? 0.8 : 0, fill, fillColor: this.color }] : []);
         },
+        // ---- Listen, then your turn (`turns`) ----
+        onBeat: (vm) => onTheBeat(vm.exercise),
+        /** Where it is: as it stands, or, where your turn comes by itself on the beat, as the clock says. */
+        turnStage: (vm) => (vm.running && vm.onBeat ? (vm.phaseKey === 'listen' ? 'listen' : 'sing') : vm.stage),
+        listening: (vm) => vm.turnStage === 'idle' || vm.turnStage === 'listen',
+        goIcon: (vm) => (vm.running ? 'stop' : vm.stage === 'idle' ? 'play' : 'record'),
+        /** What the button does, or what's happening. */
+        goWords() {
+            if (this.scoring) return t('course.scoring');
+            const stage = this.turnStage;
+            if (stage === 'listen') return t('course.turns.playing'); // the notes sound; a word about listening read as if the mic were on (Hillel, 2026-12-09)
+            if (stage === 'sing') return this.breathing ? t('course.turns.breathe') : t('course.turns.singing');
+            if (stage === 'ready') return this.onBeat ? t('course.turns.playAnd') : t('course.turns.tap');
+            if (stage === 'done') return this.noMore ? '' : t('course.turns.again');
+            return this.onBeat ? t('course.turns.playAnd') : t('course.turns.play', { count: this.laid.target.length });
+        },
+        /** Before what the button does, once they've sung: how it went. */
+        said: (vm) => (vm.turnStage !== 'done' || vm.scoring ? '' : vm.unheard ? t('course.turns.unheard') : vm.matchedWords),
+        /** Their turn tapped, and not begun: a breath first. */
+        breathing: (vm) => vm.turnStage === 'sing' && !vm.onBeat && vm.running && vm.position <= vm.laid.turnFrom * vm.beatSeconds + 1e-6,
+        /** How many the score says were matched: all of them, some, or nothing said (none: the result says what to do). */
+        matchedWords() {
+            const all = this.laid.target.length;
+            const n = this.matched?.size ?? 0;
+            return n === 0 ? '' : n === all ? t('course.turns.all', { count: all }) : t('course.turns.some', { n: formatNumber(n), count: all });
+        },
+        /** Notes with no words of their own are numbered, a few of them. */
+        numbered: (vm) => vm.turns && !vm.exercise.lights && vm.laid.target.length <= 8 && vm.laid.target.every((n) => !n.choices && (!n.lyric || n.lyric === 'oo')),
         laid: (vm) => layout(vm.exercise, vm.base),
         /**
          * With fixed-Do names (Spanish), the pitches this exercise sings on a solfège syllable over the home note, each
@@ -508,7 +569,7 @@ export const Exercise = {
         },
         low: (vm) => vm.camFrame.centre - vm.camFrame.span / 2,
         high: (vm) => vm.camFrame.centre + vm.camFrame.span / 2,
-        height: (vm) => Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26))),
+        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(game() ? 112 : 136, Math.min(270, innerHeight - (game() ? 610 : 540)))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
         rowH: (vm) => (vm.height - 2 * vm.pad) / vm.camFrame.span,
         /** Room above and below the rows (labelled: half a brick, so none is cut off), and before them (the names). */
         pad: (vm) => (vm.labelled ? 26 : 8),
@@ -591,6 +652,7 @@ export const Exercise = {
         },
         phaseKey() {
             if (this.mode === 'try') return 'wait';
+            if (this.turns && !this.onBeat) return this.stage === 'sing' ? 'turn' : 'listen';
             return this.beatNow < this.laid.turnFrom - 1e-6 ? 'listen' : 'turn';
         },
         /** Something plays while the learner sings: through a speaker, the mic would hear it too. */
@@ -617,6 +679,9 @@ export const Exercise = {
         litTargets(count) {
             this.$emit('lit', count);
         },
+        turnStage(now) {
+            if (this.turns) this.$emit('stage', now);
+        },
     },
     created() {
         // The staff reader loads on demand (lesson-steps.js): fetched now, so it's there before a count-in, in any screen.
@@ -625,7 +690,11 @@ export const Exercise = {
     mounted() {
         // The lane's width, kept as it changes: read once at the first render it was 0 (the box not
         // laid out yet), so the notes sat squashed in a corner until something redrew them.
-        const measure = () => (this.width = this.$el?.clientWidth ?? 0);
+        // With turns the lane is one column of it, on a wide screen.
+        const measure = () => {
+            const lane = this.turns ? this.$el?.querySelector?.('.lane-stage') : null;
+            this.width = (lane ?? this.$el)?.clientWidth ?? 0;
+        };
         this.resize = new ResizeObserver(measure);
         this.resize.observe(this.$el);
         measure();
@@ -652,12 +721,12 @@ export const Exercise = {
             tabStorage.set('stackapella.headphones', '1');
             if (never) local.set('stackapella.headphones.never', '1');
             this.asking = false;
-            this.start();
+            this.start(this.asked ?? {});
         },
         useSpeaker() {
             tabStorage.set('stackapella.speaker', '1');
             this.asking = false;
-            this.start();
+            this.start(this.asked ?? {});
         },
         x(beat) {
             return this.edge + this.passBeat(beat) * this.pxPerBeat - this.scrollX;
@@ -676,7 +745,7 @@ export const Exercise = {
         bar(n, i) {
             const { x, y, w, h } = this.place(n);
             const state = this.brickState(n, i);
-            const ink = state.ghost ? 'color-mix(in oklab, var(--color-cream) 80%, transparent)' : state.dim ? 'var(--color-muted)' : gemInk(this.color);
+            const ink = state.ghost ? 'color-mix(in oklab, var(--color-cream) 80%, transparent)' : state.dim ? 'var(--color-muted)' : gemInk(this.turns ? this.turnColor(n, i) : this.color);
             return { left: `${x}px`, width: `${w}px`, top: `${y}px`, height: `${h}px`, color: ink };
         },
         /** A note only to listen to (the guide before your turn) is dashed; one to sing is a gem, alive as it comes, is sung, or is missed. */
@@ -686,12 +755,13 @@ export const Exercise = {
             if (!toSing) return { ghost: true };
             // The spec's states (docs/glass-spec.md 1, 4), each envelope from the audio clock's beat: the next note's glow
             // over its last min(0.45 s, 1 beat), the ring's onset, the settle of a past note not hit.
-            const now = this.running && this.beatNow >= n.beat && this.beatNow < n.beat + n.length;
+            const heard = this.turns && this.phaseKey === 'listen' && !this.exercise.answer ? this.laid.turnFrom : 0; // the notes being listened to are drawn where they'll be sung
+            const now = this.running && this.beatNow + heard >= n.beat && this.beatNow + heard < n.beat + n.length;
             const past = this.running && this.beatNow >= n.beat + n.length;
             const next = this.running && !now && n.beat > this.beatNow && !this.shown.some((m, k) => k !== i && m.beat > this.beatNow && m.beat < n.beat);
             const lit = this.litNow(i);
             const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-            const into = (this.beatNow - n.beat) * this.beatSeconds;
+            const into = (this.beatNow + heard - n.beat) * this.beatSeconds;
             const after = (this.beatNow - n.beat - n.length) * this.beatSeconds;
             const lead = Math.min(GEM.motion.nextS, this.beatSeconds);
             const ahead = (n.beat - this.beatNow) * this.beatSeconds;
@@ -757,7 +827,19 @@ export const Exercise = {
         wide(n) {
             return this.x(n.beat + n.length) - this.x(n.beat) >= 72;
         },
+        /** With turns, a note's colour says where it is: quiet, sounding, being sung, or matched (which has its tick too). */
+        turnColor(n, i) {
+            if (this.litNow(i)) return 'var(--color-good)';
+            if (!this.brickState(n, i).rim) return 'var(--color-line)';
+            return this.phaseKey === 'listen' ? this.color : 'var(--color-accent)';
+        },
+        /** A numbered note's words: its number, with its sound where that fits. */
+        numberWord(n, i) {
+            const number = formatNumber(i + 1);
+            return n.lyric && n.length * this.pxPerBeat >= 60 ? t('course.turns.note', { n: number, sound: n.lyric }) : number;
+        },
         litNow(i) {
+            if (this.turns) return (this.stage === 'done' && this.matched ? this.matched : this.ticked).has(i - this.firstTarget);
             return this.lit.has(i);
         },
         /** Wait for me's pills: a note found (or every note, once done). */
@@ -949,7 +1031,29 @@ export const Exercise = {
             };
             this.frame = requestAnimationFrame(tick);
         },
-        async start({ guided = false } = {}) {
+        /** The one button, with turns: hear the notes, then sing them, then sing them again; or stop. */
+        go() {
+            if (this.running) this.stop();
+            else if (this.onBeat) this.start();
+            else if (this.stage === 'idle') this.hearTurn();
+            else this.singTurn();
+        },
+        /** Hear the notes (again): nothing is recorded, so the mic isn't needed yet. */
+        async hearTurn() {
+            if (this.scoring) return;
+            if (this.running) await this.stop();
+            this.start(this.onBeat ? {} : { only: 'listen' });
+        },
+        async singTurn() {
+            if (this.scoring || this.noMore) return;
+            if (this.running && this.phaseKey === 'turn') return;
+            if (this.running) await this.stop();
+            this.start(this.onBeat ? {} : { only: 'sing' });
+        },
+        /** `only`, with turns: the part of the run played, `listen` (the notes) or `sing` (your turn, recorded). */
+        async start({ guided = false, only = null } = {}) {
+            this.asked = { guided, only }; // what to start, once a question is answered
+            if (this.turns && guided && !this.onBeat) only = 'sing';
             hush(); // a clip still playing above
             this.error = null;
             this.cheer = null;
@@ -961,7 +1065,7 @@ export const Exercise = {
             // and then quiet while you sing, which suits any setup (onboarding review 2, 8: lesson 2 asked
             // with nothing playing under you). Nor is a step that only listens for a voice (`score: "heard"`, Your first song's
             // parts): unanswered, the other parts play as it's heard first and rest while it's sung, so the take is only you.
-            const unasked = this.mode === 'try' || this.exercise.score === 'heard';
+            const unasked = this.mode === 'try' || this.exercise.score === 'heard' || only === 'listen'; // (listening records nothing)
             const askAgain = !!this.headphonesFor && listening() === 'speaker' && tabStorage.get(HEADPHONES_ASKED) !== this.headphonesFor;
             if (this.mode !== 'listen' && !unasked && this.soundsUnder && (!listening() || askAgain)) {
                 if (this.headphonesFor) tabStorage.set(HEADPHONES_ASKED, this.headphonesFor);
@@ -974,9 +1078,9 @@ export const Exercise = {
             this.starting = true;
             try {
                 await unlock();
-                if (this.mode !== 'listen' && !(await readyMic())) return;
+                if (this.mode !== 'listen' && only !== 'listen' && !(await readyMic())) return;
             } catch (error) {
-                showMicHelp(error, () => this.start());
+                showMicHelp(error, () => this.start(this.asked ?? {}));
                 return;
             } finally {
                 this.starting = false;
@@ -1034,24 +1138,34 @@ export const Exercise = {
             this.ringPoints = [];
             this.running = true;
             this.startedAt = performance.now();
-            const record = this.mode === 'play' && !this.withGuide; // trying (or singing with the guide) is unscored: the live line reads the mic itself
+            this.only = only;
+            this.matched = null;
+            this.ticked = new Set();
+            this.unheard = false;
+            const near = new Map(); // with turns: how far off each of their notes' readings were, in cents
+            if (this.turns) this.stage = only === 'sing' ? 'sing' : 'listen';
+            const from = only === 'sing' ? this.laid.turnFrom * this.beatSeconds : 0;
+            const until = only === 'listen' ? this.laid.guide.reduce((last, n) => Math.max(last, n.beat + n.length), 0) : end;
+            this.position = from;
+            const record = this.mode === 'play' && !this.withGuide && only !== 'listen'; // trying (or singing with the guide) is unscored: the live line reads the mic itself
             // Trying along through a speaker, the mic hears the guide as well: no notes light then.
             // Singing with the guide lights nothing: no combo, cheers or badges from a guided run.
-            const live = this.mode !== 'listen' && !(this.speaker && this.mode === 'try') && !this.withGuide;
+            const live = this.mode !== 'listen' && only !== 'listen' && !(this.speaker && this.mode === 'try') && !this.withGuide;
             // Rhythm (`staff.count`): a count-in after the look, clicks (game mode's blips) on the audio clock before beat 0.
             const time = String(this.exercise.staff?.time ?? '4/4').split('/').map(Number);
             const beatsPerBar = time[1] === 8 ? time[0] / 3 : time[0];
-            engine.play({ fromSeconds: 0, bpm, record, latencyFrames: latencyNow(), leadSeconds: leadSeconds() + look, countInBeats: this.countBeats, countInSounds: this.countBeats ? chipCountIn() : null, beatsPerBar });
+            // Your turn on its own starts a breath after the tap.
+            engine.play({ fromSeconds: from, bpm, record, latencyFrames: latencyNow(), leadSeconds: leadSeconds() + (only === 'sing' ? Math.max(BREATH, this.beatSeconds) : look), countInBeats: only === 'sing' ? 0 : this.countBeats, countInSounds: this.countBeats && only !== 'sing' ? chipCountIn() : null, beatsPerBar });
             const cents = STRICTNESS[this.strictness] ?? STRICTNESS.relaxed;
             const firstTarget = this.shown.length - target.length;
             const counted = new Set(); // the target notes already gone by
             const tick = () => {
                 const position = engine.positionSeconds();
                 if (position === null) return;
-                this.position = Math.max(0, position);
-                this.lead = position < 0 ? -position : 0; // the look before a reading line starts
+                this.position = Math.max(from, position);
+                this.lead = only !== 'sing' && position < 0 ? -position : 0; // the look before a reading line starts
                 this.hud.tick(this.position);
-                if (this.position >= end * this.beatSeconds) {
+                if (this.position >= until * this.beatSeconds) {
                     this.stop();
                     return;
                 }
@@ -1067,6 +1181,10 @@ export const Exercise = {
                 this.showVoice(reading);
                 this.voiced(reading);
                 if (this.tuning) this.readRing(at >= 0 ? target[at] : null);
+                if (this.turns && at >= 0 && this.live !== null && !target[at].choices) {
+                    const off = (this.live - target[at].pitch) * 100;
+                    near.set(at, [...(near.get(at) ?? []), off - 1200 * Math.round(off / 1200)]);
+                }
                 const landed = at >= 0 && this.live !== null && !this.coldTurn && !this.lightsOff && !this.lit.has(firstTarget + at) ? this.landedOn(at, cents) : null;
                 if (landed !== null) {
                     this.lit = new Set([...this.lit, firstTarget + at]);
@@ -1081,6 +1199,10 @@ export const Exercise = {
                 target.forEach((n, k) => {
                     if (counted.has(k) || this.beatNow < n.beat + n.length) return;
                     counted.add(k);
+                    // Ticked as it ends, by the score's own rule (the middle of what was heard of it), so a tick isn't taken back.
+                    const heardOf = (near.get(k) ?? []).sort((a, b) => a - b);
+                    const tick = n.choices ? this.lit.has(firstTarget + k) : heardOf.length > 4 && Math.abs(heardOf[heardOf.length >> 1]) <= cents;
+                    if (this.turns && tick) this.ticked = new Set([...this.ticked, k]);
                     if (!this.lit.has(firstTarget + k)) this.combo = 0;
                 });
                 this.frame = requestAnimationFrame(tick);
@@ -1170,6 +1292,19 @@ export const Exercise = {
             if (this.exercise.drone) return { root: (((Math.round(this.base) + this.exercise.drone.step) % 12) + 12) % 12, quality: 'maj', bass: null };
             return null;
         },
+        /** The notes heard (or stopped): it's your turn. */
+        async heardOut() {
+            cancelAnimationFrame(this.frame);
+            this.only = null;
+            this.running = false;
+            this.stage = 'ready';
+            this.listened = (this.listened ?? 0) + (performance.now() - this.startedAt) / 1000; // part of the go it leads to, as it always was
+            try {
+                await engine.stop();
+            } catch (error) {
+                console.warn('The notes stopped early', error);
+            }
+        },
         /** Voice care's day (js/voice-day.js): the time between readings counts while a voice is heard. */
         voiced(reading) {
             const now = performance.now();
@@ -1177,6 +1312,7 @@ export const Exercise = {
             this.voicedAt = now;
         },
         async stop() {
+            if (this.only === 'listen') return this.heardOut();
             this.voicedAt = null;
             flushSung();
             cancelAnimationFrame(this.frame);
@@ -1201,7 +1337,11 @@ export const Exercise = {
             }
             this.live = null;
             this.bead = this.beadAt = this.beadLine = null;
-            const seconds = (performance.now() - this.startedAt) / 1000;
+            const seconds = (performance.now() - this.startedAt) / 1000 + (this.listened ?? 0);
+            this.listened = 0;
+            const alone = this.only === 'sing'; // your turn on its own
+            this.only = null;
+            if (this.turns) this.stage = 'ready';
             if (this.mode !== 'listen') this.$emit('practised', seconds);
             if (this.withGuide) {
                 this.withGuide = false; // sung with the guide: practice, never scored
@@ -1214,13 +1354,22 @@ export const Exercise = {
                 return;
             }
             this.scoring = true;
+            // Your turn on its own, put back where it sits in the whole run, so it's scored, drawn and heard back as it always was.
+            if (alone) take = { ...take, samples: placedAt(take.samples, Math.round(this.laid.turnFrom * this.beatSeconds * take.sampleRate)) };
             try {
                 const track = withoutCalls(await trackInWorker(take.samples, take.sampleRate, rangeFor(this.exercise)), this.callSpans ?? [], this.beatSeconds);
                 const { notes, score, timed, target, cents, dots, own, percent, minStars, whistled, sounded } = scorePlayTake({ track, laid: this.laid, exercise: this.exercise, beatSeconds: this.beatSeconds, strictness: this.strictness, personal: this.personal, speaker: this.speaker, latencyMeasured: audio.latencyFrames != null });
                 // For the result (ux-spec 5.8): the turn's notes in seconds, your pitch as dots against
                 // them, the longest hold, the notes lit, and the take to listen back to.
-                const chart = { target, cents, dots, hold: longestHold(dots), lit: (score.notes ?? []).filter((n) => n.level === 'lit').length, take: this.laid.partners || this.underTakes.length || this.exercise.drone ? this.together(take) : { samples: take.samples, sampleRate: take.sampleRate }, together: !!(this.laid.partners || this.underTakes.length || this.exercise.drone) };
+                const chart = { target, cents, dots, hold: longestHold(dots), lit: (score.notes ?? []).filter((n) => n.level === 'lit').length, take: this.laid.partners || this.underTakes.length || this.exercise.drone ? this.together(take) : { samples: take.samples, sampleRate: take.sampleRate }, together: !!(this.laid.partners || this.underTakes.length || this.exercise.drone), from: alone ? Math.max(0, target[0].start - 0.3) : 0 };
                 const vibrato = (score.notes ?? []).map((n) => n.vibrato).find(Boolean) ?? null;
+                if (this.turns) {
+                    this.matched = new Set((score.notes ?? []).flatMap((n, i) => (n.level === 'lit' ? [i] : [])));
+                    this.stage = 'done';
+                    this.unheard = score.status !== 'scored';
+                    local.set(TURN_SUNG, '1');
+                    this.firstGo = false;
+                }
                 this.weakTakes = (sounded === null ? percent === null || percent < WEAK_TAKE : !sounded) ? this.weakTakes + 1 : 0;
                 // Then and now: lesson 1's first heard take, kept on this device for the course's finale.
                 if (this.exercise.keep && (percent !== null || sounded)) keepFirstTake(this.exercise.keep, take).catch((error) => console.error('Then and now not kept', error));

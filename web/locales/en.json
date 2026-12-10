@@ -1551,6 +1551,16 @@
             "improve": "Pages to improve",
             "improveWhy": "Pages shown at least {min} times that few people click (under {low}), or that rank {from} to {to}, just off the top: a clearer title and description, or a little more on the page, can lift them.",
             "improveNone": "Nothing to improve by these rules yet.",
+            "gaps": "Searches with no good page",
+            "gapsWhy": "Searches shown at least {min} times where none of our pages makes Google's first page, listed each Wednesday (last {when}). Each is a page worth writing, or one to point at the search.",
+            "gapsNone": "Every search we're shown for has a page on the first page of results.",
+            "kind": {
+                "part": "A song's part",
+                "tracks": "Rehearsal tracks",
+                "other": "Other"
+            },
+            "closest": "Closest: {page}",
+            "noPage": "No page of ours yet",
             "reason": {
                 "lowCtr": "Few clicks for its views",
                 "nearTop": "Close to the top"
@@ -1791,6 +1801,7 @@
             "pause_messages": "Pause messages",
             "read_only": "Read-only",
             "outreach_autosend": "Outreach: send 5 a day automatically",
+            "outreach_repertoire": "Outreach: concert emails send automatically too",
             "indexnow": "IndexNow: tell search engines about changed pages",
             "gallery": "The gallery",
             "coaching": "Coaching",
@@ -1857,6 +1868,7 @@
             "pause_messages": "No new messages between coaches and singers.",
             "read_only": "During an incident: nothing changes on the server; work waits on devices.",
             "outreach_autosend": "On weekday mornings, one drafted first email every 30 minutes until the day's 5 new ones (your own first emails count). Follow-ups stay yours to send and never count.",
+            "outreach_repertoire": "Your yes to the concert email's words. Until it's on, an email naming an organization's concert and its part pages goes only when you send it yourself.",
             "indexnow": "Every hour, public pages that are new or whose words changed go to Bing, Yandex and others through IndexNow, at most 500 a day. Google reads the sitemap instead.",
             "gallery": "Opens public harmonies and Explore.",
             "coaching": "Opens coaches' profiles and checkout.",
@@ -2325,6 +2337,8 @@
             "clipSeconds": "(about {seconds} s)"
         },
         "outreach": {
+            "concert": "Their concert:",
+            "noPartPages": "no part pages any more",
             "title": "Outreach",
             "intro": "One organization, one person, one email, written for them and sent by you. Only published contacts, five a day, one follow-up at most after ten days, and never again after a no.",
             "organizations": "Organizations",
@@ -2381,7 +2395,8 @@
                 "school": "School offer",
                 "choirGroups": "Choir groups",
                 "course": "A course",
-                "practiceTool": "The free practice tool"
+                "practiceTool": "The free practice tool",
+                "repertoire": "A concert's songs"
             },
             "outcome": {
                 "interested": "Interested",
@@ -6702,6 +6717,30 @@
             "intro": "That's harmony: your tune, and a line that mostly holds one note while the tune moves around it",
             "hear": "Hear it first",
             "introGuide": "That's harmony: the tune, and a line that mostly holds one note while the tune moves around it"
+        },
+        "turns": {
+            "label": "Whose turn it is",
+            "listen": "1 · Listen",
+            "sing": "2 · Your turn",
+            "play": "{count, plural, one {Play the note} other {Play the notes}}",
+            "playAnd": "Play, then sing",
+            "playing": "Playing…",
+            "tap": "Your turn: tap and sing",
+            "ready": "Your turn. Tap to sing.",
+            "singing": "Singing…",
+            "again": "Sing again",
+            "all": "{count, plural, =1 {Matched} =2 {Both matched} =3 {All three matched} other {All # matched}}",
+            "some": "{n} of {count} matched",
+            "note": "{n} · {sound}",
+            "typical": "Starting from a typical note",
+            "findYours": "Find your own",
+            "toFinish": "Sing once to finish",
+            "toGoOn": "Sing once to go on",
+            "breathe": "Breathe in…",
+            "onlyYou": "Only you will hear this.",
+            "hearAgain": "{count, plural, one {Hear the note again} other {Hear the notes again}}",
+            "unheard": "We couldn't hear you",
+            "closer": "Try a little closer to the mic."
         }
     },
     "install": {

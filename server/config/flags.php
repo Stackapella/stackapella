@@ -38,6 +38,9 @@ return [
     // on, one drafted first email goes every 30 minutes on weekday mornings until the daily cap
     // (App\Actions\Outreach\AutoSendOutreach). Follow-ups stay his own Send.
     'outreach_autosend' => ['kind' => 'switch', 'values' => ['off', 'on']],
+    // Hillel's go-ahead on the repertoire email's words (docs/targeted-marketing-plan.md, rule 5): until it's on, a
+    // concert's first email goes only by his own hand, never automatically.
+    'outreach_repertoire' => ['kind' => 'switch', 'values' => ['off', 'on']],
     // Hillel's switch for IndexNow (2026-11-09: "Yes, build it"): on, every hour our public pages
     // that are new to the sitemap or whose words changed go to api.indexnow.org, at most
     // services.indexnow.daily_cap a day (App\Actions\Site\SubmitToIndexNow). Never self-hosted.

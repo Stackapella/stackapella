@@ -15,7 +15,7 @@ function rangeOf(part) {
 }
 
 /**
- * The song with the id `id` among `list` (stores/projects.js), with at least one of its parts theirs: `{ id, project, song,
+ * The song with the id `id` among `list` (stores/projects.js), with at least one of its parts theirs: `{ id, project, title,
  * parts, sung, next, at }`, as the first song's thread has them (`parts`: `[{ key, name, color }]`, the song's order; `next` null once
  * every part is sung; `at`: when the last was). Null with none kept, a guest's first phrase only, or a song of one part.
  */
@@ -27,5 +27,5 @@ export function arrivedSong(id, list, range = null) {
     const sung = parts.map((x) => x.key).filter((key) => p.yourParts.includes(key));
     if (parts.length < 2 || parts.length > MOST || !sung.length) return null;
     const next = nextPart({ parts: parts.map((x) => ({ key: x.key, range: rangeOf(x) })), sung, range, transpose: p.transpose ?? 0 });
-    return { id, project: p.id, song: p.title?.trim() || p.template.title, parts: parts.map((x) => ({ key: x.key, name: templatePartName(x), color: PART_COLORS[p.template.parts.indexOf(x) % PART_COLORS.length] })), sung, next: next?.key ?? null, at: p.sungAt ?? 0 };
+    return { id, project: p.id, title: p.title?.trim() || p.template.title, parts: parts.map((x) => ({ key: x.key, name: templatePartName(x), color: PART_COLORS[p.template.parts.indexOf(x) % PART_COLORS.length] })), sung, next: next?.key ?? null, at: p.sungAt ?? 0 };
 }

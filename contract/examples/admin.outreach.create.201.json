@@ -43,6 +43,7 @@
             "schoolCodes": null,
             "few": true,
             "tracked": true
-        }
+        },
+        "concert": null
     }
 }

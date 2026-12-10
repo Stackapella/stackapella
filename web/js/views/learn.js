@@ -4,6 +4,7 @@
 // it, Record) makes or reopens the course's own copy of it, and Sing brings the learner back here.
 // In a Sharpen up session (js/sharpen.js) a lesson opens at its scored part and goes on to the next.
 
+import { titleAndLine, turnsOn } from '../turns.js';
 import { PlusHighCard, plusHighDue } from '../components/plus-high.js';
 import { LoadingBlock } from '../components/screen-loading.js';
 import { markUsable } from '../first-screen.js';
@@ -124,7 +125,7 @@ export const LearnView = {
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ turnNow: 'idle', songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
@@ -152,7 +153,7 @@ export const LearnView = {
             <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top, until they go back or finish. -->
             <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></div>
             <!-- A lesson's end sits in the middle of a desktop's height, not at the top over an empty half (Hillel: "too much bottom space"). -->
-            <div class="mx-auto flex w-full flex-col gap-6 px-4 pb-[max(4rem,calc(env(safe-area-inset-bottom)+2rem))] pt-8 min-[900px]:px-10" :class="flipRestAt || capRest ? 'max-w-xl flex-1 justify-center' : entry?.boss && (!bossStarted || done) ? 'max-w-xl md:flex-1 md:justify-center md:pb-16' : split ? 'max-w-[1200px] md:pt-16' : completeEnd || (done && (songPart || (noteDone && songSung.length))) ? 'max-w-[67.5rem] md:flex-1 md:justify-center md:pb-16' : done && !done.unheard && !noteDone ? 'max-w-5xl md:flex-1 md:justify-center md:pb-16' : done && noteDone ? 'max-w-3xl' : takeResult && !done ? 'max-w-4xl' : 'max-w-xl'">
+            <div class="mx-auto flex w-full flex-col gap-6 px-4 pb-[max(4rem,calc(env(safe-area-inset-bottom)+2rem))] pt-8 min-[900px]:px-10" :class="flipRestAt || capRest ? 'max-w-xl flex-1 justify-center' : entry?.boss && (!bossStarted || done) ? 'max-w-xl md:flex-1 md:justify-center md:pb-16' : split ? 'max-w-[1200px] md:pt-16' : turns && !done ? 'max-w-[67.5rem] flex-1 !pb-0 max-[899px]:!pt-6 [@media(max-height:45rem)]:!pt-4' : completeEnd || (done && (songPart || (noteDone && songSung.length))) ? 'max-w-[67.5rem] md:flex-1 md:justify-center md:pb-16' : done && !done.unheard && !noteDone ? 'max-w-5xl md:flex-1 md:justify-center md:pb-16' : done && noteDone ? 'max-w-3xl' : takeResult && !done ? 'max-w-4xl' : 'max-w-xl'">
                 <p v-if="detourLine && !done" class="text-sm font-semibold text-cream" role="status" data-detour-line>{{ t('songCourse.offer.already') }}</p>
                 <LoadingBlock v-if="loadingBlock" :failed="learning.failed" @retry="retryLoad" />
                 <p v-else-if="!entry" class="text-cream">{{ t('course.noLesson') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('course.backToCourse') }}</a></p>
@@ -330,11 +331,11 @@ export const LearnView = {
 
                 <!-- A step -->
                 <!-- A Learn step: its takeaway and steps on the left, its picture on the right (above, smaller, on a phone). -->
-                <section v-else :aria-label="t(STEP_KIND[current.kind] ?? STEP_KIND.play)" :class="split ? 'grid gap-8 md:grid-cols-2 md:items-center md:gap-14' : ''">
+                <section v-else :aria-label="t(STEP_KIND[current.kind] ?? STEP_KIND.play)" :class="split ? 'grid gap-8 md:grid-cols-2 md:items-center md:gap-14' : turns ? 'flex flex-1 flex-col' : ''">
                     <!-- In an app's own browser, before anything else: the mic likely won't work here. -->
                     <InAppCard v-if="askMic && inApp" :app="inApp" class="md:col-span-2" />
                     <div v-if="split" class="md:order-2 md:pb-8"><LearnVisual :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
-                    <div class="flex flex-col gap-5">
+                    <div class="flex flex-col gap-5" :class="turns ? 'flex-1' : ''">
                     <BossBar v-if="entry.boss && effect('boss')" :total="bossTotal" :scored="bossScored" :live="result ? 0 : bossLive" :round="bossRound" :rounds="bossRounds" :said="bossSaid" />
                     <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
                     <!-- No eyebrow here: the header already names the unit, the lesson and the step (the no-repetition rule). -->
@@ -344,6 +345,10 @@ export const LearnView = {
                         <HearFirst :color="color" :hello="helloVoices" @heard="countOnce('l1_hear')" />
                         <p class="text-cream" data-mic2-tip>{{ t('mic2.tip') }}</p>
                         <button v-if="!cantSing" type="button" class="link inline-flex min-h-11 items-center self-start" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
+                    </template>
+                    <template v-else-if="turns">
+                        <h1 ref="heading" tabindex="-1" class="font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none [text-wrap:balance] min-[900px]:text-[40px]" :class="stepWords.title.length > 30 ? 'text-2xl' : 'text-[30px] [@media(max-height:45rem)]:text-[26px]'" data-step-line :data-turn-title="stepWords.title.length > 30 ? 'long' : ''" translate="no">{{ stepWords.title }}</h1>
+                        <p v-if="stepWords.line" class="-mt-3 text-base leading-[1.45] text-muted [text-wrap:pretty] min-[900px]:text-lg" data-turn-line translate="no">{{ stepWords.line }}</p>
                     </template>
                     <h1 v-else-if="!songLine" ref="heading" tabindex="-1" class="leading-snug text-cream outline-none" data-step-line :class="current.headline ? 't-title' : 'text-2xl font-semibold'" translate="no">{{ localized(current.headline ?? current.text) }}</h1>
                     <!-- A person's voice here, when one's recorded (docs/human-voice-plan.md): an extra, so without it the step is as it was. -->
@@ -361,18 +366,21 @@ export const LearnView = {
                     <CoursePart v-if="partPickHere" :course="entry.course" class="pt-2" />
                     <p v-if="needsFlip" class="rounded-2xl border border-line p-3 text-sm text-muted" role="status" data-needs-flip>{{ t('courses.flipFirst') }}</p>
                     <p v-if="needsWhistle" class="rounded-2xl border border-line p-3 text-sm text-muted" role="status" data-needs-whistle>{{ t('courses.whistleFirst') }}</p>
-                    <div v-if="learning.progress.home === null && !entry.lesson.findsHome && !song && !songPart?.sung && (current.kind === 'try' || current.kind === 'play')" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-3 text-sm text-muted"><span>{{ t('course.home.reminder') }}</span><button type="button" class="btn-ghost btn-sm" @click="navigate('/learn/' + homeLesson)">{{ t('course.home.reminderLink') }}</button></div>
+                    <div v-if="!turns && learning.progress.home === null && !entry.lesson.findsHome && !song && !songPart?.sung && (current.kind === 'try' || current.kind === 'play')" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-3 text-sm text-muted"><span>{{ t('course.home.reminder') }}</span><button type="button" class="btn-ghost btn-sm" @click="navigate('/learn/' + homeLesson)">{{ t('course.home.reminderLink') }}</button></div>
 
                     <!-- A song course's step (js/song-course.js): its notes come with the song, so it waits for them. -->
                     <p v-if="song && !songStep" class="text-muted" role="status" data-song-step>{{ songError || t('course.loading') }}</p>
                     <Exercise v-else-if="current.kind === 'learn' && current.listen" :key="'l' + step" :exercise="stepListen" :base="stepBase" :under-takes="underTakes" mode="listen" :color="color" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="moveKey(-1)" @higher="moveKey(1)" @done="ran = true" />
                     <Exercise v-else-if="current.kind === 'try'" :key="'t' + step" :exercise="stepExercise" :base="stepBase" mode="try" :strictness="strictness" :color="color" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="moveKey(-1)" @higher="moveKey(1)" @done="ran = true" @practised="practised" />
                     <template v-else-if="current.kind === 'play'">
-                        <Exercise v-show="!takeResult || guiding" ref="exercise" :key="'p' + step" :earns-bonus="!entry.boss && courseRules.combo" :exercise="stepExercise" :base="stepBase" :under-takes="underTakes" :headphones-for="needsHeadphones ? entry.lesson.id : ''" :personal="personal" mode="play" :strictness="strictness" :color="color" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="moveKey(-1)" @higher="moveKey(1)" @done="scored" @practised="practised" @lit="bossLive = $event" />
+                        <Exercise v-show="!takeResult || guiding || turns" ref="exercise" :key="'p' + step" :turns="turns" :no-more="takesUsed" :earns-bonus="!entry.boss && courseRules.combo" :exercise="stepExercise" :base="stepBase" :under-takes="underTakes" :headphones-for="needsHeadphones ? entry.lesson.id : ''" :personal="personal" mode="play" :strictness="strictness" :color="color" :music-key="typicalNote ? null : musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="moveKey(-1)" @higher="moveKey(1)" @done="scored" @practised="practised" @lit="bossLive = $event" @stage="turnNow = $event">
+                            <!-- Where its notes start from, until theirs is found: one row under the lane (8a). -->
+                            <template #under><button v-if="typicalNote" type="button" class="flex min-h-11 w-full items-center justify-between gap-x-3 px-1 text-start text-sm text-subtle" data-turn-home @click="navigate('/learn/' + homeLesson)"><span>{{ t('course.turns.typical') }}</span><span class="shrink-0 border-b-2 border-accent font-semibold text-cream">{{ t('course.turns.findYours') }} <span aria-hidden="true">›</span></span></button></template>
+                        </Exercise>
                         <!-- The take's result (ux-spec 5.8, 49.png) -->
                         <p v-if="entry.boss && takeResult" class="text-lg font-semibold text-cream" role="status" data-boss-round>{{ t('boss.roundResult', { round: bossRound, percent: formatNumber(takeResult.percent) }) }}</p>
-                        <template v-else-if="takeResult && !guiding">
-                            <TakeResult :result="takeResult" :xp="takeXp" :together-first="!entry.course && entry.unitIndex === 0" />
+                        <template v-else-if="takeResult && !guiding && !(turns && ['listen', 'sing'].includes(turnNow))">
+                            <TakeResult :result="takeResult" :brief="turns" :xp="takeXp" :together-first="!entry.course && entry.unitIndex === 0" />
                             <ThenAndNow v-if="current.exercise?.thenAndNow" :id="current.exercise.thenAndNow" :others="current.exercise.thenAndNowOthers ?? []" :now="result?.take ?? null" />
                             <p v-if="vibratoLine" class="text-cream" role="status">{{ vibratoLine }}</p>
                             <!-- A course's own measure, said plainly (a registered scorer's line, js/lesson-scores.js). -->
@@ -383,12 +391,12 @@ export const LearnView = {
                             <p v-if="measuresLine" class="text-sm text-muted">{{ measuresLine }}</p>
                             <div class="flex flex-wrap gap-3">
                                 <!-- Sing it again, quiet after a take (one primary: Continue); Share waits for the lesson's end. -->
-                                <button v-if="!takesUsed" type="button" class="btn-ghost" @click="playAgain">{{ !takeResult.heard && takeResult.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                                <button v-if="!takesUsed && !turns" type="button" class="btn-ghost" @click="playAgain">{{ !takeResult.heard && takeResult.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
                                 <!-- After two weak takes: a take with the guide singing too, unscored (components/exercise.js). -->
-                                <button v-if="result?.offerGuide && !takesUsed" type="button" class="btn-ghost" data-sing-with-guide @click="singWithGuide">{{ t('course.withGuide') }}</button>
+                                <button v-if="result?.offerGuide && !takesUsed && !turns" type="button" class="btn-ghost" data-sing-with-guide @click="singWithGuide">{{ t('course.withGuide') }}</button>
                             </div>
                         </template>
-                        <p v-else-if="result" class="text-center text-cream" role="status">{{ result.percent === null ? t('course.notHeard') : sk('course.resultSerious', 'course.result', { percent: result.percent, stars: starsOf(result) }) }}</p>
+                        <p v-else-if="result && !turns" class="text-center text-cream" role="status">{{ result.percent === null ? t('course.notHeard') : sk('course.resultSerious', 'course.result', { percent: result.percent, stars: starsOf(result) }) }}</p>
                     </template>
                     <!-- A Plus course's own step (js/lesson-steps.js: the trace lane, listen and choose, ...): it shows its own result. -->
                     <component :is="registered.component" v-else-if="registered" :key="'r' + step" :exercise="current.exercise" :base="stepBase" :strictness="strictness" :color="color" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" :earlier="kept" :personal="personal" @lower="moveKey(-1)" @higher="moveKey(1)" @done="registeredDone" @practised="practised" />
@@ -445,9 +453,9 @@ export const LearnView = {
 
                     <!-- The foot, pinned: Back in glass, and the way on (or past) at the end. A sung step (128.png):
                          Skip, quiet, and a wide Continue that waits until it's done. -->
-                    <div v-if="!songLine" class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+                    <div v-if="!songLine" :class="turns ? 'mt-auto flex-nowrap' : 'flex-wrap'" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                         <!-- Skip only while there's something to skip: once the step is done, Back (onboarding review 2, 12). -->
-                        <button v-if="sungStep && !canGoOn" type="button" class="link-quiet min-h-11 px-2 text-sm" data-skip @click="skip">{{ t('course.skip') }}</button>
+                        <button v-if="sungStep && !canGoOn" type="button" class="link-quiet min-h-11 px-2" :class="turns ? 'text-base font-semibold' : 'text-sm'" data-skip @click="skip">{{ t('course.skip') }}</button>
                         <button v-else type="button" class="btn-ghost" @click="step === 0 ? goBack('/') : go(step - 1)">{{ t('common.back') }}</button>
                         <!-- Finding your note, there's nothing to press until a note is held (or skipped): a hint, not a dead button. -->
                         <button v-if="current.kind === 'home' && !canGoOn && homeSkip" type="button" class="link-quiet min-h-11 text-sm" data-home-skip @click="skipHome">{{ noSound ? t('micCheck.skipSetup') : t('course.home.skip') }}</button>
@@ -455,10 +463,10 @@ export const LearnView = {
                         <button v-else-if="current.kind === 'home' && !canGoOn" type="button" class="link-quiet min-h-11 text-sm" :disabled="cantSing" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
                         <p v-else-if="current.kind === 'record' && !canGoOn" class="text-sm text-muted">{{ t('course.recordGoOnHint') }}</p>
                         <!-- A sung step (Hillel, as the warm-up): what's left to do beside the way on, which lights up once it's done. -->
-                        <div v-else class="ms-auto flex items-center gap-3 max-sm:flex-1 max-sm:justify-end">
-                            <span v-if="sungStep && !canGoOn" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
+                        <div v-else class="ms-auto flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:justify-end">
+                            <span v-if="sungStep && !canGoOn && !turns" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
                             <!-- Train your ear open (the UX check, 2026-11-29): its rounds and Sing it tonight lead, so the mic's ask drops to a quiet link. -->
-                            <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : '']" :disabled="!canGoOn" data-go-on @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
+                            <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : turns ? 'min-h-14 min-w-0 grow whitespace-normal text-lg font-bold leading-tight min-[900px]:w-[340px] min-[900px]:grow-0' : '']" :disabled="!canGoOn" data-go-on :data-ui="turns ? 'turn-go-on' : null" @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : turns && !canGoOn ? (last ? t('course.turns.toFinish') : t('course.turns.toGoOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
                         </div>
                         <!-- Before the mic: what comes back once you sing (the consultant's UX review, item 5c): finding your note,
                              the note itself, big, and where it sits; any other step, the notes lighting up and how close you were. -->
@@ -854,6 +862,11 @@ export const LearnView = {
         takesUsed: (vm) => Number.isFinite(vm.current?.exercise?.retries) && (vm.takesOn[vm.step] ?? 0) >= vm.current.exercise.retries,
         /** Higher shown at all: not where the lesson may only go lower (`keyRange.up: 0`). */
         higherShown: (vm) => vm.keyLimits.up > 0,
+        /** A step heard first and then sung (js/turns.js, Hillel's 8a). */
+        turns: (vm) => turnsOn(vm.current, { course: vm.entry?.course ?? null, unit: vm.entry?.unitIndex ?? 0, song: !!vm.entry?.course && songCourse(vm.entry.course) }),
+        /** Its notes start from a typical note, as theirs isn't found yet: the row under the lane says so (8a), until a note is missed or nothing's heard, when the key to change takes its place. */
+        typicalNote: (vm) => vm.turns && (!vm.result || (vm.result.chart && vm.result.chart.lit === vm.result.chart.target.length)) && learning.progress.home === null && !vm.entry.lesson.findsHome && !vm.song && !vm.songPart?.sung,
+        stepWords: (vm) => titleAndLine(localized(vm.current.text), vm.current.headline ? localized(vm.current.headline) : ''),
         /** An exercise to sing (Try it, Sing it): Skip and the wide Continue. */
         sungStep: (vm) => vm.current?.kind === 'try' || vm.current?.kind === 'play' || !!vm.registered,
         /** A step type from js/lesson-steps.js (a Plus course's), or null. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Outreach;
 
+use App\Actions\Outreach\Concerts;
 use App\Models\OutreachTarget;
 use Closure;
 
@@ -40,6 +41,15 @@ final class OutreachRules
             'research.note' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'research.links' => ['sometimes', 'array', 'max:10'],
             'research.links.*' => ['url:https,http', 'max:500'],
+            // Its upcoming concert (the repertoire angle): the published page, and the library songs it sings, each with
+            // the page that says so. Only a song with part pages.
+            'concert' => ['sometimes', 'nullable', 'array'],
+            'concert.title' => ['required_with:concert', 'string', 'max:200'],
+            'concert.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'concert.url' => ['required_with:concert', 'url:https,http', 'max:500'],
+            'concert.pieces' => ['required_with:concert', 'array', 'min:1', 'max:'.Concerts::MAX_PIECES],
+            'concert.pieces.*.song' => ['required', 'string', 'max:120', Concerts::rule()],
+            'concert.pieces.*.source' => ['required', 'url:https,http', 'max:500'],
         ];
     }
 

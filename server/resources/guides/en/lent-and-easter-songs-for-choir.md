@@ -1,0 +1,117 @@
+---
+title: Lent and Easter Songs for Choir, Every Part Free to Learn
+description: Choir music for Lent, Holy Week and Easter 2027 in four parts, matched to each day, with every part to learn by ear and a plan from January.
+song: were-you-there
+version: 1
+reviewed: false
+---
+
+# Lent and Easter songs for choir, in four parts
+
+Easter Sunday 2027 is on March 28, and Lent begins on Ash Wednesday, February 10. If your choir chooses its
+Easter music in January, that leaves about ten weeks to learn it: plenty, if each singer learns their part at
+home. Every piece here is in four parts (soprano, alto, tenor and bass), and each part has its own page to hear
+on its own or with the others.
+
+## The dates in 2027
+
+- **Ash Wednesday:** February 10
+- **Palm Sunday:** March 21
+- **Maundy Thursday:** March 25
+- **Good Friday:** March 26
+- **The Easter Vigil:** Saturday night, March 27
+- **Easter Day:** March 28
+- **Pentecost:** May 16
+
+Most Orthodox churches keep Easter (Pascha) on May 2 in 2027.
+
+## In Lent
+
+**[There Is a Balm in Gilead](/songs/balm-in-gilead)** is a spiritual of comfort rather than a Lent hymn, but its
+quiet words about healing suit a Lenten service.
+
+## Holy Week and Easter, day by day
+
+### Maundy Thursday
+
+**[Ave verum corpus](/songs/ave-verum-corpus)**, Mozart's short motet of 1791, sets a medieval hymn to Christ's
+body. Mozart wrote it for the feast of Corpus Christi, but some hymnals also list its words for Holy Thursday,
+the night of the Last Supper. It's slow and soft all the way through, so it needs steady breath more than power.
+
+**[Panis angelicus](/songs/panis-angelicus)**, "bread of angels", is César Franck's setting of a verse from
+Thomas Aquinas's hymn for Corpus Christi. Its words are about the bread of the Eucharist, which suits the
+night of the Last Supper too. Franck wrote it for one singer; ours is in four parts.
+
+**[Go Down, Moses](/songs/go-down-moses)** tells the Exodus story. Its second verse is Moses's warning to
+Pharaoh about the firstborn, which comes true on the night of the first Passover, and many churches read
+that story (Exodus 12) on Maundy Thursday.
+
+### Good Friday
+
+**[Were You There](/songs/were-you-there)** belongs to Good Friday: hymnals place it there. Our four verses stay at the cross, from "when they
+crucified my Lord" to "when the sun refused to shine". It's a good first piece for a new choir: the soprano asks each
+verse's question alone, the others echo it, everyone sings the rest together, and every verse has the same tune.
+
+### The Easter Vigil
+
+**[Sicut cervus](/songs/sicut-cervus)** is Palestrina's motet on Psalm 42, "As the deer longs for the springs
+of water". In the old Holy Saturday rite, that psalm was sung as the font was blessed, and in the Catholic
+rite today it's still the Vigil's psalm when there are baptisms. Each part has its own line, so learn yours alone before
+you put them together.
+
+A hymnal handbook also suggests **Go Down, Moses** for the Vigil, whose readings always include Israel's
+crossing of the Red Sea.
+
+### Easter Day
+
+**[The Hallelujah Chorus](/songs/hallelujah-chorus)** closes Part Two of Handel's Messiah, which tells of the
+Passion, the Resurrection and the Ascension. Charles Jennens, who chose its words, meant Messiah for the week
+before Easter, and it was first heard in Dublin on April 13, 1742. Its parts trade entries at speed, so give it
+the most weeks.
+
+### Easter evening
+
+**[Abide with Me](/songs/abide-with-me)** is usually sung at evening services and funerals, but its first line
+echoes the Easter story: on the road to Emmaus, two disciples ask the risen Jesus to stay with them, "for
+it is toward evening". Many churches read that passage (Luke 24) on the evening of Easter Day, so it makes a
+fitting close to an Easter evening service.
+
+## After Easter, to Pentecost
+
+**[If Ye Love Me](/songs/if-ye-love-me)** is Thomas Tallis's anthem on words of Jesus from St John's Gospel,
+the Gospel for Whitsunday (Pentecost) in England's first Book of Common Prayer, of 1549. It suits the Sundays
+of Easter and Pentecost itself, May 16 in 2027.
+
+## A year-round piece, not an Easter one
+
+**[Jesu, Joy of Man's Desiring](/songs/jesu-joy-of-mans-desiring)** is a lovely year-round piece, but Bach's
+cantata was first heard on the feast of the Visitation, July 2, 1723. Sing it any Sunday; just don't bill it as
+Easter music.
+
+## Ten weeks to Easter
+
+- **January: choose and start.** Pick two or three pieces: one easy (Were You There), one stretch (Sicut
+  cervus or the Hallelujah Chorus), and one for the service you sing most.
+- **From Ash Wednesday: your part at home.** Each singer learns their own line a phrase at a time, playing it
+  alone first, then with the others under it.
+- **Holy Week: together.** Rehearsals are for blend and words, not for notes.
+
+If the other parts keep pulling you off yours, there's a guide on exactly that:
+[how to hold your part](/guides/hold-your-part).
+
+## Every part, piece by piece
+
+Each link opens one part to hear on its own, or with the others, and to sing along as its notes light up, free:
+
+- **Were You There:** [soprano](/songs/were-you-there/soprano), [alto](/songs/were-you-there/alto), [tenor](/songs/were-you-there/tenor), [bass](/songs/were-you-there/bass)
+- **Ave verum corpus:** [soprano](/songs/ave-verum-corpus/soprano), [alto](/songs/ave-verum-corpus/alto), [tenor](/songs/ave-verum-corpus/tenor), [bass](/songs/ave-verum-corpus/bass)
+- **Panis angelicus:** [soprano](/songs/panis-angelicus/soprano), [alto](/songs/panis-angelicus/alto), [tenor](/songs/panis-angelicus/tenor), [bass](/songs/panis-angelicus/bass)
+- **Go Down, Moses:** [soprano](/songs/go-down-moses/soprano), [alto](/songs/go-down-moses/alto), [tenor](/songs/go-down-moses/tenor), [bass](/songs/go-down-moses/bass)
+- **Sicut cervus:** [soprano](/songs/sicut-cervus/soprano), [alto](/songs/sicut-cervus/alto), [tenor](/songs/sicut-cervus/tenor), [bass](/songs/sicut-cervus/bass)
+- **The Hallelujah Chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
+- **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [alto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bass](/songs/abide-with-me/bass)
+- **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [alto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bass](/songs/balm-in-gilead/bass)
+- **If Ye Love Me:** [soprano](/songs/if-ye-love-me/soprano), [alto](/songs/if-ye-love-me/alto), [tenor](/songs/if-ye-love-me/tenor), [bass](/songs/if-ye-love-me/bass)
+
+To give each singer their part in one place, and see who has started and who has recorded it, see the
+[page for choir directors](/for/choir-directors).

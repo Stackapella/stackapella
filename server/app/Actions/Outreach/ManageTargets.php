@@ -54,6 +54,7 @@ final class ManageTargets
     public function create(array $fields, User $admin, ?string $ip = null): OutreachTarget
     {
         $target = new OutreachTarget($this->columns($fields));
+        Concerts::window($target);
         $given = $fields['ref'] ?? null;
         $ref = is_string($given) && Outreach::validRef($given) && ! OutreachTarget::query()->where('ref', $given)->exists() ? $given : Outreach::newRef($fields['name']);
         $target->forceFill(['ref' => $ref, 'status' => $this->readiness($target)])->save();
@@ -70,6 +71,10 @@ final class ManageTargets
     {
         $before = $this->audited($target);
         $target->fill($this->columns($fields));
+
+        if (array_key_exists('concert', $fields)) {
+            Concerts::window($target);
+        }
 
         if (array_key_exists('status', $fields) && is_string($fields['status'])) {
             $target->status = $fields['status'];
@@ -219,7 +224,7 @@ final class ManageTargets
      * The request's or the file's words as columns: a contact is an address or a form's URL.
      *
      * @param  array<string, mixed>  $fields
-     * @return array<string, string|list<string>|null>
+     * @return array<string, string|list<string>|list<array{song: string, source: string}>|null>
      */
     private function columns(array $fields): array
     {
@@ -247,6 +252,14 @@ final class ManageTargets
             $links = array_values(array_filter((array) ($research['links'] ?? []), 'is_string'));
             $columns['research_note'] = $note !== '' ? $note : null;
             $columns['research_links'] = $links !== [] ? $links : null;
+        }
+
+        if (array_key_exists('concert', $fields)) {
+            $concert = is_array($fields['concert']) ? $fields['concert'] : null;
+            $columns['concert_title'] = $concert !== null ? trim((string) $concert['title']) : null;
+            $columns['concert_on'] = $concert !== null && is_string($concert['date'] ?? null) && $concert['date'] !== '' ? $concert['date'] : null;
+            $columns['concert_url'] = $concert !== null ? trim((string) $concert['url']) : null;
+            $columns['concert_pieces'] = $concert !== null ? array_values(array_map(static fn (array $p): array => ['song' => (string) $p['song'], 'source' => (string) $p['source']], array_filter((array) $concert['pieces'], 'is_array'))) : null;
         }
 
         if (array_key_exists('contact', $fields)) {

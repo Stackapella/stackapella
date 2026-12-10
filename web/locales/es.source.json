@@ -2919,6 +2919,30 @@
             "intro": "That's harmony: your tune, and a line that mostly holds one note while the tune moves around it",
             "hear": "Hear it first",
             "introGuide": "That's harmony: the tune, and a line that mostly holds one note while the tune moves around it"
+        },
+        "turns": {
+            "label": "Whose turn it is",
+            "listen": "1 · Listen",
+            "sing": "2 · Your turn",
+            "play": "{count, plural, one {Play the note} other {Play the notes}}",
+            "playAnd": "Play, then sing",
+            "playing": "Playing…",
+            "tap": "Your turn: tap and sing",
+            "ready": "Your turn. Tap to sing.",
+            "singing": "Singing…",
+            "again": "Sing again",
+            "all": "{count, plural, =1 {Matched} =2 {Both matched} =3 {All three matched} other {All # matched}}",
+            "some": "{n} of {count} matched",
+            "note": "{n} · {sound}",
+            "typical": "Starting from a typical note",
+            "findYours": "Find your own",
+            "toFinish": "Sing once to finish",
+            "toGoOn": "Sing once to go on",
+            "breathe": "Breathe in…",
+            "onlyYou": "Only you will hear this.",
+            "hearAgain": "{count, plural, one {Hear the note again} other {Hear the notes again}}",
+            "unheard": "We couldn't hear you",
+            "closer": "Try a little closer to the mic."
         }
     },
     "install": {

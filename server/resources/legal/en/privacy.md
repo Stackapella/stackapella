@@ -230,7 +230,10 @@ address too, with a way to undo it), a note if someone tries to sign up with you
 payment, your data download being ready, answers to your support messages, and a
 notice if your account is suspended. If support moves your account to a new address, the old one
 is told. If you share a tune as an idea, we email you when people sing it (at most once a day for
-each idea); turn that off in Settings or with the link in each email. Stripe sends payment
+each idea); turn that off in Settings or with the link in each email. If you tap "Email me when my
+next part is ready", we keep which song it is, how many of its parts you've sung and when you sang
+the last one, and send at most three emails, each about a day after you sing a part; turn them off
+the same way. Stripe sends payment
 receipts.
 
 Separately, we sent former mudeo users one email about Stackapella, with a one-click unsubscribe.

@@ -348,7 +348,7 @@ final class OpsTest extends TestCase
         $this->assertSame('pass', $songs());
     }
 
-    public function test_the_file_backup_copies_new_files_and_lets_deleted_ones_go_after_30_days(): void
+    public function test_the_file_backup_copies_new_files_and_lets_deleted_ones_go_after_3_days(): void
     {
         Storage::fake('backup');
         Storage::fake('private');
@@ -364,19 +364,49 @@ final class OpsTest extends TestCase
 
         // An export copied before the rule goes at once.
         $backup->put('private/exports/old.zip', 'zip');
-        // A deleted take's copy stays 30 days, then goes.
+        // A deleted take's copy stays 3 days, then goes.
         Storage::disk('private')->delete('takes/abc.flac');
         $this->artisan('app:backup:run --files')->expectsOutputToContain('removed 1')->assertSuccessful();
         $this->assertFalse($backup->exists('private/exports/old.zip'));
         $this->assertTrue($backup->exists('private/takes/abc.flac'));
 
-        $this->travel(29)->days();
+        $this->travel(2)->days();
         $this->artisan('app:backup:run --files')->assertSuccessful();
         $this->assertTrue($backup->exists('private/takes/abc.flac'));
         $this->travel(1)->days();
         $this->artisan('app:backup:run --files')->expectsOutputToContain('removed 1')->assertSuccessful();
         $this->assertFalse($backup->exists('private/takes/abc.flac'));
         $this->assertSame('[]', $backup->get(BackupRun::MISSING));
+    }
+
+    public function test_a_deleted_recording_leaves_the_file_backups_within_the_privacy_policys_six_weeks(): void
+    {
+        Storage::fake('backup');
+        Storage::fake('private');
+        Storage::fake('media');
+        $backup = Storage::disk('backup');
+        $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => $e->description === 'backup-files') ?? throw new \LogicException('no backup-files run');
+        $this->assertSame('13 4 * * 0,3', $event->expression);
+
+        // The worst case: deleted just after a run, on each weekday in turn. The removed copy's version then lives 30
+        // days in the backup bucket, so the copy itself must go within 12.
+        foreach (range(0, 6) as $weekday) {
+            $this->travelTo(Carbon::parse('2026-12-06 04:14:00', 'UTC')->addDays($weekday));
+            Storage::disk('private')->put('takes/t'.$weekday.'.flac', 'take');
+            $this->artisan('app:backup:run --files')->assertSuccessful();
+            Storage::disk('private')->delete('takes/t'.$weekday.'.flac');
+            $deleted = now()->copy();
+            $gone = null;
+            for ($day = 1; $day <= 42 && $gone === null; $day++) {
+                $this->travelTo($deleted->copy()->addDays($day)->setTime(4, 13));
+                if (in_array(now()->dayOfWeek, BackupRun::FILE_RUN_DAYS, true)) {
+                    $this->artisan('app:backup:run --files')->assertSuccessful();
+                    $gone = $backup->exists('private/takes/t'.$weekday.'.flac') ? null : $day;
+                }
+            }
+            $this->assertNotNull($gone);
+            $this->assertLessThanOrEqual(12, $gone, 'deleted on weekday '.$weekday);
+        }
     }
 
     public function test_expired_cache_rows_are_pruned_and_live_ones_kept(): void

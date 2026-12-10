@@ -79,9 +79,15 @@ final class BackupRun extends Command
     public const MISSING = 'state/missing.json';
 
     /**
-     * Days a deleted file's copy is kept, matching the buckets' old versions.
+     * Days a deleted file's copy is kept here once a run finds it gone. The privacy policy says a deleted recording
+     * leaves the backups within six weeks (42 days), and the backup bucket's versioning keeps the removed copy 30 days
+     * more, so the copy itself goes soon: seen gone at most 4 days after (the runs are Sunday and Wednesday), removed at
+     * the first run 3 days on (at most 4 more), then 30 days of versioning: 38 at worst (Hillel, 2026-12-10).
      */
-    public const KEEP_DELETED_DAYS = 30;
+    public const KEEP_DELETED_DAYS = 3;
+
+    /** The file runs: Sunday and Wednesday (routes/console.php), never more than 4 days apart. */
+    public const FILE_RUN_DAYS = [0, 3];
 
     private function files(): int
     {
@@ -141,7 +147,7 @@ final class BackupRun extends Command
 
         $backup->put(self::MISSING, (string) json_encode($missing));
         Readiness::stamp(Readiness::BACKUP.'_files', ['at' => now()->utc()->toIso8601ZuluString(), 'copied' => $copied, 'removed' => $removed]);
-        $this->info("Copied {$copied} new files, and removed {$removed} copies of files deleted ".self::KEEP_DELETED_DAYS.' days ago.');
+        $this->info("Copied {$copied} new files, and removed {$removed} copies of files deleted at least ".self::KEEP_DELETED_DAYS.' days ago.');
 
         return self::SUCCESS;
     }

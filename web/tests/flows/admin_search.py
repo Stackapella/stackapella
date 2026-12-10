@@ -24,6 +24,9 @@ def journey(f):
     assert f.js("!!document.querySelector('[data-to-improve] [data-reason]')"), "each page says why it's on the list"
     # The list comes before the top pages and searches.
     assert f.js("document.querySelector('[data-to-improve]').compareDocumentPosition(document.querySelector('[data-search-top]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the list first"
+    # The searches with no good page: each with its kind and our closest page.
+    assert f.js("[...document.querySelectorAll('[data-search-gaps] [data-gap]')].map((r) => r.dataset.kind)") == ["part", "tracks"]
+    assert f.js("document.querySelector('[data-search-gaps] [data-gap] a').getAttribute('href')") == "https://stackapella.com/songs/amazing-grace"
     f.shot("search")
     f.run("[...document.querySelectorAll('[data-search-top] [role=radio]')][1].click()")
     f.wait("document.querySelector('[data-row=queries]')", what="by search")

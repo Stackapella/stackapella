@@ -34,6 +34,16 @@ final class Search
 
     public const NEAR_TOP = [8.0, 20.0];
 
+    /** The weekly list of searches with no good page of ours (app:search-console:gaps), kept here. */
+    public const GAPS = 'search_gaps';
+
+    /** A search with no good page: at least this many impressions, and none of our pages on its first page of results. */
+    public const GAP_MIN_IMPRESSIONS = 10;
+
+    public const GAP_POSITION = 10.0;
+
+    public const GAP_LIMIT = 30;
+
     public function __construct(private readonly SearchConsoleClient $client) {}
 
     /**
@@ -75,6 +85,68 @@ final class Search
     }
 
     /**
+     * Weekly (coordinator, 2026-12-10): the searches people make where Google shows us but none of our pages makes its
+     * first page, with the closest page we have and what kind of search it is (a song's part, rehearsal tracks), so the
+     * missing page gets written. From the last sync's searches, and Google's searches by page for the same days.
+     * Google's own totals only; nothing about anyone.
+     */
+    public function gaps(): ?string
+    {
+        $state = $this->state();
+
+        if (! isset($state['from'], $state['to'])) {
+            return 'no sync yet';
+        }
+
+        $searches = DB::table('search_console_rows')->where('dimension', 'query')->where('impressions', '>=', self::GAP_MIN_IMPRESSIONS)
+            ->where('position', '>', self::GAP_POSITION)->orderByDesc('impressions')->orderBy('key')->limit(self::GAP_LIMIT)->get();
+
+        try {
+            $byPage = $searches->isEmpty() ? [] : $this->client->query(['query', 'page'], (string) $state['from'], (string) $state['to'], 5000);
+        } catch (Throwable $e) {
+            return Str::limit($e->getMessage(), 300);
+        }
+
+        // Each search's closest page: the best average position, then the most impressions.
+        $closest = [];
+
+        foreach ($byPage as $row) {
+            [$query, $page] = [$row['keys'][0] ?? '', $row['keys'][1] ?? ''];
+            $best = $closest[$query] ?? null;
+
+            if ($best === null || $row['position'] < $best['position'] || ($row['position'] === $best['position'] && $row['impressions'] > $best['impressions'])) {
+                $closest[$query] = ['page' => $page, 'position' => $row['position'], 'impressions' => $row['impressions']];
+            }
+        }
+
+        $items = $searches->map(static fn (stdClass $r): array => [
+            'query' => (string) $r->key,
+            'kind' => self::kind((string) $r->key),
+            'impressions' => (int) $r->impressions,
+            'position' => (float) $r->position,
+            'page' => $closest[(string) $r->key]['page'] ?? null,
+        ])->all();
+
+        Setting::query()->updateOrCreate(['key' => self::GAPS], ['value' => ['at' => now()->utc()->toIso8601ZuluString(), 'from' => $state['from'], 'to' => $state['to'], 'items' => $items]]);
+
+        return null;
+    }
+
+    /**
+     * What a search asks for: a song's part, rehearsal or learning tracks, or something else.
+     */
+    public static function kind(string $query): string
+    {
+        $q = mb_strtolower($query);
+
+        return match (true) {
+            (bool) preg_match('/\b(rehearsal|learning|practice|practise|part)[- ]?tracks?\b|\btracks?\b/u', $q) => 'tracks',
+            (bool) preg_match('/\b(soprano|alto|tenor|bass|baritone|treble|mezzo|satb|ssa|ssaa|ttbb|harmony|harmonies|part|parts)\b/u', $q) => 'part',
+            default => 'other',
+        };
+    }
+
+    /**
      * admin.search.show.
      *
      * @return array<string, mixed>
@@ -107,8 +179,21 @@ final class Search
             'queries' => $rows('query', 'clicks', 50),
             'toImprove' => $improve,
             'sitemaps' => array_values((array) ($state['sitemaps'] ?? [])),
-            'rules' => ['minImpressions' => self::MIN_IMPRESSIONS, 'lowCtr' => self::LOW_CTR, 'nearTop' => self::NEAR_TOP],
+            'gaps' => $this->gapsShown(),
+            'rules' => ['minImpressions' => self::MIN_IMPRESSIONS, 'lowCtr' => self::LOW_CTR, 'nearTop' => self::NEAR_TOP, 'gapMinImpressions' => self::GAP_MIN_IMPRESSIONS, 'gapPosition' => self::GAP_POSITION],
         ];
+    }
+
+    /**
+     * The last weekly list, or null before the first.
+     *
+     * @return array{at: string, from: string, to: string, items: list<array<string, mixed>>}|null
+     */
+    private function gapsShown(): ?array
+    {
+        $value = Setting::query()->where('key', self::GAPS)->value('value');
+
+        return is_array($value) && isset($value['at']) ? ['at' => (string) $value['at'], 'from' => (string) $value['from'], 'to' => (string) $value['to'], 'items' => array_values(array_map(static fn (array $i): array => ['query' => $i['query'], 'kind' => $i['kind'], 'impressions' => $i['impressions'], 'position' => $i['position'], 'page' => $i['page']], array_filter((array) $value['items'], 'is_array')))] : null;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\BackupRun;
 use App\Console\Commands\RecordPageVersions;
 use App\Jobs\DateSitemapPages;
 use App\Jobs\SubmitIndexNowBatch;
@@ -104,6 +105,14 @@ Schedule::command('app:search-console:sync')
     ->onOneServer()
     ->name('search-console')
     ->dailyAt('05:42')
+    ->withoutOverlapping(30)
+    ->runInBackground();
+
+// Wednesdays, after the morning's sync and before Hillel's search review: the searches with no good page of ours.
+Schedule::command('app:search-console:gaps')
+    ->onOneServer()
+    ->name('search-gaps')
+    ->weeklyOn(3, '06:04')
     ->withoutOverlapping(30)
     ->runInBackground();
 
@@ -341,10 +350,12 @@ Schedule::command('app:backup:run')
     ->withoutOverlapping(120)
     ->runInBackground();
 
+// Twice a week, so a deleted recording leaves the backups within the privacy policy's six weeks (BackupRun::KEEP_DELETED_DAYS).
 Schedule::command('app:backup:run --files')
     ->onOneServer()
     ->name('backup-files')
-    ->weeklyOn(0, '04:13')
+    ->days(BackupRun::FILE_RUN_DAYS)
+    ->at('04:13')
     ->withoutOverlapping(600)
     ->runInBackground();
 

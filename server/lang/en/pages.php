@@ -366,7 +366,7 @@ return [
             ['The basics', ['what-is-harmony', 'how-to-hear-harmony', 'what-is-a-cappella', 'how-to-sing-a-cappella', 'satb-explained', 'choir-voicings', 'what-is-a-descant', 'find-your-voice-type']],
             ['Learn your part', ['find-your-part', 'find-your-starting-note', 'hold-your-part', 'practise-a-choir-part', 'a-round-for-beginners', 'sing-harmony-with-yourself', 'free-satb-learning-tracks']],
             ['Skills', ['ear-training', 'sight-reading-for-singers', 'singing-in-tune', 'how-to-sing-with-vibrato', 'breathing-basics', 'arranging-a-cappella', 'record-vocal-harmonies-at-home', 'vocal-percussion']],
-            ['Singing together', ['how-to-blend-in-a-choir', 'how-to-run-a-sectional', 'how-to-start-an-a-cappella-group', 'barbershop-tags', 'choir-audition-tips', 'hanukkah-songs-for-choir', 'easy-christmas-carols-for-choir', 'messiah-sing-along']],
+            ['Singing together', ['how-to-blend-in-a-choir', 'how-to-run-a-sectional', 'how-to-start-an-a-cappella-group', 'barbershop-tags', 'choir-audition-tips', 'hanukkah-songs-for-choir', 'easy-christmas-carols-for-choir', 'messiah-sing-along', 'lent-and-easter-songs-for-choir']],
         ],
         // A panel of the four choir parts' usual ranges, each to hear (site._guide-ranges, js/public/guide-ranges.js),
         // after the section a guide names here.
@@ -398,6 +398,12 @@ return [
                 ['When is Hanukkah 2026?', 'It begins at sundown on Friday 4 December 2026 and ends at nightfall on Saturday 12 December: eight nights, with one more light each night. The first night is a Friday, so the Hanukkah lights are lit before the Shabbat candles.'],
                 ['What is Maoz Tzur about?', 'It\'s the Hebrew hymn sung after the Hanukkah lights are lit. Its first verse praises Hashem as the rock of salvation and asks for the Temple to be rebuilt; its fifth tells the Hanukkah story: the Greeks made the oil unclean, one jar was found, and eight days of praise were set.'],
                 ['Can a choir sing these Hanukkah songs in parts?', 'Yes. Both are set in 2 to 4 parts, with the tune in the soprano. Start with the tune and the alto, then add the bass, and the tenor fills the middle. Each part has its own page to learn it by ear.'],
+            ],
+            // The Lent and Easter guide (2026-12-10; dates from the Revised Common Lectionary's 2027 tables).
+            'lent-and-easter-songs-for-choir' => [
+                ['When is Easter 2027?', 'Easter Day is Sunday March 28, 2027. Lent begins on Ash Wednesday, February 10, and Holy Week runs from Palm Sunday, March 21, with Good Friday on March 26. Most Orthodox churches keep Easter on May 2.'],
+                ['What can a choir sing on Good Friday?', 'Were You There is the spiritual hymnals place on Good Friday, and every verse has the same tune, so a new choir can learn it in a few weeks. Ave verum corpus and Panis angelicus suit Maundy Thursday, the night before.'],
+                ['Is Jesu, Joy of Man\'s Desiring Easter music?', 'No. It comes from a cantata Bach first performed on the feast of the Visitation, July 2, 1723. It\'s a lovely piece for any Sunday, but not an Easter one.'],
             ],
             'satb-explained' => [
                 ['What do SSA and SSAA mean?', 'They name upper-voice parts the same way SATB does. SSA is three parts: first soprano, second soprano and alto. SSAA has four: two soprano parts and two alto parts. Women\'s, girls\' and children\'s choirs often sing them.'],

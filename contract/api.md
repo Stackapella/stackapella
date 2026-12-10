@@ -7845,7 +7845,11 @@ failed sync's message (the last good numbers stay). `totals` is over every page.
 `toImprove` is the pages marketing works through (titles, descriptions, content): at least
 `rules.minImpressions` impressions and a CTR under `rules.lowCtr` (`lowCtr`) or a position between
 `rules.nearTop` (`nearTop`: close to the first page's top), most impressions first, at most 25,
-each with its `reasons`. `sitemaps` is each submitted sitemap's `path`, `errors`, `warnings` and
+each with its `reasons`. `gaps` is the weekly list (Wednesdays, null before the first) of searches with at
+least `rules.gapMinImpressions` impressions where none of our pages makes the first page (an average position
+over `rules.gapPosition`), most impressions first, at most 30: each `{ query, kind, impressions, position, page }`,
+`kind` `part` (a song's part), `tracks` (rehearsal or learning tracks) or `other`, and `page` our closest page or
+null. `sitemaps` is each submitted sitemap's `path`, `errors`, `warnings` and
 `lastDownloaded`. Totals Google gives us; nothing about any visitor.
 
 | Status | Code | Schema | Example |
@@ -7937,10 +7941,15 @@ replies no organization matched, for filing with `admin.outreach.replies.read`.
 #### `admin.outreach.create`
 
 Add one organization. **Request:** `{ "name", "group", "angle": "school" | "choir_groups" | "course" |
-"practice_tool", "country": "US", "reach", "fit": "why it fits, in their own words", "contact": an
+"practice_tool" | "repertoire", "country": "US", "reach", "fit": "why it fits, in their own words", "contact": an
 email address or a contact form's web address, "source": "the page it was published on", "notes" }`
 (`source` is required with a contact: only published contacts). Its `ref` (`o-` and its name) is
-made here. It's `ready` once it has a contact and its source, else `to_research`. **Answer:** as in
+made here. It's `ready` once it has a contact and its source, else `to_research`. `concert` (optional, also
+on update and in import rows; null clears it) is its upcoming concert for the `repertoire` angle: `{ "title", "date":
+"YYYY-MM-DD" or null, "url": the page it was published on, "pieces": [ { "song": a library song's slug, "source":
+"the page that says so" } ] }`, 1 to 5 songs, each one with part pages (else 422). With a date, the first email's
+`sendNotBefore` and `sendBy` default to 6 and 3 weeks before it. A target's `concert` comes back the same way;
+`admin.outreach.show`'s pieces add the song's `title` and its `parts` (`{ key, name, url }`). **Answer:** as in
 `admin.outreach.show`.
 
 | Status | Code | Schema | Example |
@@ -8100,7 +8109,9 @@ on the do-not-contact list, for good. **Request:** any of `admin.outreach.create
 A draft from the organization's angle (short: who Hillel is, the app, the ask and our plain domain), or
 its one follow-up (`{ "kind": "follow_up" }`, after the first is sent), for Hillel to edit. An unsent
 draft of the same kind comes back instead of a second. **Request:** `{ "kind": "first" | "follow_up" }`
-(optional). **Answer:** as in `admin.outreach.show`.
+(optional). A `repertoire` organization's first draft names its concert, the day and each song with its part pages
+(`outreach_concert_needed` without a concert or a song that still has pages); none is sent automatically until the
+`outreach_repertoire` switch is on (Hillel's yes to its words). **Answer:** as in `admin.outreach.show`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -8108,6 +8119,7 @@ draft of the same kind comes back instead of a second. **Request:** `{ "kind": "
 | 409 | `outreach_suppressed` | `error.json` | `admin.outreach.drafts.create.outreach_suppressed.json` |
 | 409 | `outreach_already_sent` | `error.json` | `admin.outreach.drafts.create.outreach_already_sent.json` |
 | 409 | `outreach_follow_up_not_due` | `error.json` | `admin.outreach.drafts.create.outreach_follow_up_not_due.json` |
+| 409 | `outreach_concert_needed` | `error.json` | `admin.outreach.drafts.create.outreach_concert_needed.json` |
 
 #### `admin.outreach.replies.create`
 

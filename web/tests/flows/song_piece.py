@@ -30,13 +30,14 @@ def sing_drill(f):
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     f.click_t("course.goOn.play")
-    f.wait_text(t(f, "course.tap.sing"))
-    f.click_t("course.tap.sing")
+    # Heard and then sung (js/turns.js): straight to their turn.
+    f.wait("document.querySelector('[data-turn=sing]')", what="the drill")
+    f.run("document.querySelector('[data-turn=sing]').click()")
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="the take")
     f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js'); const sr = engine.sampleRate; const beat = 60 / 72;
         const notes = [0, 2, 4].map((b) => ({{ beat: b, length: 2, pitch: 57 }}));
         const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: () => 4 }});
-        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + 7 * beat;
+        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime);
         const voice = new Float32Array(Math.round(lead * sr) + sung.length); voice.set(sung, Math.round(lead * sr)); engine.preview(voice, sr);""")
     go_on = t(f, "course.goOn.play")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {go_on!r} && !b.disabled)", timeout=40, what="the drill scored")

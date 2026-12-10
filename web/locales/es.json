@@ -2920,6 +2920,30 @@
             "intro": "Eso es armonía: tu melodía y otra voz que sostiene casi siempre la misma nota mientras la melodía se mueve a su alrededor",
             "hear": "Escúchala primero",
             "introGuide": "Eso es armonía: la melodía y otra voz que sostiene casi siempre la misma nota mientras la melodía se mueve a su alrededor"
+        },
+        "turns": {
+            "label": "A quién le toca",
+            "listen": "1 · Escucha",
+            "sing": "2 · Te toca",
+            "play": "{count, plural, one {Oír la nota} other {Oír las notas}}",
+            "playAnd": "Oír y cantar",
+            "playing": "Sonando…",
+            "tap": "Te toca: pulsa y canta",
+            "ready": "Te toca. Pulsa para cantar.",
+            "singing": "Cantando…",
+            "again": "Cantar otra vez",
+            "all": "{count, plural, =1 {Encontrada} =2 {Las dos encontradas} =3 {Las tres encontradas} other {Las # encontradas}}",
+            "some": "{n} de {count} encontradas",
+            "note": "{n} · {sound}",
+            "typical": "Empiezas desde una nota típica",
+            "findYours": "Busca la tuya",
+            "toFinish": "Canta para terminar",
+            "toGoOn": "Canta para seguir",
+            "breathe": "Toma aire…",
+            "onlyYou": "Solo lo oirás tú.",
+            "hearAgain": "{count, plural, one {Oír la nota otra vez} other {Oír las notas otra vez}}",
+            "unheard": "No te oímos",
+            "closer": "Acércate un poco al micrófono."
         }
     },
     "install": {

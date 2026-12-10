@@ -137,7 +137,9 @@ test('plus courses: listen and choose counts each round\'s first answer, and a c
 });
 
 test('plus courses: a self-check is done once recorded and every question answered, never scored', async () => {
-    const { modelBeats, selfCheckDone } = await import('/js/components/selfcheck.js');
+    const { modelBeats, recordingPlays, selfCheckDone } = await import('/js/components/selfcheck.js');
+    const sung = { url: 'https://example.com/a.m4a' };
+    assert(recordingPlays('model', sung) && !recordingPlays('both', sung) && !recordingPlays('yours', sung) && !recordingPlays('model', null), 'a recorded model alone, never under your take in its own key');
     const { isScored, stepOf } = await import('/js/lesson-steps.js');
     const qs = [{ en: 'a' }, { en: 'b' }];
     assert(!selfCheckDone(false, qs, { 0: 'yes', 1: 'yes' }), 'not before recording');

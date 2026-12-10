@@ -25,7 +25,7 @@ const STATUS = {
     closed: { tone: 'muted', label: tk('admin.outreach.status.closed') },
     do_not_contact: { tone: 'bad', label: tk('admin.outreach.status.doNotContact') },
 };
-const ANGLES = { school: tk('admin.outreach.angle.school'), choir_groups: tk('admin.outreach.angle.choirGroups'), course: tk('admin.outreach.angle.course'), practice_tool: tk('admin.outreach.angle.practiceTool') };
+const ANGLES = { school: tk('admin.outreach.angle.school'), choir_groups: tk('admin.outreach.angle.choirGroups'), course: tk('admin.outreach.angle.course'), practice_tool: tk('admin.outreach.angle.practiceTool'), repertoire: tk('admin.outreach.angle.repertoire') };
 const OUTCOMES = { interested: tk('admin.outreach.outcome.interested'), joined: tk('admin.outreach.outcome.joined'), declined: tk('admin.outreach.outcome.declined'), no_reply: tk('admin.outreach.outcome.noReply'), other: tk('admin.outreach.outcome.other') };
 const REASONS = { no_thanks: tk('admin.outreach.reason.noThanks'), unsubscribe: tk('admin.outreach.reason.unsubscribe'), complaint: tk('admin.outreach.reason.complaint'), bounce: tk('admin.outreach.reason.bounce'), manual: tk('admin.outreach.reason.manual') };
 // What a refused Send (or mark sent, or a new draft) means, in plain words.
@@ -284,6 +284,13 @@ const OutreachTarget = {
                     <p class="text-sm text-muted" translate="no">{{ [target.group, target.country, target.reach, t(ANGLES[target.angle] ?? ANGLES.course)].filter(Boolean).join(' · ') }}</p>
                     <p v-if="target.link" class="break-all text-sm"><span class="text-muted">{{ t('admin.outreach.theirLink') }}</span> <a :href="target.link" target="_blank" rel="noopener noreferrer" class="link tap-44" translate="no">{{ target.link }}</a></p>
                 </header>
+                <!-- Its upcoming concert (the repertoire angle): what the draft names, and each song's part pages. -->
+                <section v-if="target.concert" class="card space-y-2 p-4" data-outreach-concert>
+                    <p class="text-sm"><span class="text-muted">{{ t('admin.outreach.concert') }}</span> <a :href="target.concert.url" target="_blank" rel="noopener noreferrer" class="link font-semibold" translate="no">{{ target.concert.title }}</a><span v-if="target.concert.date" class="text-muted"> · {{ day(target.concert.date) }}</span></p>
+                    <ul class="space-y-1 text-sm">
+                        <li v-for="p in target.concert.pieces" :key="p.song" :data-concert-piece="p.song"><a :href="p.source" target="_blank" rel="noopener noreferrer" class="link text-cream" translate="no">{{ p.title ?? p.song }}</a> <span class="text-muted">{{ p.parts?.length ? p.parts.map((part) => part.name).join(', ') : t('admin.outreach.noPartPages') }}</span></li>
+                    </ul>
+                </section>
                 <Notice v-if="target.suppressed || target.status === 'do_not_contact'" tone="bad" data-outreach-suppressed>{{ t('admin.outreach.suppressedNote') }}</Notice>
                 <!-- The first email's send-by day (its wording is about something timely), and when a follow-up may go. -->
                 <Notice v-else-if="target.pastSendBy && !sentFirst" tone="warn" data-past-send-by>{{ t('admin.outreach.pastSendByNote', { date: day(target.sendBy) }) }}</Notice>

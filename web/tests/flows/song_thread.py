@@ -24,6 +24,12 @@ def home(f, who):
     f.go(f"/?{QUERY}{who}", "document.querySelector('#app header')")
 
 
+def titled(f, where, title="Amazing Grace"):
+    """The card names its song (a project's id once named it: ai-design's walk, 2026-12-09)."""
+    said = f.js(f"{CARD}.querySelector('h2').textContent.trim()")
+    assert said == title, f"{where}: the card is titled {said!r}"
+
+
 def sang(f, *parts, days=1):
     """Lesson 1 sung `days` ago with the note found, and `parts` of the song kept."""
     f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const db = await import('/js/db.js'); const at = Date.now() - {days} * 86400000;
@@ -45,6 +51,7 @@ def journey(f):
     sang(f, "held")
     home(f, "signedOut")
     f.wait(f"{CARD} && document.querySelector('[data-plan]')", what="the song's card over the plan")
+    titled(f, "day 2")
     assert f.js(f"{CARD}.compareDocumentPosition(document.querySelector('[data-lead]')) & 4"), "the card isn't over the plan"
     assert f.js("document.querySelector('[data-plan-title]').textContent.trim()") == t(f, "yourSong.after"), "the plan's title"
     assert f.js(f"{CARD}.querySelectorAll('.btn-primary').length") == 1 and not f.js("!!document.querySelector('[data-lead] .btn-primary')"), "not one primary"
@@ -91,6 +98,7 @@ def journey(f):
     sang(f, "held", "tune")
     home(f, "signedOut")
     f.wait(f"{CARD}?.querySelector('[data-song-card-sing]')", what="the next part, the low one")
+    titled(f, "day 3")
     f.run(f"{CARD}.querySelector('[data-song-card-sing]').click()")
     f.wait(f"location.pathname === '/learn/first-song-low' && {WALL}", what="the wall, before part 3")
     f.run("document.querySelector('[data-wall-not-now]').click()")
@@ -101,6 +109,7 @@ def journey(f):
     f.run("const db = await import('/js/db.js'); const { deleteProject } = await import('/js/stores/projects.js'); for (const p of await db.all('projects')) if (p.yourSong) await deleteProject(p.id); localStorage.setItem('stackapella.songOffered', String(Date.now()));")
     home(f, "signedOut")
     f.wait(f"{CARD}?.innerText.includes({json.dumps(t(f, 'yourSong.sing.held'))})", what="Sing your note")
+    titled(f, "day 1, nothing sung yet")
 
     # Signed in: a lesson of unit 1 ends, and the next part is offered.
     home(f, "member")
@@ -112,6 +121,17 @@ def journey(f):
     f.shot("lesson-end")
     f.run("document.querySelector('[data-part-next-sing]').click()")
     f.wait("location.pathname === '/learn/first-song-low' && document.querySelector('[data-go-on]')", what="the low part's lesson")
+
+    # Three sung, the high part next (day 4): the song's own name, in Spanish too.
+    home(f, "member")
+    sang(f, "held", "tune", "low")
+    home(f, "member")
+    f.wait(f"{CARD}?.querySelector('[data-song-card-sing]')", what="the last part, the high one")
+    titled(f, "day 4")
+    f.go(f"/?{QUERY}member&lang=es", "document.querySelector('#app header')")
+    f.wait(CARD, what="day 4, in Spanish")
+    titled(f, "day 4, in Spanish")
+    f.go(f"/?{QUERY}member&lang=en", "document.querySelector('#app header')")
 
     # All four: shared from their end, and Home is as it was.
     home(f, "member")

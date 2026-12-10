@@ -38,6 +38,13 @@ export function modelBeats(model, tempo = 72) {
 }
 
 /** Whether a self-check is done: recorded, and every question answered. */
+/**
+ * Whether a real singer's recorded model plays: alone, yes. Under your take (Together), never: it's in the singer's own key,
+ * which clashes with yours unless they happen to match (the music review, 2026-12-09), so the practice voice sings it in
+ * yours. Pure.
+ */
+export const recordingPlays = (which, published) => !!published && which === 'model';
+
 export function selfCheckDone(recorded, questions, answers) {
     return recorded && questions.every((_, i) => answers[i] === 'yes' || answers[i] === 'notYet');
 }
@@ -222,7 +229,7 @@ export const SelfCheck = {
             if (was === which) return;
             await unlock();
             // A real singer's model: the recording itself (with yours, both start together on the clock).
-            const recording = this.published && which !== 'yours' ? await clipBuffer(this.published.url).catch((error) => (console.warn('Model clip not played', error), null)) : null;
+            const recording = recordingPlays(which, this.published) ? await clipBuffer(this.published.url).catch((error) => (console.warn('Model clip not played', error), null)) : null;
             if (recording) {
                 this.playRecording(which, recording);
                 return;

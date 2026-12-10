@@ -19,7 +19,8 @@
                 "queries",
                 "toImprove",
                 "sitemaps",
-                "rules"
+                "rules",
+                "gaps"
             ],
             "properties": {
                 "connected": {
@@ -218,7 +219,9 @@
                     "required": [
                         "minImpressions",
                         "lowCtr",
-                        "nearTop"
+                        "nearTop",
+                        "gapMinImpressions",
+                        "gapPosition"
                     ],
                     "properties": {
                         "minImpressions": {
@@ -231,6 +234,83 @@
                             "type": "array",
                             "items": {
                                 "type": "number"
+                            }
+                        },
+                        "gapMinImpressions": {
+                            "type": "integer"
+                        },
+                        "gapPosition": {
+                            "type": "number"
+                        }
+                    }
+                },
+                "gaps": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "at",
+                        "from",
+                        "to",
+                        "items"
+                    ],
+                    "description": "The weekly list (Wednesdays) of searches where Google shows us but none of our pages makes the first page. Null before the first.",
+                    "properties": {
+                        "at": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "from": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "to": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "query",
+                                    "kind",
+                                    "impressions",
+                                    "position",
+                                    "page"
+                                ],
+                                "properties": {
+                                    "query": {
+                                        "type": "string",
+                                        "description": "The search."
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "part",
+                                            "tracks",
+                                            "other"
+                                        ],
+                                        "description": "A song's part, rehearsal or learning tracks, or something else."
+                                    },
+                                    "impressions": {
+                                        "type": "integer"
+                                    },
+                                    "position": {
+                                        "type": "number",
+                                        "description": "The search's average position, 1 at the top."
+                                    },
+                                    "page": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Our closest page for it (best average position), or null if Google gave none."
+                                    }
+                                }
                             }
                         }
                     }

@@ -75,6 +75,9 @@ final class DocumentPagesController extends Controller
         // "how to sing a cappella" (2026-12-03): the home page and /for are shown for it just off page one, with no page
         // that answers it; the habits of singing with no instruments, linked from what-is-a-cappella.
         'how-to-sing-a-cappella',
+        // The spring season (the coordinator, 2026-12-10): choirs choose Lent and Easter music in January. The library's songs
+        // for each day of Holy Week, Easter and Pentecost; each Easter hymn joins it as it opens.
+        'lent-and-easter-songs-for-choir',
     ];
 
     /**

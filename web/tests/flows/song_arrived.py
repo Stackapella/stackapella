@@ -72,6 +72,7 @@ def journey(f):
         const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/');""")
     f.wait(f"location.pathname === '/' && {CARD} && !document.querySelector('[data-your-choir], [data-your-choir-skel]')", what="the song's card, and no choir's")
     names = f.js(f"[...{CARD}.querySelectorAll('[data-bar-name]')].map((b) => b.textContent.trim())")
+    assert f.js(f"{CARD}.querySelector('h2').textContent.trim()") == "Michael, Row the Boat Ashore", "the card isn't titled with its song"
     total = len(names)
     assert f.js(f"{CARD}.querySelectorAll('[data-state=you]').length") == 1, "not one part theirs"
     assert t(f, "yourSong.card.countAny", {"count": 1, "total": total}) in f.js(f"{CARD}.innerText"), f.js(f"{CARD}.innerText")

@@ -17504,6 +17504,32 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     :root[data-skin='game'][data-gs] [data-choir-next] { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
 }
 @media (max-height: 38rem) { :root[data-skin='game'][data-gs] [data-choir-line] { font-size: 1.875rem; } :root[data-skin='game'][data-gs] [data-choir-next] { font-size: 1.125rem; } }
+/* Listen, then your turn (Hillel's 8a): the footer's button stays quiet until it's earned. */
+[data-ui='turn-go-on']:disabled { background-color: var(--color-raised); color: var(--color-subtle); opacity: 1; box-shadow: none; }
+/* Listen, then your turn, in the arcade (Hillel's 8a in 7a's look, 2026-12-08): whose turn it is as a square switch in the pixel
+   face, the lane a framed panel on its hard shadow, the footer's button in capitals. */
+:root[data-skin='game'][data-gs] [data-turn-tabs] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); }
+:root[data-skin='game'][data-gs] [data-turn] { border-radius: var(--arc-radius); font-family: var(--arc-pixel); font-size-adjust: none; --arc-ex: none; font-size: 11px; font-weight: 400; text-transform: uppercase; }
+:root[data-skin='game'][data-gs] [data-turns] .lane-stage { border: var(--arc-edge-w) solid var(--arc-purple); background-color: var(--arc-panel); box-shadow: 5px 5px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] [data-turn='listen'][aria-pressed='true'] { background: var(--primary); color: var(--primary-ink); }
+:root[data-skin='game'][data-gs] [data-turn-words] { font-size: 1.25rem; font-weight: 400; line-height: 1.1; }
+:root[data-skin='game'][data-gs] [data-turn-dot] { display: none; }
+:root[data-skin='game'][data-gs] [data-turn-does] { display: block; }
+:root[data-skin='game'][data-gs] [data-turn-home] { font-size: 0.9375rem; }
+:root[data-skin='game'][data-gs] [data-turn-row] [data-key-control] { flex-wrap: nowrap; }
+:root[data-skin='game'][data-gs] [data-turn-row] [data-key-control] > span { font-size: 0.8125rem; }
+@media (max-width: 899px) {
+    :root[data-skin='game'][data-gs] #app [data-turn-title] { font-size: 1.5rem; line-height: 1.1; }
+    :root[data-skin='game'][data-gs] #app [data-turn-title='long'] { font-size: 1.1875rem; }
+}
+/* A short phone: room under the button for hearing the notes again. */
+@media (max-width: 899px) and (max-height: 45rem) {
+    :root[data-skin='game'][data-gs] [data-turn-go] .bubble { width: 3.5rem; height: 3.5rem; }
+    :root[data-skin='game'][data-gs] [data-turn-words] { font-size: 1.0625rem; }
+    :root[data-skin='game'][data-gs] :is([data-turn-hear], [data-turn-unheard]) { margin-top: -1.125rem; }
+}
+:root[data-skin='game'][data-gs] [data-ui='turn-go-on']:disabled { background: var(--arc-panel); border: var(--arc-edge-w) solid var(--arc-line); }
+:root[data-skin='game'][data-gs] [data-ui='turn-go-on'] { text-transform: uppercase; }
 :root[data-skin='game'][data-gs] [data-group-card] { border-radius: var(--arc-radius); border: 3px solid var(--arc-cyan); background: var(--arc-well); box-shadow: 4px 4px 0 var(--arc-line); }
 :root[data-skin='game'][data-gs] [data-group-card]:hover { border-color: var(--color-cream); }
 /* A song part's page in its redesign (marketing's .s-spart-*, 2026-11-10) on the arcade screen, in the 90s design's
