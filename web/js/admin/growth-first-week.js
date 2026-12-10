@@ -17,6 +17,17 @@ const COUNT_WORDS = {
     h1_open: tk('admin.growth.week.count.h1Open'), h1_done: tk('admin.growth.week.count.h1Done'),
 };
 
+const PATH_WORDS = {
+    pp_offer_shown: tk('admin.growth.week.path.offerShown'), pp_start: tk('admin.growth.week.path.start'), pp_not_now: tk('admin.growth.week.path.notNow'),
+    pp_day_w1: tk('admin.growth.week.path.dayW1'), pp_day_w2: tk('admin.growth.week.path.dayW2'), pp_day_w3: tk('admin.growth.week.path.dayW3'),
+    pp_day_w4: tk('admin.growth.week.path.dayW4'), pp_day_w5: tk('admin.growth.week.path.dayW5'), pp_day_w6: tk('admin.growth.week.path.dayW6'),
+    pp_week6: tk('admin.growth.week.path.week6'), pp_again: tk('admin.growth.week.path.again'), pp_also_tap: tk('admin.growth.week.path.alsoTap'),
+};
+const READ_WORDS = {
+    'start:pp_back_d14': tk('admin.growth.week.path.read.startBack'), 'start:pp_day14': tk('admin.growth.week.path.read.startDay14'),
+    'not_now:pp_back_d14': tk('admin.growth.week.path.read.notNowBack'), 'not_now:pp_day14': tk('admin.growth.week.path.read.notNowDay14'),
+};
+
 const day = (date) => formatDate(`${date}T12:00:00Z`, { month: 'short', day: 'numeric' });
 const pct = (rate) => `${formatNumber(Math.round(rate * 1000) / 10)}%`;
 
@@ -54,10 +65,24 @@ export const GrowthFirstWeek = {
                         </li>
                     </ul>
                 </div>
+                <!-- One path (docs/practice-plan.md slice 1): back 14 days after starting the plan, beside Not now; then its counts. -->
+                <div v-if="report.onePath" class="space-y-2" data-week-path>
+                    <h3 class="t-section">{{ t('admin.growth.week.path.title') }}</h3>
+                    <ul class="divide-y divide-line rounded-2xl border border-edge">
+                        <li v-for="row in report.onePath.read" :key="row.answer + row.kind" class="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm" :data-path-read="row.answer + ':' + row.kind">
+                            <span class="min-w-0 text-cream">{{ t(READ_WORDS[row.answer + ':' + row.kind]) }}</span>
+                            <span class="shrink-0 tabular-nums" :class="row.rate === null ? 'text-subtle' : 'text-cream'">{{ row.rate === null ? t('admin.growth.week.few') : t('admin.growth.week.path.rate', { rate: pct(row.rate), n: formatNumber(row.n), of: formatNumber(row.answered) }) }}</span>
+                        </li>
+                        <li v-for="row in report.onePath.counts" :key="row.kind" class="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm" :data-path-count="row.kind">
+                            <span class="min-w-0 text-cream">{{ t(PATH_WORDS[row.kind]) }}</span>
+                            <span class="shrink-0 tabular-nums" :class="row.n === null ? 'text-subtle' : 'text-cream'">{{ row.n === null ? t('admin.growth.week.few') : formatNumber(row.n) }}</span>
+                        </li>
+                    </ul>
+                </div>
             </template>
             <p v-else class="text-muted" role="status">{{ t('admin.loading') }}</p>
         </section>`,
-    setup: () => ({ WEEK_PERIODS, PERIOD_WORDS, BACK_WORDS, COUNT_WORDS, day, pct, zoneName, formatNumber }),
+    setup: () => ({ WEEK_PERIODS, PERIOD_WORDS, BACK_WORDS, COUNT_WORDS, PATH_WORDS, READ_WORDS, day, pct, zoneName, formatNumber }),
     created() {
         this.load();
     },

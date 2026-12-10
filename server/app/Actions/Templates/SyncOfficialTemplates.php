@@ -188,6 +188,8 @@ final class SyncOfficialTemplates
 
                 if ($existing->data != $data) {
                     TemplateVersion::query()->whereKey($existing->id)->update(['data' => json_encode($data), 'reviewed' => $data['reviewed']]);
+                    // The song changed (its aliases, its description): the catalogue's kept reads see it at once (Catalogue::fingerprint).
+                    $template->touch();
                 }
 
                 $this->pickCurrent($template);

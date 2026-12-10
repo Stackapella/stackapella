@@ -3,13 +3,16 @@
 // song page's engraver (js/engrave.js), the tune greyed above it when the part isn't the tune, on the song page's paper
 // (.s-score-paper: white with dark ink in a light theme, a dark sheet in a dark one). It fills the lane's box, over the
 // lane, and follows the lane's time: each note and its word light in the part's colour as they sound, and the sheet
-// scrolls to the line being sung. Nothing keeps time here: the lane's 'time' events (the audio clock) drive it.
+// scrolls to the line being sung. On a phone it turns pages instead (Hillel, 2026-12-10; js/score-pages.js): as many whole
+// lines as fit the box, ending where a phrase does, turning as the page's last note sounds, or by a swipe, with a quiet
+// page count. Nothing keeps time here: the lane's 'time' events (the audio clock) drive it.
 // Tested in tests/flows/part_player.py.
 
 import { engrave, glyphDefs } from '../engrave.js';
+import { onSwipe, pageForNote, pageOfSystem, pagesOf, phraseEnds, spansOf } from '../score-pages.js';
 
 const WIDE = { page: 820, perSystem: 4 }; // a tablet or desktop: four bars a line
-const NARROW = { page: 430, perSystem: 2 }; // a phone: two bars a line, at a size to read
+const NARROW = { page: 430, perSystem: 2, fullFirst: true }; // a phone: two bars a line, at a size to read, the first line too (a pickup's line would put every later line's end mid-phrase, and its pages with them)
 const EPSILON = 1e-6;
 
 /** Mounts the sheet in `holder` (inside the lane's box) for `part`, following `lane`. Returns { show(on), shown() }. */
@@ -21,11 +24,14 @@ export function mountPartSheet(holder, { lane, part }) {
     let current = -1; // the system the music is in
     let on = false;
     let drawing = null;
+    let pages = []; // on a phone: [[first, last], ...] lines a page
+    let spans = [];
+    let page = -1; // the page shown
 
     function draw() {
         if (!template) return;
         const size = wide.matches ? WIDE : NARROW;
-        const made = engrave(template, { partKeys: [part], cue: true, names: false, nameOf: () => '', page: size.page, perSystem: size.perSystem });
+        const made = engrave(template, { partKeys: [part], cue: true, names: false, nameOf: () => '', page: size.page, perSystem: size.perSystem, fullFirst: !!size.fullFirst });
         holder.innerHTML = made.systems.map((sys, i) => `<div data-system="${i}">${sys.svg}</div>`).join('');
         for (const svg of holder.querySelectorAll('svg')) {
             svg.style.display = 'block';
@@ -36,8 +42,35 @@ export function mountPartSheet(holder, { lane, part }) {
             const from = Number(el.dataset.beat);
             return { el, from, to: from + Number(el.dataset.length ?? 0), system: Number(el.closest('[data-system]')?.dataset.system ?? 0) };
         });
+        paginate();
         current = -1;
         light(lane.time());
+    }
+
+    /** A phone's pages, once the sheet is in its box (one page, and the box scrolls as before, on a wider screen). */
+    function paginate() {
+        const lines = [...holder.querySelectorAll(':scope > [data-system]')];
+        lines.forEach((el) => (el.hidden = false)); // measured whole, as a page may have hidden them
+        spans = spansOf(lines);
+        pages = wide.matches || !holder.clientHeight ? [] : pagesOf({ heights: lines.map((el) => el.getBoundingClientRect().height), room: holder.clientHeight - 60, spans, ends: phraseEnds(template) });
+        if (pages.length < 2) pages = [];
+        holder.toggleAttribute('data-pages', pages.length > 1);
+        holder.querySelector('[data-page-count]')?.remove();
+        if (pages.length) holder.insertAdjacentHTML('beforeend', '<p data-page-count style="margin:6px 0 0;text-align:end;font-size:12px;opacity:.6;font-variant-numeric:tabular-nums" aria-live="polite"></p>');
+        page = -1;
+    }
+
+    /** Page `index` shown, its lines only, and its count. */
+    function turnTo(index) {
+        if (!pages.length) return;
+        page = Math.max(0, Math.min(pages.length - 1, index));
+        const [a, b] = pages[page];
+        holder.querySelectorAll(':scope > [data-system]').forEach((el, i) => {
+            el.hidden = i < a || i > b;
+        });
+        const count = holder.querySelector('[data-page-count]');
+        if (count) count.textContent = `${page + 1} / ${pages.length}`; // i18n-ignore: numbers only
+        holder.scrollTop = 0;
     }
 
     /** The notes sounding at `seconds` lit (while it plays), and the line the song is at in view (paused too). */
@@ -45,10 +78,22 @@ export function mountPartSheet(holder, { lane, part }) {
         if (!template || !marks.length) return;
         const beat = seconds / (60 / template.tempo);
         let system = 0;
+        let latest = null; // the last note begun
         for (const mark of marks) {
             const sounding = lane.playing() && beat >= mark.from - EPSILON && beat < mark.to - EPSILON;
             if (sounding !== mark.el.hasAttribute('data-lit')) mark.el.toggleAttribute('data-lit', sounding);
-            if (mark.from <= beat + EPSILON) system = Math.max(system, mark.system);
+            if (mark.from <= beat + EPSILON) {
+                system = Math.max(system, mark.system);
+                if (!latest || mark.from >= latest.from) latest = mark;
+            }
+        }
+        if (pages.length) {
+            const want = latest ? pageForNote(pages, spans, latest.system, { beat: latest.from, length: latest.to - latest.from }) : pageOfSystem(pages, system);
+            if (want !== current) {
+                current = want;
+                if (on) turnTo(want);
+            }
+            return;
         }
         if (system !== current) {
             current = system;
@@ -69,6 +114,7 @@ export function mountPartSheet(holder, { lane, part }) {
         return drawing;
     }
 
+    onSwipe(holder, (step) => pages.length && turnTo(page + step));
     lane.on('time', ({ seconds }) => light(seconds));
     lane.on('state', () => light(lane.time()));
     wide.addEventListener('change', draw);
@@ -79,6 +125,7 @@ export function mountPartSheet(holder, { lane, part }) {
             holder.hidden = !on;
             if (!on) return Promise.resolve();
             return ready().then(() => {
+                if (!wide.matches) paginate(); // drawn while hidden, or the box changed: its pages again, now it has a size
                 current = -1;
                 light(lane.time());
             });

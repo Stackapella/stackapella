@@ -38,10 +38,13 @@ final class OutreachConcertTest extends TestCase
         $this->actingAsAdmin();
     }
 
-    private function song(string $slug, string $title): Template
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function song(string $slug, string $title, bool $verified = true, array $extra = []): Template
     {
         $template = Template::factory()->create(['slug' => $slug, 'title' => $title, 'access' => TemplateAccess::Free]);
-        $data = [...(array) TemplateVersion::factory()->make()->data, 'title' => $title, 'licence' => ['words' => 'Public domain', 'tune' => 'Public domain']];
+        $data = [...(array) TemplateVersion::factory()->make()->data, 'title' => $title, 'licence' => ['words' => 'Public domain', 'tune' => 'Public domain'], ...($verified ? ['verified' => ['date' => '2026-12-09', 'source' => 'Novello vocal score (1902)']] : []), ...$extra];
         $version = TemplateVersion::factory()->create(['template_id' => $template->id, 'reviewed' => true, 'data' => $data, 'sha256' => hash('sha256', (string) json_encode($data))]);
         $template->forceFill(['current_version_id' => $version->id])->save();
 
@@ -63,12 +66,17 @@ final class OutreachConcertTest extends TestCase
         $this->assertTrue(SongParts::hasPages($song));
         $parts = SongParts::parts($song);
 
-        // Only a library song with part pages can be named.
-        $this->add(['title' => 'Easter Evensong', 'date' => '2027-03-28', 'url' => 'https://stcecilia.example.com/music', 'pieces' => [['song' => 'not-ours', 'source' => 'https://stcecilia.example.com/music']]])
+        // A song named by hand must be one that can be offered.
+        $this->add(['title' => 'Easter Evensong', 'date' => '2027-03-28', 'url' => 'https://stcecilia.example.com/music', 'pieces' => [['title' => 'Something', 'song' => 'not-ours', 'source' => 'https://stcecilia.example.com/music']]])
             ->assertUnprocessable()->assertJsonValidationErrors('concert.pieces.0.song');
-        $made = $this->add(['title' => 'Easter Evensong', 'date' => '2027-03-28', 'url' => 'https://stcecilia.example.com/music', 'pieces' => [['song' => 'the-call', 'source' => 'https://stcecilia.example.com/music#programme']]])->assertCreated();
+        // The programme's title finds the song; one that's ours by no exact name stays unmatched.
+        $made = $this->add(['title' => 'Easter Evensong', 'date' => '2027-03-28', 'url' => 'https://stcecilia.example.com/music', 'pieces' => [
+            ['title' => 'The Call (Vaughan Williams)', 'source' => 'https://stcecilia.example.com/music#programme'],
+            ['title' => 'Five Mystical Songs', 'source' => 'https://stcecilia.example.com/music#programme'],
+        ]])->assertCreated();
         $this->assertMatchesContract($made, 'admin.outreach.create', 201);
-        $made->assertJsonPath('data.concert.title', 'Easter Evensong')->assertJsonPath('data.concert.pieces.0.title', 'The Call')
+        $made->assertJsonPath('data.concert.title', 'Easter Evensong')->assertJsonPath('data.concert.pieces.0.song', 'the-call')->assertJsonPath('data.concert.pieces.0.songTitle', 'The Call')
+            ->assertJsonPath('data.concert.pieces.1.song', null)->assertJsonPath('data.concert.pieces.1.url', null)
             ->assertJsonPath('data.concert.pieces.0.parts.0.url', Hosts::public('/songs/the-call/'.$parts[0]['key']))
             // Six to three weeks before.
             ->assertJsonPath('data.sendNotBefore', '2027-02-14')->assertJsonPath('data.sendBy', '2027-03-07');
@@ -77,12 +85,9 @@ final class OutreachConcertTest extends TestCase
         $draft = $this->postJson('/api/admin/outreach/'.$target->sqid().'/drafts')->assertCreated();
         $this->assertMatchesContract($draft, 'admin.outreach.drafts.create', 201);
         $message = OutreachMessage::query()->sole();
-        $this->assertSame('Learning parts for The Call, for your Easter Evensong', $message->subject);
-        $this->assertStringContainsString('St Cecilia Chorale is singing The Call at Easter Evensong on Sunday 28 March.', $message->body);
-        foreach ($parts as $part) {
-            $this->assertStringContainsString($part['name'].': '.Hosts::public('/songs/the-call/'.$part['key']), $message->body);
-        }
-        $this->assertStringNotContainsString('?ref=', $message->body);
+        $this->assertSame('Free part tracks for The Call (Vaughan Williams)', $message->subject);
+        $this->assertSame("Hi,\n\nI'm Hillel, a singer who builds a free app for learning harmony parts. I saw St Cecilia Chorale is singing The Call (Vaughan Williams) this spring, so here are free part-by-part tracks for your singers: ".Hosts::public('/songs/the-call')."\n\nWould you take a look? No worries if it's not for you.\n\nCheers,\nHillel", $message->body);
+        $this->assertLessThanOrEqual(50, str_word_count((string) preg_replace('#https?://\S+#', '', $message->body)));
 
         // Never automatically until Hillel says yes to its words; then within the cap like any other.
         app(Flags::class)->set('outreach_autosend', 'on', null, 'Hillel: auto send 5 a day');
@@ -100,12 +105,37 @@ final class OutreachConcertTest extends TestCase
         $target = OutreachTarget::query()->sole();
         $this->postJson('/api/admin/outreach/'.$target->sqid().'/drafts')->assertConflict()->assertJsonPath('code', 'outreach_concert_needed');
 
-        // Undated: no window set, and the draft says no day.
-        $this->patchJson('/api/admin/outreach/'.$target->sqid(), ['concert' => ['title' => 'Spring Concert', 'url' => 'https://bare.example.com/events', 'pieces' => [['song' => 'the-call', 'source' => 'https://bare.example.com/events']]]])
+        // Nothing matched: still no draft.
+        $this->patchJson('/api/admin/outreach/'.$target->sqid(), ['concert' => ['title' => 'Spring Concert', 'url' => 'https://bare.example.com/events', 'pieces' => [['title' => 'Messiah', 'source' => 'https://bare.example.com/events']]]])->assertOk();
+        $this->postJson('/api/admin/outreach/'.$target->sqid().'/drafts')->assertConflict()->assertJsonPath('code', 'outreach_concert_needed');
+        // Undated: no window set, and the draft says "soon".
+        $this->patchJson('/api/admin/outreach/'.$target->sqid(), ['concert' => ['title' => 'Spring Concert', 'url' => 'https://bare.example.com/events', 'pieces' => [['title' => 'the call', 'source' => 'https://bare.example.com/events']]]])
             ->assertOk()->assertJsonPath('data.concert.date', null)->assertJsonPath('data.sendBy', null);
         $this->postJson('/api/admin/outreach/'.$target->sqid().'/drafts')->assertCreated();
-        $this->assertStringContainsString('Bare Choir is singing The Call at Spring Concert.', OutreachMessage::query()->sole()->body);
+        $this->assertStringContainsString('Bare Choir is singing the call soon,', OutreachMessage::query()->sole()->body);
 
         $this->patchJson('/api/admin/outreach/'.$target->sqid(), ['concert' => null])->assertOk()->assertJsonPath('data.concert', null);
+    }
+
+    public function test_the_matcher_is_conservative(): void
+    {
+        $this->song('the-call', 'The Call');
+        $this->song('ave-verum-corpus', 'Ave Verum Corpus', verified: false);
+        $this->song('o-come', 'O Come, All Ye Faithful');
+        $this->song('o-sacred-head', 'O Sacred Head, Now Wounded', extra: ['aliases' => ['O Haupt voll Blut und Wunden']]);
+
+        $this->assertSame('the-call', Concerts::match('THE CALL'));
+        $this->assertSame('the-call', Concerts::match('Call'));
+        $this->assertSame('o-come', Concerts::match('O come all ye faithful (arr. Willcocks)'));
+        // Not checked against the composer's score yet: never offered.
+        $this->assertNull(Concerts::match('Ave verum corpus'));
+        // Nothing near: a word more or less isn't the song.
+        $this->assertNull(Concerts::match('The Call of Wisdom'));
+        $this->assertNull(Concerts::match('O Come'));
+        // A song's other names (aliases) match too.
+        $this->assertSame('o-sacred-head', Concerts::match('O Haupt voll Blut und Wunden (St Matthew Passion, No. 54)'));
+
+        // Its season where the choir is.
+        $this->assertSame(['spring', 'autumn', 'winter', 'soon'], [Concerts::season('2027-04-10', 'GB'), Concerts::season('2027-04-10', 'AU'), Concerts::season('2026-12-20', 'US'), Concerts::season(null, 'US')]);
     }
 }

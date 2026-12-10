@@ -288,7 +288,8 @@ const OutreachTarget = {
                 <section v-if="target.concert" class="card space-y-2 p-4" data-outreach-concert>
                     <p class="text-sm"><span class="text-muted">{{ t('admin.outreach.concert') }}</span> <a :href="target.concert.url" target="_blank" rel="noopener noreferrer" class="link font-semibold" translate="no">{{ target.concert.title }}</a><span v-if="target.concert.date" class="text-muted"> · {{ day(target.concert.date) }}</span></p>
                     <ul class="space-y-1 text-sm">
-                        <li v-for="p in target.concert.pieces" :key="p.song" :data-concert-piece="p.song"><a :href="p.source" target="_blank" rel="noopener noreferrer" class="link text-cream" translate="no">{{ p.title ?? p.song }}</a> <span class="text-muted">{{ p.parts?.length ? p.parts.map((part) => part.name).join(', ') : t('admin.outreach.noPartPages') }}</span></li>
+                        <!-- Each piece as the programme names it, and the library song matched (or not), for a glance. -->
+                        <li v-for="(p, i) in target.concert.pieces" :key="i" :data-concert-piece="p.song ?? ''"><a :href="p.source" target="_blank" rel="noopener noreferrer" class="link text-cream" translate="no">{{ p.title }}</a> <span v-if="p.url" class="text-muted">{{ t('admin.outreach.matched') }} <a :href="p.url" target="_blank" rel="noopener noreferrer" class="link" translate="no">{{ p.songTitle }}</a></span><span v-else class="text-warn" data-no-match>{{ t('admin.outreach.noMatch') }}</span></li>
                     </ul>
                 </section>
                 <Notice v-if="target.suppressed || target.status === 'do_not_contact'" tone="bad" data-outreach-suppressed>{{ t('admin.outreach.suppressedNote') }}</Notice>

@@ -154,3 +154,22 @@ test('meters: the Notes view\'s bar lines fall where the bars do, after a pickup
     assert(at({ timeSignature: '4/4', pickupBeats: 1, meters: [{ beat: 9, timeSignature: '3/4' }, { beat: 12, timeSignature: '4/4' }] }, 16) === '1@1 2@5 3@9 4@12', 'a pickup, then 3/4 and back');
     assert(at({ timeSignature: '3/4', pickupBeats: 1 }, 8) === '1@1 2@4 3@7' && at({ timeSignature: '4/4' }, 8) === '1@0 2@4', 'one metre, with a pickup and without');
 });
+
+test('meters: 12/8 is four dotted-quarter beats a bar, in the bar lines, the check, the print, MusicXML and MIDI', () => {
+    const notes = Array.from({ length: 16 }, (_, i) => ({ beat: i, length: 1, pitch: 60 + (i % 5) }));
+    const song = {
+        id: 'lacrimosa-test', version: 1, reviewed: true, title: 'Twelve Eight', description: '', difficulty: 'advanced', genre: ['classical'], tempo: 50, key: 'Dm',
+        timeSignature: '12/8', pickupBeats: 0, credits: { words: '', tune: '', arrangement: '' }, licence: { words: 'Public domain', tune: 'Public domain', arrangement: 'CC0', recordings: 'CC0', checked: null },
+        sections: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, range: { low: 55, high: 79 }, guide: { type: 'notes', notes } }],
+    };
+    assert(beatsPerBar('12/8') === 4, 'four beats');
+    assert(barLines(song, 16).map((b) => b.beat).join() === '0,4,8,12', barLines(song, 16).map((b) => b.beat).join());
+    validateTemplate(structuredClone(song));
+    const layout = printLayout(song, { partKeys: ['soprano'] });
+    assert(layout.time.beats === 12 && layout.time.beatType === 8, JSON.stringify(layout.time));
+    assert(layout.systems.reduce((n, s) => n + s.bars.length, 0) === 4, 'four bars printed');
+    const xml = toMusicXML(song);
+    assert(xml.includes('<beats>12</beats><beat-type>8</beat-type>') && (xml.match(/<measure /g) ?? []).length === 4, 'MusicXML: 12/8, four measures');
+    assert(xml.includes('<beat-unit-dot/>'), 'the tempo in dotted quarters');
+    assert(toMidi(song) instanceof Uint8Array || toMidi(song)?.length > 0, 'MIDI writes');
+});

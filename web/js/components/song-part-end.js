@@ -17,6 +17,7 @@ import { count } from '../usage.js';
 import { voiceFits } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { SongEnd } from './song-end.js';
+import { PathOffer, pathOfferAtSongEnd } from './one-path.js';
 import { VoiceClips } from './voice-clips.js';
 import { toast } from './ui.js';
 
@@ -29,15 +30,15 @@ const LEAD_SECONDS = 0.05;
 export const roundsOf = (parts) => (parts.length === PARTS.length ? parts.map((_, i) => parts.slice(0, i + 1)) : [parts]);
 
 export const SongPartEnd = {
-    components: { Icon, SongEnd, VoiceClips },
+    components: { Icon, PathOffer, SongEnd, VoiceClips },
     props: {
         just: { type: String, default: null }, // the part sung just now, or null (skipped)
         kept: { type: Promise, default: null }, // its take on the way to being kept: what's theirs is read after it
     },
-    data: () => ({ sharing: null, opening: false, song: null, read: false, email: null, playing: false, sounding: null, heard: false }),
+    data: () => ({ sharing: null, opening: false, song: null, read: false, email: null, playing: false, sounding: null, heard: false, pathKept: false }),
     setup: () => ({ account, DONE, SONG, voiceFits }),
     template: `
-        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back"><VoiceClips v-if="voiceFits(DONE, song.sung)" :slots="[DONE]" :hold="playing" @play="stop" @gone="$refs.end?.focus()" /><template #share><button type="button" class="btn-secondary" :disabled="opening" data-song-share @click="share"><Icon name="share" :size="18" /> {{ t('share.title') }}</button></template></SongEnd>
+        <SongEnd v-if="song" ref="end" :sung="song.sung" :song="SONG" :just="song.sung.includes(just) ? just : null" :guest="!account.me" :next="lesson" :playing="playing" :sounding="sounding" :heard="heard" :email="email" @email="askEmail" @hear="hear" @sing="sing" @next="onward" @keep="onward" @whole="whole" @back="back"><VoiceClips v-if="voiceFits(DONE, song.sung)" :slots="[DONE]" :hold="playing" @play="stop" @gone="$refs.end?.focus()" /><template #share><button type="button" class="btn-secondary" :disabled="opening" data-song-share @click="share"><Icon name="share" :size="18" /> {{ t('share.title') }}</button></template><template v-if="pathOffered" #path><PathOffer /></template></SongEnd>
         <section v-else-if="read" class="flex flex-col items-center gap-6 py-10 text-center" data-song-none>
             <h1 ref="none" tabindex="-1" class="t-title text-cream outline-none">{{ t('yourSong.ahead.held') }}</h1>
             <button type="button" class="btn-primary" @click="back">{{ t('common.done') }}</button>
@@ -45,6 +46,9 @@ export const SongPartEnd = {
         <component :is="sharing.Sheet" v-if="sharing" :title="SONG" :parts="sharing.parts" @close="shared" />`,
     computed: {
         next: () => (learning.course ? nextLesson(learning.course.units, learning.progress) : null),
+        /** All four sung past week one: One path's offer under the end (js/one-path.js), once, as Home would make it. */
+        // Kept once shown, so its answer (Plan started) stays after Start makes a plan.
+        pathOffered: (vm) => vm.pathKept || pathOfferAtSongEnd(vm.song?.sung.length ?? 0),
         /** The next lesson of the course, as the end names it; null once there's none. */
         lesson(vm) {
             const id = vm.next?.lesson.id;
@@ -62,6 +66,11 @@ export const SongPartEnd = {
         if (this.song?.next && account.me) count('ys_next_shown:end'); // a guest's end offers the account instead
         if (this.song?.next && account.me?.emailVerified) this.readEmail();
         this.$nextTick(() => (this.song ? this.$refs.end?.focus() : this.$refs.none?.focus({ preventScroll: true })));
+    },
+    watch: {
+        pathOffered(on) {
+            if (on) this.pathKept = true;
+        },
     },
     unmounted() {
         this.gone = true;

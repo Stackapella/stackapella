@@ -375,14 +375,15 @@ final class SongStories
 
     /**
      * A story without the song's words, where they're withheld (docs/geo-rights-plan.md): the full words go (they're
-     * already out of the words section's html).
+     * already out of the words section's html), and so does the pull quote, which is often a line of them (the
+     * coordinator, 2026-12-11). Short phrases quoted in the prose stay, as quotation.
      *
      * @param  array<string, mixed>  $story
      * @return array<string, mixed>
      */
     public static function withoutWords(array $story): array
     {
-        return ['fullWords' => null] + $story;
+        return ['fullWords' => null, 'quote' => null] + $story;
     }
 
     /**

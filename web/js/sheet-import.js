@@ -37,12 +37,12 @@ export function keyFromFifths(fifths, minor = false) {
  */
 export function metreFor(beats, beatType) {
     const sig = `${beats}/${beatType}`;
-    if (['4/4', '3/4', '6/8', '2/4'].includes(sig)) return { timeSignature: sig, per: 1 };
-    return { '2/2': { timeSignature: '4/4', per: 1 }, '4/2': { timeSignature: '4/4', per: 2 }, '3/2': { timeSignature: '3/4', per: 2 }, '6/4': { timeSignature: '3/4', per: 2 }, '12/8': { timeSignature: '6/8', per: 2 } }[sig] ?? null;
+    if (['4/4', '3/4', '6/8', '2/4', '12/8'].includes(sig)) return { timeSignature: sig, per: 1 };
+    return { '2/2': { timeSignature: '4/4', per: 1 }, '4/2': { timeSignature: '4/4', per: 2 }, '3/2': { timeSignature: '3/4', per: 2 }, '6/4': { timeSignature: '3/4', per: 2 } }[sig] ?? null;
 }
 
-/** Quarter notes to our beats: 6/8's beat is a dotted quarter, the others' a quarter. */
-const toBeats = (quarters, timeSignature) => (timeSignature === '6/8' ? quarters / 1.5 : quarters);
+/** Quarter notes to our beats: 6/8's and 12/8's beat is a dotted quarter, the others' a quarter. */
+const toBeats = (quarters, timeSignature) => (String(timeSignature).endsWith('/8') ? quarters / 1.5 : quarters);
 
 const text = (el, selector) => el?.querySelector(selector)?.textContent?.trim() ?? null;
 const childrenNamed = (el, name) => [...el.children].filter((c) => c.tagName === name);
@@ -469,7 +469,7 @@ export function readMusicXML(xml) {
         credits,
         key: keyFromFifths(fifths, minor),
         timeSignature: ts,
-        tempo: Math.min(300, Math.max(30, Math.round((tempo ?? 90) / (ts === '6/8' ? 1.5 : 1)))), // MusicXML's tempo is in quarters
+        tempo: Math.min(300, Math.max(30, Math.round((tempo ?? 90) / (String(ts).endsWith('/8') ? 1.5 : 1)))), // MusicXML's tempo is in quarters
         pickupBeats: beats(pickupQuarters),
         // Chord symbols from any staff, one at a time (the same symbol on two staves is one).
         chords: chords.sort((a, b) => a.quarters - b.quarters).filter((c, i, all) => i === 0 || c.quarters > all[i - 1].quarters + EPSILON).map(({ quarters, ...c }) => ({ beat: beats(quarters), ...c })),
@@ -542,7 +542,7 @@ export function toTemplate(score, { picks, wordsFrom = null, melody: tuneLine = 
     });
     // Whole bars before anyone sings (an instrument's intro, a MIDI file's lead-in) are dropped, and
     // a MIDI file's upbeat becomes the pickup.
-    const perBar = { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2 }[score.timeSignature];
+    const perBar = { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '12/8': 4 }[score.timeSignature];
     const first = Math.min(...parts.flatMap((p) => p.guide.notes.map((n) => n.beat)));
     let pickupBeats = score.pickupBeats;
     let shift = 0;
@@ -733,7 +733,7 @@ export function readMidi(bytes) {
         credits: { tune: '', words: '', arrangement: '' },
         key: key ? keyFromFifths(key.fifths, key.minor) : 'C',
         timeSignature: ts,
-        tempo: Math.min(300, Math.max(30, Math.round((tempo ?? 90) / (ts === '6/8' ? 1.5 : 1)))),
+        tempo: Math.min(300, Math.max(30, Math.round((tempo ?? 90) / (String(ts).endsWith('/8') ? 1.5 : 1)))),
         pickupBeats: 0,
         chords: [],
         lines,

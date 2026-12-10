@@ -5,6 +5,7 @@
 // (musicxml.js's measuresOf), so the two never disagree; views/print.js draws it as SVG. Tested in
 // tests/print-score.test.js. Vocal music's style: a flag on each note (a syllable each), no beams.
 
+import { wholeBarNumbers } from './theory.js';
 import { barsOf, clefNameOf, DIVISIONS, measuresOf, metreOf } from './musicxml.js';
 import { chordName } from './notes.js';
 import { keySignature, staffLayout } from './staff-layout.js';
@@ -67,6 +68,8 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
     const metre = metreOf(template.timeSignature);
     const scale = metre.quarters * DIVISIONS;
     const bars = barsOf(template);
+    const pickups = bars[0]?.pickup ? 1 : 0;
+    const printed = wholeBarNumbers(template, bars.length - pickups);
     const written = template.parts.filter((p) => (p.guide?.notes ?? []).length);
     const parts = written.filter((p) => !partKeys || partKeys.includes(p.key));
     if (!parts.length) throw new Error('No written parts to print');
@@ -255,9 +258,12 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
             y = st.y + STAFF + below;
         });
         const first = indexes[0];
+        // The printed number (numberBars): over each later system, and over the first too where the song's numbering
+        // doesn't start at 1, unless it starts with a pickup (a number stands over a whole bar).
+        const number = bars[first].pickup ? null : printed[first - pickups];
         return {
             height: y + 6,
-            barNumber: s === 0 ? null : first + (bars[0].pickup ? 0 : 1),
+            barNumber: s === 0 && (number === null || number === 1) ? null : number,
             first: s === 0,
             last: s === groups.length - 1,
             ...(namesAfter !== null ? { edge: edgeOf(s) } : {}), // (only when asked: the app's print stays as pinned)

@@ -5,7 +5,7 @@
 // chords go over the melody. Pitches are spelled in the song's key, as the Staff spells them.
 
 import { keySignature, spell, transposeKey } from './staff-layout.js';
-import { bars as barsIn, meterChanges } from './theory.js';
+import { bars as barsIn, meterChanges, wholeBarNumbers } from './theory.js';
 
 export const DIVISIONS = 24; // per quarter note: halves, thirds, quarters and eighths of a beat are whole numbers
 const STEPS = 'CDEFGAB';
@@ -160,9 +160,12 @@ function partMeasures(part, template, bars, { first, melody }) {
         const sig = keySignature(key);
         return sig.type === 'flat' ? -sig.count : sig.count;
     })();
+    // The printed numbers (numberBars), so a download matches the singer's score; a pickup is the bar before the first.
+    const pickups = bars[0]?.pickup ? 1 : 0;
+    const printed = wholeBarNumbers(template, bars.length - pickups);
     return measuresOf(part, template, bars, { melody }).map(({ items, chords }, b) => {
         const bar = bars[b];
-        let xml = `<measure number="${b + (bars[0].pickup ? 0 : 1)}"${bar.pickup ? ' implicit="yes"' : ''}>`;
+        let xml = `<measure number="${bar.pickup ? printed[0] - 1 : printed[b - pickups]}"${bar.pickup ? ' implicit="yes"' : ''}>`;
         if (b === 0) {
             xml += `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>${fifths}</fifths><mode>${/m$/.test(key) ? 'minor' : 'major'}</mode></key>`
                 + `<time><beats>${metre.beats}</beats><beat-type>${metre.beatType}</beat-type></time>${clefOf(part)}</attributes>`;

@@ -360,6 +360,19 @@ export function validateTemplate(t) {
             if (Number.isFinite(m?.beat) && m.beat > previous.beat) previous = m;
         }
     }
+    // The printed bar numbers (theory.js numberBars): each mark on a whole bar's line, after the one before it, its bar a
+    // whole number from 1 and higher than the one before.
+    if (t?.barNumbers !== undefined) {
+        need(Array.isArray(t.barNumbers) && t.barNumbers.length > 0, 'barNumbers must be a list, or left out');
+        let previous = null;
+        for (const [i, m] of (Array.isArray(t.barNumbers) ? t.barNumbers : []).entries()) {
+            const name = `barNumbers[${i}]`;
+            need(Number.isFinite(m?.beat) && m.beat >= (t.pickupBeats ?? 0) - 1e-6 && barAt(t, m.beat).downbeat, `${name}: beat must be on a bar line, from the first whole bar`);
+            need(Number.isInteger(m?.bar) && m.bar >= 1, `${name}: bar must be a whole number from 1`);
+            need(!previous || (m?.beat > previous.beat && m?.bar > previous.bar), `${name}: must come after the one before it, with a higher bar`);
+            if (Number.isFinite(m?.beat)) previous = m;
+        }
+    }
     need(Array.isArray(t?.parts) && t.parts.length > 0, 'parts are missing');
     need((t?.parts?.length ?? 0) <= MAX_PARTS, `parts: at most ${MAX_PARTS}`);
     const keys = new Set();

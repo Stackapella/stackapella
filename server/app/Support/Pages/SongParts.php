@@ -73,7 +73,7 @@ final class SongParts
     /**
      * The open songs' slugs, titles, genres and difficulty, in title order, without their notes (Catalogue::openIndex).
      *
-     * @return list<array{slug: string, title: string, genre: list<string>, difficulty: string}>
+     * @return list<array{slug: string, title: string, aliases: list<string>, genre: list<string>, difficulty: string}>
      */
     public function index(): array
     {

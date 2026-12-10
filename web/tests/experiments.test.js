@@ -2,7 +2,7 @@
 // audience, a new singer's first week, an experiment it excludes or four already; a lesson's variant
 // swapped in for its arm.
 import { assert, test } from './harness.js';
-import { audienceFits, decide, pageExperiments, pickArm } from '../js/experiments.js';
+import { audienceFits, decide, lessonFor, pageExperiments, pickArm } from '../js/experiments.js';
 
 const FACTS = { isNew: true, firstWeek: false, skin: 'game', size: 'phone', signedIn: false };
 const ARMS = [{ arm: 'a', weight: 50 }, { arm: 'b', weight: 50 }];
@@ -67,4 +67,15 @@ test('experiments: a brand-new device reads the running ones from the page, so l
     assert(JSON.stringify(pageExperiments(page(JSON.stringify(list)))) === JSON.stringify(list), 'the page\'s list');
     assert(JSON.stringify(pageExperiments(page('[]'))) === '[]', 'none running is a list too: ready at once');
     assert(pageExperiments(page(null)) === null && pageExperiments(page('{oops')) === null && pageExperiments(page('{}')) === null, 'nothing readable: unknown, auth.config decides');
+});
+
+test('experiments: sing2 steps are picked by their switch for everyone, never by an arm (Hillel, 2026-12-10)', () => {
+    const card = { kind: 'learn', headline: { en: 'Read this' } };
+    const sung = { kind: 'play', headline: { en: 'Up and back' }, exercise: { turn: true, notes: [] } };
+    const lesson = { id: '1-high-low', title: { en: 'Higher and lower' }, steps: [card], variants: { 'sing2-b': { steps: [sung] } } };
+    const off = lessonFor(lesson, { sing2: () => false });
+    assert(off.ready && off.lesson === lesson && off.lesson.steps[0] === card, 'off: the lesson as written');
+    const on = lessonFor(lesson, { sing2: () => true });
+    assert(on.ready && on.lesson.steps[0] === sung && on.lesson.id === '1-high-low' && on.lesson.title.en === 'Higher and lower' && on.lesson.variants === undefined, JSON.stringify(on.lesson));
+    assert(lessonFor({ ...lesson, variants: undefined }, { sing2: () => true }).lesson.steps[0] === card, 'a lesson without them: as written');
 });

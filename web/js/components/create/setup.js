@@ -13,8 +13,8 @@ import { Notice } from '../form.js';
 import { TimingDialog } from '../dialogs.js';
 
 const SPEEDS = [{ key: 'slow', bpm: 70, label: tk('create.tempo.slow') }, { key: 'medium', bpm: 96, label: tk('create.tempo.medium') }, { key: 'fast', bpm: 120, label: tk('create.tempo.fast') }];
-const COUNTS = { '4/4': tk('create.tempo.counts.four'), '3/4': tk('create.tempo.counts.three'), '6/8': tk('create.tempo.counts.six') };
-const SIGNATURES = { '4/4': tk('create.tempo.sig.four'), '3/4': tk('create.tempo.sig.three'), '6/8': tk('create.tempo.sig.six') };
+const COUNTS = { '4/4': tk('create.tempo.counts.four'), '3/4': tk('create.tempo.counts.three'), '6/8': tk('create.tempo.counts.six'), '12/8': tk('create.tempo.counts.twelve') };
+const SIGNATURES = { '4/4': tk('create.tempo.sig.four'), '3/4': tk('create.tempo.sig.three'), '6/8': tk('create.tempo.sig.six'), '12/8': tk('create.tempo.sig.twelve') };
 
 export const TempoStep = {
     components: { Icon, MicPicker, Notice, TimingDialog },
@@ -65,9 +65,9 @@ export const TempoStep = {
                         </label>
                     </div>
                 </div>
-                <div class="flex items-center justify-between gap-4" aria-hidden="true">
-                    <span class="flex items-center gap-3">
-                        <span v-for="n in beatsShown" :key="n" class="rounded-full" :class="n === 1 || (draft.template.timeSignature === '6/8' && n === 4) ? 'size-5 bg-accent' : 'size-3 bg-line'"></span>
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-hidden="true">
+                    <span class="flex items-center" :class="beatsShown > 6 ? 'gap-1.5' : 'gap-3'">
+                        <span v-for="n in beatsShown" :key="n" class="rounded-full" :class="n === 1 || (draft.template.timeSignature.endsWith('/8') && n % 3 === 1) ? 'size-5 bg-accent' : 'size-3 bg-line'"></span>
                     </span>
                     <span class="text-sm text-muted">{{ t(COUNTS[draft.template.timeSignature] ?? COUNTS['4/4']) }}</span>
                 </div>
@@ -94,9 +94,9 @@ export const TempoStep = {
             <TimingDialog v-if="timing" @done="timing = false" @skip="timing = false" @close="timing = false" />
         </section>`,
     computed: {
-        /** The beat dots: a big one for each click (ONE, and FOUR in 6/8, which clicks twice a bar). */
+        /** The beat dots: a big one for each click (ONE, and FOUR in 6/8, which clicks twice a bar; every third eighth in 12/8). */
         beatsShown() {
-            return { '3/4': 3, '6/8': 6 }[this.draft.template.timeSignature] ?? 4;
+            return { '3/4': 3, '6/8': 6, '12/8': 12 }[this.draft.template.timeSignature] ?? 4;
         },
     },
     unmounted() {

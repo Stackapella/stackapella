@@ -1058,7 +1058,9 @@
         "versions": {
             "question": "¿Qué versión?",
             "us": "EE. UU.",
-            "uk": "Reino Unido"
+            "uk": "Reino Unido",
+            "en": "English",
+            "de": "Deutsch"
         },
         "guides": {
             "title": "Lo que vas a oír",
@@ -4202,9 +4204,10 @@
             "sig": {
                 "four": "4 (lo más común)",
                 "three": "3 (un vals)",
-                "six": "6/8 (un balanceo)"
+                "six": "6/8 (un balanceo)",
+                "twelve": "12/8 (un balanceo lento)"
             },
-            "straight": "Las notas caen en corcheas, tres por pulso en 6/8. Esta versión no tiene swing.",
+            "straight": "Las notas caen en corcheas, tres por pulso en 6/8 y 12/8. Esta versión no tiene swing.",
             "pickupTitle": "¿La melodía empieza antes del primer tiempo?",
             "pickupHint": "No pasa nada. Cada línea tiene un compás de entrada, así que una anacrusa como la \"A\" de \"A-mazing grace\" tiene sitio. La app la encuentra por ti.",
             "mic": "Elegir el micrófono",
@@ -4216,7 +4219,8 @@
             "counts": {
                 "four": "UNO dos tres cuatro",
                 "three": "UNO dos tres",
-                "six": "UNO dos tres CUATRO cinco seis"
+                "six": "UNO dos tres CUATRO cinco seis",
+                "twelve": "UNO dos tres CUATRO cinco seis SIETE ocho nueve DIEZ once doce"
             },
             "pickupEyebrow": "Anacrusa",
             "beforeEyebrow": "Antes de cantar",
@@ -7960,5 +7964,46 @@
         "withPlus": "Con Plus",
         "unlock": "Plus",
         "remove": "Quitar {song}"
+    },
+    "onePath": {
+        "offerTitle": "Has terminado tu primera canción",
+        "offerTitlePlan": "Practica con un plan",
+        "offerEyebrow": "Las próximas seis semanas",
+        "offerHeadline": "Sigue así: unos días cortos a la semana.",
+        "offerBody": "Unos diez minutos al día: un calentamiento, tu siguiente lección y una línea de una canción en tu tonalidad.",
+        "daysLabel": "Días a la semana",
+        "start": "Empezar",
+        "weekOf": "Semana {week} de {weeks}",
+        "dayMeta": "Día {today} de {goal} esta semana · unos {minutes} min",
+        "today": "Hoy",
+        "minutes": "{minutes} min",
+        "carryOn": "Continuar",
+        "doneToday": "Listo por hoy. Hasta la próxima.",
+        "alsoStarted": "También empezaste: {title}, {line}",
+        "srDone": "Hecho",
+        "srWeekDone": "hecha",
+        "srWeekNow": "en curso",
+        "endEyebrow": "Antes y ahora",
+        "endHeadline": "Escucha cuánto has avanzado.",
+        "endHeadlineNow": "Ya llevas seis semanas. Escucha cómo suenas ahora.",
+        "play": "Reproducir: {label}",
+        "startNext": "Empezar seis semanas más",
+        "started": "Plan en marcha. El plan de hoy está en Inicio.",
+        "piece": {
+            "warmUp": "Calentamiento",
+            "inRange": "En tu extensión",
+            "lessonLine": "Unidad {unit} · lección {place} de {total}",
+            "songLine": "Estrofa {verse}, línea {line} · en tu tonalidad",
+            "songWhole": "Toda la estrofa {verse} · en tu tonalidad"
+        },
+        "carryLine": "lección {place} de {total}",
+        "then": {
+            "label": "Día 1",
+            "line": "Tu nota sostenida, hace seis semanas"
+        },
+        "now": {
+            "label": "Hoy",
+            "line": "Estrofa {verse}, línea {line}, {part}"
+        }
     }
 }

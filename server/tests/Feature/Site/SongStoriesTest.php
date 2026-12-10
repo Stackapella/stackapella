@@ -218,6 +218,10 @@ final class SongStoriesTest extends TestCase
         $this->assertSame(['@type' => 'CreativeWork', 'text' => "Sing it once,\nthen sing it again.\n\nThe second time\nsofter.", 'inLanguage' => 'en'], $composition['lyrics']);
         $hidden = SongStories::withoutWords($story);
         $this->assertNull($hidden['fullWords']);
+        // Nor its pull quote, often a line of the words; the rest of the story stays.
+        $this->assertNotNull($story['quote']);
+        $this->assertNull($hidden['quote']);
+        $this->assertSame($story['sections'], $hidden['sections']);
         $this->assertArrayNotHasKey('lyrics', StructuredData::song($song, $hidden)[0]);
     }
 

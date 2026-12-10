@@ -245,7 +245,9 @@ final class SongsHub
      *
      * From the open songs' index (Catalogue::openIndex), never their notes.
      *
-     * @return list<array{title: string, url: string, letter: string, in: list<string>, dot: string}>
+     * Each with `search`, the words the A to Z's search looks in: its title and its other names (`aliases`), lower case.
+     *
+     * @return list<array{title: string, url: string, letter: string, in: list<string>, dot: string, search: string}>
      */
     public function index(): array
     {
@@ -262,7 +264,7 @@ final class SongsHub
                 // A round's note in the page's language: "(canon)" in Spanish.
                 $title = SongWords::title($t['title'], $t['slug']);
 
-                return ['title' => $title, 'url' => '/songs/'.$t['slug'], 'letter' => mb_strtoupper(mb_substr(ltrim($title, '"\'('), 0, 1)), 'in' => $in === [] ? ['other'] : $in, 'dot' => $in[0] ?? 'other'];
+                return ['title' => $title, 'url' => '/songs/'.$t['slug'], 'letter' => mb_strtoupper(mb_substr(ltrim($title, '"\'('), 0, 1)), 'in' => $in === [] ? ['other'] : $in, 'dot' => $in[0] ?? 'other', 'search' => mb_strtolower(implode("\n", [$title, ...$t['aliases']]))];
             })
             ->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE)
             ->all());

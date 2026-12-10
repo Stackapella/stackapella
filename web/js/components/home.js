@@ -48,6 +48,8 @@ import { chordAgainDue } from '../chord-again.js';
 import { weekStart } from '../first-week.js';
 import { ChordAgain } from './lazy-lesson.js';
 import { NameAsk } from './name-ask.js';
+import { AlsoStarted, startedCourse } from './one-path.js';
+import { onePathOn } from '../one-path-on.js';
 
 // The account wall a guest meets past the free lessons: loaded when it shows (it's off most first screens, and off what a
 // song page prefetches).
@@ -391,7 +393,7 @@ export const TestPanel = {
 const PLAN_SEEN = 'stackapella.homePlanSeen'; // this device's Home last showed the plan (its skeleton next load)
 
 export const HomeLead = {
-    components: { ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, GoalRing, NameAsk, TestPanel, TodayLine, WeekSong },
+    components: { AlsoStarted, ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, GoalRing, NameAsk, TestPanel, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
@@ -399,7 +401,7 @@ export const HomeLead = {
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean },
     setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
-    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1' }),
+    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1', also: null }),
     template: `
         <!-- With the plan for today, no card of its own (Hillel, 2026-12-03: "just two panels on their own"): its heading is a
              section's, as Songs' and Explore's, and its two step panels are the cards. -->
@@ -504,6 +506,8 @@ export const HomeLead = {
                             <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                             <a href="/learn" class="link go inline-flex min-h-11 items-center font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
                         </div>
+                        <!-- One path's Also started (js/one-path.js; Hillel, 2026-12-10: for everyone, plan or not): one quiet line. -->
+                        <AlsoStarted v-if="also && !walled" :carry="also" class="mt-3" @open="openAlso" />
                         </div>
                     </div>
                     <!-- Step 2, the Today line's pick, its own panel (its head, its song's lanes, its button). Resume and stuck are the
@@ -624,6 +628,8 @@ export const HomeLead = {
     },
     mounted() {
         this.waitTimer = setTimeout(() => (this.waited = true), 2500); // a slow call never holds the plan's skeleton longer
+        // One path's Also started, for everyone (Hillel, 2026-12-10): a started extra course under the lesson's Continue.
+        if (onePathOn()) startedCourse().then((course) => (this.also = course)).catch((error) => console.warn('Also started not read', error));
         this.media = window.matchMedia(PLAN_WIDE);
         this.onMedia = (event) => (this.wide = event.matches);
         this.media.addEventListener('change', this.onMedia);
@@ -795,6 +801,11 @@ export const HomeLead = {
         },
     },
     methods: {
+        /** Also started: the course's own page. */
+        openAlso() {
+            count('pp_also_tap');
+            navigate('/learn/c/' + this.also.id);
+        },
         /** A step's number on the timeline, in the plan's order (back after days away, the workout is 1). */
         stepNumber(step) {
             return Math.max(1, this.plan.steps.indexOf(step) + 1);

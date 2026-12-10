@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Site;
 
 use App\Models\Template;
+use App\Models\TemplateVersion;
 use App\Support\Http\Hosts;
 use App\Support\Pages\Carols;
 use App\Support\Pages\SongCollections;
@@ -114,6 +115,13 @@ final class SongCollectionsTest extends TestCase
         $html = (string) $this->get('/songs?q=grace')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="amazing grace" >#', $html);
         $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="silent night"\s+hidden\s*>#', $html);
+        // A song's other names (`aliases`) are searched too, by the server and by the script (data-title).
+        $silent = Template::query()->where('slug', 'silent-night')->with('currentVersion')->firstOrFail();
+        TemplateVersion::query()->whereKey($silent->current_version_id)->update(['data' => json_encode([...(array) $silent->currentVersion?->data, 'aliases' => ['Stille Nacht, heilige Nacht']])]);
+        $silent->touch(); // as the sync does when a song's words change under the same version
+        $html = (string) $this->get('/songs?q=stille')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="silent night\nstille nacht, heilige nacht" >#', $html);
+        $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="amazing grace"\s+hidden\s*>#', $html);
         $this->assertStringContainsString('<link rel="canonical" href="'.Hosts::publicUrl().'/songs">', $html);
         // A song to try in the hero: its parts, each row heard alone with a tap (x-site.mixer, tap-to-solo).
         $this->assertStringContainsString('id="try-mixer"', $html);

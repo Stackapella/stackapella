@@ -43,4 +43,12 @@ final class MeterRulesTest extends TestCase
             $this->assertStringContainsString($says, implode(' | ', self::problems($meters)), "took {$what}");
         }
     }
+
+    public function test_twelve_eight_is_four_beats_a_bar(): void
+    {
+        $this->assertSame(4, TemplateRules::beatsPerBar('12/8'));
+        $this->assertContains('12/8', TemplateRules::TIME_SIGNATURES);
+        $this->assertSame([], TemplateRules::meterProblems(['timeSignature' => '12/8', 'pickupBeats' => 0, 'meters' => [['beat' => 8, 'timeSignature' => '4/4']]]));
+        $this->assertNotSame([], TemplateRules::meterProblems(['timeSignature' => '12/8', 'pickupBeats' => 0, 'meters' => [['beat' => 6, 'timeSignature' => '4/4']]]));
+    }
 }

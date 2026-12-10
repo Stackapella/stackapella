@@ -60,6 +60,13 @@
         "title": {
             "type": "string"
         },
+        "aliases": {
+            "type": "array",
+            "description": "Optional. Other names people know the song by, as a programme or a search might write them: the words it's first sung to, the original language's title, a well-known translation (\"O Haupt voll Blut und Wunden\" for O Sacred Head; \"How lovely is thy dwelling place\" for Brahms's \"Wie lieblich\"). The site's song search finds the song by them, and outreach's concert matcher matches on them. Not part of the music: adding them needs no new version. 1 to 20, each 1 to 200 characters, no repeats (TemplateRules).",
+            "items": {
+                "type": "string"
+            }
+        },
         "description": {
             "type": "string"
         },
@@ -104,12 +111,33 @@
                 "4/4",
                 "3/4",
                 "6/8",
-                "2/4"
+                "2/4",
+                "12/8"
             ]
         },
         "pickupBeats": {
             "type": "number",
             "description": "Beats before bar 1: 0 or more, less than a bar."
+        },
+        "barNumbers": {
+            "type": "array",
+            "description": "Optional. The printed score's bar numbers, where they differ from counting 1, 2, 3 from the first whole bar: the song starts partway through the composer's score (For Unto Us leaves out the orchestra's introduction, so its bar 1 is Prout's 7), or sings a left-out interlude as one bar's rest. Each entry: the bar starting at `beat` is printed bar `bar`, and the count goes on by one from there. Beats on whole bars' lines and rising, bars rising. Every bar number the app and the site show follows it. Not part of the music: adding or changing it needs no new version.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "beat",
+                    "bar"
+                ],
+                "properties": {
+                    "beat": {
+                        "type": "number"
+                    },
+                    "bar": {
+                        "type": "integer"
+                    }
+                }
+            }
         },
         "meters": {
             "type": "array",
@@ -131,7 +159,8 @@
                             "4/4",
                             "3/4",
                             "6/8",
-                            "2/4"
+                            "2/4",
+                            "12/8"
                         ]
                     }
                 }
@@ -191,6 +220,25 @@
                     ],
                     "format": "date-time",
                     "description": "When the musician confirmed the licence basis; null for drafts."
+                }
+            }
+        },
+        "verified": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "date",
+                "source"
+            ],
+            "description": "Optional. The song's score has been checked note for note against the composer's (or, for a hymn or folk song, passed the arranger's check), so it may be offered to a choir singing it (outreach's concert emails). Set by the song lead; not part of the music, so it needs no new version.",
+            "properties": {
+                "date": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD, the day it passed."
+                },
+                "source": {
+                    "type": "string",
+                    "description": "The edition or score it was checked against."
                 }
             }
         },

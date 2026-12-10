@@ -40,7 +40,7 @@ final class OpenIndexTest extends TestCase
         $template->forceFill(['current_version_id' => $version->id])->save();
     }
 
-    /** @return list<array{slug: string, title: string, genre: list<string>, difficulty: string}> as a new request reads it */
+    /** @return list<array{slug: string, title: string, aliases: list<string>, genre: list<string>, difficulty: string}> as a new request reads it */
     private function index(): array
     {
         $this->app->forgetScopedInstances();
@@ -54,8 +54,8 @@ final class OpenIndexTest extends TestCase
         $this->song('apple-song', 'Apple Song', ['genre' => ['Hymn'], 'difficulty' => 'medium']);
 
         $this->assertSame([
-            ['slug' => 'apple-song', 'title' => 'Apple Song', 'genre' => ['Hymn'], 'difficulty' => 'medium'],
-            ['slug' => 'zebra-song', 'title' => 'Zebra Song', 'genre' => ['Folk'], 'difficulty' => 'easy'],
+            ['slug' => 'apple-song', 'title' => 'Apple Song', 'aliases' => [], 'genre' => ['Hymn'], 'difficulty' => 'medium'],
+            ['slug' => 'zebra-song', 'title' => 'Zebra Song', 'aliases' => [], 'genre' => ['Folk'], 'difficulty' => 'easy'],
         ], $this->index());
 
         // A new version: its genres and level.

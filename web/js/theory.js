@@ -9,9 +9,12 @@ const tk = (key) => key; // marks a word key for the i18n check (this module imp
 
 const pc = (n) => ((n % 12) + 12) % 12;
 
-/** Beats per bar for counting in and the metronome (6/8 counts in dotted quarters: 2). */
+/** Compound time (6/8, 12/8): a beat is a dotted quarter, three eighths. */
+export const compound = (timeSignature) => String(timeSignature ?? '').endsWith('/8');
+
+/** Beats per bar for counting in and the metronome (6/8 and 12/8 count in dotted quarters: 2 and 4). */
 export function beatsPerBar(timeSignature) {
-    return { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2 }[timeSignature] ?? 4;
+    return { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '12/8': 4 }[timeSignature] ?? 4;
 }
 
 // ---- Metre changes (docs/meters-plan.md) --------------------------------------------------------------------------
@@ -76,9 +79,41 @@ export function bars(song, toBeat, fromBeat = 0) {
     return out;
 }
 
-/** The bar lines up to `toBeat`, numbered as a score's bars are: `[{ beat, number }]`, bar 1 the first whole bar (a pickup has none). */
+/**
+ * The printed numbers of the bars starting at `starts` (whole bars, in order, from the first): counting on from 1, and
+ * from a song's `barNumbers` (`[{ beat, bar }]`: the bar starting at `beat` is printed bar `bar`) where it starts partway
+ * through the composer's score or sings a left-out interlude as one bar's rest, so its bars match a singer's printed
+ * copy (For Unto Us's bar 1 is Prout's 7). A mark off a bar line counts for nothing (the song check refuses it).
+ */
+export function numberBars(song, starts) {
+    const marks = (Array.isArray(song?.barNumbers) ? song.barNumbers : [])
+        .filter((m) => Number.isFinite(m?.beat) && Number.isInteger(m?.bar) && m.bar >= 1)
+        .sort((a, b) => a.beat - b.beat);
+    let n = 0;
+    let j = 0;
+    return starts.map((beat) => {
+        n += 1;
+        for (; j < marks.length && marks[j].beat <= beat + EPS; j++) if (Math.abs(marks[j].beat - beat) < EPS) n = marks[j].bar;
+        return n;
+    });
+}
+
+/** The printed numbers of a song's first `count` whole bars (numberBars), from its pickup on. */
+export function wholeBarNumbers(song, count) {
+    const starts = [];
+    for (let at = song?.pickupBeats ?? 0; starts.length < count; ) {
+        const bar = barAt(song, at);
+        starts.push(bar.start);
+        at = bar.start + bar.beats;
+    }
+    return numberBars(song, starts);
+}
+
+/** The bar lines up to `toBeat`, numbered as a score's bars are (numberBars): `[{ beat, number }]`, bar 1 the first whole bar (a pickup has none). */
 export function barLines(song, toBeat) {
-    return bars(song, toBeat, song?.pickupBeats ?? 0).map((bar, i) => ({ beat: bar.start, number: i + 1 }));
+    const list = bars(song, toBeat, song?.pickupBeats ?? 0);
+    const numbers = numberBars(song, list.map((bar) => bar.start));
+    return list.map((bar, i) => ({ beat: bar.start, number: numbers[i] }));
 }
 const DEGREES = { I: 0, II: 2, III: 4, IV: 5, V: 7, VI: 9, VII: 11 };
 // A chord's tones by quality, in semitones from its root.

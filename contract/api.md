@@ -2973,6 +2973,16 @@ it changes, for Your voice's range over time: `[{ date: "YYYY-MM-DD", low, high,
 notes (0 to 127, `low` not above `high`), `how` either `measured` (sung) or `chosen` (set on Your voice), never a part
 picked or a range cleared, `at` in milliseconds, at most 120 (the app keeps the newest), one entry a date. Merged by the
 app keeping every date from both sides (the same date on both keeps the later `at`). Settings' Clear my range keeps it.
+`progress.path` (since 2026-12-10, docs/practice-plan.md slice 1, One path) is the six weeks' plan: `{ round: 1 to 50,
+startedAt, notNowAt: null or a time, song: null or a template id (up to 80), phrase: 0 to 999 (the line of `song` to sing
+next, from 0 again whenever the song changes), days: [{ date: "YYYY-MM-DD", warmUp?, lesson?, song? }] }`, the times in
+milliseconds (`round` 1 the first six weeks, 2 after "Start the next six weeks"; `notNowAt` the offer's Not now; each
+day's pieces when each was done), every field optional, at most 60 days, one a date. Merged by the app: the higher
+`round` wins; within a round the earlier `startedAt`, the later `notNowAt`, and every date from both sides, each piece's
+earlier time; `song` and `phrase` go together: the same song on both sides keeps the higher `phrase`, a different one
+takes the song and phrase of the side whose newest day with a `song` time is later (that device moved on), and on a
+tie, the lower `phrase` (it has just moved on). `song` null is Amazing Grace's verse. Starting the course over keeps it. The server
+refuses it malformed (`422`).
 The server refuses it malformed (`422`).
 `progress.placed` (since 2026-11-29, docs/feature-ideas.md item 3, "I already sing") is where the check placed them:
 `{ at, unit, from }` or null, `at` in milliseconds, `unit` 1 to 50, `from` a short tag (`ias`). Kept as sent, refused
@@ -7558,6 +7568,10 @@ next day (`back_d1`), on any of days 1 to 6 (`back_w1`) and on day 7 (`back_d7`)
 `chord_again_done`, `chord_again_up`, `skill_up_shown`, `week_then_now_shown`, `week_then_now_played`, `week_cal_add`,
 `h1_shown:chord`, `h1_shown:home`, `h1_open`, `h1_done`). A count under `floor` is null, "too few", and a rate null
 while either side is. A device isn't a person; nothing links one day to another. Team devices left out as now.
+`onePath` (since 2026-12-10, docs/practice-plan.md slice 1) is One path's: its `counts` (`pp_offer_shown`, `pp_start`,
+`pp_not_now`, `pp_day_w1` to `pp_day_w6`, `pp_week6`, `pp_again`, `pp_also_tap`), and `read`: for each answer
+(`start`, `not_now`), devices back on the 14th day after it (`pp_back_d14`) and once in days 14 to 20 after it
+(`pp_day14`), each against that answer's count 14 days earlier (`answered`) and the `rate`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -7946,10 +7960,12 @@ email address or a contact form's web address, "source": "the page it was publis
 (`source` is required with a contact: only published contacts). Its `ref` (`o-` and its name) is
 made here. It's `ready` once it has a contact and its source, else `to_research`. `concert` (optional, also
 on update and in import rows; null clears it) is its upcoming concert for the `repertoire` angle: `{ "title", "date":
-"YYYY-MM-DD" or null, "url": the page it was published on, "pieces": [ { "song": a library song's slug, "source":
-"the page that says so" } ] }`, 1 to 5 songs, each one with part pages (else 422). With a date, the first email's
+"YYYY-MM-DD" or null, "url": the page it was published on, "pieces": [ { "title": as the programme names it, "source":
+"the page that says so", "song": optional, a library song's slug } ] }`, 1 to 5 pieces. Each piece's `song` is the one given
+(it must have part pages and a checked score, `verified`, else 422) or the one its title matches: the same words as an
+offered song's title or another of its names, nothing looser, and null when none or two match. With a date, the first email's
 `sendNotBefore` and `sendBy` default to 6 and 3 weeks before it. A target's `concert` comes back the same way;
-`admin.outreach.show`'s pieces add the song's `title` and its `parts` (`{ key, name, url }`). **Answer:** as in
+`admin.outreach.show`'s pieces add the matched song's `songTitle`, its page's `url` and its `parts` (`{ key, name, url }`). **Answer:** as in
 `admin.outreach.show`.
 
 | Status | Code | Schema | Example |

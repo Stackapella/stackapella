@@ -14,7 +14,8 @@ final class TemplateRules
     /** How a song or a part uses vibrato (docs/vibrato-plan.md); free when unsaid. */
     public const STYLES = ['straight', 'free', 'vibrato'];
 
-    public const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4'];
+    /** 12/8 (2026-12-10): 4 dotted-quarter beats a bar, as 6/8 is 2. */
+    public const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '12/8'];
 
     private const EPSILON = 1e-9;
 
@@ -97,7 +98,7 @@ final class TemplateRules
         $perBar = self::beatsPerBar((string) ($t['timeSignature'] ?? ''));
         $need(is_numeric($t['pickupBeats'] ?? null) && $t['pickupBeats'] >= 0 && $t['pickupBeats'] < $perBar, 'pickupBeats must be 0 or more, and less than a bar');
 
-        foreach (self::meterProblems($t) as $problem) {
+        foreach ([...self::meterProblems($t), ...self::barNumberProblems($t), ...self::aliasProblems($t), ...self::verifiedProblems($t)] as $problem) {
             $need(false, $problem);
         }
 
@@ -240,7 +241,7 @@ final class TemplateRules
 
     public static function beatsPerBar(string $timeSignature): int
     {
-        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2][$timeSignature] ?? 4;
+        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '12/8' => 4][$timeSignature] ?? 4;
     }
 
     /**
@@ -320,6 +321,128 @@ final class TemplateRules
         }
 
         return $problems;
+    }
+
+    /**
+     * The printed bar numbers (`barNumbers`, the app's theory.js numberBars): each mark on a whole bar's line, after the
+     * one before it, its bar a whole number from 1 and higher than the one before.
+     *
+     * @param  array<string, mixed>  $t
+     * @return list<string>
+     */
+    public static function barNumberProblems(array $t): array
+    {
+        if (! array_key_exists('barNumbers', $t)) {
+            return [];
+        }
+        $marks = $t['barNumbers'];
+        if (! is_array($marks) || $marks === [] || ! array_is_list($marks)) {
+            return ['barNumbers must be a list, or left out'];
+        }
+
+        $eps = 1e-6;
+        $pickup = is_numeric($t['pickupBeats'] ?? null) ? (float) $t['pickupBeats'] : 0.0;
+        $problems = [];
+        $previous = null;
+
+        foreach ($marks as $i => $m) {
+            $name = "barNumbers[{$i}]";
+            $beat = is_array($m) && (is_int($m['beat'] ?? null) || is_float($m['beat'] ?? null)) && is_finite((float) $m['beat']) ? (float) $m['beat'] : null;
+            $bar = is_array($m) && is_int($m['bar'] ?? null) ? $m['bar'] : null;
+
+            if ($beat === null || $beat < $pickup - $eps || ! self::onBarLine($t, $beat)) {
+                $problems[] = "{$name}: beat must be on a bar line, from the first whole bar";
+            }
+            if ($bar === null || $bar < 1) {
+                $problems[] = "{$name}: bar must be a whole number from 1";
+            }
+            if ($previous !== null && ($beat === null || $bar === null || $beat <= $previous[0] + $eps || $bar <= $previous[1])) {
+                $problems[] = "{$name}: must come after the one before it, with a higher bar";
+            }
+            if ($beat !== null && $bar !== null) {
+                $previous = [$beat, $bar];
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * A song's other names (`aliases`): 1 to 20, each 1 to 200 characters, no two the same (ignoring case).
+     *
+     * @param  array<string, mixed>  $t
+     * @return list<string>
+     */
+    public static function aliasProblems(array $t): array
+    {
+        if (! array_key_exists('aliases', $t)) {
+            return [];
+        }
+        $aliases = $t['aliases'];
+        if (! is_array($aliases) || $aliases === [] || count($aliases) > 20 || ! array_is_list($aliases)) {
+            return ['aliases must be a list of 1 to 20 names, or left out'];
+        }
+        $problems = [];
+        foreach ($aliases as $i => $alias) {
+            if (! is_string($alias) || trim($alias) === '' || mb_strlen($alias) > 200) {
+                $problems[] = "aliases[{$i}]: a name of 1 to 200 characters";
+            }
+        }
+        $lower = array_map(static fn (mixed $a): string => mb_strtolower(is_string($a) ? $a : ''), $aliases);
+        if (count(array_unique($lower)) !== count($lower)) {
+            $problems[] = 'aliases: a name is there twice';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The score checked against the composer's (`verified`): a real day, YYYY-MM-DD, and the edition, 1 to 300 characters.
+     *
+     * @param  array<string, mixed>  $t
+     * @return list<string>
+     */
+    public static function verifiedProblems(array $t): array
+    {
+        if (! array_key_exists('verified', $t)) {
+            return [];
+        }
+        $v = $t['verified'];
+        $date = is_array($v) && is_string($v['date'] ?? null) ? $v['date'] : '';
+        $source = is_array($v) && is_string($v['source'] ?? null) ? trim($v['source']) : '';
+        $problems = [];
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            $problems[] = 'verified.date must be a day, YYYY-MM-DD';
+        }
+        if ($source === '' || mb_strlen($source) > 300) {
+            $problems[] = 'verified.source must name the edition, 1 to 300 characters';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Whether a beat from the pickup on starts a bar, as the app's barAt reads the bars: each metre in whole bars from
+     * where it starts.
+     *
+     * @param  array<string, mixed>  $t
+     */
+    private static function onBarLine(array $t, float $beat): bool
+    {
+        $eps = 1e-6;
+        $pickup = is_numeric($t['pickupBeats'] ?? null) ? (float) $t['pickupBeats'] : 0.0;
+        $run = ['from' => $pickup, 'timeSignature' => (string) ($t['timeSignature'] ?? '4/4')];
+
+        foreach (is_array($t['meters'] ?? null) ? $t['meters'] : [] as $m) {
+            if (is_array($m) && is_numeric($m['beat'] ?? null) && (float) $m['beat'] > $pickup + $eps && (float) $m['beat'] <= $beat + $eps && is_string($m['timeSignature'] ?? null)) {
+                $run = ['from' => (float) $m['beat'], 'timeSignature' => $m['timeSignature']];
+            }
+        }
+
+        $per = self::beatsPerBar($run['timeSignature']);
+        $offset = fmod($beat - $run['from'], (float) $per);
+
+        return $offset < $eps || $per - $offset < $eps;
     }
 
     /** A beat as the app prints it: 12, not 12.0. */

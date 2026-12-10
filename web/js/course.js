@@ -9,6 +9,7 @@ import { mergeRangeHistory } from './progress-measures.js';
 import { mergeChordAgain } from './chord-again.js';
 import { mergeCourses } from './courses.js';
 import { mergeWarmups } from './warmup.js';
+import { mergePath } from './one-path.js';
 
 /** A learner's progress as stored (db.js `learning`, key 'progress'). */
 export function emptyProgress() {
@@ -294,6 +295,8 @@ export function mergeProgress(mine, theirs) {
         ...(mine.rangeHistory || theirs.rangeHistory ? { rangeHistory: mergeRangeHistory(mine.rangeHistory, theirs.rangeHistory) } : {}),
         // Your chord again (js/chord-again.js): every date from both, the better result on the same date.
         ...(mine.chordAgain || theirs.chordAgain ? { chordAgain: mergeChordAgain(mine.chordAgain, theirs.chordAgain) } : {}),
+        // One path (js/one-path.js; the contract's merge rule), only once either side has one.
+        ...(mine.path || theirs.path ? { path: mergePath(mine.path, theirs.path) } : {}),
         keys: { ...theirs.keys, ...mine.keys },
         testedOut: [...new Set([...(mine.testedOut ?? []), ...(theirs.testedOut ?? [])])],
         xp: { total: Math.max(mine.xp?.total ?? 0, theirs.xp?.total ?? 0, sum), days },

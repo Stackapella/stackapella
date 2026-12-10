@@ -442,7 +442,7 @@ export const SingView = {
         partName: (vm) => (vm.focusPart ? vm.nameOf(vm.focusPart) : ''),
         perBar: (vm) => beatsPerBar(vm.project?.timeSignature),
         /** The Notes view's bar lines, where the song's bars fall: after its pickup, and as its metre changes. */
-        laneBars: (vm) => (vm.project ? barLines({ timeSignature: vm.project.timeSignature, pickupBeats: vm.pickup, meters: vm.project.template?.meters }, vm.lengthSeconds / vm.beatSeconds) : []),
+        laneBars: (vm) => (vm.project ? barLines({ timeSignature: vm.project.timeSignature, pickupBeats: vm.pickup, meters: vm.project.template?.meters, barNumbers: vm.project.template?.barNumbers }, vm.lengthSeconds / vm.beatSeconds) : []),
         beat: (vm) => vm.position / vm.beatSeconds,
         songInfo() {
             const p = this.project;

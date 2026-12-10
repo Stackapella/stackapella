@@ -17,6 +17,7 @@ import { trackFrame } from '../../pitchtrack.js';
 import { gridFor, joinNotes, splitNote, tidy, withNotes, wordsFrom } from '../../creator.js';
 import { clefFor, staffLayout, staffPitch } from '../../sing.js';
 import { beatsPerBar, PART_COLORS } from '../../theme.js';
+import { compound } from '../../theory.js';
 import { templatePartName } from '../../templates.js';
 import { parseKey } from '../../notes.js';
 import { Icon } from '../icon.js';
@@ -258,8 +259,7 @@ export const EditorStep = {
             return beatsPerBar(this.template.timeSignature);
         },
         grids() {
-            const six = this.template.timeSignature === '6/8';
-            return six
+            return compound(this.template.timeSignature)
                 ? [{ beats: 1, label: tk('create.edit.gridDotted') }, { beats: 1 / 3, label: tk('create.edit.gridEighth') }, { beats: 1 / 6, label: tk('create.edit.gridSixteenth') }]
                 : [{ beats: 1, label: tk('create.edit.gridQuarter') }, { beats: 0.5, label: tk('create.edit.gridEighth') }, { beats: 0.25, label: tk('create.edit.gridSixteenth') }];
         },
@@ -267,7 +267,7 @@ export const EditorStep = {
             return this.grids[this.gridIndex] ?? this.grids[1];
         },
         lengths() {
-            return this.template.timeSignature === '6/8' ? LENGTHS_68 : LENGTHS;
+            return compound(this.template.timeSignature) ? LENGTHS_68 : LENGTHS;
         },
         parts() {
             return [...this.template.parts].sort((a, b) => KEYS.indexOf(a.key) - KEYS.indexOf(b.key));

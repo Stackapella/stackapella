@@ -1,6 +1,7 @@
 """A song page's score (public/_song-score.blade.php, js/public/score.js, js/engrave.js; docs/song-sheet-music-plan.md;
 Hillel's design, 2026-11-16): the hero's card holds the engraved score from the notes in the page (nothing is read
-from the API to show it); a wide screen shows one system and turns with the music, a phone every system; Play lights
+from the API to show it); a wide screen shows one system and turns with the music, a phone pages of whole systems that end where a phrase does,
+turning as a page's last note sounds or by a swipe, with a quiet page count (js/score-pages.js, Hillel 2026-12-10); Play lights
 each sounding note in its part's colour; a staff's letter hears that part alone and quiets the other staves; the part
 picker at left chooses the part, tints its staff and Learn follows it; "Full score" opens the whole score under the
 hero; and the downloads open the app's sheet music screen. Nothing shifts as the score arrives. A round is its tune on
@@ -33,7 +34,17 @@ def journey(f):
 
     count = f.js(f"{SYSTEMS}.length")
     shown = f.js(f"{SHOWN}.length")
-    assert count >= 4 and shown == (1 if wide else count), f"a wide card shows one system, a phone every one: {shown} of {count}"
+    assert count >= 4 and (shown == 1 if wide else 1 <= shown < count), f"a wide card shows one system, a phone a page of them: {shown} of {count}"
+    if not wide:
+        pages = f.js("document.querySelector('[data-page-count]').textContent.trim()")
+        assert pages.startswith("1 / ") and int(pages.split("/")[1]) >= 2, f"a quiet page count: {pages!r}"
+        swipe = "((dx) => { const v = document.querySelector('[data-score-view]'); const r = v.getBoundingClientRect(); const y = r.top + r.height / 2; v.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.right - 40, clientY: y, isPrimary: true, bubbles: true })); v.dispatchEvent(new PointerEvent('pointerup', { clientX: r.right - 40 + dx, clientY: y + 6, isPrimary: true, bubbles: true })); })"
+        f.run(f"{swipe}(-160)")
+        assert f.js("document.querySelector('[data-page-count]').textContent.trim()").startswith("2 / "), "a swipe left turns the page"
+        assert f.js("document.querySelector('[data-score-systems] svg:not([hidden])').dataset.system") != "0", "the next page's systems"
+        f.shot("page-2")
+        f.run(f"{swipe}(160)")
+        assert f.js("document.querySelector('[data-page-count]').textContent.trim()").startswith("1 / "), "a swipe right turns back"
     first = f"{SHOWN}[0]"
     assert f.js(f"{first}.querySelectorAll('[data-staff]').length") == 4, "four staves"
     assert f.js(f"{first}.querySelectorAll('use[href=\"#eg-gClef\"], use[href=\"#eg-gClef8vb\"], use[href=\"#eg-fClef\"]').length") == 4, "a clef a staff, drawn from the music signs"
@@ -58,6 +69,10 @@ def journey(f):
     if wide:
         f.wait("document.querySelector('[data-score-systems] svg:not([hidden])').dataset.system !== '0'", timeout=30, what="the card turning to the next system")
         assert f.js("document.querySelector('[data-score-systems] svg:not([hidden]) [data-lit]') !== null"), "the system shown is the one sounding"
+    else:
+        # The page turns by itself as its last note sounds: the next page shows, and the note lit is on it or just before it.
+        f.wait("document.querySelector('[data-page-count]').textContent.trim().startsWith('2 / ')", timeout=60, what="the page turning with the music")
+        assert f.js("[...document.querySelectorAll('[data-score-systems] [data-lit]')].every((n) => !n.closest('svg').hasAttribute('hidden') || Number(n.closest('svg').dataset.system) === Number(document.querySelector('[data-score-systems] svg:not([hidden])').dataset.system) - 1)"), "the page shown is the one sung, or the one just after"
 
     # A staff's letter: that part alone, said in the card, the other staves quiet; again, all of them.
     f.run(f"{VIEW}.querySelector('[data-voice=alto] [data-hear-alone]').click()")
@@ -73,6 +88,8 @@ def journey(f):
     f.run(f"{ROOT}.querySelector('[data-play]').click()")
     f.wait(f"!{ROOT}.hasAttribute('data-playing')", timeout=5, what="stopped")
     assert f.js("document.querySelectorAll('[data-score-systems] [data-lit]').length") == 0, "nothing lit once stopped"
+    if not wide:
+        assert f.js("document.querySelector('[data-page-count]').textContent.trim()").startswith("1 / "), "a stop returns the phone to its first page"
     if wide:
         assert f.js("document.querySelector('[data-score-systems] svg:not([hidden])').dataset.system") == "0", "a stop returns the card to the start"
         # Back and on.
@@ -104,7 +121,7 @@ def journey(f):
         f.run("document.querySelector('[data-score-full-close]').click()")
         assert f.js("document.querySelector('[data-score-full-view]').hidden") and f.js("document.activeElement === document.querySelector('[data-score-full]')"), "Close puts the reader back on the button"
     else:
-        assert not f.js("document.querySelector('.s-score-foot').getClientRects().length"), "a phone has no pager: it shows every system"
+        assert not f.js("document.querySelector('.s-score-foot').getClientRects().length"), "a phone has no pager: its quiet count and a swipe turn its pages"
 
     # A round (Hillel's choice, 2026-11-16): its tune on one staff, each voice's entry numbered, every letter beside that
     # staff; playing, the tune lights where each voice has got to.

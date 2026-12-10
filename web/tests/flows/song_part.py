@@ -39,6 +39,12 @@ def journey(f):
     # The tune: hear it, find it (skipped here), sing it.
     lesson(f, "tune")
     f.wait("document.querySelector('[data-go-on]')", what="the tune's lesson")
+    # Its picture, once the lesson names "parts" (ai-modal's content): the song's bars, theirs filled and this one next.
+    f.run("""const { learning } = await import('/js/stores/learning.js'); for (const l of learning.firstSong.units[0].lessons) if (l.steps[0].kind === 'learn') l.steps[0].visual = 'parts';
+        const { navigate } = await import('/js/router.js'); navigate('/learn'); await new Promise((r) => setTimeout(r, 300)); navigate('/learn/first-song-tune');""")
+    f.wait("document.querySelector('[data-step-parts]')", what="the song's bars as the first screen's picture")
+    bars = f.js("[...document.querySelectorAll('[data-step-parts] > li')].map((b) => b.dataset.state).join(' ')")
+    assert bars == "later next you later", f"the bars: {bars}"
     f.mic_checked()
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
@@ -47,6 +53,11 @@ def journey(f):
     f.go_on()
     f.run("document.querySelector('[data-skip]').click()")
     f.wait(f"{SING}", what="Sing it")
+    # Every word of the line is on the lane, in its note or just above it, at a phone's width too (the first song's walk).
+    shown = f.js("[...document.querySelectorAll('.lane-stage [data-lane-note] span, .lane-stage [data-word-above]')].map((s) => s.textContent.trim())")
+    assert {"A-", "maz-", "ing", "grace,", "how", "sweet", "the", "sound"} <= set(shown), f"words left off the lane: {shown}"
+    f.run("document.querySelector('.lane-stage').scrollIntoView({ block: 'center' })")
+    f.shot("sing-it")
     exercise = f.js("(() => { const find = (v) => { const p = v?.component?.proxy; if (p?.$options?.props?.underTakes && p.mode === 'play') return p; for (const c of [v?.component?.subTree, ...(Array.isArray(v?.children) ? v.children : [])]) { const got = c && find(c); if (got) return got; } }; const e = find(document.querySelector('#app')._vnode ?? document.querySelector('#app').__vue_app__._container._vnode); return e && { base: e.base, under: e.underTakes.length, with: e.exercise.with.length, loop: e.underTakes[0]?.loopBeats }; })()")
     assert exercise == {"base": HOME, "under": 1, "with": 0, "loop": 13}, f"the song's key, over their own held note: {exercise}"
     f.run(f"{SING}.click()")
@@ -58,6 +69,8 @@ def journey(f):
     f.shot("heard")
     f.go_on()
     f.wait(f"{END}?.dataset.sung === '2'", what="2 of 4 parts")
+    # Said once: the chip names the part just sung; the headline says how many are theirs.
+    assert f.js(f"{END}.querySelector('[data-end-place]').textContent.trim()") == f.js("(await import('/js/i18n.js')).t('yourSong.part.tune')"), "the chip repeats the count"
     assert sung(f) == ["held", "tune"], sung(f)
     assert abs(f.js(f"{STORE}.yourTakes().then((t) => t[1].samples.length / t[1].sampleRate)") - 9) < 0.01, "the line's nine seconds kept"
     f.no_sideways("the part's end")

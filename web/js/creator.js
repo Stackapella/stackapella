@@ -4,6 +4,7 @@
 // a phrase a line, copies, and the file people export and import. Pure, unit-tested; the screens
 // are js/views/create.js and js/components/create/.
 
+import { compound } from './theory.js';
 import { lengthBeats, validateTemplate, TemplateError } from './templates.js';
 import { beatsPerBar } from './theme.js';
 
@@ -304,4 +305,4 @@ export function finishParts(template) {
 }
 
 /** The snap for a time signature: an eighth (a third of a beat in 6/8, whose beat is a dotted quarter). */
-export const gridFor = (timeSignature) => (timeSignature === '6/8' ? 1 / 3 : 0.5);
+export const gridFor = (timeSignature) => (compound(timeSignature) ? 1 / 3 : 0.5);

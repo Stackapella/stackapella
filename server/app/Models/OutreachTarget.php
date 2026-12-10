@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $concert_title its upcoming concert (the repertoire angle, App\Actions\Outreach\Concerts)
  * @property Carbon|null $concert_on
  * @property string|null $concert_url the page it was published on
- * @property list<array{song: string, source: string}>|null $concert_pieces library songs it sings, each with its page
+ * @property list<array{title: string, source: string, song: string|null}>|null $concert_pieces the pieces it sings as the programme names them, each with its page, and the library song matched
  * @property string $status
  * @property string|null $notes
  * @property string|null $research_note what marketing found about it, in plain words

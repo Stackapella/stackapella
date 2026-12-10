@@ -198,4 +198,23 @@ final class SongVersionsTest extends TestCase
             File::deleteDirectory($folder);
         }
     }
+
+    public function test_a_language_version_makes_the_switch_english_and_deutsch_and_the_uk_carols_stay_us_and_uk(): void
+    {
+        $this->carol();
+        $this->song('o-sacred-head', [], null, 'Hans Leo Hassler');
+        $this->song('o-haupt-voll-blut', [], ['song' => 'o-sacred-head', 'name' => 'de'], 'Hans Leo Hassler');
+
+        $songs = collect($this->withHeaders(self::visitor('DE'))->getJson('/api/templates')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame(['en', 'de'], array_column($songs['o-sacred-head']['songVersions'], 'name'));
+        $this->assertSame(['us', 'uk'], array_column($songs['midnight-clear']['songVersions'], 'name'));
+
+        $page = $this->withHeaders(self::visitor('US'))->get('/songs/o-sacred-head')->assertOk();
+        $this->assertSame([['en', 'English', true], ['de', 'Deutsch', false]], array_map(static fn (array $v): array => [$v['name'], $v['label'], $v['current']], $page->viewData('song')['versions']));
+        $this->assertSame('o-haupt-voll-blut', $this->get('/songs/o-sacred-head?version=de')->viewData('song')['slug']);
+        $this->assertSame([['us', 'US'], ['uk', 'UK']], array_map(static fn (array $v): array => [$v['name'], $v['label']], $this->get('/songs/midnight-clear')->viewData('song')['versions']));
+
+        // In Spanish, each language by its own name too.
+        $this->assertSame('Deutsch', __('pages.song.versions.de', [], 'es'));
+    }
 }

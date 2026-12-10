@@ -33,10 +33,29 @@ final class SongVersions
 
     public function __construct(private readonly Catalogue $catalogue, private readonly RightsHere $rights) {}
 
-    /** The name a song's own file goes by beside its versions ("us"). */
+    /** The name a song's own file goes by beside versions named for where they're sung ("us"). */
     public static function base(): string
     {
         return (string) config('song_versions.base', 'us');
+    }
+
+    /**
+     * The name a song's own file goes by beside these versions: "us" beside the regions' (the UK's carols), else the
+     * song's own language ("en" beside a "de"), so the switch reads "English / Deutsch".
+     *
+     * @param  list<array{name: string}>  $others
+     */
+    public static function baseFor(array $others): string
+    {
+        $regions = (array) config('song_versions.regions', ['us', 'uk']);
+
+        foreach ($others as $other) {
+            if (! in_array($other['name'], $regions, true)) {
+                return (string) config('song_versions.language_base', 'en');
+            }
+        }
+
+        return self::base();
     }
 
     /**
@@ -99,7 +118,7 @@ final class SongVersions
     {
         $map = [];
         foreach ($versions as $version) {
-            if ($version['link'] !== null && $version['link']['name'] !== self::base()) {
+            if ($version['link'] !== null && ! in_array($version['link']['name'], [self::base(), (string) config('song_versions.language_base', 'en')], true)) {
                 $map[$version['link']['song']][] = ['name' => $version['link']['name'], 'slug' => $version['slug']];
             }
         }
@@ -122,7 +141,7 @@ final class SongVersions
     {
         $others = $this->map()[$slug] ?? [];
 
-        return $others === [] ? [] : [['name' => self::base(), 'slug' => $slug], ...$others];
+        return $others === [] ? [] : [['name' => self::baseFor($others), 'slug' => $slug], ...$others];
     }
 
     /**
@@ -142,7 +161,7 @@ final class SongVersions
         $current = TemplateVersion::query()->whereIn('id', $others->pluck('current_version_id')->all())->get()->keyBy('id');
         $others->each(static fn (Template $template) => $template->setRelation('currentVersion', $current->get($template->current_version_id)));
 
-        return [['name' => self::base(), 'template' => $song], ...array_values(array_filter(array_map(
+        return [['name' => $all[0]['name'], 'template' => $song], ...array_values(array_filter(array_map(
             static fn (array $version): ?array => ($template = $others->get($version['slug'])) instanceof Template ? ['name' => $version['name'], 'template' => $template] : null,
             array_slice($all, 1),
         )))];
@@ -202,7 +221,7 @@ final class SongVersions
 
                 continue;
             }
-            $all = [...($own ? [['name' => self::base(), 'slug' => $id]] : []), ...$others];
+            $all = [...($own ? [['name' => self::baseFor($others), 'slug' => $id]] : []), ...$others];
             $start = array_values(array_filter($all, static fn (array $version): bool => self::startsIn($version['name'], $country)))[0] ?? $all[0];
             $entry = $own ? $song : $rows[$all[0]['slug']];
             unset($entry['_versionOf']);

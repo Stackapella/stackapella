@@ -8,13 +8,17 @@ use App\Models\OutreachTarget;
 use App\Models\Template;
 use App\Support\Http\Hosts;
 use App\Support\Pages\SongParts;
+use App\Support\Pages\SongStories;
 use Closure;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
- * An organization's upcoming concert and the library songs it sings (docs/targeted-marketing-plan.md, item 2): the
- * repertoire angle's draft names the concert and links each song's part pages, free for every singer. Only a song with
- * part pages (open, public domain) can be named. Its first email goes no sooner than 6 weeks before the concert and no
+ * An organization's upcoming concert and the pieces it sings (docs/targeted-marketing-plan.md, item 2): research enters
+ * each piece's title as the programme prints it, and the matcher finds the library song it is, conservatively (match());
+ * the repertoire angle's draft names the concert and links each matched song's page, free for every singer. Only a song
+ * with part pages (open, public domain) whose score has been checked against the composer's (`verified`) is ever
+ * offered. Its first email goes no sooner than 6 weeks before the concert and no
  * later than 3 (send_not_before and send_by, unless they're set by hand).
  */
 final class Concerts
@@ -31,7 +35,7 @@ final class Concerts
     public const MAX_PIECES = 5;
 
     /**
-     * A slug that names a song with part pages.
+     * A slug that names a song that can be offered (song()).
      */
     public static function rule(): Closure
     {
@@ -42,11 +46,114 @@ final class Concerts
         };
     }
 
+    /**
+     * A library song that can be offered: it has part pages, and its score was checked against the composer's
+     * (`verified`, set by the song lead as each passes).
+     */
     public static function song(string $slug): ?Template
     {
-        $template = Template::query()->listed()->with('currentVersion')->where('slug', $slug)->first();
+        return self::offerable()[$slug] ?? null;
+    }
 
-        return $template !== null && SongParts::hasPages($template) ? $template : null;
+    /**
+     * Every song that can be offered, by slug: read once a request (the matcher and each piece ask).
+     *
+     * @return array<string, Template>
+     */
+    private static function offerable(): array
+    {
+        return once(static fn (): array => Template::query()->listed()->with('currentVersion')->whereNotNull('current_version_id')->get()
+            ->filter(static fn (Template $t): bool => SongParts::hasPages($t) && self::verified($t))->keyBy('slug')->all());
+    }
+
+    public static function verified(Template $template): bool
+    {
+        $verified = ((array) $template->currentVersion?->data)['verified'] ?? null;
+
+        return is_array($verified) && is_string($verified['date'] ?? null) && is_string($verified['source'] ?? null);
+    }
+
+    /**
+     * The song a programme's title is, or null: the same words as an offerable song's title or one of its other names (its
+     * `aliases`, and its story's alsoKnownAs), ignoring case, accents, punctuation, a leading "The" or "A" and a bracketed composer or
+     * subtitle. Nothing looser: a title that could be two songs, or none exactly, matches nothing.
+     */
+    public static function match(string $title): ?string
+    {
+        $wanted = self::names($title);
+        $found = [];
+
+        foreach (self::catalogue() as $slug => $names) {
+            if (array_intersect($wanted, $names) !== []) {
+                $found[] = $slug;
+            }
+        }
+
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    /** Countries south of the equator, whose spring is our autumn. */
+    public const SOUTH = ['AR', 'AU', 'BR', 'CL', 'NZ', 'PE', 'PY', 'UY', 'ZA'];
+
+    /** The concert's season where the organization is, or "soon" without a day. */
+    public static function season(?string $date, ?string $country): string
+    {
+        if ($date === null) {
+            return 'soon';
+        }
+
+        $seasons = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+        $month = (int) substr($date, 5, 2) - 1;
+
+        return $seasons[in_array($country, self::SOUTH, true) ? ($month + 6) % 12 : $month];
+    }
+
+    /**
+     * Every offerable song's names, normalized, by slug (once a request).
+     *
+     * @return array<string, list<string>>
+     */
+    private static function catalogue(): array
+    {
+        return once(static function (): array {
+            $catalogue = [];
+
+            foreach (self::offerable() as $template) {
+                $story = SongStories::read((string) $template->slug) ?? [];
+                $facts = is_array($story['facts'] ?? null) ? $story['facts'] : [];
+                $others = is_string($facts['alsoKnownAs'] ?? null) ? $facts['alsoKnownAs'] : '';
+                $split = preg_match('/[;|]/', $others) === 1 ? preg_split('/\s*[;|]\s*/', $others) : explode(',', $others);
+                $names = [];
+
+                $aliases = array_filter((array) (((array) $template->currentVersion?->data)['aliases'] ?? []), 'is_string');
+
+                foreach ([(string) $template->title, ...$aliases, ...($others === '' ? [] : (array) $split)] as $name) {
+                    $names = [...$names, ...self::names((string) $name)];
+                }
+
+                $catalogue[(string) $template->slug] = array_values(array_unique(array_filter($names)));
+            }
+
+            return $catalogue;
+        });
+    }
+
+    /**
+     * A title's matchable forms: whole, and without a bracketed part ("Ave verum corpus (Mozart)").
+     *
+     * @return list<string>
+     */
+    private static function names(string $title): array
+    {
+        $plain = static function (string $text): string {
+            $text = Str::lower(Str::ascii($text));
+            $text = (string) preg_replace('/[^a-z0-9 ]+/', ' ', $text);
+            $text = trim((string) preg_replace('/\s+/', ' ', $text));
+
+            return (string) preg_replace('/^(the|a|an) /', '', $text);
+        };
+
+        return array_values(array_unique(array_filter([$plain($title), $plain((string) preg_replace('/\([^)]*\)/', ' ', $title))])));
     }
 
     /**
@@ -75,41 +182,42 @@ final class Concerts
         }
 
         $pieces = array_map(static function (array $piece) use ($parts): array {
-            $song = (string) ($piece['song'] ?? '');
-            $shown = ['song' => $song, 'source' => (string) ($piece['source'] ?? '')];
+            $song = is_string($piece['song'] ?? null) && $piece['song'] !== '' ? $piece['song'] : null;
+            $template = $song !== null ? self::song($song) : null;
+            $shown = ['title' => (string) ($piece['title'] ?? $template->title ?? $song ?? ''), 'source' => (string) ($piece['source'] ?? ''), 'song' => $song];
 
             if (! $parts) {
                 return $shown;
             }
 
-            $template = self::song($song);
-
-            return [...$shown, 'title' => $template?->title, 'parts' => $template === null ? [] : array_map(static fn (array $p): array => ['key' => $p['key'], 'name' => $p['name'], 'url' => Hosts::public('/songs/'.$song.'/'.$p['key'])], SongParts::parts($template))];
+            // Matched once, and still offerable now (its pages, its check).
+            return [...$shown, 'songTitle' => $template?->title, 'url' => $template !== null ? Hosts::public('/songs/'.$song) : null, 'parts' => $template === null ? [] : array_map(static fn (array $p): array => ['key' => $p['key'], 'name' => $p['name'], 'url' => Hosts::public('/songs/'.$song.'/'.$p['key'])], SongParts::parts($template))];
         }, array_values(array_filter((array) $target->concert_pieces, 'is_array')));
 
         return ['title' => $target->concert_title, 'date' => $target->concert_on?->toDateString(), 'url' => $target->concert_url, 'pieces' => $pieces];
     }
 
     /**
-     * The repertoire draft's words: the concert, its day, and each song's part pages, plain links.
+     * The repertoire draft's words (Hillel, 2026-12-10: short and friendly, like him, no lists, no pitch): the matched
+     * songs by their names on the programme, and each one's song page as a plain link.
      *
-     * @return array{0: string, 1: string}|null null when it has no concert or no song with pages
+     * @return array{0: string, 1: string}|null null when it has no concert or no matched song
      */
     public static function opening(OutreachTarget $target): ?array
     {
         $concert = self::shown($target, parts: true);
-        $pieces = array_values(array_filter($concert['pieces'] ?? [], static fn (array $p): bool => $p['parts'] !== []));
+        $pieces = array_values(array_filter($concert['pieces'] ?? [], static fn (array $p): bool => $p['url'] !== null && $p['parts'] !== []));
 
         if ($concert === null || $pieces === []) {
             return null;
         }
 
+        $and = ' '.__('outreach.concert.and').' ';
         $titles = array_map(static fn (array $p): string => (string) $p['title'], $pieces);
-        $list = count($titles) > 1 ? implode(', ', array_slice($titles, 0, -1)).' '.__('outreach.concert.and').' '.end($titles) : $titles[0];
-        $links = implode("\n\n", array_map(static fn (array $p): string => $p['title']."\n".implode("\n", array_map(static fn (array $part): string => $part['name'].': '.$part['url'], $p['parts'])), $pieces));
-        $date = $concert['date'] !== null ? Carbon::parse($concert['date'])->format('l j F') : null;
-        $words = ['org' => $target->name, 'concert' => $concert['title'], 'pieces' => $list, 'links' => $links, 'date' => $date ?? ''];
+        $links = array_map(static fn (array $p): string => (string) $p['url'], $pieces);
+        $join = static fn (array $list): string => count($list) > 1 ? implode(', ', array_slice($list, 0, -1)).$and.end($list) : $list[0];
+        $words = ['org' => $target->name, 'pieces' => $join($titles), 'link' => $join($links), 'when' => __('outreach.concert.when.'.self::season($concert['date'], $target->country))];
 
-        return [(string) __('outreach.angles.repertoire.subject', $words), trim((string) __($date !== null ? 'outreach.angles.repertoire.body' : 'outreach.angles.repertoire.body_undated', $words))];
+        return [(string) __('outreach.angles.repertoire.subject', $words), trim((string) __('outreach.angles.repertoire.body', $words))];
     }
 }

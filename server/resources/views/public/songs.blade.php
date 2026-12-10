@@ -175,7 +175,7 @@
                         <h3 class="s-xserif" aria-hidden="true">{{ $letter }}</h3>
                         <ul>
                             @foreach ($entries as $entry)
-                                <li data-in="{{ implode(' ', $entry['in']) }}" data-title="{{ mb_strtolower($entry['title']) }}" @if ($q !== '' && ! str_contains(mb_strtolower($entry['title']), mb_strtolower($q))) hidden @endif><a href="{{ $entry['url'] }}"><i class="s-tone-{{ $entry['dot'] }}" aria-hidden="true"></i><span translate="no">{{ $entry['title'] }}</span></a></li>
+                                <li data-in="{{ implode(' ', $entry['in']) }}" data-title="{{ $entry['search'] }}" @if ($q !== '' && ! str_contains($entry['search'], mb_strtolower($q))) hidden @endif><a href="{{ $entry['url'] }}"><i class="s-tone-{{ $entry['dot'] }}" aria-hidden="true"></i><span translate="no">{{ $entry['title'] }}</span></a></li>
                             @endforeach
                         </ul>
                     </div>

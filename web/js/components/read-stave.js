@@ -3,13 +3,15 @@
 // what's sung), in the clef its range wants, engraved as the printable parts are (js/print-score.js,
 // components/score-system.js) in the skin's ink, with names under the notes (on, faint or off: the
 // step's `staff.names`) in the reader's style (solfege first; letters or numbers by choice), the note
-// to sing now lit, and the look count before it starts.
+// to sing now lit, and the look count before it starts. A long line on a phone turns pages (js/score-pages.js): as many whole
+// lines as fit, ending where the line rests, turning as a page's last note is sung, or by a swipe, with a quiet page count.
 
 import { formatNumber, t, tk } from '../i18n.js';
 import { printLayout } from '../print-score.js';
 import { noteLabel } from '../notes.js';
 import { naming, namingSample } from '../note-names.js';
 import { prefs } from '../stores/prefs.js';
+import { joined, onSwipe, pageForNote, pagesOf } from '../score-pages.js';
 import { ScoreSystem } from './score-system.js';
 
 // Each do (a pitch class) as the key that puts it at home, the fewer sharps or flats.
@@ -37,7 +39,7 @@ export function readClef(home) {
  * signature), 4/4 by default. Returns `{ template, shift }` (`shift` the beats taken off).
  */
 export function readSong(notes, { home, tempo = 72, timeSignature = '4/4', key = null, pickup = 0 }) {
-    const perBar = { '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2 }[timeSignature] ?? 4;
+    const perBar = { '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2, '12/8': 4 }[timeSignature] ?? 4;
     const first = Math.min(...notes.map((n) => n.beat));
     // A song's line (`pickup`: beats before its first bar line) keeps the song's bars; a lesson's line
     // starts its bars from its first note's bar.
@@ -65,10 +67,11 @@ export const ReadStave = {
     setup: () => ({ prefs, READ_STYLES, styleLabel }),
     template: `
         <div class="space-y-3" data-read-stave>
-            <!-- A long part (a song's) scrolls in its card, the line being sung kept in view -->
-            <div ref="card" class="overflow-y-auto rounded-2xl border border-line px-3 py-4 text-cream" :style="layout.systems.length > 3 ? { maxHeight: '45vh' } : null" :aria-label="label" role="img">
-                <ScoreSystem v-for="(sys, s) in layout.systems" :key="s" ref="systems" :sys="sys" :layout="layout" :song-key="song.key" ink="currentColor" :label-of="nameOf" :label-opacity="names === 'faint' ? FAINT : 1" :lit="lit" :lit-color="color" class="mx-auto max-w-xl" :class="s ? 'mt-4' : ''" aria-hidden="true" />
+            <!-- A long part (a song's) scrolls in its card, the line being sung kept in view; on a phone it turns pages -->
+            <div ref="card" class="overflow-y-auto rounded-2xl border border-line px-3 py-4 text-cream" :style="layout.systems.length > 3 && !pages.length ? { maxHeight: '45vh' } : null" :aria-label="label" role="img" :data-pages="pages.length ? '' : null">
+                <ScoreSystem v-for="(sys, s) in layout.systems" v-show="onPage(s)" :key="s" ref="systems" :sys="sys" :layout="layout" :song-key="song.key" ink="currentColor" :label-of="nameOf" :label-opacity="names === 'faint' ? FAINT : 1" :lit="lit" :lit-color="color" class="mx-auto max-w-xl" :class="s ? 'mt-4' : ''" aria-hidden="true" />
             </div>
+            <p v-if="pages.length" class="-mt-1 text-end text-xs tabular-nums text-muted" aria-live="polite" data-read-page>{{ formatNumber(page + 1) }} / {{ formatNumber(pages.length) }}</p>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="min-h-6 text-sm font-semibold text-cream" aria-live="polite" data-read-look>{{ look !== null && look > 0 ? t('course.read.look', { seconds: formatNumber(Math.ceil(look)) }) : counting ? t('course.read.counting', { beat: formatNumber(counting) }) : '' }}</p>
                 <div v-if="names !== 'off'" class="flex rounded-full border border-line p-0.5" role="group" :aria-label="t('course.read.names')">
@@ -76,17 +79,30 @@ export const ReadStave = {
                 </div>
             </div>
         </div>`,
-    data: () => ({ FAINT, narrow: window.innerWidth < 640 }),
+    data: () => ({ FAINT, narrow: window.innerWidth < 640, pages: [], page: 0 }),
     mounted() {
         this.onResize = () => (this.narrow = window.innerWidth < 640);
         window.addEventListener('resize', this.onResize);
+        this.stopSwipe = onSwipe(this.$refs.card, (step) => {
+            if (this.pages.length) this.page = Math.max(0, Math.min(this.pages.length - 1, this.page + step));
+        });
+        this.paginate();
     },
     unmounted() {
         window.removeEventListener('resize', this.onResize);
+        this.stopSwipe?.();
     },
     watch: {
-        /** The line with the lit note scrolled into the card's view (at once with reduced motion). */
+        layout() {
+            this.paginate();
+        },
+        /** The line with the lit note scrolled into the card's view (at once with reduced motion); on a phone's pages, its page. */
+        /** On a phone's pages, the page the sung note is on, or the next once the page's last note sounds. */
+        lit() {
+            if (this.pages.length && this.litSystem >= 0) this.page = this.pageFor(this.litSystem);
+        },
         litSystem(index) {
+            if (this.pages.length) return;
             const card = this.$refs.card;
             const sys = this.$refs.systems?.[index]?.$el;
             if (index < 0 || !card || !sys || card.scrollHeight <= card.clientHeight) return;
@@ -104,6 +120,21 @@ export const ReadStave = {
             const layout = printLayout(this.song, { names: false, perSystem: this.narrow ? 2 : null, page: this.narrow ? 460 : 760, fullFirst: true });
             return { ...layout, width: Math.max(...layout.systems.map((s) => s.right)) + 8 };
         },
+        /** Each line's beats, from the notes it draws. */
+        spans() {
+            const seen = new Set(); // a note tied over a line's end starts the line it began on
+            return joined(this.layout.systems.map((s) => {
+                const mine = s.staves[0].items.filter((i) => i.note != null && this.notes[i.note] && !seen.has(i.note));
+                mine.forEach((i) => seen.add(i.note));
+                const notes = mine.map((i) => this.notes[i.note]);
+                return notes.length ? { from: Math.min(...notes.map((n) => n.beat)), to: Math.max(...notes.map((n) => n.beat + n.length)) } : null;
+            }));
+        },
+        /** Where the line rests (half a beat or more between notes): its phrases' ends. */
+        rests() {
+            const sorted = [...this.notes].sort((a, b) => a.beat - b.beat);
+            return sorted.filter((n, i) => sorted[i + 1] && sorted[i + 1].beat - (n.beat + n.length) >= 0.5).map((n) => n.beat + n.length);
+        },
         litSystem() {
             return this.lit < 0 ? -1 : this.layout.systems.findIndex((s) => s.staves[0].items.some((i) => i.note === this.lit));
         },
@@ -114,6 +145,28 @@ export const ReadStave = {
     },
     methods: {
         formatNumber,
+        /** On a phone, a line longer than three of its lines in pages: as many as fit under half the screen, ending where it rests. */
+        paginate() {
+            this.pages = [];
+            this.page = 0;
+            if (!this.narrow || this.layout.systems.length <= 3) return;
+            this.$nextTick(() => {
+                const els = (this.$refs.systems ?? []).map((c) => c.$el);
+                if (els.length !== this.layout.systems.length) return;
+                const pages = pagesOf({ heights: els.map((el) => el.getBoundingClientRect().height), room: window.innerHeight * 0.45 - 32, spans: this.spans, ends: this.rests });
+                this.pages = pages.length > 1 ? pages : [];
+                if (this.litSystem >= 0 && this.pages.length) this.page = this.pageFor(this.litSystem);
+            });
+        },
+        /** Whether line `s` is on the page shown (every line when there are no pages). */
+        onPage(s) {
+            return !this.pages.length || (s >= this.pages[this.page][0] && s <= this.pages[this.page][1]);
+        },
+        pageFor(index) {
+            const note = this.notes[this.lit];
+            return note ? pageForNote(this.pages, this.spans, index, { beat: note.beat, length: note.length }) : 0;
+        },
+
         styled(pitch, spelled) {
             if (this.style === 'letters') return (spelled ?? noteLabel(pitch, 'letters', this.song.key)).replace(/-?\d+$/, '');
             return noteLabel(pitch, this.style, this.song.key);

@@ -18,6 +18,7 @@ import { account } from './stores/account.js';
 import { learning } from './stores/learning.js';
 import { local, session as tabStorage } from './storage.js';
 import { GUEST_LESSONS, setFreeGuestLessons } from './courses.js';
+import { SING2_ID, sing2On } from './sing2.js';
 
 const KEPT = 'stackapella.experiments'; // { "<id>": "<arm>" | "-" (kept out) }
 const CONFIG = 'stackapella.experimentsConfig'; // the last auth.config's running experiments
@@ -171,12 +172,16 @@ export function enrolledVariants() {
 /**
  * A lesson as this device sees it: its `variants` ({ "<id>-<arm>": { steps, minutes? } }, written in
  * the course) swapped in for the arm this device is in, else the lesson as written. `ready` is false
- * while an experiment it varies can't say yet.
+ * while an experiment it varies can't say yet. Sing2's are no experiment: its switch picks them for everyone (js/sing2.js).
  */
-export function lessonFor(lesson) {
+export function lessonFor(lesson, { sing2 = sing2On } = {}) {
     if (!lesson?.variants) return { lesson, ready: true };
     for (const key of Object.keys(lesson.variants)) {
         const cut = key.lastIndexOf('-');
+        if (key.slice(0, cut) === SING2_ID) {
+            if (sing2()) return { lesson: { ...lesson, ...lesson.variants[key], variants: undefined }, ready: true };
+            continue;
+        }
         const { arm, ready } = experiment(key.slice(0, cut));
         if (!ready) return { lesson, ready: false };
         if (arm === key.slice(cut + 1)) return { lesson: { ...lesson, ...lesson.variants[key], variants: undefined }, ready: true };

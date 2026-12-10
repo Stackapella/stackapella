@@ -318,24 +318,39 @@
                         "type": "object",
                         "additionalProperties": false,
                         "required": [
-                            "song",
-                            "source"
+                            "title",
+                            "source",
+                            "song"
                         ],
                         "properties": {
-                            "song": {
+                            "title": {
                                 "type": "string",
-                                "description": "The library song's slug."
+                                "description": "The piece as the programme names it."
                             },
                             "source": {
                                 "type": "string",
                                 "description": "The page that says they're singing it."
                             },
-                            "title": {
+                            "song": {
                                 "type": [
                                     "string",
                                     "null"
                                 ],
-                                "description": "admin.outreach.show only: the song's title (null if it no longer has part pages)."
+                                "description": "The library song it matched (Concerts::match: exact title or another name, offerable songs only), or null."
+                            },
+                            "songTitle": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "admin.outreach.show only: the matched song's title, null if none (or it can no longer be offered)."
+                            },
+                            "url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "admin.outreach.show only: the matched song's page."
                             },
                             "parts": {
                                 "type": "array",

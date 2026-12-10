@@ -54,6 +54,12 @@ def journey(f):
     f.wait_text(t(f, "create.tempo.title"))
     # Tempo and feel: 80, in 3.
     f.run("const el = document.querySelector('input[type=number]'); el.value = '80'; el.dispatchEvent(new Event('change', { bubbles: true }));")
+    # 12/8: twelve dots, every third big, on one line at any width; then back to 3/4.
+    f.click(t(f, "create.tempo.sig.twelve"))
+    f.wait("document.querySelectorAll('.size-5.bg-accent').length === 4", what="12/8's four beats")
+    f.no_sideways("12/8's dots")
+    f.run("document.querySelector('input[name=signature]').closest('section').scrollIntoView({ block: 'center' })")
+    f.shot("tempo-12-8")
     f.click(t(f, "create.tempo.sig.three"))
     f.shot("tempo")
     f.click(t(f, "create.frame.next", {"step": ""}).strip(), "button")

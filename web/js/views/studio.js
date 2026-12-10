@@ -599,7 +599,7 @@ export const StudioView = {
         },
         /** The song's bars, as theory.js reads them: after its pickup, and as its metre changes. */
         barsSong() {
-            return { timeSignature: this.project.timeSignature, pickupBeats: this.pickup, meters: this.project.template?.meters };
+            return { timeSignature: this.project.timeSignature, pickupBeats: this.pickup, meters: this.project.template?.meters, barNumbers: this.project.template?.barNumbers };
         },
         /** The timeline fits the song (117.png): to its last bar line, so the waveforms fill the lanes; eight bars while it's empty. */
         length() {

@@ -84,6 +84,12 @@ def journey(f):
     play_for(f, 1.5, "playing over the sheet")
     f.wait("document.querySelector('[data-ui=part-sheet] [data-lit]')", what="a note lit on the sheet as it sounds")
     f.shot("sheet")
+    if f.size == "phone":
+        # On a phone it turns pages (js/score-pages.js): whole lines a page, a quiet count, the lit note on the page shown.
+        lines = "[...document.querySelectorAll('[data-ui=part-sheet] > [data-system]')]"
+        assert f.js("document.querySelector('[data-ui=part-sheet] [data-page-count]')?.textContent ?? ''").startswith("1 / "), "a phone's part sheet in pages, counted"
+        assert 0 < f.js(f"{lines}.filter((l) => !l.hidden).length") < f.js(f"{lines}.length"), "a page of its lines"
+        assert f.js("[...document.querySelectorAll('[data-ui=part-sheet] [data-lit]')].every((n) => !n.closest('[data-system]').hidden)"), "the note sung is on the page shown"
     f.run(f"{PLAY}.click()")
     f.wait(f"!{P}.playing()", what="paused")
     f.go("/tests/part-player-demo.html", P)

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Learning;
 
+use App\Actions\Growth\OnePathGrowth;
+use App\Actions\Users\SaveLearning;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -104,6 +106,42 @@ final class ProgressKeysTest extends TestCase
         $this->save(['lessons' => [], 'placed' => ['at' => 1, 'unit' => 0, 'from' => 'ias']])->assertStatus(422);
         $this->save(['lessons' => [], 'placed' => ['at' => 1, 'unit' => 3, 'from' => 'ias', 'extra' => true]])->assertStatus(422);
         foreach (['ias_shown', 'ias_start', 'ias_pass', 'ias_fail', 'ias_part'] as $kind) {
+            $this->assertContains($kind, (array) config('counts.kinds'));
+        }
+    }
+
+    public function test_one_paths_plan_is_kept_as_sent_survives_starting_over_and_is_refused_malformed(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $path = ['round' => 1, 'startedAt' => 1_796_000_000_000, 'notNowAt' => null, 'song' => 'amazing-grace', 'phrase' => 4, 'days' => [
+            ['date' => '2026-12-11', 'warmUp' => 1_796_000_100_000, 'lesson' => 1_796_000_200_000, 'song' => 1_796_000_300_000],
+            ['date' => '2026-12-12', 'warmUp' => 1_796_090_000_000],
+        ]];
+
+        $saved = $this->save(['lessons' => [], 'path' => $path]);
+        $this->assertMatchesContract($saved, 'account.learning.update', 200);
+        $saved->assertJsonPath('data.progress.path', $path);
+        $this->assertArrayNotHasKey('path', SaveLearning::RESET_CLEARS);
+        $this->save(['lessons' => [], 'path' => ['notNowAt' => 1_796_000_000_000]])->assertOk();
+
+        $day = static fn (array $with = []): array => ['date' => '2026-12-11', 'warmUp' => 1, ...$with];
+        foreach ([
+            'round 0' => ['round' => 0],
+            'round past 50' => ['round' => 51],
+            'phrase past 999' => ['phrase' => 1000],
+            'a song that isn\'t an id' => ['song' => 42],
+            'a song id past 80' => ['song' => str_repeat('a', 81)],
+            'a time that isn\'t one' => ['startedAt' => 'Monday'],
+            'an unknown field' => ['goal' => 'sing at Christmas'],
+            'a day twice' => ['days' => [$day(), $day()]],
+            'a day\'s unknown piece' => ['days' => [$day(['record' => 1])]],
+            'a bad date' => ['days' => [$day(['date' => '11 December'])]],
+            'more than 60 days' => ['days' => array_map(static fn (int $d): array => ['date' => date('Y-m-d', 1_790_000_000 + $d * 86_400)], range(1, 61))],
+        ] as $why => $bad) {
+            $this->save(['lessons' => [], 'path' => $bad])->assertStatus(422, $why);
+        }
+
+        foreach (OnePathGrowth::kinds() as $kind) {
             $this->assertContains($kind, (array) config('counts.kinds'));
         }
     }

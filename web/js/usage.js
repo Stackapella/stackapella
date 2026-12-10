@@ -218,6 +218,11 @@ const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind)
 
 // A human voice in the lessons (docs/human-voice-plan.md): its Play shown, played, heard out and skipped, by what it's for.
 for (const group of ['hello', 'song', 'unit', 'demo']) for (const kind of ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip']) KINDS.add(`${kind}:${group}`); // hv_auto: it played by itself
+// One path (js/one-path.js; ai-backend's counts and read, 2026-12-10): the offer and its answer, a plan day done by the
+// plan's week, week 6's then and now, the next six weeks, Also started tapped; and the read's day-14 returns by the answer.
+for (const kind of ['pp_offer_shown', 'pp_start', 'pp_not_now', 'pp_week6', 'pp_again', 'pp_also_tap']) KINDS.add(kind);
+for (let week = 1; week <= 6; week++) KINDS.add(`pp_day_w${week}`);
+for (const answer of ['start', 'not_now']) for (const kind of ['pp_back_d14', 'pp_day14']) KINDS.add(`${kind}:${answer}`);
 
 // Feedback (docs/feedback-plan.md, "What we'd measure"), as server/config/counts.php allows them: Contact us opened, by
 // where from (support.create's moments, or `direct`), the choir ask shown and answered, and Home's one question shown. (fb_sent and fb_home_sent are

@@ -347,7 +347,7 @@ function harmonic(notes, size, phase, key) {
 const bestPhase = (notes, size) => metre(notes, [], false, size).phase;
 
 const round = (x) => Math.round(x * 1000) / 1000;
-const perBar = (ts) => ({ '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2 })[ts] ?? 4;
+const perBar = (ts) => ({ '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2, '12/8': 4 })[ts] ?? 4;
 const signature = (size, compound) => (compound ? '6/8' : size === 3 ? '3/4' : size === 2 ? '2/4' : '4/4');
 
 /** The first bar line at or after `beat`, with bar lines at `pickup` + k bars. */

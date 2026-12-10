@@ -82,7 +82,7 @@ final class Catalogue
      * most of a song page's time. Kept a day in the cache under the catalogue's fingerprint, so a new version, a review,
      * a withdrawal or a rename reads it afresh at once.
      *
-     * @return list<array{slug: string, title: string, genre: list<string>, difficulty: string}>
+     * @return list<array{slug: string, title: string, aliases: list<string>, genre: list<string>, difficulty: string}>
      */
     public function openIndex(): array
     {
@@ -93,13 +93,15 @@ final class Catalogue
                 return [
                     'slug' => (string) $template->slug,
                     'title' => (string) $template->title,
+                    // Its other names (the site's song search finds it by them).
+                    'aliases' => array_values(array_filter((array) ($data['aliases'] ?? []), 'is_string')),
                     'genre' => array_values(array_filter((array) ($data['genre'] ?? []), 'is_string')),
                     'difficulty' => is_string($data['difficulty'] ?? null) ? $data['difficulty'] : '',
                 ];
             })->all()));
     }
 
-    /** @var list<array{slug: string, title: string, genre: list<string>, difficulty: string}>|null */
+    /** @var list<array{slug: string, title: string, aliases: list<string>, genre: list<string>, difficulty: string}>|null */
     private ?array $openIndex = null;
 
     /**

@@ -25,17 +25,19 @@ return [
             'subject' => 'Would you take a look at my singing app?',
             'body' => "Hi,\n\nMy name is Hillel. I'm a singer and programmer and have been working on an app to help people (including myself) become better singers.\n\nEach singer can learn their part with a guide voice and see how close they are to each note, then record it over the other parts to hear the whole arrangement.\n\nThe courses are all free, if you have the time to take a look I'd very much appreciate any feedback you have.\n\n:link\n\nCheers,\nHillel",
         ],
-        // Waits for Hillel's yes on its words before any goes out automatically (flag outreach_repertoire).
+        // Hillel, 2026-12-10: short and friendly, like him, no lists, no pitch. Waits for his yes on these words before any
+        // goes out automatically (flag outreach_repertoire).
         'repertoire' => [
-            'subject' => 'Learning parts for :pieces, for your :concert',
-            'body' => "Hi,\n\nMy name is Hillel. I'm a singer and programmer, and I saw that :org is singing :pieces at :concert on :date.\n\nIn case it helps your singers learn their parts, each part has a free page with a guide voice to sing along with, no sign-up needed:\n\n:links\n\nI hope the concert goes well.\n\nHillel",
-            'body_undated' => "Hi,\n\nMy name is Hillel. I'm a singer and programmer, and I saw that :org is singing :pieces at :concert.\n\nIn case it helps your singers learn their parts, each part has a free page with a guide voice to sing along with, no sign-up needed:\n\n:links\n\nI hope the concert goes well.\n\nHillel",
+            'subject' => 'Free part tracks for :pieces',
+            'body' => "Hi,\n\nI'm Hillel, a singer who builds a free app for learning harmony parts. I saw :org is singing :pieces :when, so here are free part-by-part tracks for your singers: :link\n\nWould you take a look? No worries if it's not for you.\n\nCheers,\nHillel",
         ],
     ],
 
     'concert' => [
         'unknown_song' => 'That isn\'t a library song with part pages.',
         'and' => 'and',
+        // When the concert is, as the draft says it: its season where it is, else "soon".
+        'when' => ['spring' => 'this spring', 'summer' => 'this summer', 'autumn' => 'this autumn', 'winter' => 'this winter', 'soon' => 'soon'],
     ],
 
     'import' => [

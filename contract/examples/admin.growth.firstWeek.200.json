@@ -96,6 +96,100 @@
                 "n": null,
                 "before": null
             }
-        ]
+        ],
+        "onePath": {
+            "counts": [
+                {
+                    "kind": "pp_offer_shown",
+                    "n": 64,
+                    "before": null
+                },
+                {
+                    "kind": "pp_start",
+                    "n": 41,
+                    "before": null
+                },
+                {
+                    "kind": "pp_not_now",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w1",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w2",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w3",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w4",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w5",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_day_w6",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_week6",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_again",
+                    "n": null,
+                    "before": null
+                },
+                {
+                    "kind": "pp_also_tap",
+                    "n": null,
+                    "before": null
+                }
+            ],
+            "read": [
+                {
+                    "answer": "start",
+                    "kind": "pp_back_d14",
+                    "n": null,
+                    "answered": null,
+                    "rate": null
+                },
+                {
+                    "answer": "start",
+                    "kind": "pp_day14",
+                    "n": null,
+                    "answered": null,
+                    "rate": null
+                },
+                {
+                    "answer": "not_now",
+                    "kind": "pp_back_d14",
+                    "n": null,
+                    "answered": null,
+                    "rate": null
+                },
+                {
+                    "answer": "not_now",
+                    "kind": "pp_day14",
+                    "n": null,
+                    "answered": null,
+                    "rate": null
+                }
+            ]
+        }
     }
 }

@@ -24,7 +24,7 @@ const MOST_SECONDS = 60; // Hillel: "32 bars or a minute", in one take
 const LOW_HUM = 57; // a hum mostly under A3 is placed for the tune's part an octave up, as Sing it does
 const COLOR = PART_COLORS[0];
 const CLICK_PITCH = 86; // above D6: the click's ticks, never a hum
-const perBar = (ts) => ({ '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2 })[ts] ?? 4;
+const perBar = (ts) => ({ '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2, '12/8': 4 })[ts] ?? 4;
 
 export const HumTuneStep = {
     components: { Icon, MicPicker, Notice, Roll, Stepper, Switch },

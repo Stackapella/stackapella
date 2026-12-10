@@ -18,7 +18,8 @@ return [
         'tune' => 'Tune: :who',
         // A song's versions (Hillel, 2026-11-18, "One song, US/UK switch"; site._song-versions): the switch's names, its
         // heading, each link's label, and the line naming the tune the shown one sings.
-        'versions' => ['us' => 'US', 'uk' => 'UK'],
+        // A language version's own name for its language ("English / Deutsch").
+        'versions' => ['us' => 'US', 'uk' => 'UK', 'en' => 'English', 'de' => 'Deutsch'],
         'version' => [
             'heading' => 'Version',
             'label' => ':label version',

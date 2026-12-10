@@ -39,6 +39,7 @@ SHARED = {
     "data-lesson-path": ["js/components/course-map.js", "js/components/home.js"],
     "data-level-bar": ["js/admin/styleguide-game.js", "js/components/home.js", "js/components/lesson-complete.js", "js/components/results.js"],
     "data-loading": ["js/components/home-song.js", "js/components/home.js", "js/views/projects.js"],
+    "data-plan-step": ["js/components/home.js", "js/components/one-path.js"],
     "data-playing": ["js/components/chord-moment.js", "js/components/hear-first.js", "js/components/sing/chord-strip.js"],
     "data-print-page": ["js/views/print.js", "js/views/score-sheet.js"],
     "data-print-system": ["js/views/print.js", "js/views/score-sheet.js"],

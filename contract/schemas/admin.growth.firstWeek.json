@@ -17,7 +17,8 @@
                 "timezone",
                 "floor",
                 "back",
-                "counts"
+                "counts",
+                "onePath"
             ],
             "properties": {
                 "period": {
@@ -133,6 +134,94 @@
                                     "integer",
                                     "null"
                                 ]
+                            }
+                        }
+                    }
+                },
+                "onePath": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "counts",
+                        "read"
+                    ],
+                    "description": "One path (docs/practice-plan.md slice 1): its own counts, as `counts`, and the read: devices back 14 days after answering the offer (`pp_back_d14`) and back once in days 14 to 20 after it (`pp_day14`), by the answer (`start` or `not_now`), each against the answers given 14 days earlier (`answered`). Under the floor, null.",
+                    "properties": {
+                        "counts": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "kind",
+                                    "n",
+                                    "before"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string"
+                                    },
+                                    "n": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "before": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "read": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "answer",
+                                    "kind",
+                                    "n",
+                                    "answered",
+                                    "rate"
+                                ],
+                                "properties": {
+                                    "answer": {
+                                        "type": "string",
+                                        "enum": [
+                                            "start",
+                                            "not_now"
+                                        ]
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pp_back_d14",
+                                            "pp_day14"
+                                        ]
+                                    },
+                                    "n": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "answered": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "rate": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                }
                             }
                         }
                     }

@@ -22,7 +22,7 @@ const GIVE_UP_MS = 3000; // or waits for a tap after this
 export const VoiceClips = {
     components: { Icon, ReportVoice },
     props: { slots: { type: Array, required: true }, hold: Boolean, tap: Boolean }, // hold: something covers the step (game mode's title card), or is sounding; tap: never by itself
-    emits: ['gone', 'play'], // gone: the clip that had the focus went, so the step takes it; play: one is about to sound
+    emits: ['gone', 'play', 'done'], // gone: the clip that had the focus went, so the step takes it; play: one is about to sound; done: one heard out or skipped
     data: (vm) => ({ clips: offeredVoices(vm.slots), failed: {}, starting: null, playing: null, reporting: null }),
     setup: () => ({ clipCredit }),
     computed: {
@@ -121,6 +121,7 @@ export const VoiceClips = {
                 this.stop();
                 if (clip.say) lineHeard('end');
                 count(`hv_end:${voiceGroup(clip.slot)}`);
+                this.$emit('done', clip.slot);
             };
             source.start(engine.ctx.currentTime + 0.03);
             this.source = source;
@@ -147,6 +148,7 @@ export const VoiceClips = {
             if (this.itself) lineHeard('skip');
             this.stop();
             count(`hv_skip:${voiceGroup(clip.slot)}`);
+            this.$emit('done', clip.slot);
             row?.querySelector('[data-voice-play]').focus(); // Skip hides: the focus stays in the row
         },
         fail(clip, error) {

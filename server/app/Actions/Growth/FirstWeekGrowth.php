@@ -39,8 +39,9 @@ final class FirstWeekGrowth
         $rate = static fn (int $part, int $whole): ?float => $part >= $floor && $whole >= $floor ? round($part / $whole, 3) : null;
 
         // Every count the card reads, by day, in one query: from the earliest arrivals a return follows to today.
-        $byDay = app(GrowthStart::class)->counts()->whereBetween('day', [$beforeFrom->copy()->subDays(max(self::BACK))->toDateString(), $to->toDateString()])
-            ->whereIn('kind', [...array_keys(self::BACK), ...Funnel::ARRIVALS, ...self::KINDS])
+        // (One path's too, read 14 days back.)
+        $byDay = app(GrowthStart::class)->counts()->whereBetween('day', [$beforeFrom->copy()->subDays(max([...self::BACK, ...OnePathGrowth::BACK]))->toDateString(), $to->toDateString()])
+            ->whereIn('kind', [...array_keys(self::BACK), ...Funnel::ARRIVALS, ...self::KINDS, ...OnePathGrowth::kinds()])
             ->selectRaw('day, kind, sum(count) as n')->groupBy('day', 'kind')->get();
         $sum = static fn (array $kinds, Carbon $start, Carbon $end): int => (int) $byDay
             ->filter(static fn (object $row): bool => in_array($row->kind, $kinds, true) && (string) $row->day >= $start->toDateString() && (string) $row->day <= $end->toDateString())
@@ -67,6 +68,8 @@ final class FirstWeekGrowth
             'floor' => $floor,
             'back' => $back,
             'counts' => array_map(static fn (string $kind): array => ['kind' => $kind, 'n' => $shown($sum([$kind], $from, $to)), 'before' => $shown($sum([$kind], $beforeFrom, $beforeTo))], self::KINDS),
+            // One path's own counts and its read (docs/practice-plan.md slice 1).
+            'onePath' => OnePathGrowth::build($byDay, $from, $to, $beforeFrom, $beforeTo, $floor),
         ];
     }
 }

@@ -71,7 +71,7 @@ final class EasyChords
 
     public static function beatsPerBar(string $timeSignature): int
     {
-        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2][$timeSignature] ?? 4;
+        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '12/8' => 4][$timeSignature] ?? 4;
     }
 
     /**

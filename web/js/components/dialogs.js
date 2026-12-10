@@ -61,6 +61,9 @@ const ROOM_CHOICES = [
 ];
 
 
+/** A song version's name on its switch: where it's sung ("US / UK") or its language ("English / Deutsch"). */
+const VERSION_WORDS = { us: tk('templates.versions.us'), uk: tk('templates.versions.uk'), en: tk('templates.versions.en'), de: tk('templates.versions.de') };
+
 export { micError }; // record-setup.js and others reach it here
 
 // The studio dialogs' fields, labels and buttons: the shared ones (css/input.css, the forms system).
@@ -972,7 +975,7 @@ export const RangeDialog = {
     components: { Modal, Icon, VoiceCapture },
     props: { template: { type: Object, required: true }, transpose: { type: Number, default: 0 }, parts: { type: Array, default: null } },
     emits: ['use', 'close'],
-    setup: () => ({ midiName, primary, secondary, transposeKey, templatePartName, RANGE_HOLD_SECONDS }),
+    setup: () => ({ VERSION_WORDS, midiName, primary, secondary, transposeKey, templatePartName, RANGE_HOLD_SECONDS }),
     // The one capture everywhere (components/voice-capture.js): hands-free, and each step's note the lowest (or
     // highest) one held for a second.
     data: () => ({ step: 'low', low: null, high: null, best: null, error: null }),
@@ -1092,7 +1095,7 @@ export const TemplateDialog = {
                         <div v-if="versionsOf(template).length" class="song-sheet-row" data-song-versions>
                             <span :id="'versions-' + $.uid" class="set-row-title">{{ t('templates.versions.question') }}</span>
                             <div class="seg seg-inset" role="radiogroup" :aria-labelledby="'versions-' + $.uid">
-                                <button v-for="v in versionsOf(template)" :key="v.id" type="button" role="radio" class="seg-option min-w-11" :aria-checked="v.id === template.id ? 'true' : 'false'" :data-version="v.name" translate="no" @click="v.id !== template.id && $emit('version', v.id)">{{ v.name === 'uk' ? t('templates.versions.uk') : v.name === 'us' ? t('templates.versions.us') : v.name.toUpperCase() }}</button>
+                                <button v-for="v in versionsOf(template)" :key="v.id" type="button" role="radio" class="seg-option min-w-11" :aria-checked="v.id === template.id ? 'true' : 'false'" :data-version="v.name" translate="no" @click="v.id !== template.id && $emit('version', v.id)">{{ VERSION_WORDS[v.name] ? t(VERSION_WORDS[v.name]) : v.name.toUpperCase() }}</button>
                             </div>
                         </div>
                         <!-- How many parts (Hillel's "2/3/4 part toggle"), and who sings them, as plain words, never tiles that

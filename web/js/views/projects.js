@@ -33,10 +33,13 @@ import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onD
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
 import { HomeSong } from '../components/home-song.js';
+import { WelcomeBack } from '../components/welcome-back.js';
+import { welcomeBackOn } from '../welcome-back.js';
 import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
+import { OnePathHome, onePathShows } from '../components/one-path.js';
 import { YourChoir, directed } from '../components/director-choir.js';
 import { PlayerChip } from '../game/title-screen.js';
 import { dailyState, lazyComponent, loadDaily } from '../game/modules.js';
@@ -120,8 +123,8 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
+    components: { WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    setup: () => ({ welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
     data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
     template: `
         <div class="min-h-dvh">
@@ -175,9 +178,14 @@ export const ProjectsView = {
                 <!-- A director's choir card arrives with the groups: until then, where this device last had it, its skeleton holds the
                      place, so the plan isn't pushed down once it's drawn (Hillel, 2026-12-04: Home "moves too much" as it loads). -->
                 <section v-if="groups === null && directedBefore" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
+                <!-- Our host's welcome back, a slim row over whichever card leads (js/welcome-back.js): once a day, after a day away. -->
+                <WelcomeBack v-if="learning.loaded && welcomeBackOn()" />
                 <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
                 <HomeSong v-if="yourSongOn()" :quiet="directs || !!cameFor" />
-                <HomeLead :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs || songLeads()" :song-first="songLeads()">
+                <!-- One path past week one (js/one-path.js, behind its switch): the six weeks are Home's one lead card, in the plan's
+                     place, with This week and Your voice in its grid as the plan has them. -->
+                <OnePathHome v-if="onPath" :quiet="directs"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></OnePathHome>
+                <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs || songLeads()" :song-first="songLeads()">
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
@@ -485,6 +493,7 @@ export const ProjectsView = {
         onePick: () => !inFirstWeek(),
         /** The workout's band: past the first week only when it's the day's one pick. */
         workoutShown() {
+            if (this.onPath) return false; // One path's warm-up is its first piece
             return !this.onePick || workoutPicked(homeToday.pick);
         },
         /** The workout band's own Start: not past the first week, nor when week one's Today line offers the workout (one Start). */
@@ -571,6 +580,10 @@ export const ProjectsView = {
             return { songs: songs.length, takes: songs.reduce((sum, p) => sum + (p.recordedCount ?? 0), 0) };
         },
         courseStarted: () => Object.keys(learning.progress.lessons).length > 0 || !!learning.progress.startedAt,
+        /** One path leads Home (js/one-path.js): its offer, a day of it, or week 6's end; never for someone who came for a song. */
+        onPath() {
+            return !this.cameFor && !!onePathShows();
+        },
         firstVisit() {
             return !this.courseStarted && !this.used;
         },

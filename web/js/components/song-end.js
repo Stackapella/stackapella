@@ -14,6 +14,8 @@ import { StarDiscs } from './results.js';
 import { FIRST_SONG, nextSongPart, SongBars } from './song-bars.js';
 
 const TOTAL = FIRST_SONG.length;
+/** The chip over a part's end names the part just sung: the headline already says how many are theirs (say a thing once). */
+const PART_NAMES = Object.fromEntries(FIRST_SONG.map((part) => [part.key, part.name]));
 const MINUTES = 2; // a part, about
 const SING = { held: tk('yourSong.sing.held'), tune: tk('yourSong.sing.tune'), low: tk('yourSong.sing.low'), high: tk('yourSong.sing.high') };
 const NOW = { tune: tk('yourSong.now.tune'), low: tk('yourSong.now.low'), high: tk('yourSong.now.high') };
@@ -42,12 +44,12 @@ export const SongEnd = {
     // keep: the wall; next: the next lesson; sing: the next part; hear: play or stop what they have; again: their note once
     // more, all the way through; email; whole: the library's song; back: the course.
     emits: ['keep', 'next', 'sing', 'hear', 'again', 'email', 'whole', 'back'],
-    setup: () => ({ game, localized, midiName, MINUTES, TOTAL }),
+    setup: () => ({ game, localized, midiName, MINUTES, TOTAL, PART_NAMES }),
     template: `
         <section data-lesson-end data-lesson-complete data-song-end :data-sung="sung.length" :data-end-case="all ? 'course' : 'unit'">
             <div data-lc-head>
                 <div data-song-top>
-                    <p id="song-chip" data-lc-chip><span data-lc-tick aria-hidden="true"><Icon name="check" :size="12" /></span><span data-end-place>{{ place ? t('results.lessonOf', place) : t('yourSong.count', { sung: sung.length, total: TOTAL }) }}</span></p>
+                    <p id="song-chip" data-lc-chip><span data-lc-tick aria-hidden="true"><Icon name="check" :size="12" /></span><span data-end-place>{{ place ? t('results.lessonOf', place) : just ? t(PART_NAMES[just]) : t('yourSong.count', { sung: sung.length, total: TOTAL }) }}</span></p>
                     <StarDiscs v-if="game() && stars" ref="stars" :stars="stars" :fresh="fresh" small />
                 </div>
                 <h1 ref="heading" tabindex="-1" class="text-cream outline-none" aria-describedby="song-chip song-line">{{ first ? t('yourSong.first.title') : all ? t('yourSong.all.title') : t('yourSong.more.title', { sung: sung.length, total: TOTAL }) }}</h1>
@@ -73,6 +75,8 @@ export const SongEnd = {
                         </div>
                         <button v-if="heard" type="button" class="link tap-44 self-start text-sm" data-end-back @click="$emit('back')">{{ t('course.backToCourse') }}</button>
                     </div>
+                    <!-- One path's offer past week one (components/one-path.js PathOffer), quiet under the end's own primary. -->
+                    <slot name="path" />
                 </template>
                 <!-- A guest: keeping it is now, tomorrow is what comes after, in that order, so nobody waits a day to keep it. -->
                 <template v-else-if="guest">

@@ -2,6 +2,7 @@
 // lesson steps have it, and the words it opens with. A step with it says whose turn it is, waits for a tap before they sing,
 // ticks each note as it's matched, and has one button that always says what it does (components/exercise.js `turns`).
 
+import { sing2On } from './sing2.js';
 import { session } from './storage.js';
 
 /** The beginner course's unit 1, off until 2026-12-16 with the first song (js/your-song-on.js): its steps are in the first week's reads. */
@@ -24,7 +25,7 @@ export const inTurns = (step) => step?.kind === 'play' && step.exercise?.turn ==
 export function turnsOn(step, { course = null, unit = 0, song = false } = {}) {
     if (!inTurns(step)) return false;
     if (song) return TURNS_SONGS || previewed();
-    if (!course && unit === 0) return TURNS_UNIT_1 || previewed();
+    if (!course && unit === 0) return TURNS_UNIT_1 || sing2On() || previewed(); // sing2's unit 1 steps are written for turns
     return true;
 }
 

@@ -17,13 +17,14 @@ import { goBack, navigate } from '../router.js';
 import { pickWorkout, shifted, stepSeconds, exerciseSeconds } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
 import { account } from '../stores/account.js';
-import { allLessons, learning, loadLearning, setWorkoutShift, workoutDone } from '../stores/learning.js';
+import { allLessons, learning, loadLearning, setPath, setWorkoutShift, workoutDone } from '../stores/learning.js';
 import { loadProjects, projects, shownTitle } from '../stores/projects.js';
 import { Exercise } from '../components/exercise.js';
 import { Icon } from '../components/icon.js';
 import { game, sk } from '../skin.js';
 import { decodeWarmup, warmupStep } from '../warmup.js';
 import { chooseWarmup, chosenWarmup, keptWarmups } from '../stores/warmups.js';
+import { markDone } from '../one-path.js';
 
 const DEFAULT_HOME = 57; // as a lesson's, until unit 1 finds the learner's own
 const REST = 2; // beats of rest before each round: Get ready, then Breathe between rounds (on the audio clock)
@@ -42,10 +43,10 @@ const WHY = {
 
 export const WorkoutView = {
     components: { VoiceCareLine, AppScreen, Exercise, Icon },
-    data: () => ({ kept: [], choice: null, plan: null, step: 0, round: 0, running: false, previewing: false, previewRound: 0, done: 0, ran: false, sang: false, skippedAll: false, finished: false, xp: 0 }),
+    data: () => ({ kept: [], choice: null, plan: null, step: 0, round: 0, running: false, previewing: false, previewRound: 0, done: 0, ran: false, sang: false, skippedAll: false, finished: false, xp: 0, warmUpOnly: false }),
     setup: () => ({ learning, navigate, goBack, TITLES, WHY, SHIFT_LIMIT, REST, midiName, game, sk }),
     template: `
-        <AppScreen :title="sk('workout.title', 'game.workout.title')" back="/learn" measure="max-w-2xl" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <AppScreen :title="sk('workout.title', 'game.workout.title')" :back="warmUpOnly ? '/' : '/learn'" measure="max-w-2xl" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <template #title>
                     <span class="block text-xs font-medium tracking-normal text-muted">{{ sk('workout.title', 'game.workout.title') }}</span>
                     <span class="block text-base font-bold tracking-normal">{{ plan && !finished ? t(TITLES[current.kind]) : sk('workout.title', 'game.workout.title') }}</span>
@@ -185,7 +186,10 @@ export const WorkoutView = {
         // The song you're learning: your most recent project from a song.
         const song = projects.list.filter((p) => p.template && !p.beta).sort((a, b) => b.updatedAt - a.updatedAt)[0];
         // Started Sight-singing (and past the first week): a line to read now and then (js/reading-lines.js).
-        this.plan = pickWorkout(learning.progress, lessons, song ? { projectId: song.id, title: shownTitle(song) } : null, readingToday(learning.progress));
+        const plan = pickWorkout(learning.progress, lessons, song ? { projectId: song.id, title: shownTitle(song) } : null, readingToday(learning.progress));
+        // One path's warm-up (?only=warmup, js/one-path.js): the warm-up alone, then back to Home, its piece ticked.
+        this.warmUpOnly = new URLSearchParams(location.search).get('only') === 'warmup' && plan.steps.some((s) => s.kind === 'warmUp');
+        this.plan = this.warmUpOnly ? { ...plan, steps: plan.steps.filter((s) => s.kind === 'warmUp').slice(0, 1), song: null } : plan;
     },
     methods: {
         /** A round's first note ("C#3"): each round starts a half step higher. */
@@ -278,6 +282,12 @@ export const WorkoutView = {
                 this.round = 0;
                 this.done = 0;
                 this.ran = false;
+                return;
+            }
+            // One path's warm-up alone: sung, its piece is ticked; either way, back to Home's list (never the workout's end).
+            if (this.warmUpOnly) {
+                if (this.sang && learning.progress.path) await setPath(markDone(learning.progress.path, 'warmUp')).catch((error) => console.error('One path not kept', error));
+                navigate('/');
                 return;
             }
             // Everything skipped: nothing sung, so nothing counts (and today's workout is still there).

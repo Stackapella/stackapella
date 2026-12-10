@@ -1057,7 +1057,9 @@
         "versions": {
             "question": "Which version?",
             "us": "US",
-            "uk": "UK"
+            "uk": "UK",
+            "en": "English",
+            "de": "Deutsch"
         },
         "guides": {
             "title": "What you'll hear",
@@ -4201,9 +4203,10 @@
             "sig": {
                 "four": "4 (most songs)",
                 "three": "3 (a waltz)",
-                "six": "6/8 (a lilt)"
+                "six": "6/8 (a lilt)",
+                "twelve": "12/8 (a slow lilt)"
             },
-            "straight": "Notes land on eighths, three to a beat in 6/8. Swing isn't in this version.",
+            "straight": "Notes land on eighths, three to a beat in 6/8 and 12/8. Swing isn't in this version.",
             "pickupTitle": "Does the tune start before the first beat?",
             "pickupHint": "That's fine. Each line gets a bar of lead-in, so a pickup like the \"A\" in \"A-mazing grace\" has room. The app finds it for you.",
             "mic": "Choose the mic",
@@ -4215,7 +4218,8 @@
             "counts": {
                 "four": "ONE two three four",
                 "three": "ONE two three",
-                "six": "ONE two three FOUR five six"
+                "six": "ONE two three FOUR five six",
+                "twelve": "ONE two three FOUR five six SEVEN eight nine TEN eleven twelve"
             },
             "pickupEyebrow": "Pickup notes",
             "beforeEyebrow": "Before you sing",
@@ -7931,5 +7935,46 @@
         "withPlus": "With Plus",
         "unlock": "Plus",
         "remove": "Remove {song}"
+    },
+    "onePath": {
+        "offerTitle": "Your first song is done",
+        "offerTitlePlan": "Practice with a plan",
+        "offerEyebrow": "The next six weeks",
+        "offerHeadline": "Keep going: a few short days a week.",
+        "offerBody": "About ten minutes a day: a warm-up, your next lesson and a line of a song in your key.",
+        "daysLabel": "Days a week",
+        "start": "Start",
+        "weekOf": "Week {week} of {weeks}",
+        "dayMeta": "Day {today} of {goal} this week · about {minutes} min",
+        "today": "Today",
+        "minutes": "{minutes} min",
+        "carryOn": "Carry on",
+        "doneToday": "Done for today. See you next time.",
+        "alsoStarted": "Also started: {title}, {line}",
+        "srDone": "Done",
+        "srWeekDone": "done",
+        "srWeekNow": "now",
+        "endEyebrow": "Then and now",
+        "endHeadline": "Hear how far you've come.",
+        "endHeadlineNow": "Six weeks in. Hear how you sound now.",
+        "play": "Play: {label}",
+        "startNext": "Start the next six weeks",
+        "started": "Plan started. Today's plan is on Home.",
+        "piece": {
+            "warmUp": "Warm-up",
+            "inRange": "In your range",
+            "lessonLine": "Unit {unit} · lesson {place} of {total}",
+            "songLine": "Verse {verse}, line {line} · in your key",
+            "songWhole": "All of verse {verse} · in your key"
+        },
+        "carryLine": "lesson {place} of {total}",
+        "then": {
+            "label": "Day 1",
+            "line": "Your held note, six weeks ago"
+        },
+        "now": {
+            "label": "Today",
+            "line": "Verse {verse}, line {line}, {part}"
+        }
     }
 }

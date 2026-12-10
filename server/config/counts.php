@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use App\Actions\Growth\FirstWeekGrowth;
+use App\Actions\Growth\OnePathGrowth;
 use App\Support\Accounts\AiChoice;
 use App\Support\Billing\CheckoutCounts;
 use App\Support\Feedback\FeedbackCounts;
@@ -56,6 +57,10 @@ return [
         // Ready by rehearsal (build plan brief A, docs/rehearsal-ready-plan.md): a part page's date picked, a plan made, a
         // practice day done, a ready check, the days added to a calendar.
         'rr_page_pick', 'rr_home_pick', 'rr_plan_made', 'rr_day_done', 'rr_ready_check', 'rr_cal_add',
+        // One path (docs/practice-plan.md slice 1; App\Actions\Growth\OnePathGrowth): the offer, its start and Not now, a plan
+        // day done by its week, week 6's then and now, the next six weeks, Also started; and the read, a return 14 days after
+        // the answer and back in days 14 to 20 after it, by the answer.
+        ...OnePathGrowth::kinds(),
         // Learning tracks to take away (brief C): the song sheet's Take it with you, and a track made, louder or without.
         'tracks_take', 'tracks_made:louder', 'tracks_made:without',
         // Game mode: the day's challenge seen and sung.

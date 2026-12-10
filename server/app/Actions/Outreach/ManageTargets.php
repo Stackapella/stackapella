@@ -224,7 +224,7 @@ final class ManageTargets
      * The request's or the file's words as columns: a contact is an address or a form's URL.
      *
      * @param  array<string, mixed>  $fields
-     * @return array<string, string|list<string>|list<array{song: string, source: string}>|null>
+     * @return array<string, string|list<string>|list<array{title: string, source: string, song: string|null}>|null>
      */
     private function columns(array $fields): array
     {
@@ -259,7 +259,7 @@ final class ManageTargets
             $columns['concert_title'] = $concert !== null ? trim((string) $concert['title']) : null;
             $columns['concert_on'] = $concert !== null && is_string($concert['date'] ?? null) && $concert['date'] !== '' ? $concert['date'] : null;
             $columns['concert_url'] = $concert !== null ? trim((string) $concert['url']) : null;
-            $columns['concert_pieces'] = $concert !== null ? array_values(array_map(static fn (array $p): array => ['song' => (string) $p['song'], 'source' => (string) $p['source']], array_filter((array) $concert['pieces'], 'is_array'))) : null;
+            $columns['concert_pieces'] = $concert !== null ? array_values(array_map(static fn (array $p): array => ['title' => trim((string) $p['title']), 'source' => trim((string) $p['source']), 'song' => is_string($p['song'] ?? null) && $p['song'] !== '' ? $p['song'] : Concerts::match((string) $p['title'])], array_filter((array) $concert['pieces'], 'is_array'))) : null;
         }
 
         if (array_key_exists('contact', $fields)) {

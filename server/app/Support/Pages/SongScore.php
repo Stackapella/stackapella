@@ -77,7 +77,7 @@ final class SongScore
      */
     public static function notes(array $data): array
     {
-        $song = array_intersect_key($data, array_flip(['key', 'timeSignature', 'tempo', 'pickupBeats', 'meters', 'genre']));
+        $song = array_intersect_key($data, array_flip(['key', 'timeSignature', 'tempo', 'pickupBeats', 'barNumbers', 'meters', 'genre']));
         $song['parts'] = array_values(array_map(static fn (array $part): array => [
             'key' => (string) ($part['key'] ?? ''),
             ...(($part['melody'] ?? false) === true ? ['melody' => true] : []),

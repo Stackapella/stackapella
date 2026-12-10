@@ -192,7 +192,8 @@ final class ChoirPartScore
     }
 
     /**
-     * The bar lines before `$span`, each with its bar's number: the first after the upbeat is bar 1.
+     * The bar lines before `$span`, each with its bar's number: the first after the upbeat is bar 1, then the printed
+     * score's numbers where the song gives them (`barNumbers`, as the app's numberBars).
      *
      * @param  array<array-key, mixed>  $song
      * @return list<array{n: int, left: float}>
@@ -203,8 +204,19 @@ final class ChoirPartScore
         // A beat is a quarter (an 8 time's beat a dotted quarter: three eighths).
         $perBar = $bottom === 8 ? max(1, intdiv($top, 3)) : max(1, $top);
         $pickup = (float) ($song['pickupBeats'] ?? 0);
+        $marks = [];
+        foreach (is_array($song['barNumbers'] ?? null) ? $song['barNumbers'] : [] as $m) {
+            if (is_array($m) && is_numeric($m['beat'] ?? null) && is_int($m['bar'] ?? null)) {
+                $marks[] = [(float) $m['beat'], $m['bar']];
+            }
+        }
         $bars = [];
         for ($n = 1, $at = $pickup; $at < $span; $n++, $at += $perBar) {
+            foreach ($marks as [$beat, $bar]) {
+                if (abs($beat - $at) < 1e-6) {
+                    $n = $bar;
+                }
+            }
             $bars[] = ['n' => $n, 'left' => round($at / $span * 100, 3)];
         }
 

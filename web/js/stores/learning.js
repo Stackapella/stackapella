@@ -648,6 +648,11 @@ export async function setWarmups(list) {
     await save({ ...learning.progress, warmups: list });
 }
 
+/** One path (js/one-path.js): the plan as it now is, kept with the progress so it follows the account. */
+export async function setPath(path) {
+    await save({ ...learning.progress, path });
+}
+
 export async function setGoal(days) {
     first('f_goal');
     askYes('goal');

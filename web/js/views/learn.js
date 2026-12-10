@@ -334,7 +334,7 @@ export const LearnView = {
                 <section v-else :aria-label="t(STEP_KIND[current.kind] ?? STEP_KIND.play)" :class="split ? 'grid gap-8 md:grid-cols-2 md:items-center md:gap-14' : turns ? 'flex flex-1 flex-col' : ''">
                     <!-- In an app's own browser, before anything else: the mic likely won't work here. -->
                     <InAppCard v-if="askMic && inApp" :app="inApp" class="md:col-span-2" />
-                    <div v-if="split" class="md:order-2 md:pb-8"><LearnVisual :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
+                    <div v-if="split" class="md:order-2 md:pb-8"><component :is="songPart.Bars" v-if="current.visual === 'parts' && songPart" :sung="songPart.sung ?? []" :song="SONG_TITLE" soon="next" class="mx-auto max-w-[22rem]" data-step-parts /><LearnVisual v-else :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
                     <div class="flex flex-col gap-5" :class="turns ? 'flex-1' : ''">
                     <BossBar v-if="entry.boss && effect('boss')" :total="bossTotal" :scored="bossScored" :live="result ? 0 : bossLive" :round="bossRound" :rounds="bossRounds" :said="bossSaid" />
                     <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
@@ -351,6 +351,8 @@ export const LearnView = {
                         <p v-if="stepWords.line" class="-mt-3 text-base leading-[1.45] text-muted [text-wrap:pretty] min-[900px]:text-lg" data-turn-line translate="no">{{ stepWords.line }}</p>
                     </template>
                     <h1 v-else-if="!songLine" ref="heading" tabindex="-1" class="leading-snug text-cream outline-none" data-step-line :class="current.headline ? 't-title' : 'text-2xl font-semibold'" translate="no">{{ localized(current.headline ?? current.text) }}</h1>
+                    <!-- A step's own title over its line (sing2's Find the note; any sung step's, outside turns): the line under it, never lost. -->
+                    <p v-if="!turns && !songLine && current.kind !== 'learn' && current.headline && current.text" class="-mt-2 text-base leading-[1.45] text-muted [text-wrap:pretty]" data-step-sub translate="no">{{ localized(current.text) }}</p>
                     <!-- A person's voice here, when one's recorded (docs/human-voice-plan.md): an extra, so without it the step is as it was. -->
                     <VoiceClips v-if="stepVoices.length" :key="'vc' + id + step" :slots="stepVoices" :hold="!!titleCard" @gone="$refs.heading?.focus({ preventScroll: true })" />
                     <ol v-if="current.steps?.length && !hearFirst" class="card divide-y divide-line overflow-hidden" data-step-points>
@@ -627,7 +629,8 @@ export const LearnView = {
         /** Where Back to the course goes: the Plus course's page, or the free course. */
         courseHome: (vm) => (vm.songEntry ? `/learn/s/${vm.songEntry.template}` : vm.entry?.course ? `/learn/c/${vm.entry.course.id}` : '/learn'),
         /** A Learn step with a picture: side by side on a wide screen. */
-        split: (vm) => !vm.done && vm.current?.kind === 'learn' && !!vm.current.visual && !vm.hearFirst,
+        // A part lesson's "parts" (the song's bars) needs the song read; until then, and anywhere else, no picture's column.
+        split: (vm) => !vm.done && vm.current?.kind === 'learn' && !!vm.current.visual && !vm.hearFirst && (vm.current.visual !== 'parts' || !!vm.songPart),
         /** The free course's first lesson. */
         /** Day 1 of your first song: lesson 1, with the song on. */
         songDay: (vm) => vm.lessonOne && yourSongOn(),
@@ -1410,10 +1413,10 @@ export const LearnView = {
         async readySongPart() {
             try {
                 if (!yourSongOn()) return;
-                const [store, { SongPartEnd }, { SongMove }] = await Promise.all([import('../your-song.js'), import('../components/song-part-end.js'), import('../components/song-move.js'), loadFirstSong(), allWords()]);
+                const [store, { SongPartEnd }, { SongMove }, { SongBars }] = await Promise.all([import('../your-song.js'), import('../components/song-part-end.js'), import('../components/song-move.js'), import('../components/song-bars.js'), loadFirstSong(), allWords()]);
                 const [song, takes] = await Promise.all([store.yourSong(), store.yourTakes()]);
                 const home = song?.home ?? Math.round(learning.progress.home ?? DEFAULT_HOME);
-                this.songPart = markRaw({ part: partOfLesson(this.id), home, sung: song?.sung ?? null, takes, keeping: null, keepPart: store.keepPart, lineOf: store.lineOf, End: SongPartEnd, Move: SongMove });
+                this.songPart = markRaw({ part: partOfLesson(this.id), home, sung: song?.sung ?? null, takes, keeping: null, keepPart: store.keepPart, lineOf: store.lineOf, End: SongPartEnd, Move: SongMove, Bars: SongBars });
             } catch (error) {
                 console.error('Your first song could not load', error);
             } finally {

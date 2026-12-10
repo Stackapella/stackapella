@@ -49,6 +49,10 @@ import { RingMeter } from './sing/ring-meter.js';
 import { onTheBeat } from '../turns.js';
 
 const TURN_SUNG = 'stackapella.turnSung'; // this device has sung a turn: the line that only they hear it has been said
+// With turns on a phone, the room the lane leaves under it: the row under it, the one button with its words and the
+// line under them, and the footer (the lane takes the rest, so they're never under the footer).
+const TURN_BELOW = 355;
+const TURN_BELOW_GAME = 370;
 const BREATH = 1.2; // seconds from the tap to their turn, at least
 const PHASE = { listen: tk('course.phase.listen'), turn: tk('course.phase.turn'), wait: tk('course.phase.wait') };
 const PRAISE = { nice: tk('course.praise.nice'), perfect: tk('course.praise.perfect') };
@@ -69,6 +73,13 @@ const GENEROUS_STARS = 2; // a first lesson's fair, finished go
 const HEARD_FIRST_MOST = 89; // a take heard first (sight-singing): just under the top score (js/course.js starsFor's 90)
 const DRONE_UNDER = 0.45; // the drone, under your take in Hear it together
 const PARTNER_VOLUME = 0.5; // partner lines about 6 dB under the guide: listen more, never sing louder to hear yourself
+let measuring = null; // a canvas to measure words with
+/** `text`'s width in px in `font` (a CSS font). */
+const textWidth = (text, font) => {
+    measuring ??= document.createElement('canvas').getContext('2d');
+    measuring.font = font;
+    return measuring.measureText(text).width;
+};
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -316,7 +327,7 @@ export const Exercise = {
     // practised: the seconds of a run with the mic, for the weekly goal.
     emits: ['done', 'practised', 'lower', 'higher', 'lit', 'stage'], // stage: with turns, whose turn it is now
     // stage, with turns: 'idle' (nothing heard yet), 'listen', 'ready' (heard), 'sing' or 'done'; matched: the notes the score says were.
-    data: () => ({ stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
+    data: () => ({ laneTop: 0, stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
     template: `
         <div :class="turns ? 'flex flex-col gap-3.5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_340px] min-[900px]:grid-rows-[1fr_1.4fr_auto] min-[900px]:gap-x-12' : 'space-y-4'" :data-turns="turns ? turnStage : null">
             <!-- With turns, from a wide screen: the lane takes the width, whose turn it is and the button beside it (Hillel: "extrapolate for desktop"). -->
@@ -380,6 +391,9 @@ export const Exercise = {
                     <!-- With turns, a short note keeps its word and has its tick at the corner: never colour alone. -->
                     <span v-else-if="turns && litNow(i)" class="absolute -end-1.5 -top-2 grid size-[18px] place-items-center rounded-full bg-cream text-ink"><Icon name="check" :size="12" /></span>
                 </div></template>
+                <!-- A word too long for its note sits just above it, at the note's start, so every sung word is read at a phone's
+                     width (the first song's walk, 2026-12-09); never a note's name, and never over the word before it. -->
+                <span v-for="w in wordsAbove" :key="'w' + w.key" class="pointer-events-none absolute whitespace-nowrap rounded px-0.5 text-xs font-semibold leading-4 text-cream" :style="{ left: w.x + 'px', top: w.y + 'px', font: w.font }" aria-hidden="true" translate="no" data-word-above>{{ w.text }}</span>
                 <!-- More of the exercise to the right (it scrolls into view as it plays): the edge fades, so nothing looks cut off. -->
                 <span v-if="moreRight" class="pointer-events-none absolute inset-y-0 end-0 w-20" style="background: linear-gradient(to left, var(--color-ink) 15%, transparent)" aria-hidden="true" data-lane-more></span>
                 <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': turns || phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
@@ -569,7 +583,7 @@ export const Exercise = {
         },
         low: (vm) => vm.camFrame.centre - vm.camFrame.span / 2,
         high: (vm) => vm.camFrame.centre + vm.camFrame.span / 2,
-        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(game() ? 112 : 136, Math.min(270, innerHeight - (game() ? 610 : 540)))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
+        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(game() ? 96 : 112, Math.min(270, innerHeight - (vm.laneTop || (game() ? 260 : 200)) - (game() ? TURN_BELOW_GAME : TURN_BELOW)))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
         rowH: (vm) => (vm.height - 2 * vm.pad) / vm.camFrame.span,
         /** Room above and below the rows (labelled: half a brick, so none is cut off), and before them (the names). */
         pad: (vm) => (vm.labelled ? 26 : 8),
@@ -609,6 +623,31 @@ export const Exercise = {
             return this.edge + 8 + this.pxPerBeat * this.span - this.scrollX > width + 4;
         },
         rows: (vm) => Array.from({ length: Math.floor(vm.high + 0.5) - Math.ceil(vm.low - 0.5) + 1 }, (_, i) => Math.ceil(vm.low - 0.5) + i),
+        /**
+         * The sung words that don't fit inside their notes, each just above its note's start: one per note drawn (the pass heard
+         * and the pass sung back share a place), and left out where it would run into the one before it at about the same height.
+         */
+        wordsAbove() {
+            if (!this.labelled) return [];
+            const placed = new Map();
+            const font = `600 12px/16px ${getComputedStyle(this.$el ?? document.body).fontFamily}`; // measured and drawn in this one font
+            this.shown.forEach((n, i) => {
+                const text = n.lyric?.trim();
+                if (!text || n.choices || this.labelFits(n) || this.drawn(n, i) !== 'full' || (this.exercise.guide === false && !this.revealed && !n.listenOnly)) return;
+                const x = this.x(n.beat);
+                const width = textWidth(text, font);
+                placed.set(Math.round(x), { key: i, x: x - 2, y: this.place(n).y - 17, text, width, font, room: this.place(n).w * 0.6 });
+            });
+            const kept = [];
+            for (const w of [...placed.values()].sort((a, b) => a.x - b.x)) {
+                // Clear of the word before it at about the same height: moved on a little, while it's still over its own note.
+                const before = kept.filter((k) => Math.abs(w.y - k.y) < 16).at(-1);
+                const x = before ? Math.max(w.x, before.x + before.width + 10) : w.x;
+                if (x - w.x > w.room) continue;
+                kept.push({ ...w, x });
+            }
+            return kept;
+        },
         /** The specks drifting on the stage (none with reduced motion: the CSS stops them). */
         specks: (vm) => (vm.labelled ? [] : Array.from({ length: 9 }, (_, i) => ({ left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, width: `${2 + (i % 3)}px`, height: `${2 + (i % 3)}px`, animationDelay: `${-i * 2}s` }))),
         // ---- Wait for me's view ----
@@ -694,6 +733,8 @@ export const Exercise = {
         const measure = () => {
             const lane = this.turns ? this.$el?.querySelector?.('.lane-stage') : null;
             this.width = (lane ?? this.$el)?.clientWidth ?? 0;
+            // Where the lane starts on the page: a title of two lines, or a long Spanish one, leaves it less room.
+            if (lane) this.laneTop = Math.round(lane.getBoundingClientRect().top + scrollY);
         };
         this.resize = new ResizeObserver(measure);
         this.resize.observe(this.$el);

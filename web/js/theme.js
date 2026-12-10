@@ -26,7 +26,8 @@ export function keyChoiceLabel(key) {
 
 export const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].flatMap((note) => [note, `${note}m`]);
 
-export const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4'];
+// 12/8 (2026-12-10, Mozart's Lacrimosa as printed; a choice for people's own songs too): 4 dotted-quarter beats a bar.
+export const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '12/8'];
 
 // Beats per bar lives in js/theory.js (no imports), so arrange.js reaches it without Vue.
 export { beatsPerBar } from './theory.js';

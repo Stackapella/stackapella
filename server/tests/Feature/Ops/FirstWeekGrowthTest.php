@@ -6,6 +6,7 @@ namespace Tests\Feature\Ops;
 
 use App\Actions\Growth\FirstWeekGrowth;
 use App\Actions\Growth\GrowthExport;
+use App\Actions\Growth\OnePathGrowth;
 use App\Models\User;
 use App\Support\Stats\ReportDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,5 +79,32 @@ final class FirstWeekGrowthTest extends TestCase
         $this->assertMatchesContract($csv, 'admin.growth.export', 200);
         $this->assertStringStartsWith("kind,n,new_devices,rate,before,before_new_devices,before_rate\nback_d1,48,200,0.24,", (string) $csv->json('data.csv'));
         $this->assertArrayHasKey('firstWeek', app(GrowthExport::class)->build('30'));
+    }
+
+    public function test_one_paths_read_sets_those_back_after_starting_beside_not_now(): void
+    {
+        config(['counts.enabled' => true]);
+        $this->postJson('/api/counts', ['events' => array_map(static fn (string $kind): array => ['kind' => $kind], OnePathGrowth::kinds()), 'signedIn' => false])->assertNoContent();
+        $this->assertEqualsCanonicalizing(OnePathGrowth::kinds(), DB::table('usage_counts')->distinct()->pluck('kind')->all());
+        DB::table('usage_counts')->delete();
+
+        $day = static fn (int $ago): string => ReportDay::now()->subDays($ago)->toDateString();
+        // 80 started the plan and 120 said Not now 14 to 20 days ago; 40 and 30 of them back on their 14th day.
+        $this->counted($day(15), 'pp_start', 80);
+        $this->counted($day(16), 'pp_not_now', 120);
+        $this->counted($day(1), 'pp_back_d14:start', 40);
+        $this->counted($day(2), 'pp_back_d14:not_now', 30);
+        $this->counted($day(0), 'pp_day14:start', 12);
+        $this->counted($day(0), 'pp_offer_shown', 300);
+
+        $this->actingAsAdmin();
+        $shown = $this->getJson('/api/admin/growth/first-week');
+        $this->assertMatchesContract($shown, 'admin.growth.firstWeek', 200);
+        $read = collect((array) $shown->json('data.onePath.read'))->keyBy(static fn (array $r): string => $r['answer'].':'.$r['kind']);
+        $this->assertSame([40, 80, 0.5], [$read['start:pp_back_d14']['n'], $read['start:pp_back_d14']['answered'], $read['start:pp_back_d14']['rate']]);
+        $this->assertSame([30, 120, 0.25], [$read['not_now:pp_back_d14']['n'], $read['not_now:pp_back_d14']['answered'], $read['not_now:pp_back_d14']['rate']]);
+        // 12 is under the floor: too few.
+        $this->assertSame([null, null], [$read['start:pp_day14']['n'], $read['start:pp_day14']['rate']]);
+        $this->assertSame(300, collect((array) $shown->json('data.onePath.counts'))->keyBy('kind')['pp_offer_shown']['n']);
     }
 }
