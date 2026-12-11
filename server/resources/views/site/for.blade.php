@@ -27,7 +27,7 @@
                     @if ($signup)
                         <p class="s-soonpill"><span class="s-soon s-open">{{ __('pages.site.coach_signup_pill') }}</span></p>
                     @elseif ($page['slug'] === 'coaches' && \App\Support\Site\SitePages::soon('coaching'))
-                        <p class="s-soonpill"><x-site.soon /></p>
+                        <p class="s-soonpill"><x-site.soon quiet /></p>
                     @endif
                     @if ($page['slug'] === 'choir-directors')
                         {{-- Game mode's kicker (Hillel's 90s design): a choir group is two players' co-op. --}}

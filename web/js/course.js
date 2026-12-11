@@ -9,7 +9,7 @@ import { mergeRangeHistory } from './progress-measures.js';
 import { mergeChordAgain } from './chord-again.js';
 import { mergeCourses } from './courses.js';
 import { mergeWarmups } from './warmup.js';
-import { mergePath } from './one-path.js';
+import { mergePath } from './one-path-merge.js';
 
 /** A learner's progress as stored (db.js `learning`, key 'progress'). */
 export function emptyProgress() {

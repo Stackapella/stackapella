@@ -572,7 +572,6 @@
     "/js/embed/lane.js",
     "/js/public/play-state.js",
     "/js/public/tool-layout.js",
-    "/js/public/part-sheet.js",
     "/js/storage.js",
     "/js/public/site-back.js",
     "/js/lane-painter.js",
@@ -585,8 +584,6 @@
     "/js/public/app-voices.js",
     "/js/soften-breaths.js",
     "/js/embed/take.js",
-    "/js/engrave.js",
-    "/js/score-pages.js",
     "/js/camera.js",
     "/js/gem-spec.js",
     "/js/glass.js",
@@ -594,12 +591,7 @@
     "/js/pitch-display.js",
     "/js/recorded-guides.js",
     "/js/breaths.js",
-    "/js/engrave-glyphs.js",
-    "/js/print-score.js",
-    "/js/db.js",
-    "/js/theory.js",
-    "/js/musicxml.js",
-    "/js/staff-layout.js"
+    "/js/db.js"
   ],
   "/js/public/song-version.js": [
     "/js/public/song-version.js"

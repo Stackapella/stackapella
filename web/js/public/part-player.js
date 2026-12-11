@@ -23,7 +23,6 @@
 import { mount as mountLane } from '../embed/lane.js';
 import { playState } from './play-state.js';
 import { segmented } from './tool-layout.js';
-import { mountPartSheet } from './part-sheet.js';
 import { whenHuman } from '../automated.js';
 
 // The view picked by hand, per skin ('lane' or 'sheet'): this device's choice, a convenience (nothing breaks without it).
@@ -125,7 +124,32 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
     const lane = mountLane($('part-lane'), { song: { slug, part, url }, words, open: listen }); // listen: a stand-in mic for the flows
 
     // The lane or the sheet music, from the toggle at the lane's corner; a hand-picked view is kept per skin.
-    const sheet = mountPartSheet($('part-sheet'), { lane, part });
+    // The sheet's code (part-sheet.js and the engraver) once the player is first seen: a part page read without it, or one
+    // showing the notes, never fetches it, and the song isn't read for it before then (the page's request budget, 2026-12-11).
+    const seen = new Promise((done) => {
+        const watch = new IntersectionObserver((entries) => {
+            if (!entries.some((e) => e.isIntersecting)) return;
+            watch.disconnect();
+            done();
+        });
+        watch.observe($('part-lane'));
+    });
+    let mounted = null;
+    let wanted = false;
+    const sheet = {
+        show(next) {
+            wanted = Boolean(next);
+            if (mounted) return mounted.show(wanted);
+            $('part-sheet').hidden = !wanted;
+            if (!wanted) return Promise.resolve();
+            return seen
+                .then(() => import('./part-sheet.js'))
+                .then(({ mountPartSheet }) => {
+                    mounted ??= mountPartSheet($('part-sheet'), { lane, part });
+                    return mounted.show(wanted);
+                });
+        },
+    };
     // The sheet is taller than the lane on a phone (a line of music needs the room), and ends above the toggle's strip.
     const view = (key, remember = true) => {
         $('part-lane').dataset.view = key;

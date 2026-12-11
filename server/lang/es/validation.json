@@ -193,6 +193,7 @@
     "Each part's outline must be base64, one byte for every 50 ms of the mix.": "El contorno de cada voz debe ir en base64, un byte por cada 50 ms de la mezcla.",
     "A video is :min to :max seconds of the harmony.": "Un video dura de :min a :max segundos de la armonía.",
     "The settings may be at most :kb KB.": "Los ajustes pueden ocupar como máximo :kb KB.",
+    "The :attribute field is nested too deeply.": "El campo :attribute está anidado a demasiados niveles.",
     "That page of the list has moved on. Start again from the first page.": "Esa página de la lista ya no es válida. Vuelve a empezar desde la primera página.",
     "Choose a password that's harder to guess: this one is on the list of the most common.": "Elige una contraseña más difícil de adivinar: esta está en la lista de las más comunes.",
     "Use 3 to 20 lower-case letters, numbers or underscores, starting with a letter, and keep it kind.": "Usa de 3 a 20 letras minúsculas, números o guiones bajos, empezando por una letra, y que sea respetuoso.",

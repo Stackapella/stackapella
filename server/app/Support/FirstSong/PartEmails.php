@@ -38,10 +38,19 @@ final class PartEmails
     /** Its parts after the first, in order: what's next after one, two and three sung. */
     public const FIRST_NEXT = [1 => 'tune', 2 => 'low', 3 => 'high'];
 
-    /** Hours after a part is sung that the next is offered, and after which it's too late to say "yesterday". */
-    public const AFTER_HOURS = 23;
+    /**
+     * The next part is offered the day after one is sung, where they are: in that day's DAY_FROM to DAY_UNTIL (their
+     * account's zone), and at least AFTER_HOURS after the singing, so the email's "Yesterday you sang" is true and it never
+     * comes at night. A day missed isn't made up: the next tap or part starts it again. BEFORE_HOURS bounds the hourly run's
+     * read (the day after ends within it).
+     */
+    public const AFTER_HOURS = 12;
 
     public const BEFORE_HOURS = 48;
+
+    public const DAY_FROM = 8;
+
+    public const DAY_UNTIL = 21;
 
     /** Days after the tap that they end by themselves. */
     public const DAYS = 14;
@@ -125,7 +134,7 @@ final class PartEmails
         $user = $row->user;
         $next = $this->next($row);
 
-        if ($next === null || ! $this->reaches($user)) {
+        if ($next === null || ! $this->reaches($user) || ! self::dayAfter($user, $row->sung_at)) {
             return false;
         }
 
@@ -141,6 +150,20 @@ final class PartEmails
         Mail::to((string) $user->email)->locale($user->preferredLocale())->send(new NextPartReady($user->id, (int) $number, (string) $user->name, $row->sung, $next['part'], $next['song'], $next['last']));
 
         return true;
+    }
+
+    /** Whether now is the day after `$sung` where they are, in its daytime (DAY_FROM to DAY_UNTIL in their zone). */
+    public static function dayAfter(User $user, ?Carbon $sung): bool
+    {
+        if ($sung === null || $sung->gt(now()->subHours(self::AFTER_HOURS))) {
+            return false;
+        }
+
+        $here = now()->setTimezone($user->zone());
+        $hour = (int) $here->format('G');
+
+        return $here->toDateString() === $sung->copy()->setTimezone($user->zone())->addDay()->toDateString()
+            && $hour >= self::DAY_FROM && $hour < self::DAY_UNTIL;
     }
 
     /**

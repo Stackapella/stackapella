@@ -109,6 +109,12 @@ return [
         'plus_mb' => ['max' => 10000, 'per' => 'day', 'by' => 'account'],
     ],
 
+    // "Email me when my next part is ready" turned on, moved on or off: its own bucket an account, answering 429, never
+    // the counts' silent 204 (the security review, 2026-12-11).
+    'part-email' => [
+        'account' => ['max' => 30, 'per' => 'hour', 'by' => 'account'],
+    ],
+
     'take-uploads' => [
         'hour' => ['max' => 60, 'per' => 'hour', 'by' => 'account'],
         'day' => ['max' => 400, 'per' => 'day', 'by' => 'account'],

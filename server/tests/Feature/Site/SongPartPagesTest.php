@@ -8,6 +8,7 @@ use App\Models\Template;
 use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
 use App\Support\Pages\SongParts;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -166,5 +167,22 @@ final class SongPartPagesTest extends TestCase
 
         $this->postJson('/api/counts', ['events' => [['kind' => 'f_arrive']], 'signedIn' => false, 'source' => 'part-page'])->assertNoContent();
         $this->assertSame(1, (int) DB::table('usage_counts')->where('source', 'part-page')->sum('count'));
+    }
+
+    public function test_a_part_page_reads_its_own_song_not_every_songs_notes(): void
+    {
+        config(['app.build' => 'parts-read']);
+        $this->get('/songs/amazing-grace/alto')->assertOk(); // the first builds the kept index (a day)
+        $this->app->forgetScopedInstances();
+
+        $versions = 0;
+        DB::listen(function (QueryExecuted $query) use (&$versions): void {
+            if (str_contains($query->sql, 'from `template_versions`')) {
+                $versions += preg_match('/ in \\(([^)]*)\\)/', $query->sql, $m) === 1 ? count(explode(',', $m[1])) : 1;
+            }
+        });
+        $this->get('/songs/amazing-grace/alto')->assertOk();
+        // Its own version, and its versions' (a UK carol has two): never the whole library's (2026-12-11, 3.6 MB a visit).
+        $this->assertLessThanOrEqual(3, $versions);
     }
 }

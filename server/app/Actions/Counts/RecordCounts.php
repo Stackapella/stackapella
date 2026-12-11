@@ -7,6 +7,7 @@ namespace App\Actions\Counts;
 use App\Support\Outreach\Outreach;
 use App\Support\Stats\GrowthStart;
 use App\Support\Stats\ReportDay;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -461,10 +462,29 @@ final class RecordCounts
             return;
         }
 
+        // In one order, kind then source, the same rows added together: two devices' counts at once lock the hour's rows
+        // in the same order, never each other's in turn (a deadlock on /api/counts, Sentry PHP-LARAVEL-D, 2026-12-10).
+        $summed = [];
+        foreach ($rows as [$kind, $source, $n]) {
+            $summed[$kind."\0".$source] = [$kind, $source, ($summed[$kind."\0".$source][2] ?? 0) + $n];
+        }
+        ksort($summed, SORT_STRING);
+        $rows = array_values($summed);
+
         $hour = now()->utc()->startOfHour()->format('Y-m-d H:i:s');
         $values = implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?, ?)'));
         $bindings = array_merge(...array_map(static fn (array $row): array => [$hour, $row[0], $audience, $row[1], $row[2]], $rows));
-        DB::statement("insert into usage_count_hours (hour, kind, audience, source, count) values {$values} as new on duplicate key update count = usage_count_hours.count + new.count", $bindings);
+        $sql = "insert into usage_count_hours (hour, kind, audience, source, count) values {$values} as new on duplicate key update count = usage_count_hours.count + new.count";
+
+        try {
+            DB::statement($sql, $bindings);
+        } catch (QueryException $e) {
+            // A deadlock all the same (another writer's order): once more, then let it go to Sentry.
+            if (($e->errorInfo[0] ?? null) !== '40001') {
+                throw $e;
+            }
+            DB::statement($sql, $bindings);
+        }
     }
 
     /**

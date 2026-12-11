@@ -9,15 +9,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Hillel: no app replaces a real vocal coach. The site says so on the landing, in its questions, on
- * the coaching pages and by the Plus courses, and calls working with a coach in the app "soon".
+ * Hillel: no app replaces a real vocal coach. The site says so in its questions, on the coaching pages and
+ * by the Plus courses, and never promises coaching in the app to come (2026-12-11: "Drop 'soon'").
  */
 final class CoachLineTest extends TestCase
 {
     // It turns coaching on: rolled back after, so no later test finds it on.
     use RefreshDatabase;
 
-    public function test_the_site_says_no_app_replaces_a_coach_and_coaching_in_the_app_is_soon(): void
+    public function test_the_site_says_no_app_replaces_a_coach_and_never_promises_coaching_to_come(): void
     {
         $core = e(__('pages.landing.coach_note'));
 
@@ -30,6 +30,12 @@ final class CoachLineTest extends TestCase
         $this->assertStringNotContainsString(e(__('pages.pricing.rows.coaching.0')), $pricing);
         app(Flags::class)->set('coaching', 'on', null, 'Opening coaching');
         $this->assertStringContainsString(e(__('pages.pricing.rows.coaching.0')), (string) $this->get('/pricing')->assertOk()->getContent());
-        $this->assertStringContainsString('soon', __('pages.landing.coach_note'));
+        // Hillel, 2026-12-11: "Drop 'soon'". Nothing promises coaching to come, in English or Spanish.
+        $this->assertStringNotContainsString('soon', __('pages.landing.coach_note'));
+        app(Flags::class)->set('coaching', 'off', null, 'Coaching not open');
+        foreach (['/features/coaching', '/for/coaches', '/pricing', '/features'] as $path) {
+            $page = strip_tags((string) $this->get($path)->assertOk()->getContent());
+            $this->assertDoesNotMatchRegularExpression('/coach[^.]{0,80}\\b(soon|coming)\\b|\\b(soon|coming)\\b[^.]{0,80}coach/i', $page, $path.' promises coaching to come.');
+        }
     }
 }

@@ -12,6 +12,7 @@ import { game } from '../skin.js';
 import { Icon } from './icon.js';
 import { StarDiscs } from './results.js';
 import { FIRST_SONG, nextSongPart, SongBars } from './song-bars.js';
+import { partEmailPrivacy } from './song-email.js';
 
 const TOTAL = FIRST_SONG.length;
 /** The chip over a part's end names the part just sung: the headline already says how many are theirs (say a thing once). */
@@ -44,7 +45,7 @@ export const SongEnd = {
     // keep: the wall; next: the next lesson; sing: the next part; hear: play or stop what they have; again: their note once
     // more, all the way through; email; whole: the library's song; back: the course.
     emits: ['keep', 'next', 'sing', 'hear', 'again', 'email', 'whole', 'back'],
-    setup: () => ({ game, localized, midiName, MINUTES, TOTAL, PART_NAMES }),
+    setup: () => ({ game, localized, midiName, MINUTES, TOTAL, PART_NAMES, partEmailPrivacy }),
     template: `
         <section data-lesson-end data-lesson-complete data-song-end :data-sung="sung.length" :data-end-case="all ? 'course' : 'unit'">
             <div data-lc-head>
@@ -97,6 +98,7 @@ export const SongEnd = {
                         <p data-song-tomorrow>{{ t(tomorrow) }}</p>
                         <button type="button" class="btn-secondary w-full" data-song-now @click="$emit('sing', nextKey)">{{ t(now) }}</button>
                         <button v-if="email === 'offer'" type="button" class="link tap-44 self-start text-start text-sm" data-song-email @click="$emit('email')">{{ t('yourSong.email.offer') }}</button>
+                        <a v-if="email === 'offer'" :href="partEmailPrivacy()" target="_blank" rel="noopener" class="link-quiet self-start text-xs text-muted" data-song-email-privacy>{{ t('yourSong.email.privacy') }}</a>
                         <p v-else-if="email === 'on'" class="text-sm" role="status" data-song-email-on>{{ t('yourSong.email.on') }}</p>
                     </div>
                 </template>

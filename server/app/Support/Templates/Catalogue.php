@@ -124,7 +124,7 @@ final class Catalogue
      */
     private function listed(): array
     {
-        $key = 'catalogue.listing.'.$this->fingerprint().'.'.(string) config('app.build');
+        $key = 'catalogue.listing.'.$this->fingerprint();
 
         return $this->listed ??= self::kept($key, function (): array {
             $all = Template::query()->listed()->with('currentVersion')->whereNotNull('current_version_id')->orderBy('title')->get();
@@ -143,7 +143,9 @@ final class Catalogue
     private ?array $listed = null;
 
     /**
-     * Kept a day in the cache under `$key`, which names the songs (and, for code-shaped answers, the build). A
+     * Kept a day in the cache under `$key`, which names the songs, and the build: every kept answer is code-shaped, and
+     * one kept from the build before a deploy broke /songs for hours (the open index without its new `aliases`, Sentry
+     * PHP-LARAVEL-E, 2026-12-11). A
      * developer's machine with no build (APP_BUILD unset) builds afresh each request instead: its code changes without a
      * new build, so a kept answer would show the last code's shape for a day (marketing2's stale /songs, 2026-11-14).
      *
@@ -158,7 +160,7 @@ final class Catalogue
             return $build();
         }
 
-        return Cache::remember($key, now()->addDay(), $build);
+        return Cache::remember($key.'@'.(string) config('app.build'), now()->addDay(), $build);
     }
 
     /** What self::open() and self::songs() are made of, in one cheap row: which versions are current (a version never changes), reviewed and live. Once a request. */

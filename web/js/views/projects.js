@@ -39,7 +39,7 @@ import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
-import { OnePathHome, onePathShows } from '../components/one-path.js';
+import { onePathOn } from '../one-path-on.js';
 import { YourChoir, directed } from '../components/director-choir.js';
 import { PlayerChip } from '../game/title-screen.js';
 import { dailyState, lazyComponent, loadDaily } from '../game/modules.js';
@@ -63,6 +63,11 @@ import { count, tried } from '../usage.js';
 import { lastLooked, lookedNow, newsPick } from '../song-news.js';
 import { leftProject, loadShared } from '../stores/cloud.js';
 import { lazyView } from '../lazy.js';
+
+// One path's Home (components/one-path.js), loaded only while its switch is on: Home's first screen doesn't carry it (the
+// app prefetch budget, 2026-12-11).
+const onePath = () => import('../components/one-path.js');
+const OnePathHome = defineAsyncComponent(lazyView(() => onePath().then((m) => m.OnePathHome)));
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { learnGroupSong, myGroupParts, ownCopy } from '../group-songs.js';
@@ -125,7 +130,7 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 export const ProjectsView = {
     components: { WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '' }),
+    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -582,7 +587,7 @@ export const ProjectsView = {
         courseStarted: () => Object.keys(learning.progress.lessons).length > 0 || !!learning.progress.startedAt,
         /** One path leads Home (js/one-path.js): its offer, a day of it, or week 6's end; never for someone who came for a song. */
         onPath() {
-            return !this.cameFor && !!onePathShows();
+            return !this.cameFor && onePathOn() && !!this.onePathModule?.onePathShows();
         },
         firstVisit() {
             return !this.courseStarted && !this.used;
@@ -782,6 +787,7 @@ export const ProjectsView = {
         },
     },
     created() {
+        if (onePathOn()) onePath().then((m) => (this.onePathModule = markRaw(m))).catch((error) => console.info('One path was not loaded', error?.message ?? error));
         // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up); the day's ask is kept
         // for it from here, before Home's other parts are made (Hillel, 2026-12-07: first on a day it's due).
         choirFirstOnHome(Promise.all([loadAccount(), loadAuthConfig()])).then((due) => (this.choirFirst = due));

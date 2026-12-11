@@ -27,7 +27,8 @@ final class FeaturePagesController extends Controller
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             'cards' => $cards = SitePages::cards(SitePages::FEATURES),
             'works' => array_values(array_filter($cards, static fn (array $card): bool => ! $card['soon'])),
-            'coming' => array_values(array_filter($cards, static fn (array $card): bool => $card['soon'])),
+            // What's on the way, never coaching: the site doesn't promise it to come (Hillel, 2026-12-11: "Drop 'soon'").
+            'coming' => array_values(array_filter($cards, static fn (array $card): bool => $card['soon'] && $card['url'] !== '/features/coaching')),
             'who' => SitePages::who(),
             'draw' => SitePages::draw(),
             'openSource' => OpenSource::on(),

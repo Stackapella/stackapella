@@ -349,6 +349,7 @@ export function validateTemplate(t) {
     // the metre before it, and a change (not the same metre again). A beat keeps its length across a change.
     if (t?.meters !== undefined) {
         need(Array.isArray(t.meters) && t.meters.length > 0, 'meters must be a list of changes, or left out');
+        need(!Array.isArray(t.meters) || t.meters.length <= 200, 'meters: at most 200 changes');
         let previous = { beat: t.pickupBeats ?? 0, timeSignature: t.timeSignature };
         for (const [i, m] of (Array.isArray(t.meters) ? t.meters : []).entries()) {
             const name = `meters[${i}]`;
@@ -363,7 +364,7 @@ export function validateTemplate(t) {
     // The printed bar numbers (theory.js numberBars): each mark on a whole bar's line, after the one before it, its bar a
     // whole number from 1 and higher than the one before.
     if (t?.barNumbers !== undefined) {
-        need(Array.isArray(t.barNumbers) && t.barNumbers.length > 0, 'barNumbers must be a list, or left out');
+        need(Array.isArray(t.barNumbers) && t.barNumbers.length > 0 && t.barNumbers.length <= 200, 'barNumbers must be a list of at most 200, or left out');
         let previous = null;
         for (const [i, m] of (Array.isArray(t.barNumbers) ? t.barNumbers : []).entries()) {
             const name = `barNumbers[${i}]`;

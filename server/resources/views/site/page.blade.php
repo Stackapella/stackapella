@@ -29,7 +29,7 @@
                         <a href="/features">{{ __('pages.site.features') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] ?? $page['headline'] }}</span>
                     </nav>
                     @if ($page['soon'])
-                        <p class="s-soonpill"><x-site.soon /></p>
+                        <p class="s-soonpill"><x-site.soon :quiet="($page['slug'] ?? '') === 'coaching'" /></p>
                     @endif
                     <h1 id="page-h">{{ $page['headline'] }}</h1>
                     <p class="s-lede"><x-site.say :text="$page['lead']" /></p>

@@ -10,7 +10,6 @@
 // account; a guest with nothing recorded isn't asked at all (the session wrap asks for the account).
 
 import { homeCardSlot } from '../home-card-slot.js';
-import { reactive } from 'vue';
 import { askNot, askShown, askYes, daysSinceArrival, first } from '../funnel.js';
 import { formatList, t } from '../i18n.js';
 import { navigate } from '../router.js';
@@ -19,21 +18,9 @@ import { learning } from '../stores/learning.js';
 import { account } from '../stores/account.js';
 import { Icon } from './icon.js';
 import { deviceOf } from '../mic-help.js';
+import { install } from '../install-prompt.js';
 
-/** Chrome's kept install offer (the session wrap asks with it too). */
-export const install = reactive({ prompt: null });
-
-/** Chrome's offer to install, kept for the card (call once, at start). */
-export function listenForInstall() {
-    window.addEventListener('beforeinstallprompt', (event) => {
-        event.preventDefault();
-        install.prompt = event;
-    });
-    window.addEventListener('appinstalled', () => {
-        install.prompt = null;
-        first('f_install'); // the funnel: installed on this device
-    });
-}
+export { install, listenForInstall } from '../install-prompt.js';
 
 export const installed = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 // An iPad says it's a Mac; its touch screen gives it away.

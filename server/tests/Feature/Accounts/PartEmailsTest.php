@@ -17,6 +17,7 @@ use App\Support\Mail\MailUnsubscribe;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Email;
@@ -35,6 +36,8 @@ final class PartEmailsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A morning, so the day after is a whole day of sending (PartEmails::dayAfter); the night's own test moves the clock.
+        $this->travelTo(Carbon::parse('2026-12-12 09:00:00', 'UTC'));
         config(['mail.default' => 'array', 'counts.enabled' => true]);
         app(Flags::class)->set(PartEmails::FLAG, 'on', null, 'test');
         $this->ana = User::factory()->create(['email' => 'ana@example.org', 'email_verified_at' => now(), 'name' => 'Ana']);
@@ -330,5 +333,26 @@ final class PartEmailsTest extends TestCase
 
         $this->assertSame(['Tu próxima voz está lista: la melodía'], $this->subjects());
         $this->assertStringContainsString('Ayer sostuviste una nota de Amazing Grace.', (string) $this->inbox()[0]->getTextBody());
+    }
+
+    public function test_it_comes_the_day_after_in_the_day_where_they_are_never_at_night(): void
+    {
+        $this->ana->forceFill(['timezone' => 'America/Los_Angeles'])->save();
+        // Sung at 23:30 in Los Angeles: the next day there, from 12 hours after, never at night, so "yesterday" is true.
+        $this->travelTo(Carbon::parse('2026-12-12 23:30:00', 'America/Los_Angeles'));
+        $this->postJson('/api/account/part-email', ['song' => 'first', 'sung' => 1])->assertOk();
+
+        $sentAt = null;
+        for ($i = 0; $i < 40 && $sentAt === null; $i++) {
+            $this->travel(1)->hours();
+            $this->artisan('app:part-emails:send')->assertSuccessful();
+            $sentAt = $this->subjects() !== [] ? now()->setTimezone('America/Los_Angeles') : null;
+        }
+
+        $this->assertNotNull($sentAt);
+        $this->assertSame('2026-12-13', $sentAt->toDateString());
+        $this->assertGreaterThanOrEqual(11, $sentAt->hour); // 12 hours after 23:30
+        $this->assertGreaterThanOrEqual(PartEmails::DAY_FROM, $sentAt->hour);
+        $this->assertLessThan(PartEmails::DAY_UNTIL, $sentAt->hour);
     }
 }

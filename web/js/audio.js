@@ -4,7 +4,6 @@
 import { reactive } from 'vue';
 import { first } from './funnel.js';
 import { Engine } from '../engine/engine.js';
-import { measureClaps, measureLatency } from './timing-check.js';
 import { tk } from './i18n.js';
 import { local } from './storage.js';
 import { countMic, countMicFailure, explainFirst, micPermission } from './mic-help.js';
@@ -298,6 +297,7 @@ export async function checkTiming({ runs = 3, onProgress = () => {} } = {}) {
         throw new DOMException('The mic was closed', 'AbortError');
     }
     const sr = engine.sampleRate;
+    const { measureLatency } = await import('./timing-check.js'); // only when the click test runs
     const found = await measureLatency({ measure: (signal, captureLength) => engine.measure(signal, { captureLength }), sampleRate: sr, runs, onProgress });
     if (!found) {
         return { ok: false };
@@ -358,6 +358,7 @@ export async function checkClaps() {
         throw new DOMException('The mic was closed', 'AbortError');
     }
     const sr = engine.sampleRate;
+    const { measureClaps } = await import('./timing-check.js'); // only when the clap test runs
     const found = await measureClaps({ measure: (signal, captureLength) => engine.measure(signal, { captureLength }), sampleRate: sr });
     if (found.frames === null) return { ok: false, reason: found.reason };
     keepTiming(found.frames);

@@ -135,6 +135,12 @@ final class OutreachConcertTest extends TestCase
         // A song's other names (aliases) match too.
         $this->assertSame('o-sacred-head', Concerts::match('O Haupt voll Blut und Wunden (St Matthew Passion, No. 54)'));
 
+        // A programme's title with a line break still matches (the break is punctuation to the matcher), and the subject
+        // it makes stays on one line (the security review, 2026-12-11).
+        $target = OutreachTarget::factory()->create(['name' => 'Choir', 'angle' => 'repertoire', 'country' => 'GB', 'concert_title' => 'Spring', 'concert_on' => '2027-04-10', 'concert_url' => 'https://x.example.com', 'concert_pieces' => [['title' => "The\r\nCall", 'source' => 'https://x.example.com', 'song' => 'the-call']]]);
+        [$subject] = Concerts::opening($target) ?? ['', ''];
+        $this->assertSame('Free part tracks for The Call', $subject);
+
         // Its season where the choir is.
         $this->assertSame(['spring', 'autumn', 'winter', 'soon'], [Concerts::season('2027-04-10', 'GB'), Concerts::season('2027-04-10', 'AU'), Concerts::season('2026-12-20', 'US'), Concerts::season(null, 'US')]);
     }

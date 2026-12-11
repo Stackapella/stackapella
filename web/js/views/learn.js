@@ -5,11 +5,9 @@
 // In a Sharpen up session (js/sharpen.js) a lesson opens at its scored part and goes on to the next.
 
 import { titleAndLine, turnsOn } from '../turns.js';
-import { PlusHighCard, plusHighDue } from '../components/plus-high.js';
 import { LoadingBlock } from '../components/screen-loading.js';
 import { markUsable } from '../first-screen.js';
 import { VoiceCareLine } from '../components/voice-care.js';
-import { SkillLine } from '../components/skill-line.js';
 import { markRaw } from 'vue';
 import { game, sk } from '../skin.js';
 import { arrivedToday, askShown, askYes, first, variant } from '../funnel.js';
@@ -40,21 +38,18 @@ import { midiName } from '../dsp.js';
 import { local, session as tabStorage } from '../storage.js';
 import { lessonEnded, lessonReached } from '../left-off.js';
 import { chordAgainDue } from '../chord-again.js';
-import { InAppCard } from '../components/mic-help.js';
 import { CoursePart } from '../components/course-part.js';
 import { LearnVisual } from '../components/learn-visual.js';
-import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, LiveChord, SongMoment, Exercise, KeepSong, LessonComplete, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
+import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, EarRounds, FactCard, InAppCard, LiveChord, PlusHighCard, SkillLine, SongMoment, TomorrowCalendar, Exercise, KeepSong, LessonComplete, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
 // The note finder stays with the lesson (measured 2026-11-13: loaded on use, the mic step after Continue opened 1.8 s
 // later on Slow 4G, where most new singers leave; with the lesson, at once).
 import { VoiceCapture } from '../components/voice-capture.js';
-import { FactCard } from '../components/fact-card.js';
 import { daysInARow, easyRange, endCase, endLine, HEARD, lessonMinutes, levelWord, newEnd, noteLine, resultLine, unitPath } from '../results.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { count, countFor, sangBack } from '../usage.js';
 import { claimShare, streakMilestone } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
-import { TomorrowCalendar } from '../components/tomorrow-calendar.js';
 import { courseGroup, courseLessons, courseStanding, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, nextInGroup, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
 import { pageLesson, takePageLesson } from '../page-lesson.js';
 import { isSongLesson, songExercise, songFit, songOf, songTranspose } from '../song-course.js';
@@ -76,7 +71,6 @@ import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-u
 import { HearFirst } from '../components/hear-first.js';
 import { VoiceClips } from '../components/voice-clips.js';
 import { courseVoices, loadVoices, voiceFits, voiceGroup } from '../voice-clips.js';
-import { EarRounds } from '../components/ear-rounds.js';
 import { keptWithheldList, mayFallBack, notHereLine } from '../withheld.js';
 import { cameForTest } from '../singing-test/store.js';
 
@@ -925,7 +919,9 @@ export const LearnView = {
             immediate: true,
             handler(now) {
                 // Decided once, as the end shows: shown, it keeps its place even as the ask is taken for the day.
-                if (now && !this.courseEndShown) this.courseEndShown = plusHighDue('course_end');
+                if (now && !this.courseEndShown) import('../components/plus-high.js').then(({ plusHighDue }) => {
+                    if (this.courseEnd && !this.courseEndShown) this.courseEndShown = plusHighDue('course_end');
+                }).catch((error) => console.info('The Plus card was not loaded', error?.message ?? error));
             },
         },
         // Your chord again, kept on this lesson end once it shows (see chordAgainShown); a new lesson end starts again.

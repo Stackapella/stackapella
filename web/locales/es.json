@@ -80,7 +80,8 @@
         },
         "email": {
             "offer": "Avisarme por correo cuando mi próxima voz esté lista",
-            "on": "Te escribiremos. Tres correos como máximo."
+            "on": "Te escribiremos. Tres correos como máximo.",
+            "privacy": "Cómo usamos tu dirección (en inglés)"
         },
         "about": {
             "title": "Sobre tu nota",

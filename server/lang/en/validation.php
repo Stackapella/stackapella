@@ -288,6 +288,7 @@ return [
     'track_peaks' => 'Each part\'s outline must be base64, one byte for every 50 ms of the mix.',
     'video_section' => 'A video is :min to :max seconds of the harmony.',
     'settings_size' => 'The settings may be at most :kb KB.',
+    'json_depth' => 'The :attribute field is nested too deeply.',
     'cursor' => 'That cursor isn\'t valid.',
     'common_password' => 'Choose a password that\'s harder to guess: this one is on the list of the most common.',
     'handle' => [

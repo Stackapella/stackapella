@@ -8,7 +8,7 @@
                 <x-site.pic :name="$tile['pic']" :hero="$draw['hero']" :pics="$draw['pics']" />
                 <b>{{ $tile['name'] }} <x-site.icon name="arrow" size="16" /></b>
                 @if ($tile['soon'])
-                    <x-site.soon />
+                    <x-site.soon :quiet="$tile['url'] === '/features/coaching'" />
                 @endif
                 <span>{{ $tile['summary'] }}</span>
             </a>

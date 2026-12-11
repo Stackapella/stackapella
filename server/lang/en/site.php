@@ -470,13 +470,13 @@ return [
                 'name' => 'Coaching',
                 'summary' => 'Reviews and lessons from approved vocal coaches.',
                 'title' => 'Feedback on your singing from a vocal coach',
-                'description' => 'Send a take to an approved vocal coach for a review with comments pinned to each moment, or sign up for ongoing coaching. Coming soon to Stackapella.',
+                'description' => 'No app replaces a real vocal coach. How coaching on Stackapella is set up: take reviews with comments pinned to each moment, and ongoing coaching. It isn\'t open.',
                 'headline' => 'A real coach, on your real takes',
                 'lead' => 'The app tells you which notes landed. A coach tells you why, and what to do about it.',
                 'sections' => [
                     [
                         'heading' => 'No app replaces a coach',
-                        'body' => 'No app can replace a real vocal coach. Only a person can hear everything and guide you. That\'s why Stackapella is built to work with coaches: soon you\'ll be able to send a coach your takes and learn with them right here.',
+                        'body' => 'No app can replace a real vocal coach. Only a person can hear everything and guide you.',
                     ],
                     [
                         'heading' => 'Take reviews',
@@ -495,7 +495,7 @@ return [
                         'body' => 'Already have a teacher? On Plus, you\'ll be able to invite them by link to review your takes in the same way, with no payment through the app. It will be for singers 18 and over.',
                     ],
                 ],
-                'soon' => 'Coaching isn\'t open yet. A directory for finding a coach comes later, once there are enough coaches to choose from.',
+                'soon' => 'Coaching isn\'t open on Stackapella.',
             ],
 
             'choirs' => [
@@ -743,7 +743,7 @@ return [
             ['Your own arrangements', 'Write a harmony in the creator, or start from a copy of one of ours, and share it for your singers to learn.'],
         ],
         'coaching_open' => ['Coaching', 'Vocal coaches can apply now. Finding a coach in the app comes once there are enough of them.'],
-        'coaching_soon' => ['Coaching', 'Working with a vocal coach in the app is coming soon. The course works as homework today.'],
+        'coaching_soon' => ['Coaching', 'The course works as homework between lessons with your coach.'],
         'shot_alt' => 'The studio: four parts stacked, each with solo and mute, one soloed.',
         // The landing's real screenshot of a director's choir group (frontend2's walk; sample singers).
         // The landing's choir group panel: sample names, said as such in its caption (never real singers).
@@ -1382,40 +1382,23 @@ return [
             ],
 
             'coaches' => [
-                // While coaching is coming: write to us (Hillel, 2026-10-29: a plain email link, no list kept).
-                'try' => ['Email us to be first', 'mailto::email'],
+                // Coaches: a plain write-to-us page (Hillel, 2026-10-29: a plain email link, no list kept; 2026-12-11: no "soon").
+                'try' => ['Write to us', 'mailto::email'],
                 'pic' => 'icon:coach',
                 'name' => 'Vocal coaches',
-                'summary' => 'Coaching is coming: review singers\' takes through the app, and get paid for it.',
-                'title' => 'For vocal coaches: teach and earn through Stackapella',
-                'description' => 'Coaching is coming to Stackapella: approved vocal coaches will sell take reviews, monthly coaching and exercise packs at their own prices. Write to be first.',
-                'headline' => 'Coach singers, and get paid for it',
-                'lead' => 'Stackapella shows singers which notes landed. Soon you\'ll be able to show them why, and how to sing it better.',
+                'summary' => 'Coach singers? Write to us.',
+                'title' => 'For vocal coaches: write to us',
+                'description' => 'If you coach singers, write to us. Stackapella shows singers which notes landed; only a person can hear everything and guide them.',
+                'headline' => 'For vocal coaches',
+                'lead' => 'Stackapella shows singers which notes landed. Only a person can hear everything and show them how to sing it better.',
                 'sections' => [
                     [
-                        'heading' => 'Why we built it for coaches',
-                        'body' => 'We don\'t think an app is a good replacement for a vocal coach. The app shows singers which notes landed; only a person can hear everything and guide them. So Stackapella is built for singers to work with you directly in it, once coaching opens.',
+                        'heading' => 'Why we\'d like to hear from you',
+                        'body' => 'We don\'t think an app is a good replacement for a vocal coach. The app shows singers which notes landed; only a person can hear everything and guide them.',
                     ],
                     [
-                        'heading' => 'What you\'ll be able to sell',
-                        'body' => 'You\'ll set your own prices and turnaround.',
-                        'points' => [
-                            'Take reviews',
-                            'Monthly coaching, with reviews and messages',
-                            'Exercise packs for singers\' warm-ups',
-                        ],
-                    ],
-                    [
-                        'heading' => 'A workspace made for voices',
-                        'body' => 'You\'ll hear the take with the singer\'s notes and pitch line, and answer with comments pinned to moments, voice notes and a demonstration. The app\'s own scores will be there as a guide only.',
-                    ],
-                    [
-                        'heading' => 'How you\'ll be paid',
-                        'body' => 'Singers will pay in the app, and Stripe will pay you out. Stackapella will keep :commission of each sale, and active coaches will get Plus free.',
-                    ],
-                    [
-                        'heading' => 'Be among the first',
-                        'body' => 'Coaching opens soon. If you\'d like to be among the first coaches, write to :email and tell us about your experience. Coaches will be 18 and over. When coaching opens, singers will reach you through your own profile link, and a directory comes later.',
+                        'heading' => 'Write to us',
+                        'body' => 'If you coach singers, write to :email and tell us about your experience. The warm-up builder below is yours to use with students today.',
                     ],
                 ],
                 'features' => ['coaching', 'learn-a-part', 'course'],
@@ -1425,7 +1408,7 @@ return [
                 'demo' => [
                     'kind' => 'warmup',
                     'title' => 'Make a warm-up and send it',
-                    'lead' => 'While coaching is on its way, the warm-up builder is here now. Make a warm-up, hear it, and send it to a student as a link. It opens in their own range, and they can move it lower or higher.',
+                    'lead' => 'The warm-up builder is here now. Make a warm-up, hear it, and send it to a student as a link. It opens in their own range, and they can move it lower or higher.',
                     'start' => 'Hear a warm-up',
                     'caption' => 'The app\'s warm-up builder, sung by its guide voice. Your student opens the link and sings it with feedback.',
                 ],
@@ -7904,7 +7887,7 @@ return [
                 'connect_note' => 'You\'ll connect with an Invoice Ninja API token, and the address of a selfhosted Invoice Ninja. Stackapella will check it at once and show which company it\'s connected to.',
                 'faq' => [
                     ['Can I use the two together today?', 'Yes, side by side. You bill in Invoice Ninja as you do now, and your students and singers practice in Stackapella. Nothing needs connecting.'],
-                    ['When does the connection open?', 'With coaching on Stackapella, which is coming. This page will say so the day it opens.'],
+                    ['When does the connection open?', 'It isn\'t open. This page will say so the day it opens.'],
                     ['Does Event Schedule work with Invoice Ninja?', 'Yes, today. On Event Schedule\'s Pro plan, a ticket sale can be billed as an invoice or a payment link in your Invoice Ninja company.'],
                     ['Who makes Invoice Ninja?', 'Stackapella\'s maker co-founded it, and Event Schedule too.'],
                 ],

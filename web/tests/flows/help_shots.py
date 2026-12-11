@@ -5,6 +5,7 @@ desktop ones 1440 x 900 at 1x. Singing is a synthesized voice played into the mi
 
     PORT=8410 tool/flows.sh help_shots
     ONLY=studio--trim,settings--page PORT=8410 tool/flows.sh help_shots   # some of them
+    SHOTS_LANG=es PORT=8410 tool/flows.sh help_shots   # the Spanish screens, in icons/help/es/
 
 Each screen is shot in Warm light, then the theme changes in place (the app redraws its canvases
 on a change) and it's shot in Stage dark, so a moment that can't be had twice (a held note, a take
@@ -24,6 +25,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 
 HELP = Path(__file__).resolve().parents[2] / "icons" / "help"
+# Another language's screens (SHOTS_LANG=es): every page opened in it (?lang=es, which opens a language before it's live),
+# written to icons/help/<lang>/, where the site's pages in that language find them (App\Support\Site\HelpGuide::shot).
+LANG = os.environ.get("SHOTS_LANG", "")
+if LANG:
+    assert LANG.isalpha() and LANG.islower() and 2 <= len(LANG) <= 3, f"SHOTS_LANG={LANG!r}"
+    HELP = HELP / LANG
 I18N = "(await import('/js/i18n.js'))"
 AUDIO = "(await import('/js/audio.js'))"
 SESSION = "(await import('/js/stores/session.js'))"
@@ -271,7 +278,8 @@ def getting_started(f):
             shoot(f, "your-voice--note")
             thaw(f)
         f.wait("document.querySelector('[data-listening]')?.dataset.phase === 'found'", timeout=15, what="the note found")
-        assert f.js("document.querySelector('[data-note]').textContent") == "A3", "found another note"
+        # A3 (57), named as the page names it (another language's note names: SHOTS_LANG).
+        assert f.js("document.querySelector('[data-note]').textContent") == f.js("(await import('/js/dsp.js')).midiName(57)"), "found another note"
         f.js(f"{AUDIO}.engine.setLoopback(false)")
         if wanted("getting-started--first-note"):
             shoot(f, "getting-started--first-note")
@@ -293,8 +301,9 @@ def your_voice(f):
         # A range found (G3 to E5), A3 the comfortable note, and the first lessons sung.
         light_first(f)
         home_page(f, "member")
+        # Past week one (started ten days ago): a beginner's Your voice folds the range under All your measures.
         progress(f, {"1-comfortable": {"stars": 3, "bestPercent": 95, "at": 0}, "1-match": {"stars": 2, "bestPercent": 84, "at": 0}}, 90, days=1,
-                 extra=", home: 57, range: { low: 55, high: 76 }")
+                 extra=", home: 57, range: { low: 55, high: 76 }, startedAt: Date.now() - 10 * 86400000")
         f.go("/voice?api=mock&as=member", "document.querySelector('h1')")
         f.wait_text(t(f, "voice.suits.alto"))
         # The range big, then the keyboard (a phone scrolls it to the range by itself) and the parts' fit.
@@ -307,10 +316,22 @@ def guides_ready(f):
     f.wait(f"!document.body.innerText.includes({json.dumps(words)})", timeout=30, what="the guides ready")
 
 
+def their_turn(f):
+    """A lesson step's sing: a step heard and then sung (js/turns.js, since 2026-12-10) goes straight to the singer's turn,
+    its guide already heard, so the voice comes in at once (True); an older step's Sing, after the guide's beats (False)."""
+    sing = t(f, "course.tap.sing")
+    f.wait(f"document.querySelector('[data-turn=sing]') || document.body.innerText.includes({sing!r})", what="the drill")
+    if f.js("!!document.querySelector('[data-turn=sing]')"):
+        f.run("document.querySelector('[data-turn=sing]').click()")
+        return True
+    f.click_t("course.tap.sing")
+    return False
+
+
 def lesson_end(f):
     """A unit 2 lesson just finished with 2 stars. Hold a note scores its one note as all or half
     (100% or 50%), so 2 stars can't be sung there: Vowels' three notes can, two on the note and the
-    last a little sharp (83%)."""
+    last sharp, near the edge of in tune (about 85% since the step's turns, 2026-12-10)."""
     if not wanted("your-voice--stars"):
         return
     light_first(f)
@@ -323,21 +344,20 @@ def lesson_end(f):
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     f.click_t("course.continue")
-    f.wait_text(t(f, "course.tap.sing"))
-    f.click_t("course.tap.sing")
+    beats = 0 if their_turn(f) else None
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="the take")
     # The voice comes in on the turn: after the three notes and a beat's gap (7 beats at 72 BPM).
     f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js'); const sr = engine.sampleRate; const beat = 60 / 72;
         const notes = [0, 2, 4].map((b) => ({{ beat: b, length: 2, pitch: 57 }}));
-        const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: (n) => (n.beat === 4 ? 75 : 4) }});
-        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + 7 * beat;
+        const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: (n) => (n.beat === 4 ? 95 : 4) }});
+        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + {7 if beats is None else beats} * beat;
         const voice = new Float32Array(Math.round(lead * sr) + sung.length); voice.set(sung, Math.round(lead * sr)); engine.preview(voice, sr);""")
     finish = t(f, "course.finish")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", timeout=40, what="the take scored")
     f.js(f"{AUDIO}.engine.setLoopback(false)")
     f.click_t("course.finish")
     f.wait("document.querySelector('[data-lesson-end]')", what="the end screen")
-    print(f"     Vowels: {f.js('document.querySelector(\'[data-lesson-end] h1\').textContent')}, {f.js('(await import(\'/js/stores/learning.js\')).learning.progress.lessons[\'2-vowels\'].stars')} stars")
+    print(f"     Vowels: {f.js('document.querySelector(\'[data-lesson-end] h1\').textContent')}, {f.js('(await import(\'/js/stores/learning.js\')).learning.progress.lessons[\'2-vowels\'].stars')} stars, {f.js('(await import(\'/js/stores/learning.js\')).learning.progress.lessons[\'2-vowels\'].bestPercent')}%")
     celebration_over(f)
     time.sleep(1.5)  # the stars land one after another
     # Scrolled so Up next's buttons show, the stars still in view as far as the phone allows.
@@ -361,13 +381,12 @@ def fact_card(f):
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     f.click_t("course.continue")
-    f.wait_text(t(f, "course.tap.sing"))
-    f.click_t("course.tap.sing")
+    beats = 0 if their_turn(f) else None
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="the take")
     f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js'); const sr = engine.sampleRate; const beat = 60 / 72;
         const notes = [[0, 1, 0], [1, 1, 2], [2, 2, 4]].map(([b, length, step]) => ({{ beat: b, length, pitch: 57 + step }}));
         const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: 4 }});
-        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + 5 * beat;
+        const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + {5 if beats is None else beats} * beat;
         const voice = new Float32Array(Math.round(lead * sr) + sung.length); voice.set(sung, Math.round(lead * sr)); engine.preview(voice, sr);""")
     finish = t(f, "course.finish")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", timeout=40, what="the take scored")
@@ -700,7 +719,20 @@ def desktop(f):
     compress()
 
 
+def in_language(f):
+    """Every page this flow opens, in SHOTS_LANG: its lang added to the address (before any #)."""
+    go = f.go
+
+    def go_in(path, wait=None):
+        page, _, anchor = path.partition("#")
+        return go(f"{page}{'&' if '?' in page else '?'}lang={LANG}" + (f"#{anchor}" if anchor else ""), wait)
+
+    f.go = go_in
+
+
 def journey(f):
+    if LANG:
+        in_language(f)
     if not OUT:
         return (phone if f.size == "phone" else desktop)(f)
     for part in (phone, desktop):  # the atlas: every screen at this size

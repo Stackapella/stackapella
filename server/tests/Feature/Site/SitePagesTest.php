@@ -197,7 +197,9 @@ final class SitePagesTest extends TestCase
         }
         $this->get('/help')->assertSee('hello@choir.example');
         $this->get('/help/plus-and-billing')->assertSee('hello@choir.example');
-        $this->get('/for/coaches')->assertSee('hello@choir.example')->assertSee('12%')->assertDontSee(':commission');
+        // /for/coaches no longer tells coaches what they'd earn: it's a plain write-to-us page until coaching is built (Hillel,
+        // 2026-12-11: "Drop 'soon'"), so it shows the address and no placeholder, and no commission.
+        $this->get('/for/coaches')->assertSee('hello@choir.example')->assertDontSee('12%')->assertDontSee(':commission');
     }
 
     public function test_about_tells_mudeos_story_only_to_mudeos_singers(): void

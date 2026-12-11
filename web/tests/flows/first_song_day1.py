@@ -111,6 +111,7 @@ def journey(f):
     # Email me when my next part is ready: one tap, and it says so.
     f.wait("document.querySelector('[data-song-email], [data-song-email-on]')", what="the email's line")
     if f.js("!!document.querySelector('[data-song-email]')"):
+        assert f.js("document.querySelector('[data-song-email-privacy]')?.href.endsWith('/legal/privacy#emails-we-send')"), "the line links the privacy policy's emails"
         f.run("document.querySelector('[data-song-email]').click()")
     f.wait("document.querySelector('[data-song-email-on]')", what="we'll email you")
     # Sing my note again: sung all the way through, it's their part in place of the made one.

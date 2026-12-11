@@ -44,7 +44,7 @@ final class OutreachRules
             // Its upcoming concert (the repertoire angle): the published page, and the pieces it sings as the programme
             // names them, each with the page that says so; the matcher finds the library song (Concerts::match), or `song`
             // names one that can be offered.
-            'concert' => ['sometimes', 'nullable', 'array'],
+            'concert' => ['sometimes', 'nullable', 'array:title,date,url,pieces', 'required_array_keys:title,url,pieces'],
             'concert.title' => ['required_with:concert', 'string', 'max:200'],
             'concert.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'concert.url' => ['required_with:concert', 'url:https,http', 'max:500'],

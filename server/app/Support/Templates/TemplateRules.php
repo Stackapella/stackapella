@@ -24,6 +24,15 @@ final class TemplateRules
 
     public const MAX_PARTS = 6;
 
+    /**
+     * At most this many time signature changes and printed bar-number marks a song: a real score has a few dozen, and the
+     * checks are quadratic, so a song file crafted with thousands of each could hold a worker for seconds (the security
+     * review, 2026-12-11).
+     */
+    public const MAX_METERS = 200;
+
+    public const MAX_BAR_NUMBERS = 200;
+
     /** Official templates stay SATB, all voices. */
     public const OFFICIAL_KEYS = ['soprano', 'alto', 'tenor', 'bass'];
 
@@ -277,6 +286,9 @@ final class TemplateRules
         if (! is_array($meters) || $meters === [] || ! array_is_list($meters)) {
             return ['meters must be a list of changes, or left out'];
         }
+        if (count($meters) > self::MAX_METERS) {
+            return ['meters: at most '.self::MAX_METERS.' changes'];
+        }
 
         $eps = 1e-6;
         $pickup = is_numeric($t['pickupBeats'] ?? null) ? (float) $t['pickupBeats'] : 0.0;
@@ -338,6 +350,12 @@ final class TemplateRules
         $marks = $t['barNumbers'];
         if (! is_array($marks) || $marks === [] || ! array_is_list($marks)) {
             return ['barNumbers must be a list, or left out'];
+        }
+        if (count($marks) > self::MAX_BAR_NUMBERS) {
+            return ['barNumbers: at most '.self::MAX_BAR_NUMBERS.' marks'];
+        }
+        if (is_array($t['meters'] ?? null) && count($t['meters']) > self::MAX_METERS) {
+            return []; // the meters' own problem says it; each mark would walk them all
         }
 
         $eps = 1e-6;

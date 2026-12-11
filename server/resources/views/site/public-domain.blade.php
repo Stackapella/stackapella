@@ -31,7 +31,7 @@
         <section class="s-wrap s-pd-hero" aria-labelledby="page-h">
             <div class="s-pd-hero-text">
                 <x-site.crumbs :trail="[[__('site.song_part.songs'), '/songs'], [__($w.'crumb')]]" />
-                <p class="s-eyebrow s-pd-eyebrow"><x-site.skin :game="__($w.'game_eyebrow')" :serious="__($w.'eyebrow')" /></p>
+                <p class="s-eyebrow s-pd-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span><x-site.skin :game="__($w.'game_eyebrow')" :serious="__($w.'eyebrow')" /></p>
                 <h1 id="page-h" class="s-hub-h1 s-pd-h1"><span><x-site.skin heading :game="__($w.'game_headline')" :serious="__($w.'headline')" /></span> <em class="s-hl-em"><x-site.skin heading :game="__($w.'game_headline_em')" :serious="__($w.'headline_em')" /></em></h1>
                 <p class="s-pd-lead">{{ __($w.'lead') }}</p>
                 <dl class="s-pd-facts" aria-label="{{ __($w.'facts_label') }}">
@@ -244,6 +244,14 @@
             <p>{{ __($w.'close') }}</p>
             <p><a href="/songs" class="btn-primary btn-lg">{{ __($w.'close_cta') }} <x-site.icon name="arrow" size="18" /></a></p>
         </section>
+        {{-- The 2026-12 site style's frame (Hillel: "frame only" on the bespoke pages): the dark row band closes the page. --}}
+        @include('site.x._dark-band', [
+            'title' => __('pages.site.final_title'),
+            'line' => __('pages.site.final_body'),
+            'form' => 'row',
+            'button' => [__('pages.site.start'), \App\Support\Http\Hosts::app('/learn/1-comfortable')],
+            'id' => 'end-h',
+        ])
     </main>
     <x-site.footer />
 @endsection

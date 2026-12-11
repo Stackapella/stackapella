@@ -47,7 +47,7 @@
         @php($byKey = collect($cards)->keyBy('key'))
         @php($line['parts'] = array_map(static fn (array $part): array => $byKey->has($part['key']) ? [...$part, 'line' => __('pages.song.tag.'.$tagOf($byKey->get($part['key']))), 'rangeLine' => $rangeOf($byKey->get($part['key']))] : $part, $line['parts']))
     @endif
-    <main data-sg-page>
+    <main class="sp-song" data-sg-page>
         {{-- Learn's part for each pick (js/public/song-page.js follows the player's "I sing this"). --}}
         @if ($first !== null)
             <script type="application/json" data-learn-parts data-first="{{ $first['key'] }}">@json(collect($cards)->mapWithKeys(fn (array $card): array => [$card['key'] => ['name' => mb_strtolower($card['name']), 'href' => $learn[$card['key']]]]))</script>

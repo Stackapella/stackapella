@@ -78,7 +78,7 @@ final class CatalogueListingTest extends TestCase
         $user = User::factory()->create();
 
         $fresh = $this->list($user);
-        $this->assertNotSame([], Cache::get('catalogue.listing.'.app(Catalogue::class)->fingerprint().'.'.(string) config('app.build')), 'kept');
+        $this->assertNotSame([], Cache::get('catalogue.listing.'.app(Catalogue::class)->fingerprint().'@'.(string) config('app.build')), 'kept');
         $this->assertSame($fresh, $this->list($user), 'from the cache, the same');
         $this->assertSame(['2' => ['soprano', 'alto']], $fresh['free-song']['voicings'], 'its voicings, as built');
         $this->assertArrayNotHasKey('_versionId', $fresh['free-song']);
@@ -120,7 +120,7 @@ final class CatalogueListingTest extends TestCase
     public function test_a_developers_machine_without_a_build_keeps_nothing_so_code_changes_show_at_once(): void
     {
         $this->song('a-song', TemplateAccess::Free);
-        $key = fn (): string => 'catalogue.listing.'.app(Catalogue::class)->fingerprint().'.'.(string) config('app.build');
+        $key = fn (): string => 'catalogue.listing.'.app(Catalogue::class)->fingerprint().'@'.(string) config('app.build');
 
         $this->app->instance('env', 'local');
         config(['app.build' => null]);

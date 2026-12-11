@@ -216,7 +216,9 @@ final class SongParts
      */
     public function page(string $slug, string $key, ?Template $sung = null, ?string $version = null): ?array
     {
-        $song = $this->songs()->first(static fn (Template $t): bool => $t->slug === $slug);
+        // This song alone, read whole (self::whole): never every open song's notes for one page (3.6 MB a request, the
+        // part pages' slowest read in production, 2026-12-11).
+        $song = $this->whole([$slug])->first();
         // One of the song's versions (a UK carol's, SongVersions), where it has this part: its notes, voices and words, on
         // the song's address with ?version= on its links. `slug` is the one sung (the player's and the part lines'), and
         // the page's links are the song's.

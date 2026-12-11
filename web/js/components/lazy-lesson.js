@@ -48,6 +48,14 @@ export const SongMoment = lazyPart(() => import('./song-moment.js').then((m) => 
 export const ChordAgain = lazyPart(() => import('./chord-again.js').then((m) => m.ChordAgain));
 export const ThenAndNow = lazyPart(() => import('./then-and-now.js').then((m) => m.ThenAndNow));
 export const VoiceCard = lazyPart(() => import('./voice-card.js').then((m) => m.VoiceCard));
+// And a lesson's end and course end's quieter parts, an ear-rounds step and the in-app browser's mic card (the app prefetch
+// budget, 2026-12-11: lesson 1's first screen draws none of them).
+export const SkillLine = lazyPart(() => import('./skill-line.js').then((m) => m.SkillLine));
+export const PlusHighCard = lazyPart(() => import('./plus-high.js').then((m) => m.PlusHighCard));
+export const FactCard = lazyPart(() => import('./fact-card.js').then((m) => m.FactCard));
+export const TomorrowCalendar = lazyPart(() => import('./tomorrow-calendar.js').then((m) => m.TomorrowCalendar));
+export const EarRounds = lazyPart(() => import('./ear-rounds.js').then((m) => m.EarRounds));
+export const InAppCard = lazyPart(() => import('./mic-help.js').then((m) => m.InAppCard));
 export const BossBar = lazyPart(() => boss().then((m) => m.BossBar));
 export const BossEnd = lazyPart(() => boss().then((m) => m.BossEnd));
 export const BossIntro = lazyPart(() => boss().then((m) => m.BossIntro));

@@ -219,6 +219,25 @@ return [
         ],
     ],
     'digest' => [
+        // The first song launch's guards (App\Support\Stats\LaunchGuards).
+        'guards' => [
+            'title' => 'The first song launch\'s guards',
+            'guard' => 'Guard',
+            'now' => 'Last 7 days',
+            'before' => '8 to 11 Dec',
+            'verdict' => 'So',
+            'names' => [
+                'lesson1' => 'Lesson 1 finished, of started',
+                'first_note' => 'First notes, of lesson 1 starts',
+                'accounts' => 'Accounts, of walls shown',
+                'lesson2' => 'Lesson 2 finished, of lesson 1 finished',
+            ],
+            'holding' => 'Holding',
+            'down' => 'Down a fifth: switch off :piece',
+            'unknown' => 'Can\'t tell yet',
+            'note' => 'Down a fifth or more against the four days before the launch is a flag, as the plan says. Under :min on either side, it can\'t tell yet.',
+            'line' => 'Launch guard: :guard is down a fifth. The plan switches off :piece.',
+        ],
         'subject' => 'Stackapella digest for :date',
         'title' => 'Yesterday, and what\'s waiting',
         // A free tool's link (?ref=tool-tuner), as Growth names it.

@@ -6,6 +6,7 @@ namespace App\Actions\Outreach;
 
 use App\Models\OutreachTarget;
 use App\Models\Template;
+use App\Services\Mail\CloudflareTransport;
 use App\Support\Http\Hosts;
 use App\Support\Pages\SongParts;
 use App\Support\Pages\SongStories;
@@ -218,6 +219,7 @@ final class Concerts
         $join = static fn (array $list): string => count($list) > 1 ? implode(', ', array_slice($list, 0, -1)).$and.end($list) : $list[0];
         $words = ['org' => $target->name, 'pieces' => $join($titles), 'link' => $join($links), 'when' => __('outreach.concert.when.'.self::season($concert['date'], $target->country))];
 
-        return [(string) __('outreach.angles.repertoire.subject', $words), trim((string) __('outreach.angles.repertoire.body', $words))];
+        // A programme's title is research's text: the subject on one line, as every angle's (SendOutreach::opening).
+        return [CloudflareTransport::oneLine((string) __('outreach.angles.repertoire.subject', $words)), trim((string) __('outreach.angles.repertoire.body', $words))];
     }
 }

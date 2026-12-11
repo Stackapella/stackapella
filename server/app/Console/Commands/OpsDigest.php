@@ -26,6 +26,7 @@ use App\Support\Admin\Admins;
 use App\Support\Ops\Check;
 use App\Support\Ops\Readiness;
 use App\Support\Stats\DigestTables;
+use App\Support\Stats\LaunchGuards;
 use App\Support\Stats\NetworkReadiness;
 use App\Support\Stats\ReportDay;
 use Illuminate\Console\Command;
@@ -104,6 +105,15 @@ final class OpsDigest extends Command
 
         foreach (array_filter(['failed_jobs' => $failedJobs, 'reconnect' => $reconnect, 'books' => $books]) as $what => $count) {
             $lines[] = __('ops.digest.trouble.'.$what, ['count' => $count]);
+        }
+
+        // A launch guard down a fifth: said at the top of the lines too, as its table can be missed.
+        if (LaunchGuards::shownOn($day)) {
+            foreach (LaunchGuards::check($day) as $guard) {
+                if ($guard['verdict'] === 'down') {
+                    array_unshift($lines, __('ops.digest.guards.line', ['guard' => __('ops.digest.guards.names.'.$guard['key']), 'piece' => $guard['piece']]));
+                }
+            }
         }
 
         if ($lines === []) {

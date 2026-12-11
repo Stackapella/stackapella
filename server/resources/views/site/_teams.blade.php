@@ -46,7 +46,7 @@
         </div>
         <ul @class(['s-teams-grid', 's-lr-feats' => $landing])>
             @foreach ([...(array) \App\Support\Site\Teams::words('site.teams.items'), (array) \Illuminate\Support\Facades\Lang::get('site.teams.'.$coaching)] as [$heading, $body])
-                <li><b>{{ $heading }}@if ($loop->last && $coaching === 'coaching_soon') <x-site.soon />@endif</b><span>{{ $body }}</span></li>
+                <li><b>{{ $heading }}</b><span>{{ $body }}</span></li>
             @endforeach
         </ul>
         @if ($landing)

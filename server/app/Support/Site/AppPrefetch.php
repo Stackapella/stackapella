@@ -20,14 +20,15 @@ final class AppPrefetch
     }
 
     /**
-     * A song's page: the app, Home (a song page's Learn opens Home with the song's sheet, ?song=) and the sheet's own code,
+     * A song's page: the app, Home (a song page's Learn opens Home with the song's sheet, ?song=) and the sheet's own view,
      * which main.js fetches at start on such a link (b102f383d; on a slow 4G phone it was the gap before the sheet, frontend2).
+     * Not the dialogs (components/dialogs.js, 100 KB): the sheet asks for them as it opens (the prefetch budget, 2026-12-11).
      *
      * @return list<string>
      */
     public static function song(): array
     {
-        return self::urls([...self::vue(), ...self::list(''), ...self::list('home '), '/js/main.js', '/js/components/dialogs.js', '/js/views/template.js']);
+        return self::urls([...self::vue(), ...self::list(''), ...self::list('home '), '/js/main.js', '/js/views/template.js']);
     }
 
     /**

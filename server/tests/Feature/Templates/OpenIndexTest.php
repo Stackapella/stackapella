@@ -10,6 +10,7 @@ use App\Models\TemplateVersion;
 use App\Support\Pages\SongsHub;
 use App\Support\Templates\Catalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -116,5 +117,21 @@ final class OpenIndexTest extends TestCase
         foreach ($read as $sql) {
             $this->assertLessThanOrEqual(SongsHub::PER_BAND - 1, substr_count((string) preg_replace('/^.* in \(([^)]*)\).*$/s', '$1', $sql), ','), "a version read of more than a band's samples: {$sql}");
         }
+    }
+
+    public function test_a_new_build_never_reads_the_last_builds_kept_index(): void
+    {
+        $this->song('apple-song', 'Apple Song', ['genre' => ['Hymn'], 'difficulty' => 'medium']);
+        config(['app.build' => 'before']);
+        $this->app->forgetScopedInstances();
+        $key = 'catalogue.open-index.'.app(Catalogue::class)->fingerprint();
+        // What the build before kept: the index in its old shape, without `aliases` (Sentry PHP-LARAVEL-E, 2026-12-11).
+        $stale = [['slug' => 'apple-song', 'title' => 'Apple Song', 'genre' => ['Hymn'], 'difficulty' => 'medium']];
+        Cache::put($key, $stale, now()->addDay()); // as the key was before builds were in it
+        Cache::put($key.'@before', $stale, now()->addDay());
+
+        config(['app.build' => 'after']);
+        $this->assertSame([], $this->index()[0]['aliases']);
+        $this->get('/songs')->assertOk();
     }
 }

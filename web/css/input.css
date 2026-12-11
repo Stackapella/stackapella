@@ -15915,6 +15915,22 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root:not([data-skin='game']) .sr-guides .s-cards-row .s-card span:not(.s-soon) { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 14px; color: var(--sx-lede); }
 .sr-guides > .s-wrap.s-sec:has(+ .sr-final-band) { padding-bottom: 72px; }
 @media (min-width: 900px) { :root:not([data-skin='game']) .sr-guides > .s-wrap.s-sec { background-size: calc(100% - 80px) 1px; } }
+/* The courses hub (site/courses, docs/site-style-rollout.md row 5), in calm: each course a white card with a hairline,
+   no shadow, its "Try lesson 1" an arrow row under a rule, as a card that leads somewhere ends. */
+:root:not([data-skin='game']) .s-crs-card { gap: 6px; padding: 22px 22px 0; border: 1px solid var(--sx-card-edge); border-radius: 18px; background: var(--sx-card); box-shadow: none; }
+:root:not([data-skin='game']) .s-crs-card:hover { border-color: var(--sx-card-edge-hover); }
+:root:not([data-skin='game']) .s-crs-card h3 { font-size: 17px; letter-spacing: -.01em; }
+:root:not([data-skin='game']) .s-crs-card p { color: var(--sx-lede); }
+:root:not([data-skin='game']) .s-crs-try { display: flex; justify-content: space-between; margin: auto -22px 0; padding: 0 22px; border-top: 1px solid var(--sx-row-rule); }
+:root:not([data-skin='game']) .s-crs-card:not(:has(.s-crs-try)) { padding-bottom: 22px; }
+:root:not([data-skin='game']) .s-crs-try svg { color: var(--sx-arrow); }
+:root:not([data-skin='game']) .s-crs-group { padding-bottom: 48px; }
+:root:not([data-skin='game']) .s-crs-try:hover, :root:not([data-skin='game']) .s-crs-try:hover svg { color: var(--sx-rust); }
+
+/* The public domain page (site/public-domain), frame only (Hillel, 2026-12-11): in calm, the next year's card white
+   with a hairline and no shadow; the band that closes it has room above. */
+:root:not([data-skin='game']) .s-pd-next { border-color: var(--sx-card-edge); background: var(--sx-card); box-shadow: none; }
+.s-pd .sx-band-wrap { margin-top: 72px; }
 
 /* Site redesign 2026-12: ai-marketing pieces end (new ai-marketing rules go above this line; ai-choir-page's block follows) */
 /* Site redesign 2026-12: ai-choir-page pieces (design-rules.md, "Site style (Hillel's 2026-12 redesigns)"), on ai-design's
@@ -16032,6 +16048,53 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
     .sp-persona-pic { min-height: 420px; }
     .sp-persona-say { padding: 40px 44px; }
 }
+
+/* The song pages (/songs/<song>) in Hillel's site style (docs/site-style-rollout.md, row 2), an elevation of the page as it
+   is: its hero keeps the collection's palette and the player, under the dot eyebrow, the tight title and the lede; its
+   sections are ruled; "How each part goes" is a card a part on its disc, ending in an arrow row to its practice page; the
+   story's quote is the soft well, its facts split by the faintest hairline; more songs are hairline cards with an arrow;
+   the last word is the dark band. All under .sp-song, so the part pages and the songs hub (which share partials) stay. */
+.sp-song .s-sg-hero .s-crumb { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.sp-song .s-sg-hero .s-crumb::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-end: 34px; border-radius: 99px; vertical-align: 2px; background: var(--color-part-1); box-shadow: 8px 0 var(--color-part-2), 16px 0 var(--color-part-3), 24px 0 var(--color-part-4); }
+.sp-song .s-sg-hero h1 { font-size: clamp(44px, 7.4vw, 88px); line-height: 1.02; letter-spacing: -.04em; font-weight: 800; }
+.sp-song .s-sg-hero .s-lead { max-width: 560px; font-size: clamp(16.5px, 1.4vw, 18px); line-height: 1.55; }
+.sp-song > .s-sec2, .sp-song > .s-sst, .sp-song > section.s-wrap.s-sec2 { padding-block: 72px; border-top: 1px solid var(--sx-rule); }
+.sp-song .s-h2, .sp-song .s-sg-words h2 { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.06; font-weight: 800; letter-spacing: -.035em; }
+/* How each part goes: a card a part, the disc in its colour, the practice link an arrow row. */
+.sp-song .s-sg-how { display: grid; gap: 12px; border: 0; border-radius: 0; background: none; }
+.sp-song .s-sg-how-row { border: 1px solid var(--sx-card-edge); border-radius: 16px; background: var(--sx-card); transition: border-color .15s; }
+.sp-song .s-sg-how-row:hover { border-color: var(--sx-card-edge-hover); }
+.sp-song .s-sg-how-row + .s-sg-how-row { border-top: 1px solid var(--sx-card-edge); }
+.sp-song .s-sg-how .s-disc { width: 38px; height: 38px; font-size: 15px; font-weight: 800; }
+.sp-song .s-sg-practise { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sx-row-rule); font-size: 15px; font-weight: 700; color: var(--sx-ink); text-decoration: none; }
+.sp-song .s-sg-practise svg { color: var(--sx-arrow); }
+.sp-song .s-sg-practise:hover, .sp-song .s-sg-practise:hover svg { color: var(--sx-rust); }
+/* The story: its quote the soft well, its facts split by the faintest hairline, its sections ruled. */
+.sp-song .s-sst-quote { border: 0; border-radius: 14px; background: var(--sx-soft); }
+.sp-song .s-sst-facts { border-color: var(--sx-card-edge); background: var(--sx-card); }
+.sp-song .s-sst-facts dl { gap: 0; }
+.sp-song .s-sst-facts dl > div { padding-block: 10px; border-top: 1px solid var(--sx-row-rule); }
+.sp-song .s-sst-facts dl > div:first-child { border-top: 0; }
+.sp-song .s-sst-sec { padding-top: 40px; border-top: 1px solid var(--sx-row-rule); }
+.sp-song .s-sst-sec > h3 { font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.025em; }
+/* More songs: hairline cards, each with its arrow; the links under them as rows. */
+.sp-song .s-sg-next a { position: relative; padding-inline-end: 44px; border-color: var(--sx-card-edge); background: var(--sx-card); }
+.sp-song .s-sg-next a::after { content: "\2192"; position: absolute; inset-inline-end: 20px; top: 18px; font-weight: 700; color: var(--sx-arrow); }
+.sp-song .s-sg-next a:hover { border-color: var(--sx-card-edge-hover); }
+.sp-song .s-sg-next a:hover b, .sp-song .s-sg-next a:hover::after { color: var(--sx-rust); }
+.sp-song .s-carols-link { margin-top: 0; }
+.sp-song .s-sg-next + .s-carols-link, .sp-song .s-more-songs + .s-carols-link { margin-top: 24px; }
+.sp-song .s-carols-link a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--sx-rule); font-size: 15px; font-weight: 700; color: var(--sx-ink); text-decoration: none; }
+.sp-song .s-carols-link a svg { color: var(--sx-arrow); }
+.sp-song .s-carols-link a:hover, .sp-song .s-carols-link a:hover svg { color: var(--sx-rust); }
+/* The last word: the dark band (a row), its bars, its cream button. */
+.sp-song .s-end { margin-top: 0; border: 0; border-radius: 24px; background: var(--sx-band); color: var(--sx-band-ink); }
+.sp-song .s-end::before { display: none; }
+.sp-song .s-end h2 { color: var(--sx-band-ink); letter-spacing: -.03em; }
+.sp-song .s-end p { color: var(--sx-band-text); }
+.sp-song .s-end .btn-primary { background: var(--sx-band-ink); color: var(--sx-band); }
+.sp-song .s-end .btn-primary:hover { background: #fff; }
+.sp-song .s-end .btn-primary:focus-visible { outline: 2px solid var(--sx-band-ink); outline-offset: 3px; }
 
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the
@@ -17577,7 +17640,7 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] [data-lead-lanes] { --gs-label: 7.5rem; position: relative; container-type: inline-size; margin-top: 1.75rem; padding: 0.9rem 1rem; background: var(--arc-well); box-shadow: inset 0 0 0 var(--arc-edge-w) var(--arc-line); }
 :root[data-skin='game'][data-gs] [data-lead-lanes] > li { gap: 1rem; }
 /* A long label wraps within its column (Spanish "Contralto · tú" ran into the lane, 2026-11-12). */
-:root[data-skin='game'][data-gs] [data-lead-lanes] > li > span { width: var(--gs-label); overflow-wrap: anywhere; font: 400 11px/1.4 var(--arc-pixel); }
+:root[data-skin='game'][data-gs] [data-lead-lanes] > li > span { width: var(--gs-label); white-space: normal; overflow-wrap: anywhere; font: 400 11px/1.4 var(--arc-pixel); } /* a long part name and its "you" wrap inside the label's own width, never into the lane (Spanish's Contralto · tú, 2026-12-11) */
 @media (max-width: 47.99rem) { :root[data-skin='game'][data-gs] [data-lead-lanes] { --gs-label: 6rem; } :root[data-skin='game'][data-gs] [data-lead-lanes] > li > span { font-size: 8px; } }
 :root[data-skin='game'][data-gs] [data-lead-lanes] > li > span[data-you] { color: var(--ge-yellow); }
 :root[data-skin='game'][data-gs] [data-lead-lanes] svg { height: 1.9rem; border-radius: 0; background: transparent; box-shadow: none !important; }
@@ -18109,6 +18172,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.sp-persona-panel, .sp-copy-card, .sp-search-field, .sp-press-shots img, .sp-chip, .sp-tab, .sp-copy-btn, .sp-persona-btn, .sp-rows-more) { border-radius: var(--arc-radius); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.sp-persona-panel, .sp-copy-card) { border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.sp-search-field, .sp-chip, .sp-tab:not([aria-selected="true"]), .sp-copy-btn) { border-color: var(--arc-line); background: var(--arc-panel); }
+/* The song pages' part cards (.sp-song, rollout row 2): the arcade's panel, as its other cards are. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sp-song .s-sg-how-row { border: var(--arc-edge-w) solid var(--arc-line); border-radius: var(--arc-radius); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.btn, .btn-primary, .btn-secondary, .btn-ghost) { border-radius: var(--arc-radius); }
 /* A calm page on the arcade screen (a help article: "arcade where people play, calm where people read"): the arcade
    header and nav and a pixel title, so moving from Help's index doesn't feel like leaving the site; everything people

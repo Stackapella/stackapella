@@ -5,7 +5,7 @@
             <a href="{{ $card['url'] }}" class="s-card">
                 <b>{{ $card['name'] }}</b>
                 @if ($card['soon'])
-                    <x-site.soon />
+                    <x-site.soon :quiet="$card['url'] === '/features/coaching'" />
                 @endif
                 <span>{{ $card['summary'] }}</span>
             </a>

@@ -30,6 +30,32 @@ if songs:
     for line in songs:
         print("  " + line, file=sys.stderr)
 '
+# Cloudflare's copies of the public pages (once Hillel's cache rule keeps HTML at the edge): purged once the build is
+# live, so no page stays stale for its max-age. Only with ~/.config/stackapella/cloudflare.env (CF_API_TOKEN, a token
+# allowed Zone > Cache Purge > Purge on stackapella.com alone, and CF_ZONE_ID); without it, nothing, quietly. The token
+# is never printed.
+CF_ENV="$HOME/.config/stackapella/cloudflare.env"
+if [ -f "$CF_ENV" ]; then
+    # shellcheck disable=SC1090
+    CF_API_TOKEN=$(sed -n 's/^CF_API_TOKEN=//p' "$CF_ENV")
+    CF_ZONE_ID=$(sed -n 's/^CF_ZONE_ID=//p' "$CF_ENV")
+    if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ZONE_ID" ]; then
+        # The site's hosts only: media (versioned keys, a year's cache) and the app's assets stay where they are.
+        OUT=$(printf 'header = "Authorization: Bearer %s"\n' "$CF_API_TOKEN" | curl -s -K - -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
+            -H 'Content-Type: application/json' --data '{"hosts":["stackapella.com","www.stackapella.com"]}')
+        if printf '%s' "$OUT" | grep -q '"success":true'; then
+            echo "Purged Cloudflare's copies of the public pages."
+        else
+            echo "Cloudflare's purge didn't take: $(printf '%s' "$OUT" | python3 -I -c 'import json,sys
+try:
+    print("; ".join(e.get("message", "") for e in json.load(sys.stdin).get("errors", [])) or "no reason given")
+except ValueError:
+    print("no answer")')" >&2
+        fi
+    fi
+    unset CF_API_TOKEN
+fi
 echo "Waiting a minute for every instance and cache to settle..."
 sleep 60
 SMOKE=${SMOKE:-python3 -I web/tool/launch_smoke.py}

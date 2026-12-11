@@ -15,16 +15,17 @@ import { localized, t } from '../i18n.js';
 import { Icon } from './icon.js';
 import { navigate } from '../router.js';
 import { dayOf, nextLesson } from '../course.js';
-import { courseSummary, courseVisible } from '../courses.js';
 import { lessonMinutes } from '../results.js';
-import { learning, loadPlusCourses, setGoal, setPath } from '../stores/learning.js';
-import { account } from '../stores/account.js';
+import { learning, setGoal, setPath } from '../stores/learning.js';
 import { local } from '../storage.js';
 import { count } from '../usage.js';
 import { songLeft } from '../left-off.js';
 import { inFirstWeek } from './voice-care.js';
 import { PATH_WEEKS, dayComplete, dayOfWeek, doneToday, markDone, moveOn, offerSeen, pathNotNow, pathState, pathWeek, readDue, songLine, songNow, startPath } from '../one-path.js';
 import { onePathOn } from '../one-path-on.js';
+import { AlsoStarted, startedCourse } from './also-started.js';
+
+export { AlsoStarted, startedCourse } from './also-started.js';
 
 const DAYS = [2, 3, 5];
 const VERSE = 1;
@@ -88,17 +89,6 @@ async function songCopy(song, def = null) {
     pathData.songId = project.id;
     return { project, part };
 }
-
-/** "Also started: Vibrato, lesson 3 of 8": a started extra course, one quiet line (Hillel, 2026-12-10: for everyone). */
-export const AlsoStarted = {
-    props: { carry: { type: Object, required: true } },
-    emits: ['open'],
-    template: `<p class="text-sm text-muted" data-also-started>{{ parts[0] }}<a :href="'/learn/c/' + carry.id" class="link font-semibold" translate="no" @click.prevent="$emit('open')">{{ carry.title }}</a>{{ parts[1] ?? '' }}</p>`,
-    computed: {
-        // The title is a link inside the sentence, wherever the language puts it.
-        parts: (vm) => t('onePath.alsoStarted', { title: '\u0000', line: vm.carry.line }).split('\u0000'),
-    },
-};
 
 /** The answer to the offer, kept on this device for the read (never sent). */
 const answered = (kind) => local.set(ANSWER, JSON.stringify({ kind, day: dayOf(), sent: false }));
@@ -276,18 +266,6 @@ export const OnePath = {
         sides: (vm) => [vm.then && { key: 'then', ...vm.then }, vm.now && { key: 'now', ...vm.now }].filter(Boolean),
     },
 };
-
-/** A started extra course to carry on with (not finished), as `{ id, title, line }`, or null. */
-export async function startedCourse() {
-    await loadPlusCourses().catch((error) => console.warn('Courses not loaded', error));
-    for (const entry of learning.catalogue ?? []) {
-        const course = learning.courses[entry.id];
-        if (!course || !courseVisible(entry, account.me, account.config, account.loaded)) continue;
-        const s = courseSummary(course, learning.progress);
-        if (s.started && s.done < s.total) return { id: entry.id, title: localized(course.title), line: t('onePath.carryLine', { place: s.done + 1, total: s.total }) };
-    }
-    return null;
-}
 
 /** A lesson sung today, in any course. */
 export function lessonSungToday(progress, today = dayOf()) {

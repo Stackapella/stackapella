@@ -80,7 +80,8 @@
         },
         "email": {
             "offer": "Email me when my next part is ready",
-            "on": "We'll email you. Three emails at most."
+            "on": "We'll email you. Three emails at most.",
+            "privacy": "How we use your address"
         },
         "about": {
             "title": "About your note",

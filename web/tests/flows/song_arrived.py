@@ -59,6 +59,7 @@ def journey(f):
     f.wait(f"!{SESSION}.session.recording && document.querySelector('[data-take-review]')", timeout=length + 40, what="the take's review")
     f.wait("document.querySelector('[data-take-review] [data-song-email]')", what="the next part by email")
     f.run("document.querySelector('[data-song-email]').scrollIntoView({ block: 'center' })")
+    assert f.js("document.querySelector('[data-song-email-privacy]')?.href.endsWith('/legal/privacy#emails-we-send')"), "the line links the privacy policy's emails"
     f.no_sideways("the take's review")
     f.shot("review")
     f.run("document.querySelector('[data-song-email]').click()")

@@ -46,7 +46,8 @@ final class DigestTables
     public static function of(string $day): array
     {
         // Choir plans under Coming back, which stays the lead (ai-voice, 2026-12-01), while they're on.
-        return [self::yesterday($day), self::comingBack($day), ...(app(ChoirPlans::class)->on() ? [self::choirPlans($day)] : []), self::sources($day)];
+        // The first song launch's guards lead for three weeks after it (docs/launch-2026-12-12.md).
+        return [...(LaunchGuards::shownOn($day) ? [LaunchGuards::table($day)] : []), self::yesterday($day), self::comingBack($day), ...(app(ChoirPlans::class)->on() ? [self::choirPlans($day)] : []), self::sources($day)];
     }
 
     /**

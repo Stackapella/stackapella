@@ -313,6 +313,7 @@ return [
         'dark' => 'Dark',
         'auto' => 'Auto',
         'coming_soon' => 'Coming soon',
+        'not_open' => 'Not open',
     ],
 
     // The legal pages' frame (their words are resources/legal/en).
@@ -944,7 +945,7 @@ return [
             'link' => 'stackapella.com/h/k29Pq',
         ],
         // Hillel: an app is no replacement for a real vocal coach; coaching in the app is behind its flag, so it's "soon".
-        'coach_note' => 'No app can replace a real vocal coach. Only a person can hear everything and guide you. That\'s why Stackapella is built to work with coaches: soon you\'ll be able to send a coach your takes and learn with them right here.',
+        'coach_note' => 'No app can replace a real vocal coach. Only a person can hear everything and guide you.',
         // Make your own (the creator, built today): what it does now, never Hum a tune (still coming).
         'own' => [
             'kick' => 'Make your own',
@@ -963,7 +964,7 @@ return [
             'iphone' => ['Does it work on iPhone?', 'Yes, in Safari 16.4 or newer. Add it to your home screen (Share, then Add to Home Screen), so Safari keeps your songs safe.'],
             'privacy' => ['Who hears my recordings?', 'Only you, until you choose. Your singing stays on your device until you save it to your account or share it, and a shared harmony can be heard only by people with its link. If you make a song public, its parts may become guide voices for other singers, credited to you; making it private again stops that.'],
             'guide' => ['Can my voice become a guide voice?', 'Yes, if you\'d like it to. Most songs start with a practice voice. Record a part in the app and offer your take: our team listens to each one, and if we choose yours, it becomes the voice everyone learns from, credited by name or anonymously. A harmony you make public and say yes to featuring can be chosen too. Both are for singers 18 and over.'],
-            'coach' => ['Can an app replace a vocal coach?', 'No. No app can replace a real vocal coach. Only a person can hear everything and guide you. That\'s why Stackapella is built to work with coaches: soon you\'ll be able to send a coach your takes and learn with them right here. Until then, Stackapella is for practicing between lessons, or for starting out.'],
+            'coach' => ['Can an app replace a vocal coach?', 'No. No app can replace a real vocal coach. Only a person can hear everything and guide you. Stackapella is for practicing between lessons, or for starting out.'],
             'free' => ['Is it really free?', 'Yes. Every course and every song is free to learn, with no card and no time limit. Plus, :price_month a month or :price_year a year, is only for what you make.'],
             'read_music' => ['Do I need to read music?', 'No. You learn each part by ear from a guide voice, with the notes drawn as shapes you can follow.'],
             'instruments' => ['Can I add an instrument?', 'Yes. Singing comes first here, but any part can be an instrument: record a ukulele, a guitar or a beatbox in the studio, name the part, and stack it with the voices.'],
@@ -997,7 +998,7 @@ return [
         'courses_count' => '{1} :count course|[2,*] :count courses',
         'courses_lead' => 'Deeper courses for your voice, built on the same short lessons as the beginner course, and every one is free.',
         'courses_free' => 'Try the first lesson without an account; a free account opens the rest.',
-        'courses_coach' => 'Courses get you started; a coach takes you further. Working with a coach in the app is coming soon.',
+        'courses_coach' => 'Courses get you started; a coach takes you further.',
         'title' => 'Pricing',
         // The hero's eyebrow (the five-pages direction: the page, then what it holds).
         'eyebrow' => 'Pricing · Free and Plus',
@@ -1525,7 +1526,7 @@ return [
                         'If we couldn\'t hear you clearly, there are no stars this time, and nothing is lost. Try again somewhere quieter, a little closer to the mic.',
                         '**Play again** replays a lesson (in game mode, **Play again for more stars** until you have 3). **Next lesson** goes on. Some lessons end with a **Did you know?** card: a fact about singing, with its source.',
                         'In game mode, lessons and workouts earn XP, which raises your level. There\'s a most for each day, and your stars still count after it. Serious mode has no XP or levels.',
-                        ['shot' => 'your-voice--stars', 'alt' => 'The end of a lesson: your result (two stars and Great! in game mode, 83% on pitch in serious mode), the unit\'s path, then Next lesson and Play again.'],
+                        ['shot' => 'your-voice--stars', 'alt' => 'The end of a lesson: your result (two stars and Great! in game mode, how much was on pitch in serious mode), the unit\'s path, then Next lesson and Play again.'],
                     ]],
                     ['Your voice', [
                         'On the course map, tap **Your voice** at the top right: once we know your range, it says which, like **Your voice · Alto**. On a bigger screen, the home has it at the side too, as **Range, badges and history**.',

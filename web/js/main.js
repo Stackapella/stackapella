@@ -13,19 +13,13 @@ import './note-names.js'; // every note name by the person's naming (C4, Do4, H3
 import { navigate, route } from './router.js';
 import { liveSession } from './stores/session-live.js';
 import { toast, Toasts } from './components/ui.js';
-import { ConfirmHost } from './components/confirm.js';
 import { watchPlan } from './stores/plan.js';
-import { CloudConflicts } from './components/cloud.js';
-import { cameBackFromSignIn } from './components/account.js';
 import { LaunchCredit } from './components/credit.js';
-import { BirthHost } from './components/birth.js';
 import { NewVersion } from './components/version.js';
-import { MicHelpHost } from './components/mic-help.js';
-import { MicCheckHost } from './components/mic-check.js';
 import './game/fonts.js'; // game mode's switches on <html> (its fonts are css/input.css's, fetched only when drawn)
 import { checkVersion, newVersionFound, version, watchVersion } from './version.js';
 import { servedBuild, updateAtLaunch } from './sw-update.js';
-import { listenForInstall } from './components/install.js';
+import { listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
 import { watchFace } from './face-refit.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
@@ -33,12 +27,12 @@ import { account, keepLinkToken, loadAccount, loadAuthConfig, rememberRef } from
 import { signedInSync, startSync } from './stores/cloud.js';
 import { adoptAccountAppearance, appearance, game } from './stores/appearance.js';
 import { paint, paintInk, paintText } from './colors.js';
-import { loadOutbox, outbox, sendAll } from './beta-outbox.js';
 import { count, countReach } from './usage.js';
 import { takeToolRange } from './tool-range.js';
 import { arrive, first } from './funnel.js';
 import { daysAway } from './asks.js';
 import { lazyView } from './lazy.js';
+import { cameBackFromSignIn } from './components/account.js';
 import { prefetchResults } from './components/lazy-results.js';
 import { prefetchStores } from './lazy-stores.js';
 import { LOADING_DELAY_MS, screenLoading } from './components/screen-loading.js';
@@ -61,6 +55,20 @@ function screen(load, frame = {}, words = allWords) {
 }
 const plusCourseTitle = () => (route.name === 'songCourse' ? localized(learning.courses[`song-${route.params.id}`]?.title) || t('songCourse.eyebrow') : localized(learning.catalogue.find((c) => c.id === route.params.id)?.title) || t('courses.title'));
 // The admin and the styleguide load only when opened (and are never precached for singers).
+// The dialog hosts (Confirm, the mic's help and check, When were you born?, the cloud's conflicts) draw nothing until
+// something asks, so none is in the first screen's code (the app prefetch budget, 2026-12-11): they mount once the page
+// is idle or at the first tap or key, whichever comes first, and their words come with the rest (js/lazy.js).
+const host = (load) => defineAsyncComponent(lazyView(load));
+const ConfirmHost = host(() => import('./components/confirm.js').then((m) => m.ConfirmHost));
+const CloudConflicts = host(() => import('./components/cloud.js').then((m) => m.CloudConflicts));
+const BirthHost = host(() => import('./components/birth.js').then((m) => m.BirthHost));
+const MicHelpHost = host(() => import('./components/mic-help.js').then((m) => m.MicHelpHost));
+const MicCheckHost = host(() => import('./components/mic-check.js').then((m) => m.MicCheckHost));
+const hosts = reactive({ on: false });
+const hostsOn = () => {
+    hosts.on = true;
+};
+for (const kind of ['pointerdown', 'click', 'keydown']) addEventListener(kind, hostsOn, { once: true, capture: true });
 const AdminView = defineAsyncComponent(lazyView(() => import('./admin/shell.js').then((m) => m.AdminView)));
 const StyleguideView = defineAsyncComponent(lazyView(() => import('./admin/styleguide.js').then((m) => m.StyleguideView)));
 const StyleguideGameView = defineAsyncComponent(lazyView(() => import('./admin/styleguide-game.js').then((m) => m.StyleguideGameView)));
@@ -123,7 +131,7 @@ const FIRST_INSTALL_WAIT_MS = 15000; // a timer for when to install, never for a
 
 const App = {
     components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
-    setup: () => ({ route, COOL_DOWN }),
+    setup: () => ({ route, COOL_DOWN, hosts }),
     template: `
         <!-- A self-hosted install's credit, as the licence asks, on whichever screen the app opens (components/credit.js). -->
         <LaunchCredit v-if="route.name !== 'admin'" />
@@ -182,12 +190,14 @@ const App = {
         <PlusCourseView v-else-if="route.name === 'songCourse'" :key="'song-' + route.params.id" :id="route.params.id" song />
         <ProjectsView v-else />
         </main>
-        <BirthHost />
+        <BirthHost v-if="hosts.on" />
         <Toasts><NewVersion /></Toasts>
-        <ConfirmHost />
-        <MicHelpHost />
-        <MicCheckHost />
-        <CloudConflicts />`,
+        <template v-if="hosts.on">
+            <ConfirmHost />
+            <MicHelpHost />
+            <MicCheckHost />
+            <CloudConflicts />
+        </template>`,
 };
 
 storageEvents.blocked = () => toast(t('common.closeOtherTabs'), { seconds: 30 });
@@ -222,6 +232,7 @@ await loadLanguage(undefined, { first: lessonFirst ? firstWordsFor(location.path
 // the screens most often opened next are fetched ahead, one at a time while the browser is idle, so
 // they open at once: after the words, once the first screen is up (timers for the page, never audio).
 const whenIdle = (run) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1000));
+whenIdle(hostsOn); // the dialog hosts, once the first screen is in (above)
 async function fetchAhead() {
     // A first visit fetches nothing more until its first screen can be used (lesson 1's way on, Home's first frame), at
     // most 10 s: the words and the next screens took lesson 1's bandwidth on Slow 4G (js/first-screen.js).
@@ -358,8 +369,8 @@ watch(() => account.me?.appearance, (theirs) => adoptAccountAppearance(theirs), 
 cameBackFromSignIn().catch((error) => console.error('Reading the sign-in failed', error));
 
 // A beta take recorded offline, or interrupted while sending, goes now that the app is open again.
-loadOutbox()
-    .then(() => outbox.takes.some((take) => take.state === 'waiting') && sendAll())
+import('./beta-outbox.js')
+    .then(({ loadOutbox, outbox, sendAll }) => loadOutbox().then(() => outbox.takes.some((take) => take.state === 'waiting') && sendAll()))
     .catch((error) => console.error('Sending waiting takes failed', error));
 
 // Hillel: no zooming by accident. A double tap never zooms (touch-manipulation), and a pinch on a

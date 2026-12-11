@@ -17,7 +17,6 @@
 
 import { audio, chooseMic, currentMicId, engine, isAppleMobile, micChoices, openMic } from '../audio.js';
 import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, voiceWatch } from '../mic-check.js';
-import { hearNotes } from '../creator-audio.js';
 import { midiName } from '../dsp.js';
 import { t, tk } from '../i18n.js';
 import { HOLD_SECONDS, hear, LISTEN_CLARITY, listener, trouble } from '../listen.js';
@@ -415,6 +414,7 @@ export const VoiceCapture = {
             else this.start();
         },
         async playIt() {
+            const { hearNotes } = await import('../creator-audio.js'); // only once asked: not in lesson 1's first screen
             await hearNotes([{ beat: 0, length: 2, pitch: Math.round(this.found) }], { tempo: 60 });
         },
         async pickMic(deviceId) {

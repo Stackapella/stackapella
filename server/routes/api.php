@@ -188,8 +188,8 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::post('/back', [AccountController::class, 'countReturn'])->middleware('throttle:counts')->name('back.create');
     // "Email me when my next part is ready" (docs/first-song-plan.md): the tap, a part sung, and stop.
     Route::get('/part-email', [PartEmailController::class, 'show'])->name('partEmail.show');
-    Route::post('/part-email', [PartEmailController::class, 'store'])->middleware('throttle:counts')->name('partEmail.create');
-    Route::put('/part-email', [PartEmailController::class, 'update'])->middleware('throttle:counts')->name('partEmail.update');
+    Route::post('/part-email', [PartEmailController::class, 'store'])->middleware('throttle:part-email')->name('partEmail.create');
+    Route::put('/part-email', [PartEmailController::class, 'update'])->middleware('throttle:part-email')->name('partEmail.update');
     Route::delete('/part-email', [PartEmailController::class, 'destroy'])->name('partEmail.delete');
     Route::delete('/', [AccountController::class, 'destroy'])->name('delete');
     Route::get('/handle', [AccountController::class, 'handle'])->name('handle.check');
