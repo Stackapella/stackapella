@@ -33,6 +33,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /**
  * About, the press kit and what's new (docs/public-site-plan.md). No session. About shows mudeo's
@@ -315,16 +316,36 @@ final class SitePagesController extends Controller
     public function press(Request $request): Response
     {
         $price = Prices::of(Prices::currency($request));
+        // The site's own pages first (web/icons/press/<id>-light|dark|game.png: the landing, a song page and the courses
+        // page, in both skins), then the user guide's screenshots (both themes), those that are shot; each with its
+        // downloads in light, dark and, for the site's, game mode.
+        $shots = array_map(static fn (array $shot): array => [...$shot, 'downloads' => array_values(array_filter([
+            ['label' => (string) __('site.press_words.light'), 'href' => $shot['files']['light']['png'], 'download' => true],
+            ['label' => (string) __('site.press_words.dark'), 'href' => $shot['files']['dark']['png'], 'download' => true],
+            isset($shot['files']['game']) ? ['label' => (string) __('site.press_words.game'), 'href' => $shot['files']['game']['png'], 'download' => true] : null,
+        ]))], [...self::siteShots(), ...array_values(array_filter(array_map(static function (string $id, string $caption): ?array {
+            $files = HelpGuide::shot($id);
+
+            return $files === null ? null : ['id' => $id, 'caption' => $caption, 'files' => $files];
+        }, array_keys((array) Lang::get('site.press_words.shots')), array_values((array) Lang::get('site.press_words.shots')))))]);
+        $wide = static fn (array $shot): bool => $shot['files']['light']['width'] > $shot['files']['light']['height'];
 
         return response()->view('site.press', [
             ...$this->frame('press', '/press', Landing::ref($request->query('ref'))),
-            // The site's own pages first (web/icons/press/<id>-light|dark|game.png: the landing, a song page and the courses
-            // page, in both skins), then the user guide's screenshots (both themes), those that are shot.
-            'shots' => [...self::siteShots(), ...array_values(array_filter(array_map(static function (string $id, string $caption): ?array {
-                $files = HelpGuide::shot($id);
+            'shots' => $shots,
+            // Wide ones first, then those shot on a phone.
+            'shotGroups' => ['wide' => array_values(array_filter($shots, $wide)), 'phone' => array_values(array_filter($shots, static fn (array $shot): bool => ! $wide($shot)))],
+            // The logo's files, each "The mark, 1024 square (PNG)" as its name and its kind as a small tag.
+            'files' => array_map(static function (array $file): array {
+                $words = (string) __('site.press_words.'.$file[0]);
 
-                return $files === null ? null : ['id' => $id, 'caption' => $caption, 'files' => $files];
-            }, array_keys((array) Lang::get('site.press_words.shots')), array_values((array) Lang::get('site.press_words.shots')))))],
+                return preg_match('/^(.*) \((.*)\)$/u', $words, $m) === 1 ? ['label' => $m[1], 'tag' => $m[2], 'href' => $file[1], 'download' => true] : ['label' => $words, 'href' => $file[1], 'download' => true];
+            }, [
+                ['wordmark_light', '/icons/brand/stackapella-wordmark-light.svg'], ['wordmark_dark', '/icons/brand/stackapella-wordmark-dark.svg'],
+                ['stacked_light', '/icons/brand/stackapella-stacked-light.svg'], ['stacked_dark', '/icons/brand/stackapella-stacked-dark.svg'],
+                ['wordmark_png', '/icons/brand/stackapella-wordmark-light-1200.png'], ['logo_svg', '/icons/icon.svg'],
+                ['mark_png', '/icons/brand/stackapella-mark-1024.png'], ['card', '/icons/og-landing.png'],
+            ]),
             'facts' => array_map(static fn (mixed $v): HtmlString => self::founder(str_replace([':price_month', ':price_year', ':price', ':repo'], [$price['month'], $price['year'], $price['yearAsMonth'], OpenSource::repo()], (string) $v)), [
                 ...(array) Lang::get('site.press.facts'),
                 ...(OpenSource::on() ? [(string) __('site.press.open_source_label') => (string) __('site.press.open_source_fact')] : []),
@@ -353,6 +374,8 @@ final class SitePagesController extends Controller
         return response()->view('site.whats-new', [
             ...$this->frame('whats_new', '/whats-new', Landing::ref($request->query('ref'))),
             'entries' => WhatsNew::entries(),
+            // Each entry as a row (site/r/_rows), linkable by its title.
+            'rows' => array_map(static fn (array $entry): array => ['id' => Str::slug($entry['title']), 'title' => $entry['title'], 'body' => $entry['body']], WhatsNew::entries()),
         ], 200, SongPagesController::headers());
     }
 

@@ -12,7 +12,10 @@
 
 @section('content')
     <x-site.header :app-url="$links['app']" />
-    <main>
+    {{-- Hillel's 2026-12 How it works design (design-rules.md, "Site style"), in calm only: the 64 px title, ruled
+         sections, the first lesson as four joined discs, what you need beside its title, the last word as a rounded band.
+         Game mode keeps its own look (the arcade's levels and screens). --}}
+    <main class="sr-hiw">
         <section class="s-wrap s-featurehead" aria-labelledby="page-h">
             <div class="s-split">
                 <div>
@@ -69,18 +72,20 @@
             </section>
         @endif
 
-        <section class="s-wrap s-sec" aria-labelledby="need-h">
-            <p class="s-kick">{{ __('site.how.need.kick') }}</p>
-            <h2 id="need-h" class="s-title">{{ __('site.how.need.title') }}</h2>
+        <section class="s-wrap s-sec sr-hiw-need" aria-labelledby="need-h">
+            <div>
+                <p class="s-kick">{{ __('site.how.need.kick') }}</p>
+                <h2 id="need-h" class="s-title">{{ __('site.how.need.title') }}</h2>
+                <a href="/help" class="s-arrow">{{ __('site.how.need.more') }} <x-site.icon name="arrow" size="16" /></a>
+            </div>
             <ul class="s-ticks s-ticks-2">
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.how.need.points') as $point)
                     <li><x-site.icon name="check" size="18" />{{ $point }}</li>
                 @endforeach
             </ul>
-            <a href="/help" class="s-arrow">{{ __('site.how.need.more') }} <x-site.icon name="arrow" size="16" /></a>
         </section>
 
-        <section class="s-ink" aria-labelledby="final-h">
+        <section class="s-ink sr-final-band" aria-labelledby="final-h">
             <div class="s-wrap s-final">
                 <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
                 <p class="s-kick s-skin-g s-player">{{ __('pages.landing.game.final_kick') }}</p>

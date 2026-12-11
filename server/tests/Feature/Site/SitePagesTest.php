@@ -279,7 +279,8 @@ final class SitePagesTest extends TestCase
         $guide = $this->get('/guides/how-to-sing-harmony')->assertOk();
         // Its numbered headings are a path of steps, each number in a disc and not in the words.
         $guide->assertSee('class="s-prose"', false)->assertSee('class="s-wrap s-top"', false)
-            ->assertSee('<h2 class="s-gstep"><span class="s-disc s-v1" aria-hidden="true">1</span><span>Find the third</span></h2>', false)
+            ->assertSee('<h2 class="s-gstep" id="find-the-third"><span class="s-disc s-v1" aria-hidden="true">1</span><span>Find the third</span></h2>', false)
+            ->assertSee('href="#find-the-third"', false)
             ->assertDontSee('1. Find the third');
         $this->assertSame(1, substr_count((string) $guide->getContent(), '<h1'));
 

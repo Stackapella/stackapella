@@ -10,6 +10,7 @@ use App\Support\Http\Hosts;
 use App\Support\Languages\Languages;
 use App\Support\Pages\Landing;
 use App\Support\Pages\Prices;
+use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
 use App\Support\Rights\RightsHere;
 use App\Support\Site\PathPages;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\HtmlString;
 
 /**
  * Who Stackapella is for (docs/public-site-plan.md): /for/<who>, each with the features that
@@ -73,6 +75,13 @@ final class ForPagesController extends Controller
         $answers = array_combine(array_keys($home), array_slice(Landing::faq(count((array) config('templates.free')), $price), 0, count($home)));
         $own = (array) Teams::words('site.for.index.faq');
         $faq = [...array_map(static fn (string $key): array => (array) $answers[$key], ['free', 'read_music', 'headphones']), (array) $own['account'], (array) $own['whole_choir']];
+        // Hillel's 2026-12 redesign: the headline's last phrase in rust (both parts escaped), each audience's card words
+        // through Teams (the directors' cost line says what starting a group takes, as the questions do), and everyone
+        // else as link rows: a collection page only while it's a page (enough open songs), worship teams' own otherwise.
+        [$plain, $accent] = PathPages::split((string) __('site.for.index.hero.headline'));
+        $cards = (array) Teams::words('site.for.index.cards');
+        $also = (array) Teams::words('site.for.index.also');
+        $collections = collect(app(SongCollections::class)->open())->pluck('path')->all();
 
         return response()->view('site.for-index', [
             'title' => $title,
@@ -80,11 +89,19 @@ final class ForPagesController extends Controller
             'area' => 'for',
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             // The three paths in the home's order and colours (learn, make, lead), each to its page.
-            'paths' => [
+            'headline' => new HtmlString(e($plain).' <em>'.e($accent).'</em>'),
+            'paths' => array_map(static fn (array $path): array => [...$path, 'words' => (array) $cards[$path['card']], 'steps' => (array) Lang::get('site.for.index.steps.'.$path['card'])], [
                 ['key' => 'learn', 'card' => 'learners', 'n' => 1, 'name' => (string) __('pages.nav.learners'), 'url' => '/for/learners', 'shot' => PathPages::shot('learners')],
                 ['key' => 'make', 'card' => 'singers', 'n' => 3, 'name' => (string) __('pages.nav.singers'), 'url' => '/for/singers', 'shot' => PathPages::shot('singers')],
                 ['key' => 'lead', 'card' => 'choir-directors', 'n' => 4, 'name' => (string) __('pages.nav.for_choirs'), 'url' => '/for/choir-directors', 'shot' => null],
-            ],
+            ]),
+            'alsoHeading' => (string) $also['heading'],
+            'alsoLinks' => array_map(static function (array $item) use ($collections): array {
+                [$href, $line] = $item;
+                [$who, $what] = str_contains((string) $line, ': ') ? explode(': ', (string) $line, 2) : [(string) $line, ''];
+
+                return ['label' => $who, 'text' => $what, 'href' => str_starts_with((string) $href, '/songs/') && ! in_array($href, $collections, true) ? '/for/worship-teams' : (string) $href];
+            }, (array) $also['items']),
             'songs' => $songs,
             'faq' => $faq,
         ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language']);

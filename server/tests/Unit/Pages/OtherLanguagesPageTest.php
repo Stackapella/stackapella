@@ -45,11 +45,12 @@ final class OtherLanguagesPageTest extends TestCase
         $this->assertSame('la-AH', $paloma[5]['hint']);
         $this->assertNull($paloma[0]['hint']);
 
-        // Ave verum: two notes on a vowel make one box with a mark, and the rest after "a-ve," a gap.
+        // Ave verum: two notes on a vowel make one box with a mark, and the second "a-ve," holds Mozart's printed
+        // minim with no rest after it (the breath cut came out on 2026-12-10).
         $ave = $lines['la']['items'];
         $this->assertSame([1.0], $ave[1]['marks']);
-        $this->assertNull($ave[4]['text']);
-        $this->assertEquals(1, $ave[4]['len']);
+        $this->assertEquals(2, $ave[3]['len']);
+        $this->assertNotNull($ave[4]['text']);
 
         // Shchedryk: long, short, short, long, twice.
         $this->assertEquals([1, 0.5, 0.5, 1, 1, 0.5, 0.5, 1], array_column($lines['uk']['items'], 'len'));

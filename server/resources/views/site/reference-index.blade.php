@@ -56,19 +56,8 @@
 
         @include('site.tools._about', ['tie' => $ix['tie'], 'tryLink' => $ix['try_link']])
 
-        @if (! empty($words['faq']))
-            <section class="s-wrap s-sec" aria-labelledby="faq-h">
-                <h2 id="faq-h" class="s-kick">{{ $ix['faq'] }}</h2>
-                <div class="s-faq s-faq-round">
-                    @foreach ((array) $words['faq'] as [$question, $answer])
-                        <details>
-                            <summary>{{ $question }}<span class="s-faq-btn" aria-hidden="true"><span class="s-faq-plus"><x-site.icon name="plus" size="16" /></span><span class="s-faq-minus"><x-site.icon name="minus" size="16" /></span></span></summary>
-                            <p>{{ $answer }}</p>
-                        </details>
-                    @endforeach
-                </div>
-            </section>
-        @endif
+        {{-- The two-column FAQ (Hillel's 2026-12 style). --}}
+        @include('site.x._faq', ['faq' => (array) ($words['faq'] ?? []), 'label' => $ix['faq']])
 
         @if (\App\Support\Site\SitePages::hubLive())
             @include('site.tools._directory')

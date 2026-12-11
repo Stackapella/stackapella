@@ -32,13 +32,13 @@ use Illuminate\Support\Facades\DB;
 final class GrowthExport
 {
     /** Bump when a field's shape or meaning changes, and say so in docs/growth-data.md. */
-    public const SCHEMA_VERSION = 28;
+    public const SCHEMA_VERSION = 29;
 
     /** The range-scoped sections' windows, in days (null: since the first count). */
     public const RANGES = ['7' => 7, '30' => 30, '90' => 90, 'all' => null];
 
     /** Every top-level key, in order (GrowthDataDictionaryTest checks each is documented). */
-    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'sales', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'firstWeek', 'experiments'];
+    public const SECTIONS = ['meta', 'daily', 'funnel', 'signups', 'cohorts', 'courses', 'sources', 'siteSections', 'partPlays', 'sales', 'plus', 'outreach', 'releases', 'dropoffs', 'sharing', 'breadth', 'choirs', 'firstWeek', 'experiments', 'launch'];
 
     /** The sections `meta.range` applies to; the rest say their own windows. */
     public const RANGED = ['funnel', 'courses', 'sources', 'siteSections', 'partPlays', 'sales'];
@@ -122,6 +122,8 @@ final class GrowthExport
             // The first week's returns against new devices and its own counts, 28 days beside the 28 before (FirstWeekGrowth).
             'firstWeek' => app(FirstWeekGrowth::class)->build('28d'),
             'experiments' => $this->experiments($rangeFrom),
+            // The first song launch's reads, by day from two weeks before it (docs/launch-2026-12-12.md).
+            'launch' => app(LaunchGrowth::class)->build($today),
         ];
     }
 

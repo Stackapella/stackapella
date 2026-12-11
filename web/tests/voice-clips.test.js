@@ -33,7 +33,7 @@ test('voice clips: one taken down goes only once this visit\'s list says so', ()
 });
 
 test('voice clips: what they count as, and every slot a course names', () => {
-    assert(['stackapella-course.hello', 'stackapella-course.song-low', 'stackapella-course.unit-8', 'vibrato.bloom'].map(voiceGroup).join(' ') === 'hello song unit demo', 'the groups');
+    assert(['stackapella-course.hello', 'stackapella-course.song-low', 'stackapella-course.back-2', 'stackapella-course.unit-8', 'vibrato.bloom'].map(voiceGroup).join(' ') === 'hello song back unit demo', 'the groups');
     assert(courseVoices({ units: [{ lessons: [{ steps: [{ voice: ['a.b', 'a.c'] }, {}] }] }] }).join(' ') === 'a.b a.c' && !courseVoices(null).length, 'the slots');
 });
 

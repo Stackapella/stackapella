@@ -6,6 +6,7 @@ namespace Tests\Feature\Ops;
 
 use App\Actions\Counts\Funnel;
 use App\Actions\Growth\GrowthExport;
+use App\Actions\Growth\LaunchGrowth;
 use App\Console\Commands\RecordPageVersions;
 use App\Models\AuditLog;
 use App\Models\Experiment;
@@ -324,5 +325,31 @@ final class GrowthDataTest extends TestCase
         $this->assertStringContainsString('f_arrive_installed', $december[2]['note']);
         $this->assertStringContainsString('a return is the account\'s', $december[3]['note']);
         $this->assertSame(['week_song_*'], $december[4]['kinds']);
+    }
+
+    public function test_the_launch_section_reads_the_first_song_the_emails_the_welcome_back_and_units_one_and_two(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-15 12:00:00', 'UTC'));
+        $count = static fn (string $day, string $kind, int $n): bool => DB::table('usage_counts')->insert(['day' => $day, 'kind' => $kind, 'audience' => 'guest', 'country' => '', 'variant' => '', 'source' => '', 'count' => $n]);
+        $count('2026-12-13', 'fl_s:first-song-tune', 9);
+        $count('2026-12-13', 'fl_d:first-song-tune', 7);
+        $count('2026-12-14', 'ys_mail:1', 2);
+        $count('2026-12-14', 'hv_play:back', 5);
+        $count('2026-12-05', 'fl_s:1-comfortable', 40);
+        $count('2026-12-05', 'fs_r:1-comfortable.1', 20);
+        $count('2026-12-13', 'fl_s:1-comfortable', 30);
+        $count('2026-12-13', 'fs_r:1-comfortable.1', 24);
+
+        $launch = app(LaunchGrowth::class)->build(ReportDay::now()->startOfDay());
+        $this->assertSame(['2026-12-12', '2026-11-28'], [$launch['launchDay'], $launch['from']]);
+        $at = array_search('2026-12-13', $launch['dates'], true);
+        $this->assertSame([9, 7], [$launch['firstSong']['fl_s:first-song-tune'][$at], $launch['firstSong']['fl_d:first-song-tune'][$at]]);
+        $this->assertSame(2, array_sum($launch['partEmails']['ys_mail:1']));
+        $this->assertSame(5, array_sum($launch['welcomeBack']['hv_play:back']));
+        $this->assertArrayHasKey('pp_start', $launch['onePath']);
+        $first = collect($launch['sing2'])->firstWhere('lesson', '1-comfortable');
+        $this->assertSame(['started' => 40, 'pastFirstStep' => 20], $first['before']);
+        $this->assertSame(['started' => 30, 'pastFirstStep' => 24], $first['after']);
+        $this->assertContains('hv_play:back', (array) config('counts.kinds'));
     }
 }

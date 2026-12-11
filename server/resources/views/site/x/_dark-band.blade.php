@@ -1,0 +1,30 @@
+{{-- The dark band (design-rules.md, "Site style": "The dark band closes a page"), one per page at most, in three forms:
+     `centred` (the stacked part bars, left-aligned among themselves, a title, a line, one cream pill), `row` (title and
+     line on the left, the button or link on the right) and `numbered` (title and link on one row, then the `columns`,
+     each under a band hairline with its number). `link` and `button` are [label, url]. --}}
+@props(['title', 'line' => null, 'form' => 'row', 'button' => null, 'link' => null, 'columns' => [], 'id' => 'band-h'])
+<section {{ $attributes->class(['s-wrap', 'sx-band-wrap']) }} aria-labelledby="{{ $id }}">
+    <div class="sx-band sx-band-{{ $form }}">
+        @if ($form === 'centred')
+            <span class="sx-band-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        @endif
+        <div class="sx-band-head">
+            <div>
+                <h2 id="{{ $id }}">{{ $title }}</h2>
+                @if ($line !== null)<p>{{ $line }}</p>@endif
+            </div>
+            @if ($button !== null)
+                <a href="{{ $button[1] }}" class="sx-band-btn">{{ $button[0] }} <span aria-hidden="true">&rarr;</span></a>
+            @elseif ($link !== null)
+                <a href="{{ $link[1] }}" class="sx-band-link">{{ $link[0] }} <span aria-hidden="true">&rarr;</span></a>
+            @endif
+        </div>
+        @if ($form === 'numbered' && $columns !== [])
+            <ol class="sx-band-cols">
+                @foreach ($columns as $i => $text)
+                    <li><span class="sx-band-n">{{ sprintf('%02d', $i + 1) }}</span>{{ $text }}</li>
+                @endforeach
+            </ol>
+        @endif
+    </div>
+</section>

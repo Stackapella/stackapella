@@ -3,8 +3,8 @@
      to the step. The steps are radios with :has (as the plans' Yearly and Monthly), so it works without a script, the arrow
      keys move between them, nothing moves by itself, and each step's text describes its radio. On a phone the panel sits
      under the chosen step (order). The pictures are drawn from the hero's song (Landing::pictures) when it's in the
-     library; the learn step is the real course map. Then the coach note as one quiet bar. The How it works page shows it
-     too. --}}
+     library; the learn step is the real course map. Only the How it works page shows it now. Its coach note went in
+     its 2026-12 redesign: the note's "soon" promised coaching, which is parked (the coordinator, 2026-12-11). --}}
 @php($stepKeys = ['learn', 'voice', 'record', 'share'])
 <section id="how" class="s-wrap s-sec" aria-labelledby="steps-h">
     {{-- On the How it works page itself, its eyebrow already says so. --}}
@@ -87,12 +87,4 @@
             </div>
         </div>
     </fieldset>
-    {{-- Hillel: no app replaces a real vocal coach, said on the landing (CoachLineTest), in one quiet bar with the
-         way through to the whole story on its own page (site/how-it-works), but not from that page itself. --}}
-    <div class="s-coachbar">
-        <p class="s-coachline">{{ __('pages.landing.coach_note') }}</p>
-        @unless (request()->is('how-it-works'))
-            <a href="/how-it-works" class="s-arrow">{{ __('pages.landing.steps_more') }} <x-site.icon name="arrow" size="16" /></a>
-        @endunless
-    </div>
 </section>

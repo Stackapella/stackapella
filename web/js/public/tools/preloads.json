@@ -347,6 +347,9 @@
   "/js/public/coming-up.js": [
     "/js/public/coming-up.js"
   ],
+  "/js/public/copy-text.js": [
+    "/js/public/copy-text.js"
+  ],
   "/js/public/correction.js": [
     "/js/public/correction.js"
   ],
@@ -505,6 +508,9 @@
     "/js/public/voices.js",
     "/js/public/demo-player.js"
   ],
+  "/js/public/row-search.js": [
+    "/js/public/row-search.js"
+  ],
   "/js/public/scat.js": [
     "/js/public/scat.js",
     "/js/public/voices.js",
@@ -600,6 +606,9 @@
   ],
   "/js/public/songbook.js": [
     "/js/public/songbook.js"
+  ],
+  "/js/public/tabs.js": [
+    "/js/public/tabs.js"
   ],
   "/js/public/tools/embed-maker.js": [
     "/js/public/tools/embed-maker.js"

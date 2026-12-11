@@ -1,6 +1,7 @@
-{{-- One page of the user guide (docs/user-guide-plan.md): the contents and search beside it, the
-     page's sections (numbered steps, screenshots in the reader's theme, tips), "On this page", then
-     Contact us and the previous and next pages. On a phone the contents and "On this page" fold. --}}
+{{-- One page of the user guide (docs/user-guide-plan.md), in Hillel's 2026-12 Getting started design: the search and
+     contents beside it, this page's sections listed under its own name there; the page's sections numbered and ruled
+     (numbered steps, screenshots in the reader's theme in a soft well, tips); then Still stuck as a dark card beside the
+     previous and next pages. On a phone the contents fold. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['title'])])
 
 {{-- Calm: people read here (the arcade-versus-calm rule). --}}
@@ -12,7 +13,7 @@
 
 @section('content')
     @include('pages._header')
-    <main class="s-wrap s-guide">
+    <main class="s-wrap s-guide sr-doc">
         <header class="s-guide-head">
             <x-site.crumbs :trail="[[__('pages.help.eyebrow'), '/help'], [$title]]" :ld="true" />
             <h1 id="page-h">{{ $title }}</h1>
@@ -23,31 +24,20 @@
             @include('pages.help._search', ['id' => 'help-search'])
             <details class="s-guide-fold" data-open-wide>
                 <summary>{{ __('pages.help.contents') }}<x-site.icon name="chevron" size="16" /></summary>
-                @include('pages.help._nav', ['current' => $slug])
+                @include('pages.help._nav', ['current' => $slug, 'onThisPage' => count($sections) > 1 ? $sections : []])
             </details>
         </div>
-
-        @if (count($sections) > 1)
-            <details class="s-guide-fold s-guide-toc" data-open-wide>
-                <summary>{{ __('pages.help.on_this_page') }}<x-site.icon name="chevron" size="16" /></summary>
-                <nav aria-label="{{ __('pages.help.on_this_page') }}">
-                    <ul>
-                        @foreach ($sections as $section)
-                            <li><a href="#{{ $section['id'] }}">{{ $section['heading'] }}</a></li>
-                        @endforeach
-                    </ul>
-                </nav>
-            </details>
-        @endif
 
         <div class="s-guide-body">
             <div class="s-prose">
                 @foreach ($sections as $section)
+                    @php($n = count($sections) > 1 ? sprintf('%02d', $loop->iteration) : null)
+                    <div class="sr-doc-sec">
                     @if ($section['fold'])
                         <details class="s-fold" id="{{ $section['id'] }}">
-                            <summary><h2>{{ $section['heading'] }}</h2><x-site.icon name="chevron" size="18" /></summary>
+                            <summary><h2>@if ($n)<span class="sr-num" aria-hidden="true">{{ $n }}</span>@endif{{ $section['heading'] }}</h2><x-site.icon name="chevron" size="18" /></summary>
                     @else
-                        <h2 id="{{ $section['id'] }}">{{ $section['heading'] }}</h2>
+                        <h2 id="{{ $section['id'] }}">@if ($n)<span class="sr-num" aria-hidden="true">{{ $n }}</span>@endif{{ $section['heading'] }}</h2>
                     @endif
                     {{-- A phone's tall screenshot stands beside the section's words on a wide screen (after them on a phone). --}}
                     @php($tall = collect($section['blocks'])->filter(fn (array $b): bool => is_array($b['shot'] ?? null) && $b['shot']['light']['height'] > $b['shot']['light']['width'])->values())
@@ -58,7 +48,7 @@
                         @continue($tall->contains($block))
                         @if ($block['type'] === 'list')
                             @if ($section['steps'])
-                                <ol start="{{ $block['start'] }}">
+                                <ol start="{{ $block['start'] }}" style="counter-reset: sr-step {{ $block['start'] - 1 }}">
                                     @foreach ($block['items'] as $line)
                                         <li>{{ \App\Support\Site\Prose::inline($line) }}</li>
                                     @endforeach
@@ -92,25 +82,28 @@
                     @if ($section['fold'])
                         </details>
                     @endif
+                    </div>
                 @endforeach
             </div>
 
-            <div class="s-step s-v4 s-try">
-                <p>{{ __('pages.help.contact') }}</p>
-                <p class="s-share-btns"><a href="{{ $contactUrl }}" class="btn-secondary">{{ __('pages.help.contact_link') }}</a></p>
-                <p>{{ __('pages.help.contact_email', ['email' => config('site.contact_email')]) }}</p>
-            </div>
+            <div class="sr-doc-end">
+                <section class="sr-stuck" aria-labelledby="stuck-h">
+                    <h2 id="stuck-h">{{ __('pages.help.stuck') }}</h2>
+                    <p>{{ __('pages.help.stuck_line') }}</p>
+                    <p class="sr-stuck-btns"><a href="{{ $contactUrl }}" class="sr-stuck-btn">{{ __('pages.help.contact_link') }}</a>@php([$before, $after] = explode(':email', __('pages.help.contact_email'), 2) + [1 => ''])<span>{{ $before }}<a href="mailto:{{ config('site.contact_email') }}">{{ config('site.contact_email') }}</a>{{ $after }}</span></p>
+                </section>
 
-            @if ($pager['prev'] || $pager['next'])
-                <nav class="s-pager" aria-label="{{ __('pages.help.pager') }}">
-                    @if ($pager['prev'])
-                        <a href="/help/{{ $pager['prev']['slug'] }}" class="s-card s-pager-prev" rel="prev"><span>{{ __('pages.help.prev') }}</span><b>{{ $pager['prev']['title'] }}</b></a>
-                    @endif
-                    @if ($pager['next'])
-                        <a href="/help/{{ $pager['next']['slug'] }}" class="s-card s-pager-next" rel="next"><span>{{ __('pages.help.next') }}</span><b>{{ $pager['next']['title'] }}</b></a>
-                    @endif
-                </nav>
-            @endif
+                @if ($pager['prev'] || $pager['next'])
+                    <nav class="s-pager" aria-label="{{ __('pages.help.pager') }}">
+                        @if ($pager['prev'])
+                            <a href="/help/{{ $pager['prev']['slug'] }}" class="s-card s-pager-prev" rel="prev"><span>{{ __('pages.help.prev') }}</span><b><span class="sr-arrow" aria-hidden="true">&larr;</span> {{ $pager['prev']['title'] }}</b></a>
+                        @endif
+                        @if ($pager['next'])
+                            <a href="/help/{{ $pager['next']['slug'] }}" class="s-card s-pager-next" rel="next"><span>{{ __('pages.help.next') }}</span><b>{{ $pager['next']['title'] }} <span class="sr-arrow" aria-hidden="true">&rarr;</span></b></a>
+                        @endif
+                    </nav>
+                @endif
+            </div>
         </div>
     </main>
     @include('pages._footer')

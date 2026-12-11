@@ -30,6 +30,6 @@ final class CompareLayoutTest extends TestCase
     {
         $html = (string) $this->get('/compare')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<section class="s-wrap s-featurehead cmp-head cmp-top".*?<h1 id="page-h">.*?</div>\s*<p class="s-lede">#s', $html);
+        $this->assertMatchesRegularExpression('#<section class="s-wrap s-featurehead cmp-head cmp-top sr-cmp-head".*?<h1 id="page-h">.*?</div>\s*<div>\s*<p class="s-lede">#s', $html);
     }
 }

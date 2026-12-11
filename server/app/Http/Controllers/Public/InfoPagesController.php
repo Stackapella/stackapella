@@ -237,15 +237,45 @@ final class InfoPagesController extends Controller
 
     public function help(): Response
     {
+        $path = array_map(HelpGuide::card(...), array_values(array_filter(HelpGuide::PATH, HelpGuide::written(...))));
+
         return response()->view('pages.help', [
             'title' => __('pages.help.title'),
             'meta' => $this->meta(__('pages.help.meta_title'), __('pages.help.description'), '/help'),
-            'groups' => HelpGuide::groups(),
-            'path' => array_map(HelpGuide::card(...), array_values(array_filter(HelpGuide::PATH, HelpGuide::written(...)))),
+            'topics' => self::helpTopics(HelpGuide::groups(), array_column($path, 'slug')),
+            'path' => $path,
             'most' => array_map(static fn (string $slug): array => [...HelpGuide::card($slug), 'icon' => HelpGuide::MOST_ASKED[$slug]], array_values(array_filter(array_keys(HelpGuide::MOST_ASKED), HelpGuide::written(...)))),
             // Contact us is in the app (Settings, then Contact us), which records where they came from.
             'contactUrl' => Hosts::app('/contact?'.http_build_query(['from' => '/help'])),
         ], 200, $this->headers());
+    }
+
+    /**
+     * Help's topic cards (Hillel's 2026-12 design): every group but Start here, each in its colour (Fixes the tinted one,
+     * in ink), its pages less the ones already on the path above.
+     *
+     * @param  list<array{key: string, title: string, pages: list<array{slug: string, title: string, summary: string}>}>  $groups
+     * @param  list<string>  $onPath
+     * @return list<array{key: string, title: string, tint: int|null, pages: list<array{title: string, url: string}>}>
+     */
+    private static function helpTopics(array $groups, array $onPath): array
+    {
+        $tints = ['learn' => 2, 'make' => 3, 'share' => 4, 'account' => 1];
+        $topics = [];
+        foreach ($groups as $group) {
+            if ($group['key'] === 'start') {
+                continue;
+            }
+            $pages = [];
+            foreach ($group['pages'] as $page) {
+                if (! in_array($page['slug'], $onPath, true)) {
+                    $pages[] = ['title' => $page['title'], 'url' => '/help/'.$page['slug']];
+                }
+            }
+            $topics[] = ['key' => $group['key'], 'title' => $group['title'], 'tint' => $tints[$group['key']] ?? null, 'pages' => $pages];
+        }
+
+        return $topics;
     }
 
     public function helpPage(Request $request, string $slug): Response|RedirectResponse

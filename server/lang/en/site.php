@@ -1845,6 +1845,8 @@ return [
             'If something\'s confusing, or you\'d love it to do something it doesn\'t, write to me at :email. I read every message.',
         ],
         'signature' => ':founder',
+        // Under his name on the note (Hillel's 2026-12 About design).
+        'maker_role' => 'Maker of Stackapella',
         // Who made this (Hillel's words, approved, 2026-10-30): the intro, its two company names as
         // followed links, the three tries as a short story, and two old videos that open on YouTube.
         'maker' => [
@@ -1922,6 +1924,11 @@ return [
         'description' => 'What\'s new in Stackapella: every change to the app and the site, newest first, day by day.',
         'headline' => 'What\'s new',
         'lead' => 'What\'s changed, newest first.',
+        'search_label' => 'Search updates',
+        'search_placeholder' => 'Search updates, like "choir" or "tracks"',
+        'shown' => '{0} No updates|{1} 1 update|[2,*] :count updates',
+        'empty' => 'No updates match that.',
+        'show_all' => 'Show all updates',
     ],
     'press_words' => [
         'one_liner' => 'In a sentence',
@@ -1936,6 +1943,11 @@ return [
         'wordmark_png' => 'The wordmark, 1200 wide (PNG)',
         'mark_png' => 'The mark, 1024 square (PNG)',
         'card' => 'The link picture (PNG, 1200 by 630)',
+        'copy' => 'Copy',
+        'copied' => 'Copied',
+        'glance' => 'At a glance',
+        'files' => 'Files to use',
+        'on_phone' => 'On a phone',
         'contact' => 'Contact',
         'screenshots' => 'Screenshots',
         'screenshots_lead' => 'Real screens from the site and the app, in light and dark (and game mode for the site). Use them when you write about Stackapella.',
@@ -7906,6 +7918,8 @@ return [
             'description' => 'Honest, dated side-by-side notes on Stackapella and other apps for learning and singing harmony, each with its sources.',
             'eyebrow' => 'Compare',
             'headline' => 'How Stackapella compares',
+            // Over each app's name in the hub's rows (Hillel's 2026-12 Compare design).
+            'and' => 'Stackapella and',
             'lead' => 'Side-by-side notes on other apps for learning and singing harmony, from each one\'s own listing or website. Each page says where the other fits better, too.',
             // One quiet line under /features' grid, to the comparisons.
             'from_features' => 'Weighing it up against other apps?',

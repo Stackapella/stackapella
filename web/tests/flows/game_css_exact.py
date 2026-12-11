@@ -87,6 +87,21 @@ FETCHED = "performance.getEntriesByType('resource').map((r) => new URL(r.name).p
 LINKS = "[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname + (l.dataset.gameCss !== undefined ? '#game' : ''))"
 
 
+# A song part page's player loads its song when it's seen, and its time then reads "0:00 / 3:12" for "0:00": loaded between
+# the two snapshots, that text (and the head's wrap around it) read as a difference in the sheets (2026-12-11, the bass's
+# page at 390 and God Rest Ye's soprano at 1440). Seen and loaded first, or hidden as a song it can't play hides it.
+PLAYER_SETTLED = "(() => { const t = document.querySelector('[data-part-player] [data-ui=part-time]'); return !t || t.hidden || t.textContent.includes('/'); })()"
+
+
+def settle_part_player(f):
+    if not f.js("!!document.querySelector('[data-part-player]')"):
+        return
+    f.run("document.querySelector('[data-part-player]').scrollIntoView({ block: 'center' })")
+    f.wait(PLAYER_SETTLED, timeout=30, what="the part player's song loaded")
+    f.run("scrollTo(0, 0)")
+    time.sleep(0.3)
+
+
 def compare(f, path, base, whole, skin, width, failed):
     links = f.js(LINKS)
     fetched = f.js(FETCHED)
@@ -156,6 +171,7 @@ def main():
                         for path in dict.fromkeys(PAGES + EXTRA):
                             f.go(path, "document.querySelector('body')")  # loaded in this look from the first paint
                             time.sleep(1.5)
+                            settle_part_player(f)
                             base = f.js(SITE_SHEET)
                             if not base:
                                 continue  # a page without the site's sheet (an embed has its own)

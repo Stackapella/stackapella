@@ -1,5 +1,7 @@
 {{-- The guides (/guides), in the redesign's sections: one guide to start with beside the four-voice
-     player, then the rest in groups, each its one line, and the last word on the band. --}}
+     player, then the rest in groups, each its one line, and the last word on the band. In the 2026-12 site style
+     (docs/site-style-rollout.md, row 9), in calm: the hub title, ruled sections, each group's guides as white hairline
+     cards that wrap (no longer one squeezed row), and the last word as a rounded band. --}}
 @extends('public.layout')
 
 @section('head')
@@ -12,7 +14,7 @@
 
 @section('content')
     <x-site.header :app-url="$links['app']" />
-    <main>
+    <main class="sr-guides">
         <section class="s-wrap s-featurehead" aria-labelledby="page-h">
             <p class="s-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span>{{ __('pages.guides.eyebrow') }}</p>
             <h1 id="page-h">{{ __('pages.guides.headline') }}</h1>
@@ -44,7 +46,7 @@
             </section>
         @endforeach
 
-        <section class="s-ink" aria-labelledby="end-h">
+        <section class="s-ink sr-final-band" aria-labelledby="end-h">
             <div class="s-wrap s-final">
                 <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
                 <h2 id="end-h">{{ __('pages.site.final_title') }}</h2>

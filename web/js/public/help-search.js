@@ -118,3 +118,16 @@ for (const box of document.querySelectorAll('[data-help-search]')) {
         if (!box.contains(event.relatedTarget)) close();
     });
 }
+
+// "/" jumps to the page's main search (the hero's, marked data-slash), as its key hint says, unless someone is already
+// typing somewhere or holds a modifier.
+const slashTarget = document.querySelector('[data-help-search][data-slash] input');
+if (slashTarget) {
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+        const here = document.activeElement;
+        if (here && (here.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(here.tagName))) return;
+        event.preventDefault();
+        slashTarget.focus();
+    });
+}

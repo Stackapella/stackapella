@@ -132,8 +132,9 @@ return [
         'ys_line', 'ys_sung', 'ys_part:2', 'ys_part:3', 'ys_part:4', 'ys_share',
         'ys_next_shown:end', 'ys_next_shown:home', 'ys_next_shown:wall', 'ys_next_tap:end', 'ys_next_tap:home', 'ys_next_tap:wall',
         // The lessons' recorded voices (docs/human-voice-plan.md): shown, played (tapped, or by itself: hv_auto), heard to the
-        // end and skipped, by which: the hello, the first song's, a unit's or a demonstration.
-        ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'unit', 'demo']), ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip'])),
+        // end and skipped, by which: the hello, the first song's, Home's welcome back (since 2026-12-11), a unit's or a
+        // demonstration.
+        ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'back', 'unit', 'demo']), ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip'])),
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
@@ -519,6 +520,9 @@ return [
 
     // Changes in what's counted that make the days before read differently (docs/growth-compare-plan.md,
     // section 6): Growth says so beside a comparison whose baseline lies before one. Never adjusted.
+    // The first song launch (docs/launch-2026-12-12.md): the growth pull's `launch` section reads before and after it.
+    'launch_day' => '2026-12-12',
+
     'breaks' => [
         '2026-11-08' => ['kinds' => '*', 'note' => 'crawlers'],
         '2026-11-12' => [

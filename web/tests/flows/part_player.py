@@ -90,6 +90,13 @@ def journey(f):
         assert f.js("document.querySelector('[data-ui=part-sheet] [data-page-count]')?.textContent ?? ''").startswith("1 / "), "a phone's part sheet in pages, counted"
         assert 0 < f.js(f"{lines}.filter((l) => !l.hidden).length") < f.js(f"{lines}.length"), "a page of its lines"
         assert f.js("[...document.querySelectorAll('[data-ui=part-sheet] [data-lit]')].every((n) => !n.closest('[data-system]').hidden)"), "the note sung is on the page shown"
+        # The box no taller than its tallest page, and the same on every page: a turn never moves it.
+        box = "Math.round(document.querySelector('[data-ui=part-lane]').getBoundingClientRect().height)"
+        tall = f.js(box)
+        assert tall <= f.js("parseFloat(getComputedStyle(document.documentElement).fontSize) * 28"), f"the sheet's box: {tall}px"
+        f.run("((dx) => { const v = document.querySelector('[data-ui=part-sheet]'); const r = v.getBoundingClientRect(); const y = r.top + 60; v.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.right - 30, clientY: y, isPrimary: true, bubbles: true })); v.dispatchEvent(new PointerEvent('pointerup', { clientX: r.right - 30 + dx, clientY: y + 4, isPrimary: true, bubbles: true })); })(-150)")
+        assert f.js("document.querySelector('[data-ui=part-sheet] [data-page-count]').textContent").startswith("2 / "), "a swipe turns the part's page"
+        assert f.js(box) == tall, f"a turn moved the box: {tall} to {f.js(box)}"
     f.run(f"{PLAY}.click()")
     f.wait(f"!{P}.playing()", what="paused")
     f.go("/tests/part-player-demo.html", P)

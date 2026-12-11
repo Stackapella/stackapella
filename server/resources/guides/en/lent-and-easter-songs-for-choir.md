@@ -30,7 +30,18 @@ Most Orthodox churches keep Easter (Pascha) on May 2 in 2027.
 **[There Is a Balm in Gilead](/songs/balm-in-gilead)** is a spiritual of comfort rather than a Lent hymn, but its
 quiet words about healing suit a Lenten service.
 
+**[God So Loved the World](/songs/god-so-loved-the-world-stainer)** is the unaccompanied chorus from John Stainer's The Crucifixion, his Passion
+music for parish choirs, first sung in London in Lent 1887. Its words are John 3:16 and 17, and the Musical Times
+printed it on its own as early as 1892.
+
 ## Holy Week and Easter, day by day
+
+### Palm Sunday
+
+**[All Glory, Laud and Honour](/songs/all-glory-laud-and-honour)** is the Palm Sunday processional: Theodulf of Orléans wrote the Latin
+in the early 800s, and John Mason Neale made the English. The Episcopal Hymnal 1982 sets it for the Liturgy of the Palms,
+and The United Methodist Hymnal files it under Palm Sunday. Ours is William Henry Monk's four parts to Teschner's tune,
+and the refrain comes back after every verse, so learning the refrain is half the hymn.
 
 ### Maundy Thursday
 
@@ -52,6 +63,14 @@ that story (Exodus 12) on Maundy Thursday.
 crucified my Lord" to "when the sun refused to shine". It's a good first piece for a new choir: the soprano asks each
 verse's question alone, the others echo it, everyone sings the rest together, and every verse has the same tune.
 
+**[When I Survey the Wondrous Cross](/songs/when-i-survey-the-wondrous-cross)** is Isaac Watts's hymn of 1707 on the cross, filed under Good
+Friday and Passiontide in the hymnals. We sing it to HAMBURG, in Lowell Mason's own four parts of 1859. Its tune keeps
+to just five notes, so it's an easy one to start with.
+
+**[O Sacred Head, Now Wounded](/songs/o-sacred-head-now-wounded)** is the Passion Chorale, Paul Gerhardt's "O Haupt voll Blut und Wunden",
+in Bach's own four parts from the St Matthew Passion. We sing it in James Waddell Alexander's English, and the page has
+the German too.
+
 ### The Easter Vigil
 
 **[Sicut cervus](/songs/sicut-cervus)** is Palestrina's motet on Psalm 42, "As the deer longs for the springs
@@ -64,10 +83,20 @@ crossing of the Red Sea.
 
 ### Easter Day
 
+**[Christ the Lord Is Risen Today](/songs/christ-the-lord-is-risen-today)** is Charles Wesley's hymn for Easter Day, printed in 1739, with an
+Alleluia after every line. Every verse has the same notes, so once the first verse is learned, the rest is words.
+
 **[The Hallelujah Chorus](/songs/hallelujah-chorus)** closes Part Two of Handel's Messiah, which tells of the
 Passion, the Resurrection and the Ascension. Charles Jennens, who chose its words, meant Messiah for the week
 before Easter, and it was first heard in Dublin on April 13, 1742. Its parts trade entries at speed, so give it
 the most weeks.
+
+**[The Strife Is O'er](/songs/the-strife-is-oer)** is Francis Pott's English of an anonymous Latin hymn, sung to VICTORY,
+William Henry Monk's tune adapted from Palestrina. Three Alleluias open it and one ends every verse.
+
+**[Thine Be the Glory](/songs/thine-be-the-glory)**, which many hymnals call Thine Is the Glory, sets an Easter hymn to Handel's
+"See, the conqu'ring hero comes". We sing Richard Birch Hoyle's English of 1925, "Thine is the glory", with its refrain
+after every verse.
 
 ### Easter evening
 
@@ -104,10 +133,17 @@ If the other parts keep pulling you off yours, there's a guide on exactly that:
 Each link opens one part to hear on its own, or with the others, and to sing along as its notes light up, free:
 
 - **Were You There:** [soprano](/songs/were-you-there/soprano), [alto](/songs/were-you-there/alto), [tenor](/songs/were-you-there/tenor), [bass](/songs/were-you-there/bass)
+- **All Glory, Laud and Honour:** [soprano](/songs/all-glory-laud-and-honour/soprano), [alto](/songs/all-glory-laud-and-honour/alto), [tenor](/songs/all-glory-laud-and-honour/tenor), [bass](/songs/all-glory-laud-and-honour/bass)
+- **When I Survey the Wondrous Cross:** [soprano](/songs/when-i-survey-the-wondrous-cross/soprano), [alto](/songs/when-i-survey-the-wondrous-cross/alto), [tenor](/songs/when-i-survey-the-wondrous-cross/tenor), [bass](/songs/when-i-survey-the-wondrous-cross/bass)
+- **O Sacred Head, Now Wounded:** [soprano](/songs/o-sacred-head-now-wounded/soprano), [alto](/songs/o-sacred-head-now-wounded/alto), [tenor](/songs/o-sacred-head-now-wounded/tenor), [bass](/songs/o-sacred-head-now-wounded/bass)
+- **God So Loved the World:** [soprano](/songs/god-so-loved-the-world-stainer/soprano), [alto](/songs/god-so-loved-the-world-stainer/alto), [tenor](/songs/god-so-loved-the-world-stainer/tenor), [bass](/songs/god-so-loved-the-world-stainer/bass)
 - **Ave verum corpus:** [soprano](/songs/ave-verum-corpus/soprano), [alto](/songs/ave-verum-corpus/alto), [tenor](/songs/ave-verum-corpus/tenor), [bass](/songs/ave-verum-corpus/bass)
 - **Panis angelicus:** [soprano](/songs/panis-angelicus/soprano), [alto](/songs/panis-angelicus/alto), [tenor](/songs/panis-angelicus/tenor), [bass](/songs/panis-angelicus/bass)
 - **Go Down, Moses:** [soprano](/songs/go-down-moses/soprano), [alto](/songs/go-down-moses/alto), [tenor](/songs/go-down-moses/tenor), [bass](/songs/go-down-moses/bass)
 - **Sicut cervus:** [soprano](/songs/sicut-cervus/soprano), [alto](/songs/sicut-cervus/alto), [tenor](/songs/sicut-cervus/tenor), [bass](/songs/sicut-cervus/bass)
+- **Christ the Lord Is Risen Today:** [soprano](/songs/christ-the-lord-is-risen-today/soprano), [alto](/songs/christ-the-lord-is-risen-today/alto), [tenor](/songs/christ-the-lord-is-risen-today/tenor), [bass](/songs/christ-the-lord-is-risen-today/bass)
+- **The Strife Is O'er:** [soprano](/songs/the-strife-is-oer/soprano), [alto](/songs/the-strife-is-oer/alto), [tenor](/songs/the-strife-is-oer/tenor), [bass](/songs/the-strife-is-oer/bass)
+- **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [alto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bass](/songs/thine-be-the-glory/bass)
 - **The Hallelujah Chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
 - **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [alto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bass](/songs/abide-with-me/bass)
 - **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [alto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bass](/songs/balm-in-gilead/bass)

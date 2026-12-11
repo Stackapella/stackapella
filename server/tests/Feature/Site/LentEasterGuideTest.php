@@ -17,7 +17,7 @@ final class LentEasterGuideTest extends TestCase
     use BetaFixtures;
     use RefreshDatabase;
 
-    private const SONGS = ['were-you-there', 'ave-verum-corpus', 'panis-angelicus', 'go-down-moses', 'sicut-cervus', 'hallelujah-chorus', 'abide-with-me', 'if-ye-love-me', 'balm-in-gilead'];
+    private const SONGS = ['were-you-there', 'ave-verum-corpus', 'panis-angelicus', 'go-down-moses', 'sicut-cervus', 'hallelujah-chorus', 'abide-with-me', 'if-ye-love-me', 'balm-in-gilead', 'when-i-survey-the-wondrous-cross', 'all-glory-laud-and-honour', 'christ-the-lord-is-risen-today', 'the-strife-is-oer', 'thine-be-the-glory', 'o-sacred-head-now-wounded', 'god-so-loved-the-world-stainer'];
 
     public function test_the_guide_links_every_part_of_each_piece_it_names(): void
     {

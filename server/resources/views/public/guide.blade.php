@@ -1,7 +1,9 @@
 {{-- A guide at /guides/<slug> (DocumentPagesController::guide; the design round's direction): its
      words in a reading column, its numbered steps as a path in the parts' colours, the guide's own
      song to play where the steps begin (a free song only), and beside it the song to try and the
-     next guides. Words: resources/guides/en; the frame: lang/en/pages.php `guides`. --}}
+     next guides. Words: resources/guides/en; the frame: lang/en/pages.php `guides`. In Hillel's 2026-12 site style
+     (docs/site-style-rollout.md, row 3): the doc title, ruled sections, "In this guide" at the side, the lessons one to a
+     row, and the dark row band to start. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['title'])])
 
 {{-- Calm: people read here (the arcade-versus-calm rule). --}}
@@ -26,7 +28,7 @@
 
 @section('content')
     <x-site.header />
-    <main>
+    <main class="sr-guide">
         <section class="s-wrap s-head" aria-labelledby="page-h">
             <x-site.crumbs :trail="[[__('pages.guides.eyebrow'), '/guides'], [$guide['title']]]" :ld="true" />
             <h1 id="page-h">{{ $guide['title'] }}</h1>
@@ -56,10 +58,10 @@
                             @endif
                         @endif
                         @if ($block['type'] === 'heading' && $block['step'] !== null)
-                            <h2 class="s-gstep"><span class="s-disc s-v{{ ($block['step'] - 1) % 4 + 1 }}" aria-hidden="true">{{ $block['step'] }}</span><span>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</span></h2>
+                            <h2 class="s-gstep" id="{{ \Illuminate\Support\Str::slug(str_replace('**', '', (string) $block['text'])) }}"><span class="s-disc s-v{{ ($block['step'] - 1) % 4 + 1 }}" aria-hidden="true">{{ $block['step'] }}</span><span>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</span></h2>
                         @elseif ($block['type'] === 'heading')
                             @if (($block['level'] ?? 2) <= 2)
-                                <h2>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</h2>
+                                <h2 id="{{ \Illuminate\Support\Str::slug(str_replace('**', '', (string) $block['text'])) }}">{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</h2>
                             @else
                                 <h3>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</h3>
                             @endif
@@ -97,6 +99,17 @@
             </article>
 
             <aside class="s-gside" aria-label="{{ __('pages.guides.try') }}">
+                @php($inGuide = collect($guide['blocks'])->filter(fn (array $b): bool => $b['type'] === 'heading' && ($b['level'] ?? 2) <= 2)->map(fn (array $b): string => str_replace('**', '', (string) $b['text']))->values())
+                @if ($inGuide->count() > 2)
+                    <nav class="sr-gtoc" aria-labelledby="in-guide-h">
+                        <h2 id="in-guide-h" class="sx-label">{{ __('pages.guides.in_this') }}</h2>
+                        <ul>
+                            @foreach ($inGuide as $heading)
+                                <li><a href="#{{ \Illuminate\Support\Str::slug($heading) }}">{{ $heading }}</a></li>
+                            @endforeach
+                        </ul>
+                    </nav>
+                @endif
                 @if ($guide['song'] !== null)
                     <div class="s-gcard">
                         <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
@@ -108,7 +121,7 @@
                     </div>
                 @endif
                 {{-- Its lessons to go on with (marketing's map), at the end of the guide, before the next guides. --}}
-                @include('site.courses._lessons-across', ['path' => '/'.request()->path(), 'nested' => true])
+                @include('site.courses._lessons-across', ['path' => '/'.request()->path(), 'nested' => true, 'stacked' => true])
                 @if ($guide['next'] !== [])
                     <nav class="s-gnext" aria-labelledby="next-h">
                         <h2 id="next-h">{{ __('pages.guides.next') }}</h2>
@@ -123,16 +136,13 @@
             </aside>
         </div>
 
-        <section class="s-wrap" aria-labelledby="end-h">
-            <div class="s-end">
-                <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-                <div>
-                    <h2 id="end-h">{{ __('pages.site.final_title') }}</h2>
-                    <p>{{ __('pages.site.final_body') }}</p>
-                </div>
-                <a href="{{ \App\Support\Http\Hosts::app('/learn/1-comfortable') }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a>
-            </div>
-        </section>
+        @include('site.x._dark-band', [
+            'title' => __('pages.site.final_title'),
+            'line' => __('pages.site.final_body'),
+            'form' => 'row',
+            'button' => [__('pages.site.start'), \App\Support\Http\Hosts::app('/learn/1-comfortable')],
+            'id' => 'end-h',
+        ])
     </main>
     <x-site.footer />
 @endsection

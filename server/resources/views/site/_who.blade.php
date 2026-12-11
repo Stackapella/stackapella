@@ -29,6 +29,7 @@
                         <span class="s-who-ic s-v{{ $loop->index % 4 + 1 }}" aria-hidden="true"><x-site.icon :name="$page['icon']" size="18" /></span>
                         <b>{{ $page['name'] }}</b>
                         <span>{{ $page['summary'] }}</span>
+                        <span class="sr-arrow" aria-hidden="true">&rarr;</span>
                     </a>
                 </li>
             @endforeach

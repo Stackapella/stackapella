@@ -7728,6 +7728,7 @@
     "Honest, dated side-by-side notes on Stackapella and other apps for learning and singing harmony, each with its sources.": "Comparativas honestas y con fecha, frente a frente, entre Stackapella y otras apps para aprender y cantar a voces, cada una con sus fuentes.",
     "Compare": "Comparativas",
     "How Stackapella compares": "Cómo se compara Stackapella",
+    "Stackapella and": "Stackapella y",
     "Side-by-side notes on other apps for learning and singing harmony, from each one's own listing or website. Each page says where the other fits better, too.": "Comparativas frente a frente con otras apps para aprender y cantar a voces, según la ficha o la web de cada una. Cada página dice también en qué casos encaja mejor la otra.",
     "As of November 2026": "Datos de noviembre de 2026",
     "Seen 13 November 2026, on each product's own listing or website.": "Consultado el 13 de noviembre de 2026, en la ficha o la web de cada producto.",
@@ -8040,6 +8041,7 @@
     "Free plan: 15 songs and 10 audio files per member. Standard $26.67 or Premium $53.33 a month for up to 50 people, 17% less paid yearly, for unlimited songs, sheet music and more. Premium for one singer €3.99 a month": "Plan gratis: 15 canciones y 10 archivos de audio por miembro. Standard a US$26.67 o Premium a US$53.33 al mes para hasta 50 personas, un 17 % menos con pago anual, con canciones ilimitadas, partituras y más. Premium para un solo cantante, 3,99 € al mes",
     "CyberBass and Choralia are for": "CyberBass y Choralia son para",
     "Stackapella is for anyone who wants to sing harmony and isn't sure which notes to sing.": "Stackapella es para cualquiera que quiera cantar armonías y no sepa bien qué notas cantar.",
+    "Maker of Stackapella": "Creó Stackapella",
     "Why I made Stackapella": "Por qué creé Stackapella",
     "Hi, I'm Hillel. I love harmony: the moment a few voices lock together and the chord rings. But singing harmony on your own is hard. It's hard to know which notes are yours, and harder still to hold them while the tune pulls you away.": "Hola, soy Hillel. Me encanta la armonía: ese momento en que unas cuantas voces encajan y el acorde resuena. Pero cantar armonías por tu cuenta es difícil. Cuesta saber qué notas son las tuyas, y más aún sostenerlas mientras la melodía tira de ti hacia otro lado.",
     "So I built Stackapella. Each part has a guide voice to learn from, and your notes light up as you hit them. When you're ready, you record your part, then sing the next one over it. Every part lines up exactly in time, so you can stack your own voices into a whole harmony, or share it with friends and your choir.": "Así que creé Stackapella. Cada voz tiene una voz guía con la que aprender, y tus notas se iluminan cuando las aciertas. Cuando ya la tengas, grabas tu parte y luego cantas la siguiente encima. Todas las voces encajan exactamente a tiempo, así que puedes superponer tus propias voces hasta formar una armonía completa, o compartirla con tus amigos y tu coro.",
@@ -10492,5 +10494,13 @@
     "What is a mezzo-soprano?": "¿Qué es una mezzosoprano?",
     "Play guitar or ukulele? The chords and their shapes sit over the words as you sing.": "¿Tocas guitarra o ukelele? Los acordes y sus posiciones van sobre la letra mientras cantas.",
     "Want to know how in tune you sing?": "¿Quieres saber cuánto afinas?",
-    "Take the singing test": "Haz la prueba de canto"
+    "Take the singing test": "Haz la prueba de canto",
+    "Search updates": "Buscar novedades",
+    "Search updates, like \"choir\" or \"tracks\"": "Busca novedades, como \"coro\" o \"pistas\"",
+    "{0} No updates|{1} 1 update|[2,*] :count updates": "{0} Ninguna novedad|{1} 1 novedad|[2,*] :count novedades",
+    "No updates match that.": "Ninguna novedad coincide.",
+    "At a glance": "De un vistazo",
+    "Files to use": "Archivos para usar",
+    "On a phone": "En un teléfono",
+    "Show all updates": "Ver todas las novedades"
 }

@@ -49,6 +49,7 @@ export function mountPartSheet(holder, { lane, part }) {
 
     /** A phone's pages, once the sheet is in its box (one page, and the box scrolls as before, on a wider screen). */
     function paginate() {
+        fit(null); // the box at its own height while it's measured
         const lines = [...holder.querySelectorAll(':scope > [data-system]')];
         lines.forEach((el) => (el.hidden = false)); // measured whole, as a page may have hidden them
         spans = spansOf(lines);
@@ -57,7 +58,31 @@ export function mountPartSheet(holder, { lane, part }) {
         holder.toggleAttribute('data-pages', pages.length > 1);
         holder.querySelector('[data-page-count]')?.remove();
         if (pages.length) holder.insertAdjacentHTML('beforeend', '<p data-page-count style="margin:6px 0 0;text-align:end;font-size:12px;opacity:.6;font-variant-numeric:tabular-nums" aria-live="polite"></p>');
+        if (pages.length) {
+            // The box no taller than its tallest page (the coordinator, 2026-12-11: a page of two short lines left the card
+            // half empty): each page laid out as it shows, its count included, and the tallest kept, so a turn never moves it.
+            const count = holder.querySelector('[data-page-count]');
+            count.textContent = `${pages.length} / ${pages.length}`; // i18n-ignore: numbers only (said by turnTo)
+            const pad = parseFloat(getComputedStyle(holder).paddingBottom);
+            let inside = 0;
+            for (const [a, b] of pages) {
+                lines.forEach((el, i) => (el.hidden = i < a || i > b));
+                inside = Math.max(inside, count.getBoundingClientRect().bottom - holder.getBoundingClientRect().top + holder.scrollTop + pad);
+            }
+            lines.forEach((el) => (el.hidden = false));
+            fit(Math.ceil(inside) + 2);
+        }
         page = -1;
+    }
+
+    /** The sheet's box (the lane's) sized to `inside` px of sheet, when that's less than its own height; null for its own. */
+    function fit(inside) {
+        const box = holder.parentElement;
+        box.style.height = '';
+        if (inside === null) return;
+        const own = box.clientHeight;
+        const want = own - holder.clientHeight + inside; // the sheet's room, and the view toggle's row under it
+        if (want < own) box.style.height = `${want}px`;
     }
 
     /** Page `index` shown, its lines only, and its count. */
@@ -123,7 +148,10 @@ export function mountPartSheet(holder, { lane, part }) {
         show(next) {
             on = Boolean(next);
             holder.hidden = !on;
-            if (!on) return Promise.resolve();
+            if (!on) {
+                fit(null); // the notes have the lane's own height
+                return Promise.resolve();
+            }
             return ready().then(() => {
                 if (!wide.matches) paginate(); // drawn while hidden, or the box changed: its pages again, now it has a size
                 current = -1;

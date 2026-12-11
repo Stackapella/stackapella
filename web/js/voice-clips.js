@@ -29,10 +29,10 @@ function kept() {
 /** Each course's clips as last listed, and the courses listed on this visit. */
 export const voices = reactive({ lists: kept(), fresh: {} });
 
-/** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, a unit's line (or any other), or a demonstration. */
+/** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, Home's welcome back, a unit's line (or any other), or a demonstration. */
 export function voiceGroup(slot) {
     const name = String(slot).split('.').pop();
-    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : /^(unit-|unheard$|back-)/.test(name) ? 'unit' : 'demo';
+    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('back-') ? 'back' : /^(unit-|unheard$)/.test(name) ? 'unit' : 'demo';
 }
 
 // The first song's lines that speak of parts already sung: "your own voice is already there", "you're all four voices".
