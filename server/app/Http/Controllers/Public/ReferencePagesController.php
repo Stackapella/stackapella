@@ -37,6 +37,8 @@ final class ReferencePagesController extends Controller
         $words = Reference::index($kind);
         $meta = ['title' => SitePages::title((string) $words['title']), 'description' => (string) $words['description'], 'url' => Hosts::publicUrl().'/'.$kind];
         $rows = Reference::rows($kind);
+        // Hillel's 2026-12 design opens the index with a player: the family's featured page's own card (the one its page has).
+        $featured = Reference::FEATURED[$kind];
 
         return response()->view('site.reference-index', [
             'title' => $meta['title'],
@@ -47,6 +49,14 @@ final class ReferencePagesController extends Controller
             'kind' => $kind,
             'words' => $words,
             'rows' => $rows,
+            'featured' => $featured,
+            // Its row in the table, for the player's heading (its name, link and first facts).
+            'feature' => collect($rows)->first(static fn (array $row): bool => str_ends_with((string) $row['url'], '/'.$featured)),
+            'card' => Reference::card($kind, $featured),
+            'mount' => Reference::FAMILIES[$kind]['mount'],
+            'module' => Reference::MODULE,
+            'preloads' => ToolPreloads::for(Reference::MODULE),
+            'data' => Reference::data($kind, $featured),
             'directory' => SitePages::directory(null, Reference::related($kind)),
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             'try' => self::tryUrl($kind),

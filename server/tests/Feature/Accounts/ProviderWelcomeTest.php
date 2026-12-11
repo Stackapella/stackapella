@@ -10,7 +10,9 @@ use App\Mail\Account\VerifyEmailAddress;
 use App\Mail\Account\WelcomeNextLesson;
 use App\Models\User;
 use App\Models\UserLearning;
+use App\Support\Flags;
 use App\Support\Mail\EmailSkin;
+use App\Support\OwnChoir\OwnChoir;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -80,14 +82,31 @@ final class ProviderWelcomeTest extends TestCase
 
         $mail = (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->skinned(EmailSkin::SERIOUS);
         $html = (string) $mail->render();
-        $this->assertStringContainsString('Your next lesson: Lesson 2, Match a note.', $html);
-        $this->assertStringContainsString('Sing the next lesson', $html);
+        $this->assertStringContainsString('Welcome, Ada', $html);
+        $this->assertStringContainsString('Your next lesson is Lesson 2, <strong', $html);
+        $this->assertStringContainsString('Match a note</strong>', $html);
+        $this->assertStringContainsString('Start the lesson', $html);
+        $this->assertStringContainsString('We only send this once.', $html);
+        // Only Google and Apple sign-ups get it: no "Didn't sign up?".
+        $this->assertStringNotContainsString('sign up?', $html);
+        // What else is in it, each linked to its own page (Hillel, 2026-12-11); no AI for someone who hasn't chosen it.
+        $this->assertStringContainsString('When you&#039;re ready', $html);
+        $this->assertStringContainsString('/songs?ref=welcome', $html);
+        $this->assertStringContainsString('/learn?ref=welcome', $html);
+        $this->assertStringContainsString('/tools?ref=welcome', $html);
+        // The site's vocal range test (free, no account), and a line in the body inviting replies (Hillel, 2026-12-11).
+        $this->assertStringContainsString('/tools/vocal-range-test?ref=welcome', $html);
+        $this->assertStringContainsString('Just reply to this email; a real person reads every one.', $html);
+        $this->assertStringNotContainsString('Hear yourself as a choir', $html);
+        $ada->forceFill(['ai_features' => true, 'ai_features_source' => 'settings'])->save();
+        app(Flags::class)->set(OwnChoir::FLAG, 'on', null, 'test');
+        $this->assertStringContainsString('Hear yourself as a choir', (string) (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->render());
         $this->assertStringContainsString('/learn/1-match?ref=welcome', $html);
         $this->assertStringContainsString('Add tomorrow to my calendar:', $html);
         $this->assertStringContainsString('/calendar/tomorrow.ics?at=morning&amp;lesson=1-match&amp;tz=America%2FLos_Angeles', $html);
         $this->assertStringContainsString('/calendar/tomorrow.ics?at=evening&amp;lesson=1-match', $html);
         $this->assertStringNotContainsString('/verify', $html);
-        $mail->assertHasSubject('Your next lesson on Stackapella');
+        $mail->assertHasSubject('Your next lesson is ready');
 
         // The verify email carries the same two links under its next lesson.
         $verify = (string) (new VerifyEmailAddress('token', 'Ada'))->to('ada@example.com')->render();
@@ -96,6 +115,53 @@ final class ProviderWelcomeTest extends TestCase
         // No zone from the device: no calendar links, never a guess.
         $ada->forceFill(['timezone' => null])->save();
         $this->assertStringNotContainsString('/calendar/tomorrow.ics', (string) (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->render());
+    }
+
+    public function test_lesson_one_next_is_the_first_note_and_a_nameless_account_is_welcomed_without_one(): void
+    {
+        $bo = User::factory()->create(['email' => 'bo@example.com']);
+
+        $mail = (new WelcomeNextLesson($bo->id, ''))->to('bo@example.com')->skinned(EmailSkin::SERIOUS);
+        $html = (string) $mail->render();
+        $this->assertStringContainsString('>Welcome<', $html);
+        $this->assertStringContainsString('hear it come back as a chord', $html);
+        $this->assertStringContainsString('Find my note', $html);
+        $this->assertStringContainsString('/learn/1-comfortable?ref=welcome', $html);
+        $mail->assertHasSubject('Your first note is waiting');
+        // The inbox's preview line, hidden in the email.
+        $this->assertStringContainsString('Hum one easy note and hear it come back as a chord. About 2 minutes, no experience needed.', $html);
+    }
+
+    public function test_from_the_first_songs_launch_it_names_the_song_or_the_tune_and_opens_home(): void
+    {
+        app(Flags::class)->set('part_emails', 'on', null, 'test');
+        $ada = User::factory()->create(['email' => 'ada@example.com', 'timezone' => 'America/Los_Angeles']);
+
+        // Not sung yet: the song, day 1.
+        $mail = (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->skinned(EmailSkin::SERIOUS);
+        $html = (string) $mail->render();
+        $mail->assertHasSubject('Your first song is Amazing Grace');
+        $this->assertStringContainsString('Sing my note', $html);
+        $this->assertStringContainsString('/?ref=welcome', $html);
+        $this->assertStringNotContainsString('/learn/', $html);
+        // The song's lines say tomorrow; no lesson's calendar entry.
+        $this->assertStringNotContainsString('/calendar/tomorrow.ics', $html);
+
+        // Lesson 1 sung (day 1's part kept, signed up at "Keep your part"): the tune, never lesson 2.
+        UserLearning::factory()->create(['user_id' => $ada->id, 'progress' => ['lessons' => ['1-comfortable' => ['stars' => 2]]]]);
+        $mail = (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->skinned(EmailSkin::SERIOUS);
+        $html = (string) $mail->render();
+        $mail->assertHasSubject('1 of 4 parts is you. Next: the tune');
+        $this->assertStringContainsString('Sing the tune', $html);
+        $this->assertStringNotContainsString('Match a note', $html);
+
+        // The game skin names the level.
+        $this->assertStringContainsString('Level 2: the tune', (string) (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->skinned(EmailSkin::GAME)->render());
+
+        // The verify email's next step is the song's too, on Home.
+        $verify = (string) (new VerifyEmailAddress('token', 'Ada'))->to('ada@example.com')->render();
+        $this->assertStringContainsString('Next, sing the tune over your own voice', $verify);
+        $this->assertStringNotContainsString('/learn/1-match', $verify);
     }
 
     public function test_the_calendar_file_is_the_day_after_the_tap_on_the_singers_own_clock(): void

@@ -1,4 +1,8 @@
 {{-- Plain text: never HTML, so the words are printed as they are, not escaped. --}}
+@if (! empty($eyebrow))
+{!! $eyebrow !!}
+
+@endif
 {!! $title !!}
 
 @if (! empty($hello))
@@ -12,6 +16,28 @@
 {!! $button !!}: {!! $url !!}
 @if (! empty($soon))
 {!! $soon !!}
+@endif
+@if (! empty($steps))
+
+@if (! empty($stepsLabel))
+{!! $stepsLabel !!}
+
+@endif
+@foreach ($steps as $step)
+- {!! $step['title'] !!}@if (! empty($step['line'])): {!! $step['line'] !!}@endif
+
+@if (! empty($step['url']))
+  {!! $step['url'] !!}
+@endif
+
+@endforeach
+@endif
+@if (! empty($also))
+{!! sprintf($also['text'], ...array_map(fn (array $link): string => $link['label'], $also['links'])) !!}
+@foreach ($also['links'] as $link)
+- {!! \Illuminate\Support\Str::ucfirst($link['label']) !!}: {!! $link['url'] !!}
+@endforeach
+
 @endif
 
 @if (! empty($next))
@@ -30,8 +56,12 @@
 {!! trim(($note['lead'] ?? '').' '.$note['text']) !!}
 
 @endif
-@if (! empty($after))
-{!! $after !!}
+@foreach ((array) ($after ?? []) as $line)
+{!! $line !!}
+
+@endforeach
+@if (! empty($sign))
+{!! $sign !!}
 
 @endif
 ---

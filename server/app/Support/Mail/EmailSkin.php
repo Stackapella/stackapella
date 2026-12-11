@@ -82,12 +82,14 @@ final class EmailSkin
     {
         $base = self::base($skin);
         $accent = self::accent($skin, $appearance, $base['card']);
+        // The accent as text on the dark card, for mail apps that follow the device into dark (the welcome's eyebrow and arrows).
+        $dark = $skin === self::GAME ? ($accent ?? $base['link']) : (self::accent(self::GAME, $appearance, '#26221e') ?? '#5cc4b8');
 
         if ($accent === null) {
-            return $base;
+            return [...$base, 'linkDark' => $dark];
         }
 
-        return [...$base, 'button' => $accent, 'link' => $accent, 'buttonText' => self::readableOn($accent, $base['buttonInk'])];
+        return [...$base, 'button' => $accent, 'link' => $accent, 'linkDark' => $dark, 'buttonText' => self::readableOn($accent, $base['buttonInk'])];
     }
 
     /**
@@ -175,6 +177,7 @@ final class EmailSkin
             'card' => '#12101e',
             'line' => '#2a2640',
             'inset' => '#1a1729',
+            'box' => '#221f35',
             'text' => '#f7f4ff',
             'muted' => '#b1abc9',
             'heading' => '#ffd84a',
@@ -189,21 +192,23 @@ final class EmailSkin
             'body' => $body,
             'mark' => '#000000',
         ] : [
+            // Hillel's design of 2026-12-11 (shots-review/emails-2026-12-11/hillel-design-2): its page, card, band and box.
             'skin' => self::SERIOUS,
-            'page' => '#faf5ee',
+            'page' => '#f8f3ed',
             'card' => '#ffffff',
-            'line' => '#e0d5c6',
-            'inset' => '#faf5ee',
-            'text' => '#211a15',
-            'muted' => '#685d53',
-            'heading' => '#211a15',
+            'line' => '#ebe2d7',
+            'inset' => '#faf6f1',
+            'box' => '#f3ece3',
+            'text' => '#2e2924',
+            'muted' => '#6b6158',
+            'heading' => '#1b1714',
             'headingFont' => $body,
             'headingCase' => 'none',
-            'button' => '#0e7571',
+            'button' => '#0f6e66',
             'buttonText' => '#ffffff',
-            'buttonInk' => '#211a15',
-            'link' => '#0e7571',
-            'hud' => '#685d53',
+            'buttonInk' => '#1b1714',
+            'link' => '#0f6e66',
+            'hud' => '#6b6158',
             'body' => $body,
             'mark' => '#000000',
         ];

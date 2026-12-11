@@ -21,6 +21,9 @@ final class Reference
     public const MODULE = '/js/public/reference-cards.js';
 
     /** Each family: its words (site.reference.<words>), its card's mount, and its ?ref= tag (counts.sources). */
+    /** Each family's page its index opens with as a player (Hillel's 2026-12 design: the perfect fifth, the major chord). */
+    public const FEATURED = ['intervals' => 'perfect-fifth', 'chords' => 'major', 'voice-types' => 'tenor'];
+
     public const FAMILIES = [
         'intervals' => ['words' => 'intervals', 'mount' => 'mountIntervalCard'],
         'chords' => ['words' => 'chords', 'mount' => 'mountChordCard'],

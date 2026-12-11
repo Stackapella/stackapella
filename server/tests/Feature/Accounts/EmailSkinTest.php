@@ -43,7 +43,7 @@ final class EmailSkinTest extends TestCase
         $this->assertStringContainsString('#b296ff', (new SignInLinkMail('token'))->to('ana@example.com')->render());
         $this->assertStringContainsString('#7853c5', (new SignInLinkMail('token'))->skinned(EmailSkin::SERIOUS)->to('ana@example.com')->render());
         // No account, or no accent: the skin's own.
-        $this->assertStringContainsString('#0e7571', (new SignInLinkMail('token'))->to('nobody@example.com')->render());
+        $this->assertStringContainsString('#0f6e66', (new SignInLinkMail('token'))->to('nobody@example.com')->render());
 
         $appearances = [null, ['accent' => 'amber'], ['accent' => 'custom', 'customAccent' => '#e6e600'], ['accent' => 'custom', 'customAccent' => '#101010'], ['accent' => 'custom', 'customAccent' => 'nope']];
         foreach ([EmailSkin::GAME, EmailSkin::SERIOUS] as $skin) {

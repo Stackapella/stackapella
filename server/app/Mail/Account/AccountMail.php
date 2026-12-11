@@ -121,8 +121,56 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
         return null;
     }
 
-    /** A line after the note, last before the footer (the Plus welcome's offer of help), or none. */
-    protected function after(): ?string
+    /**
+     * A few things in rows under the button, each a bold title and a short line (the Plus welcome's "Also yours now"), or none.
+     *
+     * @return list<array{title: string, line?: string|null, url?: string|null}>
+     */
+    protected function steps(): array
+    {
+        return [];
+    }
+
+    /** A small line over the title (`.eyebrow`, Hillel's design: "Your first step"), else none. */
+    protected function eyebrow(): ?string
+    {
+        return Lang::has('account.mail.'.$this->key().'.eyebrow') ? (string) __('account.mail.'.$this->key().'.eyebrow') : null;
+    }
+
+    /**
+     * One sentence in a tinted box under the list (the welcome's "Also free"): its words with %1$s... where its links go.
+     *
+     * @return array{text: string, links: list<array{label: string, url: string}>}|null
+     */
+    protected function also(): ?array
+    {
+        return null;
+    }
+
+    /** A small label over the steps, or none. */
+    protected function stepsLabel(): ?string
+    {
+        return null;
+    }
+
+    /** The sign-off, last in the card: the email's own words (`.sign`), else none. Always Stackapella, never a person. */
+    protected function sign(): ?string
+    {
+        return Lang::has('account.mail.'.$this->key().'.sign') ? (string) __('account.mail.'.$this->key().'.sign') : null;
+    }
+
+    /** The inbox's preview line (`.preheader`), else none: the mail app shows the email's first words. */
+    protected function preheader(): ?string
+    {
+        return Lang::has('account.mail.'.$this->key().'.preheader') ? (string) __('account.mail.'.$this->key().'.preheader') : null;
+    }
+
+    /**
+     * A line (or lines) after the note, last before the sign-off (the Plus welcome's offer of help), or none.
+     *
+     * @return string|list<string>|null
+     */
+    protected function after(): string|array|null
     {
         return null;
     }
@@ -181,6 +229,20 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
             'calendar' => $this->calendar(),
             'note' => $this->note(),
             'after' => $this->after(),
+            // The view's layout (emails.action): the VML button's width for Outlook, and which sections it draws.
+            'buttonWidth' => max(190, (int) ceil(mb_strlen($this->word('button', $skin)) * 9.2) + 88),
+            'band' => $this->steps() !== [] || $this->next() !== null || $this->calendar() !== null || $this->also() !== null,
+            'closing' => $this->note() !== null || ! in_array($this->after(), [null, '', []], true) || $this->sign() !== null,
+            'eyebrow' => $this->eyebrow(),
+            'also' => $this->also(),
+            // The link written out goes in the footer (Hillel's design, 2026-12-11), and the card is drawn in sections.
+            'paste' => $this->url(),
+            'flush' => true,
+            'heading' => false,
+            'steps' => $this->steps(),
+            'stepsLabel' => $this->stepsLabel(),
+            'sign' => $this->sign(),
+            'preheader' => $this->preheader(),
             'sentTo' => $this->recipient(),
             'because' => $this->because(),
             'optOut' => $this->optOut(),

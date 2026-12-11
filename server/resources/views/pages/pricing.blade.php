@@ -11,7 +11,8 @@
 
 @section('content')
     @include('pages._header')
-    <main>
+    {{-- The 2026-12 site style (docs/site-style-rollout.md row 9, restyle only): ruled sections in calm. --}}
+    <main class="sr-pricing">
         {{-- The head and the plans share the Yearly or Monthly switch (no script: the radios and :has). --}}
         <div class="s-plans-sec">
             <section class="s-wrap s-pricehead" aria-labelledby="page-h">

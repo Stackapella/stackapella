@@ -37,6 +37,9 @@ return [
             // Hillel, 2026-11-11 (docs/retention-plan.md, row 7): the free course's next lesson, one line and a button.
             'next' => 'Your next lesson: Lesson :n, :title',
             'next_button' => 'Start the lesson',
+            // From the first song's launch: its next part, on Home (the tune once lesson 1, day 1, is sung).
+            'next_song' => 'Your first song is Amazing Grace: you\'ll sing all four parts of its first line, one a day. Today\'s takes about 2 minutes.',
+            'next_tune' => 'Your note in Amazing Grace is saved. Next, sing the tune over your own voice: about 2 minutes.',
             'soon' => 'This link works for 24 hours.',
             'note_lead' => 'Didn\'t sign up?',
             'note' => 'You can ignore this email. Without the link, the address is never confirmed.',
@@ -66,15 +69,71 @@ return [
             'because' => 'you asked us for this song',
             'their_name' => '(their first name)',
         ],
+        // A Google or Apple sign-up's welcome (WelcomeNextLesson; the copy and engagement reviews of 2026-12-10, ai-marketing's
+        // read). Before the first song's launch (part_emails off) it names the course's next lesson; from the launch, the song.
         'welcome' => [
-            'subject' => 'Your next lesson on Stackapella',
-            'title' => 'Your next lesson',
-            'body' => 'Your account is ready. Your next lesson: Lesson :n, :title.',
-            'body_plain' => 'Your account is ready. Your next lesson is waiting.',
-            'button' => 'Sing the next lesson',
-            'game' => ['title' => 'Ready for the next level?', 'button' => 'Press start'],
-            'note_lead' => 'Didn\'t sign up?',
-            'note' => 'You can ignore this email. We send it once.',
+            'title' => 'Welcome, :name',
+            'title_noname' => 'Welcome',
+            // Hillel's design (shots-review/emails-2026-12-11/hillel-design): an eyebrow, the title, the step, the button with its
+            // two short facts beside it (`meta`), then "When you're ready" and the sign-off. "About 2 minutes", his digit.
+            // first: lesson 1 next; lesson: a later lesson; song: the first song, its first part not sung; tune: part 1 kept.
+            'first' => [
+                'subject' => 'Your first note is waiting',
+                'preheader' => 'Hum one easy note and hear it come back as a chord. About 2 minutes, no experience needed.',
+                'eyebrow' => 'Your first step',
+                'body' => ['Glad you\'re here. Start with one note: hum one that feels easy, and hear it come back as a chord.'],
+                'meta' => ['About 2 minutes', 'No experience needed'],
+                'button' => 'Find my note',
+                'game_title' => 'Level 1: your note',
+            ],
+            'lesson' => [
+                'subject' => 'Your next lesson is ready',
+                'preheader' => 'Lesson :n takes a few minutes, whenever suits you.',
+                'eyebrow' => 'Your next step',
+                'body' => ['Glad you\'re here. Your next lesson is Lesson :n, *:title*.'],
+                'body_plain' => ['Glad you\'re here. Your next lesson is waiting.'],
+                'meta' => ['A few minutes', 'Whenever suits you'],
+                'button' => 'Start the lesson',
+                'game_title' => 'Next level: Lesson :n',
+                'game_title_plain' => 'Ready for the next level?',
+            ],
+            'song' => [
+                'subject' => 'Your first song is Amazing Grace',
+                'preheader' => 'Hold one easy note, and the song comes in around it. About 2 minutes.',
+                'eyebrow' => 'Your first step',
+                'body' => ['Glad you\'re here. Your first song is Amazing Grace, and you\'ll sing all four parts of its first line yourself, one a day. Today\'s is the easiest: hold one comfortable note, and the song comes in around it.'],
+                'meta' => ['About 2 minutes', 'No experience needed'],
+                'button' => 'Sing my note',
+                'game_title' => 'Level 1: your note',
+            ],
+            'tune' => [
+                'subject' => '1 of 4 parts is you. Next: the tune',
+                'preheader' => 'Your part of Amazing Grace is saved. The tune takes about 2 minutes.',
+                'eyebrow' => 'Your next step',
+                'body' => ['Your note in Amazing Grace is saved, so 1 of its 4 parts is you. Next, sing the tune over your own voice.'],
+                'meta' => ['About 2 minutes', 'Now or tomorrow'],
+                'button' => 'Sing the tune',
+                'game_title' => 'Level 2: the tune',
+            ],
+            'game' => ['button' => 'Press start'],
+            // What else is in it (Hillel, 2026-12-11: "a list of some of the great features the app provides with direct links. only
+            // include AI if we know they're cool with it"): live and free only (docs/features.md), each to its own page; the
+            // rest in one "Also free" sentence, as his design has it.
+            'features' => [
+                'label' => 'When you\'re ready',
+                'songs' => ['title' => 'Sing any part of a song', 'line' => 'Pick a song from the library and sing one part, with the others around you.'],
+                'range' => ['title' => 'Find your voice type', 'line' => 'Sing your lowest and highest notes to see your range, and whether you\'re a soprano, alto, tenor or bass.'],
+                'create' => ['title' => 'Make your own arrangement', 'line' => 'Sing or write a tune, then add the other parts around it.'],
+                'choir' => ['title' => 'Hear yourself as a choir', 'line' => 'One song sung by AI in a voice like yours, free.'],
+                'also' => 'Also free: :courses from your first note to reading music, a :workout in your own range, and :tools (pitch pipe, tuner, drone) right in your browser.',
+                'courses' => 'courses',
+                'workout' => 'daily workout',
+                'tools' => 'singing tools',
+            ],
+            // The sign-off (Hillel, 2026-12-11: "tell them they can reply to the email with any feedback or questions").
+            'after_reply' => 'Questions or ideas? Just reply to this email; a real person reads every one.',
+            'after_once' => 'We only send this once. Happy singing!',
+            'sign' => 'The Stackapella team',
             'because' => 'you made a Stackapella account',
         ],
         // "Add tomorrow to my calendar" in the verify and welcome emails (docs/coming-back-plan.md, decision 2), and the entry.
@@ -113,26 +172,44 @@ return [
         ],
         // Welcome to Plus, to the buyer (Hillel, 2026-11-30; ai-marketing's words, OK'd by Hillel). Its list is only what the
         // account has now (App\Actions\Billing\PlusWelcome).
+        // Welcome to Plus (PlusWelcomeMail; the copy and engagement reviews of 2026-12-10, ai-marketing's read): thanks, one first
+        // thing to do (from what led to the purchase), the button, then the rest grouped; the cancel line and the offer of help.
         'plus_welcome' => [
-            'subject' => 'Welcome to Stackapella Plus',
             'title' => 'Welcome to Plus, :name',
             'title_noname' => 'Welcome to Plus',
-            'body' => 'Thank you for joining Plus. Here\'s what it adds, from today:',
-            'button' => 'Open Stackapella',
-            'note_lead' => 'Your plan, your way.',
-            'note' => 'To change or cancel it, open Settings, then Manage your plan under Plan and storage. It takes a moment, online.',
-            'help' => 'Questions, ideas or anything not working? Just reply to this email; a real person reads every one.',
-            'because' => 'you joined Plus on Stackapella',
-            'item' => [
-                'tracks' => 'Learning tracks of every song in the library, to take with you: your part louder, or the song without it, and every part\'s in one ZIP.',
-                'mixes' => 'Every mix of your own songs to download, as MP3 or WAV.',
-                'private' => 'As many private arrangements as you like.',
-                'stems' => 'Each part on its own, as its own file.',
-                'together' => 'Choir groups, and friends invited to sing on your songs. Everyone you invite joins free.',
-                'together_seats' => 'Friends invited to sing on your songs. They join free.',
-                'choir' => 'Your AI choir: :minutes minutes of singing a month, in a voice like yours.',
-                'storage' => ':storage for your recordings.',
+            'preheader' => 'Start with one thing today. Change or cancel any time in Settings.',
+            'thanks' => 'Thank you for backing Stackapella.',
+            // The first thing to do, by what led to the purchase (PlusWelcome::lead): its subject, line and button.
+            'lead' => [
+                'tracks' => ['subject' => 'Welcome to Plus: your learning tracks are ready', 'line' => 'Your learning tracks are ready for every song: your part louder, or the song without you.', 'try' => 'Put one on your phone and sing your part once today, anywhere.', 'button' => 'Get your tracks'],
+                'mixes' => ['subject' => 'Welcome to Plus: every mix is yours to keep', 'line' => 'Every mix of your own songs is yours to download now, as MP3 or WAV.', 'try' => 'Start with the song you sang last.', 'button' => 'Download a mix'],
+                'stems' => ['subject' => 'Welcome to Plus: every part as its own file', 'line' => 'Each part of your own songs is ready to download as its own file.', 'try' => 'Start with the song you sang last.', 'button' => 'Open your songs'],
+                'private' => ['subject' => 'Welcome to Plus: arrangements of your own', 'line' => 'Make as many private arrangements as you like.', 'try' => 'Start one today, even if it\'s just one part.', 'button' => 'Open Stackapella'],
+                'together' => ['subject' => 'Welcome to Plus: bring a friend in', 'line' => 'Invite friends to sing on your songs. They join free.', 'try' => 'Send one invite today, to whoever sings with you most.', 'button' => 'Open your songs'],
+                'choir' => ['subject' => 'Welcome to Plus: your AI choir is ready', 'line' => 'Your AI choir sings :minutes minutes a month, in a voice like yours.', 'try' => 'Start with a song you already know.', 'button' => 'Open Stackapella'],
             ],
+            'also' => 'Also yours now',
+            // The rest, grouped (each item's words joined into one line).
+            'group' => [
+                'take' => 'Take it with you',
+                'sing' => 'Sing with others',
+                'make' => 'Make more',
+            ],
+            'item' => [
+                'tracks' => 'learning tracks for every song',
+                'mixes' => 'every mix as MP3 or WAV',
+                'stems' => 'each part as its own file',
+                'together' => 'invite friends onto your songs. They join free',
+                'together_seats' => 'invite friends onto your songs. They join free',
+                'private' => 'as many private arrangements as you like',
+                'choir' => 'your AI choir, :minutes minutes of singing a month',
+                'storage' => ':storage for your recordings',
+            ],
+            'note_lead' => 'Change or cancel any time.',
+            'note' => 'Open Settings, then Manage your plan under Plan and storage. It takes a moment.',
+            'help' => 'Questions, ideas or anything not working? Just reply to this email; a real person reads every one.',
+            'sign' => 'The Stackapella team',
+            'because' => 'you joined Plus on Stackapella',
         ],
         'trial_ending' => [
             'subject' => 'Your Stackapella Plus trial ends soon',

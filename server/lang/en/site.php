@@ -2269,7 +2269,7 @@ return [
                 'The sopranos sing the top part in a choir, and most often the tune. In a hymn or a carol that means you know much of it already; in Handel or Fauré the line climbs higher and moves on its own.',
                 'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
             ],
-            'type_link' => 'What is a soprano?',
+            'type_link' => 'What is a soprano voice?',
         ],
         'alto-parts' => [
             'title' => 'Alto Parts for Choir Songs: Learn by Ear, Free',
@@ -2283,7 +2283,7 @@ return [
                 'The altos sing the lower of the two women\'s parts in a choir, the harmony just under the tune. It\'s the part that\'s hardest to pick out of a recording, so hearing it on its own is the quickest way to learn it.',
                 'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
             ],
-            'type_link' => 'What is an alto?',
+            'type_link' => 'What is an alto voice?',
         ],
         'tenor-parts' => [
             'title' => 'Tenor Parts for Choir Songs: Learn by Ear, Free',
@@ -2297,7 +2297,7 @@ return [
                 'The tenors sing the higher of the two men\'s parts in a choir, a harmony line in the middle of the sound. It rarely has the tune, so it\'s easy to lose among the others; hearing it on its own first fixes that.',
                 'Each link opens one part\'s own page: hear it alone or with the other three, slow it down, and sing along as each note lights up. No account and no music reading needed.',
             ],
-            'type_link' => 'What is a tenor?',
+            'type_link' => 'What is a tenor voice?',
         ],
         'bass-parts' => [
             'title' => 'Bass Choir Songs: Every Bass Part to Learn by Ear',
@@ -7050,8 +7050,8 @@ return [
                 'faq_kick' => 'Questions',
                 'faq_h' => 'About :plural',
                 'plural' => ['bass' => 'basses', 'baritone' => 'baritones', 'tenor' => 'tenors', 'alto' => 'altos', 'mezzo-soprano' => 'mezzo-sopranos', 'soprano' => 'sopranos'],
-                'title' => 'Voice Types and Ranges: Find Yours',
-                'description' => 'The six usual voice types, bass to soprano: each one\'s range, the choir part it sings and how to tell which fits you. Hear every range.',
+                'title' => 'Voice Types and Vocal Ranges: Bass to Soprano',
+                'description' => 'The six voice types, bass to soprano, with each one\'s vocal range in notes, its sound and the choir part it sings. Hear every range.',
                 'headline' => 'Voice types and their ranges',
                 'lead' => 'Six voice types, from bass to soprano, each with its usual range and the choir part it sings. Open one to hear its lowest and highest notes, and to read how to tell it from its neighbours.',
                 'table' => ['head' => ['Voice type', 'Usual range', 'Choir part']],
@@ -7105,10 +7105,10 @@ return [
                     'summary' => 'The lowest voice, deep and dark, the foundation of every chord.',
                     'range' => 'E2 to E4',
                     'eyebrow' => 'Usual range E2 to E4 · sings Bass',
-                    'title' => 'What Is a Bass Voice? Bass Range and Part',
-                    'description' => 'A bass is the lowest of the usual voices, about E2 to E4, and sings the bottom part in a choir. Hear its notes and tell a bass from a baritone.',
+                    'title' => 'Bass Voice: Vocal Range, Sound and Choir Part',
+                    'description' => 'The bass voice is the lowest of the usual voices, with a vocal range of about E2 to E4. Hear its notes, tell it from a baritone, and find your part.',
                     'headline' => 'What is a bass voice?',
-                    'lead' => 'A bass is the lowest of the usual voices, with a usual range from E2 to E4. It sounds deep and dark, and in a choir it sings the Bass part, the bottom line that holds up the chords.',
+                    'lead' => 'The bass voice is the lowest of the usual voices, with a usual vocal range from E2 to E4. It sounds deep and dark, and in a choir it sings the Bass part, the bottom line that holds up the chords.',
                     'guide' => [
                         [
                             'heading' => 'The bass range',
@@ -7145,10 +7145,10 @@ return [
                     'summary' => 'The middle men\'s voice, warm and full, between bass and tenor.',
                     'range' => 'G2 to G4',
                     'eyebrow' => 'Usual range G2 to G4 · sings Bass or Tenor 2',
-                    'title' => 'What Is a Baritone? Baritone Range and Part',
-                    'description' => 'A baritone is the middle men\'s voice, between bass and tenor, usually G2 to G4. Hear its notes, tell it from a tenor or a bass, and find your choir part.',
-                    'headline' => 'What is a baritone?',
-                    'lead' => 'A baritone is the middle men\'s voice, between bass and tenor, with a usual range from G2 to G4. It sounds warm and full through the middle, and in a choir it sings Bass or Tenor 2.',
+                    'title' => 'Baritone Voice: Vocal Range and Choir Part',
+                    'description' => 'A baritone voice is the middle men\'s voice, between bass and tenor, with a vocal range of about G2 to G4. Hear its notes and find your choir part.',
+                    'headline' => 'What is a baritone voice?',
+                    'lead' => 'A baritone voice is the middle men\'s voice, between bass and tenor, with a usual vocal range from G2 to G4. It sounds warm and full through the middle, and in a choir it sings Bass or Tenor 2.',
                     'guide' => [
                         [
                             'heading' => 'The baritone range',
@@ -7185,10 +7185,10 @@ return [
                     'summary' => 'The higher men\'s voice, bright and ringing at the top.',
                     'range' => 'C3 to A4',
                     'eyebrow' => 'Usual range C3 to A4 · sings Tenor',
-                    'title' => 'What Is a Tenor? Tenor Vocal Range and Part',
-                    'description' => 'A tenor is the highest of the usual men\'s voices, about C3 to A4, and sings the higher men\'s part in a choir. Hear its notes and tell it from a baritone.',
-                    'headline' => 'What is a tenor?',
-                    'lead' => 'A tenor is the highest of the usual men\'s voices, with a usual range from C3 to A4. It sounds bright and ringing near the top, and in a choir it sings the Tenor part, the higher of the two men\'s parts.',
+                    'title' => 'Tenor Voice: Vocal Range, Sound and Choir Part',
+                    'description' => 'The tenor voice is the highest of the usual men\'s voices, with a vocal range of C3 to A4. Hear its notes, tell it from a baritone, and find your part.',
+                    'headline' => 'What is a tenor voice?',
+                    'lead' => 'The tenor voice is the highest of the usual men\'s voices, with a usual vocal range from C3 to A4. It sounds bright and ringing near the top, and in a choir it sings the Tenor part, the higher of the two men\'s parts.',
                     'guide' => [
                         [
                             'heading' => 'The tenor range',
@@ -7225,10 +7225,10 @@ return [
                     'summary' => 'The lower women\'s voice, rich and warm, singing the harmony below the tune.',
                     'range' => 'F3 to D5',
                     'eyebrow' => 'Usual range F3 to D5 · sings Alto',
-                    'title' => 'What Is an Alto? Alto Vocal Range and Part',
-                    'description' => 'An alto sings the lower of the two women\'s parts in a choir, the harmony just below the tune, about F3 to D5. Hear its notes and tell an alto from a mezzo.',
-                    'headline' => 'What is an alto?',
-                    'lead' => 'An alto sings the lower of the two women\'s parts in a choir, the harmony just below the tune, with a usual range from F3 to D5. It\'s the lowest of the usual women\'s voices, and it sounds rich and warm low down.',
+                    'title' => 'Alto Voice: Vocal Range, Sound and Choir Part',
+                    'description' => 'An alto voice sings the lower women\'s part in a choir, just below the tune, with a vocal range of about F3 to D5. Hear its notes and tell it from a mezzo.',
+                    'headline' => 'What is an alto voice?',
+                    'lead' => 'An alto voice is the lowest of the usual women\'s voices, with a usual vocal range from F3 to D5. In a choir it sings the Alto part, the harmony just below the tune, and it sounds rich and warm low down.',
                     'guide' => [
                         [
                             'heading' => 'The alto range',
@@ -7265,10 +7265,10 @@ return [
                     'summary' => 'The middle women\'s voice, warm and full, between alto and soprano.',
                     'range' => 'A3 to F5',
                     'eyebrow' => 'Usual range A3 to F5 · sings Soprano 2 or Alto 1',
-                    'title' => 'What Is a Mezzo-Soprano? Vocal Range and Part',
-                    'description' => 'A mezzo-soprano is the middle women\'s voice, between alto and soprano, about A3 to F5. Hear its notes, tell it from a soprano or alto, and find your part.',
-                    'headline' => 'What is a mezzo-soprano?',
-                    'lead' => 'A mezzo-soprano, or mezzo, is the middle women\'s voice, between alto and soprano, with a usual range from A3 to F5. It sounds warm and full through the middle, and in a choir it sings Soprano 2 or Alto 1.',
+                    'title' => 'Mezzo-Soprano Voice: Vocal Range, Choir Part',
+                    'description' => 'A mezzo-soprano voice is the middle women\'s voice, between alto and soprano, with a vocal range of about A3 to F5. Hear its notes and find your part.',
+                    'headline' => 'What is a mezzo-soprano voice?',
+                    'lead' => 'A mezzo-soprano voice, or mezzo, is the middle women\'s voice, between alto and soprano, with a usual vocal range from A3 to F5. It sounds warm and full through the middle, and in a choir it sings Soprano 2 or Alto 1.',
                     'guide' => [
                         [
                             'heading' => 'The mezzo-soprano range',
@@ -7305,10 +7305,10 @@ return [
                     'summary' => 'The highest voice, bright and clear, usually singing the tune.',
                     'range' => 'C4 to A5',
                     'eyebrow' => 'Usual range C4 to A5 · sings Soprano',
-                    'title' => 'What Is a Soprano? Soprano Range and Part',
-                    'description' => 'A soprano is the highest of the usual voices, about C4 to A5, and in a choir most often sings the tune. Hear its notes and tell a soprano from a mezzo.',
-                    'headline' => 'What is a soprano?',
-                    'lead' => 'A soprano is the highest of the usual voices, with a usual range from C4 to A5, and sings the top part in a choir, usually the tune. It sounds bright and clear at the top.',
+                    'title' => 'Soprano Voice: Range, Sound and Choir Part',
+                    'description' => 'The soprano voice is the highest of the usual voices, with a vocal range of about C4 to A5, and in a choir it most often sings the tune. Hear its notes.',
+                    'headline' => 'What is a soprano voice?',
+                    'lead' => 'The soprano voice is the highest of the usual voices, with a usual vocal range from C4 to A5, and sings the top part in a choir, usually the tune. It sounds bright and clear at the top.',
                     'guide' => [
                         [
                             'heading' => 'The soprano range',

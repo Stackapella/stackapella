@@ -8,6 +8,7 @@ use App\Actions\Billing\BillingEvents;
 use App\Actions\Billing\PlusWelcome;
 use App\Enums\OwnChoirStatus;
 use App\Mail\Account\PlusWelcomeMail;
+use App\Models\CheckoutSession;
 use App\Models\OwnChoirRequest;
 use App\Models\User;
 use App\Support\Flags;
@@ -43,8 +44,49 @@ final class PlusWelcomeTest extends TestCase
 
             return $mail->hasTo((string) $buyer->email) && $mail->hasReplyTo((string) config('site.contact_email'))
                 && str_contains($html, 'Welcome to Plus, Ana') && str_contains($html, 'a real person reads every one')
-                && ! str_contains($html, 'Questions? Just reply.') && ! in_array('choir', $mail->items, true);
+                && ! str_contains($html, 'Questions? Just reply.') && ! in_array('choir', $mail->items, true)
+                && str_contains($html, 'Change or cancel any time.') && ! str_contains($html, 'Your plan, your way');
         });
+    }
+
+    public function test_it_leads_with_what_led_to_the_purchase_then_groups_the_rest(): void
+    {
+        $items = ['tracks', 'mixes', 'private', 'stems', 'together_seats', 'storage'];
+        $with = ['storage' => '50 GB', 'minutes' => 60];
+
+        // Bought at a mix's download: the mix leads, its button, and it isn't said again in the list.
+        $mail = (new PlusWelcomeMail('Ana', $items, $with, 'mixes'))->to('ana@example.com');
+        $html = (string) $mail->render();
+        $mail->assertHasSubject('Welcome to Plus: every mix is yours to keep');
+        $this->assertStringContainsString('Download a mix', $html);
+        $this->assertSame(1, substr_count($html, 'MP3 or WAV'));
+        $this->assertStringContainsString('Also yours now', $html);
+        $this->assertStringContainsString('Learning tracks for every song.', $html);
+        // The button comes before the list.
+        $this->assertLessThan(strpos($html, 'Also yours now'), strpos($html, 'Download a mix'));
+
+        // No moment, or one for something this account doesn't have (the AI choir without AI): the learning tracks lead.
+        foreach ([null, 'choir'] as $lead) {
+            $mail = (new PlusWelcomeMail('Ana', $items, $with, $lead))->to('ana@example.com');
+            $mail->assertHasSubject('Welcome to Plus: your learning tracks are ready');
+            $this->assertStringNotContainsString('AI choir', (string) $mail->render());
+        }
+
+        // Inviting friends leads with either of its words.
+        (new PlusWelcomeMail('Ana', ['mixes', 'together'], $with, 'together_seats'))->to('ana@example.com')->assertHasSubject('Welcome to Plus: bring a friend in');
+    }
+
+    public function test_the_lead_is_the_last_completed_checkouts_moment(): void
+    {
+        $buyer = User::factory()->create();
+        $this->assertNull(PlusWelcome::lead($buyer));
+
+        CheckoutSession::factory()->create(['user_id' => $buyer->id, 'moment' => 'mp3', 'completed_at' => now()->subDay()]);
+        CheckoutSession::factory()->create(['user_id' => $buyer->id, 'moment' => 'invite_friend', 'completed_at' => null]);
+        $this->assertSame('mixes', PlusWelcome::lead($buyer));
+
+        CheckoutSession::factory()->create(['user_id' => $buyer->id, 'moment' => 'track', 'completed_at' => now()]);
+        $this->assertSame('tracks', PlusWelcome::lead($buyer));
     }
 
     public function test_a_trial_start_or_an_unconfirmed_email_gets_none(): void

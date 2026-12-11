@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail\Account;
 
 use App\Models\User;
+use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Mail\Bold;
 use App\Support\Mail\CalendarLinks;
@@ -49,6 +50,18 @@ final class VerifyEmailAddress extends AccountMail
      */
     protected function next(): ?array
     {
+        // From the first song's launch (part_emails), its next part on Home, as the welcome says (the reviews of 2026-12-10):
+        // a lesson link would send someone who kept part 1 at the wall on to lesson 2, past the song.
+        if (app(Flags::class)->on('part_emails')) {
+            $sung = $this->lesson() === null || ($this->lesson()['n'] ?? 1) > 1;
+
+            return [
+                'line' => (string) __($sung ? 'account.mail.verify.next_tune' : 'account.mail.verify.next_song'),
+                'button' => (string) __($sung ? 'account.mail.welcome.tune.button' : 'account.mail.welcome.song.button'),
+                'url' => Hosts::appLink('/?ref=welcome'),
+            ];
+        }
+
         $lesson = $this->lesson();
 
         return $lesson === null ? null : [
@@ -67,7 +80,7 @@ final class VerifyEmailAddress extends AccountMail
     {
         $lesson = $this->lesson();
 
-        return $lesson === null ? null : CalendarLinks::for($lesson['id'], $this->account);
+        return $lesson === null || app(Flags::class)->on('part_emails') ? null : CalendarLinks::for($lesson['id'], $this->account);
     }
 
     /** The account and its next lesson, looked up once when the email is drawn (never before it's queued). */

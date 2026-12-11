@@ -8,6 +8,7 @@
 
 @section('head')
     @include('pages._head')
+    @include('site.tools._preloads', ['preloads' => $preloads])
     <x-site.json-ld :data="$ld" />
 @endsection
 
@@ -26,8 +27,31 @@
             <p class="s-ref-lead">{{ $words['lead'] }}</p>
         </section>
 
+        {{-- The player first (Hillel's 2026-12 design): the featured page's own card, the one its page has, mounted by page.js;
+             its room held until mounted, as on the page itself, so nothing below jumps. --}}
+        @php($room = ['intervals' => '[&:not([data-state])]:min-h-[540px] md:[&:not([data-state])]:min-h-[270px]', 'chords' => '[&:not([data-state])]:min-h-[590px] md:[&:not([data-state])]:min-h-[300px]', 'voice-types' => '[&:not([data-state])]:min-h-[560px] md:[&:not([data-state])]:min-h-[190px]'][$kind] ?? '')
+        @php($head = (array) $words['table']['head'])
+        <section class="s-wrap sx-ref-player" aria-labelledby="player-h">
+            @if ($feature !== null)
+                {{-- The card's own heading: its name, linked to its page, and its first two facts as the table has them. --}}
+                <div class="sx-ref-player-head">
+                    <p class="sx-label"><span class="sx-fact-k">{{ $head[1] ?? '' }}</span> {{ $feature['cells'][0] ?? '' }}</p>
+                    <h2 id="player-h"><a href="{{ $feature['url'] }}">{{ $feature['name'] }}&nbsp;<span aria-hidden="true">&rarr;</span></a></h2>
+                    @if (($feature['cells'][1] ?? '') !== '' && ($feature['cells'][1] ?? '') !== '-')
+                        <p class="sx-ref-player-line"><span class="sx-fact-k">{{ $head[2] ?? '' }}</span> {{ $feature['cells'][1] }}</p>
+                    @endif
+                </div>
+            @endif
+            <div class="s-ref {{ $room }}" data-tool="ref-{{ $kind }}" data-src="{{ $module }}" data-mount="{{ $mount }}">
+                <script type="application/json" data-tool-words>@json($card)</script>
+                <script type="application/json" data-tool-data>@json($data)</script>
+            </div>
+            <p class="s-tool-say" role="status" data-tool-say hidden></p>
+        </section>
+
+        {{-- Every page of the family in one table, in a white card; each name links to its own page. --}}
         <section class="s-wrap s-sec2 s-tool-guide" aria-labelledby="page-h">
-            <div class="s-tool-table"><table>
+            <div class="s-tool-table sx-table"><table>
                 <thead><tr>@foreach ((array) $words['table']['head'] as $cell)<th scope="col">{{ $cell }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach ($rows as $row)
@@ -39,7 +63,7 @@
 
         {{-- Each section's heading at left and its words at right from 900 px, as on the tool pages. --}}
         @if ((array) ($words['guide'] ?? []) !== [])
-        <div class="s-wrap s-sec2 s-tool-guides">
+        <div class="s-wrap s-sec2 s-tool-guides sx-guide-cols">
         @foreach ((array) ($words['guide'] ?? []) as $section)
             <section class="s-tool-guide" aria-labelledby="guide-{{ $loop->iteration }}">
                 <h2 id="guide-{{ $loop->iteration }}">{{ $section['heading'] }}</h2>

@@ -215,7 +215,7 @@ final class RenderEmails extends Command
             ['recovered-by-support', 'Support moved the account to a new address', 'The old address', fn () => $this->mail(new RecoveredBySupport('ana.new@example.com'))],
             ['export-ready', 'Download my data is ready', 'Whoever asked', fn () => $this->mail(new ExportReady(Hosts::appLink('/account/export'), '3 November'))],
             ['class-codes-ready', 'Admin approves a teacher (once)', 'The teacher', fn () => $this->mail(new ClassCodesReady('Ana Ruiz'))],
-            ['plus-welcome', 'Welcome to Plus, on an account\'s first payment (the AI choir line only when they chose AI)', 'The account', fn () => $this->mail(new PlusWelcomeMail('Ana', ['tracks', 'mixes', 'private', 'stems', 'together', 'choir', 'storage'], ['storage' => '50 GB', 'minutes' => 60]))],
+            ['plus-welcome', 'Welcome to Plus, on an account\'s first payment (the AI choir line only when they chose AI)', 'The account', fn () => $this->mail(new PlusWelcomeMail('Ana', ['tracks', 'mixes', 'private', 'stems', 'together_seats', 'choir', 'storage'], ['storage' => "50\u{a0}GB", 'minutes' => 60]))],
             ['trial-ending', 'Three days before a Plus trial ends', 'A Plus subscriber on a trial', fn () => $this->mail(new TrialEnding('1 November'))],
             ['choir-trial-started', 'A director\'s choir trial starts (once a director)', 'The director', fn () => $this->mail(new ChoirTrialMail('started', 'Ana', 'Thursday Singers', 'abc123', '12 January 2027'))],
             ['choir-invoice', 'An invoiced choir plan\'s invoice is issued (once an invoice)', 'The billing contact the director gave', fn () => $this->mail(new ChoirInvoiceMail('Thursday Singers', 'Ana Ruiz', 'choir_25', 25, '$149', '12 January 2027', 'https://invoice.stripe.com/i/acct_test/test_inv'))],
@@ -245,7 +245,10 @@ final class RenderEmails extends Command
             ['next-part-high', 'The same, after their third, with one part left', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 3, 'Ana', 3, 'high', null, true))],
             ['next-part-song', 'The same for a library song', 'Whoever tapped for it', fn () => $this->mail(new NextPartReady(0, 1, 'Ana', 1, 'Alto', 'Silent Night'))],
             ['song-ready', 'A song they asked for is ready, when Hillel ticks it (once a request)', 'Whoever asked for the song', fn () => $this->mail(new SongReady(0, 'Ana Ruiz', 'The Twelve Days of Christmas', 'twelve-days-of-christmas'))],
-            ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once: its next lesson and the calendar', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana'))],
+            ['welcome-next-lesson', 'A Google or Apple sign-up, five minutes on, once, before the first song\'s launch: lesson 1', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana', 'first'))],
+            ['welcome-song', 'The same from the first song\'s launch (part_emails on), its first part not sung', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana', 'song'))],
+            ['welcome-tune', 'The same from the launch, signed up at "Keep your part" (lesson 1 sung)', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana', 'tune'))],
+            ['plus-welcome-mix', 'Welcome to Plus, bought at a mix\'s download, no AI', 'The account', fn () => $this->mail(new PlusWelcomeMail('', ['tracks', 'mixes', 'private', 'stems', 'together_seats', 'storage'], ['storage' => "50\u{a0}GB", 'minutes' => 60], 'mixes'))],
         ];
     }
 

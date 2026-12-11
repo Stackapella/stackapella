@@ -15613,6 +15613,9 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-band { border-radius: 0; border: var(--arc-edge-w) solid var(--arc-line); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-band-btn { border-radius: 0; background: var(--arc-pink); color: #1d0712; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-band-btn:hover { background: var(--arc-yellow); }
+/* The band stays a dark screen in the light game themes too, so its neons keep their bright values there, as .s-close's do
+   (the light themes' darker neons are for light panels: the pink button failed AA on the dark band). */
+:root[data-skin='game'][data-gs][data-theme$='-light'] body.s-arcade .sx-band { --arc-purple: #8f84ff; --arc-pink: #ff4fa8; --arc-cyan: #3be7ff; --arc-yellow: #ffd84a; --arc-green: #2fd27b; }
 
 /* The tool grid: no icons, the featured tool a solid green band */
 .sx-tdir .s-tfeat { grid-template-columns: 1fr 40px; padding: 18px 22px; border: 0; background: var(--sx-green-band); color: #fff; }
@@ -15783,7 +15786,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 /* About (site/about, Hillel's 2026-12 design): the note beside the title, signed with initials; the apps as a timeline
    with each video under its app; the promises as cards; open source beside the company's facts. Layout in both skins,
    the calm looks in calm only. */
-.sr-about-head { display: grid; gap: 32px 72px; padding-bottom: 72px; }
+.sr-about-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 72px; padding-bottom: 72px; }
+.sr-about-note { min-width: 0; overflow-wrap: anywhere; }
 .sr-about .sr-about-note { max-width: none; margin: 0; }
 .sr-about-note .sr-sig { display: flex; align-items: center; gap: 14px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--sx-rule); }
 .sr-initials { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 99px; background: var(--sx-tint); color: var(--sx-ink); font-size: 13px; font-weight: 700; }
@@ -15883,7 +15887,7 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sr-others li { border-bottom: 1px solid var(--sx-rule); }
 .sr-others a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding-block: 10px; font-size: 15px; font-weight: 600; color: var(--sx-ink); }
 .sr-others a:hover, .sr-others a:hover .sr-arrow { color: var(--sx-rust); }
-.sr-legal-body { min-width: 0; padding-bottom: 72px; }
+.sr-legal-body { min-width: 0; padding-bottom: 72px; overflow-wrap: anywhere; }
 @media (min-width: 900px) {
     .sr-legal-head { background-size: calc(100% - 80px) 1px; }
     .sr-legal .s-doc.s-doc-toc { max-width: 1200px; grid-template-columns: 240px minmax(0, 720px); gap: 72px; }
@@ -15931,6 +15935,47 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
    with a hairline and no shadow; the band that closes it has room above. */
 :root:not([data-skin='game']) .s-pd-next { border-color: var(--sx-card-edge); background: var(--sx-card); box-shadow: none; }
 .s-pd .sx-band-wrap { margin-top: 72px; }
+
+/* Pricing (pages/pricing, rollout row 9, restyle only: its plans' words and cards stay), in calm: the comparison, the
+   words and the questions each under a hairline the content's width, with room above it. */
+:root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { margin-top: 72px; background: linear-gradient(var(--sx-rule), var(--sx-rule)) top center / calc(100% - 32px) 1px no-repeat; }
+@media (min-width: 900px) { :root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { background-size: calc(100% - 80px) 1px; } }
+
+/* Pricing (pages/pricing, rollout row 9, restyle only: its plans' words and cards stay), in calm: the comparison, the
+   words and the questions each under a hairline the content's width, with room above it. */
+:root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { margin-top: 72px; background: linear-gradient(var(--sx-rule), var(--sx-rule)) top center / calc(100% - 32px) 1px no-repeat; }
+@media (min-width: 900px) { :root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { background-size: calc(100% - 80px) 1px; } }
+
+/* Course pages, a light frame (the coordinator, 2026-12-11: the pilot on Whistling and Improvising a harmony, then the
+   pages whose sections sit on one flat ground; Hillel: "Yes, roll it out"). Their own titles, drawings and closing
+   sections are kept. In calm: the section labels in the site's grey label style after one small dot in the course's own
+   colour, and the sections under a hairline the content's width. Labels on dark or banded panels keep their colours;
+   Sight-singing's labels are already the quiet grey, so it takes only the rules.
+   Pages already framed by their own bands or dividers are left as they are: Counterpoint, Yodeling, Vibrato, Barbershop,
+   A cappella bass, Belting, Blues, Folk and early music, Gospel runs, Musical theatre, Range and registers, Scat, and
+   Pop and country. */
+:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *) { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 11.5px; letter-spacing: .12em; color: var(--sx-label); }
+:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 9px; background: var(--sr-course-dot, var(--sx-rust)); }
+.cp-wh { --sr-course-dot: var(--wh-mag); }
+.cp-imp { --sr-course-dot: var(--s-hl-em); }
+.cp-sh { --sr-course-dot: var(--sh-label); }
+.cp-bv { --sr-course-dot: var(--color-part-ink-1); }
+.cp-br { --sr-course-dot: var(--br-label); }
+.cp-cl { --sr-course-dot: var(--cl-label); }
+.cp-dn { --sr-course-dot: var(--dn-a); }
+.cp-ear { --sr-course-dot: var(--et-accent); }
+.cp-hum { --sr-course-dot: var(--color-part-ink-3); }
+.cp-lcp { --sr-course-dot: var(--color-part-ink-2); }
+.cp-ll { --sr-course-dot: var(--color-part-ink-2); }
+.cp-ol { --sr-course-dot: var(--ol-red); }
+.cp-pt2 { --sr-course-dot: var(--pt-label); }
+:root:not([data-skin='game']) :is(.cp-wh-sec, .cp-imp-sec, .cp-sh-first, .cp-sh-work-sec, .cp-sh-listen-sec, .cp-sh-book, .cp-sh-fine, .cp-bv-sec, .cp-br-sec, .cp-cl-sec, .cp-dn-sec, .cp-et-sec, .cp-hum-sec, .cp-hum-sec2, .cp-lcp-sec, .cp-ll-sec, .cp-ol-sec, .cp-pt2 > .s-wrap.s-sec, .cp-ss-sec):not(:first-of-type) { margin-top: 56px; background-image: linear-gradient(var(--sx-rule), var(--sx-rule)); background-position: top center; background-size: calc(100% - 32px) 1px; background-repeat: no-repeat; }
+@media (min-width: 900px) { :root:not([data-skin='game']) :is(.cp-wh-sec, .cp-imp-sec, .cp-sh-first, .cp-sh-work-sec, .cp-sh-listen-sec, .cp-sh-book, .cp-sh-fine, .cp-bv-sec, .cp-br-sec, .cp-cl-sec, .cp-dn-sec, .cp-et-sec, .cp-hum-sec, .cp-hum-sec2, .cp-lcp-sec, .cp-ll-sec, .cp-ol-sec, .cp-pt2 > .s-wrap.s-sec, .cp-ss-sec):not(:first-of-type) { background-size: calc(100% - 80px) 1px; } }
+
+/* Pricing (pages/pricing, rollout row 9, restyle only: its plans' words and cards stay), in calm: the comparison, the
+   words and the questions each under a hairline the content's width, with room above it. */
+:root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { margin-top: 72px; background: linear-gradient(var(--sx-rule), var(--sx-rule)) top center / calc(100% - 32px) 1px no-repeat; }
+@media (min-width: 900px) { :root:not([data-skin='game']) .sr-pricing > :is(.s-compare, .s-gloss, .s-sec) { background-size: calc(100% - 80px) 1px; } }
 
 /* Site redesign 2026-12: ai-marketing pieces end (new ai-marketing rules go above this line; ai-choir-page's block follows) */
 /* Site redesign 2026-12: ai-choir-page pieces (design-rules.md, "Site style (Hillel's 2026-12 redesigns)"), on ai-design's
@@ -16095,6 +16140,33 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sp-song .s-end .btn-primary { background: var(--sx-band-ink); color: var(--sx-band); }
 .sp-song .s-end .btn-primary:hover { background: #fff; }
 .sp-song .s-end .btn-primary:focus-visible { outline: 2px solid var(--sx-band-ink); outline-offset: 3px; }
+
+/* Site redesign 2026-12, ai-design: the reference index pages (/intervals, /chords, /voice-types) in Hillel's design: the
+   head at his sizes, the featured page's player, the table in a white card, the guide in three ruled columns. */
+.s-ref-head-ix h1 { font-size: clamp(40px, 4.7vw, 60px); line-height: 1.02; font-weight: 800; letter-spacing: -.04em; }
+.s-ref-head-ix .s-ref-lead { font-size: clamp(16.5px, 1.37vw, 17.5px); line-height: 1.55; color: var(--sx-lede); }
+@media (min-width: 900px) { .s-ref-head-ix { align-items: end; } .s-ref-head-ix .s-ref-lead { max-width: 480px; justify-self: end; } }
+.sx-ref-player { padding-block: 8px; }
+.sx-ref-player-head { margin-bottom: 14px; }
+.sx-fact-k::after { content: ':'; } /* the label's colon, drawn: a view holds no words of its own */
+.sx-ref-player-head h2 { margin-top: 6px; font-size: clamp(28px, 2.8vw, 36px); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
+.sx-ref-player-head h2 a:hover { color: var(--sx-rust); }
+.sx-ref-player-head h2 span { color: var(--sx-arrow); font-weight: 700; }
+.sx-ref-player-line { margin-top: 6px; font-size: 15px; color: var(--sx-lede); }
+.sx-ref-player + .s-sec2 { padding-top: 20px; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-table { border-radius: 0; border: var(--arc-edge-w) solid var(--arc-line); }
+.sx-table { padding: 4px 16px; border: 1px solid var(--sx-card-edge); border-radius: 16px; background: var(--sx-card); }
+.sx-table :is(th, td) { padding: 12px 8px; border-bottom: 1px solid var(--sx-row-rule); }
+.sx-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.sx-table thead th { font-size: 12.5px; font-weight: 600; color: var(--sx-label); }
+.sx-table tbody th a { font-weight: 700; }
+.sx-table tbody th a:hover { color: var(--sx-rust); }
+@media (min-width: 900px) {
+    .sx-guide-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
+    .sx-guide-cols > .s-tool-guide, .sx-guide-cols > .s-tool-guide + .s-tool-guide { display: block; margin-top: 0; padding-top: 20px; border-top: 1.5px solid var(--sx-ink); }
+    .sx-guide-cols > .s-tool-guide > h2 { font-size: 22px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
+    .sx-guide-cols > .s-tool-guide > p { margin-top: 12px; font-size: 15.5px; line-height: 1.65; }
+}
 
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the

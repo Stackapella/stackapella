@@ -6,6 +6,7 @@ namespace App\Actions\Billing;
 
 use App\Enums\OwnChoirStatus;
 use App\Mail\Account\PlusWelcomeMail;
+use App\Models\CheckoutSession;
 use App\Models\EmailSuppression;
 use App\Models\OwnChoirRequest;
 use App\Models\User;
@@ -33,9 +34,9 @@ final class PlusWelcome
         }
 
         Mail::to($user->email)->locale($user->preferredLocale())->send(new PlusWelcomeMail((string) $user->name, $this->items($user), [
-            'storage' => intdiv((int) config('usage.plans.plus.storage_bytes'), 1024 ** 3).' GB',
+            'storage' => intdiv((int) config('usage.plans.plus.storage_bytes'), 1024 ** 3)."\u{a0}GB", // never "50" at a line's end
             'minutes' => (int) config('own_choir.plus_minutes'),
-        ]));
+        ], self::lead($user)));
 
         return true;
     }
@@ -56,6 +57,34 @@ final class PlusWelcome
             self::okWithAi($user) ? 'choir' : null,
             'storage',
         ]));
+    }
+
+    /** What led to the purchase (the upgrade moment checkout kept), as the item to start with; null: the email's own first. */
+    private const LEADS = [
+        'tracks' => ['track', 'pack', 'away', 'part_page', 'guide'],
+        'mixes' => ['mp3', 'mix_download', 'video_mark'],
+        'stems' => ['stems'],
+        'private' => ['private_template', 'private_shared'],
+        'together_seats' => ['invite_friend', 'group_start'],
+        'choir' => ['choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'choir_first'],
+    ];
+
+    /**
+     * The first thing to do in the welcome: from the account's last completed checkout's moment (its own record of the
+     * purchase, never anything followed). PlusWelcomeMail keeps it only when it's in the account's items, so the AI choir
+     * leads only for someone OK with AI, and inviting friends with either of its words.
+     */
+    public static function lead(User $user): ?string
+    {
+        $moment = CheckoutSession::query()->where('user_id', $user->id)->whereNotNull('completed_at')->latest('completed_at')->value('moment');
+
+        foreach (self::LEADS as $item => $moments) {
+            if (in_array($moment, $moments, true)) {
+                return $item;
+            }
+        }
+
+        return null;
     }
 
     public static function okWithAi(User $user): bool
