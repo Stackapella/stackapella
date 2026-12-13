@@ -1515,11 +1515,11 @@ return [
                         ['tip' => 'No headphones? Choose **No headphones** when we ask. The sound underneath then rests while you sing, so the mic hears only you.'],
                     ]],
                     ['Your first week', [
-                        'From day 2, the end of the day\'s first lesson can play your chord again, built on the note you found, and say how many of its 5 seconds you held in tune, beside day one.',
-                        'From day 4, once you can hold your note in a chord, you\'re offered your first harmony line: the alto\'s opening of Michael, Row the Boat Ashore, sung over the tune.',
+                        'Lesson 1 starts your first song. Hold the note you found, and the first line of Amazing Grace comes in around it: you\'re 1 of its 4 parts.',
+                        'Home then leads with your next part, about two minutes each: the tune, the low part, then the high part, sung over your own voice. One a day is plenty, but nothing is locked.',
                         'On day 7 you can hear day one\'s note beside today\'s, kept only on your device.',
-                        'Signed in, the end of your first session offers **Add tomorrow to my calendar**: a calendar entry for tomorrow at about the same time, with a link to your next lesson.',
-                        'When you come back that week, Home\'s Today line picks one thing for you: the lesson you stopped in, from where you stopped; else your last song\'s next phrase; else the day\'s workout.',
+                        'Signed in, tap **Email me when my next part is ready** for up to three emails, each about a day after you sing a part. Turn them off with the link in each one, or in Settings.',
+                        'Once all four parts are you, Home\'s Today line picks one thing for you: the lesson you stopped in, from where you stopped; else your last song\'s next phrase; else the day\'s workout.',
                     ]],
                     ['Stars and XP', [
                         'In game mode, a lesson gives up to 3 stars: 1 for singing it through, 2 for 70% or more on pitch, and 3 for 90% or more. Serious mode shows the measure instead, like **82% on pitch**, with no stars.',

@@ -7,11 +7,10 @@
 import { reactive } from 'vue';
 
 /**
- * Every new singer's week counts from the first time they sang, by whatever link. Off until 2026-12-16, with the first song
- * (js/your-song-on.js): until then someone without a date is dated only once a week has passed, so nobody's first seven
- * days change under the 12-13 to 12-15 reads.
+ * Every new singer's week counts from the first time they sang, by whatever link. On since the 2026-12-12 launch, with the
+ * first song (js/your-song-on.js); before it, someone without a date was dated only once a week had passed.
  */
-export const DATE_NEW_SINGERS = false;
+export const DATE_NEW_SINGERS = true;
 
 export const WEEK = 7 * 86400000;
 

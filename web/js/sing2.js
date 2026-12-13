@@ -6,8 +6,8 @@
 
 import { session } from './storage.js';
 
-/** On with the first deploy after the 2026-12-12 launch, the coordinator's to turn on; ?sing2=1 previews it in this tab. */
-export const SING2 = false;
+/** On since the 2026-12-12 launch (Hillel: with it, for everyone); ?sing2=1 previews it in a tab where it's off. */
+export const SING2 = true;
 const PREVIEW = 'stackapella.sing2';
 
 /** Whether the new steps are what this tab sings (?sing2=1 previews them, ?sing2=0 stops). */

@@ -11,13 +11,13 @@ const part = (key, low, high) => ({ key, name: key[0].toUpperCase() + key.slice(
 
 test('week song: asked once, on a return in days 1 to 6, never on day one or after a pick or Not now', () => {
     clear();
-    const free = { allowed: true };
+    const free = { allowed: true, quiet: false }; // as with the first song off (js/your-song-on.js): with it on, never
     assert(!weekSongAskDue({ days: 0, ...free }) && weekSongAskDue({ days: 1, ...free }) && weekSongAskDue({ days: 6, ...free }) && !weekSongAskDue({ days: 7, ...free }), 'days 1 to 6');
     // The ask ledger's day taken by another ask (install, reminders, an account): it waits for another day.
-    assert(!weekSongAskDue({ days: 2, allowed: false }), 'the day already had its ask');
-    assert(!weekSongAskDue({ days: 2, allowed: askAllowed('week_song', { ...readLedger(), day: new Date().toDateString(), today: 'install' }) }), 'install had today');
+    assert(!weekSongAskDue({ days: 2, allowed: false, quiet: false }), 'the day already had its ask');
+    assert(!weekSongAskDue({ days: 2, quiet: false, allowed: askAllowed('week_song', { ...readLedger(), day: new Date().toDateString(), today: 'install' }) }), 'install had today');
     weekSongNotNow();
-    assert(!weekSongAskDue({ days: 2 }), 'Not now: never again');
+    assert(!weekSongAskDue({ days: 2, quiet: false }), 'Not now: never again');
     clear();
 });
 

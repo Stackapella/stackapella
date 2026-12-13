@@ -65,7 +65,7 @@ test('first week: a course begun on Home counts from there, and Start never send
 });
 
 test('first week: the switch for new singers, off and on', () => {
-    assert(DATE_NEW_SINGERS === false, 'off until 2026-12-16');
+    assert(DATE_NEW_SINGERS === true, 'on since the 2026-12-12 launch');
     const on = { everyone: true };
     assert(start(lesson(3)) === null && start(lesson(3), on) === ago(3), 'on, they are dated from their first lesson');
     assert(!past(lesson(3), on) && past(lesson(8), on), 'and the week is still a week');
@@ -85,8 +85,14 @@ test('first week: everything that waits for it gives an undated singer the same 
         ownSong.at = null;
         assert(bossOpen(unit, lesson(8), NOW) && !bossOpen(unit, lesson(3), NOW), 'the boss');
         assert(dailyOpen(lesson(8), NOW) && !dailyOpen(lesson(3), NOW), "today's song");
-        assert(readingLevel(reading(8), NOW) === 1 && readingLevel(reading(3), NOW) === 1, 'reading lines: already open without a date');
-        assert(!chordAgainDue({ ...lesson(3), home: 57 }, NOW) && !chordAgainDue({ ...lesson(8), home: 57 }, NOW), "your chord again: not while new singers aren't dated");
+        if (DATE_NEW_SINGERS) {
+            // Dated from their first lesson (on since the launch): reading lines after week one, chord again inside it.
+            assert(readingLevel(reading(8), NOW) === 1 && readingLevel(reading(3), NOW) === null, 'reading lines: after week one, once dated');
+            assert(chordAgainDue({ ...lesson(3), home: 57 }, NOW) && !chordAgainDue({ ...lesson(8), home: 57 }, NOW), 'your chord again: in days 2 to 7, once dated');
+        } else {
+            assert(readingLevel(reading(8), NOW) === 1 && readingLevel(reading(3), NOW) === 1, 'reading lines: already open without a date');
+            assert(!chordAgainDue({ ...lesson(3), home: 57 }, NOW) && !chordAgainDue({ ...lesson(8), home: 57 }, NOW), "your chord again: not while new singers aren't dated");
+        }
         learning.progress = lesson(3);
         assert(inFirstWeek(NOW), 'Home, the singing test and the rest: three days in');
         learning.progress = lesson(8);

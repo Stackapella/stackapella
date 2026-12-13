@@ -5,8 +5,8 @@
 import { sing2On } from './sing2.js';
 import { session } from './storage.js';
 
-/** The beginner course's unit 1, off until 2026-12-16 with the first song (js/your-song-on.js): its steps are in the first week's reads. */
-export const TURNS_UNIT_1 = false;
+/** The beginner course's unit 1, on since the 2026-12-12 launch with the first song (js/your-song-on.js). */
+export const TURNS_UNIT_1 = true;
 /** Song courses, where a lesson would gain the most taps: off until Hillel has tried it in a lesson. */
 export const TURNS_SONGS = false;
 const PREVIEW = 'stackapella.turns'; // this tab previews them all: '1'

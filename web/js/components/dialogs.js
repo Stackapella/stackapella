@@ -64,6 +64,12 @@ const ROOM_CHOICES = [
 /** A song version's name on its switch: where it's sung ("US / UK") or its language ("English / Deutsch"). */
 const VERSION_WORDS = { us: tk('templates.versions.us'), uk: tk('templates.versions.uk'), en: tk('templates.versions.en'), de: tk('templates.versions.de') };
 
+/**
+ * A version's words on its switch: its own name where it has one, else its name in capitals, so a version this list
+ * doesn't know yet never breaks the song's dialog (Sentry JAVASCRIPT-V and X: the dialog's template had no VERSION_WORDS).
+ */
+export const versionLabel = (name) => (VERSION_WORDS[name] ? t(VERSION_WORDS[name]) : String(name ?? '').toUpperCase());
+
 export { micError }; // record-setup.js and others reach it here
 
 // The studio dialogs' fields, labels and buttons: the shared ones (css/input.css, the forms system).
@@ -975,7 +981,7 @@ export const RangeDialog = {
     components: { Modal, Icon, VoiceCapture },
     props: { template: { type: Object, required: true }, transpose: { type: Number, default: 0 }, parts: { type: Array, default: null } },
     emits: ['use', 'close'],
-    setup: () => ({ VERSION_WORDS, midiName, primary, secondary, transposeKey, templatePartName, RANGE_HOLD_SECONDS }),
+    setup: () => ({ midiName, primary, secondary, transposeKey, templatePartName, RANGE_HOLD_SECONDS }),
     // The one capture everywhere (components/voice-capture.js): hands-free, and each step's note the lowest (or
     // highest) one held for a second.
     data: () => ({ step: 'low', low: null, high: null, best: null, error: null }),
@@ -1073,7 +1079,7 @@ export const TemplateDialog = {
     // mine: My voice chosen in What you'll hear (the parent plays and starts the song in their AI voice when it's made).
     props: { mine: Boolean, template: { type: Object, required: true }, previewing: Boolean, preparing: Boolean, credits: { type: Array, default: () => [] }, locked: Boolean, taste: Boolean, singers: { type: Number, default: 4 }, fresh: Boolean, load: { type: String, default: null }, notHere: { type: String, default: null }, starting: Boolean },
     emits: ['start', 'preview', 'close', 'signup', 'copy', 'singers', 'retry', 'voice', 'version', 'take', 'mine', 'make'],
-    setup: () => ({ midiName, formatTime, formatNumber, primary, secondary, singerOptions, templatePartName, keyLabel, DIFFICULTY, formatList, TEMPO, songTitle, versionsOf, GUIDE_WORDS, PLAY_CHOICES }),
+    setup: () => ({ midiName, formatTime, formatNumber, primary, secondary, singerOptions, templatePartName, keyLabel, DIFFICULTY, formatList, TEMPO, songTitle, versionsOf, versionLabel, GUIDE_WORDS, PLAY_CHOICES }),
     template: `
         <!-- The song sheet (Hillel's design, 2026-11-29, and the UX review he picked, shots-review/song-sheet-mockup/ux-review.md;
              Hillel: "I feel this panel is getting confusing"): the title with one quiet line of facts; the description, a
@@ -1095,7 +1101,7 @@ export const TemplateDialog = {
                         <div v-if="versionsOf(template).length" class="song-sheet-row" data-song-versions>
                             <span :id="'versions-' + $.uid" class="set-row-title">{{ t('templates.versions.question') }}</span>
                             <div class="seg seg-inset" role="radiogroup" :aria-labelledby="'versions-' + $.uid">
-                                <button v-for="v in versionsOf(template)" :key="v.id" type="button" role="radio" class="seg-option min-w-11" :aria-checked="v.id === template.id ? 'true' : 'false'" :data-version="v.name" translate="no" @click="v.id !== template.id && $emit('version', v.id)">{{ VERSION_WORDS[v.name] ? t(VERSION_WORDS[v.name]) : v.name.toUpperCase() }}</button>
+                                <button v-for="v in versionsOf(template)" :key="v.id" type="button" role="radio" class="seg-option min-w-11" :aria-checked="v.id === template.id ? 'true' : 'false'" :data-version="v.name" translate="no" @click="v.id !== template.id && $emit('version', v.id)">{{ versionLabel(v.name) }}</button>
                             </div>
                         </div>
                         <!-- How many parts (Hillel's "2/3/4 part toggle"), and who sings them, as plain words, never tiles that

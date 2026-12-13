@@ -75,7 +75,8 @@ def journey(f):
     # 1. Unit 1 as it was; unit 2 in turns.
     to_step(f, "1-match")
     f.wait("document.querySelector('[data-play-disc]')", what="unit 1's step")
-    assert not f.js(f"!!{EX}"), "unit 1 changed before its switch"
+    unit_1_on = f.js("(async () => (await import('/js/turns.js')).TURNS_UNIT_1 || (await import('/js/sing2.js')).SING2)()")
+    assert f.js(f"!!{EX}") == unit_1_on, f"unit 1 in turns exactly when its switch is on ({unit_1_on})"
     to_step(f, "2-hold")
     f.wait(EX, what="unit 2's step, in turns")
     f.shot("unit-2")

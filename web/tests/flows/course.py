@@ -3,6 +3,7 @@ note is found (a tone over loopback stands in for singing); the lesson ends with
 the next lesson's Listen, Try (Wait for me) and Sing it steps run, Lower and Higher move its key, and the scored step says when it couldn't
 hear (it earns nothing then, and costs nothing); the home's course band marks the next lesson on the unit's path; the map shows the stars.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -18,11 +19,29 @@ def t(f, key, values=None):
     return f.js(f"{I18N}.t({json.dumps(key)}, {json.dumps(values or {})})")
 
 
-def journey(f):
-    f.go("/", "document.querySelector('#app header')")
-    f.wait_text(t(f, "course.start"))
-    f.click_t("course.start")  # straight in: no questions first
-    f.wait("location.pathname === '/learn/1-comfortable'", what="the first lesson")
+def match_as_written(f, query="api=mock&as=member", kept=None):
+    """Lesson 2 (1-match) opened as the course writes it, on the lane: with the launch's switches on (TURNS_UNIT_1, SING2) its
+    sung step is a turn and SING2 swaps in its sing2-b steps, so the loaded course drops those in memory first (turns.py,
+    sing2.py and first_song_day1 walk the launch's own unit 1). The lane, its take's result and Lower and Higher are what
+    every step outside a turn still has. `kept`: lessons to keep as sung first ({id: stars}), as a singer has them by then."""
+    on = f.js("(async () => (await import('/js/turns.js')).TURNS_UNIT_1 || (await import('/js/sing2.js')).SING2)()")
+    if not on:
+        f.go(f"/learn/1-match?{query}", "document.querySelector('main h1')")
+        return
+    f.go(f"/learn?{query}", "document.querySelector('#app header')")
+    f.wait("(async () => !!(await import('/js/stores/learning.js')).learning.course)()", timeout=30, what="the course")
+    f.run("""const { learning } = await import('/js/stores/learning.js');
+        const lesson = learning.course.units[0].lessons.find((l) => l.id === '1-match');
+        delete lesson.variants?.['sing2-b'];
+        for (const step of lesson.steps) if (step.exercise?.turn) step.exercise.turn = false;
+        const kept = """ + json.dumps(kept or {}) + """;
+        if (Object.keys(kept).length) learning.progress = { ...learning.progress, home: learning.progress.home ?? 57, lessons: { ...learning.progress.lessons, ...Object.fromEntries(Object.entries(kept).map(([id, stars]) => [id, { stars, bestPercent: null, at: Date.now() }])) } };
+        (await import('/js/router.js')).navigate('/learn/1-match');""")
+    f.wait("location.pathname === '/learn/1-match' && !!document.querySelector('main h1')", what="lesson 2, as written")
+
+
+def lesson_one_as_before(f):
+    """Lesson 1 before the first song: the chord promised, the note's end, the chord moment and the note's card, then Next."""
     f.wait_text(t(f, "chordMoment.promise"))  # the chord moment, promised before the mic
     f.shot("learn")
     # Your comfortable note: a steady tone over loopback stands in for a voice. It listens at once
@@ -107,12 +126,42 @@ def journey(f):
     f.wait("localStorage.getItem('stackapella.shareName') === 'Maya' && JSON.parse(localStorage.getItem('stackapella.funnel')).firsts.f_name", what="the name kept, and counted")
     f.press("Escape")
     f.click_t("course.next")
+
+
+def lesson_one_song(f):
+    """Lesson 1 with the first song on, as a guest: the chord heard first, the note held, the song stopped early, and its
+    end's way on to lesson 2 (the wall there, as before)."""
+    f.wait("document.querySelector('[data-hear-first]')", what="hear it first")
+    f.shot("learn")
+    f.js(f"{AUDIO}.unlock()")
+    f.js(f"{AUDIO}.engine.setLoopback(true)")
+    f.go_on()
+    f.wait("['listening', 'hearing', 'holding'].includes(document.querySelector('[data-listening]')?.dataset.phase)", what="listening at once")
+    f.run(f"const {{ engine }} = {AUDIO}; const {{ renderPart }} = await import('/js/synth.js'); engine.preview(renderPart([{{ beat: 0, length: 6, pitch: 57 }}], {{ bpm: 60, sampleRate: engine.sampleRate }}), engine.sampleRate);")
+    f.wait("document.querySelector('[data-song-line-stop]')", timeout=25, what="the song, on the same breath")
+    f.run("document.querySelector('[data-song-line-stop]').click()")
+    f.wait("document.querySelector('[data-song-end]')", timeout=15, what="day 1's end")
+    f.shot("done")
+    f.run("(document.querySelector('[data-song-keep]') ?? document.querySelector('[data-song-end] .btn-primary')).click()")
+
+
+def journey(f):
+    f.go("/", "document.querySelector('#app header')")
+    f.wait_text(t(f, "course.start"))
+    f.click_t("course.start")  # straight in: no questions first
+    f.wait("location.pathname === '/learn/1-comfortable'", what="the first lesson")
+    # Lesson 1: with the first song on (the 2026-12-12 launch), it opens on hearing the chord and ends in the song
+    # (first_song_day1 walks it all); before, its note's own end and the chord moment.
+    if f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
+        lesson_one_song(f)
+    else:
+        lesson_one_as_before(f)
     f.wait("location.pathname === '/learn/1-match'", what="the next lesson")
     # A guest is asked for a free account from lesson 2 (Hillel, 2026-11-06: "after lesson 1 of any course"), never a
     # price; signed in (the mock's member), lesson 1's star comes along and lesson 2 opens.
     f.wait("document.querySelector('[data-needs-account]')", what="lesson 2 asks a guest for a free account")
     f.shot("account-ask")
-    f.go("/learn/1-match?api=mock&as=member", "document.querySelector('main h1')")
+    match_as_written(f)
     f.js(f"{AUDIO}.unlock()")  # the page loaded afresh: the loopback again
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     # The lane before anything is pressed: its notes spread across it (they once sat squashed in a

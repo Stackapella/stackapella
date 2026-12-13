@@ -62,7 +62,7 @@ final class LandingStagePageTest extends TestCase
         $page->assertSee('data-loading="Loading the voices…"', false)->assertSee('Couldn&#039;t load the voices. Try again.', false);
         $this->get('/es')->assertSee('Cargando las voces…', false)->assertSee('No se pudieron cargar las voces.', false);
         // How harmony clicks in Spanish (ai-marketing's words): the moment, its chord button and the rail.
-        $this->get('/es')->assertSee('Así se entiende la armonía')->assertSee('Óyete dentro de un acorde.')
+        $this->get('/es')->assertSee('Así se entiende la armonía')->assertSee('Sostén una nota dentro de una canción.')
             ->assertSee('Oír un acorde de Amazing Grace')->assertSee('Después')->assertSee('Aprende una voz de oído.');
     }
 
@@ -153,7 +153,7 @@ final class LandingStagePageTest extends TestCase
         $this->assertSame(0, substr_count($html, 'data-lnf-hear'));
         $this->assertSame(0, substr_count($html, 'data-lnf-learn'));
         $this->assertSame(1, substr_count($html, 'data-chord-play'));
-        $page->assertSee('Hear a chord from Amazing Grace')->assertSee('Hear yourself in a chord.')->assertSee('Learn a part by ear.')
+        $page->assertSee('Hear a chord from Amazing Grace')->assertSee('Hold one note inside a song.')->assertSee('Learn a part by ear.')
             ->assertDontSee('Learn the soprano part')->assertSee('4 voices · '.$stage['seconds'])
             ->assertSee('Start lesson one')->assertSee('class="lnf-start"', false);
         // Stop is a stop: the word and the square, never a pause.

@@ -51,9 +51,10 @@ test('first harmony line: offered at one place a day, never once sung, only with
     assert(tuneKept(song(['soprano'])) && !lineSung(song(['soprano'])), 'the tune kept, the line not sung');
     assert(lineSung(song(['soprano', 'alto'])), 'the line sung');
     assert(!tuneKept({ template: { id: 'amazing-grace' }, yourParts: ['soprano'] }), 'another song counted');
-    assert(offerAllowed('home', { record: null, day: 'd' }), 'no offer yet today');
-    assert(offerAllowed('home', { record: { day: 'd', place: 'home' }, day: 'd' }), 'its own place again today');
-    assert(!offerAllowed('chord', { record: { day: 'd', place: 'home' }, day: 'd' }), 'two places in a day');
-    assert(offerAllowed('chord', { record: { day: 'yesterday', place: 'home' }, day: 'd' }), 'yesterday\'s place kept today');
-    assert(!offerAllowed('home', { sung: true }), 'offered once sung');
+    assert(offerAllowed('home', { record: null, day: 'd', quiet: false }), 'no offer yet today');
+    assert(offerAllowed('home', { record: { day: 'd', place: 'home' }, day: 'd', quiet: false }), 'its own place again today');
+    assert(!offerAllowed('chord', { record: { day: 'd', place: 'home' }, day: 'd', quiet: false }), 'two places in a day');
+    assert(offerAllowed('chord', { record: { day: 'yesterday', place: 'home' }, day: 'd', quiet: false }), 'yesterday\'s place kept today');
+    assert(!offerAllowed('home', { sung: true, quiet: false }), 'offered once sung');
+    assert(!offerAllowed('home', { quiet: true }), 'offered with the first song on');
 });

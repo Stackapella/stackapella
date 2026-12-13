@@ -48,9 +48,10 @@ def journey(f):
     f.mic_checked()
     progress(f, {**DONE, **UNIT_1}, 200, extra=", startedAt: Date.now() - 20 * 86400000, home: 57, range: { low: 50, high: 70 }")
 
-    # 1. Off: the card first.
-    open_lesson(f, "1-high-low", on=False)
-    assert f.js("!!document.querySelector('[data-step-points]')") and not f.js(f"!!{EX}"), "off: not the lesson as written"
+    # 1. Off (only while the switch is: ?sing2=0 can't turn the launch's constant off): the card first.
+    if not f.js("(await import('/js/sing2.js')).SING2"):
+        open_lesson(f, "1-high-low", on=False)
+        assert f.js("!!document.querySelector('[data-step-points]')") and not f.js(f"!!{EX}"), "off: not the lesson as written"
 
     # Match a note opens on Wait for me, its title short and the card's words under it (when the course has them).
     open_lesson(f, "1-match", on=True)

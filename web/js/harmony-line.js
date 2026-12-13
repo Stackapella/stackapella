@@ -21,10 +21,10 @@ export const lineSung = (project) => project?.template?.id === H1.templateId && 
 
 /**
  * Whether the offer may show at `place` ('chord' or 'home') now: at most one place a day (the one that showed first
- * keeps it), never once the line is sung, nor with your first song on, which does the same. Pure on the record it's given.
+ * keeps it), never once the line is sung, nor with your first song on (`quiet`), which does the same. Pure on the record it's given.
  */
-export function offerAllowed(place, { sung = false, record = null, day = today() } = {}) {
-    if (sung || yourSongOn()) return false;
+export function offerAllowed(place, { sung = false, record = null, day = today(), quiet = yourSongOn() } = {}) {
+    if (sung || quiet) return false;
     return !record || record.day !== day || record.place === place;
 }
 

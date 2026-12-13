@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from course import match_as_written  # noqa: E402
 from first_week_a11y import check, look  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
@@ -41,30 +42,36 @@ def journey(f):
         f.mic_checked()
         f.js(f"{AUDIO}.unlock()")
         f.js(f"{AUDIO}.engine.setLoopback(true)")
-        # The comfortable note: an A3 held, then Finish.
-        f.go_on()
-        f.wait("['listening', 'hearing', 'holding'].includes(document.querySelector('[data-listening]')?.dataset.phase)", what="listening")
-        tone(f, [{"beat": 0, "length": 6, "pitch": 57}])
-        f.wait("document.querySelector('[data-note]')?.textContent === 'A3'", timeout=20, what="the note found")
-        finish = t(f, "course.finish")
-        f.wait(f"[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", what="Finish, once the note is kept")
-        f.click_t("course.finish")
-        f.wait("document.querySelector('[data-note-result]')", what="the note result")
-        assert f.js("[...document.querySelectorAll('[data-note-result] figure span')].some((k) => k.textContent === 'A3' && k.classList.contains('gem'))"), "the note's key is a gem"
-        time.sleep(1.6)  # the gems have popped in
-        f.shot(f"note-{name}")
-        # An exercise, sung for real: the turn's notes played into the mic as the turn comes.
-        f.click_t("course.next")
-        f.wait("location.pathname === '/learn/1-match'", what="the next lesson")
+        # Lesson 1's own end, before the first song (the 2026-12-12 launch): with it on, lesson 1 ends in the song instead
+        # (first_song_day1), and this goes straight on to lesson 2.
+        if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
+            # The comfortable note: an A3 held, then Finish.
+            f.go_on()
+            f.wait("['listening', 'hearing', 'holding'].includes(document.querySelector('[data-listening]')?.dataset.phase)", what="listening")
+            tone(f, [{"beat": 0, "length": 6, "pitch": 57}])
+            f.wait("document.querySelector('[data-note]')?.textContent === 'A3'", timeout=20, what="the note found")
+            finish = t(f, "course.finish")
+            f.wait(f"[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", what="Finish, once the note is kept")
+            f.click_t("course.finish")
+            f.wait("document.querySelector('[data-note-result]')", what="the note result")
+            assert f.js("[...document.querySelectorAll('[data-note-result] figure span')].some((k) => k.textContent === 'A3' && k.classList.contains('gem'))"), "the note's key is a gem"
+            time.sleep(1.6)  # the gems have popped in
+            f.shot(f"note-{name}")
+            # An exercise, sung for real: the turn's notes played into the mic as the turn comes.
+            f.click_t("course.next")
+            f.wait("location.pathname === '/learn/1-match'", what="the next lesson")
         f.run("sessionStorage.setItem('stackapella.lesson.1-match', '2'); sessionStorage.setItem('stackapella.headphones', '1');")
-        f.go("/learn/1-match?api=mock&as=member", "document.querySelector('main h1')")
+        match_as_written(f, kept={"1-comfortable": 3})  # lesson 1 sung (with the first song on, it ends in the song)
         f.js(f"{AUDIO}.unlock()")
         f.js(f"{AUDIO}.engine.setLoopback(true)")
         f.click_t("course.tap.sing")
         f.wait(f"{AUDIO}.engine.playing?.recording", what="recording")
         beat = 60 / 72
+        # A turn (heard, then sung) is answered from beat 9; the step as written on the lane with the launch's switches on
+        # (course.match_as_written) is sung along from the start.
+        start = 9 if f.js("(async () => (await import('/js/stores/learning.js')).learning.course.units[0].lessons.find((l) => l.id === '1-match').steps[2].exercise.turn === true)()") else 0
         f.run(f"""const {{ engine }} = {AUDIO}; const {{ renderPart }} = await import('/js/synth.js');
-            const until = performance.now() + 20000; while ((engine.positionSeconds() ?? 0) < {9 * beat - 0.12}) {{ if (performance.now() > until) throw new Error('the audio clock never reached ' + {9 * beat - 0.12} + ' s in 20 s: stalled?'); await new Promise((r) => requestAnimationFrame(r)); }}
+            const until = performance.now() + 20000; while ((engine.positionSeconds() ?? 0) < {start * beat - 0.12}) {{ if (performance.now() > until) throw new Error('the audio clock never reached ' + {start * beat - 0.12} + ' s in 20 s: stalled?'); await new Promise((r) => requestAnimationFrame(r)); }}
             engine.preview(renderPart([{{ beat: 0, length: 2, pitch: 57 }}, {{ beat: 3, length: 2, pitch: 59 }}, {{ beat: 6, length: 2, pitch: 54 }}], {{ bpm: 72, sampleRate: engine.sampleRate }}), engine.sampleRate);""")
         f.wait("document.querySelector('[data-take-result]')", timeout=40, what="the take's result")
         assert f.js("document.querySelectorAll('[data-take-result] svg rect.fill-accent').length") > 10, "the voice as dots in the band"
@@ -131,7 +138,10 @@ def journey(f):
         f.wait(f"document.body.innerText.includes({t(f, 'results.lessonOf', {'place': 2, 'total': 5})!r}) || document.querySelector('[data-end-place]')?.innerText.toUpperCase() === {clear!r}", what="the lesson's place")
         assert f.js("document.querySelectorAll('[data-lesson-end] ol li[data-state=done]').length") == 1, "the first lesson done"
         assert f.js("!!document.querySelector('[data-lesson-end] ol li[data-state=now]')"), "this lesson, just done"
-        f.wait("document.querySelector('[data-lesson-end] aside .learn-visual svg')", what="the next lesson's own picture")
+        # The old end's Up next card, with the next lesson's own picture (unit 1's end before the launch; lesson_complete checks
+        # the new one's Up next).
+        if not f.js("(await import('/js/results.js')).FIRST_UNIT_NEW_END"):
+            f.wait("document.querySelector('[data-lesson-end] aside .learn-visual svg')", what="the next lesson's own picture")
         time.sleep(1.6)  # the gems have popped in
         # One measured skill and one next exercise (the UX review, item 6), once two scored takes are in; no stars or XP
         # words in it, in either skin.

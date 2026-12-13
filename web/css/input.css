@@ -16168,6 +16168,38 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
     .sx-guide-cols > .s-tool-guide > p { margin-top: 12px; font-size: 15.5px; line-height: 1.65; }
 }
 
+/* The part pages (/songs/<song>/<part>) in Hillel's site style (docs/site-style-rollout.md, row 1), an elevation of the page
+   as it is, one family with the song pages (.sp-song): the dot eyebrow over the tight title and the lede; the player panel
+   a white card; Learn this part its own step, the one primary; the three ways as numbered cards; the sections ruled. All
+   under .sp-part, so the partials it shares with the song pages and the hubs stay as they are elsewhere. */
+.sp-part .s-spart-hero .s-crumb { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.sp-part .s-spart-hero .s-crumb::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-end: 34px; border-radius: 99px; vertical-align: 2px; background: var(--color-part-1); box-shadow: 8px 0 var(--color-part-2), 16px 0 var(--color-part-3), 24px 0 var(--color-part-4); }
+.sp-part .s-spart-hero h1 { font-size: clamp(38px, 5.6vw, 64px); line-height: 1.02; letter-spacing: -.04em; font-weight: 800; }
+.sp-part .s-spart-hero .s-lead { max-width: 560px; font-size: clamp(16.5px, 1.4vw, 18px); line-height: 1.55; color: var(--sx-lede); }
+.sp-part .s-spart-panel { border: 1px solid var(--sx-card-edge); border-radius: 24px; background: var(--sx-card); box-shadow: none; }
+/* Learn this part: its own step under the player, a hairline above, the primary at full height. */
+.sp-part .s-spart-foot { margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--sx-row-rule); }
+.sp-part .s-spart-foot > p { font-size: 15px; line-height: 1.5; color: var(--sx-lede); }
+.sp-part [data-part-start] { min-height: 52px; padding-inline: 26px; font-size: 15.5px; font-weight: 700; }
+.sp-part .s-spart-cost { font-size: 13.5px; color: var(--sx-label); }
+/* One dark button a screen (Hillel, 2026-12-13: "Play as outline"): in the calm themes the player's Play is an outline pill,
+   so Learn this part is the page's one primary; game keeps its arcade buttons. */
+:root:not([data-skin='game']) .sp-part [data-ui='part-play'] { border: 1.5px solid var(--sx-ink); background: var(--sx-card); color: var(--sx-ink); box-shadow: none; }
+:root:not([data-skin='game']) .sp-part [data-ui='part-play']:hover { background: var(--sx-tint); }
+/* The sections ruled, their titles tight. */
+.sp-part > .s-sec2, .sp-part > section.s-wrap.s-sec2 { padding-block: 72px; }
+.sp-part .s-h2, .sp-part .s-spart-how h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.06; font-weight: 800; letter-spacing: -.035em; }
+/* The three ways: numbered white cards. */
+.sp-part .s-spart-steps { gap: 12px; }
+.sp-part .s-spart-steps > li { padding: 22px 24px; border: 1px solid var(--sx-card-edge); border-radius: 16px; background: var(--sx-card); }
+.sp-part .s-spart-step-k { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sx-arrow); }
+/* The other parts: hairline chips, the hover rust. */
+.sp-part a.s-spart-chip { border-color: var(--sx-card-edge); background: var(--sx-card); }
+.sp-part a.s-spart-chip:hover { border-color: var(--sx-card-edge-hover); }
+.sp-part a.s-spart-chip:hover b { color: var(--sx-rust); }
+.sp-part .s-carols-link a:hover { color: var(--sx-rust); }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sp-part :is(.s-spart-panel, .s-spart-steps > li) { border: var(--arc-edge-w) solid var(--arc-line); border-radius: var(--arc-radius); background: var(--arc-panel); }
+
 /* game:start. The game skin, in one place (docs/game-style-cleanup-plan.md, step 4), in this order:
    1. Tokens: arcade-tokens (type, shapes, surfaces, the ground, accents, each colour theme's arcade) and the
       skin's control tokens (corners, primary, focus ring). A theme or a change to the look starts here.

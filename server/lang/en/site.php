@@ -103,7 +103,7 @@ return [
                     [
                         'pic' => 'lane',
                         'heading' => 'From your first note to the whole song',
-                        'body' => 'You start by finding a comfortable note and matching notes, and lesson 1 ends with your note inside a chord. Then you hold steady notes, move between them and sing a tune, and in your first week you\'re offered a first harmony line, the alto\'s opening of Michael, Row the Boat Ashore. From unit 5 you sing harmony: thirds and a round, then the bass and the tenor, until you record all four parts of Amazing Grace yourself. Already sing? Start at unit 3.',
+                        'body' => 'You start by finding a comfortable note and matching notes, and in lesson 1 you hold it while the first line of Amazing Grace moves around you. Over your first days you add its other parts over your own voice. Then you hold steady notes, move between them and sing a tune. From unit 5 you sing harmony: thirds and a round, then the bass and the tenor, until you record all four parts of Amazing Grace yourself. Already sing? Start at unit 3.',
                         'points' => [
                             'Find your voice',
                             'Steady notes',

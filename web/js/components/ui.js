@@ -64,7 +64,7 @@ export const Modal = {
         this.onKey = (event) => {
             if (event.key === 'Escape' && this.dismissable) {
                 this.$emit('close');
-            } else if (event.key === 'Tab') {
+            } else if (event.key === 'Tab' && this.$refs.panel) {
                 const focusable = [...this.$refs.panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')];
                 if (!focusable.length) return;
                 const first = focusable[0];
@@ -79,7 +79,13 @@ export const Modal = {
             }
         };
         document.addEventListener('keydown', this.onKey);
-        nextTick(() => (this.$refs.panel.querySelector('[data-autofocus]') ?? this.$refs.panel.querySelector('input:not([disabled]):not([tabindex="-1"]),select:not([disabled]),textarea:not([disabled]),button.primary,.btn-primary') ?? this.$refs.panel).focus());
+        // Into the sheet once it's drawn; a sheet closed before then (Home's dialogs mount at idle or a first tap) has no
+        // panel left to focus (Sentry JAVASCRIPT-T, iOS Safari).
+        nextTick(() => {
+            const panel = this.$refs.panel;
+            if (!panel) return;
+            (panel.querySelector('[data-autofocus]') ?? panel.querySelector('input:not([disabled]):not([tabindex="-1"]),select:not([disabled]),textarea:not([disabled]),button.primary,.btn-primary') ?? panel).focus();
+        });
     },
     unmounted() {
         if (--openSheets === 0) document.documentElement.classList.remove('overflow-hidden');

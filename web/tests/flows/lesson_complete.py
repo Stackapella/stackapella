@@ -1,7 +1,7 @@
 """The lesson complete screen (Hillel's design, 2026-12-07; js/components/lesson-complete.js): a lesson mid-unit, a unit's
 end and a course's end each say which is complete, with the unit's lessons ticked, Sing again on this one's row, and what's
-next with the one primary (in view on a phone without a scroll), Back to the course and, when it's due, Share. The beginner
-course's first unit keeps the end it had (js/results.js newEnd). Both skins.
+next with the one primary (in view on a phone without a scroll), Back to the course and, when it's due, one Share. The beginner
+course's first unit has it since the launch (js/results.js FIRST_UNIT_NEW_END). Both skins.
 """
 import json
 import sys
@@ -78,10 +78,18 @@ def journey(f):
     lesson_end(f, None, 1, -1, percent=96, stars=3)
     f.wait("document.querySelector('[data-unit-song]')", what="unit 2's song")
     one_screen(f, "unit-end-offer", "unit", start_unit(f), 4)
-    # Its first unit keeps the end it had, until the first week's read.
+    # Its first unit: the new end since the launch (js/results.js FIRST_UNIT_NEW_END), the one it had before.
+    new_first = f.js("(await import('/js/results.js')).FIRST_UNIT_NEW_END")
     lesson_end(f, None, 0, 2)
-    assert not f.js(f"!!{END}"), "the beginner course's first unit has the new end"
-    f.shot("first-unit-as-before")
+    assert f.js(f"!!{END}") == new_first, f"the beginner course's first unit: the new end exactly when its switch is on ({new_first})"
+    f.shot("first-unit-end")
+    # Its last lesson, a take worth sharing and the unit done: one Share, never the unit's and the take's side by side.
+    lesson_end(f, None, 0, -1, share=True)
+    labels = json.dumps([t(f, "results.share.button"), t(f, "results.share.result"), t(f, "boards.challenge.button"), t(f, "voiceCard.share")])
+    shares = f.js(f"[...document.querySelectorAll('[data-ui=screen] button')].filter((b) => b.getClientRects().length && {labels}.includes(b.textContent.trim())).length")
+    assert shares <= 1, f"unit 1's last lesson: {shares} Share buttons"
+    assert f.js("!!document.querySelector('[data-voice-card]')"), "unit 1 done: the voice card"
+    f.shot("first-unit-last")
     # Accessible in every theme (the last one it leaves on is light).
     lesson_end(f, "breath", -1, -1)
     f.wait("document.querySelector('[data-end-course]')", what="the next course")

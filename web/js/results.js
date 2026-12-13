@@ -147,10 +147,10 @@ export function lessonMinutes(lesson) {
 }
 
 /**
- * The beginner course's first unit keeps the lesson end it had (LessonEnd) until Your first song comes on (js/your-song-on.js,
- * 2026-12-16; the coordinator), so the new one (LessonComplete) doesn't muddy the reads before it. Then set this to true.
+ * The beginner course's first unit kept the lesson end it had (LessonEnd) until Your first song came on (js/your-song-on.js,
+ * the 2026-12-12 launch; the coordinator), so the new one (LessonComplete) didn't muddy the reads before it. On since.
  */
-export const FIRST_UNIT_NEW_END = false;
+export const FIRST_UNIT_NEW_END = true;
 export const newEnd = (entry, firstUnit = FIRST_UNIT_NEW_END) => !!entry && (firstUnit || !!entry.course || entry.unitIndex > 0);
 
 /**

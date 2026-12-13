@@ -36,7 +36,8 @@
 
 @section('content')
     <x-site.header />
-    <main>
+    {{-- .sp-part: the part pages in Hillel's site style (docs/site-style-rollout.md, row 1), an elevation scoped as the song pages' .sp-song. --}}
+    <main class="sp-part">
         {{-- The top, two columns from 900 px (Hillel's redesign, 2026-11-10: "it makes better use of space"), top-aligned
              since his Be the voice mockup (2026-11-29): the trail, the heading, the lead, the part's own line and its facts
              in one ruled row at left; at right Be the voice as a card, then every part as a chip to switch to, this one
@@ -127,14 +128,15 @@
                         </div>
                     @endif
                 @endif
-                {{-- One primary: the player's Play when it's here, else Learn this part. --}}
+                {{-- One primary: Learn this part, the page's step into the app (Hillel's pick, 2026-12-13: "a clearer primary step");
+                     the player's Play is the player's own control. --}}
                 <div class="s-spart-foot">
                     <p>{{ __($s['free'] ? 'site.song_part.foot' : (($songPart['withheld'] ?? false) ? 'site.song_part.withheld_note' : 'site.song_part.plus_note')) }}</p>
                     {{-- The primary and Share as one row, so the foot never gains one (game mode stacks the foot's items), and what
                          Learn this part costs right under it, never pushed to the row's far end on a wide screen. --}}
                     <div class="s-spart-go">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;max-width:100%">
-                        <a href="{{ $songPart['startUrl'] }}" @class(['btn-secondary' => $s['free'], 'btn-primary' => ! $s['free']]) style="flex:1 1 auto" data-part-start>{{ __('site.song_part.start') }} <x-site.icon name="arrow" size="18" /></a>
+                        <a href="{{ $songPart['startUrl'] }}" class="btn-primary" style="flex:1 1 auto" data-part-start>{{ __('site.song_part.start') }} <x-site.icon name="arrow" size="18" /></a>
                         @include('site._share', ['surface' => 'page-part', 'url' => $songPart['canonical'], 'title' => $s['title'], 'text' => __('site.share.text_part', ['part' => mb_strtolower($p['name']), 'song' => $s['title']])])
                     </div>
                     {{-- What it costs, said before the tap (the whole-app UX review, item 15): outside the four songs a guest sings

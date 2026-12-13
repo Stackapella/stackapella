@@ -151,12 +151,13 @@ def journey(f):
     f.no_sideways("the share sheet")
     f.shot("share")
 
-    # Off: no card, whatever is kept.
-    sang(f, "held")
-    f.go("/?api=mock&scenario=&as=member&yoursong=0", "document.querySelector('[data-plan]')")
-    f.js("new Promise((r) => setTimeout(r, 600))")
-    title = f.js("document.querySelector('[data-plan-title]')?.textContent.trim()")
-    assert not f.js(f"!!{CARD}") and title == t(f, "home.plan.title"), f"the song on Home with it off: {title}"
+    # Off (only while the switch is): no card, whatever is kept.
+    if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
+        sang(f, "held")
+        f.go("/?api=mock&scenario=&as=member&yoursong=0", "document.querySelector('[data-plan]')")
+        f.js("new Promise((r) => setTimeout(r, 600))")
+        title = f.js("document.querySelector('[data-plan-title]')?.textContent.trim()")
+        assert not f.js(f"!!{CARD}") and title == t(f, "home.plan.title"), f"the song on Home with it off: {title}"
 
 
 if __name__ == "__main__":

@@ -140,13 +140,15 @@ def journey(f):
     f.wait(f"document.querySelector('[data-song-line-yours]')?.textContent.trim() === {json.dumps(t(f, 'yourSong.first.yours'))}", timeout=15, what="one of the parts is yours")
     f.no_sideways("listening through it")
     f.shot("listen")
-    # Off: lesson 1 as it was, its note found and Finish to press, nothing kept.
-    sing_note(f, "signedOut", on=False)
-    f.wait("document.querySelector('[data-note]')?.textContent === 'A3' && document.querySelector('[data-go-on]:not(:disabled)')", timeout=20, what="the note found, as before")
-    assert not f.js("!!document.querySelector('[data-song-line]')"), "the song, switched off"
-    f.go_on()
-    f.wait("document.querySelector('[data-note-result]')", what="the note's end, as before")
-    assert f.js(KEPT) is None, "a part kept, switched off"
+    # Off (only while the switch is: ?yoursong=0 can't turn the launch's constant off): lesson 1 as it was, its note found
+    # and Finish to press, nothing kept.
+    if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
+        sing_note(f, "signedOut", on=False)
+        f.wait("document.querySelector('[data-note]')?.textContent === 'A3' && document.querySelector('[data-go-on]:not(:disabled)')", timeout=20, what="the note found, as before")
+        assert not f.js("!!document.querySelector('[data-song-line]')"), "the song, switched off"
+        f.go_on()
+        f.wait("document.querySelector('[data-note-result]')", what="the note's end, as before")
+        assert f.js(KEPT) is None, "a part kept, switched off"
 
 
 if __name__ == "__main__":

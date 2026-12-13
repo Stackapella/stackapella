@@ -548,7 +548,8 @@ export const LearnView = {
             if (end ? end.kind === 'course' : course?.units?.at(-1)?.id === e.unit.id) return { kind: 'course', title: t('results.share.courseDone'), headline: courseName, line: t('results.share.courseLine'), text: t('results.share.courseText', { course: courseName }), lessonId: null };
             return { kind: 'unit', title: t('results.share.unitDone'), headline: unit, line: courseName, text: t('results.share.unitText', { unit, course: courseName }), lessonId: e.unit.lessons[0].id };
         },
-        unitShare: (vm) => !vm.courseEndShown && !!vm.unitMoment && !vm.songOffer && !vm.weekSongLine && !!vm.endScreen && claimShare(`${vm.unitMoment.kind}:${vm.entry.unit.id}`, vm.endScreen),
+        // Not beside the voice card (the free course's first unit done): its Share your voice is that moment's one Share.
+        unitShare: (vm) => !vm.courseEndShown && !!vm.unitMoment && !vm.songOffer && !vm.weekSongLine && !vm.voiceCardShown && !!vm.endScreen && claimShare(`${vm.unitMoment.kind}:${vm.entry.unit.id}`, vm.endScreen),
         /** One of the catalogue's courses just finished, every lesson of it sung: its entry, or null. */
         finishedCourse(vm) {
             if (!vm.done?.stars || !vm.entry?.course || vm.next || vm.sharpen || vm.entry.boss) return null;

@@ -35,10 +35,10 @@ export function weekSongNow(at = Date.now(), kept = weekSong()) {
 /**
  * Whether the ask is due: a return on days 1 to 6, nothing picked, never answered, and the ask ledger's day free for it
  * (js/ask-ledger.js: one ask a day across install, reminders and accounts; the UX look, 2026-12-01). `allowed` for the tests.
- * Never with your first song on: their song is already started (a pick already made runs out its week).
+ * Never with your first song on (`quiet`, for the tests): their song is already started (a pick already made runs out its week).
  */
-export function weekSongAskDue({ days, picked = !!weekSong(), asked = local.get(ASKED) === '1', allowed = askAllowed(ASK, readLedger()) }) {
-    return !yourSongOn() && Number.isInteger(days) && days >= 1 && days <= 6 && !picked && !asked && allowed;
+export function weekSongAskDue({ days, picked = !!weekSong(), asked = local.get(ASKED) === '1', allowed = askAllowed(ASK, readLedger()), quiet = yourSongOn() }) {
+    return !quiet && Number.isInteger(days) && days >= 1 && days <= 6 && !picked && !asked && allowed;
 }
 
 /** A song picked: kept for the week, from its first phrase. */
