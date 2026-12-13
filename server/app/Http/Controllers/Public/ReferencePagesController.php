@@ -57,6 +57,7 @@ final class ReferencePagesController extends Controller
             'module' => Reference::MODULE,
             'preloads' => ToolPreloads::for(Reference::MODULE),
             'data' => Reference::data($kind, $featured),
+            'plays' => self::plays($kind, $rows, $featured),
             'directory' => SitePages::directory(null, Reference::related($kind)),
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             'try' => self::tryUrl($kind),
@@ -102,6 +103,35 @@ final class ReferencePagesController extends Controller
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             'try' => self::tryUrl($kind),
         ], 200, SongPagesController::headers());
+    }
+
+    /**
+     * Each row's card for the table's play buttons (an interval's or a chord's; a voice type's range is its own page's):
+     * by slug, its heading (name, cells; the link is the row's own), its data, and only the card words that differ from the featured card's
+     * (a chord's symbol and tones), so the page carries the family's words once.
+     *
+     * @param  list<array{url: string, name: string, cells: list<string>, n: string, line: string|null}>  $rows
+     * @return array<string, array<string, mixed>>
+     */
+    private static function plays(string $kind, array $rows, string $featured): array
+    {
+        if ($kind === 'voice-types') {
+            return [];
+        }
+        $base = Reference::card($kind, $featured);
+        $plays = [];
+        foreach ($rows as $row) {
+            $slug = basename((string) $row['url']);
+            $card = Reference::card($kind, $slug);
+            $plays[$slug] = [
+                'name' => $row['name'],
+                'cells' => $row['cells'],
+                'data' => Reference::data($kind, $slug),
+                'card' => array_filter($card, static fn (mixed $value, string|int $key): bool => ($base[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH),
+            ];
+        }
+
+        return $plays;
     }
 
     /**

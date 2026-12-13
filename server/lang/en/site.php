@@ -7019,6 +7019,8 @@ return [
                 ],
             ],
         ],
+        // The index tables' play button on an interval's or a chord's row (its name; the name itself opens its page).
+        'play' => 'Hear :name',
         'voices' => [
             'index' => [
                 'eyebrow' => 'Voice types',

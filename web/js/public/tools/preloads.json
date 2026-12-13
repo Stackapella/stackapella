@@ -508,6 +508,19 @@
     "/js/public/voices.js",
     "/js/public/demo-player.js"
   ],
+  "/js/public/reference-index.js": [
+    "/js/public/reference-index.js",
+    "/js/public/reference-cards.js",
+    "/js/just.js",
+    "/js/theory.js",
+    "/js/notes.js",
+    "/js/public/voices.js",
+    "/js/public/tones.js",
+    "/js/public/piano.js",
+    "/js/public/staff.js",
+    "/js/public/tool-layout.js",
+    "/js/dsp.js"
+  ],
   "/js/public/row-search.js": [
     "/js/public/row-search.js"
   ],

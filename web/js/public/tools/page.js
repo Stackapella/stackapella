@@ -125,7 +125,7 @@ async function start() {
     const words = JSON.parse(stage.querySelector('[data-tool-words]')?.textContent || '{}');
     try {
         const module = await import(src);
-        module[mount](stage, {
+        const handle = module[mount](stage, {
             words,
             // The brand row's slot for the tool's key control (the tuner's A4, the metronome's metre), if the page has one.
             keySlot: document.querySelector('[data-tool-key]'),
@@ -154,7 +154,12 @@ async function start() {
             // What the page hands the tool besides its words (the key finder's songs), when it has any.
             ...data(stage),
         });
+        // The tool's handle (a reference card's { stop }) and its words, for a page that swaps the card
+        // (js/public/reference-index.js): the mount replaces the stage's contents, its words' script too.
+        stage.toolHandle = handle;
+        stage.toolWords = words;
         stage.dataset.state = 'ready';
+        stage.dispatchEvent(new CustomEvent('tool-ready'));
         offline(Array.isArray(module.WARM) ? module.WARM : []);
     } catch (error) {
         console.error('The tool could not start', error);

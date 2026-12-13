@@ -16161,6 +16161,20 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sx-table thead th { font-size: 12.5px; font-weight: 600; color: var(--sx-label); }
 .sx-table tbody th a { font-weight: 700; }
 .sx-table tbody th a:hover { color: var(--sx-rust); }
+.sx-ref-row { display: inline-flex; align-items: center; gap: 12px; }
+/* On a phone the row's button would push the table past the screen: closer cells and a closer button. */
+@media (max-width: 599px) { .sx-table { padding-inline: 10px; } .sx-table :is(th, td) { padding-inline: 6px; } .sx-ref-row { gap: 8px; } }
+/* A row's play button (js/public/reference-index.js): a 30 px soft disc with the play mark, its touch area 44 px; the row
+   playing in the player is rust. The name beside it stays the link to its page. */
+.sx-ref-row-play { position: relative; flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--sx-soft); color: var(--sx-ink); }
+.sx-ref-row-play[hidden] { display: none; }
+.sx-ref-row-play::before { content: ''; position: absolute; inset: -7px; }
+.sx-ref-row-play > span { width: 9px; height: 10px; margin-inline-start: 2px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+[dir='rtl'] .sx-ref-row-play > span { margin-inline-start: 0; margin-inline-end: 2px; transform: scaleX(-1); }
+.sx-ref-row-play:hover { color: var(--sx-rust); }
+.sx-ref-row-play[data-on] { background: var(--sx-rust); color: #fff; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-ref-row-play { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .sx-ref-row-play[data-on] { background: var(--arc-pink); color: #1d0712; }
 @media (min-width: 900px) {
     .sx-guide-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
     .sx-guide-cols > .s-tool-guide, .sx-guide-cols > .s-tool-guide + .s-tool-guide { display: block; margin-top: 0; padding-top: 20px; border-top: 1.5px solid var(--sx-ink); }

@@ -47,6 +47,37 @@ final class ReferenceTopTest extends TestCase
         }
     }
 
+    public function test_an_interval_or_chord_row_has_a_play_button_and_its_card_while_its_name_opens_its_page(): void
+    {
+        foreach (['intervals', 'chords'] as $kind) {
+            $html = (string) $this->get('/'.$kind)->assertOk()->getContent();
+            $rows = Reference::rows($kind);
+
+            // One button per row, hidden until js/public/reference-index.js can swap the player; the name stays the link.
+            $this->assertSame(count($rows), substr_count($html, 'class="sx-ref-row-play"'), $kind);
+            $slug = basename($rows[1]['url']);
+            $this->assertStringContainsString('data-ref-play="'.$slug.'" aria-label="Hear '.e($rows[1]['name']).'" hidden><span aria-hidden="true"></span></button><a href="'.$rows[1]['url'].'" class="s-lk">', $html, $kind);
+            $this->assertStringContainsString('<script type="module" src="/js/public/reference-index.js"></script>', $html, $kind);
+
+            $this->assertSame(1, preg_match('#<script type="application/json" data-ref-plays>(.*?)</script>#s', $html, $m), $kind);
+            $plays = json_decode($m[1], true);
+            $this->assertSame(array_map(static fn (array $row): string => basename($row['url']), $rows), array_keys($plays), $kind);
+            $this->assertSame(Reference::data($kind, $slug), $plays[$slug]['data'], $kind);
+        }
+
+        // Only what differs from the featured card's words travels per row: a chord's symbol, an interval nothing.
+        $chords = Reference::rows('chords');
+        $html = (string) $this->get('/chords')->getContent();
+        preg_match('#data-ref-plays>(.*?)</script>#s', $html, $m);
+        $minor = json_decode($m[1], true)['minor'];
+        $this->assertSame('m', $minor['card']['name']);
+        $this->assertArrayNotHasKey('together', $minor['card']);
+        $this->assertNotEmpty($chords);
+
+        // A voice type's range is its own page's: no buttons there.
+        $this->get('/voice-types')->assertOk()->assertDontSee('sx-ref-row-play', false)->assertDontSee('reference-index.js', false);
+    }
+
     public function test_a_chord_and_a_voice_type_are_numbered_by_their_place_with_their_line(): void
     {
         $rows = Reference::rows('chords');

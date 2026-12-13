@@ -277,6 +277,15 @@ def getting_started(f):
                 && parseFloat(document.querySelector('[data-ui=capture-pulse-only] .inset-x-0')?.style.height) > 50""", what="holding, the dot filling")
             shoot(f, "your-voice--note")
             thaw(f)
+        if f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
+            # Your first song (since the launch, 2026-12-12): the note held, the first line of Amazing Grace comes in
+            # around it, and the lesson ends by itself on You're 1 of 4 parts, the note kept as the held part.
+            f.wait("document.querySelector('[data-song-end][data-sung=\"1\"]')", timeout=40, what="lesson 1's end, 1 of 4 parts")
+            assert f.js("(await (await import('/js/your-song.js')).yourSong())?.home") == 57, "found another note"
+            f.js(f"{AUDIO}.engine.setLoopback(false)")
+            if wanted("getting-started--first-note"):
+                shoot(f, "getting-started--first-note", scroll="window.scrollTo(0, 0)", wait=1.5)
+            return
         f.wait("document.querySelector('[data-listening]')?.dataset.phase === 'found'", timeout=15, what="the note found")
         # A3 (57), named as the page names it (another language's note names: SHOTS_LANG).
         assert f.js("document.querySelector('[data-note]').textContent") == f.js("(await import('/js/dsp.js')).midiName(57)"), "found another note"

@@ -34,12 +34,11 @@
         <section class="s-wrap sx-ref-player" aria-labelledby="player-h">
             @if ($feature !== null)
                 {{-- The card's own heading: its name, linked to its page, and its first two facts as the table has them. --}}
-                <div class="sx-ref-player-head">
-                    <p class="sx-label"><span class="sx-fact-k">{{ $head[1] ?? '' }}</span> {{ $feature['cells'][0] ?? '' }}</p>
-                    <h2 id="player-h"><a href="{{ $feature['url'] }}">{{ $feature['name'] }}&nbsp;<span aria-hidden="true">&rarr;</span></a></h2>
-                    @if (($feature['cells'][1] ?? '') !== '' && ($feature['cells'][1] ?? '') !== '-')
-                        <p class="sx-ref-player-line"><span class="sx-fact-k">{{ $head[2] ?? '' }}</span> {{ $feature['cells'][1] }}</p>
-                    @endif
+                <div class="sx-ref-player-head" data-ref-head>
+                    <p class="sx-label"><span class="sx-fact-k">{{ $head[1] ?? '' }}</span> <span data-ref-cell="0">{{ $feature['cells'][0] ?? '' }}</span></p>
+                    <h2 id="player-h"><a href="{{ $feature['url'] }}" data-ref-link>{{ $feature['name'] }}&nbsp;<span aria-hidden="true">&rarr;</span></a></h2>
+                    @php($line = (string) ($feature['cells'][1] ?? ''))
+                    <p class="sx-ref-player-line" @if ($line === '' || $line === '-') hidden @endif><span class="sx-fact-k">{{ $head[2] ?? '' }}</span> <span data-ref-cell="1">{{ $line }}</span></p>
                 </div>
             @endif
             <div class="s-ref {{ $room }}" data-tool="ref-{{ $kind }}" data-src="{{ $module }}" data-mount="{{ $mount }}">
@@ -51,11 +50,17 @@
 
         {{-- Every page of the family in one table, in a white card; each name links to its own page. --}}
         <section class="s-wrap s-sec2 s-tool-guide" aria-labelledby="page-h">
+            {{-- A row's play button (an interval or a chord) swaps the player above to that row and plays it, in place: its name
+                 still opens its page. Shown by js/public/reference-index.js, which holds each row's card. --}}
+            @if ($plays !== [])
+                <script type="application/json" data-ref-plays>@json($plays)</script>
+            @endif
             <div class="s-tool-table sx-table"><table>
                 <thead><tr>@foreach ((array) $words['table']['head'] as $cell)<th scope="col">{{ $cell }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach ($rows as $row)
-                        <tr><th scope="row"><a href="{{ $row['url'] }}" class="s-lk">{{ $row['name'] }}</a></th>@foreach ($row['cells'] as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+                        @php($slug = basename((string) $row['url']))
+                        <tr><th scope="row">@if (isset($plays[$slug]))<span class="sx-ref-row"><button type="button" class="sx-ref-row-play" data-ref-play="{{ $slug }}" aria-label="{{ __('site.reference.play', ['name' => $row['name']]) }}" hidden><span aria-hidden="true"></span></button><a href="{{ $row['url'] }}" class="s-lk">{{ $row['name'] }}</a></span>@else<a href="{{ $row['url'] }}" class="s-lk">{{ $row['name'] }}</a>@endif</th>@foreach ($row['cells'] as $cell)<td>{{ $cell }}</td>@endforeach</tr>
                     @endforeach
                 </tbody>
             </table></div>
@@ -89,4 +94,7 @@
     </main>
     <x-site.footer />
     <script type="module" src="/js/public/tools/page.js"></script>
+    @if ($plays !== [])
+        <script type="module" src="/js/public/reference-index.js"></script>
+    @endif
 @endsection

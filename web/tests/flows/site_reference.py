@@ -1,7 +1,8 @@
 """The reference pages (/intervals, /chords, /voice-types and every page each lists; docs/seo-growth-plan.md item 4) on
 the server's own site, like site_integration: each index links its pages in one table; each page has the brand row
 first (its logo counted as ?ref=<family>), one H1 before the card, frontend's card mounted from the page's own words
-and data (js/public/reference-cards.js), its play buttons sounding without a page error, and nothing sideways.
+and data (js/public/reference-cards.js), its play buttons sounding without a page error, and nothing sideways. On the
+interval and chord indexes, a row's play button swaps the player to that row and plays it, its name still a link.
 
     python3 -I tests/flows/site_reference.py http://127.0.0.1:8791
 """
@@ -26,6 +27,8 @@ def journey(f):
         assert len(pages) >= 6, f"/{family} links {pages}"
         if family == "intervals":
             f.shot(family)
+        if family != "voice-types":
+            rows(f, family, pages)
         for i, path in enumerate(pages):
             # The room held before the card mounts never overshoots it (a jump up is a layout shift too).
             f.go(path, READY)
@@ -43,6 +46,23 @@ def journey(f):
             f.run("document.querySelectorAll('[data-ui=ref-card] [data-plays] button').forEach((b) => b.click())")
             if i in (2, 3) and family != "voice-types" or (family == "voice-types" and i == 2):
                 f.shot(path.strip("/").replace("/", "-"))
+
+
+def rows(f, family, pages):
+    """A row's play button (js/public/reference-index.js): shown once the player is ready, one per linked row; a tap
+    mounts that row's card in the player, renames and relinks the player's heading, marks the row, and plays it."""
+    f.wait(READY)
+    f.wait("[...document.querySelectorAll('[data-ref-play]')].every((b) => !b.hidden)")
+    assert f.js("document.querySelectorAll('[data-ref-play]').length") == len(pages), f"/{family}: a play button per row"
+    target = pages[2]
+    slug = target.rsplit("/", 1)[1]
+    f.run(f"document.querySelector('[data-ref-play=\"{slug}\"]').click()")
+    assert f.js("document.querySelector('[data-ref-link]').getAttribute('href')") == target, f"/{family}: the player links its row"
+    name = f.js(f"document.querySelector('main table a[href=\"{target}\"]').textContent.trim()")
+    assert f.js("document.querySelector('#player-h').textContent").startswith(name), f"/{family}: the player names its row"
+    assert json.loads(f.js("JSON.stringify([...document.querySelectorAll('[data-ref-play][data-on]')].map((b) => b.dataset.refPlay))")) == [slug], f"/{family}: its row marked"
+    assert f.js("document.querySelector('[data-ui=ref-facts]').textContent.trim().length > 0"), f"/{family}: the row's card has its words"
+    f.shot(f"{family}-row")
 
 
 def voice_type(f, path):
