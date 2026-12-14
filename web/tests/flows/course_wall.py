@@ -33,33 +33,32 @@ def journey(f):
     # What it says (one component, CourseWall): why, what comes with the account, free with no card, and a way in
     # for someone who has one. No title card's fanfare before it, and no step count over it.
     text = f.js(f"{WALL}.innerText")
-    for key in ("courses.wall.title", "courses.wall.keepAll", "courses.wall.free", "courses.wall.signIn"):
+    for key in ("courses.wall.title", "courses.wall.signIn", "courses.wall.notRightNow"):
         assert t(f, key) in text, f"the wall says {key}: {text}"
+    assert t(f, "courses.wall.lineNote") in text or t(f, "courses.wall.linePlace") in text, f"the wall's one line: {text}"
     assert not f.js("document.querySelector('[data-step-bars]')"), "a step count over the wall"
     assert f.js(f"{WALL}.dataset.wallArm") in (None, ""), "arm a (no experiment running): the wall as it is"
     assert "acct_course" not in (f.js("localStorage.getItem('stackapella.asks')") or ""), "the wall wrote to the asks' ledger"
-    # What waits, named, and one quiet way back for a guest not making an account (docs/retention-plan.md, idea 2): a
-    # text link under the wall's own links, never a second button: the share sheet, or tomorrow in the calendar.
+    # What waits, named (docs/retention-plan.md, idea 2), in the wall's one line.
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     assert expected and f.js("document.querySelector('[data-wall-next]')?.textContent.trim()") == expected, expected
-    # One way to continue (the UX review, item 2): the sign-up ways, then under a hairline Sign in and Not now. The way
-    # back for later shows at once, on phones too (docs/coming-back-plan.md, Now 1): Send myself the link where there's a
-    # share sheet, beside Add tomorrow to my calendar, text links, never a button. The song and Back to the course wait
-    # under Not now.
-    assert not f.js("document.querySelector('[data-wall-later]')"), "the gentler ways show before Not now"
-    assert f.js("!!document.querySelector('[data-wall-foot] [data-wall-sign-in]')"), "Sign in isn't in the wall's footer"
-    back = f.js("[...document.querySelectorAll('[data-wall-foot] [data-wall-back] button')].map((b) => b.className)")
-    assert 1 <= len(back) <= 2 and not any("btn-" in c for c in back), f"the way back, text links before Not now: {back}"
-    assert f.js("!!document.querySelector('[data-wall-back] [data-calendar]')"), "Add tomorrow to my calendar beside the link"
+    # Hillel's design (2026-12-14): one primary (the first sign-up way), the rest outline buttons, Sign in centred; no take
+    # for a guest who never held a note here (the take is lesson 1's, nothing stands in); and under a hairline, Not right
+    # now, which opens the ways back for later as two cards, the song and the way on without an account.
+    assert f.js(f"{WALL}.querySelectorAll('.btn-primary').length") == 1, "not one primary on the wall"
+    assert not f.js("document.querySelector('[data-wall-take]')"), "a take with no note held"
+    assert not f.js("document.querySelector('[data-wall-later]')"), "the gentler ways show before Not right now"
+    assert not f.js("document.querySelector('[data-wall-back]')"), "the way back shows before Not right now"
     f.run("globalThis.countsSent = []")
+    f.run("document.querySelector('[data-wall-not-now]').click()")
+    f.wait("document.querySelector('[data-wall-later]') && document.querySelector('[data-wall-not-now]').getAttribute('aria-expanded') === 'true'", what="the gentler ways")
+    f.wait(f"{SENT}.then((kinds) => kinds.includes('cal_tomorrow_shown:wall'))", what="the wall's way back counted shown, once open")
+    assert f.js("document.querySelectorAll('[data-wall-later] [data-wall-back]').length") == 1, "the way back, once"
     f.run("document.querySelector('[data-wall-back] [data-calendar]').click()")
     f.wait("document.querySelectorAll('[data-wall-back] [data-calendar-at]').length === 2", what="morning or evening")
     f.run("document.querySelector('[data-calendar-at=morning]').click()")
     f.wait("document.querySelector('[data-wall-back] [data-tomorrow-added]')", what="the entry made")
     f.wait(f"{SENT}.then((kinds) => kinds.includes('cal_tomorrow_tap:wall') && kinds.includes('cal_at:morning'))", what="the calendar entry counted by place and time")
-    f.run("document.querySelector('[data-wall-not-now]').click()")
-    f.wait("document.querySelector('[data-wall-later]') && document.querySelector('[data-wall-not-now]').getAttribute('aria-expanded') === 'true'", what="the gentler ways")
-    assert not f.js("!!document.querySelector('[data-wall-later] [data-wall-back]')"), "the way back twice, under Not now too"
     f.shot("wall")
     # Back to the course: its Not now, a plain count each time.
     f.run("globalThis.countsSent = []")
@@ -124,9 +123,28 @@ def journey(f):
     f.wait("window.__left", what="Google's sign-in started")
     left = f.js("window.__left")
     assert left == {"action": "/auth/google", "intended": "/learn/1-match"}, f"to Google and back to lesson 2: {left}"
+    wall_take(f)
     guest_sings_first(f)
     wall2_later(f)
     member_never_walled(f)
+
+
+def wall_take(f):
+    """Their own note on the wall (Hillel's design, 2026-12-14): lesson 1's kept note (js/day-one-note.js) as "Your note ·
+    A3", its length, and bars that fill as it plays on the audio clock."""
+    f.run("""const db = await import('/js/db.js'); const sr = 48000; const samples = new Float32Array(sr * 2);
+        for (let i = 0; i < samples.length; i++) samples[i] = 0.3 * Math.sin(2 * Math.PI * 220 * i / sr);
+        await db.put('meta', { samples, sampleRate: sr, note: 57, at: Date.now() }, 'dayOneNote');""")
+    f.go("/learn/1-match?api=mock&scenario=&as=signedOut", WALL)
+    f.wait("document.querySelector('[data-wall-take]')", what="their note on the wall")
+    said = f.js("document.querySelector('[data-wall-take]').innerText")
+    assert t(f, "courses.wall.take", {"note": "A3"}) in said and "0:02" in said, said
+    f.js("(await import('/js/audio.js')).unlock()")
+    f.run("document.querySelector('[data-wall-take-play]').click()")
+    f.wait("document.querySelectorAll('[data-wall-take-bars] [data-played]').length > 0", what="the bars filling as it plays")
+    f.no_sideways("the wall's take")
+    f.shot("wall-take")
+    f.run("await (await import('/js/db.js')).remove('meta', 'dayOneNote')")
 
 
 def guest_sings_first(f):

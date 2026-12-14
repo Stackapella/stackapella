@@ -37,10 +37,14 @@ import { hzToMidi } from '../dsp.js';
 import { pageNaming, pitchName } from '../notes.js';
 import { token } from '../colors.js';
 import { trackInWorker, VOICED_CLARITY } from '../pitchtrack.js';
-import { follow, voiceFollower } from '../livevoice.js';
 import { catalogueGuides, realVoice, songTemplate } from '../public/app-voices.js';
-import { softenBreaths } from '../soften-breaths.js';
 import { expressiveTrack, renderTrack } from './take.js';
+
+// Play's own code, fetched when the voices are first made (prepare(), on a hover, a focus or the press) and never with
+// the page: the follower that hears a voice as Sing does (livevoice.js) and the breaths' softening for a library voice
+// (a song part page's request budget, 2026-12-14). `followers` is the loaded livevoice.js, for the mic's every frame.
+let followers = null;
+const loadFollowers = async () => (followers ??= await import('../livevoice.js'));
 
 /** The keyboard's notes in the page's language (notes.js pageNaming): Do5 on a Spanish page, C5 on an English one. */
 const laneNoteName = (midi) => {
@@ -273,7 +277,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         if (state.mode === 'sing') {
             // The others play whether or not the mic answers; your notes light once it does.
             if (state.offset === 0 || !state.live) {
-                state.live = voiceFollower();
+                state.live = (await loadFollowers()).voiceFollower();
                 song.track = [];
                 song.results = song.notes.map((n) => ({ beat: n.beat, hit: false, inTune: [] }));
             }
@@ -325,6 +329,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
                 try {
                     // A library voice plays with its breaths softened, by its own part's notes (js/soften-breaths.js).
                     const voice = await real(guides[key]);
+                    const { softenBreaths } = await import('../soften-breaths.js');
                     await softenBreaths(voice.samples, rate, song.parts[key], 60 / song.template.tempo, voice.offsetSeconds);
                     return voice;
                 } catch (error) {
@@ -355,6 +360,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
     /** The part followed, heard as Sing hears a singer: the tracker's readings through Sing's own light (livevoice.js). */
     async function hear({ samples, offsetSeconds }, rate) {
         const tracked = await trackInWorker(samples, rate);
+        const { follow, voiceFollower } = await loadFollowers();
         const beat = 60 / song.template.tempo;
         let voice = voiceFollower();
         const track = [];
@@ -380,7 +386,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         const beat = 60 / song.template.tempo;
         const note = song.notes.find((n) => seconds >= n.beat * beat && seconds < (n.beat + n.length) * beat);
         const hz = frame.hz > 0 ? frame.hz : 0;
-        state.live = follow(state.live, { seconds, hz, shownHz: hz, loudness: frame.loudness ?? -30 }, note ? { beat: note.beat, pitch: note.pitch } : null);
+        state.live = followers.follow(state.live, { seconds, hz, shownHz: hz, loudness: frame.loudness ?? -30 }, note ? { beat: note.beat, pitch: note.pitch } : null);
         if (hz) song.track.push({ seconds, midi: hzToMidi(hz), level: state.live.loud.level });
         // Each voiced reading, for the part page's "Is this part for me?" (part-player.js): the pitch heard, the part's note
         // then (null in a rest) and when.

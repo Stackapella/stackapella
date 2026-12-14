@@ -1472,7 +1472,7 @@
             "sitting": {
                 "leave": "Ver la lista",
                 "skip": "Saltar por ahora",
-                    "next": "Siguiente"
+                "next": "Siguiente"
             },
             "title": "Clips para los cursos",
             "hint": "Toca uno para grabarlo o para repetirlo.",
@@ -2498,7 +2498,20 @@
             "tomorrowAdded": "Abre el archivo para añadirlo a tu calendario.",
             "tomorrowTitle": "Stackapella: tu nota dentro de un acorde, un minuto más o menos",
             "calendarTitle": "Cantar: {title}",
-            "notNow": "Ahora no"
+            "notNow": "Ahora no",
+            "lineNote": "Una cuenta gratis guarda tu nota y tu lugar, y abre todas las lecciones. Sin tarjeta ni prueba.",
+            "linePlace": "Una cuenta gratis guarda tu lugar y abre todas las lecciones. Sin tarjeta ni prueba.",
+            "take": "Tu nota · {note}",
+            "takePlay": "Escuchar tu nota",
+            "takeStop": "Parar tu nota",
+            "emailButton": "Seguir con tu correo",
+            "notRightNow": "Ahora no",
+            "sendDetail": "Sigue en otro dispositivo",
+            "remind": "Recuérdamelo mañana",
+            "remindDetail": "Apunta la lección de mañana en tu calendario",
+            "remindWhen": "¿Cuándo, mañana?",
+            "withoutAccount": "Seguir sin cuenta",
+            "lessonDone": "Lección {n} completada"
         },
         "yours": "Tus cursos",
         "group": {

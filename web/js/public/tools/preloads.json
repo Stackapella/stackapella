@@ -423,11 +423,7 @@
     "/js/public/landing-chord.js",
     "/js/public/app-voices.js",
     "/js/public/count.js",
-    "/js/recorded-guides.js",
-    "/js/automated.js",
-    "/js/db.js",
-    "/js/soften-breaths.js",
-    "/js/breaths.js"
+    "/js/automated.js"
   ],
   "/js/public/landing.js": [
     "/js/public/landing.js"
@@ -459,14 +455,10 @@
     "/js/public/count.js",
     "/js/synth.js",
     "/js/scoring.js",
-    "/js/recorded-guides.js",
     "/js/sentry-envelope.js",
     "/js/automated.js",
     "/js/pitchtrack.js",
-    "/js/db.js",
-    "/js/soften-breaths.js",
-    "/js/dsp.js",
-    "/js/breaths.js"
+    "/js/dsp.js"
   ],
   "/js/public/moving.js": [
     "/js/public/moving.js",
@@ -594,18 +586,12 @@
     "/js/notes.js",
     "/js/colors.js",
     "/js/pitchtrack.js",
-    "/js/livevoice.js",
     "/js/public/app-voices.js",
-    "/js/soften-breaths.js",
     "/js/embed/take.js",
     "/js/camera.js",
     "/js/gem-spec.js",
     "/js/glass.js",
-    "/js/scoring.js",
-    "/js/pitch-display.js",
-    "/js/recorded-guides.js",
-    "/js/breaths.js",
-    "/js/db.js"
+    "/js/scoring.js"
   ],
   "/js/public/song-version.js": [
     "/js/public/song-version.js"

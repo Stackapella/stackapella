@@ -143,6 +143,8 @@ export const LearnView = {
                     <span class="text-xs tabular-nums text-muted">{{ t('course.stepCount', { step: step + 1, total: entry.lesson.steps.length }) }}<span v-if="slower" data-slower> · {{ t('course.slower') }}</span><span class="sr-only"> · {{ t(STEP_KIND[current.kind] ?? STEP_KIND.play) }}</span></span>
                     <span class="flex w-14 gap-1 sm:w-24" aria-hidden="true" data-step-bars><span v-for="(s, i) in entry.lesson.steps" :key="i" class="h-1.5 flex-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line'"></span></span>
                 </div>
+                <!-- On the wall, the lesson before it finished (Hillel's wall design, 2026-12-14): only where it's true. -->
+                <p v-else-if="entry && needsAccount && doneBefore" class="flex shrink-0 items-center gap-2 text-xs font-semibold text-cream" data-wall-done><span class="size-2 rounded-full bg-good" aria-hidden="true"></span>{{ t('courses.wall.lessonDone', { n: doneBefore }) }}</p>
             </div></header>
             <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top, until they go back or finish. -->
             <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></div>
@@ -154,7 +156,7 @@ export const LearnView = {
                 <!-- Signed out past lesson 1 of a course (Hillel, 2026-11-06): a free account, never a price. -->
                 <!-- The account still being checked where a guest would meet the wall: the lesson's own wait, never a flash of the wall. -->
                 <p v-else-if="needsAccount === null || (needsAccount && !mySongRead)" class="text-muted" role="status" data-account-checking>{{ t('course.loading') }}</p>
-                <CourseWall v-else-if="needsAccount" place="lesson" :your-song="wallSong" :course="entry.course" :lesson-id="entry.lesson.id" :home="courseHome" :level="1" class="max-w-xl" />
+                <CourseWall v-else-if="needsAccount" place="lesson" :your-song="wallSong" :course="entry.course" :lesson-id="entry.lesson.id" :home="courseHome" :level="1" />
                 <p v-else-if="!open" class="text-cream">{{ entry.boss ? sk('boss.lockedSerious', 'boss.locked') : sk('course.lockedSerious', 'course.locked') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('course.backToCourse') }}</a></p>
                 <!-- A unit's boss round (docs/boss-round-plan.md): its intro before the first step, and its own end. -->
                 <BossIntro v-else-if="entry.boss && !bossStarted && !done" ref="bossIntro" :unit="entry.unitIndex + 1" :unit-title="localized(entry.unit.title)" :title="localized(entry.lesson.title)" :best="bossResult(learning.progress, entry.unit.id)?.best ?? null" :beaten="bossBeaten(learning.progress, entry.unit.id)" :ready="!!bossNotes" @start="bossStart" @later="goBack('/learn')" />
@@ -687,6 +689,12 @@ export const LearnView = {
          * (not known yet) while the account is still being checked on a device that kept none: a member opening a later
          * lesson directly saw the wall flash before their account came (the coordinator, 2026-11-08).
          */
+        /** On the wall, the lesson before this one's place in its unit when it's finished (starred), else 0. */
+        doneBefore() {
+            const lessons = this.entry?.unit?.lessons ?? [];
+            const at = lessons.findIndex((lesson) => lesson.id === this.entry?.lesson.id);
+            return at > 0 && this.courseProgress?.lessons?.[lessons[at - 1].id]?.stars ? at : 0;
+        },
         needsAccount() {
             const entry = this.entry;
             // Your first song: a guest sings the first two parts, and an account opens the rest (docs/first-song-plan.md).

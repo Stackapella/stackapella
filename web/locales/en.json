@@ -6318,7 +6318,20 @@
             "tomorrowTitle": "Stackapella: your note in a chord, about a minute",
             "songFirst": "Sing a song first",
             "calendarTitle": "Sing: {title}",
-            "notNow": "Not now"
+            "notNow": "Not now",
+            "lineNote": "A free account keeps your note and your place, and opens every lesson. No card, no trial.",
+            "linePlace": "A free account keeps your place and opens every lesson. No card, no trial.",
+            "take": "Your note · {note}",
+            "takePlay": "Play your note",
+            "takeStop": "Stop your note",
+            "emailButton": "Continue with email",
+            "notRightNow": "Not right now",
+            "sendDetail": "Pick up on another device",
+            "remind": "Remind me tomorrow",
+            "remindDetail": "Adds tomorrow's lesson to your calendar",
+            "remindWhen": "When tomorrow?",
+            "withoutAccount": "Continue without an account",
+            "lessonDone": "Lesson {n} complete"
         },
         "yours": "Your courses",
         "group": {

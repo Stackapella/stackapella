@@ -15,10 +15,22 @@ export const TomorrowCalendar = {
         line: Boolean, // lesson 1's end: what tomorrow holds, above the link
         free: { type: Boolean, default: true }, // the free course's entry title; another course's keeps its lesson's
         center: Boolean, // centred on a phone, at the start from md (lesson 1's end, under its centred result)
+        card: Boolean, // the lesson page's wall, inside its quiet way out: a card naming the reminder and what it adds
     },
     data: () => ({ choosing: false, added: false }),
     template: `
-        <div class="space-y-1 text-sm" data-tomorrow :data-place="place">
+        <div v-if="card" class="card flex min-h-11 flex-col items-start justify-center gap-1 p-4 text-left" data-tomorrow :data-place="place">
+            <span v-if="added" class="text-sm text-muted" role="status" data-tomorrow-added>{{ t('courses.wall.tomorrowAdded') }}</span>
+            <button v-else-if="!choosing" type="button" class="flex w-full flex-col items-start gap-1 text-left" data-calendar @click="choosing = true"><span class="font-semibold text-cream">{{ t('courses.wall.remind') }}</span><span class="text-sm text-muted">{{ t('courses.wall.remindDetail') }}</span></button>
+            <template v-else>
+                <span class="font-semibold text-cream">{{ t('courses.wall.remindWhen') }}</span>
+                <span class="flex flex-wrap gap-x-4 text-sm">
+                    <button type="button" class="link inline-flex min-h-11 items-center" data-calendar-at="morning" @click="add('morning')">{{ t('courses.wall.morning') }}</button>
+                    <button type="button" class="link inline-flex min-h-11 items-center" data-calendar-at="evening" @click="add('evening')">{{ t('courses.wall.evening') }}</button>
+                </span>
+            </template>
+        </div>
+        <div v-else class="space-y-1 text-sm" data-tomorrow :data-place="place">
             <p v-if="line" class="text-muted" data-tomorrow-line>{{ t('courses.wall.tomorrowLine') }}</p>
             <p class="flex flex-wrap items-center gap-x-4 gap-y-1" :class="center ? 'justify-center md:justify-start' : ''">
                 <slot />

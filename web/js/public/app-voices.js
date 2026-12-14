@@ -3,7 +3,9 @@
 // (templates.catalogue, the source Sing uses), and a real voice decoded as the app decodes one (recorded-guides.js).
 // No Vue, no import map (public_imports_check).
 
-import { recordingApplies, trimDecoded } from '../recorded-guides.js';
+// recorded-guides.js (and its db.js and breaths) is read only when the voices are made, never with a page that shows
+// a player without playing it (a song part page's request budget, 2026-12-14).
+const guidesCode = () => import('../recorded-guides.js');
 
 // The song's own answer from the public catalogue (templates.show: its template and its voices), read once a page.
 const answers = new Map();
@@ -29,6 +31,7 @@ function songAnswer(slug) {
 export async function catalogueGuides(id, template) {
     try {
         const answer = await songAnswer(id);
+        const { recordingApplies } = await guidesCode();
         const guides = {};
         for (const voice of answer.voices ?? []) {
             if (voice.default === true && recordingApplies({ recording: voice, version: answer.template?.version, template })) guides[voice.partKey] = voice;
@@ -44,6 +47,7 @@ async function listedGuides(id, template) {
         const response = await fetch('/api/templates', { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error(`The catalogue answered ${response.status}`);
         const entry = (await response.json()).data?.find((t) => t.id === id);
+        const { recordingApplies } = await guidesCode();
         const guides = {};
         for (const part of entry?.parts ?? []) {
             if (recordingApplies({ recording: part.guide, version: entry.version, template })) guides[part.key] = part.guide;
@@ -106,6 +110,7 @@ export async function realVoice(guide, context, progress = null) {
         bytes = await (await fetch(guide.url)).arrayBuffer();
     }
     const decoded = await context.decodeAudioData(bytes);
+    const { trimDecoded } = await guidesCode();
     const { samples, offsetSeconds } = trimDecoded(decoded.getChannelData(0), guide, context.sampleRate);
     return { samples, offsetSeconds };
 }

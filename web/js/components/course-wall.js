@@ -9,6 +9,7 @@
 // Google and Apple are on the wall itself, the email way a link to sign-up, so a guest is one tap from an account
 // rather than a page away (wall1's arm b, for everyone since Hillel's "Stop both, decide", 2026-11-12; docs/decisions.md).
 
+import { markRaw } from 'vue';
 import { localized, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account, providerSignIn } from '../stores/account.js';
@@ -27,8 +28,79 @@ import { SongBars } from './song-bars.js';
 
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
+/**
+ * Their own note, as lesson 1 kept it on this device (js/day-one-note.js: the last seconds of the held note, never sent):
+ * played back on the audio clock, its bars filling as it sounds. Only where there's a take; nothing stands in for one.
+ */
+const WallTake = {
+    components: { Icon },
+    props: { take: { type: Object, required: true } },
+    setup: () => ({ midiName }),
+    data: () => ({ playing: false, at: 0 }),
+    computed: {
+        seconds: (vm) => vm.take.samples.length / vm.take.sampleRate,
+        length: (vm) => `0:${String(Math.max(1, Math.round(vm.seconds))).padStart(2, '0')}`, // i18n-ignore: a time
+        /** The take's loudness in 32 bars, the quietest a third of the tallest's height. */
+        bars() {
+            const { samples } = this.take;
+            const per = Math.max(1, Math.floor(samples.length / 32));
+            const peaks = Array.from({ length: 32 }, (_, i) => {
+                let most = 0;
+                for (let j = i * per; j < Math.min(samples.length, (i + 1) * per); j += 8) most = Math.max(most, Math.abs(samples[j]));
+                return most;
+            });
+            const top = Math.max(...peaks) || 1;
+            return peaks.map((p) => 0.3 + 0.7 * (p / top));
+        },
+    },
+    template: `
+        <div class="card flex items-center gap-4 p-4" data-wall-take>
+            <button type="button" class="grid size-12 shrink-0 place-items-center rounded-full bg-good text-ink" :aria-label="playing ? t('courses.wall.takeStop') : t('courses.wall.takePlay')" data-wall-take-play @click="toggle"><Icon :name="playing ? 'stop' : 'play'" :size="20" /></button>
+            <div class="min-w-0 flex-1 space-y-2">
+                <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-cream" translate="no">{{ t('courses.wall.take', { note: midiName(take.note) }) }}</span><span class="text-sm tabular-nums text-muted">{{ length }}</span></p>
+                <div class="flex h-7 items-center gap-[3px]" aria-hidden="true" data-wall-take-bars><span v-for="(h, i) in bars" :key="i" class="flex-1 rounded-sm" :class="(i + 0.5) / bars.length <= at ? 'bg-good' : 'bg-line'" :style="{ height: Math.round(h * 100) + '%' }" :data-played="(i + 0.5) / bars.length <= at ? '' : null"></span></div>
+            </div>
+        </div>`,
+    unmounted() {
+        this.stop();
+    },
+    methods: {
+        async toggle() {
+            if (this.playing) return this.stop();
+            const { engine, unlock } = await import('../audio.js');
+            await unlock();
+            const ctx = engine.ctx;
+            const source = ctx.createBufferSource();
+            source.buffer = engine.toBuffer(this.take.samples, this.take.sampleRate);
+            source.connect(engine.playBus);
+            const start = ctx.currentTime + 0.03;
+            source.onended = () => this.stop(true);
+            source.start(start);
+            this.source = source;
+            this.playing = true;
+            // The bars follow the audio clock (drawing only: what sounds is scheduled above).
+            const follow = () => {
+                this.at = Math.min(1, Math.max(0, (ctx.currentTime - start) / this.seconds));
+                if (this.playing) this.frame = requestAnimationFrame(follow);
+            };
+            this.frame = requestAnimationFrame(follow);
+        },
+        /** Stopped (or `ended`: heard to its end, the bars left full). */
+        stop(ended = false) {
+            cancelAnimationFrame(this.frame);
+            if (this.source) {
+                this.source.onended = null;
+                if (!ended) this.source.stop();
+                this.source = null;
+            }
+            this.playing = false;
+            this.at = ended ? 1 : 0;
+        },
+    },
+};
+
 export const CourseWall = {
-    components: { Icon, SongBars, TomorrowCalendar },
+    components: { Icon, SongBars, TomorrowCalendar, WallTake },
     setup: () => ({ PROVIDERS, navigate, addTomorrow, sendMyselfTheLink }), // navigate: the template's sign-in link (Sentry, 2026-11-10: it wasn't there)
     props: {
         course: { type: Object, default: null }, // a course from the catalogue, or null for the free course
@@ -42,7 +114,41 @@ export const CourseWall = {
         place: { type: String, required: true, validator: (v) => ['home', 'lesson', 'map', 'page'].includes(v) }, // where it was met, for the counts
     },
     template: `
-        <section :class="compact ? 'space-y-3' : 'card space-y-5 p-6'" :aria-labelledby="uid" data-needs-account>
+        <!-- The lesson page's wall, in Hillel's design (2026-12-14, "let's improve the design of the screen"): no card of its
+             own, a large title and one line, their own note to play back where lesson 1 kept it, the account's ways in as
+             full-width buttons (the first provider the one primary), Sign in centred, and under a hairline a quiet way out
+             which opens the ways back for later as two cards and the way on without an account. -->
+        <section v-if="!compact" class="mx-auto flex w-full max-w-[30rem] flex-col gap-7" :aria-labelledby="uid" data-needs-account data-wall-full>
+            <div class="space-y-2.5">
+                <component :is="'h' + (level ?? 2)" :id="uid" class="t-title text-cream [text-wrap:pretty]">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : t('courses.wall.title') }}</component>
+                <p v-if="yourSong" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
+                <p v-else class="text-[17px] leading-normal text-muted [text-wrap:pretty]"><span v-if="nextUp" class="text-cream" translate="no" data-wall-next>{{ nextUp }}</span> {{ line }}</p>
+            </div>
+            <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
+            <WallTake v-else-if="take" :take="take" />
+            <div class="flex flex-col gap-3" data-wall-providers>
+                <template v-if="inline">
+                    <button v-for="(p, i) in providers" :key="p" type="button" class="w-full justify-center" :class="i === 0 ? 'btn-primary' : 'btn-secondary'" :data-wall-provider="p" @click="provider(p)">{{ t(PROVIDERS[p]) }}</button>
+                    <a :href="signUp" class="btn-secondary w-full justify-center" data-needs-account-yes @click.prevent="yes()">{{ t('courses.wall.emailButton') }}</a>
+                </template>
+                <a v-else :href="signUp" class="btn-primary w-full justify-center" data-needs-account-yes @click.prevent="yes()">{{ t('wrap.makeAccount') }}</a>
+                <p class="text-center text-sm"><a :href="signIn" class="link inline-flex min-h-11 items-center" data-wall-sign-in @click.prevent="navigate(signIn)">{{ t('courses.wall.signIn') }}</a></p>
+            </div>
+            <div class="flex flex-col gap-3 border-t border-line pt-4" data-wall-foot>
+                <button type="button" class="link-quiet inline-flex min-h-11 items-center gap-1 self-center" :aria-expanded="later ? 'true' : 'false'" :aria-controls="uid + '-later'" data-wall-not-now @click="later = !later">{{ t('courses.wall.notRightNow') }}<Icon name="chevron" :size="16" class="transition-transform" :class="later ? 'rotate-180' : ''" /></button>
+                <div v-if="later" :id="uid + '-later'" class="flex flex-col gap-3" data-wall-later>
+                    <div class="grid gap-2.5 min-[480px]:grid-cols-2" data-wall-back>
+                        <button v-if="canShare" type="button" class="card flex min-h-11 flex-col items-start gap-1 p-4 text-left" data-wall-send @click="sendMyselfTheLink(lessonId)"><span class="font-semibold text-cream">{{ t('courses.wall.sendLink') }}</span><span class="text-sm text-muted">{{ t('courses.wall.sendDetail') }}</span></button>
+                        <TomorrowCalendar card place="wall" :lesson-id="lessonId" :free="!course" />
+                    </div>
+                    <!-- Unit 1's song (retention row 8, idea 4): a minute inside a real song first, the free course's full wall only. -->
+                    <p v-if="yourSong?.tune" class="flex justify-center"><button type="button" class="link inline-flex min-h-11 items-center" data-wall-tune @click="singTune">{{ t('yourSong.wall.tuneFirst') }}</button></p>
+                    <p v-else-if="song" class="flex justify-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
+                    <a v-if="home" :href="home" class="link-quiet inline-flex min-h-11 items-center self-center text-sm" data-needs-account-not @click.prevent="notNow">{{ t('courses.wall.withoutAccount') }}</a>
+                </div>
+            </div>
+        </section>
+        <section v-else :class="compact ? 'space-y-3' : 'card space-y-5 p-6'" :aria-labelledby="uid" data-needs-account>
             <component :is="'h' + (level ?? (compact ? 3 : 2))" :id="uid" class="font-semibold text-cream" :class="compact ? 'text-base' : 'text-xl'">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : t('courses.wall.title') }}</component>
             <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
             <p v-if="yourSong" class="text-cream" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
@@ -92,7 +198,7 @@ export const CourseWall = {
                 </div>
             </div>
         </section>`,
-    data: () => ({ later: false, songShown: false, uid: 'wall-' + Math.random().toString(36).slice(2, 8), choosingTime: false, canShare: typeof navigator.share === 'function', songOpening: false }),
+    data: () => ({ later: false, songShown: false, uid: 'wall-' + Math.random().toString(36).slice(2, 8), choosingTime: false, canShare: typeof navigator.share === 'function', songOpening: false, take: null }),
     computed: {
         next: (vm) => '/learn/' + vm.lessonId,
         nextUp: (vm) => nextUpLine(vm.lessonId),
@@ -103,6 +209,8 @@ export const CourseWall = {
         song: (vm) => (!vm.course && !vm.compact && !vm.yourSong ? learning.course?.units?.[0]?.song ?? null : null),
         providers: () => (account.config?.methods ?? Object.keys(PROVIDERS)).filter((m) => m in PROVIDERS),
         inline: (vm) => vm.providers.length > 0,
+        /** The full wall's one line: what the account keeps (their note, where it's known) and that it's free. */
+        line: (vm) => (learning.progress.home != null && !vm.course ? t('courses.wall.lineNote') : t('courses.wall.linePlace')),
         /** What comes with the account: the stars this course has from them, their note, their place, every lesson. */
         keeps() {
             const lessons = this.course ? learning.progress.courses?.[this.course.id]?.lessons ?? {} : learning.progress.lessons ?? {};
@@ -127,6 +235,13 @@ export const CourseWall = {
         wallDown(this.uid);
     },
     mounted() {
+        // Their own note to play back, on the free course's full wall: lesson 1's, while this device keeps it.
+        if (!this.compact && !this.course && !this.yourSong) {
+            import('../day-one-note.js')
+                .then(({ dayOneNote }) => dayOneNote())
+                .then((kept) => (this.take = kept?.samples?.length && typeof kept.note === 'number' ? markRaw(kept) : null))
+                .catch((error) => console.info('No note to play back on the wall', error?.message ?? error));
+        }
         askShown('acct_course');
         askShown(`acct_course_${this.place}`);
     },

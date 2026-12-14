@@ -31,7 +31,10 @@ OWN_KB = 650  # the page and its own files, its stylesheets aside (the landing i
 CSS_KB = 700  # site.css (about 385 since the course pages' rules went to courses.css)
 COURSES_KB = 90  # the page's course sheet, its courses only (/course-css/, about 17 to 55; courses.css whole is 310), only where a .cp- class shows
 REQUESTS = 45  # the page's own files (the landing's demo about 32)
-PREFETCH_KB = 1380  # the app's first screen, prefetched at idle (AppPrefetch): its own budget, never the page's weight; the landing's was 1,251 KB in 123 files on 2026-11-13 (a song page's 730), so 10% over, and it says which files grew
+PREFETCH_KB = 1410  # the app's first screen, prefetched at idle (AppPrefetch): its own budget, never the page's weight; the landing's was 1,251 KB in 123 files on 2026-11-13 (a song page's 730), so 10% over, and it says which files grew
+# 1380 until 2026-12-14, when 27 KB of Play's modules (breaths, db, recorded-guides, soften-breaths) moved from the landing's own
+# load into this idle prefetch (the lane imports them on the first hover, focus or press): the same bytes, counted here now
+# (the landing's total after load stayed 1,976 KB in 168 files; the coordinator, 2026-12-14).
 # The song hubs (/songs and the songbooks: the carols, the collections) are weighed as people download them, gzipped
 # (the coordinator, 2026-11-23): each card carries its opening line's notes so a press plays at once, the hubs' main
 # way in, and that JSON is most of their uncompressed weight but a small part gzipped (/songs 778 KB, 197 gzipped, its

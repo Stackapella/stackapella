@@ -57,10 +57,12 @@ def journey(f):
     check(f, "way-back-end", failures)
     assert not failures, "\n".join(failures)
 
-    # The wall: the way back at once, before Not now, text links beside each other.
+    # The wall (Hillel's design, 2026-12-14): the way back for later under Not right now, as two cards (never a second
+    # button beside the account's), counted shown once it opens.
     f.go("/learn/1-match?api=mock&scenario=&as=signedOut", "document.querySelector('[data-needs-account]')")
-    f.wait("document.querySelector('[data-wall-foot] [data-wall-back] [data-calendar]')", what="the wall's way back before Not now")
-    assert not f.js("document.querySelector('[data-wall-later]')"), "Not now opened by itself"
+    assert not f.js("document.querySelector('[data-wall-later]')"), "Not right now opened by itself"
+    f.run("document.querySelector('[data-wall-not-now]').click()")
+    f.wait("document.querySelector('[data-wall-later] [data-wall-back] [data-calendar]')", what="the wall's way back, under Not right now")
     back = f.js("[...document.querySelectorAll('[data-wall-back] button')].map((b) => b.className)")
     assert back and not any("btn-" in c for c in back), back
     f.wait(f"{SENT}.then((kinds) => kinds.includes('cal_tomorrow_shown:wall'))", what="the wall's way back counted shown")
