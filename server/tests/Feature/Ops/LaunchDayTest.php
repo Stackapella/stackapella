@@ -39,8 +39,10 @@ final class LaunchDayTest extends TestCase
         Notification::fake();
         $admin = User::factory()->admin()->create();
         config(['ops.alerts.mail_waiting' => 1, 'ops.alerts.failed_jobs_an_hour' => 1]);
-        $job = ['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'reserved_at' => null, 'available_at' => now()->getTimestamp(), 'created_at' => now()->subMinutes(10)->getTimestamp()];
-        DB::table('jobs')->insert([$job, $job]);
+        $job = ['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'reserved_at' => null, 'available_at' => now()->subMinutes(10)->getTimestamp(), 'created_at' => now()->subMinutes(10)->getTimestamp()];
+        // A job delayed on purpose (an old file's deletion, a day later) isn't late, however long ago it was queued.
+        $delayed = ['available_at' => now()->addDay()->getTimestamp(), 'created_at' => now()->subHours(2)->getTimestamp()] + $job;
+        DB::table('jobs')->insert([$job, $job, $delayed, $delayed, $delayed]);
         DB::table('failed_jobs')->insert([
             ['uuid' => 'a', 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'x', 'failed_at' => now()],
             ['uuid' => 'b', 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'x', 'failed_at' => now()],
