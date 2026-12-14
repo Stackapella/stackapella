@@ -38,6 +38,18 @@ return [
     // Guides are levelled to about this loudness (RMS, dBFS) when published.
     'guide_rms_dbfs' => -20.0,
 
+    // A course clip's perceived loudness (integrated LUFS) when published, against the app's own sounds as measured
+    // 2026-12-14 (a lesson's guide note -20.6 LUFS, lesson 1's chord moment -16.4): speech 2 to 3 LU under the guide
+    // notes, singing level with them, and a slot beside a louder sound its own. Each is cut to its voice first: this
+    // much before the first sound and after the last (docs/human-voice-plan.md, "Even loudness").
+    'clip_lufs' => [
+        'spoken' => -23.0,
+        'sung' => -21.0,
+        'slots' => ['stackapella-course.lesson1-end' => -19.5],
+    ],
+    'clip_lead_seconds' => 0.2,
+    'clip_tail_seconds' => 0.35,
+
     // A guide's AAC bitrate (kbps, mono): 64 since Hillel heard the pairs (2026-11-13); app:guides:reencode brought the
     // published guides to it from their masters, in place.
     'guide_kbps' => 64,

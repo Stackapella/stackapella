@@ -17,6 +17,10 @@ META = "const m = document.createElement('meta'); m.name = 'theme-cookie-domain'
 def journey(f):
     if f.skin != "game":
         return  # about the shared cookie, not a skin (a serious run's harness writes this address's storage first)
+    # The game run's harness pins game mode on every page (calm is the unchosen default since 2026-12-14): lifted, so each host
+    # keeps only what the flow chooses and the cookie carries.
+    if f.skin_pin:
+        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     port = f.base.rsplit(":", 1)[1]
     app = f"http://app.stackapella.test:{port}"
     site = f"http://site.stackapella.test:{port}"
@@ -51,6 +55,20 @@ def journey(f):
     # A choice in the app (with the shared domain) leaves one sa_theme: the host-only one goes.
     f.run(META + "window.stackapellaTheme.choose({ skin: 'game' });")
     assert f.js("document.cookie.split('; ').filter((c) => c.startsWith('sa_theme=')).length") == 1, f.js("document.cookie")
+    # The app follows the look chosen on the public site (Hillel, 2026-12-14: "the app should follow their landing page
+    # setting"): game mode turned on there, then off, shows the same in the app, whatever the app's own storage held.
+    f.base = site
+    f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
+    f.run(META + "window.stackapellaTheme.choose({ skin: 'serious', mode: 'light', colour: 'warm' });")
+    f.base = app
+    f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
+    assert f.js("document.documentElement.dataset.skin + ' ' + document.documentElement.dataset.theme") == "serious warm-light", "calm and light on the site: " + f.js("document.documentElement.dataset.theme")
+    f.base = site
+    f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
+    f.run(META + "window.stackapellaTheme.choose({ skin: 'game' });")
+    f.base = app
+    f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
+    f.wait("document.documentElement.dataset.skin === 'game'", what="game mode turned on on the site, on in the app")
     f.run("document.cookie = 'sa_theme=; path=/; max-age=0; domain=.stackapella.test'; localStorage.clear();")
 
 

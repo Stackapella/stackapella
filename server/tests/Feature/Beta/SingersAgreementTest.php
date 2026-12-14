@@ -60,7 +60,7 @@ final class SingersAgreementTest extends TestCase
         $this->assertGreaterThan(40, count($all));
         // In the order to record them: the beginner course as its lessons go, the first song's days after lesson 1, then each
         // course in its session's order, where a clip may lean on the one before; within a lesson, its session's order too.
-        $this->assertSame(['song-harmony', 'back-1', 'back-2', 'back-3', 'hello', 'song-tune', 'song-low', 'song-high', 'song-done', 'unit-1-match', 'unheard', 'unit-1-high-low', 'breath'], array_map(static fn (string $id): string => explode('.', $id)[1], array_slice($all, 0, 13)));
+        $this->assertSame(['song-harmony', 'back-1', 'back-2', 'back-3', 'hello', 'lesson1-end', 'song-tune', 'song-low', 'song-high', 'song-done', 'unit-1-match', 'unheard', 'unit-1-high-low', 'breath'], array_map(static fn (string $id): string => explode('.', $id)[1], array_slice($all, 0, 14)));
         $this->assertLessThan(array_search('vibrato.straight-high', $all, true), array_search('vibrato.straight', $all, true));
         // One in a session comes before one that's in none, whatever their names.
         $this->assertLessThan(array_search('breath.end-steady', $all, true), array_search('breath.onset-hard', $all, true));
@@ -75,10 +75,10 @@ final class SingersAgreementTest extends TestCase
         $this->assertEqualsCanonicalizing($all, $parts->pluck('clip.id')->all());
         $this->assertTrue($parts->every(static fn (array $part): bool => $part['recordable'] === true));
         // For them, a session at a time, however they were asked for: the hour's, all its singing and then its speaking, the hello
-        // last; then the extras, another day.
+        // and lesson 1's end line last; then the extras, another day, and the style and skills courses' sessions (114 in all).
         $sessions = array_merge(...array_column((array) $clips->json('sessions'), 'clips'));
         $this->assertSame([...$sessions, ...array_values(array_diff(collect($all)->sort()->values()->all(), $sessions))], $parts->pluck('clip.id')->all());
-        $this->assertSame([self::SUNG, self::SPOKEN, 'stackapella-course.unit-6', 44], [$sessions[0], $sessions[25], $sessions[26], count($sessions)]);
+        $this->assertSame([self::SUNG, self::SPOKEN, 'stackapella-course.lesson1-end', 'stackapella-course.unit-6', 114], [$sessions[0], $sessions[25], $sessions[26], $sessions[27], count($sessions)]);
         // One no lesson plays yet (held until its lesson is ready) is still there to ask for: Recordings lists a clip by its lessons.
         $this->assertSame(['pop-3-colours'], array_column(collect((array) $clips->json('data'))->firstWhere('id', 'pop.twang')['lessons'] ?? [], 'id'));
         $this->assertNotEmpty($parts->firstWhere('clip.id', self::SPOKEN)['clip']['say'] ?? '');

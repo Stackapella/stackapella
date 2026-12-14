@@ -84,6 +84,66 @@ final class Ffmpeg
     }
 
     /**
+     * Where the voice is in frames [$from, $to) of a take: its first and last sound, as frames of the whole take, found by
+     * ffmpeg's silencedetect at `$noiseDb` (quieter than this, for at least 0.1 s, is silence). Null when it's all silence.
+     *
+     * @return array{from: int, to: int}|null
+     */
+    public function voiceSpan(string $path, int $sampleRate, int $from, int $to, float $noiseDb): ?array
+    {
+        $filter = "atrim=start_sample={$from}:end_sample={$to},asetpts=PTS-STARTPTS,silencedetect=noise=".round($noiseDb, 1).'dB:d=0.1';
+        $result = Process::timeout(120)->run(['ffmpeg', '-hide_banner', '-nostats', ...self::LOCAL_IN, '-i', $path, '-af', $filter, '-f', 'null', '-']);
+        $length = max(1, $to - $from) / $sampleRate;
+        preg_match_all('/silence_(start|end): (-?[\d.]+)/', $result->errorOutput(), $matches, PREG_SET_ORDER);
+        $spans = [];
+
+        foreach ($matches as [, $kind, $seconds]) {
+            if ($kind === 'start') {
+                $spans[] = [max(0.0, (float) $seconds), $length];
+            } elseif ($spans !== []) {
+                $spans[array_key_last($spans)][1] = min($length, (float) $seconds);
+            }
+        }
+
+        $start = 0.0;
+        $end = $length;
+
+        if ($spans !== [] && $spans[0][0] <= 0.01) {
+            $start = $spans[0][1];
+        }
+
+        $last = $spans === [] ? null : $spans[array_key_last($spans)];
+
+        if ($last !== null && $last[1] >= $length - 0.01 && $last[0] > $start) {
+            $end = $last[0];
+        }
+
+        if ($end - $start <= 0.0 || ($spans !== [] && $spans[0][0] <= 0.01 && $spans[0][1] >= $length - 0.01)) {
+            return null;
+        }
+
+        return ['from' => $from + (int) round($start * $sampleRate), 'to' => $from + (int) round($end * $sampleRate)];
+    }
+
+    /**
+     * The perceived loudness (integrated, LUFS, ITU BS.1770 by ffmpeg's ebur128) and the loudest sample (dBFS) of frames
+     * [$from, $to) of a take. Loudness is null when there's too little sound to gate (under about 0.4 s).
+     *
+     * @return array{lufs: float|null, peak: float|null}
+     */
+    public function loudness(string $path, int $from, int $to): array
+    {
+        $filter = "atrim=start_sample={$from}:end_sample={$to},asetpts=PTS-STARTPTS,ebur128=peak=sample";
+        $result = Process::timeout(120)->run(['ffmpeg', '-hide_banner', '-nostats', ...self::LOCAL_IN, '-i', $path, '-af', $filter, '-f', 'null', '-']);
+        $output = $result->errorOutput();
+        $summary = substr($output, (int) strrpos($output, 'Summary:'));
+        $lufs = preg_match('/I:\s+(-?[\d.]+) LUFS/', $summary, $i) === 1 ? (float) $i[1] : null;
+        $peak = preg_match('/Peak:\s+(-?[\d.]+|-inf) dBFS/', $summary, $p) === 1 && $p[1] !== '-inf' ? (float) $p[1] : null;
+
+        return ['lufs' => $lufs !== null && $lufs > -69.0 ? $lufs : null, 'peak' => $peak];
+    }
+
+    /**
      * A guide for the CDN: frames [$from, $to) of the WAV, with short fades and a gain, as AAC
      * at 128 kbps in an MP4 whose edit list hides the encoder's priming, so it lines up exactly.
      *

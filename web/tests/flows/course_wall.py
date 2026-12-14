@@ -33,7 +33,7 @@ def journey(f):
     # What it says (one component, CourseWall): why, what comes with the account, free with no card, and a way in
     # for someone who has one. No title card's fanfare before it, and no step count over it.
     text = f.js(f"{WALL}.innerText")
-    for key in ("courses.wall.title", "courses.wall.signIn", "courses.wall.notRightNow"):
+    for key in ("courses.wall.title", "courses.wall.haveAccount", "courses.wall.signInLink", "courses.wall.notRightNow"):
         assert t(f, key) in text, f"the wall says {key}: {text}"
     assert t(f, "courses.wall.lineNote") in text or t(f, "courses.wall.linePlace") in text, f"the wall's one line: {text}"
     assert not f.js("document.querySelector('[data-step-bars]')"), "a step count over the wall"

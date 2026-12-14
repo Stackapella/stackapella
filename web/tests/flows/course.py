@@ -64,7 +64,10 @@ def lesson_one_as_before(f):
         f.js("new Promise((r) => setTimeout(r, 800))")
         assert not f.js("document.querySelector('canvas[data-confetti]')"), "confetti in serious mode"
         assert t(f, "results.xp", {"xp": 25}) not in f.js("document.body.innerText"), "XP in serious mode"
-    f.wait_text(t(f, "results.note.highMiddle", {"note": "A3"}))
+    # The parts that suit A3, as chips (Hillel's lesson 1 design, 2026-12-14): alto and tenor.
+    f.wait("document.querySelectorAll('[data-note-parts] span.rounded-full').length === 2", what="the parts that suit, as chips")
+    chips = f.js("[...document.querySelectorAll('[data-note-parts] span.rounded-full')].map((s) => s.textContent.trim())")
+    assert chips == [t(f, "parts.alto"), t(f, "parts.tenor")], f"the parts for A3: {chips}"
     assert f.js("document.querySelector('[data-note-result] [data-note]').textContent") == "A3", "the note"
     # What was measured and what estimated, in plain words (the UX review, item 3): a first lesson's range is a guess
     # round the note, said so, its width against the octave, and the range check a tap away.
@@ -83,8 +86,8 @@ def lesson_one_as_before(f):
     f.no_sideways("the chord")
     f.run("document.querySelector('[data-chord-moment]').scrollIntoView({ block: 'center' })")
     f.shot("chord-first-heard")
-    # Straight under the note and its line, above the keyboard (the moment, in view).
-    assert f.js("document.querySelector('[data-chord-moment]').compareDocumentPosition(document.querySelector('[data-note-found]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the chord isn't above the details"
+    # After the note, its keyboard, range and parts (Hillel's lesson 1 design, 2026-12-14: hearing it in a chord comes last).
+    assert f.js("document.querySelector('[data-chord-moment]').compareDocumentPosition(document.querySelector('[data-note-parts]')) & Node.DOCUMENT_POSITION_PRECEDING"), "the chord isn't after the details"
     # Live (Hillel, 2026-11-23: lesson 1 delivers "I just sang harmony"): they hold their note again, and two guide voices fade
     # in around it.
     assert f.js("document.querySelector('[data-chord-live]').textContent.trim()") == t(f, "chordMoment.live")

@@ -13,6 +13,7 @@ import { heardTime } from '../../engine/clock.js';
 import { engine } from '../audio.js';
 import { hearNotes } from '../creator-audio.js';
 import { midiName } from '../dsp.js';
+import { partKeysFor } from '../listening.js';
 import { localized, t, tk } from '../i18n.js';
 import { HEARD, spanWords, withGuide } from '../results.js';
 import { prefs } from '../stores/prefs.js';
@@ -63,45 +64,46 @@ export const NoteResult = {
     components: { BadgeLine, Icon, NoteKeyboard, StarDiscs },
     props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, xp: Number, fresh: Boolean },
     template: `
-        <div class="flex w-full flex-col items-center gap-5 text-center" data-note-result>
+        <!-- Lesson 1's end in Hillel's design (2026-12-14): the note large with Hear it, how it was measured, the keyboard, the easy
+             range with its check, the parts that suit, then hearing it in a chord. The measured and the estimated said apart, in
+             plain words (the consultant's UX review, item 3): a range is a guess round the note until a range check. -->
+        <div class="flex w-full flex-col gap-5 text-start" data-note-result>
             <!-- One small reward row (the first-15-minutes review, item 20): the stars, the XP and any new badges, so the note and the way on stay in view. -->
-            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" data-reward-row>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-reward-row>
                 <StarDiscs :stars="stars" :fresh="fresh" small />
                 <span v-if="xp && game()" class="text-sm font-bold text-muted">{{ t('results.xp', { xp }) }}</span>
                 <BadgeLine v-if="game()" />
             </div>
-            <p class="text-muted">{{ t('results.note.yours') }}</p>
-            <div class="flex items-center gap-5">
-                <p class="t-hero text-accent-strong" translate="no" data-note>{{ midiName(Math.round(home)) }}</p>
-                <button type="button" class="grid size-16 shrink-0 place-items-center bubble bubble-lg bubble-primary" data-disc="play" :aria-label="t('listening.playIt')" @click="play"><Icon name="play" :size="26" /></button>
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.12em] text-accent-strong">{{ t('results.note.eyebrow') }}</p>
+                <div class="mt-1 flex items-center gap-4">
+                    <p class="t-hero text-accent-strong" translate="no" data-note>{{ midiName(Math.round(home)) }}</p>
+                    <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-panel px-5 font-semibold text-cream" data-disc="play" @click="play"><Icon name="play" :size="14" class="text-accent-strong" />{{ t('results.note.hear') }}</button>
+                </div>
+                <p class="mt-2 text-[17px] leading-normal text-muted">{{ t('results.note.measured') }}</p>
             </div>
-            <p class="max-w-prose text-cream">{{ t(line.key, line.voiceKey ? { voice: t(line.voiceKey) } : line.values) }} {{ t('results.note.startsHere') }}</p>
-            <!-- What comes straight after the note (lesson 1: hear it in a chord), above the keyboard and the details. -->
+            <NoteKeyboard :home="home" :range="range" class="w-full" />
+            <div class="flex items-center justify-between gap-4 rounded-2xl bg-panel p-4" data-note-found>
+                <div class="min-w-0" data-found="range" :data-measured="range.guess ? 'no' : 'yes'">
+                    <p class="text-sm text-muted">{{ t('results.found.range') }} · {{ range.guess ? t('results.found.rangeGuess') : t('results.found.rangeMeasured') }}</p>
+                    <p class="text-lg font-bold text-cream" translate="no">{{ t('results.found.lowHigh', { low: midiName(range.low), high: midiName(range.high) }) }}</p>
+                    <p class="text-sm text-muted" data-found="span">{{ spanText }}</p>
+                </div>
+                <button type="button" class="btn-secondary shrink-0" data-check-range @click="navigate('/voice?measure=1')">{{ range.guess ? t('results.found.check') : t('results.found.checkAgain') }}</button>
+            </div>
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted" data-note-parts><span>{{ t('results.note.parts') }}</span><span v-for="name in partNames" :key="name" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ name }}</span></p>
+            <!-- What comes straight after the note (lesson 1: hear it in a chord). -->
             <slot name="after-line" />
-            <NoteKeyboard :home="home" :range="range" class="max-w-2xl" />
-            <!-- What was measured and what estimated, in plain words (the consultant's UX review, item 3): the note they held,
-                 the range (a guess round the note until a range check), its span in piano keys, never "semitones". -->
-            <dl class="w-full max-w-md divide-y divide-line rounded-2xl border border-line text-start text-sm" data-note-found>
-                <div class="flex items-center justify-between gap-4 px-4 py-3" data-found="note">
-                    <dt><span class="block font-semibold text-cream">{{ t('results.found.note') }}</span><span class="block text-muted">{{ t('results.found.noteHow') }}</span></dt>
-                    <dd class="shrink-0 font-semibold text-cream" translate="no">{{ midiName(Math.round(home)) }}</dd>
-                </div>
-                <div class="flex items-center justify-between gap-4 px-4 py-3" data-found="range" :data-measured="range.guess ? 'no' : 'yes'">
-                    <dt><span class="block font-semibold text-cream">{{ t('results.found.range') }}</span><span class="block text-muted">{{ range.guess ? t('results.found.rangeGuess') : t('results.found.rangeMeasured') }}</span></dt>
-                    <dd class="shrink-0 font-semibold text-cream" translate="no">{{ t('results.found.lowHigh', { low: midiName(range.low), high: midiName(range.high) }) }}</dd>
-                </div>
-                <div class="flex items-center justify-between gap-4 px-4 py-3" data-found="span">
-                    <dt class="font-semibold text-cream">{{ t('results.found.span') }}</dt>
-                    <dd class="text-end text-cream">{{ spanText }}</dd>
-                </div>
-            </dl>
-            <button type="button" class="link tap-44 text-sm" data-check-range @click="navigate('/voice?measure=1')">{{ range.guess ? t('results.found.check') : t('results.found.checkAgain') }}</button>
         </div>`,
     setup: () => ({ midiName, game, navigate }),
     computed: {
         /** The span in piano keys and against an octave (plain words; the consultant's review: no "semitones"). */
         spanText() {
             return spanWords(this.range.high - this.range.low);
+        },
+        /** The parts that suit: the voice their measured range fits, else the parts round their note (listening.js partKeysFor). */
+        partNames() {
+            return this.line.voiceKey ? [t(this.line.voiceKey)] : partKeysFor(Math.round(this.home)).map((key) => t(key));
         },
     },
     methods: {

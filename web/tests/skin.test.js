@@ -1,5 +1,5 @@
-// The skin (js/theme-boot.js; docs/skins-plan.md): <html data-skin> before paint, "game" unless
-// "serious" was chosen, kept with the theme's other choices and kept when they change; game mode has its own
+// The skin (js/theme-boot.js; docs/skins-plan.md): <html data-skin> before paint, "serious" until
+// "game" is chosen (game mode is opt-in: Hillel, 2026-12-14), kept with the theme's other choices and kept when they change; game mode has its own
 // light or dark (dark until chosen, on the site too since 2026-11-02), keeping serious mode's apart.
 import { assert, test } from './harness.js';
 
@@ -15,14 +15,14 @@ async function boot() {
     return window.stackapellaTheme;
 }
 
-test('skin: game unless serious is chosen, kept through other choices, and back again', async () => {
+test('skin: calm until game is chosen, kept through other choices, and back again', async () => {
     const theme = await boot();
     const kept = localStorage.getItem('stackapella.appearance');
     try {
         localStorage.removeItem('stackapella.appearance');
         document.cookie = 'sa_theme=; path=/; max-age=0';
         theme.apply();
-        assert(document.documentElement.dataset.skin === 'game', `the default: ${document.documentElement.dataset.skin}`);
+        assert(document.documentElement.dataset.skin === 'serious', `the default: ${document.documentElement.dataset.skin}`);
         theme.choose({ skin: 'serious' });
         assert(document.documentElement.dataset.skin === 'serious', 'serious chosen');
         // No light or dark chosen: serious mode is the device's (Hillel, 2026-11-17: "Auto everywhere, calm"), and turning
@@ -41,7 +41,7 @@ test('skin: game unless serious is chosen, kept through other choices, and back 
         theme.choose({ skin: 'serious' });
         assert(document.documentElement.dataset.theme.endsWith('-light'), 'serious again: light again');
         theme.choose({ skin: 'nonsense' });
-        assert(document.documentElement.dataset.skin === 'game', 'anything else is game');
+        assert(document.documentElement.dataset.skin === 'serious', 'anything else is calm');
     } finally {
         if (kept === null) localStorage.removeItem('stackapella.appearance');
         else localStorage.setItem('stackapella.appearance', kept);
@@ -50,20 +50,18 @@ test('skin: game unless serious is chosen, kept through other choices, and back 
     }
 });
 
-test('skin: a light or dark picked in the default game look stores no skin, so it is no choice of game mode', async () => {
+test('skin: a light or dark picked in the default calm look stores no skin, so it is no choice of a skin', async () => {
     const theme = await boot();
     const kept = localStorage.getItem('stackapella.appearance');
     try {
         localStorage.removeItem('stackapella.appearance');
         document.cookie = 'sa_theme=; path=/; max-age=0';
         theme.apply();
-        theme.choose({ gameMode: 'light' });
-        assert(theme.chosen().skin === null && theme.chosen().gameMode === 'light', `light kept, no skin: ${JSON.stringify(theme.chosen())}`);
-        assert(document.documentElement.dataset.skin === 'game' && document.documentElement.dataset.theme.endsWith('-light'), 'still the game look, now light');
-        theme.choose({ mode: 'dark' });
-        assert(theme.chosen().skin === null && theme.chosen().gameMode === 'dark' && theme.chosen().mode === null, `a mode in the default look is game mode's own: ${JSON.stringify(theme.chosen())}`);
+        theme.choose({ mode: 'light' });
+        assert(theme.chosen().skin === null && theme.chosen().mode === 'light', `light kept, no skin: ${JSON.stringify(theme.chosen())}`);
+        assert(document.documentElement.dataset.skin === 'serious' && document.documentElement.dataset.theme.endsWith('-light'), 'still the calm look, now light');
         theme.choose({ skin: 'game' });
-        assert(theme.chosen().skin === 'game', 'turned on: chosen');
+        assert(theme.chosen().skin === 'game' && document.documentElement.dataset.skin === 'game', 'turned on: chosen');
         theme.choose({ gameMode: 'light' });
         assert(theme.chosen().skin === 'game', 'and kept through a light or dark after');
     } finally {

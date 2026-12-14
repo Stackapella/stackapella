@@ -147,7 +147,7 @@
                         "game",
                         "serious"
                     ],
-                    "description": "The skin: game (the default) or serious (docs/skins-plan.md)."
+                    "description": "The skin: serious (the default) or game, once chosen (docs/skins-plan.md; game is opt-in since 2026-12-14)."
                 }
             },
             "description": "The theme they chose, following them to every device. Null until they choose: the device's own choice stands. A null colour is not chosen: the mode's own (Stage in dark, Warm in light). A null accent is the palette's own."

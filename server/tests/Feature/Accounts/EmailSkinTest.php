@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Account emails wear the recipient's skin (Hillel: "style user emails depending on the game mode
- * settings"): game until they choose serious, serious for an address with no account, and the
+ * settings"): game once they choose it, else serious (game is opt-in since 2026-12-14), serious for an address with no account, and the
  * plain text the same either way.
  */
 final class EmailSkinTest extends TestCase
@@ -26,19 +26,21 @@ final class EmailSkinTest extends TestCase
         // Queued encrypted: the links in them sign in, reset or confirm.
         $this->assertInstanceOf(ShouldBeEncrypted::class, new SignInLinkMail('token'));
 
-        User::factory()->create(['email' => 'ana@example.com', 'appearance' => null]);
+        User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game']]);
         User::factory()->create(['email' => 'ben@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'serious']]);
 
         $this->assertSame(EmailSkin::GAME, EmailSkin::forAddress('ana@example.com'));
         $this->assertSame(EmailSkin::GAME, EmailSkin::forAddress(' Ana@Example.com '));
         $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('ben@example.com'));
+        User::factory()->create(['email' => 'cal@example.com', 'appearance' => null]);
+        $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('cal@example.com'), 'no skin chosen: calm');
         $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('nobody@example.com'));
         $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress(null));
     }
 
     public function test_the_button_and_links_take_the_accent_tuned_to_each_card_and_always_read_at_aa(): void
     {
-        User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'accent' => 'violet']]);
+        User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game', 'accent' => 'violet']]);
 
         $this->assertStringContainsString('#b296ff', (new SignInLinkMail('token'))->to('ana@example.com')->render());
         $this->assertStringContainsString('#7853c5', (new SignInLinkMail('token'))->skinned(EmailSkin::SERIOUS)->to('ana@example.com')->render());
@@ -57,7 +59,7 @@ final class EmailSkinTest extends TestCase
 
     public function test_a_game_email_has_the_cabinet_and_its_words_and_the_text_stays_plain(): void
     {
-        User::factory()->create(['email' => 'ana@example.com', 'appearance' => null]);
+        User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game']]);
 
         $game = (new SignInLinkMail('token'))->to('ana@example.com');
         $html = $game->render();

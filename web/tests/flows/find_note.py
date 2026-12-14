@@ -84,7 +84,7 @@ def journey(f):
     f.wait_text(t(f, "course.next"))
     f.click_t("course.next")
     f.wait("location.pathname === '/learn/1-match'", what="the next lesson")
-    f.click_t("course.continue")
+    # Since SING2 the lesson opens on a sung step, the reminder above it: no Continue to press first.
     f.wait_text(t(f, "course.home.reminder"))
     f.shot("reminder")
     # Back to find it for real: a held A3 (played into the mic by loopback). The mic is allowed and

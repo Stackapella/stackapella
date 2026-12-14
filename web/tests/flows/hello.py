@@ -41,7 +41,11 @@ def open_lesson(f, kind="ok", listed="kept", lang="en", held=False):
         f.run("const { voices } = await import('/js/voice-clips.js'); voices.lists = { 'stackapella-course': window.made }; voices.fresh = { 'stackapella-course': true }; await new Promise((r) => setTimeout(r, 500))")
 
 
-def press(f):
+def press(f, fetch=True):
+    """Play, its file in hand first, as a reader's usually is by then: under a loaded test machine the fetch can pass the one
+    second Play gives it, and then the chord plays instead (the rule, not a fault)."""
+    if fetch:
+        f.run("const { voices, voiceFile } = await import('/js/voice-clips.js'); const clip = (voices.lists['stackapella-course'] ?? []).find((c) => c?.slot?.endsWith('.hello')); if (clip) await voiceFile(clip.url).catch(() => {});")
     f.run("document.querySelector('[data-hear-first-play]').click()")
 
 
@@ -59,7 +63,7 @@ def journey(f):
     # Recorded, and held (only while the switch is: ?hello=0 can't hold them once it's on, 2026-12-14): the chord, and no file fetched.
     if not f.js("(await import('/js/unit1-voices.js')).UNIT_1_VOICES"):
         open_lesson(f, held=True)
-        press(f)
+        press(f, fetch=False)
         f.wait(CHORD, timeout=4, what="the chord: unit 1's clips are held")
         assert f.js("window.fetched.length") == 0 and not f.js("!!document.querySelector('[data-hello-captions]')"), "held, yet fetched"
     # A slow file: the chord within about a second, never a wait.

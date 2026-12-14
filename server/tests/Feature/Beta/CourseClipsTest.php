@@ -11,6 +11,7 @@ use App\Models\BetaSinger;
 use App\Models\BetaSubmission;
 use App\Models\CourseClip;
 use App\Models\User;
+use App\Services\Audio\Ffmpeg;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\BetaFixtures;
@@ -172,6 +173,76 @@ final class CourseClipsTest extends TestCase
         app(ForgetSinger::class)->handle($singer->fresh() ?? $singer, null);
         $this->assertNull($clip->refresh()->media_key);
         $this->getJson('/api/courses/vibrato/clips')->assertExactJson(['data' => []]);
+    }
+
+    public function test_a_clip_is_cut_to_the_voice_and_levelled_by_perceived_loudness_speech_under_singing(): void
+    {
+        $this->actingAsAdmin();
+
+        foreach (['sung' => -21.0, 'spoken' => -23.0] as $style => $lufs) {
+            [, $assignment, $clip] = $this->singerWithClip();
+            $clip->forceFill(['slot' => "vibrato.{$style}", 'brief' => [...$clip->brief, 'style' => $style, 'say' => $style === 'spoken' ? 'Hello there.' : null]])->save();
+            // A second of the room, two of voice, a second and a half of the room; Hillel's trims leave it all in.
+            $wav = Wav::padded(1.0, 2.0, 1.5, level: 0.05);
+            $submission = BetaSubmission::factory()->create([
+                'beta_assignment_id' => $assignment->id,
+                'template_version_id' => null,
+                'part_key' => null,
+                'frames' => intdiv(strlen($wav) - 44, 2),
+                'bytes' => strlen($wav),
+                'sha256' => hash('sha256', $wav),
+                'loudness_dbfs' => -40.0,
+                'peak_dbfs' => -26.0,
+                'trim_start_ms' => 0,
+                'trim_end_ms' => 0,
+                'gain_db' => 0,
+            ]);
+            Storage::disk('private')->put($submission->master_key, $wav);
+            $this->postJson("/api/admin/beta/submissions/{$submission->sqid()}/accept")->assertOk();
+
+            // 0.2 s before the voice and 0.35 s after it are kept: 2.55 s.
+            $clip->refresh();
+            $this->assertEqualsWithDelta(2.55, $clip->frames / 48000, 0.03, $style);
+            $out = (string) tempnam(sys_get_temp_dir(), 'clip');
+            file_put_contents($out, Storage::disk('media')->get((string) $clip->media_key));
+            $measured = app(Ffmpeg::class)->loudness($out, 0, $clip->frames + 48000);
+            @unlink($out);
+            $this->assertEqualsWithDelta($lufs, $measured['lufs'], 1.0, $style);
+        }
+    }
+
+    public function test_relevelling_resets_hand_trims_the_voice_cut_covers_and_keeps_those_that_cut_more(): void
+    {
+        $this->actingAsAdmin();
+        $made = [];
+
+        // The voice runs from 1.0 s to 3.0 s of 4.5. Trimmed by hand to 0.2 s around it: the cut covers that. Trimmed into
+        // the voice (a false start taken off): kept.
+        foreach (['same' => [800, 1150], 'more' => [1500, 1150]] as $name => [$start, $end]) {
+            [, $assignment, $clip] = $this->singerWithClip();
+            $clip->forceFill(['slot' => "vibrato.{$name}"])->save();
+            $wav = Wav::padded(1.0, 2.0, 1.5, level: 0.05);
+            $submission = BetaSubmission::factory()->create([
+                'beta_assignment_id' => $assignment->id, 'template_version_id' => null, 'part_key' => null,
+                'frames' => intdiv(strlen($wav) - 44, 2), 'bytes' => strlen($wav), 'sha256' => hash('sha256', $wav),
+                'peak_dbfs' => -26.0, 'trim_start_ms' => $start, 'trim_end_ms' => $end, 'gain_db' => 3.5,
+            ]);
+            Storage::disk('private')->put($submission->master_key, $wav);
+            $this->postJson("/api/admin/beta/submissions/{$submission->sqid()}/accept")->assertOk();
+            $made[$name] = [$clip, $submission];
+        }
+
+        $this->artisan('app:clips:relevel', ['--dry-run' => true])->expectsOutputToContain('2 clips to publish again.')->assertSuccessful();
+        $this->assertSame(800, $made['same'][1]->refresh()->trim_start_ms);
+
+        $this->artisan('app:clips:relevel')->assertSuccessful();
+        $same = $made['same'][1]->refresh();
+        $this->assertSame([0, 0, 0.0], [$same->trim_start_ms, $same->trim_end_ms, (float) $same->gain_db]);
+        $more = $made['more'][1]->refresh();
+        $this->assertSame([1500, 1150, 3.5], [$more->trim_start_ms, $more->trim_end_ms, (float) $more->gain_db]);
+        // Both published again: the first cut to its voice (2.55 s), the second from its own trim to 0.35 s after (1.85 s).
+        $this->assertEqualsWithDelta(2.55, $made['same'][0]->refresh()->frames / 48000, 0.03);
+        $this->assertEqualsWithDelta(1.85, $made['more'][0]->refresh()->frames / 48000, 0.03);
     }
 
     public function test_a_clip_left_unrecorded_answers_no_clips(): void

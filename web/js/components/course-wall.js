@@ -55,10 +55,10 @@ const WallTake = {
     },
     template: `
         <div class="card flex items-center gap-4 p-4" data-wall-take>
-            <button type="button" class="grid size-12 shrink-0 place-items-center rounded-full bg-good text-ink" :aria-label="playing ? t('courses.wall.takeStop') : t('courses.wall.takePlay')" data-wall-take-play @click="toggle"><Icon :name="playing ? 'stop' : 'play'" :size="20" /></button>
+            <button type="button" class="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-ink" :aria-label="playing ? t('courses.wall.takeStop') : t('courses.wall.takePlay')" data-wall-take-play @click="toggle"><Icon :name="playing ? 'stop' : 'play'" :size="20" /></button>
             <div class="min-w-0 flex-1 space-y-2">
-                <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-cream" translate="no">{{ t('courses.wall.take', { note: midiName(take.note) }) }}</span><span class="text-sm tabular-nums text-muted">{{ length }}</span></p>
-                <div class="flex h-7 items-center gap-[3px]" aria-hidden="true" data-wall-take-bars><span v-for="(h, i) in bars" :key="i" class="flex-1 rounded-sm" :class="(i + 0.5) / bars.length <= at ? 'bg-good' : 'bg-line'" :style="{ height: Math.round(h * 100) + '%' }" :data-played="(i + 0.5) / bars.length <= at ? '' : null"></span></div>
+                <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-cream" translate="no">{{ t('courses.wall.takeYours', { note: midiName(take.note) }) }}</span><span class="text-sm tabular-nums text-muted">{{ length }}</span></p>
+                <div class="flex h-7 items-center gap-[3px]" aria-hidden="true" data-wall-take-bars><span v-for="(h, i) in bars" :key="i" class="flex-1 rounded-sm" :class="(i + 0.5) / bars.length <= at ? 'bg-accent' : 'bg-accent/30'" :style="{ height: Math.round(h * 100) + '%' }" :data-played="(i + 0.5) / bars.length <= at ? '' : null"></span></div>
             </div>
         </div>`,
     unmounted() {
@@ -120,9 +120,9 @@ export const CourseWall = {
              which opens the ways back for later as two cards and the way on without an account. -->
         <section v-if="!compact" class="mx-auto flex w-full max-w-[30rem] flex-col gap-7" :aria-labelledby="uid" data-needs-account data-wall-full>
             <div class="space-y-2.5">
-                <component :is="'h' + (level ?? 2)" :id="uid" class="t-title text-cream [text-wrap:pretty]">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : t('courses.wall.title') }}</component>
+                <component :is="'h' + (level ?? 2)" :id="uid" class="t-title text-cream [text-wrap:balance]">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : take ? t('courses.wall.titleVoice') : t('courses.wall.title') }}</component>
                 <p v-if="yourSong" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
-                <p v-else class="text-[17px] leading-normal text-muted [text-wrap:pretty]"><span v-if="nextUp" class="text-cream" translate="no" data-wall-next>{{ nextUp }}</span> {{ line }}</p>
+                <p v-else class="text-[17px] leading-normal text-muted [text-wrap:pretty]">{{ line }}</p>
             </div>
             <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
             <WallTake v-else-if="take" :take="take" />
@@ -132,9 +132,11 @@ export const CourseWall = {
                     <a :href="signUp" class="btn-secondary w-full justify-center" data-needs-account-yes @click.prevent="yes()">{{ t('courses.wall.emailButton') }}</a>
                 </template>
                 <a v-else :href="signUp" class="btn-primary w-full justify-center" data-needs-account-yes @click.prevent="yes()">{{ t('wrap.makeAccount') }}</a>
-                <p class="text-center text-sm"><a :href="signIn" class="link inline-flex min-h-11 items-center" data-wall-sign-in @click.prevent="navigate(signIn)">{{ t('courses.wall.signIn') }}</a></p>
+                <p class="text-center text-sm text-muted">{{ t('courses.wall.haveAccount') }} <a :href="signIn" class="link inline-flex min-h-11 items-center font-semibold" data-wall-sign-in @click.prevent="navigate(signIn)">{{ t('courses.wall.signInLink') }}</a></p>
             </div>
-            <div class="flex flex-col gap-3 border-t border-line pt-4" data-wall-foot>
+            <div class="flex flex-col gap-2 pt-6" data-wall-foot>
+                <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens, over the quiet way out. -->
+                <p v-if="nextUp && !yourSong" class="text-center text-[13px] text-muted" translate="no" data-wall-next>{{ nextUp }}</p>
                 <button type="button" class="link-quiet inline-flex min-h-11 items-center gap-1 self-center" :aria-expanded="later ? 'true' : 'false'" :aria-controls="uid + '-later'" data-wall-not-now @click="later = !later">{{ t('courses.wall.notRightNow') }}<Icon name="chevron" :size="16" class="transition-transform" :class="later ? 'rotate-180' : ''" /></button>
                 <div v-if="later" :id="uid + '-later'" class="flex flex-col gap-3" data-wall-later>
                     <div class="grid gap-2.5 min-[480px]:grid-cols-2" data-wall-back>

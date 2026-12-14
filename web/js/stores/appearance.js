@@ -182,8 +182,8 @@ export function adoptAccountAppearance(theirs) {
         if (account.me) toAccount(lookOf(mine));
         return;
     }
-    // Game mode follows the account too (an appearance saved before it reads as game).
-    const skin = theirs.skin === 'serious' ? 'serious' : 'game';
+    // Game mode follows the account too; an appearance with no skin chosen reads as calm (game is opt-in, 2026-12-14).
+    const skin = theirs.skin === 'game' ? 'game' : 'serious';
     if (skin !== appearance.skin) {
         // To game mode: the boot script turns the page once game mode's sheet has loaded, and its theme event sets the skin here.
         if (skin === 'serious' || !window.stackapellaTheme?.gameCss) appearance.skin = skin;
@@ -203,7 +203,7 @@ export function adoptAccountAppearance(theirs) {
 
 /** The account's fields for this device's choice: the skin, and the look once one is chosen. */
 function lookOf(mine) {
-    const look = { skin: mine.skin === 'serious' ? 'serious' : 'game' };
+    const look = { skin: mine.skin === 'game' ? 'game' : 'serious' };
     if (!mine.mode) return look;
     return { ...look, mode: mine.mode, colour: mine.colour ?? null, accent: mine.accent ?? null, ...(mine.accent === 'custom' && mine.customAccent ? { customAccent: mine.customAccent } : {}) };
 }
@@ -215,7 +215,7 @@ function lookOf(mine) {
  * device does. Pure, for the tests.
  */
 export function accountOrDevice(mine, theirs, synced) {
-    const skin = (x) => (x?.skin === 'serious' ? 'serious' : 'game');
+    const skin = (x) => (x?.skin === 'game' ? 'game' : 'serious');
     const look = (x) => [x?.mode ?? null, x?.colour ?? null, x?.accent ?? null, x?.accent === 'custom' ? x?.customAccent ?? null : null].join('|');
     const same = skin(mine) === skin(theirs) && (!theirs?.mode || look(mine) === look(theirs));
     if (same) return 'same';

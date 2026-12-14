@@ -8,7 +8,7 @@ use App\Models\User;
 
 /**
  * Which skin an email wears (Hillel: "style user emails depending on the game mode settings";
- * docs/skins-plan.md): the recipient's own (appearance.skin, game until chosen, as in the app), and
+ * docs/skins-plan.md): the recipient's own (appearance.skin, calm until game is chosen, as in the app: game is opt-in since 2026-12-14), and
  * serious for anyone without an account. Each skin is a palette the email views read, all inline
  * styles: the game one is the arcade cabinet's (always dark, every text colour at AA on its
  * panel), the serious one today's Warm. No web font in either: a font fetched when the email opens
@@ -57,8 +57,8 @@ final class EmailSkin
     }
 
     /**
-     * The skin of whoever has this address: their choice, game until they make one; serious when
-     * no account has it.
+     * The skin of whoever has this address: game once they chose it, else serious (and serious when
+     * no account has it).
      */
     public static function forAddress(?string $email): string
     {
@@ -69,7 +69,7 @@ final class EmailSkin
 
     public static function of(User $user): string
     {
-        return ($user->appearance['skin'] ?? User::APPEARANCE_DEFAULT['skin']) === self::SERIOUS ? self::SERIOUS : self::GAME;
+        return ($user->appearance['skin'] ?? User::APPEARANCE_DEFAULT['skin']) === self::GAME ? self::GAME : self::SERIOUS;
     }
 
     /**

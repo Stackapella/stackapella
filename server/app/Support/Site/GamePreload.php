@@ -11,7 +11,7 @@ use Illuminate\Support\HtmlString;
  * script at the top of a public page's head that, for game mode only, starts the game sheet (the page's
  * <meta name="game-css">) and VT323 (on the arcade screen) downloading at once, instead of after theme-boot.js has been
  * fetched and run. It reads the skin as theme-boot.js does (this address's stored choice or the newest `sa_theme`
- * cookie; game until one says serious), so serious mode fetches nothing more. Figtree, the reading face, is preloaded
+ * cookie; calm until one says game, as game mode is opt-in since 2026-12-14), so serious mode fetches nothing more. Figtree, the reading face, is preloaded
  * here too, but not for game mode's arcade screen (<html data-gs> without data-calm), whose first screen doesn't use it
  * (game's trace, 2026-11-14: a game song page 1892 to 1772 ms without it); serious mode and the calm pages keep it. The same bytes on every page, so one CSP
  * hash covers it (SecurityHeaders) and the page can be cached at the edge as before.
@@ -21,12 +21,12 @@ final class GamePreload
     public const SCRIPT = <<<'JS'
 (function () {
     var c = null;
-    try { c = JSON.parse(localStorage.getItem('stackapella.appearance') || 'null'); } catch (e) { /* no storage: the cookie or game's default */ }
+    try { c = JSON.parse(localStorage.getItem('stackapella.appearance') || 'null'); } catch (e) { /* no storage: the cookie, else calm */ }
     document.cookie.split('; ').forEach(function (k) {
         if (k.indexOf('sa_theme=') !== 0) return;
         try { var v = JSON.parse(decodeURIComponent(k.slice(9))); if (v && (!c || (v.at || 0) > (c.at || 0))) c = v; } catch (e) { /* an unreadable cookie: as theme-boot.js, skipped */ }
     });
-    var game = !(c && c.skin === 'serious'), r = document.documentElement, arcade = r.hasAttribute('data-gs') && !r.hasAttribute('data-calm');
+    var game = !!(c && c.skin === 'game'), r = document.documentElement, arcade = r.hasAttribute('data-gs') && !r.hasAttribute('data-calm');
     var h = document.head, m = document.querySelector('meta[name="game-css"]'), add = function (a) { var l = document.createElement('link'); for (var k in a) l[k] = a[k]; h.appendChild(l); };
     if (game && m && m.content) add({ rel: 'preload', as: 'style', href: m.content });
     if (game && r.hasAttribute('data-gs')) add({ rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/vt323-latin.woff2', crossOrigin: 'anonymous' });

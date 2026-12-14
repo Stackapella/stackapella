@@ -22,6 +22,17 @@ final class Wav
     }
 
     /**
+     * The tone with silence before and after it, as a take that starts and ends with the room.
+     */
+    public static function padded(float $before, float $seconds, float $after, int $sampleRate = 48000, float $level = 0.3): string
+    {
+        $silence = static fn (float $s): string => str_repeat("\0\0", (int) round($s * $sampleRate));
+        $tone = substr(self::tone($seconds, $sampleRate, 220.0, $level), 44);
+
+        return self::wrap($silence($before).$tone.$silence($after), $sampleRate, 1);
+    }
+
+    /**
      * A stereo mix: the tone in both channels (a shared harmony's upload).
      */
     public static function stereo(float $seconds, int $sampleRate = 48000, float $hz = 220.0, float $level = 0.3): string

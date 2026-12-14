@@ -135,16 +135,22 @@ export const LearnView = {
                 <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('course.backToCourse')" @click="leave"><Icon name="back" :size="22" /></button>
                 <div v-if="entry" class="min-w-0 flex-1">
                     <p v-if="sharpen" class="truncate text-xs font-semibold text-accent-strong" data-sharpen-place>{{ t('sharpen.place', { place: sharpen.place, total: sharpen.total }) }}</p>
+                    <!-- Lesson 1: the back button and its step dots, centred, no words (Hillel's lesson 1 designs, 2026-12-14): the page's
+                         eyebrow names where you are. -->
+                    <div v-else-if="lessonOne" class="flex items-center justify-center gap-1.5" data-header-dots>
+                        <template v-if="!done && needsAccount === false"><span class="sr-only">{{ t('course.stepCount', { step: step + 1, total: entry.lesson.steps.length }) }}</span><span class="flex items-center gap-1.5" aria-hidden="true" data-step-bars><span v-for="(s, i) in entry.lesson.steps" :key="i" class="h-1.5 rounded-full" :class="i === step ? 'w-6 bg-accent' : i < step ? 'w-1.5 bg-accent' : 'w-1.5 bg-line'"></span></span></template>
+                    </div>
                     <p v-else class="truncate text-xs text-muted" translate="no">{{ localized(entry.unit.title) }}</p>
-                    <p class="line-clamp-2 text-[17px] font-semibold leading-snug text-cream" translate="no">{{ localized(entry.lesson.title) }}</p>
+                    <p v-if="!lessonOne" class="line-clamp-2 text-[17px] font-semibold leading-snug text-cream" translate="no">{{ localized(entry.lesson.title) }}</p>
                 </div>
                 <!-- The step, once (80.png: no second label over the heading): its count and the bars. -->
-                <div v-if="entry && !done && needsAccount === false && !flipRestAt && !capRest && !(entry.boss && (!bossStarted || effect('boss')))" class="flex shrink-0 items-center gap-2">
+                <span v-if="lessonOne && entry" class="size-11 shrink-0" aria-hidden="true"></span>
+                <div v-if="entry && !lessonOne && !done && needsAccount === false && !flipRestAt && !capRest && !(entry.boss && (!bossStarted || effect('boss')))" class="flex shrink-0 items-center gap-2">
                     <span class="text-xs tabular-nums text-muted">{{ t('course.stepCount', { step: step + 1, total: entry.lesson.steps.length }) }}<span v-if="slower" data-slower> · {{ t('course.slower') }}</span><span class="sr-only"> · {{ t(STEP_KIND[current.kind] ?? STEP_KIND.play) }}</span></span>
                     <span class="flex w-14 gap-1 sm:w-24" aria-hidden="true" data-step-bars><span v-for="(s, i) in entry.lesson.steps" :key="i" class="h-1.5 flex-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line'"></span></span>
                 </div>
                 <!-- On the wall, the lesson before it finished (Hillel's wall design, 2026-12-14): only where it's true. -->
-                <p v-else-if="entry && needsAccount && doneBefore" class="flex shrink-0 items-center gap-2 text-xs font-semibold text-cream" data-wall-done><span class="size-2 rounded-full bg-good" aria-hidden="true"></span>{{ t('courses.wall.lessonDone', { n: doneBefore }) }}</p>
+                <p v-else-if="entry && needsAccount && doneBefore" class="flex shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-strong" data-wall-done><Icon name="check" :size="14" />{{ t('courses.wall.lessonDoneShort', { n: doneBefore }) }}</p>
             </div></header>
             <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top, until they go back or finish. -->
             <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></div>
@@ -225,12 +231,15 @@ export const LearnView = {
                     <p v-if="next && nextUpLine(next.id)" class="text-sm text-muted" translate="no" data-end-next-line>{{ nextUpLine(next.id) }}</p>
                     <!-- Why it matters for harmony, one clause (first week, change 1), under the next lesson's line. -->
                     <p v-if="next && nextUpWhy(next.id)" class="text-sm text-muted" translate="no" data-end-next-why>{{ nextUpWhy(next.id) }}</p>
-                    <!-- One primary way on (onboarding review 2, 7): Next lesson; sharing and singing again are quieter. -->
+                    <!-- One primary way on (onboarding review 2, 7): Next lesson, held at the foot of the screen (Hillel's lesson 1
+                         design, 2026-12-14); sharing and singing again are quieter, in the page. -->
                     <div class="flex flex-wrap justify-center gap-3">
-                        <button type="button" class="btn-primary order-first basis-full sm:order-last sm:basis-auto" @click="continueOn">{{ next ? t('course.next') : t('course.backToCourse') }}</button>
                         <!-- Your note, to share (onboarding step 6): the most shareable fact of the first session. -->
                         <ShareResult :label="t('results.share.note')" :note="noteShare" :entry="entry" :lesson-title="localized(entry.lesson.title)" :unit-title="localized(entry.unit.title)" :color="color" />
                         <button type="button" class="btn-ghost" @click="replay">{{ done.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                    </div>
+                    <div class="sticky bottom-0 z-10 -mx-4 w-[calc(100%+2rem)] bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur" data-end-sticky>
+                        <button type="button" class="btn-primary h-14 w-full justify-center text-[17px]" @click="continueOn">{{ next ? t('course.next') : t('course.backToCourse') }}</button>
                     </div>
                 </section>
                 <!-- Lesson complete (ux-spec 5.8, 50.png and 51.png) -->
@@ -330,10 +339,11 @@ export const LearnView = {
                 <section v-else :aria-label="t(STEP_KIND[current.kind] ?? STEP_KIND.play)" :class="split ? 'grid gap-8 md:grid-cols-2 md:items-center md:gap-14' : turns ? 'flex flex-1 flex-col' : ''">
                     <!-- In an app's own browser, before anything else: the mic likely won't work here. -->
                     <InAppCard v-if="askMic && inApp" :app="inApp" class="md:col-span-2" />
-                    <div v-if="split" class="md:order-2 md:pb-8"><component :is="songPart.Bars" v-if="current.visual === 'parts' && songPart" :sung="songPart.sung ?? []" :song="SONG_TITLE" soon="next" class="mx-auto max-w-[22rem]" data-step-parts /><LearnVisual v-else :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
+                    <div v-if="split && noteCard" class="md:order-2 md:pb-8"><svg viewBox="0 0 300 190" class="mx-auto h-44 w-full max-w-sm" aria-hidden="true" data-note-card-picture><g class="text-line" fill="none" stroke="currentColor" stroke-width="1.5"><path v-for="i in 5" :key="i" :d="'M0 ' + (30 + (i - 1) * 30) + ' H300'" /></g><g class="text-line" fill="currentColor"><circle cx="38" cy="33" r="6" /><circle cx="256" cy="13" r="6" /><circle cx="202" cy="98" r="6" /><circle cx="92" cy="155" r="6" /><circle cx="147" cy="178" r="6" /></g><rect x="114" y="42" width="64" height="64" rx="22" fill="var(--color-accent)" opacity="0.18" /><rect x="120" y="48" width="52" height="52" rx="18" fill="none" stroke="var(--color-accent)" stroke-opacity="0.55" stroke-width="3" /><circle cx="146" cy="74" r="15" fill="var(--color-accent)" /><rect x="170" y="28" width="54" height="24" rx="12" fill="var(--color-cream)" /><text x="197" y="45" text-anchor="middle" fill="var(--color-ink)" font-size="13" font-weight="700">{{ t('course.noteCard.yours') }}</text></svg></div>
+                    <div v-else-if="split" class="md:order-2 md:pb-8"><component :is="songPart.Bars" v-if="current.visual === 'parts' && songPart" :sung="songPart.sung ?? []" :song="SONG_TITLE" soon="next" class="mx-auto max-w-[22rem]" data-step-parts /><LearnVisual v-else :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
                     <div class="flex flex-col gap-5" :class="turns ? 'flex-1' : ''">
                     <BossBar v-if="entry.boss && effect('boss')" :total="bossTotal" :scored="bossScored" :live="result ? 0 : bossLive" :round="bossRound" :rounds="bossRounds" :said="bossSaid" />
-                    <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
+                    <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst && !noteCard" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
                     <!-- No eyebrow here: the header already names the unit, the lesson and the step (the no-repetition rule). -->
                     <!-- mic2's arm b (docs/improvement-log.md row 11): hear it first, one tip, and the mic ask below; no reading screen. -->
                     <template v-if="hearFirst">
@@ -346,12 +356,30 @@ export const LearnView = {
                         <h1 ref="heading" tabindex="-1" class="font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none [text-wrap:balance] min-[900px]:text-[40px]" :class="stepWords.title.length > 30 ? 'text-2xl' : 'text-[30px] [@media(max-height:45rem)]:text-[26px]'" data-step-line :data-turn-title="stepWords.title.length > 30 ? 'long' : ''" translate="no">{{ stepWords.title }}</h1>
                         <p v-if="stepWords.line" class="-mt-3 text-base leading-[1.45] text-muted [text-wrap:pretty] min-[900px]:text-lg" data-turn-line translate="no">{{ stepWords.line }}</p>
                     </template>
+                    <template v-else-if="noteCard">
+                        <p class="-mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-accent-strong" translate="no" data-note-card-eyebrow>{{ localized(entry.unit.title) }}</p>
+                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none [text-wrap:balance]" data-step-line translate="no">{{ localized(current.headline ?? current.text) }}</h1>
+                        <p class="-mt-2 text-[17px] leading-normal text-muted [text-wrap:pretty]" data-note-card-line><span v-if="current.headline && current.text" translate="no">{{ localized(current.text) + ' ' }}</span><span v-if="chordMoment" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</span></p>
+                    </template>
+                    <template v-else-if="foundOne">
+                        <p class="-mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-accent-strong" data-found-eyebrow>{{ t('capture.foundEyebrow') }}</p>
+                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none" data-step-line>{{ t('capture.foundTitle') }}</h1>
+                        <p class="-mt-2 text-[17px] leading-normal text-muted" translate="no" data-found-line>{{ t('capture.foundLine', { note: midiName(Math.round(learning.progress.home)) }) }}</p>
+                    </template>
                     <h1 v-else-if="!songLine" ref="heading" tabindex="-1" class="leading-snug text-cream outline-none" data-step-line :class="current.headline ? 't-title' : 'text-2xl font-semibold'" translate="no">{{ localized(current.headline ?? current.text) }}</h1>
                     <!-- A step's own title over its line (sing2's Find the note; any sung step's, outside turns): the line under it, never lost. -->
                     <p v-if="!turns && !songLine && current.kind !== 'learn' && current.headline && current.text" class="-mt-2 text-base leading-[1.45] text-muted [text-wrap:pretty]" data-step-sub translate="no">{{ localized(current.text) }}</p>
                     <!-- A person's voice here, when one's recorded (docs/human-voice-plan.md): an extra, so without it the step is as it was. -->
                     <VoiceClips v-if="stepVoices.length" :key="'vc' + id + step" :slots="stepVoices" :hold="!!titleCard" @gone="$refs.heading?.focus({ preventScroll: true })" />
-                    <ol v-if="current.steps?.length && !hearFirst" class="card divide-y divide-line overflow-hidden" data-step-points>
+                    <ol v-if="current.steps?.length && noteCard" class="grid grid-cols-2 gap-2.5" data-step-points>
+                        <li v-for="(item, i) in current.steps" :key="i" class="flex items-center gap-3 rounded-2xl bg-panel px-3 py-3">
+                            <span class="grid size-7 shrink-0 place-items-center rounded-full bg-accent/15 text-[13px] font-bold tabular-nums text-accent-strong" aria-hidden="true">{{ i + 1 }}</span>
+                            <span class="min-w-0"><span class="block text-[15px] font-semibold leading-tight text-cream" translate="no">{{ localized(item.title) }}</span><span class="block text-[13px] text-muted" translate="no">{{ localized(item.detail) }}</span></span>
+                        </li>
+                    </ol>
+                    <!-- Her hello, which only Hear it first played: a slim play row under the steps, waiting for a press (the mic ask stays the one primary). -->
+                    <VoiceClips v-if="noteCard && helloVoices.length" :key="'hello' + id" :slots="helloVoices" :hold="!!titleCard" tap slim data-note-card-hello />
+                    <ol v-else-if="current.steps?.length && !hearFirst" class="card divide-y divide-line overflow-hidden" data-step-points>
                         <li v-for="(item, i) in current.steps" :key="i" class="flex items-center gap-4 px-5 py-3.5">
                             <span class="w-5 shrink-0 text-center text-lg font-semibold tabular-nums text-muted" aria-hidden="true">{{ i + 1 }}</span>
                             <span class="min-w-0"><span class="block font-semibold text-cream" translate="no">{{ localized(item.title) }}</span><span class="block text-sm text-muted" translate="no">{{ localized(item.detail) }}</span></span>
@@ -410,7 +438,7 @@ export const LearnView = {
                         <component :is="firstSong.SongLine" v-else-if="songLine" :line="firstSong.line" :note="songLine.note" @done="songHeard" />
                         <template v-else>
                             <p v-if="friendNote" class="text-center text-lg font-semibold text-cream" data-friend-note>{{ t('course.friendNote.ask', { note: friendNote }) }}</p>
-                            <VoiceCapture mode="note" :color="color" :calm="lessonOne" @found="foundHome" @no-sound="(now) => (noSound = now)" />
+                            <VoiceCapture ref="capture" mode="note" :color="color" :calm="lessonOne" @found="foundHome" @no-sound="(now) => (noSound = now)" />
                         </template>
                         <p v-if="skippedHome" class="text-center text-muted" role="status">{{ t('course.home.skipped') }}</p>
                     </template>
@@ -454,18 +482,21 @@ export const LearnView = {
                     <div v-if="!songLine" :class="turns ? 'mt-auto flex-nowrap' : 'flex-wrap'" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                         <!-- Skip only while there's something to skip: once the step is done, Back (onboarding review 2, 12). -->
                         <button v-if="sungStep && !canGoOn" type="button" class="link-quiet min-h-11 px-2" :class="turns ? 'text-base font-semibold' : 'text-sm'" data-skip @click="skip">{{ t('course.skip') }}</button>
-                        <button v-else type="button" class="btn-ghost" @click="step === 0 ? goBack('/') : go(step - 1)">{{ t('common.back') }}</button>
+                        <button v-else-if="!noteCard && !foundOne" type="button" class="btn-ghost" @click="step === 0 ? goBack('/') : go(step - 1)">{{ t('common.back') }}</button>
                         <!-- Finding your note, there's nothing to press until a note is held (or skipped): a hint, not a dead button. -->
                         <button v-if="current.kind === 'home' && !canGoOn && homeSkip" type="button" class="link-quiet min-h-11 text-sm" data-home-skip @click="skipHome">{{ noSound ? t('micCheck.skipSetup') : t('course.home.skip') }}</button>
                         <!-- mic2's arm b: no equal Skip while the mic is fine; a quiet Can't sing right now? in its place. -->
                         <button v-else-if="current.kind === 'home' && !canGoOn" type="button" class="link-quiet min-h-11 text-sm" :disabled="cantSing" data-cant-sing-open @click="openCantSing">{{ t('mic2.cantSing') }}</button>
                         <p v-else-if="current.kind === 'record' && !canGoOn" class="text-sm text-muted">{{ t('course.recordGoOnHint') }}</p>
                         <!-- A sung step (Hillel, as the warm-up): what's left to do beside the way on, which lights up once it's done. -->
-                        <div v-else class="ms-auto flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:justify-end">
+                        <div v-else class="ms-auto flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:justify-end" :class="noteCard || foundOne ? 'w-full' : ''">
                             <span v-if="sungStep && !canGoOn && !turns" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
                             <!-- Train your ear open (the UX check, 2026-11-29): its rounds and Sing it tonight lead, so the mic's ask drops to a quiet link. -->
-                            <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : turns ? 'min-h-14 min-w-0 grow whitespace-normal text-lg font-bold leading-tight min-[900px]:w-[340px] min-[900px]:grow-0' : '']" :disabled="!canGoOn" data-go-on :data-ui="turns ? 'turn-go-on' : null" @click="goOn"><Icon v-if="askMic && !inApp" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : turns && !canGoOn ? (last ? t('course.turns.toFinish') : t('course.turns.toGoOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : goOnWords }}</button>
+                            <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', noteCard || foundOne ? 'h-14 w-full grow justify-center text-[17px]' : '', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : turns ? 'min-h-14 min-w-0 grow whitespace-normal text-lg font-bold leading-tight min-[900px]:w-[340px] min-[900px]:grow-0' : '']" :disabled="!canGoOn" data-go-on :data-ui="turns ? 'turn-go-on' : null" @click="goOn"><Icon v-if="(askMic && !inApp) || noteCard" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : turns && !canGoOn ? (last ? t('course.turns.toFinish') : t('course.turns.toGoOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : noteCard ? t('course.noteCard.go') : goOnWords }}</button>
                         </div>
+                        <!-- Lesson 1's card: the mic is asked for next, said under the one way on; its note found: another try under Finish. -->
+                        <p v-if="noteCard" class="basis-full text-center text-[13px] text-muted" data-note-card-mic>{{ t('course.noteCard.mic') }}</p>
+                        <p v-if="foundOne" class="flex basis-full justify-center"><button type="button" class="link-quiet min-h-11 font-semibold" data-try-another @click="$refs.capture?.again()">{{ t('capture.tryAnother') }}</button></p>
                         <!-- Before the mic: what comes back once you sing (the consultant's UX review, item 5c): finding your note,
                              the note itself, big, and where it sits; any other step, the notes lighting up and how close you were. -->
                         <p v-if="askMic && !inApp && !earOpen" class="order-first basis-full text-sm text-cream sm:text-end" data-mic-next>{{ current.kind === 'home' || entry.lesson.findsHome ? t('course.mic.nextNote') : t('course.mic.nextNotes') }}</p>
@@ -633,6 +664,10 @@ export const LearnView = {
         songDay: (vm) => vm.lessonOne && yourSongOn(),
         /** The next lesson, for day 1's end. */
         songNext: (vm) => (vm.upNext ? { number: vm.upNext.number, title: vm.upNext.lesson.title, minutes: vm.upNext.minutes } : null),
+        /** Lesson 1's reading card, in Hillel's design (2026-12-14): its picture, eyebrow, title and line, steps on a line. */
+        noteCard: (vm) => vm.lessonOne && !!vm.entry?.lesson.findsHome && vm.current?.kind === 'learn' && !vm.hearFirst && !vm.turns && !vm.done,
+        /** Lesson 1's note found, before Finish (Hillel's design): "Found it", "That's your note.", Finish with Try another note under it. */
+        foundOne: (vm) => vm.lessonOne && vm.current?.kind === 'home' && vm.ran && !vm.skippedHome && !vm.songLine && !vm.done && learning.progress.home !== null,
         lessonOne: (vm) => !!vm.entry && !vm.entry.course && vm.entry.unitIndex === 0 && vm.entry.unit.lessons[0]?.id === vm.entry.lesson.id,
         /**
          * Experiment mic2 (docs/improvement-log.md row 11): lesson 1's first screen, drawn as lesson 1 first shows. An

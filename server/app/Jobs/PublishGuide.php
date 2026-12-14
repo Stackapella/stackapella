@@ -186,26 +186,18 @@ final class PublishGuide implements ShouldQueue
     }
 
     /**
-     * A course clip (CourseClips): trimmed and levelled as a guide is, then the slot's recording,
-     * replacing any earlier one; the singer is credited from their submission.
+     * A course clip (CourseClips): trimmed to the voice and levelled to its loudness (clipSpan), then the slot's
+     * recording, replacing any earlier one; the singer is credited from their submission.
      */
     private function publishClip(Ffmpeg $ffmpeg, BetaSubmission $submission): void
     {
         $rate = $submission->sample_rate;
-        $from = (int) round($submission->trim_start_ms * $rate / 1000);
-        $to = $submission->frames - (int) round($submission->trim_end_ms * $rate / 1000);
-        $target = (float) config('beta.guide_rms_dbfs');
-        $gain = max(-24.0, min(24.0, ($submission->loudness_dbfs !== null ? $target - (float) $submission->loudness_dbfs : 0.0) + (float) $submission->gain_db));
-
-        if ($submission->peak_dbfs !== null) {
-            $gain = min($gain, -2.0 - (float) $submission->peak_dbfs);
-        }
-
         $in = (string) tempnam(sys_get_temp_dir(), 'master');
         $out = sys_get_temp_dir().'/clip-'.Str::lower(Str::random(16)).'.m4a';
         file_put_contents($in, Storage::disk('private')->readStream($submission->master_key));
 
         try {
+            ['from' => $from, 'to' => $to, 'gain' => $gain] = $this->clipSpan($ffmpeg, $in, $submission, CourseClip::query()->find($submission->assignment->course_clip_id));
             $ffmpeg->encodeGuide($in, $out, $rate, $from, max($from + 1, $to), $gain);
             $key = 'clips/'.Str::lower(Str::random(32)).'.m4a';
             Storage::disk('media')->put($key, (string) file_get_contents($out), ['visibility' => 'public', 'ContentType' => 'audio/mp4', 'CacheControl' => 'public, max-age=31536000, immutable']);
@@ -237,6 +229,51 @@ final class PublishGuide implements ShouldQueue
             @unlink($in);
             @unlink($out);
         }
+    }
+
+    /** Silence in a take: 40 dB under its loudest sample (between -60 and -30 dBFS), so a quiet room's hiss counts as silence. */
+    public static function silenceDb(BetaSubmission $submission): float
+    {
+        return max(-60.0, min(-30.0, (float) ($submission->peak_dbfs ?? -20.0) - 40.0));
+    }
+
+    /**
+     * A course clip's frames and gain (docs/human-voice-plan.md, "Even loudness"). Inside Hillel's own trims, it's cut to
+     * the voice: 0.2 s before its first sound and 0.35 s after its last. Then it's levelled by perceived loudness (LUFS,
+     * measured on what's kept) to its target: speech a little under a lesson's guide notes, singing level with them, or the
+     * slot's own (beta.clip_lufs). Hillel's gain is added on top, and the loudest sample stays at -2 dBFS or under. A
+     * clip too short to measure that way is levelled by its RMS, as a guide is.
+     *
+     * @return array{from: int, to: int, gain: float}
+     */
+    private function clipSpan(Ffmpeg $ffmpeg, string $in, BetaSubmission $submission, ?CourseClip $clip): array
+    {
+        $rate = $submission->sample_rate;
+        $from = (int) round($submission->trim_start_ms * $rate / 1000);
+        $to = max($from + 1, $submission->frames - (int) round($submission->trim_end_ms * $rate / 1000));
+        $voice = $ffmpeg->voiceSpan($in, $rate, $from, $to, self::silenceDb($submission));
+
+        if ($voice !== null) {
+            $from = max($from, $voice['from'] - (int) round((float) config('beta.clip_lead_seconds') * $rate));
+            $to = min($to, $voice['to'] + (int) round((float) config('beta.clip_tail_seconds') * $rate));
+        }
+
+        $measured = $ffmpeg->loudness($in, $from, max($from + 1, $to));
+        $targets = (array) config('beta.clip_lufs');
+        $target = (float) ($targets['slots'][$clip?->slot] ?? (($clip?->brief['style'] ?? null) === 'spoken' ? $targets['spoken'] : $targets['sung']));
+        $level = match (true) {
+            $measured['lufs'] !== null => $target - $measured['lufs'],
+            $submission->loudness_dbfs !== null => (float) config('beta.guide_rms_dbfs') - (float) $submission->loudness_dbfs,
+            default => 0.0,
+        };
+        $gain = max(-24.0, min(24.0, $level + (float) $submission->gain_db));
+        $peak = $measured['peak'] ?? ($submission->peak_dbfs !== null ? (float) $submission->peak_dbfs : null);
+
+        if ($peak !== null) {
+            $gain = min($gain, -2.0 - $peak);
+        }
+
+        return ['from' => $from, 'to' => $to, 'gain' => $gain];
     }
 
     /**

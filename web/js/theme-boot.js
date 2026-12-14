@@ -7,7 +7,7 @@
 // page; signed in, the account's choice comes back through it (js/stores/appearance.js). Match my
 // device follows the system as it changes. Sets
 // <html data-theme="<colour>-<mode>"> (css/themes.css), data-accent (css/accents.css: a chosen accent,
-// else the palette's own), data-skin ("game", the default, or "serious": docs/skins-plan.md; Hillel's
+// else the palette's own), data-skin ("serious", the default, or "game" once chosen: docs/skins-plan.md; Hillel, 2026-12-14: "no, calm. game needs to be opt-in"; Hillel's
 // "two skins for one app") and the browser bar's colour. Game mode has its own light or dark
 // (`gameMode`, dark until chosen), so each skin keeps its own, on the public site as in the app (Hillel,
 // 2026-11-02: "Whole site follows light", which ended the site's dark-only game look).
@@ -152,11 +152,9 @@
         document.cookie = 'sa_theme=' + encodeURIComponent(JSON.stringify(choice)) + '; path=/; max-age=31536000; samesite=lax' + (domain ? '; domain=' + domain : '') + secure;
         if (domain) document.cookie = 'sa_theme=; path=/; max-age=0; samesite=lax' + secure;
     }
-    /** The skin a choice shows as here: game unless calm is chosen, or none is yet and this is My parts. */
+    /** The skin a choice shows as here: calm until game mode is chosen (Hillel, 2026-12-14: "game needs to be opt-in"). */
     function showsGame(choice) {
-        // Someone recording for us (My recordings, /record, or an old link to /beta) reads a script and a brief there: calm, unless they chose game mode.
-        // So is signing in on the way there.
-        return choice.skin ? choice.skin !== 'serious' : !/^\/(record|beta)(\/|$)/.test(location.pathname) && !(location.pathname === '/signin' && /[?&]next=(%2F|\/)(record|beta)(&|%2F|\/|$)/i.test(location.search));
+        return choice.skin === 'game';
     }
     function apply() {
         const choice = chosen();
@@ -207,9 +205,8 @@
         const before = chosen();
         const pick = (name) => (change && name in change ? change[name] : before[name]) ?? null;
         const choice = { mode: pick('mode'), gameMode: pick('gameMode'), colour: pick('colour'), accent: pick('accent'), customAccent: pick('customAccent'), skin: ['serious', 'game'].includes(pick('skin')) ? pick('skin') : null, at: Date.now() };
-        // The skin is kept only once chosen (game mode turned on or off): a light or dark picked in a first visit's default
-        // game look is no choice of game mode, so the part pages leave that visitor where they are (docs/decisions.md,
-        // 2026-11-18); null shows as game, as before.
+        // The skin is kept only once chosen (game mode turned on or off): a light or dark picked before then is no choice of
+        // game mode (docs/decisions.md, 2026-11-18); null shows as calm, game mode being opt-in (Hillel, 2026-12-14).
         // A light or dark chosen in game mode (the app's or the site's) is game mode's own: serious mode's stays as it was.
         if (showsGame(choice) && change && 'mode' in change && !('gameMode' in change)) {
             choice.gameMode = change.mode;

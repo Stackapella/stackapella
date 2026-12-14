@@ -5,7 +5,8 @@
         "playing": "Sonando: {name}",
         "word": "Unas palabras",
         "sound": "Escucha cómo suena",
-        "by": "Se oye a {names}"
+        "by": "Se oye a {names}",
+        "fromCoach": "de {name}, tu coach"
     },
     "yourSong": {
         "barsLabel": "Las cuatro voces de {song}",
@@ -2501,7 +2502,6 @@
             "notNow": "Ahora no",
             "lineNote": "Una cuenta gratis guarda tu nota y tu lugar, y abre todas las lecciones. Sin tarjeta ni prueba.",
             "linePlace": "Una cuenta gratis guarda tu lugar y abre todas las lecciones. Sin tarjeta ni prueba.",
-            "take": "Tu nota · {note}",
             "takePlay": "Escuchar tu nota",
             "takeStop": "Parar tu nota",
             "emailButton": "Seguir con tu correo",
@@ -2511,7 +2511,11 @@
             "remindDetail": "Apunta la lección de mañana en tu calendario",
             "remindWhen": "¿Cuándo, mañana?",
             "withoutAccount": "Seguir sin cuenta",
-            "lessonDone": "Lección {n} completada"
+            "titleVoice": "Guarda tu voz y sigue",
+            "haveAccount": "¿Ya tienes una cuenta?",
+            "signInLink": "Entrar",
+            "takeYours": "Tu toma · {note}",
+            "lessonDoneShort": "Lección {n} hecha"
         },
         "yours": "Tus cursos",
         "group": {
@@ -2960,6 +2964,11 @@
             "hearAgain": "{count, plural, one {Oír la nota otra vez} other {Oír las notas otra vez}}",
             "unheard": "No te oímos",
             "closer": "Acércate un poco al micrófono."
+        },
+        "noteCard": {
+            "yours": "la tuya",
+            "mic": "Después te pediremos el micrófono",
+            "go": "Encontrar mi nota"
         }
     },
     "install": {
@@ -5902,7 +5911,13 @@
         "lower": "Más grave",
         "higher": "Más aguda",
         "change": "Cambiar",
-        "tryAnother": "Probar otra nota"
+        "tryAnother": "Probar otra nota",
+        "foundEyebrow": "Encontrada",
+        "foundTitle": "Esa es tu nota.",
+        "foundLine": "Prepararemos tus ejercicios en torno a {note}. Puedes cambiarla cuando quieras.",
+        "yourNote": "tu nota",
+        "hear": "Escuchar {note}",
+        "partsMay": "Voces que pueden irte bien"
     },
     "listening": {
         "starting": "Preparando el micrófono...",
@@ -5996,7 +6011,10 @@
             "highMiddle": "Te van las voces de tenor y contralto: sus melodías rondan {note}, tu nota cómoda.",
             "high": "Te van las voces de contralto y soprano: sus melodías rondan {note}, tu nota cómoda.",
             "voice": "Tu extensión va mejor con voces de {voice}: sus notas caben en ella.",
-            "startsHere": "A partir de ahora, cada lección empezará aquí."
+            "eyebrow": "Tu nota cómoda",
+            "measured": "Medida con la nota que sostuviste. Todas las lecciones empiezan ahora aquí.",
+            "hear": "Escúchala",
+            "parts": "Voces que te van bien"
         },
         "voice": {
             "bass": "bajo",
@@ -6130,12 +6148,10 @@
         "upNextLesson": "Siguiente · Lección {number} · {minutes} min",
         "found": {
             "note": "Nota cómoda",
-            "noteHow": "Medida: la nota que mantuviste",
             "range": "Extensión cómoda",
             "rangeGuess": "Estimada alrededor de tu nota",
             "rangeMeasured": "Medida con tu prueba de extensión",
             "lowHigh": "De {low} a {high}",
-            "span": "Amplitud",
             "check": "Comprobar mi extensión",
             "checkAgain": "Volver a comprobar mi extensión"
         },
@@ -6708,7 +6724,7 @@
         }
     },
     "chordMoment": {
-        "promise": "En unos dos minutos oirás tu propia voz dentro de un acorde.",
+        "promise": "En unos dos minutos oirás tu voz dentro de un acorde.",
         "title": "Oye tu nota en un acorde",
         "play": "Escuchar tu nota en un acorde",
         "playing": "Sonando tu nota en un acorde",

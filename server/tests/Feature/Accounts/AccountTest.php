@@ -460,15 +460,15 @@ final class AccountTest extends TestCase
         // The mode alone first: the colour stays not chosen (the mode's own).
         $first = $this->patchJson('/api/account', ['appearance' => ['mode' => 'dark']]);
         $this->assertMatchesContract($first, 'account.update', 200);
-        $first->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'game']);
+        $first->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'serious']);
         $chosen = $this->patchJson('/api/account', ['appearance' => ['mode' => 'dark', 'colour' => 'midnight']]);
-        $chosen->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => 'midnight', 'accent' => null, 'customAccent' => null, 'skin' => 'game']);
-        $this->patchJson('/api/account', ['appearance' => ['mode' => 'light']])->assertJsonPath('data.appearance', ['mode' => 'light', 'colour' => 'midnight', 'accent' => null, 'customAccent' => null, 'skin' => 'game']);
-        $this->patchJson('/api/account', ['appearance' => ['mode' => 'light', 'accent' => 'teal', 'customAccent' => null]])->assertJsonPath('data.appearance', ['mode' => 'light', 'colour' => 'midnight', 'accent' => 'teal', 'customAccent' => null, 'skin' => 'game']);
+        $chosen->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => 'midnight', 'accent' => null, 'customAccent' => null, 'skin' => 'serious']);
+        $this->patchJson('/api/account', ['appearance' => ['mode' => 'light']])->assertJsonPath('data.appearance', ['mode' => 'light', 'colour' => 'midnight', 'accent' => null, 'customAccent' => null, 'skin' => 'serious']);
+        $this->patchJson('/api/account', ['appearance' => ['mode' => 'light', 'accent' => 'teal', 'customAccent' => null]])->assertJsonPath('data.appearance', ['mode' => 'light', 'colour' => 'midnight', 'accent' => 'teal', 'customAccent' => null, 'skin' => 'serious']);
         $this->assertMatchesContract($this->patchJson('/api/account', ['appearance' => ['accent' => 'neon']]), 'account.update', 422);
         // A choice saved before accents came reads as the palette's own.
         $user->forceFill(['appearance' => ['mode' => 'dark', 'colour' => 'plum']])->save();
-        $this->getJson('/api/account')->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => 'plum', 'accent' => null, 'customAccent' => null, 'skin' => 'game']);
+        $this->getJson('/api/account')->assertJsonPath('data.appearance', ['mode' => 'dark', 'colour' => 'plum', 'accent' => null, 'customAccent' => null, 'skin' => 'serious']);
 
         // Their own accent: a hex with "custom" (stored lower case), cleared by any other accent.
         $this->patchJson('/api/account', ['appearance' => ['accent' => 'custom']])->assertStatus(422)->assertJsonValidationErrors('appearance.customAccent');
@@ -478,7 +478,7 @@ final class AccountTest extends TestCase
         $custom->assertJsonPath('data.appearance.customAccent', '#3a7bd5');
         $this->patchJson('/api/account', ['appearance' => ['accent' => 'indigo']])->assertJsonPath('data.appearance.accent', 'indigo')->assertJsonPath('data.appearance.customAccent', null);
 
-        // Game or serious: kept with the rest, game until chosen.
+        // Game or serious: kept with the rest, serious until game is chosen (game is opt-in, 2026-12-14).
         $this->patchJson('/api/account', ['appearance' => ['skin' => 'serious']])->assertJsonPath('data.appearance.skin', 'serious')->assertJsonPath('data.appearance.accent', 'indigo');
         $this->patchJson('/api/account', ['appearance' => ['mode' => 'dark']])->assertJsonPath('data.appearance.skin', 'serious');
         $this->assertMatchesContract($this->patchJson('/api/account', ['appearance' => ['skin' => 'silly']]), 'account.update', 422);

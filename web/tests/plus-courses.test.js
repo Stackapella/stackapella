@@ -189,9 +189,10 @@ test('plus courses: every clip a lesson names is a slot in clips.json, and each 
     const slots = new Map(clips.map((c) => [c.id, c]));
     assert(slots.size === clips.length, 'slot ids unique');
     for (const c of clips) {
-        // A pitch for all that's sung; one that's only spoken has none (a spoken one that has sings a note too).
+        // A pitch for what's sung on a set note; none for one that's only spoken (a spoken one that has sings a note too), or
+        // for one sung on a note the singer chooses (range work: where their own voice turns), which has a guide to fall back on.
         const pitched = Number.isFinite(c.pitch?.step) || (Number.isFinite(c.pitch?.low) && Number.isFinite(c.pitch?.high));
-        assert(c.sing?.en && c.seconds > 0 && (c.pitch ? pitched : c.say), `${c.id}: what to sing, how long, what pitch`);
+        assert(c.sing?.en && c.seconds > 0 && (c.pitch ? pitched : c.say || c.fallback?.guide?.notes?.length), `${c.id}: what to sing, how long, what pitch`);
         assert(c.fallback?.guide || c.fallback?.description || c.fallback?.skip === true, `${c.id}: a fallback until it's recorded (or the round is left out)`);
     }
     const { courses } = await (await fetch('/course/plus/courses.json')).json();

@@ -20,7 +20,7 @@ import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, 
 import { midiName } from '../dsp.js';
 import { t, tk } from '../i18n.js';
 import { HOLD_SECONDS, hear, LISTEN_CLARITY, listener, trouble } from '../listen.js';
-import { partsFor } from '../listening.js';
+import { partKeysFor, partsFor } from '../listening.js';
 import { easeSpan, scaleTicks, targetSpan, WIDE_SPAN, zoomOf } from '../capture-scale.js';
 import { pitchDisplay, stepDisplay } from '../pitch-display.js';
 import { showMicHelp } from '../mic-help.js';
@@ -96,6 +96,13 @@ export const VoiceCapture = {
                             <span class="relative size-[4.5rem] overflow-hidden rounded-full bg-cream/90 transition-[box-shadow] duration-200" :style="phase === 'holding' ? { boxShadow: '0 0 0 4px var(--color-ink), 0 0 0 6px ' + accent } : null"><span class="absolute inset-x-0 bottom-0" :class="still ? '' : 'transition-[height] duration-100 ease-linear'" :style="{ height: ringFill * 100 + '%', background: accent }" data-hold-fill></span></span>
                             <span class="sr-only" data-note data-ui="capture-note">{{ noteLabel }}</span>
                         </div>
+                        <!-- Lesson 1's note found (Hillel's design, 2026-12-14): the note in a lit disc inside a ring, named as theirs. -->
+                        <div v-else-if="calm" class="relative grid size-[13.5rem] place-items-center rounded-full border-[3px]" :style="{ borderColor: accent }" data-ui="capture-found">
+                            <div class="flex size-[8.5rem] flex-col items-center justify-center rounded-full" :style="{ background: accent, boxShadow: '0 0 48px color-mix(in srgb, ' + accent + ' 35%, transparent)' }">
+                                <span class="text-[2.75rem] font-extrabold leading-none text-ink" translate="no" data-note data-ui="capture-note">{{ noteLabel }}</span>
+                                <span class="mt-1 text-sm font-medium text-ink/75">{{ t('capture.yourNote') }}</span>
+                            </div>
+                        </div>
                         <p v-else class="t-hero" :style="{ color: accent }" translate="no" data-note data-ui="capture-note">{{ noteLabel }}</p>
                     </div>
                     <div v-else class="relative size-[9.5rem]" aria-hidden="true" data-ui="capture-hold">
@@ -111,7 +118,7 @@ export const VoiceCapture = {
                             <span class="text-[0.8125rem] text-muted" data-ui="capture-note-sub">{{ noteSub }}</span>
                         </div>
                     </div>
-                    <div class="flex min-h-11 flex-col gap-1" data-ui="capture-status">
+                    <div v-if="!(calm && phase === 'found')" class="flex min-h-11 flex-col gap-1" data-ui="capture-status">
                         <p class="text-[17px] font-semibold text-cream" data-status>{{ statusTitle }}</p>
                         <p class="text-sm text-subtle">{{ statusSub }}</p>
                     </div>
@@ -138,7 +145,12 @@ export const VoiceCapture = {
                             <span>{{ t('capture.higher') }}</span>
                         </div>
                     </div>
-                    <p v-if="phase === 'found' && mode === 'note' && !plain" class="max-w-sm text-cream" data-suits>{{ t(partsFor(found)) }}</p>
+                    <!-- Lesson 1: Hear it as a pill, and the parts that may suit, as chips (the same parts partsFor names). -->
+                    <template v-if="phase === 'found' && mode === 'note' && calm">
+                        <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-panel px-5 font-semibold text-cream" data-hear-found @click="playIt"><Icon name="play" :size="14" class="text-accent-strong" />{{ t('capture.hear', { note: noteLabel }) }}</button>
+                        <p v-if="!plain" class="flex flex-wrap items-center justify-center gap-2 text-sm text-muted" data-suits><span>{{ t('capture.partsMay') }}</span><span v-for="key in partKeysFor(found)" :key="key" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ t(key) }}</span></p>
+                    </template>
+                    <p v-else-if="phase === 'found' && mode === 'note' && !plain" class="max-w-sm text-cream" data-suits>{{ t(partsFor(found)) }}</p>
                     <button v-if="phase === 'blocked'" type="button" class="btn-secondary" @click="start"><Icon name="mic" :size="18" /> {{ t('listening.micAgain') }}</button>
                     <!-- The mic, named, with its level and Change. -->
                     <div v-if="!calm || phase === 'blocked'" class="flex w-full items-center gap-2.5 border-t border-edge pt-3" data-mic-row data-ui="capture-mic">
@@ -150,8 +162,8 @@ export const VoiceCapture = {
             </div>
             <MicPicker v-if="showMic && !noSound" />
             <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm">
-                <button v-if="phase === 'found' && mode === 'note'" type="button" class="link-quiet inline-flex min-h-11 items-center gap-1.5" @click="playIt"><Icon name="play" :size="14" /> {{ t('listening.playIt') }}</button>
-                <button v-if="phase === 'found' || (listeningNow && !plain)" type="button" class="link-quiet min-h-11" data-try-another @click="again">{{ mode === 'note' ? t('capture.tryAnother') : t('listening.startOver') }}</button>
+                <button v-if="phase === 'found' && mode === 'note' && !calm" type="button" class="link-quiet inline-flex min-h-11 items-center gap-1.5" @click="playIt"><Icon name="play" :size="14" /> {{ t('listening.playIt') }}</button>
+                <button v-if="(phase === 'found' && !(calm && mode === 'note')) || (listeningNow && !plain)" type="button" class="link-quiet min-h-11" data-try-another @click="again">{{ mode === 'note' ? t('capture.tryAnother') : t('listening.startOver') }}</button>
             </div>
         </div>`,
     computed: {
@@ -276,6 +288,7 @@ export const VoiceCapture = {
     },
     methods: {
         partsFor,
+        partKeysFor,
         stopWaiting() {
             if (!this.onTap) return;
             document.removeEventListener('pointerdown', this.onTap);

@@ -66,6 +66,15 @@ export function ticks({ lo, hi }) {
  * What a comfortable note says about the parts that may suit (a first guess: the range check says
  * for sure). Speaking-comfortable notes: lower voices around A2 to D3, higher around F3 to A3.
  */
+/** The parts partsFor names for `midi`, as words (tk): lesson 1's chips (Hillel's design, 2026-12-14). */
+export function partKeysFor(midi) {
+    if (midi < 48) return [PART_WORDS.bass, PART_WORDS.baritone];
+    if (midi < 53) return [PART_WORDS.tenor, PART_WORDS.baritone];
+    if (midi < 58) return [PART_WORDS.alto, PART_WORDS.tenor];
+    return [PART_WORDS.soprano, PART_WORDS.alto];
+}
+const PART_WORDS = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass'), baritone: tk('parts.baritone') };
+
 export function partsFor(midi) {
     if (midi < 48) return tk('listening.suits.low'); // below C3
     if (midi < 53) return tk('listening.suits.lowMiddle'); // C3 to E3

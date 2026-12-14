@@ -16,6 +16,9 @@ def journey(f):
     f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('[data-game-mode]')")
     start = f.js(SKIN)
     assert start == f.skin, f"the skin before paint: {start}, not {f.skin}"
+    # From here the switch decides: the harness's pin (which puts its skin back on every load) is lifted.
+    if f.skin_pin:
+        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     # Its own section in Settings (Hillel: "a section in the settings (not at the top)").
     assert f.js("!!document.querySelector('section#game [data-game-mode]')"), "Game mode isn't its own section"
     f.run(f"if ({SWITCH}.getAttribute('aria-checked') !== 'true') {SWITCH}.click()")
@@ -50,8 +53,7 @@ def journey(f):
     f.press("Escape")
     f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('[data-game-mode]')")
     assert f.js("window.stackapellaTheme.chosen().gameMode") == "light", "light in game mode wasn't kept"
-    if f.skin == "game":  # (a serious run's harness puts the serious skin back on every load)
-        assert f.js("document.documentElement.dataset.theme.endsWith('-light')"), "light in game mode wasn't shown after a reload"
+    assert f.js("document.documentElement.dataset.theme.endsWith('-light')"), "light in game mode wasn't shown after a reload"
 
 
 if __name__ == "__main__":

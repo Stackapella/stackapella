@@ -217,24 +217,28 @@ final class LessonPagesTest extends TestCase
     public function test_try_one_round_is_dark_until_its_switch_and_then_plays_the_lessons_own_round(): void
     {
         $this->open();
-        $url = self::SITE.'/courses/perfect-your-pitch/scoop-or-clean';
+        // Hear the ring: its rounds are made of notes. (Scoop or clean's name the host's recorded demos since 2026-12-14,
+        // which need the app, so that page has no round to try.)
+        $url = self::SITE.'/courses/perfect-your-pitch/hear-the-ring';
         $this->get($url)->assertOk()->assertDontSee('data-lesson-try', false)->assertDontSee('lesson-try.js', false)
-            ->assertSee('/learn/pp-1-scoop?ref=lesson-page', false);
+            ->assertSee('/learn/pp-2-ring?ref=lesson-page', false);
 
         app(Flags::class)->set('lesson_try', 'on', null, 'Trying one round');
         $page = $this->get($url)->assertOk()->assertSee('data-lesson-try', false)->assertSee('/js/public/lesson-try.js', false);
         preg_match('#<script type="application/json" data-lesson-try-round>(.*?)</script>#s', (string) $page->getContent(), $found);
         $round = json_decode($found[1] ?? 'null', true);
         $this->assertIsArray($round);
-        $this->assertSame('Scooped or clean?', $round['prompt']);
-        $this->assertSame(['Scooped', 'Clean'], $round['options']);
-        $this->assertSame(0, $round['answer']);
-        $this->assertStringEndsWith('/learn/pp-1-scoop?ref=lesson-try', $round['start']);
+        $this->assertSame('Which one rings?', $round['prompt']);
+        $this->assertNull($round['options']);
+        $this->assertSame(1, $round['answer']);
+        $this->assertStringEndsWith('/learn/pp-2-ring?ref=lesson-try', $round['start']);
         $this->assertNotSame([], $round['clips'][0]['notes']);
         $this->assertArrayNotHasKey('measures', $round);
 
         // A lesson with no listen-and-choose step has no round.
         $this->get(self::SITE.'/courses/perfect-your-pitch/bullseye')->assertOk()->assertDontSee('data-lesson-try-round', false);
+        // Nor one whose rounds all name a recorded clip.
+        $this->get(self::SITE.'/courses/perfect-your-pitch/scoop-or-clean')->assertOk()->assertDontSee('data-lesson-try-round', false);
 
         // The round comes after What you sing, whose steps it plays (the courses lead, 2026-11-11).
         $html = (string) $page->getContent();

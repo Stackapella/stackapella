@@ -5,7 +5,8 @@
         "playing": "Playing: {name}",
         "word": "A quick word",
         "sound": "Hear how it sounds",
-        "by": "Voice: {names}"
+        "by": "Voice: {names}",
+        "fromCoach": "from {name}, your coach"
     },
     "yourSong": {
         "barsLabel": "The four parts of {song}",
@@ -6321,7 +6322,6 @@
             "notNow": "Not now",
             "lineNote": "A free account keeps your note and your place, and opens every lesson. No card, no trial.",
             "linePlace": "A free account keeps your place and opens every lesson. No card, no trial.",
-            "take": "Your note · {note}",
             "takePlay": "Play your note",
             "takeStop": "Stop your note",
             "emailButton": "Continue with email",
@@ -6331,7 +6331,11 @@
             "remindDetail": "Adds tomorrow's lesson to your calendar",
             "remindWhen": "When tomorrow?",
             "withoutAccount": "Continue without an account",
-            "lessonDone": "Lesson {n} complete"
+            "titleVoice": "Save your voice and keep going",
+            "haveAccount": "Have an account?",
+            "signInLink": "Sign in",
+            "takeYours": "Your take · {note}",
+            "lessonDoneShort": "Lesson {n} done"
         },
         "yours": "Your courses",
         "group": {
@@ -6780,6 +6784,11 @@
             "hearAgain": "{count, plural, one {Hear the note again} other {Hear the notes again}}",
             "unheard": "We couldn't hear you",
             "closer": "Try a little closer to the mic."
+        },
+        "noteCard": {
+            "yours": "yours",
+            "mic": "We'll ask for your microphone next",
+            "go": "Find my note"
         }
     },
     "install": {
@@ -9722,7 +9731,13 @@
         "lower": "Lower",
         "higher": "Higher",
         "change": "Change",
-        "tryAnother": "Try another note"
+        "tryAnother": "Try another note",
+        "foundEyebrow": "Found it",
+        "foundTitle": "That's your note.",
+        "foundLine": "We'll build your exercises around {note}. You can change it any time.",
+        "yourNote": "your note",
+        "hear": "Hear {note}",
+        "partsMay": "Parts that may suit you"
     },
     "listening": {
         "starting": "Getting the mic ready...",
@@ -9816,7 +9831,10 @@
             "highMiddle": "Tenor and alto parts suit you: their tunes sit around {note}, your comfortable note.",
             "high": "Alto and soprano parts suit you: their tunes sit around {note}, your comfortable note.",
             "voice": "Your range suits {voice} parts best: their notes fit inside it.",
-            "startsHere": "Every lesson will now start here."
+            "eyebrow": "Your comfortable note",
+            "measured": "Measured from the note you held. Every lesson now starts here.",
+            "hear": "Hear it",
+            "parts": "Parts that suit you"
         },
         "voice": {
             "bass": "bass",
@@ -9950,12 +9968,10 @@
         "singAgain": "Sing again",
         "found": {
             "note": "Comfortable note",
-            "noteHow": "Measured: the note you held",
             "range": "Easy range",
             "rangeGuess": "Estimated around your note",
             "rangeMeasured": "Measured by your range check",
             "lowHigh": "{low} to {high}",
-            "span": "How wide",
             "check": "Check my range",
             "checkAgain": "Check my range again"
         },
@@ -10528,7 +10544,7 @@
         }
     },
     "chordMoment": {
-        "promise": "In about two minutes you'll hear your own voice in a chord.",
+        "promise": "In about two minutes, you'll hear your voice inside a chord.",
         "title": "Hear your note in a chord",
         "play": "Hear your note in a chord",
         "playing": "Playing your note in a chord",

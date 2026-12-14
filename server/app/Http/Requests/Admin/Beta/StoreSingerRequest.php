@@ -20,13 +20,16 @@ final class StoreSingerRequest extends FormRequest
         return true;
     }
 
+    /** Room for every clip in one link (Hillel: nothing in the way of asking for all of them): 115 since 2026-12-14. */
+    private const MOST_CLIPS = 300;
+
     /**
      * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         // Every clip asked for that's there to record, in one read: all of them may be asked for at once.
-        $asked = array_values(array_filter(array_map(static fn (mixed $clip): mixed => is_array($clip) ? ($clip['clipId'] ?? null) : null, array_slice((array) $this->input('clips'), 0, 100)), is_string(...)));
+        $asked = array_values(array_filter(array_map(static fn (mixed $clip): mixed => is_array($clip) ? ($clip['clipId'] ?? null) : null, array_slice((array) $this->input('clips'), 0, self::MOST_CLIPS)), is_string(...)));
         $slots = $asked === [] ? [] : CourseClip::query()->whereNull('retired_at')->whereIn('slot', $asked)->pluck('slot')->all();
 
         $rules = [
@@ -40,7 +43,7 @@ final class StoreSingerRequest extends FormRequest
             'parts.*.templateId' => ['required', 'string', 'exists:templates,slug'],
             'parts.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             // Course clips by slot (a whole session's, in its order), in place of a song's part or beside one.
-            'clips' => ['sometimes', 'array', 'max:100'],
+            'clips' => ['sometimes', 'array', 'max:'.self::MOST_CLIPS],
             'clips.*.clipId' => ['required', 'string', 'distinct', Rule::in($slots)],
             'clips.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
         ];

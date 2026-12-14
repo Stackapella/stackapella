@@ -286,7 +286,7 @@ export const StyleguideGameView = {
         const root = document.documentElement;
         root.dataset.skin = this.was.skin;
         root.dataset.theme = this.was.theme;
-        appearance.skin = this.was.skin === 'serious' ? 'serious' : 'game';
+        appearance.skin = this.was.skin === 'game' ? 'game' : 'serious';
         if (arcadeOn()) root.dataset.gs = '';
         else delete root.dataset.gs;
     },

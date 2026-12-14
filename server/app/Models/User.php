@@ -122,7 +122,7 @@ final class User extends Authenticatable implements PasskeyUser
     /** Game or serious (Hillel: "The entire system should work in either game mode or serious mode"; docs/skins-plan.md). */
     public const APPEARANCE_SKINS = ['game', 'serious'];
 
-    public const APPEARANCE_DEFAULT = ['mode' => 'system', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'game'];
+    public const APPEARANCE_DEFAULT = ['mode' => 'system', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'serious'];
 
     use Billable;
 
