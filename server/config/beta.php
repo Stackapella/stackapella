@@ -26,10 +26,10 @@ return [
     'claim_remind_after_days' => 10,
     'claims_at_once' => 3,
 
-    // The recorded voices of the beginner course's unit 1, on its public lesson page: held, though an accepted take is live
-    // everywhere else at once, until the first song's launch reads are done (docs/human-voice-plan.md). The app's own
+    // The recorded voices of the beginner course's unit 1, on its public lesson page: held while the first song's launch was
+    // read, on since 2026-12-14 (Hillel: "Lets make Daneilla's new audio live now"; docs/human-voice-plan.md). The app's own
     // switch is web/js/unit1-voices.js; they go on together.
-    'unit_one_voices' => false,
+    'unit_one_voices' => true,
 
     // A take: at most 10 minutes, mono 16-bit WAV, at a sample rate a browser records at.
     'max_seconds' => 600,

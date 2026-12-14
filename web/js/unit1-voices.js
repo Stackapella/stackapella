@@ -1,12 +1,12 @@
-// Our host's clips in beginner unit 1 (docs/human-voice-plan.md): the hello, and every other there. An accepted take is live at
-// once, so they're held until 12-18, two days after the first song's launch and past the reads of 12-13 and 12-15;
-// every other unit and course plays its clips as they're accepted. ?hello=1 previews them in a tab, with lesson 1's first
-// screen that has the hello, and 0 stops: read as the app starts, so a link to any screen will do. The site's lesson pages have the same hold: server/config/beta.php unit_one_voices.
+// Our host's clips in beginner unit 1 (docs/human-voice-plan.md): the hello, and every other there. Held while the first song's
+// launch was read, then on (Hillel, 2026-12-14: "Lets make Daneilla's new audio live now, i don't mind about not comparing
+// stats"), as every other unit and course plays its clips once accepted. ?hello=1 still opens lesson 1 on the screen that has
+// the hello (Hear it first) in a tab; with the switch on, ?hello=0 no longer holds them: read as the app starts. The site's lesson pages have the same hold: server/config/beta.php unit_one_voices.
 
 import { session } from './storage.js';
 
 /** The one switch. */
-export const UNIT_1_VOICES = false;
+export const UNIT_1_VOICES = true;
 const PREVIEW = 'stackapella.hello'; // this tab previews them: '1'
 
 const asked = new URLSearchParams(location.search).get('hello');

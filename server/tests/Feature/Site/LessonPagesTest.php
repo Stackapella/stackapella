@@ -158,6 +158,8 @@ final class LessonPagesTest extends TestCase
         }
         $first = self::SITE.'/courses/harmony/find-your-voice';
 
+        // Held while its switch is off (on since 2026-12-14), and played once it's on.
+        config(['beta.unit_one_voices' => false]);
         $this->get($first)->assertOk()->assertDontSee('data-lesson-clips', false)->assertDontSee('clips/breath.m4a', false);
         $slug = Lessons::slugFor('harmony', '2-hold');
         $this->assertNotNull($slug);

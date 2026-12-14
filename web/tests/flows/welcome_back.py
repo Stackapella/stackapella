@@ -52,11 +52,18 @@ def shows(f):
 
 def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    # Switched off: nothing.
-    visit(f, 2, preview=False)
-    assert shows(f) is None, "switched off, yet a line"
+    # Switched off (only while the switch is: ?welcomeback=0 can't turn it off once on, 2026-12-14): nothing.
+    if not f.js("(await import('/js/welcome-back.js')).WELCOME_BACK"):
+        visit(f, 2, preview=False)
+        assert shows(f) is None, "switched off, yet a line"
     # Back after two days: back-1, its words and her name, over the lead card; nothing moved under it.
     visit(f, 2)
+    try:
+        f.wait(f"{ROW} && !{ROW}.classList.contains('invisible')", timeout=20, what="the line, two days away (Home may still be reading its clips under load)")
+    except Exception:
+        # What Home had instead, for the next look at a failure only the land chain has shown (2026-12-14).
+        print("    welcome_back state:", f.js("JSON.stringify({ path: location.pathname, row: !!document.querySelector('[data-welcome-back]'), cards: [...document.querySelectorAll('[data-home-card], [data-card-slot], [data-plan] h2, [data-plan] h3')].map((e) => e.textContent.trim().slice(0, 40)).slice(0, 4), session: Object.fromEntries(['stackapella.daysAway', 'stackapella.welcomeBackSlot', 'stackapella.welcomeBackPreview'].map((k) => [k, sessionStorage.getItem(k)])), local: Object.fromEntries(['stackapella.welcomeBack', 'stackapella.lastVisit'].map((k) => [k, localStorage.getItem(k)])) })"))
+        raise
     assert shows(f) == "back-1", f"two days away: {shows(f)}"
     assert f.js(f"{ROW}.compareDocumentPosition(document.querySelector('[data-plan], [data-home-song]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the row is under the lead card"
     assert "Daniella" in f.js(f"{ROW}.innerText"), "no credit"

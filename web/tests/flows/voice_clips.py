@@ -54,7 +54,8 @@ def prepare(f):
 
 
 def step(f, files, named=(LINE, SUNG), listed=True):
-    """The lesson's first step, naming `named`, with `files` ({ slot: ok | broken | slow }) kept from an earlier visit."""
+    """The lesson's first step, naming `named`, with `files` ({ slot: ok | broken | slow }) kept from an earlier visit. Its
+    learn card as written: SING2's variant (on since 2026-12-12) opens the lesson by singing, so it's set aside here."""
     made = json.dumps(clips(files))
     f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const {{ learning, loadLearning }} = await import('/js/stores/learning.js'); const {{ navigate }} = await import('/js/router.js');
         const {{ voices }} = await import('/js/voice-clips.js');
@@ -62,7 +63,7 @@ def step(f, files, named=(LINE, SUNG), listed=True):
         window.clipData = {made if listed else 'null'}; window.stops = 0; window.fetched = [];
         voices.lists = {{ 'stackapella-course': {made} }}; voices.fresh = {{}};
         const all = learning.course.units.flatMap((u) => u.lessons); const at = all.findIndex((l) => l.id === {LESSON!r});
-        const first = all[at].steps[0]; {f'first.voice = {json.dumps(list(named))}' if named else 'delete first.voice'};
+        delete all[at].variants; const first = all[at].steps[0]; {f'first.voice = {json.dumps(list(named))}' if named else 'delete first.voice'};
         learning.progress = {{ ...emptyProgress(), startedAt: Date.now() - 9 * 86400000, home: 57, range: {{ low: 50, high: 67 }}, lessons: Object.fromEntries(all.slice(0, at).map((l) => [l.id, {{ stars: 2, bestPercent: 80, at: Date.now() - 86400000 }}])) }};
         sessionStorage.removeItem('stackapella.lesson.{LESSON}'); navigate('/learn/{LESSON}');""")
     f.wait(f"location.pathname === '/learn/{LESSON}' && document.querySelector('[data-step-line]') && document.querySelector('[data-go-on]')", what="the lesson's first step")

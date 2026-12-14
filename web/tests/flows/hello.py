@@ -1,7 +1,7 @@
 """Our host's hello (docs/human-voice-plan.md, task C; js/components/hear-first.js) on lesson 1's first screen, Hear it
 first. Play gives the hello when it's recorded, in the language and ready, then the chord by itself; until it's pressed the screen is the
 same either way, and playing it moves nothing. Its captions are read out, with Skip beside them, which goes on to the chord.
-Beginner unit 1's clips are held until their switch (js/unit1-voices.js), previewed with ?hello=1. The mic's button is there throughout, and pressing it ends the hello before anything listens. Both skins.
+Beginner unit 1's clips were held until their switch (js/unit1-voices.js, on since 2026-12-14); ?hello=1 opens Hear it first. The mic's button is there throughout, and pressing it ends the hello before anything listens. Both skins.
 """
 import json
 import sys
@@ -56,11 +56,12 @@ def journey(f):
         press(f)
         f.wait(CHORD, timeout=4, what=f"the chord: {why}")
         assert f.js("!document.querySelector('[data-hello-captions]').textContent"), f"captions: {why}"
-    # Recorded, and held: the chord, and no file fetched for it.
-    open_lesson(f, held=True)
-    press(f)
-    f.wait(CHORD, timeout=4, what="the chord: unit 1's clips are held")
-    assert f.js("window.fetched.length") == 0 and not f.js("!!document.querySelector('[data-hello-captions]')"), "held, yet fetched"
+    # Recorded, and held (only while the switch is: ?hello=0 can't hold them once it's on, 2026-12-14): the chord, and no file fetched.
+    if not f.js("(await import('/js/unit1-voices.js')).UNIT_1_VOICES"):
+        open_lesson(f, held=True)
+        press(f)
+        f.wait(CHORD, timeout=4, what="the chord: unit 1's clips are held")
+        assert f.js("window.fetched.length") == 0 and not f.js("!!document.querySelector('[data-hello-captions]')"), "held, yet fetched"
     # A slow file: the chord within about a second, never a wait.
     open_lesson(f, "slow", "kept")
     f.run("window.pressed = performance.now(); window.sounded = 0; const look = () => { if (document.querySelector('[data-hear-first]')?.dataset.playing === 'true') window.sounded = performance.now() - window.pressed; else requestAnimationFrame(look); }; document.querySelector('[data-hear-first-play]').click(); look();")

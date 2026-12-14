@@ -2,14 +2,14 @@
 // or more away, one short spoken line over the lead card. back-3 after a week or more away, else back-1 and back-2 in turn.
 // Once a day: played or skipped it's gone for the day, and a later tab that day never has it. Only for someone who has sung
 // before, only in English (no Spanish host yet), and only when the clip is recorded: no recording, no row. Switched off until
-// her three takes are accepted; ?welcomeback=1 previews it in a tab (0 stops), read as the app starts.
+// her three takes are accepted; ?welcomeback=1 previews it in a tab while it's off, read as the app starts.
 
 import { daysAway } from './asks.js';
 import { local, session } from './storage.js';
 import { learning } from './stores/learning.js';
 
 /** The one switch. */
-export const WELCOME_BACK = false;
+export const WELCOME_BACK = true; // on since 2026-12-14, with unit 1 voices (docs/decisions.md)
 const PREVIEW = 'stackapella.welcomeBackPreview'; // this tab previews it: '1'
 const DAY = 'stackapella.welcomeBack'; // the last local day it was offered here (YYYY-MM-DD), nothing else
 const TURN = 'stackapella.welcomeBackTurn'; // the last of back-1 and back-2 offered: '1' or '2'
