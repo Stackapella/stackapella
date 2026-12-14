@@ -6,7 +6,10 @@
         "word": "A quick word",
         "sound": "Hear how it sounds",
         "by": "Voice: {names}",
-        "fromCoach": "from {name}, your coach"
+        "fromCoach": "from {name}, your coach",
+        "again": "Play again: {name}",
+        "replay": "Replay",
+        "turnOff": "Turn off voices"
     },
     "yourSong": {
         "barsLabel": "The four parts of {song}",
@@ -6076,7 +6079,7 @@
             "sounds": "Sounds",
             "soundsHint": "A short sound when your stars land, your mic is heard, or something special happens.",
             "spoken": "Spoken lines in lessons",
-            "spokenHint": "They play by themselves as a step opens. Skip two in a row and this turns off.",
+            "spokenHint": "Our coach's spoken lines play by themselves, once each, and you can replay any of them.",
             "singWay": "How you sing",
             "singWayHint": "When you open a song to sing.",
             "singWayAsk": "Ask each time",

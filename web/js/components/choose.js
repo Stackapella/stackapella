@@ -13,7 +13,9 @@ import { engine, unlock } from '../audio.js';
 import { localized, t } from '../i18n.js';
 import { choosePercent, playableRounds, renderClip } from '../ear-rounds.js';
 import { Icon } from './icon.js';
-import { clipBuffer, clipCredit, publishedFor } from '../course-clips.js';
+import { clipCredit, publishedFor } from '../course-clips.js';
+import { clipInTime, countSkip, voiceFile } from '../voice-clips.js';
+import { count } from '../usage.js';
 import { ReportVoice } from './report-voice.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -72,8 +74,11 @@ export const Choose = {
         // Real singers' recordings, for the clips that name a slot (published ones only).
         const slots = (this.exercise.rounds ?? []).flatMap((r) => r.clips.map((c) => c.clip));
         if (slots.some(Boolean)) this.recorded = await publishedFor(slots);
+        // Their files fetched now, as the round opens, so a tap plays at once (the voice UX review, item 3).
+        for (const clip of Object.values(this.recorded)) voiceFile(clip.url).catch((error) => console.info('A round clip was not fetched', error?.message ?? error));
     },
     unmounted() {
+        this.recordedPlaying = false;
         this.source?.stop();
     },
     methods: {
@@ -92,29 +97,35 @@ export const Choose = {
         /** A clip, on the audio clock; tapping the one playing stops it. */
         async play(i) {
             const was = this.playing;
+            if (this.recordedPlaying) countSkip('round', this.startedAt); // stopped, or another tapped, before its end
+            this.recordedPlaying = false;
             this.source?.stop();
             if (was === i) return;
             await unlock();
             const clip = this.current.clips[i];
             const sampleRate = engine.sampleRate;
-            // A real singer's recording when there is one; its own notes otherwise (or if it won't load).
-            let buffer = null;
+            // A real singer's recording when there is one and it's ready within a second; its own notes otherwise.
             const published = clip.clip ? this.recorded[clip.clip] : null;
-            if (published) buffer = await clipBuffer(published.url).catch((error) => (console.warn('Clip not played', error), null));
+            let buffer = published ? await clipInTime(published.url, 'round') : null;
+            const recorded = !!buffer;
             if (!buffer && !clip.notes?.length) return;
             if (!buffer) buffer = engine.toBuffer(renderClip(clip, this.base, { tempo: this.exercise.tempo ?? 72, sampleRate, exercise: this.exercise, whistle: this.personal.whistle ?? null }), sampleRate);
             const source = engine.ctx.createBufferSource();
             source.buffer = buffer;
             source.connect(engine.playBus);
             source.onended = () => {
-                if (this.source === source) {
-                    this.source = null;
-                    this.playing = null;
-                }
+                if (this.source !== source) return;
+                if (this.recordedPlaying) count('hv_end:round');
+                this.recordedPlaying = false;
+                this.source = null;
+                this.playing = null;
             };
             source.start(engine.ctx.currentTime + 0.03);
             this.source = source;
             this.playing = i;
+            this.startedAt = engine.ctx.currentTime + 0.03;
+            this.recordedPlaying = recorded;
+            if (recorded) count('hv_play:round');
         },
         /** The first answer to a round is the one that counts. */
         answer(i) {
@@ -123,6 +134,7 @@ export const Choose = {
             if (this.answers[this.round] === undefined) this.answers = [...this.answers.slice(0, this.round), i];
         },
         nextRound() {
+            this.recordedPlaying = false;
             this.source?.stop();
             this.picked = null;
             if (this.round + 1 < this.rounds.length) {

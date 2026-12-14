@@ -135,6 +135,14 @@ return [
         // end and skipped, by which: the hello, the first song's, Home's welcome back (since 2026-12-11), a unit's or a
         // demonstration.
         ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'back', 'unit', 'demo']), ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip'])),
+        // The voice UX review (2026-12-14, item 3): a listening round's and a self-check's recorded clips played, heard out and
+        // skipped; for every clip, a skip in its first 3 seconds and one late or failed; the step's mic or Start after a demo
+        // heard out; and spoken lines turned on or off (Settings, or Turn off voices on a line).
+        'hv_play:round', 'hv_end:round', 'hv_skip:round', 'hv_play:check', 'hv_end:check', 'hv_skip:check',
+        ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'back', 'unit', 'demo', 'round', 'check']), ['hv_early', 'hv_fail'])),
+        'hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row',
+        // Spoken lines by themselves by default (Hillel, 2026-12-14): one played again with Replay, by what it's for.
+        'hv_replay:hello', 'hv_replay:song', 'hv_replay:back', 'hv_replay:unit', 'hv_replay:demo',
         // The skins: app_open split by the skin in use, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.

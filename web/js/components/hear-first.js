@@ -17,7 +17,7 @@ import { clipCredit } from '../course-clips.js';
 import { midiName } from '../dsp.js';
 import { renderPart } from '../synth.js';
 import { count } from '../usage.js';
-import { inTime, lineHeard, offeredVoices, voiceFile, voiceGone, voiceSound } from '../voice-clips.js';
+import { countSkip, inTime, offeredVoices, voiceFile, voiceGone, voiceSound } from '../voice-clips.js';
 import { chordAround } from './chord-moment.js';
 import { Icon } from './icon.js';
 
@@ -165,17 +165,16 @@ export const HearFirst = {
             source.buffer = sound;
             source.connect(engine.playBus);
             source.onended = () => {
-                lineHeard('end');
                 count(`hv_end:${HELLO}`);
                 this.stop();
                 this.playChord();
             };
             source.start(engine.ctx.currentTime + 0.03);
             this.source = source;
+            this.startedAt = engine.ctx.currentTime + 0.03;
             this.playing = true;
             this.saying = clip;
             visit.greeted = true;
-            lineHeard('tap');
             count(`hv_play:${HELLO}`);
         },
         /** Everything over, the hello and the chord; one still loading never starts. */
@@ -192,7 +191,7 @@ export const HearFirst = {
         },
         /** Past the hello, on to the chord. */
         skip() {
-            count(`hv_skip:${HELLO}`);
+            countSkip(HELLO, this.startedAt);
             this.$refs.play.focus(); // Skip hides: the focus stays in the card
             this.stop();
             this.playChord();
@@ -200,6 +199,7 @@ export const HearFirst = {
         /** No hello this time: the chord instead. */
         without(error) {
             console.info('The hello was left out', error?.message ?? error);
+            if (!this.failed) count(`hv_fail:${HELLO}`);
             this.failed = true;
         },
         playChord() {

@@ -4,7 +4,7 @@
 // and a fifth placed to suit your range. Three lanes show it, yours lit. The same in both skins: the
 // wonder is musical. Played on the audio clock, after the stars have had their moment.
 
-import { engine, openMic } from '../audio.js';
+import { engine, hush, openMic } from '../audio.js';
 import { first } from '../funnel.js';
 import { hzToMidi, midiName } from '../dsp.js';
 import { formatNumber, t } from '../i18n.js';
@@ -59,8 +59,9 @@ export function chordMix(clip, note) {
 export const ChordMoment = {
     components: { Icon },
     // `auto`: plays once by itself, after the stars; off, it's here to be played again. `live`: offers the live chord once it has played.
-    props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true }, auto: { type: Boolean, default: true }, live: Boolean },
-    emits: ['live'],
+    // `quiet`: changes when our host's line beside it starts (lesson 1's end), and the chord stops: one sound at a time.
+    props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true }, auto: { type: Boolean, default: true }, live: Boolean, quiet: { type: Number, default: 0 } },
+    emits: ['live', 'played'], // played: heard to its end (a line beside it may speak now)
     data: (vm) => ({ playing: false, heard: !vm.auto, sweep: null }), // sweep: { seconds, after } while the chord plays
     setup: () => ({ midiName }),
     template: `
@@ -87,6 +88,14 @@ export const ChordMoment = {
             return [...chordAround(this.note)].reverse(); // high to low, as a score reads
         },
     },
+    watch: {
+        quiet() {
+            if (!this.playing) return;
+            this.source.onended = null;
+            this.source.stop();
+            Object.assign(this, { playing: false, sweep: null, heard: true });
+        },
+    },
     mounted() {
         if (this.auto) this.play(START_AFTER); // once, by itself
     },
@@ -98,6 +107,7 @@ export const ChordMoment = {
         /** Plays the chord `after` seconds from now, on the audio clock. */
         play(after) {
             if (this.playing || engine.ctx?.state !== 'running') return; // no sound yet (a paused context never ends what it's given): its Play is there
+            hush(); // our host's line beside it, if it's playing
             const { samples, sampleRate } = chordMix(this.clip, this.note);
             const source = engine.ctx.createBufferSource();
             source.buffer = engine.toBuffer(samples, sampleRate);
@@ -107,6 +117,7 @@ export const ChordMoment = {
                 this.playing = false;
                 this.sweep = null;
                 this.heard = true;
+                this.$emit('played');
                 first('f_chord'); // the funnel: the chord moment played to its end
             };
             this.source = source;
@@ -145,14 +156,15 @@ export function guidesAround(note, seconds, sampleRate) {
 export const LiveChord = {
     components: { Icon, ChordMoment, GameOnly },
     // `clip`: the held note kept in memory, for the chord played back first, and again where the mic can't open.
-    props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null } },
-    emits: ['heard'],
+    // `quiet`: as ChordMoment's: our host's line beside it started, so the chord stops (and stops listening).
+    props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null }, quiet: { type: Number, default: 0 } },
+    emits: ['heard', 'played'], // played: the chord played back first, heard to its end
     // tries: each heard chord's seconds in tune (of 5), the first being day one's figure; a second is offered once.
     data: (vm) => ({ phase: vm.clip ? 'first' : 'ready', hold: 0, sung: null, tries: [] }), // first (the chord played back), ready, listening, sounding, heard, quiet (gave up), blocked
     setup: () => ({ midiName, CHORD_SECONDS }),
     template: `
         <!-- In your note's colour (the big note's and the keyboard's), as the live card's lane is. -->
-        <ChordMoment v-if="clip && (phase === 'first' || phase === 'blocked')" :key="phase" :clip="clip" :note="note" color="var(--color-accent)" :auto="phase === 'first'" :live="phase === 'first'" @live="start" />
+        <ChordMoment v-if="clip && (phase === 'first' || phase === 'blocked')" :key="phase" :clip="clip" :note="note" color="var(--color-accent)" :auto="phase === 'first'" :live="phase === 'first'" :quiet="quiet" @live="start" @played="$emit('played')" />
         <section v-else class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="live-chord-title" data-live-chord :data-phase="phase">
             <div class="flex items-center gap-4">
                 <button v-if="phase !== 'listening' && phase !== 'sounding'" type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="phase === 'heard' ? t('chordMoment.again') : t('chordMoment.play')" data-live-chord-go @click="start"><Icon name="mic" :size="22" /></button>
@@ -192,6 +204,15 @@ export const LiveChord = {
             const seconds = (n) => formatNumber(n, { maximumFractionDigits: 1 });
             if (again === undefined) return t('chordMoment.figure', { seconds: seconds(first) });
             return again - first >= UP_BY ? t('chordMoment.steadier', { seconds: seconds(again) }) : t('chordMoment.same');
+        },
+    },
+    watch: {
+        quiet() {
+            if (this.phase !== 'listening' && this.phase !== 'sounding') return;
+            cancelAnimationFrame(this.frame);
+            if (this.source) this.source.onended = null; // stopped, not heard: nothing kept or counted
+            this.source?.stop();
+            this.phase = 'ready';
         },
     },
     unmounted() {

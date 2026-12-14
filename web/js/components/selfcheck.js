@@ -19,7 +19,9 @@ import { showMicHelp } from '../mic-help.js';
 import { HeadphonesDialog } from './dialogs.js';
 import { local, session as tabStorage } from '../storage.js';
 import { renderClip } from '../ear-rounds.js';
-import { clipBuffer, clipCredit, publishedFor } from '../course-clips.js';
+import { clipCredit, publishedFor } from '../course-clips.js';
+import { clipInTime, countSkip, voiceFile } from '../voice-clips.js';
+import { count } from '../usage.js';
 import { ReportVoice } from './report-voice.js';
 
 /** Headphones on (this visit, or "don't remind me"), the speaker chosen, or not asked yet (null). */
@@ -132,8 +134,11 @@ export const SelfCheck = {
     async created() {
         // A real singer's model, once it's recorded and published (clips.json's slot).
         if (this.exercise.model.clip) this.published = (await publishedFor([this.exercise.model.clip]))[this.exercise.model.clip] ?? null;
+        // Its file fetched now, as the step opens, so Hear it plays at once (the voice UX review, item 3).
+        if (this.published) voiceFile(this.published.url).catch((error) => console.info('A model clip was not fetched', error?.message ?? error));
     },
     unmounted() {
+        this.recordedPlaying = false;
         this.source?.stop();
         this.under?.stop();
         cancelAnimationFrame(this.frame);
@@ -224,12 +229,15 @@ export const SelfCheck = {
          */
         async play(which) {
             const was = this.playing;
+            if (this.recordedPlaying) countSkip('check', this.startedAt); // stopped, or another tapped, before its end
+            this.recordedPlaying = false;
             this.source?.stop();
             this.under?.stop();
             if (was === which) return;
             await unlock();
-            // A real singer's model: the recording itself (with yours, both start together on the clock).
-            const recording = recordingPlays(which, this.published) ? await clipBuffer(this.published.url).catch((error) => (console.warn('Model clip not played', error), null)) : null;
+            // A real singer's model: the recording itself if it's ready within a second (with yours, both start together on
+            // the clock); the model's own notes otherwise.
+            const recording = recordingPlays(which, this.published) ? await clipInTime(this.published.url, 'check') : null;
             if (recording) {
                 this.playRecording(which, recording);
                 return;
@@ -274,14 +282,19 @@ export const SelfCheck = {
             const main = which === 'model' ? start(recording, at) : start(engine.toBuffer(this.take.samples, this.take.sampleRate), at);
             this.under = which === 'both' ? start(recording, at + this.leadBeats * this.beatSeconds, 0.6) : null;
             main.onended = () => {
-                if (this.source === main) {
-                    this.source = null;
-                    this.playing = null;
-                    this.under?.stop();
-                }
+                if (this.source !== main) return;
+                if (this.recordedPlaying) count('hv_end:check');
+                this.recordedPlaying = false;
+                this.source = null;
+                this.playing = null;
+                this.under?.stop();
             };
             this.source = main;
             this.playing = which;
+            // Counted only when hers is what's heard (the model alone): with yours, it's your take that's being listened to.
+            this.startedAt = at;
+            this.recordedPlaying = which === 'model';
+            if (which === 'model') count('hv_play:check');
         },
         answer(i, value) {
             this.answers = { ...this.answers, [i]: value };

@@ -1,6 +1,8 @@
 // A step's clips of a person speaking or singing (docs/human-voice-plan.md, task A; js/voice-clips.js): Play, its words as
-// captions while it plays, and Skip. A spoken line plays by itself only for someone who has played one (voice-clips.js
-// mayPlayItself), once ever on a device, and never over another sound; a demonstration is always a tap. Nothing waits for it: what's offered
+// captions while it plays, and Skip. A spoken line plays by itself unless voices are off (Hillel, 2026-12-14), once ever on a
+// device, then offers Replay; while it plays by itself, "Turn off voices" sits by Skip. Never over another sound or the mic,
+// and where nothing may sound yet it waits for the first harmless tap (voice-clips.js playOnFirstTap). A demonstration is
+// always a tap. Nothing waits for it: what's offered
 // is settled as the step opens, so nothing appears late; one that won't load or isn't ready within a second of Play goes
 // quietly, keeping its room so nothing moves. The mic opening, an exercise starting or the step being left stops it
 // (js/audio.js onHush).
@@ -9,7 +11,7 @@ import { engine, onHush, unlock } from '../audio.js';
 import { clipCredit } from '../course-clips.js';
 import { formatList, t, tk } from '../i18n.js';
 import { count } from '../usage.js';
-import { firstLine, inTime, keepPlayed, lineHeard, mayPlayItself, offeredVoices, sounding, voiceFile, voiceGone, voiceGroup, voiceSound } from '../voice-clips.js';
+import { chooseVoices, countSkip, firstLine, inTime, keepPlayed, linePlayed, mayPlayItself, offeredVoices, playedItself, playOnFirstTap, sounding, voiceFile, voiceGone, voiceGroup, voiceSound, wantsItself } from '../voice-clips.js';
 import { Icon } from './icon.js';
 import { ReportVoice } from './report-voice.js';
 
@@ -18,12 +20,19 @@ const SOUND = tk('voiceClip.sound');
 const LOOK_MS = 100; // how often a line about to play by itself looks (a screen's timer, never audio)
 const QUIET_MS = 600; // it plays after this long with nothing else sounding
 const GIVE_UP_MS = 3000; // or waits for a tap after this
+const FADE_IN_S = 0.5; // a line playing by itself comes in over this, on the audio clock
 
 export const VoiceClips = {
     components: { Icon, ReportVoice },
     props: { slots: { type: Array, required: true }, hold: Boolean, tap: Boolean, slim: Boolean }, // hold: something covers the step (game mode's title card), or is sounding; tap: never by itself; slim: one line, its captions opening under it as it plays (lesson 1's card, Hillel 2026-12-14)
     emits: ['gone', 'play', 'done'], // gone: the clip that had the focus went, so the step takes it; play: one is about to sound; done: one heard out or skipped
-    data: (vm) => ({ clips: offeredVoices(vm.slots), failed: {}, starting: null, playing: null, reporting: null }),
+    // heard: the slots heard out or played here (their Replay); autoSlot: the line that may play by itself, settled as the row is
+    // drawn, so the room its Turn off voices needs is there from the start.
+    data: (vm) => {
+        const clips = offeredVoices(vm.slots);
+        const line = vm.tap ? null : firstLine(clips);
+        return { clips, failed: {}, starting: null, playing: null, reporting: null, heard: {}, itself: false, autoSlot: line && wantsItself() ? line.slot : null };
+    },
     setup: () => ({ clipCredit, lengthOf: (clip) => `${Math.floor(Math.round(clip.durationSeconds) / 60)}:${String(Math.round(clip.durationSeconds) % 60).padStart(2, '0')}` }), // i18n-ignore: a length
     computed: {
         /** The step's one credit line, on its first clip: who sang or spoke it, or (several clips) whose voices they are. */
@@ -41,11 +50,11 @@ export const VoiceClips = {
     },
     template: `
         <section v-if="clips.length" class="w-full max-w-xl divide-y divide-line" :class="[slim ? 'rounded-2xl border border-line' : 'card', clips.every(out) ? 'invisible' : '']" :aria-label="t('voiceClip.title')" data-voice-clips>
-            <div v-for="clip in clips" :key="clip.slot" class="flex items-center gap-3" :class="[slim ? 'flex-wrap px-3 py-2' : 'px-4 py-3', out(clip) ? 'invisible' : '']" :data-voice-clip="clip.slot" :data-state="out(clip) ? 'gone' : playing === clip.slot ? 'playing' : 'ready'">
-                <button type="button" class="grid shrink-0 place-items-center rounded-full bubble bubble-clear" :class="slim ? 'size-9' : 'size-11'" data-disc="play" :aria-label="playing === clip.slot ? t('voiceClip.playing', { name: name(clip) }) : t('voiceClip.play', { name: name(clip) })" :aria-busy="starting === clip.slot ? 'true' : 'false'" :aria-disabled="playing === clip.slot ? 'true' : null" data-voice-play @click="play(clip)"><Icon :name="playing === clip.slot ? 'volume' : 'play'" :size="18" /></button>
+            <div v-for="clip in clips" :key="clip.slot" class="flex flex-wrap items-center gap-3" :class="[slim ? 'px-3 py-2' : 'px-4 py-3', out(clip) ? 'invisible' : '']" :data-voice-clip="clip.slot" :data-state="out(clip) ? 'gone' : playing === clip.slot ? 'playing' : 'ready'">
+                <button type="button" class="grid shrink-0 place-items-center rounded-full bubble bubble-clear" :class="slim ? 'size-9' : 'size-11'" data-disc="play" :aria-label="playing === clip.slot ? t('voiceClip.playing', { name: name(clip) }) : again(clip) ? t('voiceClip.again', { name: name(clip) }) : t('voiceClip.play', { name: name(clip) })" :aria-busy="starting === clip.slot ? 'true' : 'false'" :aria-disabled="playing === clip.slot ? 'true' : null" data-voice-play @click="play(clip)"><Icon :name="playing === clip.slot ? 'volume' : again(clip) ? 'again' : 'play'" :size="18" /></button>
                 <!-- Slim: the name and who, on one line; the captions open under it as it plays (the row grows, the steps stay put above the fold). -->
                 <p v-if="slim" class="min-w-0 flex-1 text-sm leading-snug"><span class="font-semibold text-cream">{{ name(clip) }}</span><span v-if="clip.credit" class="text-muted" translate="no" data-voice-credit>{{ ' ' + t('voiceClip.fromCoach', { name: clip.credit }) }}</span></p>
-                <span v-if="slim && clip.durationSeconds && playing !== clip.slot" class="shrink-0 text-[13px] tabular-nums text-muted" data-voice-length>{{ lengthOf(clip) }}</span>
+                <span v-if="slim && clip.durationSeconds && playing !== clip.slot && !again(clip)" class="shrink-0 text-[13px] tabular-nums text-muted" data-voice-length>{{ lengthOf(clip) }}</span>
                 <p v-if="slim" :class="playing === clip.slot && clip.say ? 'order-last basis-full pb-1 text-sm text-cream' : 'sr-only'" role="status" translate="no" :lang="clip.say ? clip.language : null" data-voice-captions>{{ playing === clip.slot ? clip.say : '' }}</p>
                 <!-- The name and the captions share one place, as tall as the taller, so playing moves nothing. -->
                 <div v-else class="grid min-w-0 flex-1 items-center *:col-start-1 *:row-start-1">
@@ -53,11 +62,17 @@ export const VoiceClips = {
                         <p v-if="credit.line && credit.slot === clip.slot" class="text-sm text-muted" translate="no" data-voice-credit>{{ credit.line }}</p>
                         <!-- Report, on a volunteer's clip only: our own singers were asked (the coordinator, 2026-12-07). -->
                         <p v-if="clip.asked !== true && clipCredit(clip)" class="text-sm text-muted"><button type="button" class="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:text-cream" :aria-label="t('voices.report.button', { who: clipCredit(clip) })" data-report-clip @click="reporting = clip">{{ t('voices.report.short') }}</button></p></div>
-                    <p v-if="clip.say" class="invisible" aria-hidden="true" translate="no">{{ clip.say }}</p>
+                    <!-- As tall as her words, and, for a line that may play by itself, its Turn off voices under them. -->
+                    <div v-if="clip.say" class="invisible" aria-hidden="true"><p translate="no">{{ clip.say }}</p><p v-if="autoSlot === clip.slot" class="min-h-11"></p></div>
                     <!-- Kept on the page and filled as it plays: a region made with its words isn't always read. -->
-                    <p class="text-cream" role="status" translate="no" :lang="clip.say ? clip.language : null" data-voice-captions>{{ playing === clip.slot ? clip.say : '' }}</p>
+                    <div><p class="text-cream" role="status" translate="no" :lang="clip.say ? clip.language : null" data-voice-captions>{{ playing === clip.slot ? clip.say : '' }}</p>
+                        <p v-if="playing === clip.slot && itself"><button type="button" class="inline-flex min-h-11 items-center text-sm text-muted underline decoration-line underline-offset-4 hover:text-cream" data-voice-off @click="turnOff(clip)">{{ t('voiceClip.turnOff') }}</button></p></div>
                 </div>
-                <button type="button" class="btn-ghost btn-sm shrink-0" :class="playing === clip.slot ? '' : slim ? 'hidden' : 'invisible'" data-voice-skip @click="skip(clip)">{{ t('course.skip') }}</button>
+                <!-- Heard: Replay, in Skip's place. -->
+                <button v-if="playing !== clip.slot && again(clip)" type="button" class="btn-ghost btn-sm shrink-0" data-voice-replay @click="play(clip)">{{ t('voiceClip.replay') }}</button>
+                <button v-else type="button" class="btn-ghost btn-sm shrink-0" :class="playing === clip.slot ? '' : slim ? 'hidden' : 'invisible'" data-voice-skip @click="skip(clip)">{{ t('course.skip') }}</button>
+                <!-- Slim, playing by itself: a quiet way to turn voices off, on its own line under the words (the row grows as they open). -->
+                <p v-if="slim && playing === clip.slot && itself" class="order-last basis-full"><button type="button" class="inline-flex min-h-11 items-center text-sm text-muted underline decoration-line underline-offset-4 hover:text-cream" data-voice-off @click="turnOff(clip)">{{ t('voiceClip.turnOff') }}</button></p>
             </div>
             <ReportVoice v-if="reporting" :clip-slot="reporting.slot" :who="clipCredit(reporting)" @close="reporting = null" />
         </section>`,
@@ -67,19 +82,29 @@ export const VoiceClips = {
             count(`hv_shown:${voiceGroup(clip.slot)}`);
             voiceFile(clip.url).catch((error) => this.fail(clip, error));
         }
-        this.unhush = onHush(() => this.stop());
+        // Told just before the step listens or plays (its mic or Start): after a demo heard out, that's a try (hv_try:demo).
+        this.unhush = onHush(() => {
+            if (this.demoHeard) count('hv_try:demo');
+            this.demoHeard = false;
+            this.stop();
+        });
     },
     mounted() {
-        const line = this.tap ? null : firstLine(this.clips);
-        if (line && mayPlayItself()) this.playItself(line);
+        const line = this.clips.find((clip) => clip.slot === this.autoSlot);
+        if (line) this.playItself(line);
     },
     unmounted() {
         clearTimeout(this.looking);
+        this.unwait?.();
         this.unhush();
         this.stop();
     },
     methods: {
         name: (clip) => t(clip.say && voiceGroup(clip.slot) !== 'demo' ? WORD : SOUND),
+        /** Heard before (here, or a spoken line on this device): its Play is a Replay. */
+        again(clip) {
+            return !!this.heard[clip.slot] || (!!clip.say && linePlayed(clip.slot));
+        },
         /** Not to be heard: its file failed, or it's been taken down (one playing is let finish). */
         out(clip) {
             return !!this.failed[clip.slot] || (voiceGone(clip) && this.playing !== clip.slot);
@@ -90,7 +115,9 @@ export const VoiceClips = {
             let waited = 0;
             let quiet = 0;
             const look = () => {
-                if (turn !== this.turn || this.out(clip) || !mayPlayItself()) return; // played, stopped, gone, or something else is playing
+                if (turn !== this.turn || this.out(clip) || !wantsItself()) return; // played, stopped, gone, off, or something else is playing
+                // Nothing may sound yet (no tap so far): on the first harmless tap instead.
+                if (engine.ctx?.state !== 'running') return void (this.unwait = playOnFirstTap(() => firstLine(this.clips) === clip && this.playItself(clip)));
                 if (this.hold || document.querySelector('[role=dialog]')) quiet = 0;
                 else {
                     waited += LOOK_MS;
@@ -104,6 +131,7 @@ export const VoiceClips = {
         },
         async play(clip, { itself = false } = {}) {
             if (this.playing === clip.slot || this.starting === clip.slot) return;
+            this.unwait?.(); // played now: no longer waiting for a first tap
             this.stop();
             const turn = this.turn;
             this.starting = clip.slot;
@@ -120,21 +148,32 @@ export const VoiceClips = {
             this.$emit('play');
             const source = engine.ctx.createBufferSource();
             source.buffer = sound;
-            source.connect(engine.playBus);
+            const at = engine.ctx.currentTime + 0.03;
+            // By itself, it fades in over FADE_IN_S on the audio clock, so it never starts hard (Hillel worried it might startle);
+            // a tapped Play starts at full level.
+            if (itself) {
+                const fade = engine.ctx.createGain();
+                fade.gain.setValueAtTime(0, at);
+                fade.gain.linearRampToValueAtTime(1, at + FADE_IN_S);
+                source.connect(fade).connect(engine.playBus);
+            } else source.connect(engine.playBus);
             source.onended = () => {
                 this.stop();
-                if (clip.say) lineHeard('end');
+                this.heard[clip.slot] = true;
                 count(`hv_end:${voiceGroup(clip.slot)}`);
+                this.demoHeard = voiceGroup(clip.slot) === 'demo';
                 this.$emit('done', clip.slot);
             };
-            source.start(engine.ctx.currentTime + 0.03);
+            source.start(at);
             this.source = source;
+            this.startedAt = at;
             this.starting = null;
             this.playing = clip.slot;
             this.itself = itself;
+            const again = !itself && this.again(clip);
             if (clip.say) keepPlayed(clip.slot);
-            if (clip.say && !itself) lineHeard('tap');
-            count(`${itself ? 'hv_auto' : 'hv_play'}:${voiceGroup(clip.slot)}`);
+            if (itself) playedItself();
+            count(`${itself ? 'hv_auto' : again ? 'hv_replay' : 'hv_play'}:${voiceGroup(clip.slot)}`);
         },
         stop() {
             this.turn++;
@@ -149,14 +188,22 @@ export const VoiceClips = {
         },
         skip(clip) {
             const row = this.$el.querySelector(`[data-voice-clip="${CSS.escape(clip.slot)}"]`);
-            if (this.itself) lineHeard('skip');
+            this.heard[clip.slot] = true;
             this.stop();
-            count(`hv_skip:${voiceGroup(clip.slot)}`);
+            countSkip(voiceGroup(clip.slot), this.startedAt);
             this.$emit('done', clip.slot);
             row?.querySelector('[data-voice-play]').focus(); // Skip hides: the focus stays in the row
         },
+        /** "Turn off voices", on a line playing by itself: off here and from now on (Settings turns them on again). */
+        turnOff(clip) {
+            chooseVoices(false, 'row');
+            this.heard[clip.slot] = true;
+            this.stop();
+            this.$nextTick(() => this.$el.querySelector(`[data-voice-clip="${CSS.escape(clip.slot)}"] [data-voice-play]`)?.focus());
+        },
         fail(clip, error) {
             console.info('A clip was left out', error?.message ?? error);
+            count(`hv_fail:${voiceGroup(clip.slot)}`);
             const held = this.$el?.querySelector?.(`[data-voice-clip="${CSS.escape(clip.slot)}"]`)?.contains(document.activeElement);
             this.failed[clip.slot] = true;
             if (this.starting === clip.slot) this.starting = null;

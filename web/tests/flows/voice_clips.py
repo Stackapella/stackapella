@@ -208,35 +208,56 @@ def waits(f, slot, where):
     assert f.js(f"document.querySelector('[data-voice-clip=\"{slot}\"]').dataset.state") == "ready", f"{where}: it played by itself"
 
 
-def pref(f):
-    return f.js("(await import('/js/stores/prefs.js')).prefs.spokenAuto")
+def voices(f, on):
+    f.run(f"(await import('/js/stores/prefs.js')).prefs.voices = {'true' if on else 'false'}")
+
+
+def afresh(f):
+    """A new visit's allowance: three lines by themselves, one a screen."""
+    f.run("Object.assign((await import('/js/voice-clips.js')).autoVisit, { autos: 0, lastAt: -Infinity })")
 
 
 def skip(f):
     f.run("document.querySelector('[data-voice-clip][data-state=playing] [data-voice-skip]').click()")
 
 
+def shown(f, slot, what):
+    return f.js(f"!!document.querySelector('[data-voice-clip=\"{slot}\"] [data-voice-{what}]')?.offsetParent")
+
+
 def itself(f):
-    """Spoken lines by themselves: only once one's been played, never over another sound, and off after two skips."""
-    f.run("localStorage.removeItem('stackapella.linesPlayed'); (await import('/js/stores/prefs.js')).prefs.spokenAuto = null; await (await import('/js/audio.js')).unlock()")
+    """Spoken lines by themselves (Hillel, 2026-12-14): on unless turned off, once each on a device and then Replay, one a
+    screen, three a visit, never over another sound or on saved data, and on the first harmless tap where nothing may sound yet."""
+    f.run("localStorage.removeItem('stackapella.linesPlayed'); await (await import('/js/audio.js')).unlock()")
+    voices(f, True)
+    afresh(f)
     step(f, {line(3): "ok"}, named=[line(3)])
-    waits(f, line(3), "before anyone chose to hear one")
-    play(f, line(3))
     playing(f, line(3))
-    assert pref(f) is True, "one played: the next play by themselves"
+    assert shown(f, line(3), "off"), "Turn off voices, by a line playing by itself"
     skip(f)
-    assert f.js("(await import('/js/stores/prefs.js')).prefs.spokenSkips") == 0, "one they tapped, skipped, isn't a skip"
+    f.wait(f"!!document.querySelector('[data-voice-clip=\"{line(3)}\"] [data-voice-replay]')", timeout=3, what="Replay, once it's been heard")
+    # Once ever on this device: from then on it waits, with Replay, which plays it.
+    afresh(f)
+    step(f, {line(3): "ok"}, named=[line(3)])
+    waits(f, line(3), "played by itself before")
+    assert shown(f, line(3), "replay"), "Replay for a line heard before"
+    f.run(f"document.querySelector('[data-voice-clip=\"{line(3)}\"] [data-voice-replay]').click()")
+    playing(f, line(3))
+    assert not shown(f, line(3), "off"), "Turn off voices on a line they chose to play"
+    skip(f)
     # The next one, with its captions and Skip, moving nothing.
+    afresh(f)
     step(f, {line(4): "ok", SUNG: "ok"}, named=[line(4), SUNG])
     before = f.js(PLACES)
     playing(f, line(4))
     assert f.js(PLACES) == before, f"by itself: the screen moved, {before} to {f.js(PLACES)}"
     assert f.js(f"document.querySelector('[data-voice-clip=\"{line(4)}\"] [data-voice-captions]').textContent") == SAY, "its captions"
     skip(f)
-    # Once ever on this device: from then on that line waits for a tap.
-    step(f, {line(4): "ok"}, named=[line(4)])
-    waits(f, line(4), "played by itself before")
+    # One a screen: another straight after waits.
+    step(f, {line(5): "ok"}, named=[line(5)])
+    waits(f, line(5), "straight after another")
     # Singing waits for a tap; so does a line over another sound, one on saved data, and one once the mic's asked for.
+    afresh(f)
     step(f, {"stackapella-course.breath": "ok"}, named=["stackapella-course.breath"])
     waits(f, "stackapella-course.breath", "singing")
     f.run("const { engine } = await import('/js/audio.js'); window.tone = engine.ctx.createOscillator(); window.tone.connect(engine.playBus); window.tone.start()")
@@ -251,13 +272,26 @@ def itself(f):
     playing_now = f.js("!!document.querySelector('[data-voice-clip][data-state=playing]')")
     assert not playing_now, "hushed"
     waits(f, line(5), "after the mic was asked for")
-    # A second in a row skipped: back to tapping.
+    # Where nothing may sound yet: not on a tap on a control, but on the first tap on the page itself.
+    afresh(f)
+    f.run("await (await import('/js/audio.js')).engine.ctx.suspend()")
+    step(f, {line(8): "ok"}, named=[line(8)])
+    waits(f, line(8), "before any tap")
+    f.run("document.querySelector('[data-go-on]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))")
+    waits(f, line(8), "a tap on the lesson's button")
+    f.run("document.querySelector('[data-step-line]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))")
+    playing(f, line(8))
+    skip(f)
+    # Turn off voices: stopped, and off from then on.
+    afresh(f)
     step(f, {line(6): "ok"}, named=[line(6)])
     playing(f, line(6))
-    skip(f)
-    assert pref(f) is False, "two skipped in a row: off"
+    f.run(f"document.querySelector('[data-voice-clip=\"{line(6)}\"] [data-voice-off]').click()")
+    f.wait(f"document.querySelector('[data-voice-clip=\"{line(6)}\"]').dataset.state === 'ready'", timeout=3, what="stopped by Turn off voices")
+    assert f.js("(await import('/js/stores/prefs.js')).prefs.voices") is False, "voices off"
+    afresh(f)
     step(f, {line(7): "ok"}, named=[line(7)])
-    waits(f, line(7), "after two skips")
+    waits(f, line(7), "voices off")
     # A volunteer's clip keeps Report.
     step(f, {VOLUNTEER: "ok"}, named=[VOLUNTEER])
     assert f.js("!!document.querySelector('[data-voice-clips] [data-report-clip]')"), "Report on a volunteer's clip"
@@ -268,7 +302,7 @@ def itself(f):
     f.no_sideways("Settings")
     f.shot("settings")
     f.run("document.querySelector('[data-spoken-auto] [role=switch]').click()")
-    assert pref(f) is True, "turned on in Settings"
+    assert f.js("(await import('/js/stores/prefs.js')).prefs.voices") is True, "turned on in Settings"
 
 
 def song_end(f):
@@ -278,7 +312,7 @@ def song_end(f):
     sing_note(f, "signedOut")
     prepare(f)
     f.run("localStorage.removeItem('stackapella.linesPlayed')")
-    f.run(f"const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ 'stackapella-course': {json.dumps(clips({HARMONY: 'ok'}))} }}; voices.fresh = {{}}; (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")
+    f.run(f"const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ 'stackapella-course': {json.dumps(clips({HARMONY: 'ok'}))} }}; voices.fresh = {{}}; (await import('/js/stores/prefs.js')).prefs.voices = true; Object.assign((await import('/js/voice-clips.js')).autoVisit, {{ autos: 0, lastAt: -Infinity }})")
     f.wait("document.querySelector('[data-song-line]')", timeout=20, what="the song")
     f.wait("document.querySelector('[data-song-end] [data-voice-clips]')", timeout=20, what="the host's line at day 1's end")
     playing(f, HARMONY)
@@ -298,7 +332,7 @@ def song_end(f):
 
 def unheard(f):
     """A lesson we couldn't hear: the host's line beside "Let's try that again", never by itself, with the ways on as they were."""
-    f.run("localStorage.removeItem('stackapella.linesPlayed'); (await import('/js/stores/prefs.js')).prefs.spokenAuto = true")
+    f.run("localStorage.removeItem('stackapella.linesPlayed'); (await import('/js/stores/prefs.js')).prefs.voices = true")
     for files in ({}, {UNHEARD: "ok"}):
         step(f, {LINE: "ok", **files}, named=[])
         # The lesson's own screen, told it heard nothing.
@@ -319,6 +353,7 @@ def journey(f):
     f.go("/learn?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.mic_checked()
     prepare(f)
+    voices(f, False)  # each Play pressed by the check (by themselves: itself, below)
     without(f)
     some(f)
     stopped(f)
@@ -326,7 +361,7 @@ def journey(f):
     unheard(f)
     spanish(f)
     itself(f)
-    f.run("(await import('/js/stores/prefs.js')).prefs.spokenAuto = null")
+    voices(f, False)
     both(f)
     song_end(f)
 

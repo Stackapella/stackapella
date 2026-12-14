@@ -111,6 +111,7 @@ const SING_PART = { held: tk('yourSong.sing.held'), tune: tk('yourSong.sing.tune
 const SONG_TITLE = 'Amazing Grace'; // i18n-ignore: the first song's name, the same in every language
 const HARMONY = 'stackapella-course.song-harmony'; // our host's line at the first song's day 1
 const UNHEARD = 'stackapella-course.unheard'; // and when we couldn't hear them
+const LESSON_ONE_END = 'stackapella-course.lesson1-end'; // and at lesson 1's end, their note found
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
@@ -119,12 +120,12 @@ export const LearnView = {
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ turnNow: 'idle', songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ lineAt: 0, chordPlayed: false, turnNow: 'idle', songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
     },
-    setup: () => ({ SING_PART, SONG_TITLE, HARMONY, UNHEARD, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
+    setup: () => ({ SING_PART, SONG_TITLE, HARMONY, UNHEARD, LESSON_ONE_END, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
     template: `
         <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink">
             <!-- Game mode's title card, the first time a lesson opens (docs/game-elements-plan.md) -->
@@ -216,7 +217,9 @@ export const LearnView = {
                              of the note they held, played back. -->
                         <!-- song1's arm b (docs/coming-back-plan.md, decision 4): the first line of Michael, Row round their note instead. -->
                         <!-- Your first song, when the note they held couldn't make their part (js/held-note.js): they sing it all the way through instead. -->
-                        <template #after-line><div v-if="songAsk" class="flex w-full max-w-md flex-col items-center gap-4 text-center" data-song-ask><p class="text-cream">{{ t('yourSong.first.yours') }}</p><component :is="firstSong.SongBars" :sung="[]" :song="SONG_TITLE" soon="" /><button type="button" class="btn-secondary" data-song-ask-sing @click="singHeld">{{ t('yourSong.sing.held') }}</button></div><SongMoment v-else-if="chordMoment && song1b" :note="learning.progress.home" :color="color" :clip="noteClip" /><LiveChord v-else-if="chordMoment" :note="learning.progress.home" :color="color" :clip="noteClip" /></template>
+                        <!-- Last in the slot, our host on the note they've just found (the voice UX review, item 9), lined up under the
+                             chord: by itself once the chord has played (held till then), and the chord gives way while she speaks. -->
+                        <template #after-line><div v-if="songAsk" class="flex w-full max-w-md flex-col items-center gap-4 text-center" data-song-ask><p class="text-cream">{{ t('yourSong.first.yours') }}</p><component :is="firstSong.SongBars" :sung="[]" :song="SONG_TITLE" soon="" /><button type="button" class="btn-secondary" data-song-ask-sing @click="singHeld">{{ t('yourSong.sing.held') }}</button></div><SongMoment v-else-if="chordMoment && song1b" :note="learning.progress.home" :color="color" :clip="noteClip" /><LiveChord v-else-if="chordMoment" :note="learning.progress.home" :color="color" :clip="noteClip" :quiet="lineAt" @played="chordPlayed = true" /><VoiceClips v-if="lessonOne && !voicesHeld" :key="'end' + id" :slots="[LESSON_ONE_END]" :hold="chordMoment && !song1b && !chordPlayed" slim data-lesson-end-line @play="lineAt++" /></template>
                     </NoteResult>
                     <!-- Their note beside the friend's who sent the card (docs/improvement-log.md, row 4). -->
                     <p v-if="friendNote && learning.progress.home !== null" class="text-center text-cream" translate="no" data-friend-compare>{{ t('course.friendNote.both', { theirs: friendNote, yours: midiName(Math.round(learning.progress.home)) }) }}</p>
@@ -378,7 +381,7 @@ export const LearnView = {
                         </li>
                     </ol>
                     <!-- Her hello, which only Hear it first played: a slim play row under the steps, waiting for a press (the mic ask stays the one primary). -->
-                    <VoiceClips v-if="noteCard && helloVoices.length" :key="'hello' + id" :slots="helloVoices" :hold="!!titleCard" tap slim data-note-card-hello />
+                    <VoiceClips v-if="noteCard && helloVoices.length" :key="'hello' + id" :slots="helloVoices" :hold="!!titleCard" slim data-note-card-hello />
                     <ol v-else-if="current.steps?.length && !hearFirst" class="card divide-y divide-line overflow-hidden" data-step-points>
                         <li v-for="(item, i) in current.steps" :key="i" class="flex items-center gap-4 px-5 py-3.5">
                             <span class="w-5 shrink-0 text-center text-lg font-semibold tabular-nums text-muted" aria-hidden="true">{{ i + 1 }}</span>
@@ -1351,7 +1354,7 @@ export const LearnView = {
         reset() {
             this.takesOn = {};
             this.stopSong();
-            Object.assign(this, { songAsk: false, songMoving: false, songLine: null, songSung: [], songEmail: null, saved: null, guiding: false, step: this.sharpen?.start ?? 0, result: null, done: null, ran: false, error: null, tip: null, used: false, skippedHome: false, skipped: false, kept: { results: {}, takes: {} }, bossStarted: false, bossLive: 0, bossSaid: '' });
+            Object.assign(this, { chordPlayed: false, songAsk: false, songMoving: false, songLine: null, songSung: [], songEmail: null, saved: null, guiding: false, step: this.sharpen?.start ?? 0, result: null, done: null, ran: false, error: null, tip: null, used: false, skippedHome: false, skipped: false, kept: { results: {}, takes: {} }, bossStarted: false, bossLive: 0, bossSaid: '' });
         },
         /**
          * A song step's exercise (js/song-course.js): the song loaded (only someone who may start it

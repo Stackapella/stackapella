@@ -218,6 +218,14 @@ const aic = (kind) => AI_HIDE.test(kind) || AI_USE.test(kind) || (AIC.test(kind)
 
 // A human voice in the lessons (docs/human-voice-plan.md): its Play shown, played, heard out and skipped, by what it's for.
 for (const group of ['hello', 'song', 'back', 'unit', 'demo']) for (const kind of ['hv_shown', 'hv_play', 'hv_auto', 'hv_end', 'hv_skip']) KINDS.add(`${kind}:${group}`); // hv_auto: it played by itself
+// The voice UX review (2026-12-14, item 3): a listening round's and a self-check's recorded clips; for every clip a skip in
+// its first 3 seconds (hv_early, with hv_skip) and one late or failed (hv_fail); the step's mic or Start after a demo heard
+// out (hv_try:demo); and spoken lines turned on or off (Settings, or Turn off voices on a line).
+for (const kind of ['hv_play:round', 'hv_end:round', 'hv_skip:round', 'hv_play:check', 'hv_end:check', 'hv_skip:check']) KINDS.add(kind);
+for (const group of ['hello', 'song', 'back', 'unit', 'demo', 'round', 'check']) for (const kind of ['hv_early', 'hv_fail']) KINDS.add(`${kind}:${group}`);
+for (const kind of ['hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row']) KINDS.add(kind);
+// Spoken lines by themselves by default (Hillel, 2026-12-14): a line played again (Replay), by what it's for.
+for (const group of ['hello', 'song', 'back', 'unit', 'demo']) KINDS.add(`hv_replay:${group}`);
 // One path (js/one-path.js; ai-backend's counts and read, 2026-12-10): the offer and its answer, a plan day done by the
 // plan's week, week 6's then and now, the next six weeks, Also started tapped; and the read's day-14 returns by the answer.
 for (const kind of ['pp_offer_shown', 'pp_start', 'pp_not_now', 'pp_week6', 'pp_again', 'pp_also_tap']) KINDS.add(kind);

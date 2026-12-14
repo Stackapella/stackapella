@@ -8,8 +8,9 @@ import { VoiceClips } from './voice-clips.js';
 
 export const WelcomeBack = {
     components: { VoiceClips },
-    data: () => ({ slot: null, done: false }),
-    template: `<VoiceClips v-if="slot && !done" :slots="[slot]" class="max-w-none" data-welcome-back :data-slot="slot" @done="finish" />`,
+    data: () => ({ slot: null }),
+    // Heard out or skipped, it stays for this visit with its Replay (Hillel, 2026-12-14: "a way to play again if needed").
+    template: `<VoiceClips v-if="slot" :slots="[slot]" class="max-w-none" data-welcome-back :data-slot="slot" @done="finish" />`,
     created() {
         const slot = welcomeBackSlot();
         this.slot = slot && offeredVoices([slot]).length ? slot : null;
@@ -18,7 +19,6 @@ export const WelcomeBack = {
     methods: {
         finish() {
             welcomeBackDone();
-            this.done = true;
         },
     },
 };

@@ -5,11 +5,12 @@
 // recorded, a step offers nothing and is as it was.
 
 import { reactive } from 'vue';
-import { engine } from './audio.js';
+import { engine, unlock } from './audio.js';
 import { clipList, courseOfSlot } from './course-clips.js';
 import { locale } from './i18n.js';
 import { local } from './storage.js';
 import { prefs } from './stores/prefs.js';
+import { count } from './usage.js';
 
 const KEPT = 'stackapella.voiceClips'; // { course id: [clip] }, as last listed
 
@@ -32,7 +33,7 @@ export const voices = reactive({ lists: kept(), fresh: {} });
 /** What a clip is for, as it's counted (hv_play:unit): the hello, the first song, Home's welcome back, a unit's line (or any other), or a demonstration. */
 export function voiceGroup(slot) {
     const name = String(slot).split('.').pop();
-    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('back-') ? 'back' : /^(unit-|unheard$)/.test(name) ? 'unit' : 'demo';
+    return name === 'hello' ? 'hello' : name.startsWith('song-') ? 'song' : name.startsWith('back-') ? 'back' : /^(unit-|unheard$|lesson1-end$)/.test(name) ? 'unit' : 'demo';
 }
 
 // The first song's lines that speak of parts already sung: "your own voice is already there", "you're all four voices".
@@ -82,19 +83,53 @@ export async function loadVoices(slots) {
     }));
 }
 
-// ---- Spoken lines that play by themselves (the coordinator for Hillel, 2026-12-07): never until someone has chosen to hear one.
-const SKIPS = 2; // skipped in a row: back to tapping, until Settings turns it on
+// ---- Spoken lines that play by themselves (Hillel, 2026-12-14: "auto-play makes it feel more interactive, along with a way to
+// play again if needed"): on unless turned off, each line once on a device and then a Replay, one a screen and at most PER_VISIT
+// a visit, never over the mic or another sound. Singing (a demonstration) is always a tap.
+const PER_VISIT = 3;
+const SCREEN_MS = 15000; // one a screen: none within this of the last one that played by itself
+export const autoVisit = { autos: 0, lastAt: -Infinity }; // this visit's lines played by themselves (a check may start it afresh)
 
-/** What a spoken line heard changes: `tap` (they played it), `end` (heard out) or `skip` (one that played by itself). */
-export function afterLine({ auto, skips }, what) {
-    if (what === 'tap') return { auto: auto ?? true, skips: 0 };
-    if (what === 'end') return { auto, skips: 0 };
-    return skips + 1 >= SKIPS ? { auto: false, skips: 0 } : { auto, skips: skips + 1 };
+/** Spoken lines on or off, from Settings or a line's "Turn off voices": counted when it changes (spoken_on:settings, spoken_off:row). */
+export function chooseVoices(on, where) {
+    if (on !== (prefs.voices !== false)) count(`${on ? 'spoken_on' : 'spoken_off'}:${where}`);
+    prefs.voices = on;
 }
 
-export function lineHeard(what) {
-    const { auto, skips } = afterLine({ auto: prefs.spokenAuto, skips: prefs.spokenSkips }, what);
-    Object.assign(prefs, { spokenAuto: auto, spokenSkips: skips });
+/** A line has just started by itself: it counts toward the visit's and the screen's. */
+export function playedItself() {
+    autoVisit.autos += 1;
+    autoVisit.lastAt = performance.now();
+}
+
+/** Whether a spoken line may play by itself, the audio aside: on, under the visit's and screen's limits, nothing else playing or recording, in view, and no data to save. */
+export function wantsItself() {
+    if (prefs.voices === false || engine.playing || document.hidden || autoVisit.autos >= PER_VISIT || performance.now() - autoVisit.lastAt < SCREEN_MS) return false;
+    return !navigator.connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
+}
+
+// Before any tap a browser lets nothing sound (an iPhone, a page just opened): a line that wants to play waits for the first
+// tap on nothing that sounds, listens or leads elsewhere (text, a card, the page), which unlocks the audio and plays it.
+const CONTROLS = 'button, a, input, select, textarea, label, summary, [role=button], [role=switch], [role=radio], [role=tab], [contenteditable]';
+let waiting = null;
+let watching = false;
+function onTap(event) {
+    if (!waiting || event.target?.closest?.(CONTROLS)) return;
+    const go = waiting;
+    waiting = null;
+    unlock().then(go, (error) => console.info('The audio did not start for a spoken line', error?.message ?? error));
+}
+
+/** `then` runs on the first harmless tap (above); returns a way to stop waiting. One waits at a time: the latest. */
+export function playOnFirstTap(then) {
+    waiting = then;
+    if (!watching) {
+        document.addEventListener('pointerup', onTap, true);
+        watching = true;
+    }
+    return () => {
+        if (waiting === then) waiting = null;
+    };
 }
 
 const PLAYED = 'stackapella.linesPlayed'; // the slots of the lines this device has played
@@ -119,17 +154,11 @@ export function keepPlayed(slot) {
 /** The line of `clips` that may play by itself: spoken, not a demonstration with a few words in it, and never played here. */
 export const firstLine = (clips) => clips.find((clip) => clip.say && voiceGroup(clip.slot) !== 'demo' && !linePlayed(clip.slot)) ?? null;
 
-/**
- * Whether a spoken line may play by itself now: chosen, sound already let play by a tap, nothing playing or recording, in
- * view, and no data to save. A mic left open by the lesson before isn't listening; one about to listen stops it (hush()).
- */
-export function mayPlayItself() {
-    if (prefs.spokenAuto !== true || engine.playing || engine.ctx?.state !== 'running' || document.hidden) return false;
-    return !navigator.connection?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
-}
+/** Whether a spoken line may play by itself now: wantsItself, and sound already let play by a tap. A mic left open by the lesson before isn't listening; one about to listen stops it (hush()). */
+export const mayPlayItself = () => wantsItself() && engine.ctx?.state === 'running';
 
-/** Whether Settings has anything to switch: a spoken line to hear in this language, or a choice already made. */
-export const spokenKnown = () => prefs.spokenAuto !== null || Object.values(voices.lists).some((list) => Array.isArray(list) && list.some((clip) => clip?.say && voiceSpeaks(clip)));
+/** Whether Settings has anything to switch: voices turned off (to turn on again), or a spoken line to hear in this language. */
+export const spokenKnown = () => prefs.voices === false || Object.values(voices.lists).some((list) => Array.isArray(list) && list.some((clip) => clip?.say && voiceSpeaks(clip)));
 
 let meter = null; // listens to everything the app plays
 /** Whether the app is sounding now (a chime, a fanfare, a lesson's notes). */
@@ -162,6 +191,30 @@ export function voiceFile(url) {
 export async function voiceSound(url) {
     const bytes = await voiceFile(url);
     return engine.ctx.decodeAudioData(bytes.slice(0));
+}
+
+/** A skip this soon after a clip starts is early (hv_early): the clip was the wrong one, not too long. */
+export const EARLY_SECONDS = 3;
+
+/** A clip stopped before its end, by `group`: hv_skip, and hv_early too within EARLY_SECONDS of `startedAt` (the audio clock's). */
+export function countSkip(group, startedAt) {
+    count(`hv_skip:${group}`);
+    if (engine.ctx && engine.ctx.currentTime - startedAt < EARLY_SECONDS) count(`hv_early:${group}`);
+}
+
+/**
+ * A listening round's or a self-check's recorded clip, by `group` (round, check): its sound if it's ready within READY_MS
+ * of the tap, else null, counted as hv_fail, so the round's own synth notes play and nothing waits. Its file was fetched
+ * as the step opened (voiceFile), so it's usually there at once.
+ */
+export async function clipInTime(url, group) {
+    try {
+        return await inTime(voiceSound(url));
+    } catch (error) {
+        console.info('A recorded clip was late or failed: its notes play instead', error?.message ?? error);
+        count(`hv_fail:${group}`);
+        return null;
+    }
 }
 
 /** `promise`, or a failure once READY_MS have passed (a screen's timer, never audio). */

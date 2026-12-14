@@ -15,9 +15,9 @@ const KEY = 'stackapella.singPrefs';
 // choirRoom: a choir's Room (Hillel, 2026-11-24: "small room should be the default reverb, in the future remember the users
 // choice automatically"): Small room until they pick one, then the room they picked last, for every later choir.
 // play: Play along's I play (js/play-along.js), { instrument, leftHanded } or null for Just singing.
-// spokenAuto: a lesson's spoken lines play by themselves (js/voice-clips.js): null until one's been played, then on, or off once
-// two in a row are skipped or Settings says so. spokenSkips: how many in a row, so far.
-const DEFAULTS = { spokenAuto: null, spokenSkips: 0, choirRoom: 'small', noteNames: 'letters', keyboard: true, showOthers: true, hearPolished: false, room: 'small', polish: true, shortcuts: true, sounds: true, singWay: null, singLast: null, guideLevel: 0.35, chordLabels: 'letters', hearWithGuide: null, tuningMeter: false, readNames: 'solfege', play: null };
+// voices: our host's spoken lines play by themselves, once each (js/voice-clips.js; Hillel, 2026-12-14): on unless turned off,
+// in Settings or by "Turn off voices" on a line playing by itself.
+const DEFAULTS = { voices: true, choirRoom: 'small', noteNames: 'letters', keyboard: true, showOthers: true, hearPolished: false, room: 'small', polish: true, shortcuts: true, sounds: true, singWay: null, singLast: null, guideLevel: 0.35, chordLabels: 'letters', hearWithGuide: null, tuningMeter: false, readNames: 'solfege', play: null };
 const OLD_SING_WAY = 'stackapella.singWay'; // where the chooser kept it before it was a setting
 
 function read() {

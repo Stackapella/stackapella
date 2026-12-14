@@ -6,7 +6,10 @@
         "word": "Unas palabras",
         "sound": "Escucha cómo suena",
         "by": "Se oye a {names}",
-        "fromCoach": "de {name}, tu coach"
+        "fromCoach": "de {name}, tu coach",
+        "again": "Volver a reproducir: {name}",
+        "replay": "Repetir",
+        "turnOff": "Desactivar las voces"
     },
     "yourSong": {
         "barsLabel": "Las cuatro voces de {song}",
@@ -2256,7 +2259,7 @@
             "sounds": "Sonidos",
             "soundsHint": "Un sonido corto cuando aparecen tus estrellas, cuando se oye tu micrófono o cuando pasa algo especial.",
             "spoken": "Mensajes hablados en las lecciones",
-            "spokenHint": "Suenan solos al abrirse un paso. Si omites dos seguidos, esto se desactiva.",
+            "spokenHint": "Los mensajes hablados de tu coach suenan solos, una vez cada uno, y puedes repetir cualquiera.",
             "singWay": "Cómo cantas",
             "singWayHint": "Al abrir una canción para cantarla.",
             "singWayAsk": "Preguntar cada vez",

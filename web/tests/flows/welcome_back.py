@@ -1,6 +1,6 @@
 """Our host's welcome back on Home (js/welcome-back.js): the first visit on a day after a day or more away, one spoken line in a
 slim row over the lead card, the lessons' own player. back-3 after a week away, else back-1 and back-2 in turn; once a day,
-gone once played or skipped; only for someone who has sung, in English, with the clip recorded. Switched off, previewed with
+kept with its Replay once played or skipped (Hillel, 2026-12-14), not shown again that day; only for someone who has sung, in English, with the clip recorded. Switched off, previewed with
 ?welcomeback=1. Both skins.
 """
 import json
@@ -69,24 +69,25 @@ def journey(f):
     assert "Daniella" in f.js(f"{ROW}.innerText"), "no credit"
     f.no_sideways("row")
     f.shot("back-1")
-    # Played: her words as captions, then heard out, gone; and gone on Home again in this tab.
+    # Played: her words as captions, then heard out, it offers Replay; and it's gone on Home again in this tab.
     f.run(f"{ROW}.querySelector('[data-voice-play]').click()")
     f.wait(f"{ROW}.querySelector('[data-voice-captions]').textContent.includes('kept your note warm')", timeout=6, what="the captions")
     f.shot("back-1-playing")
-    f.wait(f"!{ROW}", timeout=12, what="gone once heard")
+    f.wait(f"{ROW}.querySelector('[data-voice-replay]')", timeout=12, what="Replay once heard")
+    f.shot("back-1-heard")
     f.run("const { navigate } = await import('/js/router.js'); navigate('/settings'); await new Promise((r) => setTimeout(r, 300)); navigate('/')")
     time.sleep(0.8)
     assert shows(f) is None, "back after it was heard"
     # A new tab the same day: nothing.
     visit(f, 0, offered_today=True)
     assert shows(f) is None, "twice in a day"
-    # The next day, a day away: back-2, its turn. Skipped: gone.
+    # The next day, a day away: back-2, its turn. Skipped: Replay.
     visit(f, 1)
     assert shows(f) == "back-2", f"the next day: {shows(f)}"
     f.run(f"{ROW}.querySelector('[data-voice-play]').click()")
     f.wait(f"{ROW}.querySelector('[data-voice-skip]:not(.invisible)')", timeout=6, what="Skip")
     f.run(f"{ROW}.querySelector('[data-voice-skip]').click()")
-    f.wait(f"!{ROW}", timeout=4, what="gone once skipped")
+    f.wait(f"{ROW}.querySelector('[data-voice-replay]')", timeout=4, what="Replay once skipped")
     # Shown but not played: the same line on Home again in this tab.
     visit(f, 3)
     assert shows(f) == "back-1", f"in turn: {shows(f)}"
