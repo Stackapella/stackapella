@@ -91,12 +91,11 @@ def journey(f):
     f.wait(f"{FOCUS}.then((key) => key === {json.dumps(nxt)})", what="on the next part")
     f.shot("next")
 
-    # Off (only while the switch is: ?yoursong=0 can't turn the launch's constant off): no card. Every part sung: Home as it was.
+    # Off (only while the switch is: ?yoursong=0 can't turn it on): the song Home already led with carries on (Hillel turned the
+    # first song off, 2026-12-14; song_thread checks a device with nothing begun). Every part sung: Home as it was.
     if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
         home(f, "0")
-        f.wait("document.querySelector('[data-lead]')", what="Home with it off")
-        f.js("new Promise((r) => setTimeout(r, 800))")
-        assert not f.js(f"!!{CARD}"), "a card with the preview off"
+        f.wait(CARD, what="the song under way, carried on with the switch off")
     f.run(f"""const db = await import('/js/db.js'); const s = await import('/js/stores/projects.js');
         for (const p of await db.allBy('parts', 'projectId', {json.dumps(project)})) if (p.templatePartKey && !p.frames)
             await s.savePart({{ ...p, frames: 48000, sampleRate: 48000, peaks: [0.2, 0.4], offsetSeconds: 0, recordedAt: Date.now() }}, new Float32Array(48000).fill(0.05));""")

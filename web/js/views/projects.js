@@ -186,7 +186,7 @@ export const ProjectsView = {
                 <!-- Our host's welcome back, a slim row over whichever card leads (js/welcome-back.js): once a day, after a day away. -->
                 <WelcomeBack v-if="learning.loaded && welcomeBackOn()" />
                 <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
-                <HomeSong v-if="yourSongOn()" :quiet="directs || !!cameFor" />
+                <HomeSong :quiet="directs || !!cameFor" />
                 <!-- One path past week one (js/one-path.js, behind its switch): the six weeks are Home's one lead card, in the plan's
                      place, with This week and Your voice in its grid as the plan has them. -->
                 <OnePathHome v-if="onPath" :quiet="directs"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></OnePathHome>

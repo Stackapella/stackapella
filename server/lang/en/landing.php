@@ -45,8 +45,8 @@ return [
         'try' => 'Try the first lesson',
         // What lesson 1 gives, said exactly (docs/coming-back-plan.md, item 4): the full line where text can wrap (for
         // /for/learners' note), and its short form on the button's own second line, which never wraps.
-        'try_note' => 'In about two minutes, hold one note while a song moves around it. No account needed.',
-        'try_short' => 'Hold one note · 2 min',
+        'try_note' => 'In about two minutes, hear your own voice inside a chord. No account needed.',
+        'try_short' => 'Sing in a chord · 2 min',
     ],
     // Three ways in (the blueprint): who, the benefit, one next step. Make's go_choir shows while own_choir is on.
     'paths' => [
@@ -68,8 +68,8 @@ return [
         'title_before' => 'Hear how the parts fit,',
         'title_em' => 'then find yours.',
         'lesson' => 'Lesson 1 · about two minutes',
-        'title' => 'Hold one note inside a song.',
-        'body' => 'Lesson 1 finds the note that\'s comfortable for you. Hold it, and the first line of Amazing Grace comes in around it, with you as one of its parts.',
+        'title' => 'Hear yourself in a chord.',
+        'body' => 'Lesson 1 finds the note that\'s comfortable for you. Then two guide voices sing around it, and your own voice is inside a chord.',
         'guide' => 'Guide',
         'you' => 'You',
         'hear' => 'Hear a chord from :song',

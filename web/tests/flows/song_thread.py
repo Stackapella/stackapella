@@ -151,13 +151,18 @@ def journey(f):
     f.no_sideways("the share sheet")
     f.shot("share")
 
-    # Off (only while the switch is): no card, whatever is kept.
+    # Off (only while the switch is; Hillel, 2026-12-14, "Turn first song off now"): a song already begun carries on, its card
+    # on Home; a device with nothing begun has Home as it was, and no song read.
     if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
         sang(f, "held")
         f.go("/?api=mock&scenario=&as=member&yoursong=0", "document.querySelector('[data-plan]')")
-        f.js("new Promise((r) => setTimeout(r, 600))")
+        f.wait(CARD, what="the song begun, carried on with the switch off")
+        f.run("""const db = await import('/js/db.js'); for (const store of ['projects', 'parts']) for (const x of await db.all(store).catch(() => [])) await db.remove(store, x.id);
+            localStorage.removeItem('stackapella.songCard');""")
+        f.go("/?api=mock&scenario=&as=member&yoursong=0", "document.querySelector('[data-plan]')")
+        f.wait("(async () => (await import('/js/song-thread.js')).songThread.read)()", what="the thread read")
         title = f.js("document.querySelector('[data-plan-title]')?.textContent.trim()")
-        assert not f.js(f"!!{CARD}") and title == t(f, "home.plan.title"), f"the song on Home with it off: {title}"
+        assert not f.js(f"!!{CARD}") and title == t(f, "home.plan.title"), f"a song on Home with it off and nothing begun: {title}"
 
 
 if __name__ == "__main__":

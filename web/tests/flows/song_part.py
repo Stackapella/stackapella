@@ -122,10 +122,12 @@ def journey(f):
     f.wait("document.querySelector('[data-course-wall], [data-wall]') ?? document.querySelector('a[href*=\"mode=signup\"], [data-wall-sign-up]')", what="the account ask, before part 3")
     assert not f.js("!!document.querySelector('[data-go-on]')"), "part 3 open to a guest"
 
-    # Not previewed, while the switch is off: no such lesson.
+    # Not previewed, while the switch is off: the part's lesson still opens (an email's link, Home's card for a song begun).
     if not f.js("(await import('/js/your-song-on.js')).YOUR_SONG"):
         f.go("/learn/first-song-tune?yoursong=0&api=mock&scenario=&as=member", "document.querySelector('main')")
-        f.wait_text(f.js("(await import('/js/i18n.js')).t('course.noLesson')"))
+        f.wait("document.querySelector('main h1')", what="the part's lesson, with the switch off")
+        none = f.js("(await import('/js/i18n.js')).t('course.noLesson')")
+        assert not f.js(f"document.querySelector('main').textContent.includes({json.dumps(none)})"), "no such lesson with the switch off"
 
 
 if __name__ == "__main__":

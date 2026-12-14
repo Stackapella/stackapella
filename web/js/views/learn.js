@@ -1409,7 +1409,7 @@ export const LearnView = {
         /** A part of Your first song, ready to sing: its lesson, the song's key, and the takes it's sung over. */
         async readySongPart() {
             try {
-                if (!yourSongOn()) return;
+                // Never behind the switch: a part's lesson is reached only from a song already begun (Home's card, its emails).
                 const [store, { SongPartEnd }, { SongMove }, { SongBars }] = await Promise.all([import('../your-song.js'), import('../components/song-part-end.js'), import('../components/song-move.js'), import('../components/song-bars.js'), loadFirstSong(), allWords()]);
                 const [song, takes] = await Promise.all([store.yourSong(), store.yourTakes()]);
                 const home = song?.home ?? Math.round(learning.progress.home ?? DEFAULT_HOME);

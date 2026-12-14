@@ -1,6 +1,7 @@
 // Your first song's thread on Home (docs/first-song-plan.md, days 2 to 4): the song under way, read from this device, and the
 // card that says it. It's the first line of Amazing Grace, or the song a song or part page brought them to
-// (js/arrived-song.js), whichever they sang last. Nothing is read, and nothing changes, with the song off (js/your-song-on.js).
+// (js/arrived-song.js), whichever they sang last. With the song off (js/your-song-on.js), only a song already begun carries on:
+// the first song with a part kept, or the song this device's Home already led with; nobody new is offered one.
 
 import { markRaw, reactive } from 'vue';
 import { arrivalSong } from './already-sing.js';
@@ -17,7 +18,7 @@ const SEEN = 'stackapella.songCard'; // '1' while this device's Home has the car
 export const songThread = reactive({ read: false, song: null, Card: null });
 
 /** The song leads Home: it's under way, or it was here last time and isn't read yet. */
-export const songLeads = () => (songThread.read ? !!songThread.song : yourSongOn() && local.get(SEEN) === '1');
+export const songLeads = () => (songThread.read ? !!songThread.song : local.get(SEEN) === '1');
 
 /** The song Home leads with: theirs while a part is left to sing, or none sung yet once lesson 1 has told them of it. Pure. */
 export function leading(song, offeredAt, now = Date.now()) {
@@ -40,14 +41,27 @@ async function arrived() {
     return arrivedSong(id, projects.list, learning.progress?.range ?? null);
 }
 
+/** Whether this device keeps a project of the first song (a part of it sung), from the projects Home has loaded anyway. */
+async function firstSongKept() {
+    const { loadProjects, projects } = await import('./stores/projects.js');
+    if (!projects.loaded) await loadProjects();
+    return projects.list.some((project) => project.yourSong);
+}
+
 /** Reads the song, and the card with it. */
 export async function readSongThread() {
-    if (!yourSongOn()) return;
     try {
+        const on = yourSongOn();
+        // Off: a song already under way here carries on (its project kept on this device, or Home led with it last time);
+        // nothing new is offered or picked up, and nobody else's Home reads the song's store.
+        if (!on && local.get(SEEN) !== '1' && !(await firstSongKept())) {
+            songThread.read = true;
+            return;
+        }
         const { yourSong } = await import('./your-song.js');
         const mine = await yourSong();
         if (mine) local.set(SONG_OFFERED, ''); // begun: deleted later, it isn't offered again
-        const song = leadingOf(mine, await arrived(), Number(local.get(SONG_OFFERED)));
+        const song = leadingOf(mine, await arrived(), on ? Number(local.get(SONG_OFFERED)) : 0);
         if (song && !songThread.Card) {
             const [{ SongCard }] = await Promise.all([import('./components/song-end.js'), allWords()]);
             songThread.Card = markRaw(SongCard);
