@@ -9,6 +9,8 @@ test('voices: a clip is credited by its style, else "Sung by"; an anonymous one 
     assert(clipCredit({ credit: 'Ana', creditStyle: 'yodel' }) === 'Yodel by Ana');
     assert(clipCredit({ credit: 'Kim', creditStyle: 'something-new' }).includes('Kim'), 'an unknown style: the plain credit');
     assert(clipCredit({ credit: null, creditStyle: 'beatbox' }) === '', 'anonymous: no line');
+    assert(clipCredit({ credit: 'Sarah Kay', creditStyle: 'spoken' }) === 'Spoken by Sarah', 'a spoken line: first name only');
+    assert(clipCredit({ credit: 'Sarah Kay', creditStyle: 'vibrato' }).includes('Sarah Kay'), 'a sung one: the full credit');
 });
 
 test('voices: an MP3 export carries the credits as an ID3 comment players read', () => {

@@ -181,7 +181,7 @@ final class LessonPagesTest extends TestCase
 
         $html = (string) $this->get(self::SITE.'/courses/harmony/'.Lessons::slugFor('harmony', '2-hold'))->assertOk()->getContent();
         preg_match_all('#src="[^"]*clips/([a-z0-9-]+)\.m4a".*?<figcaption>([^<]+)</figcaption>#s', $html, $credits);
-        $this->assertSame(['hold' => 'Sung by Sarah Kay', 'unit-2' => 'Spoken by Sarah Kay'], array_combine($credits[1], $credits[2]));
+        $this->assertSame(['hold' => 'Sung by Sarah Kay', 'unit-2' => 'Spoken by Sarah'], array_combine($credits[1], $credits[2]));
     }
 
     public function test_every_lesson_page_sings_its_own_lesson_by_a_plain_link_our_referrer_rides_on(): void

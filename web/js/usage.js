@@ -223,7 +223,7 @@ for (const group of ['hello', 'song', 'back', 'unit', 'demo']) for (const kind o
 // out (hv_try:demo); and spoken lines turned on or off (Settings, or Turn off voices on a line).
 for (const kind of ['hv_play:round', 'hv_end:round', 'hv_skip:round', 'hv_play:check', 'hv_end:check', 'hv_skip:check']) KINDS.add(kind);
 for (const group of ['hello', 'song', 'back', 'unit', 'demo', 'round', 'check']) for (const kind of ['hv_early', 'hv_fail']) KINDS.add(`${kind}:${group}`);
-for (const kind of ['hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row']) KINDS.add(kind);
+for (const kind of ['hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row', 'spoken_on:row']) KINDS.add(kind);
 // Spoken lines by themselves by default (Hillel, 2026-12-14): a line played again (Replay), by what it's for.
 for (const group of ['hello', 'song', 'back', 'unit', 'demo']) KINDS.add(`hv_replay:${group}`);
 // One path (js/one-path.js; ai-backend's counts and read, 2026-12-10): the offer and its answer, a plan day done by the

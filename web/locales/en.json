@@ -9,7 +9,8 @@
         "fromCoach": "from {name}, your coach",
         "again": "Play again: {name}",
         "replay": "Replay",
-        "turnOff": "Turn off voices"
+        "turnOff": "Turn off voices",
+        "turnOn": "Turn voices back on"
     },
     "yourSong": {
         "barsLabel": "The four parts of {song}",

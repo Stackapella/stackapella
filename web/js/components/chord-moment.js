@@ -81,7 +81,7 @@ export const ChordMoment = {
                 </li>
             </ol>
             <p v-if="heard" class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.line') }}</p>
-            <button v-if="live && !playing" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-live @click="$emit('live')"><Icon name="mic" :size="16" />{{ t('chordMoment.live') }}</button>
+            <button v-if="live && (heard || !playing)" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" :class="playing ? 'invisible' : ''" :disabled="playing" :aria-hidden="playing ? 'true' : null" data-chord-live @click="$emit('live')"><Icon name="mic" :size="16" />{{ t('chordMoment.live') }}</button>
         </section>`,
     computed: {
         lanes() {

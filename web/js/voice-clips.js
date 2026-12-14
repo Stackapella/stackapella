@@ -217,9 +217,13 @@ export async function clipInTime(url, group) {
     }
 }
 
-/** `promise`, or a failure once READY_MS have passed (a screen's timer, never audio). */
-export const inTime = (promise) => {
+/** A clip someone pressed Play on waits this long for its sound (Safari's first unlock and decode of a long line take
+ * well over READY_MS; 2026-12-14 a pressed hello vanished on a Mac), before it's left out. */
+export const TAPPED_MS = 15000;
+
+/** `promise`, or a failure once `ms` (READY_MS) have passed (a screen's timer, never audio). */
+export const inTime = (promise, ms = READY_MS) => {
     let timer;
-    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the clip was not ready in time')), READY_MS)));
+    const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the clip was not ready in time')), ms)));
     return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };

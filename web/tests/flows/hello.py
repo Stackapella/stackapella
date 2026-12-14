@@ -83,7 +83,8 @@ def journey(f):
     f.wait(SAYING, timeout=5, what="the hello")
     assert f.js("document.querySelector('[data-hello-captions]').textContent") == SAY, "its captions"
     assert f.js("document.querySelector('[data-hello-captions]').getAttribute('role') === 'status' && document.querySelector('[data-hello-captions]').lang === 'en'"), "read out, in English"
-    assert "Sarah K." in f.js("document.querySelector('[data-hello-who]').innerText"), "who's speaking"
+    who = f.js("document.querySelector('[data-hello-who]').innerText")
+    assert "Sarah" in who and "Sarah K." not in who, f"who's speaking, by first name: {who}"
     assert f.js(PLACES) == bare, f"playing it moved the screen: {f.js(PLACES)} vs {bare}"
     assert f.js(MIC), "the mic's button isn't there while it plays"
     over = f.js("""(() => { const c = document.querySelector('[data-hello-captions]').getBoundingClientRect(); const k = document.querySelector('[data-hello-skip]').getBoundingClientRect(); const card = document.querySelector('[data-hear-first]').getBoundingClientRect();

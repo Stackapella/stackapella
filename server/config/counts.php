@@ -140,7 +140,7 @@ return [
         // heard out; and spoken lines turned on or off (Settings, or Turn off voices on a line).
         'hv_play:round', 'hv_end:round', 'hv_skip:round', 'hv_play:check', 'hv_end:check', 'hv_skip:check',
         ...array_merge(...array_map(static fn (string $did): array => array_map(static fn (string $group): string => $did.':'.$group, ['hello', 'song', 'back', 'unit', 'demo', 'round', 'check']), ['hv_early', 'hv_fail'])),
-        'hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row',
+        'hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row', 'spoken_on:row',
         // Spoken lines by themselves by default (Hillel, 2026-12-14): one played again with Replay, by what it's for.
         'hv_replay:hello', 'hv_replay:song', 'hv_replay:back', 'hv_replay:unit', 'hv_replay:demo',
         // The skins: app_open split by the skin in use, and the Game mode switch.

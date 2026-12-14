@@ -41,7 +41,9 @@ def visit(f, away, sung=True, listed=True, lang="en", preview=True, new_tab=True
     prepare(f)
     # The list Home asks for again says the same as the one kept (one without a clip would take it down).
     # A learner in no choir group (the mock member directs one), so the row is over the plan, as most see it.
-    f.run(f"window.clipData = {json.dumps(made)}; const {{ api }} = await import('/js/api.js'); api.groups.list = async () => ({{ data: [] }}); (await import('/js/router.js')).navigate('/')")
+    # And the list kept here is put back as the visit set it: the page may have asked the stock mock for it before the line
+    # above answered instead (a race under load, 2026-12-14: Home chose back-1, then found no such clip).
+    f.run(f"window.clipData = {json.dumps(made)}; const {{ voices }} = await import('/js/voice-clips.js'); voices.lists = {{ ...voices.lists, 'stackapella-course': {json.dumps(made)} }}; const {{ api }} = await import('/js/api.js'); api.groups.list = async () => ({{ data: [] }}); (await import('/js/router.js')).navigate('/')")
     f.wait("document.querySelector('[data-plan], [data-home-song]')", what="Home's lead card")
     time.sleep(0.8)
 

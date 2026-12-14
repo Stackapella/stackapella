@@ -175,16 +175,15 @@ def failing(f):
     f.wait(f"{STATES} === 'unit-2 gone, hold ready'", what="the broken one gone, the other as it was")
     assert f.js(f"getComputedStyle(document.querySelector('[data-voice-clip=\"{LINE}\"]')).visibility") == "hidden", "gone from sight"
     can_go_on(f, "a broken clip")
-    # A slow one: Play gives it a second, then it goes, and the focus is the step's.
+    # A slow one: pressed, it waits for its sound (TAPPED_MS, not a second: Safari's first start is slow) and then plays;
+    # the step can go on meanwhile, and nothing moves.
     step(f, {SUNG: "slow"})
     before = f.js(PLACES)
     f.run(f"document.querySelector('[data-voice-clip=\"{SUNG}\"] [data-voice-play]').focus()")
     f.press("Enter")
     can_go_on(f, "a slow clip")
-    f.wait(f"{STATES} === 'hold gone'", timeout=3, what="the slow one gone")
-    assert f.js(f"getComputedStyle({CARD}).visibility") == "hidden", "its card gone from sight"
+    f.wait(f"{STATES} === 'hold playing'", timeout=10, what="the slow one plays once it's here")
     assert f.js(PLACES) == before, f"a slow clip: the screen moved, {before} to {f.js(PLACES)}"
-    assert f.js("document.activeElement.hasAttribute('data-step-line')"), "the focus goes to the step's line"
 
 
 def spanish(f):
@@ -210,6 +209,11 @@ def waits(f, slot, where):
 
 def voices(f, on):
     f.run(f"(await import('/js/stores/prefs.js')).prefs.voices = {'true' if on else 'false'}")
+
+
+def tap_only(f):
+    """Voices on, but this visit's three lines by themselves used up: each Play here is pressed by the check."""
+    f.run("(await import('/js/stores/prefs.js')).prefs.voices = true; (await import('/js/voice-clips.js')).autoVisit.autos = 99")
 
 
 def afresh(f):
@@ -292,23 +296,34 @@ def itself(f):
     afresh(f)
     step(f, {line(7): "ok"}, named=[line(7)])
     waits(f, line(7), "voices off")
-    # A volunteer's clip keeps Report.
-    step(f, {VOLUNTEER: "ok"}, named=[VOLUNTEER])
-    assert f.js("!!document.querySelector('[data-voice-clips] [data-report-clip]')"), "Report on a volunteer's clip"
-    # Settings turns them on again.
+    # Voices off, a line played by a tap: Turn voices back on, where Turn off voices was, moving nothing.
+    before = f.js(PLACES)
+    play(f, line(7))
+    playing(f, line(7))
+    assert shown(f, line(7), "on"), "Turn voices back on, on a line played with voices off"
+    assert f.js(PLACES) == before, f"Turn voices back on moved the screen: {before} to {f.js(PLACES)}"
+    f.run(f"document.querySelector('[data-voice-clip=\"{line(7)}\"] [data-voice-on]').click()")
+    assert f.js("(await import('/js/stores/prefs.js')).prefs.voices") is True, "voices back on from the line"
+    skip(f)
+    # Settings has the switch too: on now, and off with a tap.
     f.run("(await import('/js/router.js')).navigate('/settings')")
     f.wait("document.querySelector('[data-spoken-auto] [role=switch]')", what="the switch in Settings")
     f.run("document.querySelector('[data-spoken-auto]').scrollIntoView({ block: 'center' })")
     f.no_sideways("Settings")
     f.shot("settings")
     f.run("document.querySelector('[data-spoken-auto] [role=switch]').click()")
-    assert f.js("(await import('/js/stores/prefs.js')).prefs.voices") is True, "turned on in Settings"
+    assert f.js("(await import('/js/stores/prefs.js')).prefs.voices") is False, "turned off in Settings"
+    # A volunteer's clip keeps Report (voices off doesn't hide a row).
+    step(f, {VOLUNTEER: "ok"}, named=[VOLUNTEER])
+    assert f.js("!!document.querySelector('[data-voice-clips] [data-report-clip]')"), "Report on a volunteer's clip"
 
 
 def song_end(f):
     """The first song's day 1: the host's line at its end, by itself, and the way on still in view."""
     # Lesson 1's clips, held until their switch (js/unit1-voices.js), on every page from here (the lesson starts by clearing the tab).
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "try { sessionStorage.setItem('stackapella.hello', '1'); } catch (e) {}"})
+    # Voices off while the note is sung (a fresh page starts the visit's three by themselves again); on below for the line.
+    voices(f, False)
     sing_note(f, "signedOut")
     prepare(f)
     f.run("localStorage.removeItem('stackapella.linesPlayed')")
@@ -353,7 +368,7 @@ def journey(f):
     f.go("/learn?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.mic_checked()
     prepare(f)
-    voices(f, False)  # each Play pressed by the check (by themselves: itself, below)
+    tap_only(f)  # each Play pressed by the check (by themselves: itself, below)
     without(f)
     some(f)
     stopped(f)
@@ -361,7 +376,7 @@ def journey(f):
     unheard(f)
     spanish(f)
     itself(f)
-    voices(f, False)
+    tap_only(f)
     both(f)
     song_end(f)
 

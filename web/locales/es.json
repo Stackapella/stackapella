@@ -9,7 +9,8 @@
         "fromCoach": "de {name}, tu coach",
         "again": "Volver a reproducir: {name}",
         "replay": "Repetir",
-        "turnOff": "Desactivar las voces"
+        "turnOff": "Desactivar las voces",
+        "turnOn": "Volver a activar las voces"
     },
     "yourSong": {
         "barsLabel": "Las cuatro voces de {song}",

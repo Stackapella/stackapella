@@ -58,5 +58,7 @@ const CREDIT_STYLES = {
 /** A published clip's credit line ("Beatbox by Sam"), or '' for an anonymous one. */
 export function clipCredit(clip) {
     if (!clip?.credit) return '';
-    return t(CREDIT_STYLES[clip.creditStyle] ?? tk('choose.sungBy'), { name: clip.credit });
+    // A spoken line names its speaker by first name, as a host is ("Spoken by Daniella": Hillel, 2026-12-14).
+    const name = clip.creditStyle === 'spoken' ? clip.credit.trim().split(/\s+/)[0] : clip.credit;
+    return t(CREDIT_STYLES[clip.creditStyle] ?? tk('choose.sungBy'), { name });
 }
