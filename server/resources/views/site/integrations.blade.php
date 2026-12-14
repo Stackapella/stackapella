@@ -13,9 +13,12 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main class="int">
-        <section class="s-wrap s-head" aria-labelledby="page-h">
-            <p class="s-eyebrow">{{ __('site.integrations.index.eyebrow') }}</p>
-            <h1 id="page-h">{{ __('site.integrations.index.headline') }}</h1>
+        {{-- The title at left and the lede at right from 900 px, its foot on the title's (Hillel's 2026-12 design). --}}
+        <section class="s-wrap s-head int-head" aria-labelledby="page-h">
+            <div>
+                <p class="s-eyebrow">{{ __('site.integrations.index.eyebrow') }}</p>
+                <h1 id="page-h">{{ __('site.integrations.index.headline') }}</h1>
+            </div>
             <p class="s-lead">{{ __('site.integrations.index.lead') }}</p>
         </section>
         <section class="s-wrap s-sec" aria-label="{{ __('site.integrations.index.eyebrow') }}">

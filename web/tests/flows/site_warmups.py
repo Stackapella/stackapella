@@ -20,11 +20,19 @@ SEEN = "(el) => { const r = el.getBoundingClientRect(); return !el.hidden && r.h
 def journey(f):
     f.go("/warmups", "document.readyState === 'complete'")
     f.no_sideways("the warm-ups list")
-    ids = f.js("JSON.stringify([...document.querySelectorAll('main a[href^=\"/warmups/\"]')].map((a) => a.getAttribute('href').split('/')[2]))")
+    ids = f.js("JSON.stringify([...document.querySelectorAll('main a.wu-card')].map((a) => a.getAttribute('href').split('/')[2]))")
     ids = __import__("json").loads(ids)
     assert len(ids) >= 4, f"the list links {ids}"
     assert f.js("document.querySelectorAll('h1').length") == 1, "one h1 on the list"
     f.shot("list")
+    # Hillel's 2026-12 design: the first warm-up's player under the cards; a card's button starts its own there, in place,
+    # the player's name and link following it and the tempo in the brand row once (js/public/warmups-index.js).
+    f.wait(f"{TOOL} && [...document.querySelectorAll('[data-ref-play]')].every((b) => !b.hidden)")
+    assert f.js("document.querySelector('[data-ref-link]').getAttribute('href')") == f"/warmups/{ids[0]}", "the first warm-up in the player"
+    f.run(f"document.querySelector('[data-ref-play=\"{ids[2]}\"]').click()")
+    assert f.js("document.querySelector('[data-ref-link]').getAttribute('href')") == f"/warmups/{ids[2]}", "the player follows the card"
+    assert f.js("document.querySelectorAll('[data-tool-key] [data-step]').length") > 0 and f.js("document.querySelector('[data-tool-key]').childElementCount") == 1, "one tempo in the brand row"
+    f.run(f"{Q('[data-ui=tool-primary]')}.click()")
     for i, warmup in enumerate(ids):
         f.go(f"/warmups/{warmup}", f"{TOOL} && document.querySelector('[data-tool-bar] [data-tool-key] [data-step]')")
         f.run(f"localStorage.removeItem('stackapella.tools.warmups-{warmup}')")

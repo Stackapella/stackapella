@@ -51,6 +51,25 @@ final class WarmupPagesTest extends TestCase
         }
     }
 
+    public function test_the_list_plays_its_first_warm_up_and_each_cards_button_starts_its_own_in_place(): void
+    {
+        $this->split();
+        $html = (string) $this->get(self::SITE.'/warmups')->assertOk()->getContent();
+        $ids = Warmups::ids();
+
+        // Hillel's 2026-12 design: the first warm-up's own player under the cards, its name heading it.
+        $this->assertMatchesRegularExpression('#<section class="s-wrap sx-ref-player wu-player".*?href="/warmups/'.$ids[0].'" data-ref-link>.*?data-tool="warmups-'.$ids[0].'" data-src="/js/public/tools/warmup-player.js" data-mount="mountWarmupPlayer" data-keyed>#s', $html);
+        $this->assertStringContainsString('<script type="module" src="/js/public/warmups-index.js"></script>', $html);
+        // Each card a link, with its button (hidden until the player is ready) just before it, and the data to swap.
+        foreach ($ids as $id) {
+            $this->assertStringContainsString('data-ref-play="'.$id.'" aria-label="'.e(__('site.warmups.index_play', ['name' => __('site.warmups.pages.'.$id.'.name')])).'" hidden><span aria-hidden="true"></span></button><a href="/warmups/'.$id.'" class="wu-card">', $html);
+        }
+        $this->assertSame(1, preg_match('#<script type="application/json" data-ref-plays>(.*?)</script>#s', $html, $m));
+        $plays = json_decode($m[1], true);
+        $this->assertSame($ids, array_keys($plays));
+        $this->assertSame(Warmups::find($ids[1]), $plays[$ids[1]]['data']['warmup']);
+    }
+
     public function test_each_warm_up_has_its_headline_how_questions_player_and_way_into_the_app(): void
     {
         $this->split();

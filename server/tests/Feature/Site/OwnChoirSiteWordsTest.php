@@ -10,6 +10,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Support\Flags;
 use App\Support\Sharing\HarmonyFiles;
+use App\Support\Site\CodeWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\BetaFixtures;
@@ -150,7 +151,8 @@ final class OwnChoirSiteWordsTest extends TestCase
     public function test_the_self_host_page_says_how_the_choir_runs_once_it_is_on(): void
     {
         $this->on('open_source');
-        $line = e(__('site.selfhost.missing_choir'));
+        // As the page sets it, its worker's folder as code (CodeWords).
+        $line = (string) CodeWords::mark((string) __('site.selfhost.missing_choir'));
 
         $this->assertStringNotContainsString($line, (string) $this->get('/selfhost')->assertOk()->getContent());
         $this->on('own_choir');

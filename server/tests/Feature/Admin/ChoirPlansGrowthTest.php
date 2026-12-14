@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\User;
 use App\Support\Flags;
 use App\Support\Stats\DigestTables;
+use App\Support\Stats\LaunchGuards;
 use App\Support\Stats\ReportDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,9 @@ final class ChoirPlansGrowthTest extends TestCase
 
     public function test_the_digest_has_the_choir_plans_table_under_coming_back_only_while_the_switch_is_on(): void
     {
-        $this->assertSame(['Yesterday', 'Coming back', 'Where new visitors came from'], array_column(DigestTables::of($this->day), 'title'));
+        // The first song launch's guards lead the digest on their own days (LaunchGuards::shownOn, from 2026-12-14).
+        $guards = LaunchGuards::shownOn($this->day) ? [LaunchGuards::table($this->day)['title']] : [];
+        $this->assertSame([...$guards, 'Yesterday', 'Coming back', 'Where new visitors came from'], array_column(DigestTables::of($this->day), 'title'));
 
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $director = User::factory()->create(['name' => 'Ana Ruiz', 'email' => 'ana@example.com']);
@@ -67,8 +70,8 @@ final class ChoirPlansGrowthTest extends TestCase
         $director->subscriptions()->create(['type' => 'choir_'.$paid->id, 'stripe_id' => 'sub_1', 'stripe_status' => 'active', 'stripe_price' => 'price_choir_60', 'quantity' => 1]);
 
         $tables = DigestTables::of($this->day);
-        $this->assertSame(['Yesterday', 'Coming back', 'Choir plans', 'Where new visitors came from'], array_column($tables, 'title'));
-        $rows = self::rows($tables[2]);
+        $this->assertSame([...$guards, 'Yesterday', 'Coming back', 'Choir plans', 'Where new visitors came from'], array_column($tables, 'title'));
+        $rows = self::rows($tables[count($guards) + 2]);
         $this->assertSame(['3', '1', '▲ +2 (+200%)'], array_slice($rows['Choir groups started'], 1));
         $this->assertSame(['2', '0', '▲ +2 (new)'], array_slice($rows['Plans chosen by card'], 1));
         $this->assertSame(['0', '1', '▼ -1 (-100%)'], array_slice($rows['Invoices paid'], 1));
@@ -76,7 +79,7 @@ final class ChoirPlansGrowthTest extends TestCase
         $this->assertSame('€249', $rows["Plans' revenue a year (now)"][1]);
         $this->assertSame(['2', '1'], [$rows['Trials running'][1], $rows['Trials ending within 7 days'][1]]);
         // Coloured as the digest's other tables: fewer invoices paid is red, trials ending neutral.
-        $tones = array_combine(array_keys($rows), $tables[2]['tones']);
+        $tones = array_combine(array_keys($rows), $tables[count($guards) + 2]['tones']);
         $this->assertSame(['good', 'bad', 'flat'], [$tones['Plans chosen by card'], $tones['Invoices paid'], $tones['Trials ending within 7 days']]);
         $this->assertStringNotContainsString('Ana Ruiz', (string) json_encode($tables));
         $this->assertStringNotContainsString('Thursday Singers', (string) json_encode($tables));

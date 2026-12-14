@@ -2823,6 +2823,8 @@ return [
         'title' => 'Singing Test Online: Test Your Singing Free in 4 Minutes',
         'description' => 'A free online singing test: match notes, sing back short patterns and hold a note in your range. About 4 minutes, scored out of 100, never recorded.',
         'crumb' => 'Singing test',
+        // Over the title: the test is in the app, not one of the free tools (Hillel's 2026-12 design said "Free tool").
+        'eyebrow' => 'In the app',
         'headline' => 'The singing test',
         'lead' => 'Match a note, sing back four-note patterns, and hold a note steady. About 4 minutes, in your own range, on “oo”. No words to sing, nothing to prepare.',
         'take' => 'Take the test',
@@ -7350,6 +7352,8 @@ return [
     // warm-up in course/warmups.json (App\Support\Pages\Warmups). Each warm-up's name, instruction and stop line on
     // the player are the list's (the courses lead's); these are the page around it. Titles at most 46 characters.
     'warmups' => [
+        // A warm-up card's play button on /warmups (its name; the card itself opens its page).
+        'index_play' => 'Start :name here',
         'index' => [
             'eyebrow' => 'Warm-ups',
             'title' => 'Free Vocal Warm-Ups to Sing Along With',
@@ -7654,7 +7658,7 @@ return [
             'Clone the repo and run composer install --no-dev in server.',
             'Copy .env.example to .env, and set the database, the storage buckets, mail, APP_URL and SELF_HOSTED=true.',
             'Run php artisan key:generate, and set your own SQIDS_ALPHABET: never the default, and never changed once links are out.',
-            'Run php artisan migrate --force, then php artisan app:templates:sync to put the songs in the catalogue.',
+            'Run php artisan migrate --force, then php artisan app:templates:sync to put the songs in the catalog.',
             'Point the web root at server/public, which serves the app from web/ beside it, and start the scheduler and the long worker.',
             'Run php artisan app:doctor: every readiness check, with its fix.',
         ],
@@ -7767,6 +7771,9 @@ return [
         'crumb' => 'Integrations',
         'today' => 'Works today',
         'coming' => 'Coming',
+        // Each tag said in words on the hub's cards (Hillel's 2026-12 design): true while the connection isn't built.
+        'today_line' => 'Works beside Stackapella',
+        'coming_line' => 'Connections being built',
         'legend_today' => 'Solid: works today, in one app or the other',
         'legend_coming' => 'Dashed: the connection, being built',
         'faq_title' => 'Questions',

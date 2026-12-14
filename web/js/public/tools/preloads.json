@@ -510,6 +510,7 @@
   ],
   "/js/public/reference-index.js": [
     "/js/public/reference-index.js",
+    "/js/public/index-plays.js",
     "/js/public/reference-cards.js",
     "/js/just.js",
     "/js/theory.js",
@@ -633,6 +634,20 @@
     "/js/public/demo-player.js",
     "/js/vibrato.js",
     "/js/synth.js"
+  ],
+  "/js/public/warmups-index.js": [
+    "/js/public/warmups-index.js",
+    "/js/public/index-plays.js",
+    "/js/public/tools/warmup-player.js",
+    "/js/dsp.js",
+    "/js/notes.js",
+    "/js/warmup.js",
+    "/js/public/piano.js",
+    "/js/public/saved-range.js",
+    "/js/public/tool-layout.js",
+    "/js/public/tool-prefs.js",
+    "/js/public/ticker.js",
+    "/js/public/voices.js"
   ],
   "/js/public/whistling.js": [
     "/js/public/whistling.js",

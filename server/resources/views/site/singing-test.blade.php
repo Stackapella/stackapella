@@ -27,6 +27,8 @@
     <main class="s-st">
         <section class="s-wrap s-st-hero" aria-labelledby="page-h">
             <div>
+                {{-- Labelled as what it is: a part of the app, not one of the free tools (Hillel's 2026-12 design, its words kept true). --}}
+                <p class="s-eyebrow">{{ __('site.singing_test.eyebrow') }}</p>
                 <h1 id="page-h">{{ __('site.singing_test.headline') }}</h1>
                 <p class="s-st-lede">{{ __('site.singing_test.lead') }}</p>
                 <div class="s-st-go">
@@ -99,14 +101,8 @@
             </div>
         </section>
 
-        <section class="s-ink s-st-end" aria-labelledby="end-h">
-            <div class="s-wrap s-final">
-                <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-                <h2 id="end-h">{{ __('site.singing_test.end_h') }}</h2>
-                <p>{{ __('site.singing_test.end_line') }}</p>
-                <p class="s-final-btns"><a href="{{ $take }}" class="btn-primary btn-lg">{{ __('site.singing_test.take') }} <x-site.icon name="arrow" size="18" /></a></p>
-            </div>
-        </section>
+        {{-- The centred dark band to take it (Hillel's 2026-12 style, site/x/_dark-band). --}}
+        @include('site.x._dark-band', ['form' => 'centred', 'id' => 'end-h', 'title' => __('site.singing_test.end_h'), 'line' => __('site.singing_test.end_line'), 'button' => [__('site.singing_test.take'), $take]])
     </main>
     <x-site.footer />
 @endsection

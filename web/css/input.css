@@ -14673,12 +14673,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .s-os-doc { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-top: 12px; border-top: 1px solid var(--color-line); font-size: 14.5px; font-weight: 700; color: var(--color-cream); text-decoration: none; }
 .s-os-doc:hover { text-decoration: underline; text-underline-offset: 3px; }
 .s-os-doc:focus-visible, .s-os-files a:focus-visible, .s-os-links a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.s-os-licence { margin-top: 14px; padding: 28px 24px; border-radius: 22px; display: grid; gap: 22px; }
-.s-os-licence h3 { font-size: 21px; font-weight: 800; line-height: 1.25; }
-.s-os-licence .s-os-doc { margin-top: 10px; padding-top: 0; border: 0; justify-content: flex-start; min-height: 44px; }
-.s-os-licence ol { display: grid; gap: 18px; }
-.s-os-licence li span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: color-mix(in srgb, var(--color-cream) 62%, transparent); }
-.s-os-licence li p { margin-top: 6px; font-size: 15px; line-height: 1.55; color: color-mix(in srgb, var(--color-cream) 86%, var(--s-ink-bg, var(--color-panel))); }
 .s-os-code { display: grid; gap: 20px; }
 .s-os-files { border-top: 1px solid var(--color-line); }
 .s-os-files li { border-bottom: 1px solid var(--color-line); }
@@ -14704,8 +14698,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-os-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 88px; }
     .s-os-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
     .s-os-card { padding: 28px; }
-    .s-os-licence { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 40px; padding: 36px 32px; }
-    .s-os-licence ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
     .s-os-code { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: start; }
     .s-os-built { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
     .s-os-trade { grid-template-columns: 1fr 1fr; }
@@ -15954,8 +15946,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
    Pages already framed by their own bands or dividers are left as they are: Counterpoint, Yodeling, Vibrato, Barbershop,
    A cappella bass, Belting, Blues, Folk and early music, Gospel runs, Musical theatre, Range and registers, Scat, and
    Pop and country. */
-:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *) { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 11.5px; letter-spacing: .12em; color: var(--sx-label); }
-:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 9px; background: var(--sr-course-dot, var(--sx-rust)); }
+:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-close *, .cp-imp-hero *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *) { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 11.5px; letter-spacing: .12em; color: var(--sx-label); }
+:root:not([data-skin='game']) :is(.cp-wh-kick, .cp-imp-kick, .cp-sh-kick, .cp-bv .s-kick, .cp-br-kick, .cp-cl-kick, .cp-dn-kick, .cp-et-kick, .cp-hum .s-kick, .cp-lcp .s-kick, .cp-ll-kick, .cp-ol-kick, .cp-pt2-kick):not(.s-ink *, .cp-ol-archive *, .cp-ol-laddersec *, .cp-ol-close *, .cp-ol-hero *, .cp-pt2-band *, .cp-pt2-close *, .cp-pt2-hero *, .cp-et-colour *, .cp-et-mic *, .cp-et-close *, .cp-et-hero *, .cp-ll-hero *, .cp-hum-hero *, .cp-lcp-hero *, .cp-imp-dark *, .cp-wh-finale *, .cp-sh-voyage *, .cp-sh-books *, .cp-br-band *, .cp-br-close *, .cp-imp-hero *, .cp-br-hero *, .cp-cl-band *, .cp-dn-archive *, .cp-dn-close *, .cp-dn-hero *)::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 9px; background: var(--sr-course-dot, var(--sx-rust)); }
 .cp-wh { --sr-course-dot: var(--wh-mag); }
 .cp-imp { --sr-course-dot: var(--s-hl-em); }
 .cp-sh { --sr-course-dot: var(--sh-label); }
@@ -16181,6 +16173,106 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
     .sx-guide-cols > .s-tool-guide > h2 { font-size: 22px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
     .sx-guide-cols > .s-tool-guide > p { margin-top: 12px; font-size: 15.5px; line-height: 1.65; }
 }
+
+/* Open source (/open-source) in Hillel's 2026-12 style: white hairline cards at 20 px, what stays ours and the trade's cost
+   on the warm tint, the file paths in soft chips; its licence is the numbered dark band (site/x/_dark-band). */
+.s-os-card { border-radius: 20px; background: var(--sx-card); border-color: var(--sx-card-edge); }
+.s-os-open + .sx-band-wrap { padding-block: clamp(32px, 4vw, 56px) 0; }
+.s-os-closed { background: var(--sx-tint); border-color: color-mix(in srgb, var(--sx-label) 40%, var(--sx-tint)); }
+.s-os-closed .s-os-tag { background: color-mix(in srgb, var(--sx-label) 14%, var(--sx-tint)); }
+.s-os-cost { background: var(--sx-tint); }
+.s-os-files { border-top: 1.5px solid var(--sx-ink); }
+.s-os-files li { border-bottom-color: var(--sx-row-rule); }
+.s-os-files code { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--sx-tint); font-size: 14px; }
+.s-os-files a:hover code { text-decoration: none; color: var(--sx-rust); }
+.s-os-involved { border-radius: 28px; background: var(--sx-card); border-color: var(--sx-card-edge); }
+.s-os-links a:hover, .s-os-doc:hover { text-decoration: none; color: var(--sx-rust); }
+
+/* Integrations (/integrations) in Hillel's 2026-12 style: the title beside its lede, white hairline cards at 20 px, each tag
+   with its words between hairlines, and the arrow row ending in a round ink arrow. Plain names, never monograms. */
+.int-head h1 { letter-spacing: -.04em; line-height: 1.02; }
+.int-head .s-lead { color: var(--sx-lede); font-size: clamp(16.5px, 1.37vw, 17.5px); line-height: 1.55; }
+@media (min-width: 900px) { .int-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 56px; align-items: end; } .int-head .s-lead { margin-top: 0; } }
+.int-hubcard { gap: 10px; padding: clamp(24px, 2.6vw, 32px); border-radius: 20px; background: var(--sx-card); border-color: var(--sx-card-edge); }
+.int-hubcard:hover, .int-hubcard:focus-visible { border-color: var(--sx-card-edge-hover); }
+.int-hubcard b { font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.02em; }
+.int-hub-say { color: var(--sx-lede); }
+.int-hub-status { flex-direction: column; align-items: flex-start; gap: 10px; align-self: stretch; margin-top: 12px; padding-block: 16px; border-block: 1px solid var(--sx-row-rule); }
+.int-hub-st { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14.5px; color: var(--sx-lede); }
+.int-hub-go { align-self: stretch; justify-content: space-between; padding-top: 14px; font-size: 15.5px; font-weight: 700; }
+.int-hub-arrow { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 999px; background: var(--sx-ink); color: var(--sx-card); }
+.int-hubcard:hover .int-hub-go, .int-hubcard:focus-visible .int-hub-go { text-decoration: none; color: var(--sx-rust); }
+.int-hubcard:hover .int-hub-arrow { background: var(--sx-rust); color: #fff; }
+:root[data-skin="game"] body.s-arcade .int .int-hub-arrow { border-radius: 0; background: var(--arc-pink, var(--color-accent)); color: #1d0712; }
+
+/* Self-host (/selfhost) as a doc page in Hillel's 2026-12 design: the hero beside a small dark card ("Should you
+   self-host?"), "On this page" sticky beside 40 px ruled sections from 900 px, the install steps on small ink discs,
+   and commands, settings and paths as soft code chips (CodeWords). */
+.sh-head { display: grid; gap: 28px; padding-bottom: 40px; background: linear-gradient(var(--sx-rule), var(--sx-rule)) bottom center / calc(100% - 32px) 1px no-repeat; }
+.sh-head h1 { font-size: clamp(38px, 4.4vw, 56px); line-height: 1.02; letter-spacing: -.04em; max-width: 12ch; }
+.sh-head .s-lead { color: var(--sx-lede); font-size: clamp(16.5px, 1.37vw, 17.5px); line-height: 1.55; }
+.sh-should { align-self: end; padding: 22px 24px; border-radius: 20px; background: var(--sx-band); color: var(--sx-band-ink); }
+.sh-should h2 { font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--sx-band-ink); }
+.sh-should p { margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--sx-band-text); }
+.sh-doc { display: grid; gap: 8px; padding-top: 32px; padding-bottom: 72px; }
+.sh-toc ul { margin-top: 10px; }
+.sh-toc .sh-toc-more { margin-top: 18px; }
+.sh-toc-more a::after { content: '\2197'; margin-inline-start: 4px; color: var(--sx-arrow); }
+.sh-sec { padding-block: 40px; border-top: 1px solid var(--sx-rule); scroll-margin-top: 16px; }
+.sh-sec:first-child { padding-top: 8px; border-top: 0; }
+.sh-sec h2 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+.sh-sec > p { margin-top: 14px; max-width: 720px; font-size: 15.5px; line-height: 1.65; color: var(--sx-lede); }
+.sh-points { gap: 12px; max-width: 720px; font-size: 15.5px; }
+.sh-points li { line-height: 1.55; }
+.sh-points svg { margin-top: 3px; }
+.sh-steps { display: grid; gap: 14px; margin-top: 16px; max-width: 720px; }
+.sh-steps li { display: flex; gap: 14px; align-items: flex-start; font-size: 15.5px; line-height: 1.55; }
+.sh-steps b { display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin-top: 0; border-radius: 999px; background: var(--sx-ink); color: var(--sx-card); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sh code { padding: 1px 6px; border-radius: 5px; background: var(--sx-tint); font-size: .875em; overflow-wrap: anywhere; }
+.sh-sec h2 code { padding: 0 8px; border-radius: 8px; font-size: .95em; }
+@media (min-width: 900px) {
+    .sh-head { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: end; background-size: calc(100% - 80px) 1px; }
+    .sh-doc { grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; padding-top: 40px; }
+    .sh-toc { position: sticky; top: 24px; }
+}
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.sh-should, .sh-steps b, .sh code) { border-radius: 0; }
+
+/* The warm-ups' index (/warmups) in Hillel's 2026-12 design: the warm-ups as numbered white cards (a dot in the part
+   colour by the number), each its page's link with a play button in its corner, the one in the player outlined rust;
+   the first warm-up's own player under them; the guide in two ruled columns. */
+.wu-pick { padding-top: 28px; }
+.wu-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.wu-tile { position: relative; }
+.wu-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px 56px 20px 20px; border: 1.5px solid var(--sx-card-edge); border-radius: 16px; background: var(--sx-card); }
+.wu-card:hover { border-color: var(--sx-card-edge-hover); }
+.wu-card:hover b { color: var(--sx-rust); }
+.wu-tile:has(.wu-play[data-on]) .wu-card { border-color: var(--sx-rust); }
+.wu-n { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sx-label); }
+.wu-n i { width: 7px; height: 7px; border-radius: 99px; background: var(--c); }
+.wu-card b { margin-top: 4px; font-size: 18px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
+.wu-say { font-size: 14px; line-height: 1.5; color: var(--sx-lede); }
+.wu-play { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 1; }
+[dir='rtl'] .wu-card { padding: 18px 20px 20px 56px; }
+.wu-player { padding-top: 32px; }
+@media (min-width: 900px) { .sx-guide-cols.wu-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .wu-card { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .wu-tile:has(.wu-play[data-on]) .wu-card { border-color: var(--arc-pink); }
+
+/* The singing test (/singing-test) in Hillel's 2026-12 design: the label over the title; its five parts as 16 px white cards
+   (the two unscored ones on the warm tint, the last across the row); what the score means as a ruled section, not a
+   band; the centred dark band to end (site/x/_dark-band). */
+.s-st-hero .s-eyebrow { margin-bottom: 10px; }
+.s-st-list { gap: 12px; border-top: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.s-st-list li { display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--sx-card-edge); border-radius: 16px; background: var(--sx-card); }
+.s-st-list li:has(.s-st-tag-off) { background: var(--sx-tint); }
+.s-st-list li .s-st-tag { margin-top: auto; padding-top: 14px; }
+.s-st-list li:last-child { grid-column: 1 / -1; }
+.s-st-list h3 { margin-top: 10px; }
+.s-st-means { background: none; }
+.s-st-means-in { background: linear-gradient(var(--sx-rule), var(--sx-rule)) top center / calc(100% - 32px) 1px no-repeat; }
+@media (min-width: 900px) { .s-st-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } .s-st-means-in { background-size: calc(100% - 80px) 1px; } }
+.s-st .sx-band-wrap { padding-top: 8px; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-st-list li { border-radius: 0; }
 
 /* The part pages (/songs/<song>/<part>) in Hillel's site style (docs/site-style-rollout.md, row 1), an elevation of the page
    as it is, one family with the song pages (.sp-song): the dot eyebrow over the tight title and the lede; the player panel
@@ -18519,13 +18611,13 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 /* /open-source, game skin (its page opts into the arcade): the three cards and How it's made square on the edge line,
    Not open on a dashed one; the licence band and Get involved framed panels on the hard shadow; the tags, the licence's
    numbers and the cost and the gain in HUD type, square. */
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-card, .s-os-tag, .s-os-tag i, .s-os-licence, .s-os-trade, .s-os-involved) { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-card, .s-os-tag, .s-os-tag i, .s-os-trade, .s-os-involved) { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade .s-os-card { border: var(--arc-edge-w) solid var(--color-edge); }
 :root[data-skin='game'][data-gs] body.s-arcade .s-os-closed { border-style: dashed; border-color: var(--arc-line); }
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-licence, .s-os-involved) { border: var(--arc-frame) solid var(--arc-line); box-shadow: 4px 4px 0 var(--arc-shadow-c); }
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-tag, .s-os-licence li span, .s-os-trade dt) { font-family: var(--arc-pixel); font-weight: 400; text-transform: uppercase; font-size-adjust: var(--arc-ex, none); }
+:root[data-skin='game'][data-gs] body.s-arcade .s-os-involved { border: var(--arc-frame) solid var(--arc-line); box-shadow: 4px 4px 0 var(--arc-shadow-c); }
+:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-tag, .s-os-trade dt) { font-family: var(--arc-pixel); font-weight: 400; text-transform: uppercase; font-size-adjust: var(--arc-ex, none); }
 :root[data-skin='game'][data-gs] body.s-arcade .s-os-tag { font-size: 9px; letter-spacing: 0.04em; }
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-licence li span, .s-os-trade dt) { font-size: 10px; letter-spacing: 0.06em; }
+:root[data-skin='game'][data-gs] body.s-arcade :is(.s-os-trade dt) { font-size: 10px; letter-spacing: 0.06em; }
 /* The song page with its story on the arcade screen (game's pass, 2026-11-13): its pieces square, the part cards on a hard
    shadow (the picked one in its part colour), the story's reading text in Figtree under the pixel headings, the
    timeline's years in the HUD face. */

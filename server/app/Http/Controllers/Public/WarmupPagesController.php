@@ -43,6 +43,11 @@ final class WarmupPagesController extends Controller
             'area' => 'tools',
             'words' => $words,
             'warmups' => $warmups,
+            // Hillel's 2026-12 design: the first warm-up's own player on the index; each card's button starts its own in it.
+            'feature' => $warmups[0],
+            'card' => (array) Lang::get('site.warmups.card'),
+            'data' => ['warmup' => Warmups::find($ids[0])],
+            'plays' => array_combine($ids, array_map(static fn (array $w): array => ['name' => (string) $w['name'], 'data' => ['warmup' => Warmups::find((string) $w['slug'])]], $warmups)),
             'links' => Landing::links(Landing::ref($request->query('ref'))),
             'try' => self::tryUrl((string) $words['try_to'], 'warmups'),
         ], 200, SongPagesController::headers());

@@ -34,7 +34,7 @@
         {{-- What's open: the code (AAL), the content (CC BY-SA), and what stays ours, each card's document at its foot. --}}
         @php($docs = [config('site.source.licence'), \App\Support\Site\OpenSource::repo('CONTENT-LICENSE'), \App\Support\Site\OpenSource::repo('TRADEMARK.md')])
         @php($docWords = [__('site.open_source.licence_link'), __('site.open_source.content_licence'), __('site.open_source.trademark')])
-        <section class="s-wrap s-sec2" aria-labelledby="open-h">
+        <section class="s-wrap s-sec2 s-os-open" aria-labelledby="open-h">
             <h2 id="open-h" class="s-h2">{{ __('site.open_source.open_title') }}</h2>
             <div class="s-os-cards">
                 @foreach ($lists['open'] as [$heading, $body])
@@ -46,20 +46,11 @@
                     </article>
                 @endforeach
             </div>
-
-            {{-- The licence in plain words: a dark band, its heading and link at left, the three points numbered. --}}
-            <div class="s-ink s-os-licence">
-                <div>
-                    <h3>{{ __('site.open_source.licence_title') }}</h3>
-                    <a href="{{ config('site.source.licence') }}" class="s-os-doc" rel="noopener">{{ __('site.open_source.licence_link') }} <x-site.icon name="arrow" size="16" /></a>
-                </div>
-                <ol>
-                    @foreach ($lists['licence'] as $point)
-                        <li><span aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span><p>{{ $point }}</p></li>
-                    @endforeach
-                </ol>
-            </div>
         </section>
+
+        {{-- The licence in plain words: the numbered dark band (Hillel's 2026-12 style), its heading and link on one row,
+             the three points under it. --}}
+        @include('site.x._dark-band', ['form' => 'numbered', 'id' => 'licence-h', 'title' => __('site.open_source.licence_title'), 'link' => [__('site.open_source.licence_link'), config('site.source.licence')], 'columns' => $lists['licence']])
 
         {{-- The files that make harmony line up, a ruled list beside their heading (a link each, to read on GitHub). --}}
         <section class="s-wrap s-sec2 s-os-code" aria-labelledby="code-h">
