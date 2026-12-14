@@ -50,11 +50,12 @@ final class BetaPartResource extends JsonResource
                 'partKey' => null,
                 'chosen' => $assignment->singer->chose($assignment),
                 'style' => 'free',
-                'status' => PartStatus::of($latest, $clip->published_at !== null && $clip->submission?->beta_assignment_id === $assignment->id),
+                'status' => PartStatus::of($latest, $clip->published_at !== null && $clip->submission?->beta_assignment_id === $assignment->id, $assignment->askedAgain()),
                 'recordable' => $clip->retired_at === null,
                 'latestSubmission' => $latest !== null ? BetaSubmissionResource::fields($latest) : null,
                 'guides' => [],
-                'askedAgain' => null,
+                // Asked for again (a demo to redo): the note, shown with the retake, as a part's.
+                'askedAgain' => $assignment->askedAgain() ? ['note' => (string) $assignment->asked_again_note, 'at' => $assignment->asked_again_at?->utc()->toIso8601ZuluString()] : null,
                 'clip' => [...CourseClips::brief($clip), 'courseTitle' => CourseClips::courseTitle($clip->course_id)],
             ];
         }

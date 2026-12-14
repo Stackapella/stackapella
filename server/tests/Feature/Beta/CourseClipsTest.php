@@ -245,6 +245,41 @@ final class CourseClipsTest extends TestCase
         $this->assertEqualsWithDelta(1.85, $made['more'][0]->refresh()->frames / 48000, 0.03);
     }
 
+    public function test_a_clip_asked_for_again_is_a_retake_with_the_note_and_its_take_stays_until_a_new_one_is_accepted(): void
+    {
+        [$singer, $assignment, $clip] = $this->singerWithClip();
+        $admin = $this->actingAsAdmin();
+        $take = function () use ($assignment): BetaSubmission {
+            $wav = Wav::tone(2.0);
+            $submission = BetaSubmission::factory()->create(['beta_assignment_id' => $assignment->id, 'template_version_id' => null, 'part_key' => null, 'frames' => intdiv(strlen($wav) - 44, 2), 'bytes' => strlen($wav), 'sha256' => hash('sha256', $wav)]);
+            Storage::disk('private')->put($submission->master_key, $wav);
+
+            return $submission;
+        };
+        $first = $take();
+        $this->postJson("/api/admin/beta/submissions/{$first->sqid()}/accept")->assertOk();
+        $live = (string) $clip->refresh()->media_key;
+
+        // Hillel asks for it again, with a note: My parts shows a retake with it; the first take is still what's heard.
+        $asked = $this->postJson("/api/admin/beta/assignments/{$assignment->sqid()}/again", ['note' => 'A straighter tone, please.']);
+        $this->assertMatchesContract($asked, 'admin.beta.assignments.again', 200);
+        $parts = $this->asSinger($singer)->getJson('/api/beta/parts');
+        $this->assertMatchesContract($parts, 'beta.parts.list', 200);
+        $parts->assertJsonPath('data.0.status', 'retake')->assertJsonPath('data.0.askedAgain.note', 'A straighter tone, please.');
+        $this->assertSame([$live, $first->id], [$clip->refresh()->media_key, $clip->beta_submission_id]);
+
+        // A new take sent: no longer asked; accepted, it's the slot's recording, and the first one's file goes a day later.
+        $this->travel(1)->minutes();
+        $second = $take();
+        $this->asSinger($singer)->getJson('/api/beta/parts')->assertJsonPath('data.0.askedAgain', null)->assertJsonPath('data.0.status', 'submitted');
+        $this->actingAsAdmin($admin);
+        $this->postJson("/api/admin/beta/submissions/{$second->sqid()}/accept")->assertOk();
+        $clip->refresh();
+        $this->assertSame($second->id, $clip->beta_submission_id);
+        $this->assertNotSame($live, $clip->media_key);
+        Storage::disk('media')->assertExists((string) $clip->media_key);
+    }
+
     public function test_a_clip_left_unrecorded_answers_no_clips(): void
     {
         $this->singerWithClip();

@@ -8,7 +8,6 @@ use App\Enums\SubmissionStatus;
 use App\Models\BetaAssignment;
 use App\Models\BetaSinger;
 use App\Models\BetaSubmission;
-use App\Models\CourseClip;
 use App\Models\Template;
 use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
@@ -119,14 +118,15 @@ final class NeedsTest extends TestCase
         $this->assertNull($needs['singers'][0]['askedAgainAt']);
     }
 
-    public function test_only_a_songs_part_and_a_singer_still_with_us_can_be_asked_again(): void
+    public function test_only_a_songs_part_or_a_clip_and_a_singer_still_with_us_can_be_asked_again(): void
     {
         [, $ana, $soprano] = $this->song();
-        $clip = BetaAssignment::factory()->create(['beta_singer_id' => $ana->id, 'template_id' => null, 'part_key' => null, 'course_clip_id' => CourseClip::factory()->create()->id]);
+        // A course clip can be asked for again since 2026-12-14 (CourseClipsTest); an assignment that's neither can't.
+        $neither = BetaAssignment::factory()->create(['beta_singer_id' => $ana->id, 'template_id' => null, 'part_key' => null, 'course_clip_id' => null]);
         $this->actingAsAdmin();
 
-        $this->assertMatchesContract($this->postJson('/api/admin/beta/assignments/'.$clip->sqid().'/again'), 'admin.beta.assignments.again', 409);
-        $this->postJson('/api/admin/beta/assignments/'.$clip->sqid().'/again')->assertJsonPath('code', 'not_a_part');
+        $this->assertMatchesContract($this->postJson('/api/admin/beta/assignments/'.$neither->sqid().'/again'), 'admin.beta.assignments.again', 409);
+        $this->postJson('/api/admin/beta/assignments/'.$neither->sqid().'/again')->assertJsonPath('code', 'not_a_part');
         $this->postJson('/api/admin/beta/assignments/'.$soprano->sqid().'/again', ['note' => str_repeat('a', 501)])->assertJsonValidationErrors('note');
 
         $ana->forceFill(['revoked_at' => now()])->save();

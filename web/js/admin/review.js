@@ -407,10 +407,11 @@ const ReviewTake = {
                     <template v-else-if="item.status === 'accepted'">
                         <p class="flex-1 text-sm text-cream">{{ item.publish === 'published' ? t('admin.review.isGuide') : item.publish === 'failed' ? t('admin.review.publishFailed') : t('admin.review.publishing') }}</p>
                         <button v-if="isAdmin && (item.publish === 'failed' || item.publish === 'published')" type="button" class="btn-secondary" :disabled="busy" @click="publish">{{ t('admin.review.publishAgain') }}</button>
-                        <!-- The singer wants to record again (Hillel): the same singer, this take live meanwhile; or the take comes down. -->
-                        <span v-if="isAdmin && item.kind !== 'clip'" class="flex basis-full flex-wrap gap-2 sm:basis-auto">
+                        <!-- The singer wants to record again (Hillel): the same singer, this take live meanwhile (a clip's too, since
+                             2026-12-14: a host's demo to redo); or a part's take comes down. -->
+                        <span v-if="isAdmin" class="flex basis-full flex-wrap gap-2 sm:basis-auto">
                             <button type="button" class="btn-secondary" :disabled="busy" data-review-new-take @click="askNewTake">{{ t('admin.newTake.button') }}</button>
-                            <button v-if="item.publish === 'published'" type="button" class="btn-ghost text-bad" :disabled="busy" data-review-withdraw @click="ask('withdraw')">{{ t('admin.withdraw.button') }}</button>
+                            <button v-if="item.publish === 'published' && item.kind !== 'clip'" type="button" class="btn-ghost text-bad" :disabled="busy" data-review-withdraw @click="ask('withdraw')">{{ t('admin.withdraw.button') }}</button>
                         </span>
                     </template>
                     <p v-else-if="item.reviewedAt" class="text-sm text-muted">{{ t('admin.review.decided', { when: when(item.reviewedAt) }) }}</p>
@@ -438,8 +439,8 @@ const ReviewTake = {
             </div>
             <RetakeSheet v-if="sheet === 'retake'" :phrases="phrases" :picked="picked" :busy="busy" :errors="errors" @close="sheet = null" @send="retake" />
             <DecideSheet v-if="sheet === 'accept' || sheet === 'reject'" :kind="sheet" :busy="busy" :waiting="waitingOthers" @close="sheet = null" @confirm="decide" />
-            <ChangeSheet v-if="sheet === 'newTake'" :title="t('admin.newTake.title', { name: singerName(item.singer), part: templatePartName({ key: item.partKey }) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" :needs-sudo="false" @close="sheet = null" @confirm="newTake">
-                <p class="text-cream">{{ t('admin.newTake.body', { name: singerName(item.singer) }) }}</p>
+            <ChangeSheet v-if="sheet === 'newTake'" :title="t('admin.newTake.title', { name: singerName(item.singer), part: item.kind === 'clip' ? item.clip?.id ?? '' : templatePartName({ key: item.partKey }) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" :needs-sudo="false" @close="sheet = null" @confirm="newTake">
+                <p class="text-cream">{{ item.kind === 'clip' ? t('admin.newTake.clipBody', { name: singerName(item.singer) }) : t('admin.newTake.body', { name: singerName(item.singer) }) }}</p>
                 <label class="block space-y-1.5"><span class="label">{{ t('admin.needs.noteLabel', { name: singerName(item.singer) }) }}</span><textarea v-model="newTakeNote" class="input min-h-16 w-full" maxlength="500" rows="2" data-new-take-note></textarea></label>
             </ChangeSheet>
             <ChangeSheet v-if="sheet === 'withdraw'" :title="t('admin.guides.withdrawTitle', { name: singerName(item.singer), part: templatePartName({ key: item.partKey }), song: item.template?.title ?? '' })" :me="me" :busy="busy" :errors="errors" :reasoned="false" @close="sheet = null" @confirm="withdraw">
@@ -661,7 +662,7 @@ const ReviewTake = {
             }
         },
         askNewTake() {
-            this.newTakeNote = t('admin.newTake.note');
+            this.newTakeNote = this.item.kind === 'clip' ? t('admin.newTake.clipNote') : t('admin.newTake.note');
             this.ask('newTake');
         },
         /** The same singer records this part again; this take stays the live guide until a new one is accepted. */

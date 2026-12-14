@@ -62,7 +62,9 @@ final class AssignPart
      */
     public function askAgain(BetaAssignment $assignment, ?string $note, User $actor, ?string $ip = null): BetaAssignment
     {
-        if ($assignment->template_id === null) {
+        // A song's part, or a course clip (Hillel, 2026-12-14: a host's demo asked for again): its accepted take stays the
+        // slot's recording until a new one is accepted.
+        if ($assignment->template_id === null && $assignment->course_clip_id === null) {
             throw new Refusal(409, 'not_a_part');
         }
 
@@ -78,7 +80,7 @@ final class AssignPart
             'asked_again_note' => $note !== '' ? $note : __('admin.beta.asked_again'),
             'expires_at' => $assignment->claimed_at !== null ? now()->addDays((int) config('beta.claim_days')) : $assignment->expires_at,
         ])->save();
-        AuditLog::record('beta.asked_again', $assignment, $actor, after: ['part' => $assignment->part_key, 'note' => $assignment->asked_again_note], ip: $ip);
+        AuditLog::record('beta.asked_again', $assignment, $actor, after: ['part' => $assignment->part_key ?? $assignment->clip?->slot, 'note' => $assignment->asked_again_note], ip: $ip);
 
         return $assignment;
     }

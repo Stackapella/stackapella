@@ -151,7 +151,11 @@
                     "description": "Why processing refused the upload (status failed)."
                 },
                 "templateVersion": {
-                    "type": "integer"
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Null for a course clip's take, which has no song."
                 },
                 "durationSeconds": {
                     "type": "number"

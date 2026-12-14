@@ -4665,7 +4665,9 @@
             "title": "Ask {name} for a new {part} take?",
             "body": "{name} gets this part back in My recordings with your note, and records it again. Their take stays live until you accept the new one.",
             "note": "We asked for a new take of this part.",
-            "done": "Asked {name} for a new take."
+            "done": "Asked {name} for a new take.",
+            "clipBody": "{name} gets this clip back in My recordings with your note, and records it again. Their take stays live until you accept the new one.",
+            "clipNote": "We asked for a new take of this clip."
         },
         "withdraw": {
             "button": "Withdraw this take",

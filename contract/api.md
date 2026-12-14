@@ -1602,12 +1602,14 @@ Take a part off the singer's list; refused once they've sent a take for it. **Re
 
 #### `admin.beta.assignments.again`
 
-Ask the singer for a song's part again, because a new version changed it: their My parts shows it
-as a retake with the note (`beta.part`'s `askedAgain`) until they send a take. A volunteer's claim is
-held again for its usual days. **Request:** `{ "note": "The tune moved in bar 3." }`, optional (at
-most 500 characters; without one the singer reads "The song changed: please record your part
-again."). Refused for a course clip (`not_a_part`) and for a singer whose invite was revoked, who
-asked to be forgotten, or who was blocked for abuse (`singer_gone`).
+Ask the singer for a song's part again, because a new version changed it, or for a course clip again
+(since 2026-12-14: a demo to redo): their My parts shows it as a retake with the note (`beta.part`'s
+`askedAgain`) until they send a take. An accepted take stays the part's voice or the clip's recording
+until a new one is accepted. A volunteer's claim is held again for its usual days. **Request:**
+`{ "note": "The tune moved in bar 3." }`, optional (at most 500 characters; without one the singer
+reads "The song changed: please record your part again."). Refused for an assignment that is neither
+a part nor a clip (`not_a_part`) and for a singer whose invite was revoked, who asked to be
+forgotten, or who was blocked for abuse (`singer_gone`).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

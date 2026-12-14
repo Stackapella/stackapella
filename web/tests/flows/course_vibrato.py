@@ -72,6 +72,9 @@ def journey(f):
                 f.click_t("course.skip")
             f.wait(f"document.querySelector('[aria-label] .tabular-nums, header .tabular-nums')?.textContent.includes('{i + 2}')", what=f"{lesson['id']} on to step {i + 2}")
 
+    # The walk above leaves each lesson on its last step, kept in the tab so a lesson opened again goes on where it was (only a
+    # lesson left properly starts over, and a page load can skip that): the two sung below start at their start.
+    f.run("for (const id of ['vib-3-ghost', 'vib-4-bloom']) sessionStorage.removeItem(`stackapella.lesson.${id}`)")
     # The ghost wave over loopback: the free hold after the fade is the drone, a steady straight note.
     f.go("/learn/vib-3-ghost", "document.querySelector('h1')")
     f.js(f"{AUDIO}.unlock()")
