@@ -18,6 +18,7 @@
 import { audio, chooseMic, currentMicId, engine, isAppleMobile, micChoices, openMic } from '../audio.js';
 import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, voiceWatch } from '../mic-check.js';
 import { midiName } from '../dsp.js';
+import { KeyStrip, keysLine } from './note-keyboard.js';
 import { t, tk } from '../i18n.js';
 import { HOLD_SECONDS, hear, LISTEN_CLARITY, listener, trouble } from '../listen.js';
 import { partKeysFor, partsFor } from '../listening.js';
@@ -39,6 +40,8 @@ const HELD_SECONDS = 2; // what the chord moment plays back: the end of the held
 const RING = 2 * Math.PI * 69; // the hold ring's circumference (r 69 in a 152 box)
 const ZOOMS = [tk('capture.zoom.wide'), tk('capture.zoom.closer'), tk('capture.zoom.locked')];
 const LEVEL_BARS = [0.2, 0.4, 0.6, 0.8, 1];
+// Lesson 1's level strip: 25 bars, tallest in the middle, all following the voice's level.
+const STRIP = Array.from({ length: 25 }, (_, i) => 0.25 + 0.75 * Math.exp(-(((i - 12) / 6) ** 2)));
 // The range check's words, by which end it's listening for.
 const RANGE_WORDS = {
     lowest: { listening: tk('capture.lowest.listening'), more: tk('capture.lowest.more') },
@@ -46,7 +49,7 @@ const RANGE_WORDS = {
 };
 
 export const VoiceCapture = {
-    components: { Icon, LevelSegments, MicPicker },
+    components: { Icon, KeyStrip, LevelSegments, MicPicker },
     props: {
         mode: { type: String, default: 'note' }, // 'note', 'lowest' or 'highest'
         color: { type: String, default: 'var(--color-part-1)' }, // the live colour (--capture-live); found, the accent (--capture-done)
@@ -60,13 +63,13 @@ export const VoiceCapture = {
     },
     emits: ['found', 'held', 'no-sound', 'again'],
     data: () => ({ phase: 'idle', shown: null, markerAlpha: 1, span: WIDE_SPAN, centre: 57, hold: 0, level: 0, db: null, nudge: null, why: null, found: null, showMic: false, switching: false, checking: false, micWorks: false, spoken: '', heldNote: null }),
-    setup: () => ({ micChoices, currentMicId, RING, LEVEL_BARS }),
+    setup: () => ({ micChoices, currentMicId, RING, LEVEL_BARS, STRIP, keysLine }),
     template: `
         <div class="space-y-4" data-voice-capture data-listening :data-mode="mode" :data-phase="phase">
             <!-- The arcade's hooks (the game agent's): data-ui capture and its parts, the phase as searching, holding or done,
                  --hold and --level, and the colours as --capture-live and --capture-done, so the skin re-points tokens only. -->
             <!-- The 2026-11-23 language: no box round it (the page's ground), unless something's wrong (no sound). -->
-            <div class="relative rounded-3xl px-5 pb-4 pt-5 sm:px-6" :class="noSound ? 'border border-line bg-panel' : ''" data-ui="capture" :data-phase="skinPhase" :style="{ '--capture-live': color, '--capture-done': 'var(--color-accent)', '--hold': ringFill, '--level': level }">
+            <div class="relative rounded-3xl px-5 pb-4 pt-5 sm:px-6" :class="noSound ? 'border border-line bg-panel' : calm && phase === 'found' && mode === 'note' ? 'md:bg-panel md:py-10' : ''" data-ui="capture" :data-phase="skinPhase" :style="{ '--capture-live': color, '--capture-done': 'var(--color-accent)', '--hold': ringFill, '--level': level }">
                 <!-- No sound, or very little (Hillel's Scarlett mockup): what's wrong, the level, the mic, what to check, Try again. It keeps listening underneath. -->
                 <div v-if="noSound" class="flex flex-col gap-5" data-no-sound :data-why="why">
                     <p class="flex items-center gap-2.5 font-bold text-cream" role="status"><span class="size-2.5 shrink-0 rounded-full bg-warn" aria-hidden="true"></span>{{ why === 'silent' ? t('micCheck.noSound', { name: micName }) : t('micCheck.quietly', { name: micName }) }}</p>
@@ -91,7 +94,19 @@ export const VoiceCapture = {
                          holding sign he asked to keep), and the status says so; found, the note large. No ring and no scale. The
                          range check (lowest, highest) keeps its ring and scale. -->
                     <div v-if="mode === 'note'" class="flex flex-col items-center gap-3" aria-hidden="true" data-ui="capture-pulse-only" :data-holding="phase === 'holding' ? '' : null">
-                        <div v-if="phase !== 'found'" class="relative grid size-[8.75rem] place-items-center">
+                        <!-- Lesson 1's finder (Hillel's design 2, 2026-12-15): the hold as a ring round a disc that says what's happening,
+                             the dot filling inside it; still no note named until it's found (letters flashing, 2026-11-02). -->
+                        <div v-if="phase !== 'found' && calm" class="relative grid size-[13.5rem] place-items-center" data-ui="capture-calm-ring">
+                            <span v-for="d in (searching && !still ? [0, 1] : [])" :key="d" class="capture-pulse absolute inset-4 rounded-full border-2 border-cream" :style="{ animationDelay: d + 's' }" data-ui="capture-pulse"></span>
+                            <svg viewBox="0 0 152 152" class="absolute inset-0 size-full -rotate-90"><circle cx="76" cy="76" r="69" fill="none" stroke="var(--color-raised)" stroke-width="4" /><circle cx="76" cy="76" r="69" fill="none" :stroke="accent" stroke-width="4" stroke-linecap="round" data-ring :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - ringFill)" :class="still ? '' : 'transition-[stroke-dashoffset] duration-100 ease-linear'" /></svg>
+                            <div class="relative flex size-[10.25rem] flex-col items-center justify-center gap-2 rounded-full bg-panel">
+                                <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted" data-calm-eyebrow>{{ phase === 'holding' ? t('capture.holdIt') : phase === 'hearing' ? t('capture.sub.hearing') : t('capture.sub.listening') }}</span>
+                                <span class="relative size-12 overflow-hidden rounded-full bg-cream/90"><span class="absolute inset-x-0 bottom-0" :class="still ? '' : 'transition-[height] duration-100 ease-linear'" :style="{ height: ringFill * 100 + '%', background: accent }" data-hold-fill></span></span>
+                                <span class="text-[13px] text-muted">{{ phase === 'holding' ? t('capture.niceSteady') : phase === 'hearing' ? t('capture.keepGoing') : '\u00a0' }}</span>
+                            </div>
+                            <span class="sr-only" data-note data-ui="capture-note">{{ noteLabel }}</span>
+                        </div>
+                        <div v-else-if="phase !== 'found'" class="relative grid size-[8.75rem] place-items-center">
                             <span v-for="d in (searching && !still ? [0, 1] : [])" :key="d" class="capture-pulse absolute inset-0 rounded-full border-2 border-cream" :style="{ animationDelay: d + 's' }" data-ui="capture-pulse"></span>
                             <span class="relative size-[4.5rem] overflow-hidden rounded-full bg-cream/90 transition-[box-shadow] duration-200" :style="phase === 'holding' ? { boxShadow: '0 0 0 4px var(--color-ink), 0 0 0 6px ' + accent } : null"><span class="absolute inset-x-0 bottom-0" :class="still ? '' : 'transition-[height] duration-100 ease-linear'" :style="{ height: ringFill * 100 + '%', background: accent }" data-hold-fill></span></span>
                             <span class="sr-only" data-note data-ui="capture-note">{{ noteLabel }}</span>
@@ -118,16 +133,19 @@ export const VoiceCapture = {
                             <span class="text-[0.8125rem] text-muted" data-ui="capture-note-sub">{{ noteSub }}</span>
                         </div>
                     </div>
-                    <div v-if="!(calm && phase === 'found')" class="flex min-h-11 flex-col gap-1" data-ui="capture-status">
+                    <!-- Lesson 1's finder: the voice's level as a strip of bars (design 2), in place of the words under it. -->
+                    <div v-if="calm && mode === 'note' && listeningNow" class="flex h-7 items-center gap-[3px]" aria-hidden="true" data-ui="capture-level-strip"><span v-for="(bar, i) in STRIP" :key="i" class="w-[3px] rounded-full transition-[height] duration-100" :class="level * bar > 0.08 ? 'bg-muted' : 'bg-line'" :style="{ height: 3 + level * bar * 24 + 'px' }"></span></div>
+                    <div v-if="!(calm && (phase === 'found' || (mode === 'note' && listeningNow)))" class="flex min-h-11 flex-col gap-1" data-ui="capture-status">
                         <p class="text-[17px] font-semibold text-cream" data-status>{{ statusTitle }}</p>
                         <p class="text-sm text-subtle">{{ statusSub }}</p>
                     </div>
                     <!-- Said to a screen reader once a phase has held a moment: a wavering voice flips between
                          Hearing and Holding many times a second, and saying each would drown the lesson. -->
                     <p class="sr-only" aria-live="polite">{{ spoken }}</p>
-                    <p v-if="nudge" class="text-sm text-muted" role="status">{{ t(nudge) }}</p>
+                    <p v-if="nudge && calm" class="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-start text-sm text-muted" role="status" data-nudge><Icon name="info" :size="16" class="shrink-0" />{{ t(nudge) }}</p>
+                    <p v-else-if="nudge" class="text-sm text-muted" role="status">{{ t(nudge) }}</p>
                     <!-- The first voice on a new mic is the mic check too: one hum, not two asks. -->
-                    <p v-else-if="micWorks" data-ui="facts" class="flex items-center gap-2 text-sm text-good" role="status" data-mic-works><Icon name="check" :size="16" />{{ t('micCheck.gotYou') }}</p>
+                    <p v-else-if="micWorks && !(calm && phase === 'found')" data-ui="facts" class="flex items-center gap-2 text-sm text-good" role="status" data-mic-works><Icon name="check" :size="16" />{{ t('micCheck.gotYou') }}</p>
                     <!-- Lower to Higher under a fixed needle: wide until the voice settles, then close on the note held, and locked on it once found. -->
                     <div v-if="mode !== 'note'" class="w-full space-y-1.5">
                         <div class="relative h-16 overflow-hidden" :style="{ maskImage: 'linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)' }" role="img" :aria-label="scaleLabel" data-scale :data-zoom="zoom" data-ui="capture-strip">
@@ -145,10 +163,12 @@ export const VoiceCapture = {
                             <span>{{ t('capture.higher') }}</span>
                         </div>
                     </div>
-                    <!-- Lesson 1: Hear it as a pill, and the parts that may suit, as chips (the same parts partsFor names). -->
+                    <!-- Lesson 1's note found (design 2): the mic said to work, and where the note sits on the keys, in a picture and in
+                         words (from the real note). Hear it, the chord and the parts are the lesson's, beside this. -->
                     <template v-if="phase === 'found' && mode === 'note' && calm">
-                        <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-panel px-5 font-semibold text-cream" data-hear-found @click="playIt"><Icon name="play" :size="14" class="text-accent-strong" />{{ t('capture.hear', { note: noteLabel }) }}</button>
-                        <p v-if="!plain" class="flex flex-wrap items-center justify-center gap-2 text-sm text-muted" data-suits><span>{{ t('capture.partsMay') }}</span><span v-for="key in partKeysFor(found)" :key="key" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ t(key) }}</span></p>
+                        <p class="inline-flex items-center gap-1.5 rounded-full bg-good/15 px-3 py-1 text-[13px] font-semibold text-good" role="status" data-mic-works><Icon name="check" :size="14" />{{ t('capture.micWorking') }}</p>
+                        <div class="mt-2 hidden w-full max-w-sm md:block"><KeyStrip :note="foundPitch" :label="noteLabel" /></div>
+                        <p class="hidden max-w-sm text-[15px] leading-normal text-muted md:block" translate="no" data-keys-line>{{ keysLine(found) }}</p>
                     </template>
                     <p v-else-if="phase === 'found' && mode === 'note' && !plain" class="max-w-sm text-cream" data-suits>{{ t(partsFor(found)) }}</p>
                     <button v-if="phase === 'blocked'" type="button" class="btn-secondary" @click="start"><Icon name="mic" :size="18" /> {{ t('listening.micAgain') }}</button>
@@ -193,7 +213,7 @@ export const VoiceCapture = {
         },
         noteLabel: (vm) => (vm.shownNote === null ? '·' : midiName(vm.shownNote)),
         /** The live colour while finding and holding, the accent once found (tokens the arcade can re-point). */
-        accent: (vm) => (vm.phase === 'found' ? 'var(--capture-done)' : 'var(--capture-live)'),
+        accent: (vm) => (vm.phase === 'found' || (vm.calm && vm.mode === 'note') ? 'var(--capture-done)' : 'var(--capture-live)'), // lesson 1's finder: the accent throughout (design 2)
         /** The phase as the skin reads it: searching, holding or done. */
         skinPhase: (vm) => (vm.phase === 'found' ? 'done' : vm.phase === 'holding' ? 'holding' : 'searching'),
         noteColor: (vm) => (vm.phase === 'found' || vm.phase === 'holding' || (vm.shownNote !== null && vm.phase !== 'hearing') ? vm.accent : 'var(--color-cream)'),
@@ -205,6 +225,7 @@ export const VoiceCapture = {
             if (this.phase === 'hearing') return t('capture.sub.hearing');
             return t('capture.sub.listening');
         },
+        foundPitch: (vm) => Math.round(vm.found ?? 0),
         /** The ring: the hold so far, full once found. */
         ringFill: (vm) => (vm.phase === 'found' ? 1 : vm.hold),
         secondsLeft: (vm) => Math.max(1, Math.ceil((1 - vm.hold) * vm.holdSeconds)),

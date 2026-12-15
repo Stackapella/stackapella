@@ -34,6 +34,47 @@ export function chordAround(note) {
     return [{ pitch: note, yours: true }, ...others.map((step) => ({ pitch: note + step, yours: false }))].sort((a, b) => a.pitch - b.pitch);
 }
 
+/**
+ * What a chord is and where the singer sits in it, read from its notes (`[{ pitch, yours }]`, chordAround's shape), never
+ * assumed: the seam for a progression later, each chord said as it sounds. A major or minor triad in any voicing, else null.
+ */
+export function chordOf(lanes) {
+    const sorted = [...lanes].sort((a, b) => a.pitch - b.pitch);
+    const pcs = new Set(sorted.map((lane) => ((Math.round(lane.pitch) % 12) + 12) % 12));
+    const yours = sorted.find((lane) => lane.yours);
+    for (const root of pcs) {
+        for (const [quality, third] of [['major', 4], ['minor', 3]]) {
+            if (pcs.size !== 3 || !pcs.has((root + third) % 12) || !pcs.has((root + 7) % 12)) continue;
+            const step = yours ? (((Math.round(yours.pitch) - root) % 12) + 12) % 12 : null;
+            const role = step === 0 ? 'root' : step === third ? 'third' : step === 7 ? 'fifth' : null;
+            const at = yours ? sorted.indexOf(yours) : -1;
+            const place = at === 0 ? 'bottom' : at === sorted.length - 1 ? 'top' : at > 0 ? 'middle' : null;
+            const rootPitch = sorted.find((lane) => ((Math.round(lane.pitch) % 12) + 12) % 12 === root).pitch;
+            return { root: rootPitch, quality, role, place };
+        }
+    }
+    return null;
+}
+
+/** The chord said: "Bb major · you're the root" (no name for a chord that isn't a plain triad). */
+export function chordLabel(chord) {
+    if (!chord) return '';
+    const note = midiName(Math.round(chord.root)).replace(/-?\d+$/, '');
+    const name = chord.quality === 'minor' ? t('music.minorKey', { note }) : t('music.majorKey', { note });
+    if (chord.role === 'root') return t('chordMoment.role.root', { chord: name });
+    if (chord.role === 'third') return t('chordMoment.role.third', { chord: name });
+    if (chord.role === 'fifth') return t('chordMoment.role.fifth', { chord: name });
+    return name;
+}
+
+/** What it means, by where they sit: holding it up from the bottom, in the middle, or on top. */
+export function chordPlaceLine(chord) {
+    if (chord?.place === 'bottom') return t('chordMoment.place.bottom');
+    if (chord?.place === 'top') return t('chordMoment.place.top');
+    if (chord?.place === 'middle') return t('chordMoment.place.middle');
+    return t('chordMoment.line');
+}
+
 /** Your clip and the two guide voices, mixed: `{ samples, sampleRate }`. */
 export function chordMix(clip, note) {
     const { sampleRate } = clip;
@@ -63,12 +104,12 @@ export const ChordMoment = {
     props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true }, auto: { type: Boolean, default: true }, live: Boolean, quiet: { type: Number, default: 0 } },
     emits: ['live', 'played'], // played: heard to its end (a line beside it may speak now)
     data: (vm) => ({ playing: false, heard: !vm.auto, sweep: null }), // sweep: { seconds, after } while the chord plays
-    setup: () => ({ midiName }),
+    setup: () => ({ midiName, chordPlaceLine }),
     template: `
         <section class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="chord-moment-title" data-chord-moment :data-playing="playing ? 'true' : 'false'">
             <div class="flex items-center gap-4">
                 <button type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="playing ? t('chordMoment.playing') : t('chordMoment.play')" :disabled="playing" data-chord-play @click="play(0)"><Icon :name="playing ? 'volume' : 'play'" :size="22" /></button>
-                <h2 id="chord-moment-title" class="text-lg font-semibold text-cream">{{ t('chordMoment.title') }}</h2>
+                <div class="min-w-0"><h2 id="chord-moment-title" class="text-lg font-semibold text-cream">{{ t('chordMoment.title') }}</h2><p v-if="label" class="text-sm text-muted" translate="no" data-chord-label>{{ label }}</p></div>
             </div>
             <ol class="mt-4 space-y-2" :aria-label="t('chordMoment.lanes')">
                 <li v-for="lane in lanes" :key="lane.pitch" class="flex items-center gap-3">
@@ -80,13 +121,15 @@ export const ChordMoment = {
                     <span class="w-9 shrink-0 text-end text-xs tabular-nums text-muted" translate="no">{{ midiName(Math.round(lane.pitch)) }}</span>
                 </li>
             </ol>
-            <p v-if="heard" class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.line') }}</p>
+            <p v-if="heard" class="mt-4 text-cream" role="status" data-chord-line>{{ chordPlaceLine(chord) }}</p>
             <button v-if="live && (heard || !playing)" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" :class="playing ? 'invisible' : ''" :disabled="playing" :aria-hidden="playing ? 'true' : null" data-chord-live @click="$emit('live')"><Icon name="mic" :size="16" />{{ t('chordMoment.live') }}</button>
         </section>`,
     computed: {
         lanes() {
             return [...chordAround(this.note)].reverse(); // high to low, as a score reads
         },
+        chord: (vm) => chordOf(vm.lanes),
+        label: (vm) => chordLabel(vm.chord),
     },
     watch: {
         quiet() {
@@ -171,6 +214,7 @@ export const LiveChord = {
                 <span v-else class="grid size-14 shrink-0 place-items-center rounded-full border border-edge" aria-hidden="true"><Icon :name="phase === 'sounding' ? 'volume' : 'mic'" :size="22" class="text-cream" /></span>
                 <div class="min-w-0">
                     <h2 id="live-chord-title" class="text-lg font-semibold text-cream">{{ t('chordMoment.title') }}</h2>
+                    <p v-if="label" class="text-sm text-muted" translate="no" data-chord-label>{{ label }}</p>
                     <p class="text-sm text-muted" role="status" data-live-chord-say>{{ phase === 'listening' ? t('chordMoment.hold') : phase === 'sounding' ? t('chordMoment.sounding') : phase === 'quiet' ? t('chordMoment.quiet') : phase === 'blocked' ? t('chordMoment.blocked') : t('chordMoment.ask') }}</p>
                 </div>
             </div>
@@ -198,6 +242,8 @@ export const LiveChord = {
         lanes() {
             return [...chordAround(this.sung ?? this.note)].reverse(); // high to low, as a score reads
         },
+        chord: (vm) => chordOf(vm.lanes),
+        label: (vm) => chordLabel(vm.chord),
         /** The seconds in tune, said: day one's figure first, then the second try against it, never "worse". */
         figure() {
             const [first, again] = this.tries;

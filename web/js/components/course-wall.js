@@ -19,6 +19,8 @@ import { midiName } from '../dsp.js';
 import { Icon } from './icon.js';
 import { game } from '../skin.js';
 import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
+import { easyRange } from '../results.js';
+import { partKeysFor } from '../listening.js';
 import { countUnitSong, unitSongProject } from '../unit-song.js';
 import { count } from '../usage.js';
 import { toast } from './ui.js';
@@ -121,15 +123,25 @@ export const CourseWall = {
              own, a large title and one line, their own note to play back where lesson 1 kept it, the account's ways in as
              full-width buttons (the first provider the one primary), Sign in centred, and under a hairline a quiet way out
              which opens the ways back for later as two cards and the way on without an account. -->
-        <section v-if="!compact" class="mx-auto flex w-full max-w-[30rem] flex-col gap-7" :aria-labelledby="uid" data-needs-account data-wall-full>
+        <!-- Design 2 (2026-12-15): on a wide screen, what the account keeps on the left (their note, range and parts, their place,
+             their take: real data only) and the ways in as a card on the right, the quiet way out under it. -->
+        <section v-if="!compact" class="mx-auto grid w-full max-w-[30rem] gap-7 md:max-w-[60rem] md:grid-cols-2 md:items-center md:gap-14" :aria-labelledby="uid" data-needs-account data-wall-full>
+            <div class="flex min-w-0 flex-col gap-7">
             <div class="space-y-2.5">
                 <component :is="'h' + (level ?? 2)" :id="uid" class="t-title text-cream [text-wrap:balance]">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : take ? t('courses.wall.titleVoice') : t('courses.wall.title') }}</component>
                 <p v-if="yourSong" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
                 <p v-else class="text-[17px] leading-normal text-muted [text-wrap:pretty]">{{ line }}</p>
             </div>
             <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
-            <WallTake v-else-if="take" :take="take" />
-            <div class="flex flex-col gap-3" data-wall-providers>
+            <ul v-if="kept && !yourSong" class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel" data-wall-kept>
+                <li class="flex items-center gap-3.5 px-4 py-3.5"><span class="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[13px] font-extrabold text-ink" translate="no" aria-hidden="true">{{ kept.note }}</span><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('courses.wall.keptNote') }}</span><span class="block text-[13px] text-muted" translate="no">{{ kept.detail }}</span></span></li>
+                <li v-if="kept.next" class="flex items-center gap-3.5 px-4 py-3.5"><span class="grid size-11 shrink-0 place-items-center rounded-full bg-accent/15 text-accent-strong" aria-hidden="true"><Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></span><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('courses.wall.keptPlace') }}</span><span class="block text-[13px] text-muted" translate="no" data-wall-next>{{ kept.next }}</span></span></li>
+            </ul>
+            <WallTake v-if="take && !yourSong" :take="take" />
+            </div>
+            <div class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-col gap-3 md:rounded-3xl md:border md:border-line md:bg-panel md:p-7" data-wall-providers>
+                <p class="hidden text-lg font-semibold text-cream md:block">{{ t('courses.wall.createFree') }}</p>
                 <template v-if="inline">
                     <button v-for="(p, i) in providers" :key="p" type="button" class="w-full justify-center" :class="i === 0 ? 'btn-primary' : 'btn-secondary'" :data-wall-provider="p" @click="provider(p)">{{ t(PROVIDERS[p]) }}</button>
                     <a :href="signUp" class="btn-secondary w-full justify-center" data-needs-account-yes @click.prevent="yes()">{{ t('courses.wall.emailButton') }}</a>
@@ -139,7 +151,7 @@ export const CourseWall = {
             </div>
             <div class="flex flex-col gap-2 pt-6" data-wall-foot>
                 <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens, over the quiet way out. -->
-                <p v-if="nextUp && !yourSong" class="text-center text-[13px] text-muted" translate="no" data-wall-next>{{ nextUp }}</p>
+                <p v-if="nextUp && !yourSong && !kept?.next" class="text-center text-[13px] text-muted" translate="no" data-wall-next>{{ nextUp }}</p>
                 <button type="button" class="link-quiet inline-flex min-h-11 items-center gap-1 self-center" :aria-expanded="later ? 'true' : 'false'" :aria-controls="uid + '-later'" data-wall-not-now @click="later = !later">{{ t('courses.wall.notRightNow') }}<Icon name="chevron" :size="16" class="transition-transform" :class="later ? 'rotate-180' : ''" /></button>
                 <div v-if="later" :id="uid + '-later'" class="flex flex-col gap-3" data-wall-later>
                     <div class="grid gap-2.5 min-[480px]:grid-cols-2" data-wall-back>
@@ -151,6 +163,8 @@ export const CourseWall = {
                     <p v-else-if="song" class="flex justify-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
                     <a v-if="home" :href="home" class="link-quiet inline-flex min-h-11 items-center self-center text-sm" data-needs-account-not @click.prevent="notNow">{{ t('courses.wall.withoutAccount') }}</a>
                 </div>
+                <p v-if="kept" class="text-center text-[13px] text-muted" data-wall-stays>{{ t('courses.wall.staysHere') }}</p>
+            </div>
             </div>
         </section>
         <section v-else :class="compact ? 'space-y-3' : 'card space-y-5 p-6'" :aria-labelledby="uid" data-needs-account>
@@ -214,6 +228,21 @@ export const CourseWall = {
         song: (vm) => (!vm.course && !vm.compact && !vm.yourSong ? learning.course?.units?.[0]?.song ?? null : null),
         providers: () => (account.config?.methods ?? Object.keys(PROVIDERS)).filter((m) => m in PROVIDERS),
         inline: (vm) => vm.providers.length > 0,
+        /** What a free account keeps, from what this device knows (the free course, once their note is found): the note, its
+            likely range and parts, and the lesson the wall opens. Nothing stands in for what isn't known. */
+        kept() {
+            const home = learning.progress.home;
+            if (home == null || this.course) return null;
+            const note = Math.round(home);
+            const range = easyRange(home, learning.progress.range);
+            const parts = partKeysFor(note).map((key) => t(key)).join(', ');
+            const next = this.nextUp;
+            return {
+                note: midiName(note),
+                detail: range.guess ? t('courses.wall.keptRangeLikely', { low: midiName(range.low), high: midiName(range.high), parts }) : t('courses.wall.keptRange', { low: midiName(range.low), high: midiName(range.high), parts }),
+                next: next ? this.nextUp : '',
+            };
+        },
         /** The full wall's one line: what the account keeps (their note, where it's known) and that it's free. */
         line: (vm) => (learning.progress.home != null && !vm.course ? t('courses.wall.lineNote') : t('courses.wall.linePlace')),
         /** What comes with the account: the stars this course has from them, their note, their place, every lesson. */

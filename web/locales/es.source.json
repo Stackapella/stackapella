@@ -6,11 +6,12 @@
         "word": "A quick word",
         "sound": "Hear how it sounds",
         "by": "Voice: {names}",
-        "fromCoach": "from {name}, your coach",
         "again": "Play again: {name}",
         "replay": "Replay",
         "turnOff": "Turn off voices",
-        "turnOn": "Turn voices back on"
+        "turnOn": "Turn voices back on",
+        "fromName": "from {name}",
+        "yourCoach": "Your coach"
     },
     "yourSong": {
         "barsLabel": "The four parts of {song}",
@@ -2514,11 +2515,18 @@
             "remindDetail": "Adds tomorrow's lesson to your calendar",
             "remindWhen": "When tomorrow?",
             "withoutAccount": "Continue without an account",
-            "titleVoice": "Save your voice and keep going",
+            "titleVoice": "Save your progress and keep going",
             "haveAccount": "Have an account?",
             "signInLink": "Sign in",
             "lessonDoneShort": "Lesson {n} done",
-            "takeChord": "Your note in a chord · {note}"
+            "takeChord": "Your note in a chord · {note}",
+            "keptNote": "Your comfortable note",
+            "keptRange": "Easy range {low} to {high} · {parts}",
+            "keptRangeLikely": "Likely easy range {low} to {high} · {parts}",
+            "keptPlace": "Your place in the course",
+            "createFree": "Create your free account",
+            "staysHere": "Your note stays on this device. You can save it later.",
+            "saveProgress": "Save your progress"
         },
         "yours": "Your courses",
         "group": {
@@ -2970,9 +2978,17 @@
         },
         "noteCard": {
             "yours": "yours",
-            "mic": "We'll ask for your microphone next",
-            "go": "Find my note"
-        }
+            "mic": "Your browser asks for the mic next: choose Allow. Your voice stays on this device unless you save a take.",
+            "go": "Turn on my mic",
+            "see": "What you'll see",
+            "seeLine": "Your note lights up on the keyboard, and a chord plays around it so you can hear where you fit."
+        },
+        "allSet": "All set",
+        "stepOf": "Step {step} of {total}",
+        "lessonComplete": "Lesson {n} complete",
+        "upNext": "Up next · {minutes, plural, one {1 min} other {# min}}",
+        "upNextTitle": "Lesson {number}: {title}",
+        "singNoteAgain": "Sing my note again"
     },
     "install": {
         "title": "Install Stackapella",
@@ -5920,7 +5936,21 @@
         "foundLine": "We'll build your exercises around {note}. You can change it any time.",
         "yourNote": "your note",
         "hear": "Hear {note}",
-        "partsMay": "Parts that may suit you"
+        "partsMay": "Parts that may suit you",
+        "holdIt": "Hold it...",
+        "niceSteady": "Nice and steady",
+        "keepGoing": "Keep going",
+        "calmSub": "Any pitch is fine. A couple of seconds is plenty.",
+        "inChord": "Hear it in a chord",
+        "firstGuess": "A first guess from one note. It sharpens as you sing more.",
+        "micWorking": "Mic is working",
+        "keys": {
+            "line": "Here's where it sits on the keyboard: {name}, {where}.",
+            "middleC": "Here's where it sits on the keyboard: middle C itself.",
+            "name": "{pc, plural, =0 {a C} =1 {a C-sharp} =2 {a D} =3 {an E-flat} =4 {an E} =5 {an F} =6 {an F-sharp} =7 {a G} =8 {an A-flat} =9 {an A} =10 {a B-flat} other {a B}}",
+            "below": "{band, plural, =1 {just below middle C} =2 {about half an octave below middle C} =3 {almost an octave below middle C} =4 {an octave below middle C} =5 {just over an octave below middle C} =6 {about an octave and a half below middle C} =7 {almost two octaves below middle C} other {two octaves or more below middle C}}",
+            "above": "{band, plural, =1 {just above middle C} =2 {about half an octave above middle C} =3 {almost an octave above middle C} =4 {an octave above middle C} =5 {just over an octave above middle C} =6 {about an octave and a half above middle C} =7 {almost two octaves above middle C} other {two octaves or more above middle C}}"
+        }
     },
     "listening": {
         "starting": "Getting the mic ready...",
@@ -5929,7 +5959,7 @@
         "barEmpty": "Where your voice sits: nothing heard yet",
         "barAt": "Where your voice sits: around {note}",
         "nudge": {
-            "quiet": "Try a little louder, or closer to the phone.",
+            "quiet": "Not picking you up? Move a little closer to your device.",
             "silent": "We can't hear anything yet. Check the mic below is the right one.",
             "unsteady": "Pick one easy note and hold it, like a long \"oo\", for a couple of seconds."
         },
@@ -6155,8 +6185,10 @@
             "rangeGuess": "Estimated around your note",
             "rangeMeasured": "Measured by your range check",
             "lowHigh": "{low} to {high}",
-            "check": "Check my range",
-            "checkAgain": "Check my range again"
+            "check": "Find my full range",
+            "checkAgain": "Check my range again",
+            "likely": "Likely easy range",
+            "firstEstimate": "A first estimate. Most voices stretch further with practice."
         },
         "span": {
             "under": "Less than an octave",
@@ -6694,11 +6726,11 @@
         }
     },
     "chordMoment": {
-        "promise": "In about two minutes, you'll hear your voice inside a chord.",
+        "promise": "In about two minutes you'll hum one note and hear it inside a chord.",
         "title": "Hear your note in a chord",
         "play": "Hear your note in a chord",
         "playing": "Playing your note in a chord",
-        "live": "Now sing it live",
+        "live": "Sing along with it",
         "lanes": "Your note with two guide voices",
         "you": "You",
         "guide": "Guide",
@@ -6740,6 +6772,16 @@
             "lineTenor": "You held still while the tune moved. That's harmony: you were the tenor.",
             "figure": "In tune inside the song: {seconds} of 5 seconds.",
             "onceMore": "Once more, and hear the tune move around you."
+        },
+        "role": {
+            "root": "{chord} · you're the root",
+            "third": "{chord} · you're the third",
+            "fifth": "{chord} · you're the fifth"
+        },
+        "place": {
+            "bottom": "That's harmony, and you're holding it up from the bottom. Later lessons teach you the other parts too.",
+            "middle": "That's harmony, and you're in the middle of it, a guide on either side. Later lessons teach you the other parts too.",
+            "top": "That's harmony, and you're on top, the guides under you. Later lessons teach you the other parts too."
         }
     },
     "wrap": {

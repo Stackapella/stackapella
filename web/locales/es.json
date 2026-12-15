@@ -6,11 +6,12 @@
         "word": "Unas palabras",
         "sound": "Escucha cómo suena",
         "by": "Se oye a {names}",
-        "fromCoach": "de {name}, tu coach",
         "again": "Volver a reproducir: {name}",
         "replay": "Repetir",
         "turnOff": "Desactivar las voces",
-        "turnOn": "Volver a activar las voces"
+        "turnOn": "Volver a activar las voces",
+        "fromName": "de {name}",
+        "yourCoach": "Tu coach"
     },
     "yourSong": {
         "barsLabel": "Las cuatro voces de {song}",
@@ -2515,11 +2516,18 @@
             "remindDetail": "Apunta la lección de mañana en tu calendario",
             "remindWhen": "¿Cuándo, mañana?",
             "withoutAccount": "Seguir sin cuenta",
-            "titleVoice": "Guarda tu voz y sigue",
+            "titleVoice": "Guarda tu progreso y sigue",
             "haveAccount": "¿Ya tienes una cuenta?",
             "signInLink": "Entrar",
             "lessonDoneShort": "Lección {n} hecha",
-            "takeChord": "Tu nota en un acorde · {note}"
+            "takeChord": "Tu nota en un acorde · {note}",
+            "keptNote": "Tu nota cómoda",
+            "keptRange": "Registro cómodo de {low} a {high} · {parts}",
+            "keptRangeLikely": "Registro cómodo probable de {low} a {high} · {parts}",
+            "keptPlace": "Tu lugar en el curso",
+            "createFree": "Crea tu cuenta gratis",
+            "staysHere": "Tu nota se queda en este dispositivo. Puedes guardarla más tarde.",
+            "saveProgress": "Guarda tu progreso"
         },
         "yours": "Tus cursos",
         "group": {
@@ -2971,9 +2979,17 @@
         },
         "noteCard": {
             "yours": "la tuya",
-            "mic": "Después te pediremos el micrófono",
-            "go": "Encontrar mi nota"
-        }
+            "mic": "Tu navegador te pedirá el micrófono: elige Permitir. Tu voz se queda en este dispositivo salvo que guardes una toma.",
+            "go": "Activar micrófono",
+            "see": "Lo que verás",
+            "seeLine": "Tu nota se ilumina en el teclado y suena un acorde a su alrededor, para que oigas dónde encajas."
+        },
+        "allSet": "Todo listo",
+        "stepOf": "Paso {step} de {total}",
+        "lessonComplete": "Lección {n} completada",
+        "upNext": "A continuación · {minutes, plural, one {1 min} other {# min}}",
+        "upNextTitle": "Lección {number}: {title}",
+        "singNoteAgain": "Volver a cantar mi nota"
     },
     "install": {
         "title": "Instalar Stackapella",
@@ -5921,7 +5937,21 @@
         "foundLine": "Prepararemos tus ejercicios en torno a {note}. Puedes cambiarla cuando quieras.",
         "yourNote": "tu nota",
         "hear": "Escuchar {note}",
-        "partsMay": "Voces que pueden irte bien"
+        "partsMay": "Voces que pueden irte bien",
+        "holdIt": "Mantenla...",
+        "niceSteady": "Así, estable",
+        "keepGoing": "Sigue",
+        "calmSub": "Cualquier altura vale. Con un par de segundos basta.",
+        "inChord": "Escúchala en un acorde",
+        "firstGuess": "Una primera idea a partir de una nota. Se afina a medida que cantas más.",
+        "micWorking": "El micrófono funciona",
+        "keys": {
+            "line": "Así se sitúa en el teclado: {name}, {where}.",
+            "middleC": "Así se sitúa en el teclado: es el do central.",
+            "name": "{pc, plural, =0 {un do} =1 {un do sostenido} =2 {un re} =3 {un mi bemol} =4 {un mi} =5 {un fa} =6 {un fa sostenido} =7 {un sol} =8 {un la bemol} =9 {un la} =10 {un si bemol} other {un si}}",
+            "below": "{band, plural, =1 {justo debajo del do central} =2 {una media octava por debajo del do central} =3 {casi una octava por debajo del do central} =4 {una octava por debajo del do central} =5 {algo más de una octava por debajo del do central} =6 {una octava y media por debajo del do central} =7 {casi dos octavas por debajo del do central} other {dos octavas o más por debajo del do central}}",
+            "above": "{band, plural, =1 {justo encima del do central} =2 {una media octava por encima del do central} =3 {casi una octava por encima del do central} =4 {una octava por encima del do central} =5 {algo más de una octava por encima del do central} =6 {una octava y media por encima del do central} =7 {casi dos octavas por encima del do central} other {dos octavas o más por encima del do central}}"
+        }
     },
     "listening": {
         "starting": "Preparando el micrófono...",
@@ -5930,7 +5960,7 @@
         "barEmpty": "Dónde está tu voz: aún no se oye nada",
         "barAt": "Dónde está tu voz: cerca de {note}",
         "nudge": {
-            "quiet": "Prueba un poco más fuerte, o más cerca del teléfono.",
+            "quiet": "¿No te oímos bien? Acércate un poco a tu dispositivo.",
             "silent": "Aún no oímos nada. Comprueba que el micrófono de abajo sea el correcto.",
             "unsteady": "Elige una nota fácil y mantenla, como un \"oo\" largo, un par de segundos."
         },
@@ -6156,8 +6186,10 @@
             "rangeGuess": "Estimada alrededor de tu nota",
             "rangeMeasured": "Medida con tu prueba de extensión",
             "lowHigh": "De {low} a {high}",
-            "check": "Comprobar mi extensión",
-            "checkAgain": "Volver a comprobar mi extensión"
+            "check": "Encontrar todo mi registro",
+            "checkAgain": "Volver a comprobar mi extensión",
+            "likely": "Registro cómodo probable",
+            "firstEstimate": "Una primera estimación. Casi todas las voces llegan más lejos con práctica."
         },
         "span": {
             "under": "Menos de una octava",
@@ -6728,11 +6760,11 @@
         }
     },
     "chordMoment": {
-        "promise": "En unos dos minutos oirás tu voz dentro de un acorde.",
+        "promise": "En unos dos minutos tararearás una nota y la oirás dentro de un acorde.",
         "title": "Oye tu nota en un acorde",
         "play": "Escuchar tu nota en un acorde",
         "playing": "Sonando tu nota en un acorde",
-        "live": "Ahora cántalo en vivo",
+        "live": "Canta con el acorde",
         "lanes": "Tu nota con dos voces guía",
         "you": "Tú",
         "guide": "Guía",
@@ -6774,6 +6806,16 @@
             "lineTenor": "Tu nota se quedó quieta mientras la melodía se movía. Eso es armonía: eras la voz de tenor.",
             "figure": "Afinado dentro de la canción: {seconds} de 5 segundos.",
             "onceMore": "Otra vez, y oye cómo la melodía se mueve a tu alrededor."
+        },
+        "role": {
+            "root": "{chord} · eres la fundamental",
+            "third": "{chord} · eres la tercera",
+            "fifth": "{chord} · eres la quinta"
+        },
+        "place": {
+            "bottom": "Eso es armonía, y tú la sostienes desde abajo. Las próximas lecciones te enseñan también las otras voces.",
+            "middle": "Eso es armonía, y estás en medio, con una guía a cada lado. Las próximas lecciones te enseñan también las otras voces.",
+            "top": "Eso es armonía, y vas arriba, con las guías debajo. Las próximas lecciones te enseñan también las otras voces."
         }
     },
     "wrap": {

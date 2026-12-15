@@ -250,8 +250,8 @@ final class LessonPagesTest extends TestCase
         $this->open();
         $html = (string) $this->get(self::SITE.'/courses/harmony/find-your-voice')->assertOk()->getContent();
 
-        // "Sing any easy note on "oo"": a home step, now among the steps (Lessons::SUNG).
-        $this->assertStringContainsString('Sing any easy note on', $html);
+        // "Sing an easy "oo" and hold it.": a home step, now among the steps (Lessons::SUNG).
+        $this->assertStringContainsString('Sing an easy', $html);
         // The challenge has no teaching: its steps are in the reading column, under its heading.
         preg_match_all('#<div class="s-lesson-read">(.*?)<div class="s-lesson-side">#s', $html, $reads);
         $this->assertNotEmpty(array_filter($reads[1], static fn (string $read): bool => str_contains($read, 'class="s-tool-how"')), 'a reading column holds the challenge\'s steps');

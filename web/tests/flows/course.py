@@ -72,7 +72,7 @@ def lesson_one_as_before(f):
     # What was measured and what estimated, in plain words (the UX review, item 3): a first lesson's range is a guess
     # round the note, said so, its width against the octave, and the range check a tap away.
     assert f.js("document.querySelector('[data-found=range]').dataset.measured") == "no", "a first range said to be measured"
-    assert t(f, "results.found.rangeGuess") in f.js("document.querySelector('[data-found=range]').innerText")
+    assert t(f, "results.found.likely") in f.js("document.querySelector('[data-found=range]').innerText")  # design 2: Likely easy range
     assert "semitone" not in f.js("document.querySelector('[data-note-result]').innerText").lower(), "semitones on the result"
     assert f.js("document.querySelector('[data-check-range]').textContent.trim()") == t(f, "results.found.check")
     # Your note in a chord, in both skins: first the end of the note they held with two guide voices, by itself, with nothing to

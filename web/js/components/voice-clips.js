@@ -35,7 +35,7 @@ export const VoiceClips = {
         const line = vm.tap ? null : firstLine(clips);
         return { clips, failed: {}, starting: null, playing: null, reporting: null, heard: {}, itself: false, autoSlot: line && wantsItself() ? line.slot : null, offAtDraw: prefs.voices === false };
     },
-    setup: () => ({ prefs, clipCredit, lengthOf: (clip) => `${Math.floor(Math.round(clip.durationSeconds) / 60)}:${String(Math.round(clip.durationSeconds) % 60).padStart(2, '0')}` }), // i18n-ignore: a length
+    setup: () => ({ prefs, clipCredit, initials: (name) => String(name).trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(), lengthOf: (clip) => `${Math.floor(Math.round(clip.durationSeconds) / 60)}:${String(Math.round(clip.durationSeconds) % 60).padStart(2, '0')}` }), // i18n-ignore: a length
     computed: {
         /** The step's one credit line, on its first clip: who sang or spoke it, or (several clips) whose voices they are. */
         credit() {
@@ -51,12 +51,13 @@ export const VoiceClips = {
         },
     },
     template: `
-        <section v-if="clips.length" class="w-full max-w-xl divide-y divide-line" :class="[slim ? 'rounded-2xl border border-line' : 'card', clips.every(out) ? 'invisible' : '']" :aria-label="t('voiceClip.title')" data-voice-clips>
-            <div v-for="clip in clips" :key="clip.slot" class="flex flex-wrap items-center gap-3" :class="[slim ? 'px-3 py-2' : 'px-4 py-3', out(clip) ? 'invisible' : '']" :data-voice-clip="clip.slot" :data-state="out(clip) ? 'gone' : playing === clip.slot ? 'playing' : 'ready'">
-                <button type="button" class="grid shrink-0 place-items-center rounded-full bubble bubble-clear" :class="slim ? 'size-9' : 'size-11'" data-disc="play" :aria-label="playing === clip.slot ? t('voiceClip.playing', { name: name(clip) }) : again(clip) ? t('voiceClip.again', { name: name(clip) }) : t('voiceClip.play', { name: name(clip) })" :aria-busy="starting === clip.slot ? 'true' : 'false'" :aria-disabled="playing === clip.slot ? 'true' : null" data-voice-play @click="play(clip)"><Icon :name="playing === clip.slot ? 'volume' : again(clip) ? 'again' : 'play'" :size="18" /></button>
-                <!-- Slim: the name and who, on one line; the captions open under it as it plays (the row grows, the steps stay put above the fold). -->
-                <p v-if="slim" class="min-w-0 flex-1 text-sm leading-snug"><span class="font-semibold text-cream">{{ name(clip) }}</span><span v-if="clip.credit" class="text-muted" translate="no" data-voice-credit>{{ ' ' + t('voiceClip.fromCoach', { name: clip.credit }) }}</span></p>
-                <span v-if="slim && clip.durationSeconds && playing !== clip.slot && !again(clip)" class="shrink-0 text-[13px] tabular-nums text-muted" data-voice-length>{{ lengthOf(clip) }}</span>
+        <section v-if="clips.length" class="w-full max-w-xl divide-y divide-line" :class="[slim ? 'rounded-2xl border border-line bg-panel' : 'card', clips.every(out) ? 'invisible' : '']" :aria-label="t('voiceClip.title')" data-voice-clips>
+            <div v-for="clip in clips" :key="clip.slot" class="flex flex-wrap items-center gap-3" :class="[slim ? 'px-3.5 py-3' : 'px-4 py-3', out(clip) ? 'invisible' : '']" :data-voice-clip="clip.slot" :data-state="out(clip) ? 'gone' : playing === clip.slot ? 'playing' : 'ready'">
+                <span v-if="slim && clip.credit" class="grid size-10 shrink-0 place-items-center rounded-full bg-accent/15 text-[13px] font-bold text-accent-strong" aria-hidden="true" translate="no" data-voice-initials>{{ initials(clip.credit) }}</span>
+                <button type="button" class="grid shrink-0 place-items-center rounded-full bubble bubble-clear" :class="slim ? 'order-2 size-10' : 'size-11'" data-disc="play" :aria-label="playing === clip.slot ? t('voiceClip.playing', { name: name(clip) }) : again(clip) ? t('voiceClip.again', { name: name(clip) }) : t('voiceClip.play', { name: name(clip) })" :aria-busy="starting === clip.slot ? 'true' : 'false'" :aria-disabled="playing === clip.slot ? 'true' : null" data-voice-play @click="play(clip)"><Icon :name="playing === clip.slot ? 'volume' : again(clip) ? 'again' : 'play'" :size="18" /></button>
+                <!-- Slim (Hillel's lesson 1 design 2, 2026-12-15): her initials, the name of the word and who over her role and its length,
+                     Play at the end; the captions open under it as it plays (the row grows, the steps stay put above the fold). -->
+                <p v-if="slim" class="order-1 min-w-0 flex-1 leading-snug"><span class="block text-[15px] font-semibold text-cream" translate="no" data-voice-credit>{{ name(clip) }}<template v-if="clip.credit">{{ ' ' + t('voiceClip.fromName', { name: clip.credit }) }}</template></span><span v-if="clip.credit || clip.durationSeconds" class="block text-[13px] tabular-nums text-muted">{{ clip.credit ? t('voiceClip.yourCoach') : '' }}<template v-if="clip.credit && clip.durationSeconds && playing !== clip.slot && !again(clip)"> · </template><span v-if="clip.durationSeconds && playing !== clip.slot && !again(clip)" data-voice-length>{{ lengthOf(clip) }}</span></span></p>
                 <p v-if="slim" :class="playing === clip.slot && clip.say ? 'order-last basis-full pb-1 text-sm text-cream' : 'sr-only'" role="status" translate="no" :lang="clip.say ? clip.language : null" data-voice-captions>{{ playing === clip.slot ? clip.say : '' }}</p>
                 <!-- The name and the captions share one place, as tall as the taller, so playing moves nothing. -->
                 <div v-else class="grid min-w-0 flex-1 items-center *:col-start-1 *:row-start-1">

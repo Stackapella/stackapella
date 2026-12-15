@@ -1,6 +1,6 @@
 // The chord moment (js/components/chord-moment.js): the chord sits around your note, and the mix is
 // your note at a steady level with two guide voices under it, never clipping.
-import { chordAround, chordMix, guidesAround } from '/js/components/chord-moment.js';
+import { chordAround, chordLabel, chordMix, chordOf, guidesAround } from '/js/components/chord-moment.js';
 import { renderPart } from '/js/synth.js';
 import { assert, test } from './harness.js';
 
@@ -33,4 +33,18 @@ test('live chord: the two guides around the held note, the length asked, under t
     }
     assert(Math.sqrt(sum / samples.length) > 0.01, 'silent guides');
     assert(peak <= 0.7, `the guides too loud: ${peak}`);
+});
+
+test('chord moment: the chord is read from its notes, never assumed: its name, their part in it and where they sit', () => {
+    const low = chordOf(chordAround(46)); // Bb2: Bb major, the root, at the bottom
+    assert(low.quality === 'major' && Math.round(low.root) === 46 && low.role === 'root' && low.place === 'bottom', JSON.stringify(low));
+    assert(chordLabel(low).startsWith('Bb major') && /root/.test(chordLabel(low)), chordLabel(low));
+    const middle = chordOf(chordAround(62)); // D4 over Bb3, under F4: the third, in the middle
+    assert(middle.role === 'third' && middle.place === 'middle' && Math.round(middle.root) === 58, JSON.stringify(middle));
+    const high = chordOf(chordAround(72)); // C5 on top of F major: the fifth
+    assert(high.role === 'fifth' && high.place === 'top' && Math.round(high.root) === 65, JSON.stringify(high));
+    // Any voicing of any triad, as a progression would bring: A minor with them on its fifth, in the middle.
+    const minor = chordOf([{ pitch: 57 }, { pitch: 64, yours: true }, { pitch: 72 }]);
+    assert(minor.quality === 'minor' && minor.role === 'fifth' && minor.place === 'middle', JSON.stringify(minor));
+    assert(chordOf([{ pitch: 60 }, { pitch: 61, yours: true }, { pitch: 67 }]) === null && chordLabel(null) === '', 'a cluster named');
 });

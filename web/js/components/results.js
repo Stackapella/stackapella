@@ -62,12 +62,14 @@ export const StarDiscs = {
 
 export const NoteResult = {
     components: { BadgeLine, Icon, NoteKeyboard, StarDiscs },
-    props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, xp: Number, fresh: Boolean },
+    props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, xp: Number, fresh: Boolean, wide: Boolean },
     template: `
         <!-- Lesson 1's end in Hillel's design (2026-12-14): the note large with Hear it, how it was measured, the keyboard, the easy
              range with its check, the parts that suit, then hearing it in a chord. The measured and the estimated said apart, in
              plain words (the consultant's UX review, item 3): a range is a guess round the note until a range check. -->
-        <div class="flex w-full flex-col gap-5 text-start" data-note-result>
+        <!-- Design 2 (2026-12-15): on a wide screen, the note, keys and range on the left; the chord and what's next (#side) on the right. -->
+        <div class="grid w-full gap-6 text-start" :class="wide ? 'md:grid-cols-2 md:items-start md:gap-12' : ''" data-note-result>
+        <div class="flex min-w-0 flex-col gap-5">
             <!-- One small reward row (the first-15-minutes review, item 20): the stars, the XP and any new badges, so the note and the way on stay in view. -->
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-reward-row>
                 <StarDiscs :stars="stars" :fresh="fresh" small />
@@ -83,17 +85,24 @@ export const NoteResult = {
                 <p class="mt-2 text-[17px] leading-normal text-muted">{{ t('results.note.measured') }}</p>
             </div>
             <NoteKeyboard :home="home" :range="range" class="w-full" />
-            <div class="flex items-center justify-between gap-4 rounded-2xl bg-panel p-4" data-note-found>
-                <div class="min-w-0" data-found="range" :data-measured="range.guess ? 'no' : 'yes'">
-                    <p class="text-sm text-muted">{{ t('results.found.range') }} · {{ range.guess ? t('results.found.rangeGuess') : t('results.found.rangeMeasured') }}</p>
-                    <p class="text-lg font-bold text-cream" translate="no">{{ t('results.found.lowHigh', { low: midiName(range.low), high: midiName(range.high) }) }}</p>
-                    <p class="text-sm text-muted" data-found="span">{{ spanText }}</p>
+            <!-- The range, estimated or measured, said apart, with the way to measure it; the parts that may suit under a rule. -->
+            <div class="rounded-2xl border border-line bg-panel p-4" data-note-found>
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                    <div class="min-w-0" data-found="range" :data-measured="range.guess ? 'no' : 'yes'">
+                        <p class="text-sm text-muted">{{ range.guess ? t('results.found.likely') : t('results.found.range') + ' · ' + t('results.found.rangeMeasured') }}</p>
+                        <p class="text-lg font-bold text-cream" translate="no">{{ t('results.found.lowHigh', { low: midiName(range.low), high: midiName(range.high) }) }}</p>
+                        <p class="text-sm text-muted" data-found="span">{{ range.guess ? t('results.found.firstEstimate') : spanText }}</p>
+                    </div>
+                    <button type="button" class="btn-secondary shrink-0" data-check-range @click="navigate('/voice?measure=1')">{{ range.guess ? t('results.found.check') : t('results.found.checkAgain') }}</button>
                 </div>
-                <button type="button" class="btn-secondary shrink-0" data-check-range @click="navigate('/voice?measure=1')">{{ range.guess ? t('results.found.check') : t('results.found.checkAgain') }}</button>
+                <p class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm text-muted" data-note-parts><span>{{ range.guess ? t('capture.partsMay') : t('results.note.parts') }}</span><span v-for="name in partNames" :key="name" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ name }}</span></p>
             </div>
-            <p class="flex flex-wrap items-center gap-2 text-sm text-muted" data-note-parts><span>{{ t('results.note.parts') }}</span><span v-for="name in partNames" :key="name" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ name }}</span></p>
-            <!-- What comes straight after the note (lesson 1: hear it in a chord). -->
+        </div>
+        <div class="flex min-w-0 flex-col gap-5">
+            <!-- What comes straight after the note (lesson 1: hear it in a chord), then what's next. -->
             <slot name="after-line" />
+            <slot name="side" />
+        </div>
         </div>`,
     setup: () => ({ midiName, game, navigate }),
     computed: {

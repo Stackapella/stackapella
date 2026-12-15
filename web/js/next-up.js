@@ -21,6 +21,13 @@ export function nextUpLine(id) {
     return t('course.nextUp', { number: entry.index + 1, title: localized(entry.lesson.title), minutes: lessonMinutes(entry.lesson) });
 }
 
+/** The next lesson in parts, for a block that sets them apart (lesson 1's end, Hillel's design 2): null where there's none. */
+export function nextUpParts(id) {
+    const entry = id ? findLesson(id) : null;
+    if (!entry || entry.boss || entry.cooldown) return null;
+    return { number: entry.index + 1, title: localized(entry.lesson.title), minutes: lessonMinutes(entry.lesson) };
+}
+
 /**
  * Why the next lesson matters for harmony, in one clause (docs/first-week-plan.md change 1: the lesson's `harmonyWhy`,
  * units 1 to 3 of the free course), or '' where a lesson has none.
