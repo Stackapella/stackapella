@@ -23,6 +23,7 @@ import { Icon } from './icon.js';
 import { navigate } from '../router.js';
 import { LearnVisual } from './learn-visual.js';
 import { NoteKeyboard } from './note-keyboard.js';
+import { Chips, Eyebrow, Panel, PillButton } from './lesson-ui.js';
 import { lazyComponent, tallyOn } from '../game/modules.js';
 
 // Game mode's only: loaded with game mode.
@@ -61,7 +62,7 @@ export const StarDiscs = {
 };
 
 export const NoteResult = {
-    components: { BadgeLine, Icon, NoteKeyboard, StarDiscs },
+    components: { BadgeLine, Chips, Eyebrow, Icon, NoteKeyboard, Panel, PillButton, StarDiscs },
     props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, xp: Number, fresh: Boolean, wide: Boolean },
     template: `
         <!-- Lesson 1's end in Hillel's design (2026-12-14): the note large with Hear it, how it was measured, the keyboard, the easy
@@ -77,16 +78,16 @@ export const NoteResult = {
                 <BadgeLine v-if="game()" />
             </div>
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.12em] text-accent-strong">{{ t('results.note.eyebrow') }}</p>
+                <Eyebrow>{{ t('results.note.eyebrow') }}</Eyebrow>
                 <div class="mt-1 flex items-center gap-4">
                     <p class="t-hero text-accent-strong" translate="no" data-note>{{ midiName(Math.round(home)) }}</p>
-                    <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-panel px-5 font-semibold text-cream" data-disc="play" @click="play"><Icon name="play" :size="14" class="text-accent-strong" />{{ t('results.note.hear') }}</button>
+                    <PillButton data-disc="play" @click="play">{{ t('results.note.hear') }}</PillButton>
                 </div>
                 <p class="mt-2 text-[17px] leading-normal text-muted">{{ t('results.note.measured') }}</p>
             </div>
             <NoteKeyboard :home="home" :range="range" class="w-full" />
             <!-- The range, estimated or measured, said apart, with the way to measure it; the parts that may suit under a rule. -->
-            <div class="rounded-2xl border border-line bg-panel p-4" data-note-found>
+            <Panel card data-note-found>
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                     <div class="min-w-0" data-found="range" :data-measured="range.guess ? 'no' : 'yes'">
                         <p class="text-sm text-muted">{{ range.guess ? t('results.found.likely') : t('results.found.range') + ' · ' + t('results.found.rangeMeasured') }}</p>
@@ -95,8 +96,8 @@ export const NoteResult = {
                     </div>
                     <button type="button" class="btn-secondary shrink-0" data-check-range @click="navigate('/voice?measure=1')">{{ range.guess ? t('results.found.check') : t('results.found.checkAgain') }}</button>
                 </div>
-                <p class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm text-muted" data-note-parts><span>{{ range.guess ? t('capture.partsMay') : t('results.note.parts') }}</span><span v-for="name in partNames" :key="name" class="rounded-full bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-strong">{{ name }}</span></p>
-            </div>
+                <p class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm text-muted" data-note-parts><span>{{ range.guess ? t('capture.partsMay') : t('results.note.parts') }}</span><Chips :items="partNames" /></p>
+            </Panel>
         </div>
         <div class="flex min-w-0 flex-col gap-5">
             <!-- What comes straight after the note (lesson 1: hear it in a chord), then what's next. -->

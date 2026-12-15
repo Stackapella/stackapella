@@ -59,7 +59,10 @@ def journey(f):
     assert not f.js(f"!!{LINE}"), "a Today line on the arrival day"
 
     # Back on day 2, lesson 1.2 left part-way: Carry on, from where it stopped.
-    f.run(f"localStorage.setItem('stackapella.lessonStopped', JSON.stringify({{ id: '{STOPPED}', step: 2, day: {local_day(1)} }}));")
+    # The steps the page sings (experiments.js lessonFor: since SING2, 41597e7d4, lesson 1.2 has its own two), never the
+    # catalogue's: left at its last scored one.
+    at = f.js(f"(async () => {{ const l = await import('/js/stores/learning.js'); await l.loadLearning(); const e = await import('/js/experiments.js'); const s = await import('/js/lesson-steps.js'); const steps = e.lessonFor(l.findLesson('{STOPPED}').lesson).lesson.steps; const last = s.lastScoredAt(steps); return {{ at: last >= 0 ? last : steps.length - 1, total: steps.length }}; }})()")
+    f.run(f"localStorage.setItem('stackapella.lessonStopped', JSON.stringify({{ id: '{STOPPED}', step: {at['at']}, day: {local_day(1)} }}));")
     seed(f, 2)
     away(f, 1)
     home(f)
@@ -73,7 +76,6 @@ def journey(f):
     if f.js("document.documentElement.dataset.skin") != "game":
         assert f.js("document.querySelector('[data-lead] [data-resume]').textContent.trim()") == t(f, "home.today.resumeMain")
     f.shot("resume")
-    at = f.js(f"(async () => {{ const l = await import('/js/stores/learning.js'); const s = await import('/js/lesson-steps.js'); const steps = l.findLesson('{STOPPED}').lesson.steps; return {{ at: Math.min(2, s.lastScoredAt(steps) >= 0 ? s.lastScoredAt(steps) : 2), total: steps.length }}; }})()")
     f.run("document.querySelector('[data-lead] [data-resume]').click()")
     f.wait(f"location.pathname === '/learn/{STOPPED}'", what="the lesson")
     want = t(f, "course.stepCount", {"step": at["at"] + 1, "total": at["total"]})

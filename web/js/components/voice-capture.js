@@ -19,6 +19,7 @@ import { audio, chooseMic, currentMicId, engine, isAppleMobile, micChoices, open
 import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, voiceWatch } from '../mic-check.js';
 import { midiName } from '../dsp.js';
 import { KeyStrip, keysLine } from './note-keyboard.js';
+import { NoteDisc } from './lesson-ui.js';
 import { t, tk } from '../i18n.js';
 import { HOLD_SECONDS, hear, LISTEN_CLARITY, listener, trouble } from '../listen.js';
 import { partKeysFor, partsFor } from '../listening.js';
@@ -49,7 +50,7 @@ const RANGE_WORDS = {
 };
 
 export const VoiceCapture = {
-    components: { Icon, KeyStrip, LevelSegments, MicPicker },
+    components: { Icon, KeyStrip, LevelSegments, MicPicker, NoteDisc },
     props: {
         mode: { type: String, default: 'note' }, // 'note', 'lowest' or 'highest'
         color: { type: String, default: 'var(--color-part-1)' }, // the live colour (--capture-live); found, the accent (--capture-done)
@@ -112,12 +113,7 @@ export const VoiceCapture = {
                             <span class="sr-only" data-note data-ui="capture-note">{{ noteLabel }}</span>
                         </div>
                         <!-- Lesson 1's note found (Hillel's design, 2026-12-14): the note in a lit disc inside a ring, named as theirs. -->
-                        <div v-else-if="calm" class="relative grid size-[13.5rem] place-items-center rounded-full border-[3px]" :style="{ borderColor: accent }" data-ui="capture-found">
-                            <div class="flex size-[8.5rem] flex-col items-center justify-center rounded-full" :style="{ background: accent, boxShadow: '0 0 48px color-mix(in srgb, ' + accent + ' 35%, transparent)' }">
-                                <span class="text-[2.75rem] font-extrabold leading-none text-ink" translate="no" data-note data-ui="capture-note">{{ noteLabel }}</span>
-                                <span class="mt-1 text-sm font-medium text-ink/75">{{ t('capture.yourNote') }}</span>
-                            </div>
-                        </div>
+                        <NoteDisc v-else-if="calm" :note="noteLabel" :label="t('capture.yourNote')" :color="accent" />
                         <p v-else class="t-hero" :style="{ color: accent }" translate="no" data-note data-ui="capture-note">{{ noteLabel }}</p>
                     </div>
                     <div v-else class="relative size-[9.5rem]" aria-hidden="true" data-ui="capture-hold">

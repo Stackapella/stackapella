@@ -148,6 +148,7 @@
         '/js/pitchtrack.js',
         '/js/listening.js',
         '/js/components/note-keyboard.js',
+        '/js/components/lesson-ui.js',
         '/js/left-off.js',
         '/js/components/course-part.js',
         '/js/components/learn-visual.js',

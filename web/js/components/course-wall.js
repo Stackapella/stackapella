@@ -27,6 +27,7 @@ import { toast } from './ui.js';
 import { TomorrowCalendar } from './tomorrow-calendar.js';
 import { wallDown, wallUp } from '../asks.js';
 import { SongBars } from './song-bars.js';
+import { ListCard, ListRow, NoteDisc } from './lesson-ui.js';
 
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
@@ -105,7 +106,7 @@ const WallTake = {
 };
 
 export const CourseWall = {
-    components: { Icon, SongBars, TomorrowCalendar, WallTake },
+    components: { Icon, ListCard, ListRow, NoteDisc, SongBars, TomorrowCalendar, WallTake },
     setup: () => ({ PROVIDERS, navigate, addTomorrow, sendMyselfTheLink }), // navigate: the template's sign-in link (Sentry, 2026-11-10: it wasn't there)
     props: {
         course: { type: Object, default: null }, // a course from the catalogue, or null for the free course
@@ -133,10 +134,10 @@ export const CourseWall = {
                 <p v-else class="text-[17px] leading-normal text-muted [text-wrap:pretty]">{{ line }}</p>
             </div>
             <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
-            <ul v-if="kept && !yourSong" class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel" data-wall-kept>
-                <li class="flex items-center gap-3.5 px-4 py-3.5"><span class="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[13px] font-extrabold text-ink" translate="no" aria-hidden="true">{{ kept.note }}</span><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('courses.wall.keptNote') }}</span><span class="block text-[13px] text-muted" translate="no">{{ kept.detail }}</span></span></li>
-                <li v-if="kept.next" class="flex items-center gap-3.5 px-4 py-3.5"><span class="grid size-11 shrink-0 place-items-center rounded-full bg-accent/15 text-accent-strong" aria-hidden="true"><Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></span><span class="min-w-0"><span class="block font-semibold text-cream">{{ t('courses.wall.keptPlace') }}</span><span class="block text-[13px] text-muted" translate="no" data-wall-next>{{ kept.next }}</span></span></li>
-            </ul>
+            <ListCard v-if="kept && !yourSong" data-wall-kept>
+                <ListRow :title="t('courses.wall.keptNote')"><template #lead><NoteDisc :note="kept.note" small /></template><template #detail><span translate="no">{{ kept.detail }}</span></template></ListRow>
+                <ListRow v-if="kept.next" :title="t('courses.wall.keptPlace')"><template #lead><span class="grid size-11 shrink-0 place-items-center rounded-full bg-accent/15 text-accent-strong" aria-hidden="true"><Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></span></template><template #detail><span translate="no" data-wall-next>{{ kept.next }}</span></template></ListRow>
+            </ListCard>
             <WallTake v-if="take && !yourSong" :take="take" />
             </div>
             <div class="flex min-w-0 flex-col gap-3">

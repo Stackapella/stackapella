@@ -16,6 +16,7 @@ import { renderPart } from '../synth.js';
 import { count } from '../usage.js';
 import { GameOnly } from '../skin.js';
 import { Icon } from './icon.js';
+import { Panel } from './lesson-ui.js';
 
 const START_AFTER = 1.6; // seconds after the end screen shows: the stars and their chime first
 const GUIDE_LEVEL = 0.32; // each guide voice, under yours
@@ -98,7 +99,7 @@ export function chordMix(clip, note) {
 }
 
 export const ChordMoment = {
-    components: { Icon },
+    components: { Icon, Panel },
     // `auto`: plays once by itself, after the stars; off, it's here to be played again. `live`: offers the live chord once it has played.
     // `quiet`: changes when our host's line beside it starts (lesson 1's end), and the chord stops: one sound at a time.
     props: { clip: { type: Object, required: true }, note: { type: Number, required: true }, color: { type: String, required: true }, auto: { type: Boolean, default: true }, live: Boolean, quiet: { type: Number, default: 0 } },
@@ -106,7 +107,7 @@ export const ChordMoment = {
     data: (vm) => ({ playing: false, heard: !vm.auto, sweep: null }), // sweep: { seconds, after } while the chord plays
     setup: () => ({ midiName, chordPlaceLine }),
     template: `
-        <section class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="chord-moment-title" data-chord-moment :data-playing="playing ? 'true' : 'false'">
+        <Panel tag="section" edge class="w-full max-w-xl p-5 text-start" aria-labelledby="chord-moment-title" data-chord-moment :data-playing="playing ? 'true' : 'false'">
             <div class="flex items-center gap-4">
                 <button type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="playing ? t('chordMoment.playing') : t('chordMoment.play')" :disabled="playing" data-chord-play @click="play(0)"><Icon :name="playing ? 'volume' : 'play'" :size="22" /></button>
                 <div class="min-w-0"><h2 id="chord-moment-title" class="text-lg font-semibold text-cream">{{ t('chordMoment.title') }}</h2><p v-if="label" class="text-sm text-muted" translate="no" data-chord-label>{{ label }}</p></div>
@@ -123,7 +124,7 @@ export const ChordMoment = {
             </ol>
             <p v-if="heard" class="mt-4 text-cream" role="status" data-chord-line>{{ chordPlaceLine(chord) }}</p>
             <button v-if="live && (heard || !playing)" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" :class="playing ? 'invisible' : ''" :disabled="playing" :aria-hidden="playing ? 'true' : null" data-chord-live @click="$emit('live')"><Icon name="mic" :size="16" />{{ t('chordMoment.live') }}</button>
-        </section>`,
+        </Panel>`,
     computed: {
         lanes() {
             return [...chordAround(this.note)].reverse(); // high to low, as a score reads
@@ -197,7 +198,7 @@ export function guidesAround(note, seconds, sampleRate) {
 }
 
 export const LiveChord = {
-    components: { Icon, ChordMoment, GameOnly },
+    components: { Icon, ChordMoment, GameOnly, Panel },
     // `clip`: the held note kept in memory, for the chord played back first, and again where the mic can't open.
     // `quiet`: as ChordMoment's: our host's line beside it started, so the chord stops (and stops listening).
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null }, quiet: { type: Number, default: 0 } },
@@ -208,7 +209,7 @@ export const LiveChord = {
     template: `
         <!-- In your note's colour (the big note's and the keyboard's), as the live card's lane is. -->
         <ChordMoment v-if="clip && (phase === 'first' || phase === 'blocked')" :key="phase" :clip="clip" :note="note" color="var(--color-accent)" :auto="phase === 'first'" :live="phase === 'first'" :quiet="quiet" @live="start" @played="$emit('played')" />
-        <section v-else class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="live-chord-title" data-live-chord :data-phase="phase">
+        <Panel v-else tag="section" edge class="w-full max-w-xl p-5 text-start" aria-labelledby="live-chord-title" data-live-chord :data-phase="phase">
             <div class="flex items-center gap-4">
                 <button v-if="phase !== 'listening' && phase !== 'sounding'" type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="phase === 'heard' ? t('chordMoment.again') : t('chordMoment.play')" data-live-chord-go @click="start"><Icon name="mic" :size="22" /></button>
                 <span v-else class="grid size-14 shrink-0 place-items-center rounded-full border border-edge" aria-hidden="true"><Icon :name="phase === 'sounding' ? 'volume' : 'mic'" :size="22" class="text-cream" /></span>
@@ -237,7 +238,7 @@ export const LiveChord = {
                 <!-- Once more, by itself (the coming back plan's change 3): the second chord is where the buzz is heard. -->
                 <button v-if="tries.length === 1" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-once-more @click="onceMore">{{ t('chordMoment.onceMore') }}</button>
             </template>
-        </section>`,
+        </Panel>`,
     computed: {
         lanes() {
             return [...chordAround(this.sung ?? this.note)].reverse(); // high to low, as a score reads
