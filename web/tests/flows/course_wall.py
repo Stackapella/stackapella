@@ -138,10 +138,15 @@ def wall_take(f):
     f.go("/learn/1-match?api=mock&scenario=&as=signedOut", WALL)
     f.wait("document.querySelector('[data-wall-take]')", what="their note on the wall")
     said = f.js("document.querySelector('[data-wall-take]').innerText")
-    assert t(f, "courses.wall.take", {"note": "A3"}) in said and "0:02" in said, said
+    assert t(f, "courses.wall.takeChord", {"note": "A3"}) in said and "0:02" in said, said
     f.js("(await import('/js/audio.js')).unlock()")
+    # Played inside its chord (Hillel, 2026-12-14): the note held and two guide voices, the bars filling over the take's length.
+    f.run("""const { engine } = await import('/js/audio.js'); window.wallBuffers = []; const make = engine.toBuffer.bind(engine);
+        engine.toBuffer = (samples, rate) => { window.wallBuffers.push(samples); return make(samples, rate); };""")
     f.run("document.querySelector('[data-wall-take-play]').click()")
     f.wait("document.querySelectorAll('[data-wall-take-bars] [data-played]').length > 0", what="the bars filling as it plays")
+    # What plays is the chord mix, not the bare hum: as long as the take, and not the same samples.
+    assert f.js("(() => { const played = window.wallBuffers.at(-1); return !!played && played.length === 96000 && Math.abs(played[24000] - 0.3 * Math.sin(2 * Math.PI * 220 * 24000 / 48000)) > 1e-3; })()"), "the hum played bare, not in its chord"
     f.no_sideways("the wall's take")
     f.shot("wall-take")
     f.run("await (await import('/js/db.js')).remove('meta', 'dayOneNote')")

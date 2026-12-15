@@ -29,8 +29,10 @@ import { SongBars } from './song-bars.js';
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
 /**
- * Their own note, as lesson 1 kept it on this device (js/day-one-note.js: the last seconds of the held note, never sent):
- * played back on the audio clock, its bars filling as it sounds. Only where there's a take; nothing stands in for one.
+ * Their own note, as lesson 1 kept it on this device (js/day-one-note.js: the last seconds of the held note, never sent),
+ * played inside its chord (Hillel, 2026-12-14: "should we play the chord instead?"): lesson 1's chord moment mix, their
+ * note with the two guide voices around it (chord-moment.js chordMix), on the audio clock, its bars filling as it sounds.
+ * Only where there's a take; nothing stands in for one.
  */
 const WallTake = {
     components: { Icon },
@@ -57,7 +59,7 @@ const WallTake = {
         <div class="card flex items-center gap-4 p-4" data-wall-take>
             <button type="button" class="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-ink" :aria-label="playing ? t('courses.wall.takeStop') : t('courses.wall.takePlay')" data-wall-take-play @click="toggle"><Icon :name="playing ? 'stop' : 'play'" :size="20" /></button>
             <div class="min-w-0 flex-1 space-y-2">
-                <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-cream" translate="no">{{ t('courses.wall.takeYours', { note: midiName(take.note) }) }}</span><span class="text-sm tabular-nums text-muted">{{ length }}</span></p>
+                <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-cream" translate="no">{{ t('courses.wall.takeChord', { note: midiName(take.note) }) }}</span><span class="text-sm tabular-nums text-muted">{{ length }}</span></p>
                 <div class="flex h-7 items-center gap-[3px]" aria-hidden="true" data-wall-take-bars><span v-for="(h, i) in bars" :key="i" class="flex-1 rounded-sm" :class="(i + 0.5) / bars.length <= at ? 'bg-accent' : 'bg-accent/30'" :style="{ height: Math.round(h * 100) + '%' }" :data-played="(i + 0.5) / bars.length <= at ? '' : null"></span></div>
             </div>
         </div>`,
@@ -67,11 +69,12 @@ const WallTake = {
     methods: {
         async toggle() {
             if (this.playing) return this.stop();
-            const { engine, unlock } = await import('../audio.js');
+            const [{ engine, unlock }, { chordMix }] = await Promise.all([import('../audio.js'), import('./chord-moment.js')]);
             await unlock();
             const ctx = engine.ctx;
             const source = ctx.createBufferSource();
-            source.buffer = engine.toBuffer(this.take.samples, this.take.sampleRate);
+            const { samples, sampleRate } = chordMix(this.take, this.take.note); // the take's own length: the bars fill over it
+            source.buffer = engine.toBuffer(samples, sampleRate);
             source.connect(engine.playBus);
             const start = ctx.currentTime + 0.03;
             source.onended = () => this.stop(true);

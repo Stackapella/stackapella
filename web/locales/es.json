@@ -2506,8 +2506,8 @@
             "notNow": "Ahora no",
             "lineNote": "Una cuenta gratis guarda tu nota y tu lugar, y abre todas las lecciones. Sin tarjeta ni prueba.",
             "linePlace": "Una cuenta gratis guarda tu lugar y abre todas las lecciones. Sin tarjeta ni prueba.",
-            "takePlay": "Escuchar tu nota",
-            "takeStop": "Parar tu nota",
+            "takePlay": "Escuchar tu nota en un acorde",
+            "takeStop": "Parar el acorde",
             "emailButton": "Seguir con tu correo",
             "notRightNow": "Ahora no",
             "sendDetail": "Sigue en otro dispositivo",
@@ -2518,8 +2518,8 @@
             "titleVoice": "Guarda tu voz y sigue",
             "haveAccount": "¿Ya tienes una cuenta?",
             "signInLink": "Entrar",
-            "takeYours": "Tu toma · {note}",
-            "lessonDoneShort": "Lección {n} hecha"
+            "lessonDoneShort": "Lección {n} hecha",
+            "takeChord": "Tu nota en un acorde · {note}"
         },
         "yours": "Tus cursos",
         "group": {

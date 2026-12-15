@@ -6328,8 +6328,8 @@
             "notNow": "Not now",
             "lineNote": "A free account keeps your note and your place, and opens every lesson. No card, no trial.",
             "linePlace": "A free account keeps your place and opens every lesson. No card, no trial.",
-            "takePlay": "Play your note",
-            "takeStop": "Stop your note",
+            "takePlay": "Play your note in a chord",
+            "takeStop": "Stop the chord",
             "emailButton": "Continue with email",
             "notRightNow": "Not right now",
             "sendDetail": "Pick up on another device",
@@ -6340,8 +6340,8 @@
             "titleVoice": "Save your voice and keep going",
             "haveAccount": "Have an account?",
             "signInLink": "Sign in",
-            "takeYours": "Your take · {note}",
-            "lessonDoneShort": "Lesson {n} done"
+            "lessonDoneShort": "Lesson {n} done",
+            "takeChord": "Your note in a chord · {note}"
         },
         "yours": "Your courses",
         "group": {
