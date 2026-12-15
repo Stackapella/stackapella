@@ -78,7 +78,7 @@ def journey(f):
     f.shot("resume")
     f.run("document.querySelector('[data-lead] [data-resume]').click()")
     f.wait(f"location.pathname === '/learn/{STOPPED}'", what="the lesson")
-    want = t(f, "course.stepCount", {"step": at["at"] + 1, "total": at["total"]})
+    want = t(f, "course.stepOf", {"step": at["at"] + 1, "total": at["total"]})
     f.wait(f"document.querySelector('#app main')?.innerText.includes({json.dumps(want)})", what=f"the lesson at its step: {want}")
 
     # Stopped in a later lesson than the card's: the line keeps its own Carry on, and the card's button starts its lesson.

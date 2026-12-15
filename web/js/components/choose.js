@@ -13,6 +13,7 @@ import { engine, unlock } from '../audio.js';
 import { localized, t } from '../i18n.js';
 import { choosePercent, playableRounds, renderClip } from '../ear-rounds.js';
 import { Icon } from './icon.js';
+import { Eyebrow } from './lesson-ui.js';
 import { clipCredit, publishedFor } from '../course-clips.js';
 import { clipInTime, countSkip, voiceFile } from '../voice-clips.js';
 import { count } from '../usage.js';
@@ -21,7 +22,7 @@ import { ReportVoice } from './report-voice.js';
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export const Choose = {
-    components: { Icon, ReportVoice },
+    components: { Eyebrow, Icon, ReportVoice },
     inheritAttrs: false, // the lesson view passes a sung step's props (the key, strictness): not used here
     props: {
         exercise: { type: Object, required: true },
@@ -34,7 +35,7 @@ export const Choose = {
     setup: () => ({ localized, LETTERS, clipCredit }),
     template: `
         <div class="space-y-5" data-choose>
-            <p class="tabular-nums text-xs font-bold uppercase tracking-[0.14em] text-muted">{{ t('choose.round', { round: Math.min(round + 1, rounds.length), total: rounds.length }) }}</p>
+            <Eyebrow tone="muted" class="tabular-nums">{{ t('choose.round', { round: Math.min(round + 1, rounds.length), total: rounds.length }) }}</Eyebrow>
             <template v-if="!finished">
                 <h2 class="text-xl font-bold text-cream" translate="no">{{ localized(current.prompt) }}</h2>
                 <!-- The clips: hear each as often as you like. Without words to pick, a clip is the answer. -->

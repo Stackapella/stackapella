@@ -8,6 +8,7 @@ light and Stage dark at both sizes (help_shots.py's atlas mode):
 
     OUT=~/Code/shots-review/plus-courses PORT=8297 tool/flows.sh plus_courses
 """
+import base64
 import json
 import sys
 from pathlib import Path
@@ -38,7 +39,36 @@ def picture(f, shot_id, scroll="window.scrollTo(0, 0)"):
         f.shot(shot_id)
 
 
+CLIP = Path(__file__).resolve().parents[1] / "fixtures/guide-44100.m4a"
+
+
+def local_clips(f):
+    """The contract examples' course clips name real-looking files on the media CDN (stackapella-media), which don't
+    exist there: here they're answered with a local test sound, so the flow never reaches the real CDN. Any other request
+    goes on as before (the pinned CDN libraries from the cache), and a clip elsewhere that's broken still fails."""
+    chrome = f.chrome
+    sound = base64.b64encode(CLIP.read_bytes()).decode()
+    library = chrome.answer_cdn
+
+    def answer(params):
+        url = params["request"]["url"]
+        if url.startswith("https://stackapella-media.") and "/clips/" in url:
+            chrome.send("Fetch.fulfillRequest", {"requestId": params["requestId"], "responseCode": 200, "body": sound, "responseHeaders": [
+                {"name": "Content-Type", "value": "audio/mp4"},
+                {"name": "Access-Control-Allow-Origin", "value": "*"},
+            ]})
+            return
+        library(params)
+
+    chrome.answer_cdn = answer
+    patterns = [{"urlPattern": "https://stackapella-media.*/clips/*", "requestStage": "Request"}]
+    if chrome.cdn:
+        patterns.append({"urlPattern": "https://cdn.jsdelivr.net/*", "requestStage": "Request"})
+    chrome.send("Fetch.enable", {"patterns": patterns})
+
+
 def journey(f):
+    local_clips(f)
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
 

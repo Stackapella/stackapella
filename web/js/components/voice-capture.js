@@ -19,7 +19,7 @@ import { audio, chooseMic, currentMicId, engine, isAppleMobile, micChoices, open
 import { checkState, looksLikeInterface, micNeedsCheck, rememberMic, stepVoice, voiceWatch } from '../mic-check.js';
 import { midiName } from '../dsp.js';
 import { KeyStrip, keysLine } from './note-keyboard.js';
-import { NoteDisc } from './lesson-ui.js';
+import { Eyebrow, NoteDisc } from './lesson-ui.js';
 import { t, tk } from '../i18n.js';
 import { HOLD_SECONDS, hear, LISTEN_CLARITY, listener, trouble } from '../listen.js';
 import { partKeysFor, partsFor } from '../listening.js';
@@ -50,7 +50,7 @@ const RANGE_WORDS = {
 };
 
 export const VoiceCapture = {
-    components: { Icon, KeyStrip, LevelSegments, MicPicker, NoteDisc },
+    components: { Eyebrow, Icon, KeyStrip, LevelSegments, MicPicker, NoteDisc },
     props: {
         mode: { type: String, default: 'note' }, // 'note', 'lowest' or 'highest'
         color: { type: String, default: 'var(--color-part-1)' }, // the live colour (--capture-live); found, the accent (--capture-done)
@@ -101,7 +101,7 @@ export const VoiceCapture = {
                             <span v-for="d in (searching && !still ? [0, 1] : [])" :key="d" class="capture-pulse absolute inset-4 rounded-full border-2 border-cream" :style="{ animationDelay: d + 's' }" data-ui="capture-pulse"></span>
                             <svg viewBox="0 0 152 152" class="absolute inset-0 size-full -rotate-90"><circle cx="76" cy="76" r="69" fill="none" stroke="var(--color-raised)" stroke-width="4" /><circle cx="76" cy="76" r="69" fill="none" :stroke="accent" stroke-width="4" stroke-linecap="round" data-ring :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - ringFill)" :class="still ? '' : 'transition-[stroke-dashoffset] duration-100 ease-linear'" /></svg>
                             <div class="relative flex size-[10.25rem] flex-col items-center justify-center gap-2 rounded-full bg-panel">
-                                <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted" data-calm-eyebrow>{{ phase === 'holding' ? t('capture.holdIt') : phase === 'hearing' ? t('capture.sub.hearing') : t('capture.sub.listening') }}</span>
+                                <Eyebrow tag="span" tone="muted" data-calm-eyebrow>{{ phase === 'holding' ? t('capture.holdIt') : phase === 'hearing' ? t('capture.sub.hearing') : t('capture.sub.listening') }}</Eyebrow>
                                 <span class="relative size-12 overflow-hidden rounded-full bg-cream/90"><span class="absolute inset-x-0 bottom-0" :class="still ? '' : 'transition-[height] duration-100 ease-linear'" :style="{ height: ringFill * 100 + '%', background: accent }" data-hold-fill></span></span>
                                 <span class="text-[13px] text-muted">{{ phase === 'holding' ? t('capture.niceSteady') : phase === 'hearing' ? t('capture.keepGoing') : '\u00a0' }}</span>
                             </div>

@@ -2842,7 +2842,6 @@
             "startOver": "Reiniciar",
             "label": "Espérame: {note}, la barra al {percent}%"
         },
-        "stepCount": "{step} de {total}",
         "slower": "Más lento",
         "day": {
             "mon": "L",

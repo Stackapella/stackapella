@@ -2841,7 +2841,6 @@
             "startOver": "Start over",
             "label": "Wait for me: {note}, the bar {percent}% full"
         },
-        "stepCount": "{step} of {total}",
         "slower": "Slower",
         "day": {
             "mon": "M",

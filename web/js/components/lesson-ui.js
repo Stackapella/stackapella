@@ -9,8 +9,8 @@ import { Icon } from './icon.js';
 
 /** The small capitals over a title: the accent, or muted for a quieter label. */
 export const Eyebrow = {
-    props: { tone: { type: String, default: 'accent' } },
-    template: `<p class="text-xs font-semibold uppercase tracking-[0.12em]" :class="tone === 'muted' ? 'text-muted' : 'text-accent-strong'" data-ui="eyebrow"><slot /></p>`,
+    props: { tone: { type: String, default: 'accent' }, tag: { type: String, default: 'p' } },
+    template: `<component :is="tag" class="text-xs font-semibold uppercase tracking-[0.12em]" :class="tone === 'muted' ? 'text-muted' : 'text-accent-strong'" data-ui="eyebrow"><slot /></component>`,
 };
 
 /**
@@ -19,12 +19,13 @@ export const Eyebrow = {
  */
 export const ScreenTitle = {
     components: { Eyebrow },
-    props: { eyebrow: { type: String, default: '' }, title: { type: String, required: true }, own: Boolean },
+    // center: the finder's, over its ring; plain: a step whose only words are its instruction (smaller, not a headline).
+    props: { eyebrow: { type: String, default: '' }, title: { type: String, required: true }, own: Boolean, center: Boolean, plain: Boolean },
     template: `
-        <div class="flex flex-col" data-ui="screen-title">
+        <div class="flex flex-col" :class="center ? 'items-center text-center' : ''" data-ui="screen-title">
             <Eyebrow v-if="eyebrow" class="mb-2" :translate="own ? 'no' : null">{{ eyebrow }}</Eyebrow>
-            <h1 ref="h" tabindex="-1" class="t-title text-cream outline-none [text-wrap:balance]" :translate="own ? 'no' : null" data-step-line>{{ title }}</h1>
-            <p v-if="$slots.default" class="mt-3 text-[17px] leading-normal text-muted [text-wrap:pretty]" data-ui="screen-line"><slot /></p>
+            <h1 ref="h" tabindex="-1" class="text-cream outline-none [text-wrap:balance]" :class="plain ? 'text-2xl font-semibold leading-snug' : center ? 'text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-4xl' : 't-title'" :translate="own ? 'no' : null" data-step-line>{{ title }}</h1>
+            <p v-if="$slots.default" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" :class="center ? 'mt-2' : 'mt-3'" data-ui="screen-line"><slot /></p>
         </div>`,
     methods: {
         focus(options) {
@@ -84,16 +85,21 @@ export const Chips = {
 
 /**
  * The step header's middle: Step 1 of 2 and its bars; All set (both lit) once a step's done its job; Lesson N complete at
- * the end. `label`: the words beside the bars (the screen says which).
+ * the end. `label`: the words beside the bars (the screen says which; the slot adds to them). More than four steps share
+ * a fixed width.
  */
 export const StepHeader = {
     components: { Icon },
-    props: { step: { type: Number, default: 0 }, total: { type: Number, default: 0 }, label: { type: String, required: true }, state: { type: String, default: 'step' } },
+    // compact: beside a lesson's title in the bar (every lesson but the first): smaller, the bars narrower on a phone.
+    props: { step: { type: Number, default: 0 }, total: { type: Number, default: 0 }, label: { type: String, required: true }, state: { type: String, default: 'step' }, compact: Boolean },
     template: `
         <div class="flex items-center justify-center gap-2.5" data-header-dots>
             <p v-if="state === 'complete'" class="flex items-center gap-1.5 text-[13px] text-cream" data-header-done><Icon name="check" :size="14" class="text-good" />{{ label }}</p>
-            <template v-else><span class="text-[13px] tabular-nums text-muted" data-step-label>{{ label }}</span><span class="flex items-center gap-1.5" aria-hidden="true" data-step-bars><span v-for="i in total" :key="i" class="h-1 w-7 rounded-full sm:w-10" :class="state === 'allSet' || i - 1 === step ? 'bg-accent' : i - 1 < step ? 'bg-accent/50' : 'bg-line'"></span></span></template>
+            <template v-else><span class="tabular-nums text-muted" :class="compact ? 'text-xs' : 'text-[13px]'" data-step-label>{{ label }}<slot /></span><span class="flex items-center" :class="[compact ? 'w-12 gap-1 sm:w-24' : many ? 'w-20 gap-1.5 sm:w-28' : 'gap-1.5']" aria-hidden="true" data-step-bars><span v-for="i in total" :key="i" class="h-1 rounded-full" :class="[compact || many ? 'flex-1' : 'w-7 sm:w-10', state === 'allSet' || i - 1 === step ? 'bg-accent' : i - 1 < step ? 'bg-accent/50' : 'bg-line']"></span></span></template>
         </div>`,
+    computed: {
+        many: (vm) => vm.total > 4, // more than four steps share a fixed width
+    },
 };
 
 /**
@@ -115,4 +121,11 @@ export const NoteDisc = {
 /** The one primary way on, held at the foot of the screen over the page. */
 export const FootAction = {
     template: `<div class="sticky bottom-0 z-10 -mx-4 w-[calc(100%+2rem)] bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur" data-ui="foot-action"><slot /></div>`,
+};
+
+/** A small accent badge with an icon (the wall's "Lesson 1 done"). */
+export const Badge = {
+    components: { Icon },
+    props: { icon: { type: String, default: 'check' } },
+    template: `<p class="flex shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-strong" data-ui="badge"><Icon :name="icon" :size="14" /><slot /></p>`,
 };
