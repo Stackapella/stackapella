@@ -10,6 +10,7 @@ import { midiName } from '../dsp.js';
 import { localized, t, tk } from '../i18n.js';
 import { game } from '../skin.js';
 import { Icon } from './icon.js';
+import { Eyebrow } from './lesson-ui.js';
 import { StarDiscs } from './results.js';
 import { FIRST_SONG, nextSongPart, SongBars } from './song-bars.js';
 import { partEmailPrivacy } from './song-email.js';
@@ -24,7 +25,7 @@ const AHEAD = { held: tk('yourSong.ahead.held'), tune: tk('yourSong.ahead.tune')
 const TOMORROW = { tune: tk('yourSong.tomorrowDo.tune'), low: tk('yourSong.tomorrowDo.low'), high: tk('yourSong.tomorrowDo.high') };
 
 export const SongEnd = {
-    components: { Icon, SongBars, StarDiscs },
+    components: { Eyebrow, Icon, SongBars, StarDiscs },
     props: {
         sung: { type: Array, required: true }, // the parts that are yours, this one with them: ['held'], ['held', 'tune']...
         song: { type: String, required: true }, // its title
@@ -63,7 +64,7 @@ export const SongEnd = {
             <aside :aria-label="t('results.upNext')" data-end-next>
                 <template v-if="all">
                     <div data-lc-ahead>
-                        <p class="t-section" data-lc-eyebrow>{{ heard ? t('results.upNext') : t('yourSong.all.by', { song }) }}</p>
+                        <Eyebrow tone="muted" data-lc-eyebrow>{{ heard ? t('results.upNext') : t('yourSong.all.by', { song }) }}</Eyebrow>
                         <h2 class="text-cream">{{ heard ? t('yourSong.all.whole', { song }) : t('yourSong.all.how') }}</h2>
                         <p v-if="heard" data-lc-about>{{ t('yourSong.all.inside') }}</p>
                     </div>
@@ -90,7 +91,7 @@ export const SongEnd = {
                 <!-- Signed in: the lesson and the song, each over its own button. -->
                 <template v-else>
                     <div data-lc-ahead>
-                        <p v-if="next" class="t-section" data-lc-eyebrow>{{ t('results.upNextLesson', { number: next.number, minutes: next.minutes }) }}</p>
+                        <Eyebrow v-if="next" tone="muted" data-lc-eyebrow>{{ t('results.upNextLesson', { number: next.number, minutes: next.minutes }) }}</Eyebrow>
                         <h2 v-if="next" class="text-cream" translate="no">{{ localized(next.title) }}</h2>
                     </div>
                     <div data-lc-go><button type="button" class="btn-primary btn-lg w-full" :data-end-back="next ? null : ''" @click="$emit(next ? 'next' : 'back')">{{ next ? t('course.next') : t('course.backToCourse') }} <Icon v-if="next" name="arrow" :size="18" class="rtl:-scale-x-100" /></button></div>
@@ -105,7 +106,7 @@ export const SongEnd = {
             </aside>
             <!-- Day 1: the note they found, its range, and their part sung for real in place of the held note repeated. -->
             <div v-if="note !== null" data-lc-list data-song-note>
-                <h2 class="t-section" data-lc-unit>{{ t('yourSong.about.title') }}</h2>
+                <Eyebrow tag="h2" tone="muted" data-lc-unit>{{ t('yourSong.about.title') }}</Eyebrow>
                 <ul>
                     <li><span class="flex-1">{{ t('results.found.note') }}</span><b class="text-cream" translate="no">{{ midiName(Math.round(note)) }}</b></li>
                     <li v-if="range"><span class="flex-1">{{ t('results.found.range') }}<span v-if="range.guess" class="block text-xs">{{ t('results.found.rangeGuess') }}</span></span><b class="text-cream" translate="no">{{ t('results.found.lowHigh', { low: midiName(range.low), high: midiName(range.high) }) }}</b></li>
@@ -148,7 +149,7 @@ export const SongCard = {
     template: `
         <section v-if="nextKey" data-your-song :aria-labelledby="titleId">
             <div data-song-card-words>
-                <p class="t-section">{{ t('yourSong.card.eyebrow') }}</p>
+                <Eyebrow tone="muted">{{ t('yourSong.card.eyebrow') }}</Eyebrow>
                 <h2 :id="titleId" class="text-cream" translate="no">{{ song }}</h2>
                 <p v-if="parts"><strong>{{ t('yourSong.card.countAny', { count: sung.length, total: parts.length }) }}</strong> {{ t('yourSong.card.next', { part: nextName }) }}</p>
                 <p v-else><strong>{{ t('yourSong.card.count', { count: sung.length, total: TOTAL }) }}</strong> {{ t(ahead) }} {{ t('yourSong.minutes', { minutes: MINUTES }) }}</p>

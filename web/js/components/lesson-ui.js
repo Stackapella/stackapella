@@ -24,9 +24,14 @@ export const ScreenTitle = {
     template: `
         <div class="flex flex-col" :class="center ? 'items-center text-center' : ''" data-ui="screen-title">
             <Eyebrow v-if="eyebrow" class="mb-2" :translate="own ? 'no' : null">{{ eyebrow }}</Eyebrow>
-            <h1 ref="h" tabindex="-1" class="text-cream outline-none [text-wrap:balance]" :class="plain ? 'text-2xl font-semibold leading-snug' : center ? 'text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-4xl' : 't-title'" :translate="own ? 'no' : null" data-step-line>{{ title }}</h1>
+            <h1 ref="h" tabindex="-1" class="text-cream outline-none [text-wrap:balance]" :class="long ? 'text-[17px] leading-normal' : plain ? 'text-2xl font-semibold leading-snug' : center ? 'text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-4xl' : 't-title'" :translate="own ? 'no' : null" data-step-line>{{ title }}</h1>
             <p v-if="$slots.default" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" :class="center ? 'mt-2' : 'mt-3'" data-ui="screen-line"><slot /></p>
         </div>`,
+    computed: {
+        // A paragraph standing in for a title (no line under it, past about 70 characters): at the line's size, never a
+        // headline filling the screen (the coordinator, 2026-12-15; the content can give those steps short titles).
+        long: (vm) => !vm.$slots.default && vm.title.length > 70,
+    },
     methods: {
         focus(options) {
             this.$refs.h?.focus(options);

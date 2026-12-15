@@ -13,6 +13,7 @@ import { localized, t, tk } from '../i18n.js';
 import { HEARD } from '../results.js';
 import { learning } from '../stores/learning.js';
 import { Icon } from './icon.js';
+import { Eyebrow } from './lesson-ui.js';
 import { LearnVisual } from './learn-visual.js';
 import { StarDiscs } from './results.js';
 
@@ -37,7 +38,7 @@ const SHOWN = 5;
 const GAP = '\u0000'; // where a name goes in a sentence, so the name alone is set brighter
 
 export const LessonComplete = {
-    components: { BadgeLine, CountUp, Icon, LearnVisual, StarDiscs },
+    components: { BadgeLine, CountUp, Eyebrow, Icon, LearnVisual, StarDiscs },
     // done, path, next, course and askHeard as LessonEnd's; end: what's complete (js/results.js endCase).
     props: { done: { type: Object, required: true }, end: { type: Object, required: true }, path: { type: Array, required: true }, next: { type: Object, default: null }, course: { type: Object, default: null }, askHeard: Boolean },
     emits: ['next', 'course', 'back', 'replay', 'heard', 'skipHeard'],
@@ -62,7 +63,7 @@ export const LessonComplete = {
             </div>
             <aside :aria-label="ahead.title ? t('results.upNext') : t('course.backToCourse')" data-end-next>
                 <div data-lc-ahead>
-                    <p v-if="ahead.eyebrow" class="t-section" data-lc-eyebrow>{{ ahead.eyebrow }}</p>
+                    <Eyebrow v-if="ahead.eyebrow" tone="muted" data-lc-eyebrow>{{ ahead.eyebrow }}</Eyebrow>
                     <h2 v-if="ahead.title" class="text-cream" translate="no">{{ ahead.title }}</h2>
                     <p v-if="ahead.line" data-lc-about :translate="ahead.title ? 'no' : null">{{ ahead.line }}</p>
                 </div>
@@ -79,7 +80,7 @@ export const LessonComplete = {
             </aside>
             <div data-lc-list>
                 <!-- A whole course finished: these are its last unit's. -->
-                <p v-if="end.kind === 'course' && end.units > 1" class="t-section" translate="no" data-lc-unit>{{ localized(end.unitTitle) }}</p>
+                <Eyebrow v-if="end.kind === 'course' && end.units > 1" tone="muted" translate="no" data-lc-unit>{{ localized(end.unitTitle) }}</Eyebrow>
                 <ol :aria-label="t('results.pathLabel')">
                     <li v-for="stop in rows" :key="stop.id" :data-state="stop.state">
                         <span data-lc-dot aria-hidden="true"><Icon v-if="stop.state === 'done' || stop.state === 'now'" name="check" :size="14" /></span>

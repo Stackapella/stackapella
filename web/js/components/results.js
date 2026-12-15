@@ -38,7 +38,7 @@ const ON_PITCH_STAT = tk('results.stat.onPitch');
 // Stars are game mode's (docs/skins-plan.md): in serious mode they draw nothing, and the screens
 // that show them show the measure instead ("82% on pitch").
 export const StarDiscs = {
-    components: { Icon },
+    components: { Eyebrow, Icon, Panel },
     setup: () => ({ game }),
     props: {
         stars: { type: Number, required: true },
@@ -148,7 +148,7 @@ export const TakeResult = {
                 </div>
                 <StarDiscs v-if="!result.heard" :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
             </div>
-            <div class="rounded-3xl border border-edge bg-panel p-4 md:p-5" :class="result.heard ? 'md:col-span-2' : ''">
+            <Panel edge class="p-4 md:p-5" :class="result.heard ? 'md:col-span-2' : ''">
                 <div class="flex items-center gap-3">
                     <button v-if="result.take" type="button" class="grid size-11 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="playing ? t('studio.stop') : t(listenKey)" @click="listen"><Icon :name="playing ? 'stop' : 'play'" :size="18" /></button>
                     <div class="min-w-0 flex-1">
@@ -352,7 +352,7 @@ export const LessonEnd = {
                     <!-- The picture waits for a wider screen: on a phone it pushed Next lesson below the fold. -->
                     <div v-if="next.visual" class="pb-3 max-sm:hidden"><LearnVisual :type="next.visual" held class="mx-auto max-w-[16rem]" /></div>
                     <div class="space-y-3">
-                        <p class="t-section">{{ next.number ? t('results.upNextLesson', { number: next.number, minutes: next.minutes }) : t('results.upNextMinutes', { minutes: next.minutes }) }}</p>
+                        <Eyebrow tone="muted">{{ next.number ? t('results.upNextLesson', { number: next.number, minutes: next.minutes }) : t('results.upNextMinutes', { minutes: next.minutes }) }}</Eyebrow>
                         <h2 class="text-xl font-semibold text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
                         <p v-if="next.line" class="text-muted" translate="no">{{ localized(next.line) }}</p>
                         <button type="button" class="btn-primary btn-lg w-full" @click="$emit('next')">{{ t('course.next') }}</button>
@@ -364,7 +364,7 @@ export const LessonEnd = {
                 <div v-else class="space-y-3">
                     <!-- A whole course sung: the next one to take in its category (js/courses.js nextInGroup), on along its path. -->
                     <template v-if="course">
-                        <p class="t-section">{{ t('results.upNext') }}</p>
+                        <Eyebrow tone="muted">{{ t('results.upNext') }}</Eyebrow>
                         <h2 class="text-xl font-semibold text-cream" translate="no">{{ localized(course.entry.title) }}</h2>
                         <p class="text-muted" translate="no">{{ localized(course.entry.line) }}</p>
                         <button type="button" class="btn-primary btn-lg w-full" :data-end-course="course.entry.id" @click="$emit('course')">{{ course.started ? t('courses.continue') : t('courses.start') }}</button>
