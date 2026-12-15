@@ -143,7 +143,8 @@ def singer(f):
     f.run("window.stackapellaTheme.choose({ skin: 'game' })")
     f.wait("document.documentElement.dataset.skin === 'game'", what="game mode, chosen")
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply(); (await import('/js/router.js')).navigate('/');")
-    f.wait("document.documentElement.dataset.skin === 'game'", what="the app's own look after My parts")
+    # The app's own look with nothing chosen is calm too (the calm default, 2026-12-14).
+    f.wait("document.documentElement.dataset.skin === 'serious'", what="the app's own look after My parts")
     f.run("(await import('/js/router.js')).navigate('/record')")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="calm again")
     f.mic_checked()
@@ -205,8 +206,14 @@ def singer(f):
     answers(f, {"beta.parts.list": SESSION + "Object.assign(json.data[2], { status: 'retake', latestSubmission: { id: 'x', assignmentId: 'Sing3', status: 'retake', failure: null, templateVersion: null, durationSeconds: 2, adminNote: 'Lovely. A touch slower?', adminNoteBeat: null, adminNoteAt: null, url: null, createdAt: '2026-12-08T10:00:00Z' } });"}, "/record")
     f.wait("document.querySelector('[data-clip-retakes]')", what="another take, please")
     f.run("document.querySelector('[data-clip-sit]').click()")
-    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3] [data-clip-asked]')", what="the retake first")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3] [data-clip-asked-note]')?.textContent === 'Lovely. A touch slower?'", what="the retake first, with the review's note")
     f.shot("singer-retake")
+    # Asked again from Admin (Ask for a new take): that note is what to do better, before the take's own.
+    answers(f, {"beta.parts.list": SESSION + "Object.assign(json.data[2], { status: 'retake', askedAgain: { note: 'Let the wobble come in late.', at: '2026-12-15T09:00:00Z' }, latestSubmission: { id: 'x', assignmentId: 'Sing3', status: 'accepted', failure: null, templateVersion: null, durationSeconds: 2, adminNote: 'Lovely tone.', adminNoteBeat: null, adminNoteAt: null, url: null, createdAt: '2026-12-08T10:00:00Z' } });"}, "/record")
+    f.wait("document.querySelector('[data-clip-retakes]')", what="asked again")
+    f.run("document.querySelector('[data-clip-sit]').click()")
+    f.wait("document.querySelector('[data-clip-screen][data-clip=Sing3] [data-clip-asked-note]')?.textContent === 'Let the wobble come in late.'", what="Ask again's note on the clip")
+    f.shot("singer-asked-again")
 
 
 def agree_again(f):

@@ -120,6 +120,8 @@ export const ClipScreen = {
         have: (vm) => vm.waiting || ['submitted', 'in_review', 'held', 'guide', 'accepted'].includes(vm.item.status),
         sentUrl: (vm) => (vm.waiting ? null : vm.item.latestSubmission?.url ?? null),
         askedAgain: (vm) => vm.item.status === 'retake' && !vm.waiting,
+        /** What to do better: Ask again's own note (Admin's Ask for a new take), else the review's note on the take. */
+        askedNote: (vm) => vm.item.askedAgain?.note || vm.item.latestSubmission?.adminNote || null,
         countdown: (vm) => Math.min(COUNT_IN, Math.max(1, Math.ceil(-vm.at))),
         /** Its first note is sounding, before the count-in. */
         sounding: (vm) => vm.stage === 'counting' && vm.note !== null && vm.at < -COUNT_IN,
@@ -343,7 +345,7 @@ export const ClipScreen = {
                 <SentBar :sent="sent" :count="count" />
             </div>
             <!-- A retake: what we said about the last one, and that one to hear. -->
-            <div v-if="askedAgain" class="rounded-2xl bg-raised p-3.5 text-sm" data-clip-asked><p class="font-semibold text-cream">{{ t('beta.clips.again') }}</p><p v-if="item.latestSubmission?.adminNote" class="text-cream" translate="no">{{ item.latestSubmission.adminNote }}</p><button v-if="sentUrl && !recording" type="button" class="link tap-44" data-clip-hear-sent @click="hearSent">{{ hearing === 'sent' ? t('beta.clips.stopPlaying') : t('beta.clips.hearSent') }}</button></div>
+            <div v-if="askedAgain" class="rounded-2xl bg-raised p-3.5 text-sm" data-clip-asked><p class="font-semibold text-cream">{{ t('beta.clips.again') }}</p><p v-if="askedNote" class="text-cream" translate="no" data-clip-asked-note>{{ askedNote }}</p><button v-if="sentUrl && !recording" type="button" class="link tap-44" data-clip-hear-sent @click="hearSent">{{ hearing === 'sent' ? t('beta.clips.stopPlaying') : t('beta.clips.hearSent') }}</button></div>
             <div class="space-y-3">
                 <h1 id="clip-kind" ref="title" tabindex="-1" class="t-section outline-none">{{ spoken ? t('beta.clips.sayThis') : t('beta.clips.singThis') }}</h1>
                 <!-- Something to say: the exact words, large enough to read at arm's length; how to say it under them. -->
