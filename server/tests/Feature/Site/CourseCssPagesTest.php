@@ -8,6 +8,7 @@ use App\Support\Site\CourseCss;
 use App\Support\Site\SitePages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -90,6 +91,7 @@ final class CourseCssPagesTest extends TestCase
         $this->assertNotSame('', $etag);
         // Warm: built once per courses.css and set of courses.
         $this->assertTrue(Cache::has('course-css:'.$this->version.':'.$a.'.'.$b));
+        $this->assertLessThanOrEqual(now()->addDays(8)->timestamp, (int) DB::table('cache')->where('key', 'like', '%course-css:'.$this->version.':'.$a.'.'.$b)->value('expiration'));
 
         // The same sheet asked again with its ETag: not modified.
         $this->get("/course-css/{$a}.{$b}.css?v={$this->version}", ['If-None-Match' => $etag])->assertStatus(304);

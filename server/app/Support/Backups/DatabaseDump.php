@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Backups;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Pdo\Mysql;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -22,6 +23,12 @@ final class DatabaseDump
 {
     /** A dump's first line once generated columns are named in it. */
     public const MARK = '-- stackapella-dump: generated columns named';
+
+    /**
+     * Tables kept by their schema alone: the cache is rebuilt on its own, and its rows (once ~200 MB of each build's
+     * stylesheets) ran the scheduler out of memory mid-dump on 2026-12-15 and 12-16, so no backup was made.
+     */
+    public const SCHEMA_ONLY = ['cache', 'cache_locks'];
 
     /** Rows an INSERT carries in our own part of the dump. */
     private const BATCH = 200;
@@ -46,11 +53,16 @@ final class DatabaseDump
             '--host='.$config['host'], '--port='.$config['port'], '--user='.$config['username'],
             ...($config['ssl_ca'] !== null ? ['--ssl-ca='.$config['ssl_ca']] : []),
         ];
-        $ignore = array_map(static fn (string $t): string => '--ignore-table='.$config['database'].'.'.$t, array_keys($generated));
+        $schemaOnly = array_values(array_filter(self::SCHEMA_ONLY, static fn (string $t): bool => Schema::hasTable($t)));
+        $ignore = array_map(static fn (string $t): string => '--ignore-table='.$config['database'].'.'.$t, [...array_keys($generated), ...$schemaOnly]);
 
         try {
             // Everything but the tables with a generated column; then those tables' schema; then their rows, by us.
             $this->run([...$base, '--routines', ...$ignore, $config['database']], $config['password'], $gzip);
+
+            if ($schemaOnly !== []) {
+                $this->run([...$base, '--no-data', $config['database'], ...$schemaOnly], $config['password'], $gzip);
+            }
 
             if ($generated !== []) {
                 $this->run([...$base, '--no-data', $config['database'], ...array_keys($generated)], $config['password'], $gzip);

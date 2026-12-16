@@ -41,7 +41,8 @@ final class CourseCssController extends Controller
             return redirect('/course-css/'.$canonical.'.css'.($query !== null && $query !== '' ? '?'.$query : ''), 301);
         }
 
-        $css = (string) Cache::rememberForever('course-css:'.$version.':'.$canonical, static fn (): string => CourseCss::sheet($web, $prefixes));
+        // A week, not forever: each build adds its own sheets (as SiteCssController).
+        $css = (string) Cache::remember('course-css:'.$version.':'.$canonical, now()->addWeek(), static fn (): string => CourseCss::sheet($web, $prefixes));
         $current = $request->query('v') === $version;
         $response = response($css, 200, [
             'Content-Type' => 'text/css; charset=utf-8',

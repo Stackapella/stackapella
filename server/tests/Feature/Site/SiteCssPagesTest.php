@@ -8,6 +8,7 @@ use App\Support\Site\SiteCss;
 use App\Support\Site\SitemapPaths;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -117,6 +118,8 @@ final class SiteCssPagesTest extends TestCase
         $sheet = (string) $songs->getContent();
         $this->assertLessThan(strlen($whole) * 0.8, strlen($sheet), 'a family sheet leaves out what no page of it can use');
         $this->assertTrue(Cache::has("site-css:{$this->version}:songs"));
+        // Kept a week, never forever: each build's sheets leave the cache (and the nightly backup) on their own.
+        $this->assertLessThanOrEqual(now()->addDays(8)->timestamp, (int) DB::table('cache')->where('key', 'like', "%site-css:{$this->version}:songs")->value('expiration'));
         $this->get("/site-css/songs.css?v={$this->version}", ['If-None-Match' => (string) $songs->headers->get('ETag')])->assertStatus(304);
         $this->get("/site-css/tools-game.css?v={$this->version}")->assertOk();
 

@@ -208,7 +208,10 @@ final class OpsTest extends TestCase
             $c->statement("drop database if exists `{$live}_gen`");
             $c->statement("drop database if exists `{$live}_old`");
             $c->statement("drop table if exists `{$live}`.`zz_gen`");
+            $c->table('cache')->where('key', 'zz-dump-check')->delete();
         });
+        // The cache's rows stay out of a backup (they once ran the scheduler out of memory mid-dump); its table stays in.
+        $ddl->table('cache')->insert(['key' => 'zz-dump-check', 'value' => 'zz-cached-value', 'expiration' => time() + 600]);
         $ddl->statement("create table `{$live}`.`zz_gen` (id int primary key, a int null, raw varbinary(8) null, made timestamp null default current_timestamp, b int as (a * 2) virtual,
             s varchar(12) as (concat('x', a)) stored, unique key zz_gen_s (s))");
         $ddl->statement("insert into `{$live}`.`zz_gen` (id, a, raw, made) values (1, 5, 0x00ff, null), (2, 7, '', null), (3, null, null, null)");
@@ -221,6 +224,8 @@ final class OpsTest extends TestCase
         app(DatabaseDump::class)->dump($file);
         $text = (string) gzdecode((string) file_get_contents($file));
         $this->assertStringStartsWith(DatabaseDump::MARK, $text);
+        $this->assertStringContainsString('CREATE TABLE `cache`', $text);
+        $this->assertStringNotContainsString('zz-cached-value', $text);
         $this->assertStringContainsString("INSERT INTO `zz_gen` (`id`,`a`,`raw`,`made`) VALUES (1,5,0x00ff,NULL),(2,7,'',NULL),(3,NULL,NULL,NULL);", str_replace(["'1'", "'5'", "'2'", "'7'", "'3'"], ['1', '5', '2', '7', '3'], $text));
         $ddl->statement("create database `{$live}_gen`");
         app(DatabaseDump::class)->load($file, $live.'_gen');

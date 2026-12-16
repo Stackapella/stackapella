@@ -30,7 +30,8 @@ final class SiteCssController extends Controller
             abort(404);
         }
 
-        $css = (string) Cache::rememberForever('site-css:'.$version.':'.$sheet, static fn (): string => SiteCss::sheet($web, $family, $game));
+        // A week, not forever: each build adds its own sheets, and kept forever they filled the cache (2026-12-16).
+        $css = (string) Cache::remember('site-css:'.$version.':'.$sheet, now()->addWeek(), static fn (): string => SiteCss::sheet($web, $family, $game));
         $current = $request->query('v') === $version;
         $response = response($css, 200, [
             'Content-Type' => 'text/css; charset=utf-8',
