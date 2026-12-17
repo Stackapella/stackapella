@@ -11,6 +11,7 @@ import { inFirstWeek } from './voice-care.js';
 import { compare, dayOne } from '../chord-again.js';
 import { count } from '../usage.js';
 import { local } from '../storage.js';
+import { Eyebrow } from './lesson-ui.js';
 
 const RECENT = 5;
 const WHAT = {
@@ -42,6 +43,7 @@ export function chordChange(list = [], firstWeek = true) {
 const SHOWN = 'stackapella.skillUpShown'; // the day skill_up_shown was last counted
 
 export const SkillLine = {
+    components: { Eyebrow },
     computed: {
         skill: () => measuredSkill(learning.progress?.recent ?? []),
         chord: () => chordChange(learning.progress?.chordAgain ?? [], inFirstWeek()),
@@ -67,7 +69,7 @@ export const SkillLine = {
     },
     template: `
         <section v-if="skill || chord" class="space-y-2 rounded-2xl border border-line p-4 text-start" aria-labelledby="skill-line-title" data-skill-line :data-insight="skill?.insight || null">
-            <h3 id="skill-line-title" class="text-xs font-bold uppercase tracking-[0.14em] text-muted">{{ t('skillLine.title') }}</h3>
+            <Eyebrow id="skill-line-title" tag="h3" tone="muted">{{ t('skillLine.title') }}</Eyebrow>
             <!-- Week one: the change in harmony terms, against day one (never worse); after it, on pitch across recent takes. -->
             <p v-if="chord" class="text-cream" data-skill-measure data-skill-chord>{{ chord.up ? t('skillLine.chordUp', { seconds: formatNumber(chord.seconds), first: formatNumber(chord.first) }) : t('skillLine.chordNow', { seconds: formatNumber(chord.seconds) }) }}</p>
             <p v-else class="text-cream" data-skill-measure>{{ t('skillLine.onPitch', { percent: formatNumber(skill.percent), count: skill.count }) }}</p>

@@ -25,9 +25,10 @@ import { effect } from '../game/effects.js';
 import { BOSS_PASS, bossBeaten, bossOpen, bossResult, bossShown } from '../boss.js';
 import { formatNumber } from '../i18n.js';
 import { game } from '../skin.js';
+import { Eyebrow } from './lesson-ui.js';
 
 export const CourseMap = {
-    components: { CourseWall, Icon, StageMap },
+    components: { CourseWall, Icon, StageMap, Eyebrow },
     // A Plus course's data (js/courses.js); the free course when none.
     // focusUnit: a song course's part, picked on the song page. upNext: the lesson the page's Up next already starts.
     props: { course: { type: Object, default: null }, focusUnit: { type: String, default: null }, upNext: { type: String, default: null } },
@@ -40,7 +41,7 @@ export const CourseMap = {
                 <button type="button" class="block w-full p-5 text-start" :aria-expanded="isOpen(u) ? 'true' : 'false'" data-unit-head @click="toggle(u)">
                     <span class="flex items-start justify-between gap-3">
                         <span class="min-w-0">
-                            <span class="block tabular-nums text-xs font-bold uppercase tracking-[0.14em]" :style="{ color: paintInk(colorOf(unit)) }">{{ t('course.unit', { number: u + 1 }) }}</span>
+                            <Eyebrow tag="span" tone="plain" class="block tabular-nums" :style="{ color: paintInk(colorOf(unit)) }">{{ t('course.unit', { number: u + 1 }) }}</Eyebrow>
                             <span class="block text-xl font-bold tracking-tight" :class="open(u) ? 'text-cream' : 'text-muted'" translate="no">{{ localized(unit.title) }}</span>
                             <!-- "I already sing" placed them past this unit (js/already-sing.js): open, its lessons still there to sing for stars. -->
                             <span v-if="skipped(u)" class="mt-1 block text-sm text-muted" data-unit-skipped>{{ t('ias.skipped') }}</span>
@@ -73,7 +74,7 @@ export const CourseMap = {
                     </ol>
                     <!-- The picked lesson's card (Hillel's 98.png), the one you're on at first, so Start lesson stays one tap from the map. -->
                     <div v-if="pickedLesson(u)" class="mt-6 rounded-2xl border border-line bg-raised/40 p-5 outline-none" tabindex="-1" role="group" :aria-label="localized(pickedLesson(u).title)" data-picked-lesson>
-                        <p class="tabular-nums text-xs font-bold uppercase tracking-[0.14em] text-muted">{{ t('course.lessonNumber', { number: lessonIndex(u) + 1 }) }}</p>
+                        <Eyebrow tone="muted" class="tabular-nums">{{ t('course.lessonNumber', { number: lessonIndex(u) + 1 }) }}</Eyebrow>
                         <p class="mt-1 text-xl font-bold tracking-tight text-cream" translate="no">{{ localized(pickedLesson(u).title) }}</p>
                         <p v-if="lineOf(pickedLesson(u))" class="mt-2 text-sm text-muted" translate="no">{{ localized(lineOf(pickedLesson(u))) }}</p>
                         <p class="mt-3 tabular-nums text-xs text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(pickedLesson(u)) }) }} · {{ t('course.exercises', { count: exercisesIn(pickedLesson(u)) }) }}</p>
@@ -87,7 +88,7 @@ export const CourseMap = {
                     <div v-if="bossOf(unit) && open(u)" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line p-4" data-ui="boss-row" data-boss-row :data-open="bossOf(unit).open ? '' : null">
                         <span v-if="effect('boss')" class="ge-boss-gem is-small" :data-crack="bossOf(unit).beaten ? 4 : 0" aria-hidden="true"></span>
                         <span class="min-w-0 flex-1">
-                            <span class="block text-xs font-bold uppercase tracking-[0.14em] text-muted">{{ effect('boss') ? t('boss.map.boss') : t('boss.map.review') }} · {{ t('boss.map.optional') }}</span>
+                            <Eyebrow tag="span" tone="muted" class="block">{{ effect('boss') ? t('boss.map.boss') : t('boss.map.review') }} · {{ t('boss.map.optional') }}</Eyebrow>
                             <span class="block font-bold text-cream" translate="no">{{ localized(unit.boss.title) }}</span>
                             <span class="block text-sm text-muted" data-boss-status>{{ !bossOf(unit).open ? (game() ? t('boss.locked') : t('boss.lockedSerious')) : bossOf(unit).beaten ? (effect('boss') ? t('boss.bestBeaten', { percent: formatNumber(bossOf(unit).best) }) : t('boss.review.bestPassed', { percent: formatNumber(bossOf(unit).best) })) : bossOf(unit).best !== null ? t('boss.best', { percent: formatNumber(bossOf(unit).best) }) : effect('boss') ? t('boss.toBeat', { percent: formatNumber(BOSS_PASS) }) : t('boss.review.toPass', { percent: formatNumber(BOSS_PASS) }) }}</span>
                         </span>

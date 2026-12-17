@@ -7,32 +7,32 @@ namespace App\Console\Commands;
 use App\Support\Http\Hosts;
 use App\Support\Ops\SitemapProblems;
 use App\Support\Site\SitemapCheck;
+use App\Support\Site\SitemapFetch;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Walks our sitemap as a search engine would and names every page that can't be indexed, grouped
  * by why (SitemapCheck). Read-only and polite: one request at a time, a pause between them, our
- * own User-Agent and nothing about anyone in any header. Exits 1 when it finds a problem.
+ * own User-Agent and nothing about anyone in any header (SitemapFetch). Exits 1 when it finds a problem.
  *
  *   php artisan app:sitemap:check --base=https://stackapella.com
  *
- * Production's scheduler runs it on our own public site every Wednesday early (--save), before
- * Hillel's weekly search review; what it finds shows in Readiness and admin's overview. After each deploy
- * (--if-new-build), it checks again only while the kept result has problems, so a fixed one clears then.
+ * The whole walk in this one process, for a person. Production's weekly run (Wednesdays early, before
+ * Hillel's weekly search review) and its check after a deploy while the kept result has problems are
+ * the same walk in slices on the long worker (CheckSitemapSlice): it takes about 35 minutes, too long
+ * for the scheduler's memory and for one queued job. What either finds shows in Readiness and admin's overview.
  */
 final class CheckSitemap extends Command
 {
     /** Who we are to the server we ask: no person, no address. */
-    public const USER_AGENT = 'StackapellaSitemapCheck/1.0';
+    public const USER_AGENT = SitemapFetch::USER_AGENT;
 
     protected $signature = 'app:sitemap:check
         {--base= : The site to check (default: our public site)}
         {--delay=300 : Milliseconds between requests}
         {--all : List every address, not the first 5 of each kind}
-        {--save : Keep the result for Readiness and admin (the weekly run)}
-        {--if-new-build : After a deploy: only when the last kept result has problems and came from another build (implies --save)}';
+        {--save : Keep the result for Readiness and admin}
+        {--if-new-build : Only when the last kept result has problems and came from another build (implies --save)}';
 
     protected $description = 'Check every sitemap page can be indexed (200, its own canonical, no noindex, allowed) and every hub-linked page is in it';
 
@@ -45,44 +45,14 @@ final class CheckSitemap extends Command
         }
 
         $base = rtrim((string) ($this->option('base') ?: Hosts::publicUrl()), '/');
-        $delay = max(0, (int) $this->option('delay'));
-        $asked = 0;
-
-        $fetch = function (string $url) use ($delay, &$asked): array {
-            if ($asked++ > 0 && $delay > 0) {
-                usleep($delay * 1000);
-            }
-
-            try {
-                $response = Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept' => 'text/html,application/xml;q=0.9,*/*;q=0.8'])
-                    ->withoutRedirecting()->timeout(30)
-                    // Again only when the connection failed: an answer, even an error, is the answer.
-                    ->retry(2, 2000, static fn (?\Throwable $e): bool => $e instanceof ConnectionException, throw: false)->get($url);
-            } catch (ConnectionException $e) {
-                $this->warn("{$url}: {$e->getMessage()}");
-
-                return ['status' => 0, 'headers' => [], 'body' => ''];
-            }
-
-            return [
-                'status' => $response->status(),
-                'headers' => array_change_key_case(array_map(static fn (array $values): string => implode(', ', $values), $response->headers())),
-                'body' => $response->body(),
-            ];
-        };
+        $fetch = new SitemapFetch(max(0, (int) $this->option('delay')), fn (string $warning) => $this->warn($warning));
 
         $this->line("Checking {$base}/sitemap.xml...");
         $problems = (new SitemapCheck($fetch(...)))->run($base);
-        $this->line("{$asked} pages asked.");
+        $this->line("{$fetch->asked} pages asked.");
 
         if ($this->option('save') || $this->option('if-new-build')) {
-            $lines = [];
-            foreach ($problems as $kind => $found) {
-                foreach ($found as $problem) {
-                    $lines[] = SitemapCheck::KINDS[$kind].': '.$problem['url'].($problem['detail'] !== '' ? ' ('.$problem['detail'].')' : '');
-                }
-            }
-            SitemapProblems::save($base, $lines);
+            SitemapProblems::save($base, SitemapCheck::lines($problems));
         }
 
         if ($problems === []) {

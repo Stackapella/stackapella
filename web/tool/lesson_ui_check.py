@@ -18,12 +18,12 @@ PIECES = {
 }
 # Copies still to move, by file (batches 2 to 5, 2026-12-15).
 LEFT = {
-    "components/choir-waiting.js": 1, "components/chord-again.js": 1, "components/course-map.js": 3,
+    "components/choir-waiting.js": 1, "components/chord-again.js": 1,
     "components/idea-voice.js": 1, "components/keep-song.js": 1, "components/page.js": 1,
     "components/session-wrap.js": 3, "components/sing/choir-review.js": 1, "components/sing/choir-take.js": 2,
-    "components/sing/coach.js": 1, "components/sing/stage.js": 2, "components/skill-line.js": 1, "components/song-moment.js": 1,
+    "components/sing/coach.js": 1, "components/sing/stage.js": 2, "components/song-moment.js": 1,
     "components/studio.js": 1, "components/theme-switch.js": 1, "components/voice-card.js": 1,
-    "components/whatsnext.js": 1, "views/learn.js": 1, "views/own-choir.js": 1, "views/plus-course.js": 3, "views/warmup.js": 1,
+    "views/learn.js": 1, "views/own-choir.js": 1,
 }
 
 problems = []

@@ -18,8 +18,9 @@ use DOMElement;
  * noindex on purpose; a link to a page that's gone (a song waiting for its Monday) is named with the
  * pages that link to it. Cloudflare's own /cdn-cgi/ addresses are robots-disallowed, so skipped.
  *
- * The pages come through $fetch, one at a time: the command's polite HTTP client, or a test's
- * requests to the app itself.
+ * The pages come through $fetch, one at a time: the polite HTTP client (SitemapFetch), or a test's
+ * requests to the app itself. The command runs it in one go (run); the weekly run goes a slice at a
+ * time on the long worker (start, then step, keeping the SitemapWalk between: CheckSitemapSlice).
  */
 final class SitemapCheck
 {
@@ -47,99 +48,185 @@ final class SitemapCheck
     public function __construct(private readonly Closure $fetch) {}
 
     /**
+     * The whole check in one go (the command's).
+     *
      * @return array<string, list<array{url: string, detail: string}>> problems by kind, only kinds that have some
      */
     public function run(string $base): array
     {
-        $base = rtrim($base, '/');
-        $problems = [];
-        $add = static function (string $kind, string $url, string $detail = '') use (&$problems): void {
-            $problems[$kind][] = ['url' => $url, 'detail' => $detail];
-        };
+        $walk = $this->start($base);
 
-        $robots = ($this->fetch)($base.'/robots.txt');
-        $rules = $robots['status'] === 200 ? self::robotsRules($robots['body']) : [];
-        if ($robots['status'] !== 200) {
-            $add('sitemap', $base.'/robots.txt', 'answered '.$robots['status']);
+        while (! $walk->done()) {
+            $this->step($walk);
         }
 
+        return self::problems($walk);
+    }
+
+    /** robots.txt and the sitemap: the walk's addresses, or a walk already done when there are none. */
+    public function start(string $base): SitemapWalk
+    {
+        $base = rtrim($base, '/');
+        $robots = ($this->fetch)($base.'/robots.txt');
         $sitemap = ($this->fetch)($base.'/sitemap.xml');
         $locs = $sitemap['status'] === 200 ? self::locs($sitemap['body']) : [];
-        if ($locs === []) {
-            $add('sitemap', $base.'/sitemap.xml', $sitemap['status'] === 200 ? 'no addresses in it' : 'answered '.$sitemap['status']);
+        $walk = new SitemapWalk($base, $robots['status'] === 200 ? self::robotsRules($robots['body']) : [], $locs);
 
-            return self::ordered($problems);
+        if ($robots['status'] !== 200) {
+            $walk->add('sitemap', $base.'/robots.txt', 'answered '.$robots['status']);
+        }
+        if ($locs === []) {
+            $walk->add('sitemap', $base.'/sitemap.xml', $sitemap['status'] === 200 ? 'no addresses in it' : 'answered '.$sitemap['status']);
         }
 
-        $listed = array_fill_keys($locs, true);
+        return $walk;
+    }
+
+    /**
+     * One page: the next sitemap address (after the last, the canonicals they share), or then the next page of ours they
+     * link to that the sitemap doesn't list. At most one request.
+     */
+    public function step(SitemapWalk $walk): void
+    {
+        $count = count($walk->locs);
+
+        if ($walk->next < $count) {
+            $this->address($walk, $walk->next);
+            $walk->next++;
+
+            if ($walk->next === $count) {
+                self::shared($walk);
+            }
+
+            return;
+        }
+
+        $link = array_keys($walk->linked)[$walk->next - $count] ?? null;
+        $walk->next++;
+
+        if ($link !== null) {
+            $this->linked($walk, $link, $walk->linked[$link]);
+        }
+    }
+
+    /**
+     * What a walk found, by kind in the report's order.
+     *
+     * @return array<string, list<array{url: string, detail: string}>>
+     */
+    public static function problems(SitemapWalk $walk): array
+    {
+        return self::ordered($walk->problems);
+    }
+
+    /**
+     * One line each, as kept for Readiness and admin (SitemapProblems).
+     *
+     * @param  array<string, list<array{url: string, detail: string}>>  $problems
+     * @return list<string>
+     */
+    public static function lines(array $problems): array
+    {
+        $lines = [];
+
+        foreach ($problems as $kind => $found) {
+            foreach ($found as $problem) {
+                $lines[] = self::KINDS[$kind].': '.$problem['url'].($problem['detail'] !== '' ? ' ('.$problem['detail'].')' : '');
+            }
+        }
+
+        return $lines;
+    }
+
+    private function address(SitemapWalk $walk, int $index): void
+    {
+        $loc = $walk->locs[$index];
+
+        if (self::origin($loc) !== self::origin($walk->base)) {
+            $walk->add('off_site', $loc);
+            $walk->canonicals[$index] = '';
+
+            return;
+        }
+
+        if (self::disallowed($walk->rules, self::path($loc))) {
+            $walk->add('disallowed', $loc);
+        }
+
+        $page = ($this->fetch)($loc);
+
+        if ($page['status'] !== 200) {
+            $walk->add('not_200', $loc, $page['status'].(isset($page['headers']['location']) ? ' to '.$page['headers']['location'] : ''));
+            $walk->canonicals[$index] = '';
+
+            return;
+        }
+
+        $html = self::parse($page['body']);
+        $canonical = self::canonical($html, $loc);
+
+        if (self::noindex($html, $page['headers'])) {
+            $walk->add('noindex', $loc);
+        }
+
+        if ($canonical === null) {
+            $walk->add('no_canonical', $loc);
+        } elseif ($canonical !== $loc) {
+            $walk->add('canonical_elsewhere', $loc, $canonical);
+            $walk->canonicals[$index] = $canonical;
+        }
+
+        // Each page of ours it links to that the sitemap doesn't list (and robots.txt allows), once, with the pages that
+        // link to it: the first three, and how many.
+        $listed = array_flip($walk->locs);
+        foreach (array_unique(self::links($html, $loc, $walk->base)) as $link) {
+            if (isset($listed[$link]) || self::disallowed($walk->rules, self::path($link))) {
+                continue;
+            }
+
+            $seen = $walk->linked[$link] ?? ['from' => [], 'count' => 0];
+            if ($seen['count'] < 3) {
+                $seen['from'][] = $loc;
+            }
+            $seen['count']++;
+            $walk->linked[$link] = $seen;
+        }
+    }
+
+    /** Sitemap addresses that answered and name one canonical between them. */
+    private static function shared(SitemapWalk $walk): void
+    {
         $canonicals = [];
-        /** @var array<string, list<string>> $linkedFrom each linked page of ours, and which pages link to it */
-        $linkedFrom = [];
 
-        foreach ($locs as $loc) {
-            if (self::origin($loc) !== self::origin($base)) {
-                $add('off_site', $loc);
-
-                continue;
-            }
-
-            if (self::disallowed($rules, self::path($loc))) {
-                $add('disallowed', $loc);
-            }
-
-            $page = ($this->fetch)($loc);
-
-            if ($page['status'] !== 200) {
-                $add('not_200', $loc, $page['status'].(isset($page['headers']['location']) ? ' to '.$page['headers']['location'] : ''));
-
-                continue;
-            }
-
-            $html = self::parse($page['body']);
-            $canonical = self::canonical($html, $loc);
-
-            if (self::noindex($html, $page['headers'])) {
-                $add('noindex', $loc);
-            }
-
-            if ($canonical === null) {
-                $add('no_canonical', $loc);
-            } elseif ($canonical !== $loc) {
-                $add('canonical_elsewhere', $loc, $canonical);
-            }
-
-            $canonicals[$canonical ?? $loc][] = $loc;
-
-            foreach (array_unique(self::links($html, $loc, $base)) as $link) {
-                $linkedFrom[$link][] = $loc;
+        foreach ($walk->locs as $index => $loc) {
+            $canonical = $walk->canonicals[$index] ?? $loc;
+            if ($canonical !== '') {
+                $canonicals[$canonical][] = $loc;
             }
         }
 
         foreach ($canonicals as $canonical => $sharing) {
             if (count($sharing) > 1) {
-                $add('shared_canonical', $canonical, implode(', ', $sharing));
+                $walk->add('shared_canonical', (string) $canonical, implode(', ', $sharing));
             }
         }
+    }
 
-        // The pages' links: each page of ours they lead to that the sitemap doesn't list, once.
-        foreach ($linkedFrom as $link => $from) {
-            if (isset($listed[$link]) || self::disallowed($rules, self::path($link))) {
-                continue;
-            }
+    /**
+     * @param  array{from: list<string>, count: int}  $from
+     */
+    private function linked(SitemapWalk $walk, string $link, array $from): void
+    {
+        $page = ($this->fetch)($link);
+        $where = ', from '.implode(', ', $from['from']).($from['count'] > 3 ? ' and '.($from['count'] - 3).' more' : '');
 
-            $page = ($this->fetch)($link);
-            $where = ', from '.implode(', ', array_slice($from, 0, 3)).(count($from) > 3 ? ' and '.(count($from) - 3).' more' : '');
-
-            if ($page['status'] >= 300 && $page['status'] < 400) {
-                $add('linked_redirect', $link, $page['status'].(isset($page['headers']['location']) ? ' to '.$page['headers']['location'] : '').$where);
-            } elseif ($page['status'] !== 200) {
-                $add('linked_broken', $link, $page['status'].$where);
-            } elseif (! self::noindex(self::parse($page['body']), $page['headers'])) {
-                $add('linked_missing', $link, ltrim($where, ', '));
-            }
+        if ($page['status'] >= 300 && $page['status'] < 400) {
+            $walk->add('linked_redirect', $link, $page['status'].(isset($page['headers']['location']) ? ' to '.$page['headers']['location'] : '').$where);
+        } elseif ($page['status'] !== 200) {
+            $walk->add('linked_broken', $link, $page['status'].$where);
+        } elseif (! self::noindex(self::parse($page['body']), $page['headers'])) {
+            $walk->add('linked_missing', $link, ltrim($where, ', '));
         }
-
-        return self::ordered($problems);
     }
 
     /**

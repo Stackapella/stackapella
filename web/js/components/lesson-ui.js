@@ -7,10 +7,10 @@
 
 import { Icon } from './icon.js';
 
-/** The small capitals over a title: the accent, or muted for a quieter label. */
+/** The small capitals over a title: the accent, muted for a quieter label, or plain (the screen colours it: a unit's paint). */
 export const Eyebrow = {
     props: { tone: { type: String, default: 'accent' }, tag: { type: String, default: 'p' } },
-    template: `<component :is="tag" class="text-xs font-semibold uppercase tracking-[0.12em]" :class="tone === 'muted' ? 'text-muted' : 'text-accent-strong'" data-ui="eyebrow"><slot /></component>`,
+    template: `<component :is="tag" class="text-xs font-semibold uppercase tracking-[0.12em]" :class="tone === 'muted' ? 'text-muted' : tone === 'plain' ? '' : 'text-accent-strong'" data-ui="eyebrow"><slot /></component>`,
 };
 
 /**

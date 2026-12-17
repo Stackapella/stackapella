@@ -7,8 +7,8 @@ namespace App\Support\Ops;
 use App\Models\Setting;
 
 /**
- * What the weekly sitemap check found (app:sitemap:check --save, Wednesdays, before Hillel's search
- * review): every page search engines can't index, and why, one line each. Readiness and admin's
+ * What the weekly sitemap check found (the long worker's CheckSitemapSlice, Wednesdays, before Hillel's
+ * search review, or app:sitemap:check --save): every page search engines can't index, and why, one line each. Readiness and admin's
  * overview read it; the next clean run clears it.
  */
 final class SitemapProblems

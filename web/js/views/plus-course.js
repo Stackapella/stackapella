@@ -27,9 +27,10 @@ import { sk } from '../skin.js';
 import { publicSiteUrl } from '../hosts.js';
 import { endSharpen, sharpenPicks, startSharpen } from '../sharpen.js';
 import { COURSE as READING, readingLevel } from '../reading-lines.js';
+import { Eyebrow } from '../components/lesson-ui.js';
 
 export const PlusCourseView = {
-    components: { LoadingBlock, AppScreen, CourseMap, CoursePart, CourseWall, Icon },
+    components: { LoadingBlock, AppScreen, CourseMap, CoursePart, CourseWall, Icon, Eyebrow },
     props: { id: { type: String, required: true }, song: Boolean }, // song: id is a song's, for its song course
     setup: () => ({ learning, localized, lessonMinutes }),
     data: () => ({ songLooked: false, part: new URLSearchParams(location.search).get('part'), detourShown: false }),
@@ -45,7 +46,7 @@ export const PlusCourseView = {
                 <CoursePart :course="course" class="mb-4" />
                 <p v-if="course.headphones === 'needed'" class="mb-4 flex items-center gap-2 text-sm text-muted" data-best-headphones><Icon name="headphones" :size="16" class="shrink-0" />{{ t('course.bestWithHeadphones') }}</p>
                 <section v-if="next" class="card p-6" :aria-label="t('course.hub.upNext')" data-up-next>
-                    <p class="tabular-nums text-xs font-bold uppercase tracking-[0.14em]" :style="{ color: paintInk(colour) }">{{ t('course.hub.upNextUnit', { number: next.unitIndex + 1 }) }}</p>
+                    <Eyebrow tone="plain" class="tabular-nums" :style="{ color: paintInk(colour) }">{{ t('course.hub.upNextUnit', { number: next.unitIndex + 1 }) }}</Eyebrow>
                     <h2 class="mt-1 text-3xl font-bold tracking-tight text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
                     <p v-if="line" class="mt-1 max-w-md text-muted" translate="no">{{ localized(line) }}</p>
                     <div class="mt-5 flex flex-wrap items-center gap-4">
@@ -57,7 +58,7 @@ export const PlusCourseView = {
                 </section>
                 <!-- Sharpen up: the weakest lessons, straight to their scored part (game: their stars; serious: their best). -->
                 <section v-if="sharpen.length" class="card mt-4 p-6" :aria-label="t('sharpen.title')" data-sharpen>
-                    <p class="text-xs font-bold uppercase tracking-[0.14em]" :style="{ color: paintInk(colour) }">{{ t('sharpen.title') }}</p>
+                    <Eyebrow tone="plain" :style="{ color: paintInk(colour) }">{{ t('sharpen.title') }}</Eyebrow>
                     <h2 class="mt-1 text-xl font-bold text-cream">{{ sk('sharpen.headlineSerious', 'sharpen.headline', { count: sharpen.length }) }}</h2>
                     <p class="mt-1 max-w-md text-sm text-muted">{{ t('sharpen.line') }}</p>
                     <ul class="mt-4 space-y-2">
@@ -72,7 +73,7 @@ export const PlusCourseView = {
                 <!-- Sight-singing's Fresh lines (docs/sight-singing-plan.md, slice 5): endless new lines at the level reached, once started. -->
                 <section v-if="freshLines" class="card mt-4 flex flex-wrap items-center justify-between gap-4 p-6" :aria-label="t('readLines.title')" data-fresh-lines>
                     <div class="min-w-0 flex-1">
-                        <p class="text-xs font-bold uppercase tracking-[0.14em]" :style="{ color: paintInk(colour) }">{{ t('readLines.eyebrow') }}</p>
+                        <Eyebrow tone="plain" :style="{ color: paintInk(colour) }">{{ t('readLines.eyebrow') }}</Eyebrow>
                         <h2 class="mt-1 text-xl font-bold text-cream">{{ t('readLines.title') }}</h2>
                         <p class="mt-1 max-w-md text-sm text-muted">{{ t('readLines.line') }}</p>
                     </div>

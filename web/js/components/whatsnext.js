@@ -12,16 +12,17 @@ import { account } from '../stores/account.js';
 import { loadProjects, projects } from '../stores/projects.js';
 import { whatsNext } from '../whatsnext.js';
 import { Icon } from './icon.js';
+import { Panel } from './lesson-ui.js';
 
 const WHY = { fits: tk('next.why.fits'), harder: tk('next.why.harder'), month: tk('next.why.month'), alsoLearned: tk('next.why.alsoLearned') };
 
 export const WhatsNext = {
-    components: { Icon },
+    components: { Icon, Panel },
     props: { current: { type: Object, default: null } }, // the song just finished: { id, difficulty }
     data: () => ({ items: [], finishers: null }),
     setup: () => ({ WHY, navigate }),
     template: `
-        <section v-if="items.length" class="w-full rounded-3xl border border-edge bg-panel p-4 text-start" aria-labelledby="next-title">
+        <Panel v-if="items.length" tag="section" edge class="w-full p-4 text-start" aria-labelledby="next-title">
             <h3 id="next-title" class="font-bold text-cream">{{ t('next.title') }}</h3>
             <p v-if="finishers" class="text-sm text-muted">{{ t('next.finishers', { count: formatNumber(finishers) }) }}</p>
             <ul class="mt-3 space-y-2">
@@ -32,7 +33,7 @@ export const WhatsNext = {
                     </a>
                 </li>
             </ul>
-        </section>`,
+        </Panel>`,
     async created() {
         try {
             await loadLearning();

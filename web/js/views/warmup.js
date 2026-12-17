@@ -19,6 +19,7 @@ import { learning, loadLearning } from '../stores/learning.js';
 import { codeFrom, decodeWarmup, warmupExercise, warmupRounds, warmupSeconds } from '../warmup.js';
 import { keepWarmup, keptWarmup } from '../stores/warmups.js';
 import { WarmupBuilder } from './warmup-builder.js';
+import { Eyebrow } from '../components/lesson-ui.js';
 
 const DEFAULT_HOME = 57; // as a lesson's, until the course finds the singer's own
 const REST = 2; // beats before each round: Get ready, then Breathe (on the audio clock)
@@ -26,7 +27,7 @@ const SHIFT_LIMIT = 7;
 const SOUND_NAMES = { ah: tk('warmup.sound.ah'), ee: tk('warmup.sound.ee'), oo: tk('warmup.sound.oo'), oh: tk('warmup.sound.oh'), hum: tk('warmup.sound.hum'), trill: tk('warmup.sound.trill') };
 
 export const WarmupView = {
-    components: { AppScreen, Exercise, Icon, WarmupBuilder },
+    components: { AppScreen, Exercise, Icon, WarmupBuilder, Eyebrow },
     data: () => ({ code: null, warmup: null, round: 0, running: false, previewing: false, shift: 0, results: [], finished: false, kept: false }),
     setup: () => ({ REST, SHIFT_LIMIT, SOUND_NAMES }),
     template: `
@@ -40,7 +41,7 @@ export const WarmupView = {
             </section>
             <template v-else>
                 <section class="card mt-2 space-y-3 p-5" data-warmup-card>
-                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-muted">{{ t('warmup.from') }}</p>
+                    <Eyebrow tone="muted">{{ t('warmup.from') }}</Eyebrow>
                     <h2 class="text-2xl font-bold leading-tight tracking-tight text-cream" :translate="warmup.name ? 'no' : null" data-warmup-name>{{ warmup.name || t('warmup.untitled') }}</h2>
                     <p class="text-cream">{{ t('warmup.about', { sound: t(SOUND_NAMES[warmup.sound]), rounds: rounds.length, minutes }) }}</p>
                     <p class="text-sm text-muted" data-warmup-safety>{{ t('warmup.safety') }}</p>

@@ -8,7 +8,6 @@ use App\Support\Ops\Check;
 use App\Support\Ops\Readiness;
 use App\Support\Ops\SitemapProblems;
 use App\Support\Site\SitemapCheck;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -154,25 +153,6 @@ final class SitemapCheckTest extends TestCase
         $asked = 0;
         $run()->assertSuccessful();
         $this->assertSame(0, $asked);
-
-        $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => str_contains((string) $e->command, 'app:sitemap:check --if-new-build'));
-        $this->assertNotNull($event);
-        $this->assertSame('10-59/15 * * * *', $event->expression);
-        $this->assertTrue($event->onOneServer);
-        $this->assertTrue($event->runInBackground);
-        $this->assertTrue($event->withoutOverlapping);
-        config(['selfhost.enabled' => true]);
-        $this->assertFalse($event->filtersPass(app()));
-    }
-
-    public function test_it_runs_on_wednesday_mornings_on_our_own_site_only(): void
-    {
-        $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => str_contains((string) $e->command, 'app:sitemap:check --save'));
-
-        $this->assertNotNull($event);
-        $this->assertSame('31 5 * * 3', $event->expression);
-        $this->assertTrue($event->filtersPass(app()));
-        config(['selfhost.enabled' => true]);
-        $this->assertFalse($event->filtersPass(app()));
+        // The schedule's own runs, the weekly and the deploy's, are the long worker's slices (SitemapCheckSliceTest).
     }
 }

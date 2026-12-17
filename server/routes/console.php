@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\BackupRun;
 use App\Console\Commands\RecordPageVersions;
+use App\Jobs\CheckSitemapSlice;
 use App\Jobs\DateSitemapPages;
 use App\Jobs\SubmitIndexNowBatch;
 use App\Support\Stats\ReportDay;
@@ -375,26 +376,25 @@ Schedule::job(new DateSitemapPages)
 
 // The sitemap as a search engine reads it, on our own public site: polite (one page at a time,
 // 300 ms apart) and read-only, Wednesdays before Hillel's search review; the result shows in
-// Readiness and admin's overview (SitemapProblems). About 10 minutes, so in the background.
-Schedule::command('app:sitemap:check --save')
+// Readiness and admin's overview (SitemapProblems). About 35 minutes, so queued for the long worker
+// in slices of about four (CheckSitemapSlice): run whole, it stacked with the hourly tasks on the
+// scheduler's memory and restarted it mid-run (2026-12-16).
+Schedule::job(new CheckSitemapSlice)
     ->onOneServer()
     ->name('sitemap-check')
     ->weeklyOn(3, '05:31')
     // Our own public site only: a self-hosted install has no sitemap of ours to check.
-    ->when(static fn (): bool => config('selfhost.enabled') !== true)
-    ->withoutOverlapping(60)
-    ->runInBackground();
+    ->when(static fn (): bool => config('selfhost.enabled') !== true);
 
 // And after each deploy, only while the kept result has problems from an earlier build (Hillel, 2026-12-05: "clear now +
-// self-heal"): a problem a deploy fixed clears within a quarter hour instead of lingering until Wednesday.
-Schedule::command('app:sitemap:check --if-new-build')
+// self-heal"): a problem a deploy fixed clears within a quarter hour of the walk instead of lingering until Wednesday. The
+// same walk, so queued too; the quarter hour also takes up a walk that died part way. Asking is a read or two.
+Schedule::job(new CheckSitemapSlice(ifNewBuild: true))
     ->onOneServer()
     ->name('sitemap-check-deploy')
     // Every quarter hour, in minutes the other tasks leave free (ScheduleSpreadTest).
     ->cron('10-59/15 * * * *')
-    ->when(static fn (): bool => config('selfhost.enabled') !== true)
-    ->withoutOverlapping(60)
-    ->runInBackground();
+    ->when(static fn (): bool => config('selfhost.enabled') !== true && CheckSitemapSlice::due());
 
 // IndexNow (Hillel, 2026-11-09): hourly, our pages new to the sitemap or whose words changed, while
 // Admin's indexnow switch is on; after the sitemap's dating (04:20 and each deploy's), so a change is
