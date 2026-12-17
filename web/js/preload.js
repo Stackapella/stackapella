@@ -189,6 +189,7 @@
         '/js/singing-test/score.js',
         '/js/mic-level.js',
         '/js/soften-breaths.js',
+        '/js/grand-chord.js',
         '/js/breaths.js',
     ];
     // preload_list.py: learn end

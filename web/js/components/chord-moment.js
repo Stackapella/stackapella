@@ -13,6 +13,7 @@ import { keepChordAgain } from '../stores/learning.js';
 import { hear, listener, LISTEN_CLARITY } from '../listen.js';
 import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
+import { grandChordOn, grandLanes, grandMix } from '../grand-chord.js';
 import { count } from '../usage.js';
 import { GameOnly } from '../skin.js';
 import { Icon } from './icon.js';
@@ -76,6 +77,14 @@ export function chordPlaceLine(chord) {
     return t('chordMoment.line');
 }
 
+/**
+ * What lesson 1's chord moment plays: the grand chord (js/grand-chord.js, eight seconds, I IV(add9) I V I round their
+ * note) where it's on, else today's held chord. The account wall's take plays the same.
+ */
+export function momentMix(clip, note) {
+    return grandChordOn() ? grandMix(clip, note) : chordMix(clip, note);
+}
+
 /** Your clip and the two guide voices, mixed: `{ samples, sampleRate }`. */
 export function chordMix(clip, note) {
     const { sampleRate } = clip;
@@ -127,6 +136,7 @@ export const ChordMoment = {
         </Panel>`,
     computed: {
         lanes() {
+            if (grandChordOn()) return grandLanes(this.note); // the grand chord: where it lands, its last chord
             return [...chordAround(this.note)].reverse(); // high to low, as a score reads
         },
         chord: (vm) => chordOf(vm.lanes),
@@ -152,7 +162,7 @@ export const ChordMoment = {
         play(after) {
             if (this.playing || engine.ctx?.state !== 'running') return; // no sound yet (a paused context never ends what it's given): its Play is there
             hush(); // our host's line beside it, if it's playing
-            const { samples, sampleRate } = chordMix(this.clip, this.note);
+            const { samples, sampleRate } = momentMix(this.clip, this.note);
             const source = engine.ctx.createBufferSource();
             source.buffer = engine.toBuffer(samples, sampleRate);
             source.connect(engine.playBus);

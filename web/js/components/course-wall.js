@@ -28,6 +28,7 @@ import { TomorrowCalendar } from './tomorrow-calendar.js';
 import { wallDown, wallUp } from '../asks.js';
 import { SongBars } from './song-bars.js';
 import { ListCard, ListRow, NoteDisc } from './lesson-ui.js';
+import { grandChordOn, SECONDS as GRAND_SECONDS } from '../grand-chord.js';
 
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 
@@ -43,7 +44,7 @@ const WallTake = {
     setup: () => ({ midiName }),
     data: () => ({ playing: false, at: 0 }),
     computed: {
-        seconds: (vm) => vm.take.samples.length / vm.take.sampleRate,
+        seconds: (vm) => (grandChordOn() ? GRAND_SECONDS : vm.take.samples.length / vm.take.sampleRate), // what plays: the grand chord's eight seconds, where it's on
         length: (vm) => `0:${String(Math.max(1, Math.round(vm.seconds))).padStart(2, '0')}`, // i18n-ignore: a time
         /** The take's loudness in 32 bars, the quietest a third of the tallest's height. */
         bars() {
@@ -72,11 +73,11 @@ const WallTake = {
     methods: {
         async toggle() {
             if (this.playing) return this.stop();
-            const [{ engine, unlock }, { chordMix }] = await Promise.all([import('../audio.js'), import('./chord-moment.js')]);
+            const [{ engine, unlock }, { momentMix }] = await Promise.all([import('../audio.js'), import('./chord-moment.js')]);
             await unlock();
             const ctx = engine.ctx;
             const source = ctx.createBufferSource();
-            const { samples, sampleRate } = chordMix(this.take, this.take.note); // the take's own length: the bars fill over it
+            const { samples, sampleRate } = momentMix(this.take, this.take.note); // the take's own length: the bars fill over it
             source.buffer = engine.toBuffer(samples, sampleRate);
             source.connect(engine.playBus);
             const start = ctx.currentTime + 0.03;

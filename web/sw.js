@@ -406,6 +406,7 @@ const SHELL = [
     '/js/components/voice-card.js',
     '/js/components/lesson-ui.js',
     '/js/components/note-keyboard.js',
+    '/js/grand-chord.js',
     '/js/components/create/hum-tune.js',
     '/js/components/listening.js',
     '/js/components/voice-capture.js',
