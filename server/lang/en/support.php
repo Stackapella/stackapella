@@ -40,7 +40,7 @@ return [
             'body' => "Thanks for writing. Plus bought in the App Store is refunded by Apple rather than by us: ask at reportaproblem.apple.com, sign in with your Apple ID, and choose the Stackapella subscription. Apple decides, usually within a couple of days.\n\nIf you bought it in Google Play, we've refunded it there; it reaches you in a few days, depending on how you paid.",
         ],
         'cancelling' => [
-            'title' => 'Cancelling Plus',
+            'title' => 'Canceling Plus',
             'body' => "Thanks for writing. You can cancel any time in the app: Settings, then Plan and storage, then Manage your plan. Plus stays on until the end of the period you've paid for, and nothing more is charged.\n\nIf you bought Plus in the App Store or Google Play, cancel it there instead: on an iPhone, Settings, then your name, then Subscriptions; on Android, Google Play, then Payments and subscriptions.",
         ],
         'tracks_score' => [

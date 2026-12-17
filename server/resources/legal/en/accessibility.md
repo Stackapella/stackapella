@@ -41,14 +41,14 @@ was last updated on 30 October 2026.
   says what it hears once it settles, then names your note in one line; Sing says the count-in once
   and when recording starts, never every beat; and after a take, focus moves to its result, so the
   measure is read first. In the song editor, notes also have a list view.
-- **Not by colour alone:** your pitch is also given in words and note names, like "Now G4, next
-  F#4" and "On the note", and each part's colour is picked to stay distinct.
+- **Not by color alone:** your pitch is also given in words and note names, like "Now G4, next
+  F#4" and "On the note", and each part's color is picked to stay distinct.
 - **Reduced motion:** if your device asks for less motion, the app's animations (celebrations,
   moving lesson drawings and game effects) stay still, and nothing moves on its own while you're
   idle.
 - **Size and zoom:** every control is at least 24 by 24 pixels, and most are 44 or more on phones.
   The app works from 320 pixels wide without scrolling sideways, and pinch zoom is never blocked.
-- **High contrast:** Windows High Contrast (forced colours) is supported, and controls keep their
+- **High contrast:** Windows High Contrast (forced colors) is supported, and controls keep their
   borders and focus rings.
 - **Calmer or quieter:** sounds and game effects can each be turned off, and the serious look drops
   stars, XP, badges and streaks.

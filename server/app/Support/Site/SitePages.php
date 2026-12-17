@@ -41,9 +41,15 @@ final class SitePages
      */
     public const REMOVED_COURSES = ['beatboxing' => '/courses', 'vocal-percussion' => '/guides/vocal-percussion', 'overtone-singing' => '/courses', 'character-voices' => '/courses', 'accents' => '/courses'];
 
+    /**
+     * Courses whose page moved, each old address to the new one (301), lesson pages too: Musical theatre became Musical
+     * theater, American spelling everywhere (Hillel, 2026-12-17). The course's own id, its clips and progress stay.
+     */
+    public const RENAMED_COURSES = ['musical-theatre' => 'musical-theater'];
+
     public const COURSES = [
         'counterpoint', 'vibrato', 'range-and-registers', 'belting', 'breath-and-stamina', 'diction', 'sight-singing', 'ear-training', 'perfect-your-pitch',
-        'scat', 'barbershop', 'gospel-runs', 'yodeling', 'folk-and-early-music', 'musical-theatre', 'pop-and-country', 'a-cappella-bass', 'other-languages',
+        'scat', 'barbershop', 'gospel-runs', 'yodeling', 'folk-and-early-music', 'musical-theater', 'pop-and-country', 'a-cappella-bass', 'other-languages',
         'whistling', 'humming-and-lip-trills', 'live-looping', 'improvising-harmony', 'backing-vocals', 'sea-shanties-and-work-songs', 'classical-singing-basics', 'blues-singing',
         'learn-your-choir-part',
     ];

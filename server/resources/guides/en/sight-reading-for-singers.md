@@ -27,7 +27,7 @@ key signature at the start of each line tells you where it sits.
 - **Flats:** the last flat sits on **fa**. With two or more flats, there's a quicker way: do sits on the
   next-to-last flat.
 
-Before you sing a note, find do on the stave and hum it, or play it. Every other note is counted from
+Before you sing a note, find do on the staff and hum it, or play it. Every other note is counted from
 there.
 
 ## Moveable do or fixed do?
@@ -40,7 +40,7 @@ syllables in any key.
 
 ## Read steps and skips
 
-The stave is a ladder. Each line and each space is one note, and higher on the stave is higher in pitch.
+The staff is a ladder. Each line and each space is one note, and higher on the staff is higher in pitch.
 
 - **A step** goes from a line to the next space, or a space to the next line: do to re, re to mi. Most
   tunes move mostly by step.
@@ -60,13 +60,13 @@ note. In a choir, the music won't wait for you.
 
 The shape of each note says how long it lasts.
 
-- **Crotchet** (a quarter note): filled, with a stem. One beat.
-- **Minim** (a half note): hollow, with a stem. Two beats.
-- **Semibreve** (a whole note): hollow, no stem. Four beats.
-- **Quaver** (an eighth note): filled, with a flag or joined to its neighbour by a beam. Half a beat, so two
+- **Quarter note:** filled, with a stem. One beat.
+- **Half note:** hollow, with a stem. Two beats.
+- **Whole note:** hollow, no stem. Four beats.
+- **Eighth note:** filled, with a flag or joined to its neighbor by a beam. Half a beat, so two
   fit in one beat.
 
-- **A dot** makes a note half as long again: a dotted minim is three beats, a whole bar of a waltz.
+- **A dot** makes a note half as long again: a dotted half note is three beats, a whole bar of a waltz.
 - **A tie** joins two of the same note: sing it once and hold through.
 - **A rest** is silence that still counts. Count it, don't skip it.
 
@@ -75,7 +75,7 @@ even through a mistake. A metronome helps at first: slow enough that you can rea
 
 ## The two half steps, and minor
 
-Most steps on the stave are whole steps. Two of them are only half as far, though they look exactly the
+Most steps on the staff are whole steps. Two of them are only half as far, though they look exactly the
 same: **mi to fa** and **ti to do**. Sing those close together. Ti in particular leans up into do.
 
 The same notes can make a minor key. Find do from the signature as usual, then **la**, a skip below it.
@@ -87,12 +87,12 @@ signature doesn't change, so you read the notes exactly as before.
 A choir part rarely has the tune. Altos often hold one note while the melody moves above them; tenors
 and basses move in their own shapes.
 
-- **Read your line, not the tune.** Keep your eyes on your own stave, even when the melody sounds more
+- **Read your line, not the tune.** Keep your eyes on your own staff, even when the melody sounds more
   interesting.
 - **Look at the shape first.** Long held notes, then where it climbs or falls.
 - **Lost your place?** Find the first note of the next bar and come back in there.
-- **Know your clef.** In a choral score with a stave for each part, the tenor is usually written in the treble
-  clef, an octave higher than it sounds; in a hymn book the tenor shares the bass-clef stave with the bass.
+- **Know your clef.** In a choral score with a staff for each part, the tenor is usually written in the treble
+  clef, an octave higher than it sounds; in a hymn book the tenor shares the bass-clef staff with the bass.
 
 The first time, read your part on its own. Then read it while the other parts sing around you: that's
 the real test, and the one that makes rehearsals easier.

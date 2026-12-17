@@ -61,7 +61,7 @@ final class ClipTune
         }
 
         return Template::query()->with('currentVersion')->where('slug', $slug)->whereNull('owner_id')->whereNull('deleted_at')->first()->currentVersion
-            ?? throw new \LogicException("The clip template {$slug} is in the catalogue.");
+            ?? throw new \LogicException("The clip template {$slug} is in the catalog.");
     }
 
     /**

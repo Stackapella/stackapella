@@ -18,7 +18,7 @@ terms follow.
   accept it, it becomes the real voice everyone hears there.
 - **It's unpaid, and nothing is guaranteed:** we may accept a take, ask for another, or not use it.
 - **Only your own voice:** no samples, no one else's recording, no other material.
-- **You give us a licence** to use and edit your recording in the app, on the site, in exports and
+- **You give us a license** to use and edit your recording in the app, on the site, in exports and
   in our apps, and for it to be heard inside the harmonies people make and share.
 - **You choose** whether you're credited by name, with a link to your public profile, or stay
   anonymous, and you can change that at any time.
@@ -42,11 +42,11 @@ use it, and we don't have to give a reason.
 2.1 Volunteering is unpaid. Nothing in this agreement entitles you to payment, now or later, and
 nothing we accept obliges us to keep using it.
 
-## 3. Your recordings and the licence
+## 3. Your recordings and the license
 
-3.1 **You keep the rights in your recordings,** apart from the licence you give us here.
+3.1 **You keep the rights in your recordings,** apart from the license you give us here.
 
-3.2 You give Stackapella a **worldwide, royalty-free, non-exclusive, perpetual licence** (until you
+3.2 You give Stackapella a **worldwide, royalty-free, non-exclusive, perpetual license** (until you
 ask us to stop, under section 5) to:
 - store, edit (trim, adjust timing and loudness, mix) and copy your recordings;
 - use them as guide voices and lesson clips in the Stackapella app, on the site, in exports and in
@@ -57,7 +57,7 @@ ask us to stop, under section 5) to:
   elsewhere.
 
 3.3 You confirm each recording is **your own voice**, made for this, with no samples and no part of
-anyone else's recording; that you have the right to give this licence; and that nobody else has a
+anyone else's recording; that you have the right to give this license; and that nobody else has a
 claim on it.
 
 ## 4. Credit

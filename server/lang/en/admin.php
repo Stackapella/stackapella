@@ -23,7 +23,7 @@ return [
         'signed_out' => 'You\'re signed out.',
         'your_google_id' => 'Your email is on the admin list, but this Google ID isn\'t yet. Add it to ADMIN_GOOGLE_IDS (or EDITOR_GOOGLE_IDS), sign in again, then give yourself the role with php artisan app:admin:grant and this ID:',
         'errors' => [
-            'cancelled' => 'Signing in was cancelled. Try again when you\'re ready.',
+            'cancelled' => 'Signing in was canceled. Try again when you\'re ready.',
             'expired' => 'That took a little too long. Please try again.',
             'failed' => 'Google didn\'t answer. Please try again in a moment.',
             'unverified' => 'Google hasn\'t confirmed this account\'s email yet, so it can\'t be used to sign in.',
@@ -60,7 +60,7 @@ return [
         'challenge_intro' => 'One more step to open admin.',
         'sudo_intro' => 'This change needs a fresh check. Confirm it\'s you, and you\'ll go straight back.',
         'unsupported' => 'This browser can\'t use passkeys here. Use the authenticator app instead.',
-        'cancelled' => 'Cancelled. Try again when you\'re ready.',
+        'cancelled' => 'Canceled. Try again when you\'re ready.',
         'too_slow' => 'That took too long. Please try again.',
         'passkey_not_saved' => 'That passkey couldn\'t be saved. Please try again.',
         'passkey_failed' => 'That passkey didn\'t work. Try again, or use a code.',

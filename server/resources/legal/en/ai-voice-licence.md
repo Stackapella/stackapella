@@ -1,11 +1,11 @@
 ---
-title: AI voice licence
+title: AI voice license
 version: 1
 reviewed: false
 drafted: 2026-11-20
 ---
 
-# AI voice licence
+# AI voice license
 
 ## The short version
 
@@ -18,7 +18,7 @@ drafted: 2026-11-20
 
 ## The terms
 
-1. **What you allow.** You give Stackapella a worldwide, royalty-free, non-exclusive licence, until you withdraw, to
+1. **What you allow.** You give Stackapella a worldwide, royalty-free, non-exclusive license, until you withdraw, to
 make an AI voice from your recordings and use it to sing parts of songs in our library that have no real singer's
 take, with their own notes and words: in the app, on our song pages, and inside the harmonies people make with the app
 and share (even where they earn money from them), always marked as AI. It may also be heard in demos on our site of AI
@@ -43,7 +43,7 @@ already made or exported. Your other recordings and agreements don't change, and
 responsible for your own taxes. If nothing was agreed, there is none.
 
 7. **Your data.** We keep what this needs: the piece of your recordings, the parts, your credit choice, which version
-of this licence you accepted and when, and whether you withdrew. We never use them to identify you. Parts are made on
+of this license you accepted and when, and whether you withdrew. We never use them to identify you. Parts are made on
 the servers of our GPU provider, Modal, in the United States, which keep what they process (the piece of your
 recordings and the part made from it) encrypted for at most 7 days, then delete it.
 

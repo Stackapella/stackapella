@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * The choir plans' Stripe prices against config (docs/choir-plans-go-live.md): each set, active, yearly, USD at
- * billing.choir.plan_amounts with its tax behaviour, and the EUR and GBP options at theirs. It only reads from Stripe.
+ * billing.choir.plan_amounts with its tax behavior, and the EUR and GBP options at theirs. It only reads from Stripe.
  * A problem names the plan and the field ("choir_60: GBP option 21900 expected, none set"), never a key.
  */
 final class ChoirPrices
@@ -29,13 +29,13 @@ final class ChoirPrices
 
         // The founding season's one-time price (Admin's invoice), checked beside them.
         $ids['founding'] = (string) config('billing.choir.founding.price');
-        // The school class licence's yearly price (docs/class-license-plan.md).
+        // The school class license's yearly price (docs/class-license-plan.md).
         $ids['school_class'] = (string) config('billing.choir.class_price');
 
         // What a missing price blocks, named one by one (ai-voice, 2026-12-01: "Not set: founding" once said choir plans
         // couldn't be bought while both of theirs passed). The prices that are set are still checked against Stripe.
         $unset = array_keys(array_filter($ids, static fn (string $id): bool => $id === ''));
-        // The class licence's price is needed only once teachers can buy one (ai-voice, 2026-12-03: "Not set:
+        // The class license's price is needed only once teachers can buy one (ai-voice, 2026-12-03: "Not set:
         // school_class" emailed Hillel while class_license was off). Unset then, it passes and says why.
         $idle = '';
 
@@ -60,10 +60,10 @@ final class ChoirPrices
         }
 
         if ($idle !== '') {
-            return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.'.$idle);
+            return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behavior.'.$idle);
         }
 
-        return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60, the founding season and the class licence match config: amounts in USD, EUR and GBP, how often, and their tax behaviour.');
+        return Check::pass('payments', 'choir_prices', $label, 'Choir 25, Choir 60, the founding season and the class license match config: amounts in USD, EUR and GBP, how often, and their tax behavior.');
     }
 
     /** Each price's setting. */
@@ -90,7 +90,7 @@ final class ChoirPrices
         }
 
         if (in_array('school_class', $unset, true)) {
-            $said[] = "Teachers can't buy a class licence (and class_license shouldn't go on) until STRIPE_PRICE_SCHOOL_CLASS is set.";
+            $said[] = "Teachers can't buy a class license (and class_license shouldn't go on) until STRIPE_PRICE_SCHOOL_CLASS is set.";
         }
 
         return implode(' ', $said);
@@ -129,7 +129,7 @@ final class ChoirPrices
         }
 
         if (($price->tax_behavior ?? null) !== (($usd['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive')) {
-            $problems[] = "{$plan}: USD tax behaviour ".(($usd['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive').' expected';
+            $problems[] = "{$plan}: USD tax behavior ".(($usd['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive').' expected';
         }
 
         $options = $price->currency_options?->toArray() ?? [];
@@ -150,7 +150,7 @@ final class ChoirPrices
             }
 
             if (($option['tax_behavior'] ?? null) !== (($want['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive')) {
-                $problems[] = "{$plan}: ".strtoupper($currency).' tax behaviour '.(($want['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive').' expected';
+                $problems[] = "{$plan}: ".strtoupper($currency).' tax behavior '.(($want['tax_inclusive'] ?? false) ? 'inclusive' : 'exclusive').' expected';
             }
         }
 
@@ -158,7 +158,7 @@ final class ChoirPrices
     }
 
     /**
-     * The class licence's amounts in plan_amounts' shape (a currency's amount under "school_class", its tax as the plans').
+     * The class license's amounts in plan_amounts' shape (a currency's amount under "school_class", its tax as the plans').
      *
      * @return array<string, array<string, int|bool>>
      */

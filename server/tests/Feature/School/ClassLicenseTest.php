@@ -103,7 +103,7 @@ final class ClassLicenseTest extends TestCase
         $this->assertSame(1, $this->counted('class_license_card'));
         $this->assertSame(0, $this->counted('plus_started'));
         Notification::assertSentToTimes($this->admin, OpsAlert::class, 1);
-        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class licence bought by card: Ms Lee');
+        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class license bought by card: Ms Lee');
         $this->getJson('/api/billing')->assertJsonPath('data.plan', 'free');
 
         // Admin sees it on the teacher.
@@ -120,7 +120,7 @@ final class ClassLicenseTest extends TestCase
         $asked->assertJsonPath('data.holding', 1)->assertJsonPath('data.licences.0.method', 'invoice');
         $license = SchoolLicense::query()->sole();
         $this->assertSame(1, $this->counted('class_license_invoice_requested'));
-        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class licence by invoice asked for: Ms Lee'
+        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class license by invoice asked for: Ms Lee'
             && ! str_contains((string) json_encode($alert->tables), 'office@school.example.com'));
 
         $invoice = ['id' => 'in_school_1', 'customer' => $this->teacher->fresh()?->stripe_id, 'collection_method' => 'send_invoice', 'amount_due' => 9900, 'amount_paid' => 0, 'currency' => 'eur',
@@ -139,14 +139,14 @@ final class ClassLicenseTest extends TestCase
         $this->assertNull($license->fresh()?->invoice_due_at);
         $this->getJson('/api/school/licenses')->assertJsonPath('data.holding', 1);
         $this->assertSame(1, $this->counted('class_license_invoice_paid'));
-        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class licence invoice paid: Ms Lee');
+        Notification::assertSentTo($this->admin, OpsAlert::class, static fn (OpsAlert $alert): bool => $alert->subject === 'Class license invoice paid: Ms Lee');
     }
 
     public function test_admins_revenue_and_the_digest_show_licences_only_while_the_switch_is_on(): void
     {
         $this->actingAsAdmin($this->admin);
         $this->getJson('/api/admin/revenue')->assertJsonPath('data.licences', null);
-        $this->assertNotContains('Class licences bought by card', array_column(DigestTables::choirPlans(now()->subDay()->toDateString())['rows'], 0));
+        $this->assertNotContains('Class licenses bought by card', array_column(DigestTables::choirPlans(now()->subDay()->toDateString())['rows'], 0));
 
         app(Flags::class)->set('class_license', 'on', null, 'test');
         // One by card in euros, one by invoice in dollars with its invoice open, one overdue (adds nothing).
@@ -162,7 +162,7 @@ final class ClassLicenseTest extends TestCase
         $revenue->assertJsonPath('data.licences', ['licences' => 2, 'card' => 1, 'invoice' => 1, 'invoiceOpen' => 1, 'arr' => [['currency' => 'eur', 'cents' => 9900], ['currency' => 'usd', 'cents' => 9900]]]);
 
         $rows = collect(DigestTables::choirPlans(now()->subDay()->toDateString())['rows'])->keyBy(0);
-        $this->assertSame(['2', '0', '▲ +2 (new)'], array_slice($rows['Class licences bought by card'], 1));
-        $this->assertSame('€99, $99', $rows["Class licences' revenue a year (now, 2 holding)"][1]);
+        $this->assertSame(['2', '0', '▲ +2 (new)'], array_slice($rows['Class licenses bought by card'], 1));
+        $this->assertSame('€99, $99', $rows["Class licenses' revenue a year (now, 2 holding)"][1]);
     }
 }

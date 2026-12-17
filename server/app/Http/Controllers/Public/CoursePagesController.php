@@ -74,6 +74,9 @@ final class CoursePagesController extends Controller
         if (isset(SitePages::REMOVED_COURSES[$slug])) {
             return redirect(Landing::withQuery($request, SitePages::REMOVED_COURSES[$slug]), 301);
         }
+        if (isset(SitePages::RENAMED_COURSES[$slug])) {
+            return redirect(Landing::withQuery($request, '/courses/'.SitePages::RENAMED_COURSES[$slug]), 301);
+        }
 
         if (! in_array($slug, SitePages::courses(), true)) {
             return response()->view('public.page-gone', ['links' => ['app' => '/courses']], 404, SongPagesController::headers());

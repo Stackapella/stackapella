@@ -95,7 +95,7 @@ final class ChoirPricesTest extends TestCase
 
         // The readiness email Hillel got (2026-12-03): class_license off, its price unset, so nothing to warn about.
         $off = app(ChoirPrices::class)->check();
-        $this->assertSame([Check::PASS, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behaviour. Not set: school_class, not needed while class_license is off.'],
+        $this->assertSame([Check::PASS, 'Choir 25, Choir 60 and the founding season match config: amounts in USD, EUR and GBP, how often, and their tax behavior. Not set: school_class, not needed while class_license is off.'],
             [$off->status, $off->message]);
 
         // Another price unset still warns, naming only that one.
@@ -115,7 +115,7 @@ final class ChoirPricesTest extends TestCase
 
         config(['billing.choir.class_price' => '']);
         $unset = app(ChoirPrices::class)->check();
-        $this->assertSame([Check::WARN, 'Not set: school_class. Teachers can\'t buy a class licence (and class_license shouldn\'t go on) until STRIPE_PRICE_SCHOOL_CLASS is set.', 'Set STRIPE_PRICE_SCHOOL_CLASS (docs/choir-plans-go-live.md).'],
+        $this->assertSame([Check::WARN, 'Not set: school_class. Teachers can\'t buy a class license (and class_license shouldn\'t go on) until STRIPE_PRICE_SCHOOL_CLASS is set.', 'Set STRIPE_PRICE_SCHOOL_CLASS (docs/choir-plans-go-live.md).'],
             [$unset->status, $unset->message, $unset->fix]);
 
         config(['billing.choir.class_price' => 'price_school']);
@@ -133,7 +133,7 @@ final class ChoirPricesTest extends TestCase
         $check = app(ChoirPrices::class)->check();
 
         $this->assertSame(Check::FAIL, $check->status);
-        $this->assertSame('choir_25: not yearly; choir_25: USD 14900 expected, it is 15900; choir_25: EUR tax behaviour inclusive expected; choir_60: GBP option 21900 expected, none set; founding: not one-time; founding: GBP option 8900 expected, it is 9900.', $check->message);
+        $this->assertSame('choir_25: not yearly; choir_25: USD 14900 expected, it is 15900; choir_25: EUR tax behavior inclusive expected; choir_60: GBP option 21900 expected, none set; founding: not one-time; founding: GBP option 8900 expected, it is 9900.', $check->message);
         $this->assertStringNotContainsString('sk_test', $check->message.$check->fix);
     }
 

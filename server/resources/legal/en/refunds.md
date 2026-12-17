@@ -9,7 +9,7 @@ drafted: 2026-10-27
 
 This policy covers Stackapella Plus. Coaching has its own refund rules, in the marketplace terms.
 
-## Cancelling
+## Canceling
 
 You can cancel Plus at any time, online: Settings, then Plan and storage, then Manage your plan.
 Plus stays on until the end of the period you've paid for, and nothing more is charged. Nothing
@@ -18,13 +18,13 @@ you've made is deleted (see the terms, "The free plan, and moving back to it").
 ## No free trial
 
 Plus is charged from the start, with the refunds below. If you started a free trial before we
-stopped offering one (November 2026), it runs to the end checkout showed you, and cancelling before
+stopped offering one (November 2026), it runs to the end checkout showed you, and canceling before
 that date still costs nothing.
 
 ## Refunds
 
 - **A yearly plan:** if you ask within 14 days of being charged, we refund it in full.
-- **Mistakes are always refunded:** if you were charged twice, or charged after you cancelled, we
+- **Mistakes are always refunded:** if you were charged twice, or charged after you canceled, we
   refund it in full.
 
 To ask, use Contact us in the app or write to contact@stackapella.com from the address on your

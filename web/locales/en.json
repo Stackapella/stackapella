@@ -162,7 +162,7 @@
             "closer": "You're near the notes more often than not. Short, regular practice moves this quickly.",
             "nearly": "Most of your notes land close. The last few cents come from listening as you hold.",
             "inTune": "Your notes land in tune. A choir would hear you as right on.",
-            "precise": "Your notes land very close to the centre, and steadily."
+            "precise": "Your notes land very close to the center, and steadily."
         },
         "measure": {
             "match": "Your notes were {cents} cents off on average.",
@@ -941,7 +941,7 @@
             "soloTutti": "Solo and Tutti aren't followed yet: everyone sings. {count, plural, one {Bar {bars}.} other {Bars {bars}.}}",
             "divisi": "{name} splits into two notes in {count, plural, one {bar {bars}} other {bars {bars}}}: choose the top or the bottom.",
             "verses": "Only verse 1's words are kept. The file has {count}.",
-            "metreChanges": "The metre changes later on. The first one is kept.",
+            "metreChanges": "The meter changes later on. The first one is kept.",
             "tempoChanges": "The speed changes later on. The first one is kept.",
             "graces": "{count, plural, one {A grace note is left out.} other {# grace notes are left out.}}",
             "metreWritten": "Its {from} is written as {to}, which sounds the same."
@@ -968,8 +968,8 @@
         },
         "error": {
             "unreadable": "That file isn't sheet music we can read. Try MusicXML (.musicxml or .mxl) or MIDI.",
-            "metre": "Its metre ({metre}) can't be sung here yet.",
-            "metreChange": "The metre changes partway through (it starts in {metre}). Songs with a metre change can't be brought in yet.",
+            "metre": "Its meter ({metre}) can't be sung here yet.",
+            "metreChange": "The meter changes partway through (it starts in {metre}). Songs with a meter change can't be brought in yet.",
             "empty": "We couldn't find any notes in that file.",
             "signIn": "Bringing in sheet music needs a free account. Your songs and progress come with you."
         }
@@ -986,7 +986,7 @@
         "rerecord": "Sing again",
         "clearTake": "Delete take",
         "delete": "Delete part",
-        "panCentre": "Centre",
+        "panCentre": "Center",
         "panLeft": "{percent}% left",
         "panRight": "{percent}% right",
         "asRecorded": "As recorded",
@@ -1349,7 +1349,7 @@
             "funnel": "Funnel",
             "funnelHint": "The onboarding funnel and its A/B experiments, from the anonymous counts.",
             "dropoffs": "Drop-offs",
-            "dropoffsHint": "Where singers stop, step by step: the week's worst, each against its neighbours and its weeks before.",
+            "dropoffsHint": "Where singers stop, step by step: the week's worst, each against its neighbors and its weeks before.",
             "sharing": "Sharing",
             "sharingHint": "How often singers pass the app on, from where, and what comes of it.",
             "breadth": "Breadth",
@@ -1616,7 +1616,7 @@
                     "plus": "Plus",
                     "choir_25": "Choir 25",
                     "choir_60": "Choir 60",
-                    "school_class": "Class licence"
+                    "school_class": "Class license"
                 },
                 "from": {
                     "storage_limit": "Storage full",
@@ -1664,7 +1664,7 @@
             "choirPlans": "Choir plans a year ({count, plural, one {# choir} other {# choirs}})",
             "choirPlansUsed": "{used} singers in plans for {bought}. Not in Plus's figures above.",
             "choirPlansByHand": "{founding} founding and {larger} larger set by hand: counted here, not in the yearly sum.",
-            "classLicences": "{count, plural, one {# class licence} other {# class licences}} a year",
+            "classLicences": "{count, plural, one {# class license} other {# class licenses}} a year",
             "classLicencesHow": "{card} by card, {invoice} by invoice, {open} invoice not yet paid",
             "title": "Revenue",
             "intro": "From our own subscription and payment records. Each currency stays as it is, never converted.",
@@ -1682,7 +1682,7 @@
                 "paying": "Paying",
                 "trialing": "On a trial",
                 "pastDue": "Payment failed",
-                "cancelling": "Cancelling"
+                "cancelling": "Canceling"
             },
             "store": {
                 "web": "Web (Stripe)",
@@ -1793,7 +1793,7 @@
             "own_choir_songs": "Your own choir on your own songs",
             "own_choir_together": "A choir with friends",
             "choir_seats": "Choir plans",
-            "class_license": "Class licences",
+            "class_license": "Class licenses",
             "schools": "Schools",
             "compare_pages": "Comparison pages",
             "open_source": "Open source",
@@ -1847,20 +1847,20 @@
             "open_parts": "A shelf of harmonies with a part left open for anyone to sing.",
             "virtual_choir": "Song by song, everyone's voices mixed into one choir. Meant for 30 voices across 3 parts in a song.",
             "song_requests": "Singers ask for songs and vote on them.",
-            "ideas": "The Ideas shelf: hummed tunes people share for others to harmonise. It can open before the gallery.",
+            "ideas": "The Ideas shelf: hummed tunes people share for others to harmonize. It can open before the gallery.",
             "plus_courses": "The deeper courses for everyone. While it's off, only staff see them.",
             "lesson_try": "A lesson's public page lets a reader try one listen-and-choose round, no mic, then keep going in the app.",
             "coach_signup": "Coaches apply and, once approved, sell lessons through their own profile link (the directory stays off on its own).",
             "your_tune": "The Hum a tune page and the landing's line about it.",
             "sheet_import": "Importing a song from sheet music. Needs the server's guardrails and a DMCA agent first.",
             "lend_voice": "Volunteers record the songs' and lessons' missing real voices. Off until the agreement and terms are reviewed.",
-            "ai_voices": "AI voices fill parts with no real voice, labelled as AI everywhere, in the app and on the site, and only voices whose consent is recorded. Off, they exist only in Admin.",
+            "ai_voices": "AI voices fill parts with no real voice, labeled as AI everywhere, in the app and on the site, and only voices whose consent is recorded. Off, they exist only in Admin.",
             "own_choir_teaser": "The song pages' \"Hear yourself as a choir, coming soon\" button.",
             "own_choir": "Hear yourself as a whole choir: record, wait and listen. Invited accounts first.",
             "own_choir_songs": "Singers hear their own songs from the creator in a voice like theirs too, a hummed one from the humming itself. Needs Your own choir on.",
             "own_choir_together": "Invite friends to sing the parts that suit their voice in your choir song. Per account while it's tested.",
             "choir_seats": "Choir groups get a free trial for the whole choir, then a yearly plan the director buys: Choir 25 or Choir 60, by card or by invoice. Off until the live prices and the terms are in.",
-            "class_license": "Approved teachers buy class licences themselves, by card or by invoice: each adds 60 students to their seat allowance for a year. Off: teachers contact us and staff sell them by hand. Needs Schools on and the licence's live price.",
+            "class_license": "Approved teachers buy class licenses themselves, by card or by invoice: each adds 60 students to their seat allowance for a year. Off: teachers contact us and staff sell them by hand. Needs Schools on and the license's live price.",
             "schools": "Teachers make class codes that give students a free year of Plus. Off until its terms and privacy lines are read.",
             "compare_pages": "/compare pages in search, the sitemap and the footer. They answer either way; this only lets them be found.",
             "open_source": "/open-source, /selfhost, the self-hosting terms and every mention of it on the site. Only true once the repos are public.",
@@ -2276,7 +2276,7 @@
             "length": "Length",
             "lengthAndRate": "{seconds} seconds at {rate} Hz",
             "loudness": "Loudness",
-            "dbfs": "{db} dBFS (levelled to -20 when published)",
+            "dbfs": "{db} dBFS (leveled to -20 when published)",
             "timing": "Timing",
             "latency": "{ms} ms measured on their device",
             "fix": "Fix lightly",
@@ -2287,7 +2287,7 @@
                 "trimStart": "Trim the start",
                 "trimEnd": "Trim the end",
                 "gain": "Level",
-                "gainHelp": "On top of the levelling every guide gets.",
+                "gainHelp": "On top of the leveling every guide gets.",
                 "labelValue": "{label}: {value}",
                 "db": "{value} dB",
                 "trimStartHelp": "From the start of the song, after the nudge."
@@ -2300,7 +2300,7 @@
             "decide": "Decide",
             "accept": "Accept",
             "acceptTitle": "Accept this take?",
-            "acceptBody": "It's published with your fixes, levelled with the other guides, in a moment.",
+            "acceptBody": "It's published with your fixes, leveled with the other guides, in a moment.",
             "makeDefault": "Make it the voice learners hear",
             "makeDefaultHelp": "Otherwise it is kept as an alternate.",
             "accepted": "Accepted. Publishing it now.",
@@ -2676,7 +2676,7 @@
             "rejectBody": "Its file is deleted and the part goes back on the voices lane's list with your note, so say what to fix (a note's pitch, a dropout, the words)."
         },
         "aiVoices": {
-            "intro": "AI voices sing parts no real singer has recorded yet, always labelled as AI in the app and on the site. A real take published for a part retires its AI guide. A voice without consent recorded stays here in Admin only.",
+            "intro": "AI voices sing parts no real singer has recorded yet, always labeled as AI in the app and on the site. A real take published for a part retires its AI guide. A voice without consent recorded stays here in Admin only.",
             "none": "No AI voices yet",
             "active": "Active",
             "withdrawn": "Withdrawn",
@@ -2758,7 +2758,7 @@
                 "queued": "Approved",
                 "posted": "Sent",
                 "failed": "Failed",
-                "cancelled": "Cancelled",
+                "cancelled": "Canceled",
                 "all": "All"
             },
             "status": {
@@ -2767,7 +2767,7 @@
                 "posting": "Sending",
                 "posted": "Sent",
                 "failed": "Failed",
-                "cancelled": "Cancelled"
+                "cancelled": "Canceled"
             },
             "network": {
                 "x": "X",
@@ -2791,11 +2791,11 @@
             "cancel": "Cancel",
             "undo": "Stop it",
             "cancelTitle": "Cancel the {network} post about {title}?",
-            "cancelHint": "It won't be posted. It stays here under Cancelled.",
+            "cancelHint": "It won't be posted. It stays here under Canceled.",
             "undoHint": "It's approved but hasn't gone out yet. Stop it now and it won't be posted.",
             "approved": "Approved. It goes out in 2 minutes.",
             "retried": "Sending it again.",
-            "cancelled": "Cancelled. It won't be posted."
+            "cancelled": "Canceled. It won't be posted."
         },
         "reports": {
             "show": "Show",
@@ -3742,7 +3742,7 @@
                 "unit_done": "Unit finished",
                 "song_created": "Song made",
                 "take_recorded": "Take recorded",
-                "harmonise_used": "Harmonise used",
+                "harmonise_used": "Harmonize used",
                 "export_done": "Exported",
                 "share_created": "Harmony shared",
                 "result_shared": "Result shared",
@@ -4746,7 +4746,7 @@
         "gems": "Gems and bars",
         "gemsHelp": "The note gems are the only glass. Bars are flat blocks.",
         "coins": "Coins",
-        "coinsHelp": "Game mode's circles are arcade coins (our pick, 2026-11-08): a flat round in its colour, a dark edge, a hard light at the top and shade at the foot, and a cabinet button's solid depth under it. Done in its colour, the one you're on in the accent with its ring, the next an empty slot, the challenge a diamond.",
+        "coinsHelp": "Game mode's circles are arcade coins (our pick, 2026-11-08): a flat round in its color, a dark edge, a hard light at the top and shade at the foot, and a cabinet button's solid depth under it. Done in its color, the one you're on in the accent with its ring, the next an empty slot, the challenge a diamond.",
         "coinsLocked": "A locked stage",
         "library": "Bands, cartridges and rows",
         "libraryHelp": "A band's title in its tone, songs as cartridges (a hover lifts one and a cursor blinks), their tags in tones, and rows in a frame with player slots. Scanlines have their own switch in Settings."
@@ -4814,7 +4814,7 @@
         "eyebrow": "Design system",
         "title": "Styleguide",
         "intro": "Every token and component of forms and the admin, in every state. Build new screens from these.",
-        "colour": "Colour",
+        "colour": "Color",
         "type": "Type",
         "display": "Learn to sing harmony",
         "pageHeading": "Page heading",
@@ -4854,7 +4854,7 @@
         "showToast": "Show a toast",
         "toast": "Part recorded.",
         "sheetTitle": "A sheet",
-        "sheetBody": "A bottom sheet on phones, a centred card from tablet up.",
+        "sheetBody": "A bottom sheet on phones, a centered card from tablet up.",
         "tables": "Tables and empty states",
         "colSong": "Song",
         "colPart": "Part",
@@ -4875,7 +4875,7 @@
         "confirmBody": "It goes from this device, with its 3 parts. You can undo it straight after.",
         "confirmAction": "Delete song",
         "confirmed": "Confirmed.",
-        "cancelled": "Cancelled.",
+        "cancelled": "Canceled.",
         "buttonsHelp": "Primary says do this; secondary is a soft tint, never an outline; ghost is words alone; danger only on the final confirm of something that can't be undone. Disabled always comes with a line saying why.",
         "kind": {
             "primary": "Primary",
@@ -4887,7 +4887,7 @@
         "sending": "Sending",
         "chips": "Chips",
         "controls": "Controls",
-        "controlsHelp": "Chosen is the accent colour, with a small lift. Every control is 44px tall or keeps a 44px target, and the arrow keys move a segmented choice.",
+        "controlsHelp": "Chosen is the accent color, with a small lift. Every control is 44px tall or keeps a 44px target, and the arrow keys move a segmented choice.",
         "switchOne": "Sounds",
         "switchOneHint": "Clicks and chimes while you practice.",
         "switchTwo": "Hear the others",
@@ -4980,7 +4980,7 @@
             "keep": "Keep it",
             "withdrawn": "{count, plural, =0 {Your AI voice is withdrawn.} one {Your AI voice is withdrawn and its one part retired.} other {Your AI voice is withdrawn and its {count} parts retired.}}",
             "fullTerms": "The full license",
-            "accept": "I'm 18 or over: accept the licence",
+            "accept": "I'm 18 or over: accept the license",
             "accepted": "Thank you. Your AI voice license is saved.",
             "back": "Back to my recordings",
             "notOffered": "This license isn't open to you just now. Ask us.",
@@ -5500,7 +5500,7 @@
             "phraseReady": "Phrase {number} · ready",
             "startsHere": "starts here · {count, plural, one {# note} other {# notes}}",
             "rollLabel": "The notes: {notes}",
-            "rollHint": "Your notes in colour · other parts dashed when they're close to yours"
+            "rollHint": "Your notes in color · other parts dashed when they're close to yours"
         },
         "turn": {
             "title": "Your turn",
@@ -5891,7 +5891,7 @@
         },
         "back": {
             "signedIn": "Signed in as {name}.",
-            "cancelled": "Sign-in was cancelled.",
+            "cancelled": "Sign-in was canceled.",
             "expired": "That took a while, so sign-in stopped. Please try again.",
             "failed": "Sign-in didn't work. Please try again.",
             "unverified": "Google hasn't confirmed that email address yet, so we can't use it.",
@@ -6910,7 +6910,7 @@
                 "shanties": "Sea shanties",
                 "folk": "Folk songs",
                 "classical": "Classical and sacred",
-                "barbershop": "Barbershop, parlour and stage",
+                "barbershop": "Barbershop, parlor and stage",
                 "more": "More songs"
             },
             "why": {
@@ -6994,7 +6994,7 @@
             "warmUpWhat": "Up and down, then hold",
             "focusWhat": "A steady long note",
             "read": "Read",
-            "readWhat": "A new line from the stave",
+            "readWhat": "A new line from the staff",
             "insight": {
                 "flatHigh": "Reaching the high notes",
                 "sharpHigh": "Easing the high notes",
@@ -7652,7 +7652,7 @@
             "steady": "Hold each note steady, as long as it lasts.",
             "review": "From \"{lesson}\": a few more stars are waiting.",
             "reviewSerious": "From \"{lesson}\": worth another go.",
-            "read": "Read a new line from the stave.",
+            "read": "Read a new line from the staff.",
             "flatHigh": "Your high notes have been a little flat lately: these climb, with breath behind them.",
             "sharpHigh": "Your high notes have been a little sharp lately: these climb, with a relaxed jaw.",
             "flatOverall": "You've been a little flat lately: hold each note against the drone.",
@@ -7707,7 +7707,7 @@
             "trialing": "Your free trial runs until {date}. Cancel before then and you won't be charged.",
             "active": "You're on Plus. It renews on {date}.",
             "pastDue": "Your last payment didn't go through. Plus stays on while we try again, until {date}.",
-            "canceled": "Plus is cancelled and stays on until {date}.",
+            "canceled": "Plus is canceled and stays on until {date}.",
             "pending": "Confirming your payment..."
         },
         "notice": {
@@ -7967,7 +7967,7 @@
             "share": "Share the video",
             "download": "Download",
             "failed": "The video couldn't be made just now. Try again in a little while.",
-            "look": "The video's colours"
+            "look": "The video's colors"
         },
         "refused": {
             "unverified": "Confirm your email first: the link is in your inbox.",
@@ -8718,9 +8718,9 @@
             },
             "graphite": {
                 "dark": "Graphite",
-                "darkSays": "Steel grey",
+                "darkSays": "Steel gray",
                 "light": "Paper",
-                "lightSays": "Cool grey"
+                "lightSays": "Cool gray"
             }
         },
         "gameMode": {
@@ -8739,7 +8739,7 @@
             "auto": "Auto"
         },
         "colour": {
-            "now": "{colour} colours",
+            "now": "{colour} colors",
             "stage": {
                 "dark": "Stage",
                 "light": "Spotlight"
@@ -8777,7 +8777,7 @@
             "rose": "Rose",
             "now": "{accent} accent",
             "indigo": "Indigo",
-            "custom": "Your own colour",
+            "custom": "Your own color",
             "previewButton": "Sing",
             "previewLink": "Course map",
             "madeDarker": "Made a little darker here, so it stays readable.",
@@ -8802,8 +8802,8 @@
                 "light": "Soft blue"
             },
             "graphite": {
-                "dark": "Soft grey",
-                "light": "Cool grey"
+                "dark": "Soft gray",
+                "light": "Cool gray"
             }
         }
     },
@@ -9219,7 +9219,7 @@
             },
             "fourOneFiveSix": {
                 "name": "Lift-off",
-                "feel": "Starts away from home, so it soars: a chorus favourite."
+                "feel": "Starts away from home, so it soars: a chorus favorite."
             },
             "minorFourAche": {
                 "name": "The bittersweet turn",
@@ -9327,7 +9327,7 @@
         },
         "why": {
             "lift": "Starts somewhere brighter, so it lifts off the verse.",
-            "contrast": "Changes colour and pace, so the chorus stands apart.",
+            "contrast": "Changes color and pace, so the chorus stands apart.",
             "classic": "A pairing songwriters often reach for.",
             "bridgeFour": "Leans away to the four chord, then builds to the five.",
             "bridgeMinor": "A minor detour before the last chorus.",
@@ -9663,7 +9663,7 @@
         "primerNext": "Your browser will ask next: tap Allow.",
         "primerGo": "Continue",
         "app": {
-            "primerBody": "To hear you sing and light up the notes you hit. Your singing is analysed on this device. Nothing is kept unless you record, and the mic is off when you leave.",
+            "primerBody": "To hear you sing and light up the notes you hit. Your singing is analyzed on this device. Nothing is kept unless you record, and the mic is off when you leave.",
             "primerNext": "Your {device} asks next: choose Allow.",
             "device": {
                 "phone": "phone",
@@ -10032,7 +10032,7 @@
         "key": "Key {key}"
     },
     "harmonise": {
-        "button": "Harmonise this",
+        "button": "Harmonize this",
         "add": "Add to my song",
         "failed": "The parts couldn't be added to your song. Try again.",
         "unclear": {
@@ -10128,9 +10128,9 @@
             "other": "That didn't work. Try again in a moment."
         },
         "licence": {
-            "title": "Class licences",
-            "lead": "A class licence adds a class for a year: {seats} more student places and one more class code.",
-            "item": "Class licence, {seats} places",
+            "title": "Class licenses",
+            "lead": "A class license adds a class for a year: {seats} more student places and one more class code.",
+            "item": "Class license, {seats} places",
             "renews": "renews {date}",
             "ends": "ends {date}",
             "ended": "ended {date}",
@@ -10138,19 +10138,19 @@
             "pastDue": "the payment didn't go through: update your card under Billing",
             "unpaid": "its invoice is overdue, so its places are paused until it's paid",
             "places": "{taken} of {allowance} student places in use",
-            "buy": "Buy a class licence",
+            "buy": "Buy a class license",
             "billing": "Billing",
             "waiting": "Finishing your purchase…",
-            "bought": "Your class licence is ready: {seats} more student places.",
-            "invoiced": "Your class licence is ready. The invoice is on its way to {email}.",
-            "buyTitle": "Buy a class licence",
+            "bought": "Your class license is ready: {seats} more student places.",
+            "invoiced": "Your class license is ready. The invoice is on its way to {email}.",
+            "buyTitle": "Buy a class license",
             "buyLead": "One class for a year, by card or by invoice.",
             "currency": "Currency",
             "invoiceHint": "We email the invoice with 30 days to pay. The places open now.",
             "renewsEach": "Renews each year until you cancel. Cancel any time from your class codes page, under Billing.",
             "refused": {
-                "notApproved": "You can buy a class licence once we've approved your teacher account.",
-                "paused": "Class licences can't be bought just now. Try again later."
+                "notApproved": "You can buy a class license once we've approved your teacher account.",
+                "paused": "Class licenses can't be bought just now. Try again later."
             }
         }
     },
@@ -10254,7 +10254,7 @@
     "bullseye": {
         "sharp": "Sharp",
         "flat": "Flat",
-        "label": "A target with your notes as darts: {gold} of {count} in the centre, {inside} within a hair",
+        "label": "A target with your notes as darts: {gold} of {count} in the center, {inside} within a hair",
         "word": {
             "on": "Right on it",
             "hairSharp": "A hair sharp",
@@ -10869,7 +10869,7 @@
             "wholeYou": "About 10 seconds more. Then you can hear yourself singing, with the choir around you.",
             "subFirst": "The first 30 seconds",
             "buildTitle": "We build the choir",
-            "buildBody": "Every part of {song} in a voice like yours, labelled as AI.",
+            "buildBody": "Every part of {song} in a voice like yours, labeled as AI.",
             "subTwice": "Twice through"
         },
         "record": {
@@ -11075,7 +11075,7 @@
         "songs": {
             "entry": "Hear it in a voice like yours",
             "fromHum": "Make my choir from my humming",
-            "fromHumLine": "Your humming becomes the voice for every part of your song, labelled as AI.",
+            "fromHumLine": "Your humming becomes the voice for every part of your song, labeled as AI.",
             "singInstead": "Sing it instead",
             "wordless": "Your saved voice came from humming. For a song with words, singing one line with words makes it clearer.",
             "wordlessGo": "Sing a line with words",
@@ -11138,7 +11138,7 @@
                 "copied": "Link copied",
                 "sent": "Your invite link is ready. Send it to one friend. It works once, for 14 days.",
                 "cancel": "Cancel invite",
-                "cancelled": "Invite cancelled. The link no longer works.",
+                "cancelled": "Invite canceled. The link no longer works.",
                 "cap": "You've invited as many friends as this song has room for."
             },
             "remove": {
@@ -11413,7 +11413,7 @@
             "sheet": {
                 "title": "Add {song} to the AI choir gallery?",
                 "shown": "Anyone can hear its title, its parts and this choir as you hear it now. It plays on the page with no download button, from \"A singer\", never your name.",
-                "label": "It's labelled \"AI choir made from one singer's voice\" on its page, its player and its link preview, and the file carries an AI mark.",
+                "label": "It's labeled \"AI choir made from one singer's voice\" on its page, its player and its link preview, and the file carries an AI mark.",
                 "whose": "Only add your own voice. Not a friend's, a family member's or anyone else's.",
                 "next": "A person at Stackapella listens first, usually within a day, and it appears once approved. If you change the song later, we listen again before it's back.",
                 "remove": "Turn it off any time and it's gone from the gallery at once. Links you shared yourself stay until you stop sharing or delete the song.",

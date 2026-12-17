@@ -17,7 +17,7 @@ Coren) for what you record for Stackapella. The short version comes first; the f
   accept become the voices learners hear.
 - **We pay you your agreed hourly rate** for the time we agree for each recording we accept, unless
   we've agreed in writing that you're doing it for free.
-- **You give us a licence** to use and edit your recordings in the app, on our website and in our
+- **You give us a license** to use and edit your recordings in the app, on our website and in our
   promotion, and for them to be heard inside the harmonies people make and share, even where those
   people earn money from them.
 - **You choose** whether you're credited by name or stay anonymous, and you can change that at any
@@ -51,11 +51,11 @@ taxes on what you're paid, and you'll give us any tax form we need to pay you.
 
 2.4 We don't pay for takes we don't accept, unless we agreed otherwise in writing first.
 
-## 3. Your recordings and the licence
+## 3. Your recordings and the license
 
-3.1 **You keep the rights in your recordings,** apart from the licence you give us here.
+3.1 **You keep the rights in your recordings,** apart from the license you give us here.
 
-3.2 You give Stackapella a **worldwide, royalty-free, non-exclusive, perpetual licence** (until you
+3.2 You give Stackapella a **worldwide, royalty-free, non-exclusive, perpetual license** (until you
 ask us to stop, under section 5) to:
 - store, edit (trim, adjust timing and loudness, mix) and copy your recordings;
 - use them as guide voices and in lessons, in the Stackapella app and on our website, on every
@@ -71,10 +71,10 @@ and the arrangements belong to Stackapella. This agreement is only about your re
 lessons and the words we give you to read belong to Stackapella.
 
 3.4 You confirm the recordings are your own singing or speaking, that you have the right to give
-this licence, and that nobody else (another singer, a producer) has a claim on them.
+this license, and that nobody else (another singer, a producer) has a claim on them.
 
 3.5 Under this agreement, we won't make your voice say or sing words you didn't record, and we won't
-make an AI voice from it. An AI voice has its own licence, which is always your choice.
+make an AI voice from it. An AI voice has its own license, which is always your choice.
 
 ## 4. Credit
 

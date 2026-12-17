@@ -25,7 +25,7 @@ final class SongCollections
         // Only what's a folk song: Happy Birthday and Morley's madrigal are under /songs's folk group, not on its page.
         'folk-songs' => ['folk'],
         // Not With Cat-like Tread: a comic opera chorus is neither barbershop nor parlour (the coordinator, 2026-11-12).
-        'barbershop-songs' => ['barbershop', 'parlour song', 'early popular song'],
+        'barbershop-songs' => ['barbershop', 'parlor song', 'early popular song'],
         // Scottish songs, New Year's and Burns Night's page too (the demand check, 2026-11-12: one page, not two).
         'scottish-songs' => ['scottish'],
         // Spanish Christmas carols, for the Spanish site above all (Hillel's new collections, 2026-11-12).
@@ -75,7 +75,7 @@ final class SongCollections
         'scottish-songs' => ['scottish'],
         'folk-songs' => ['folk', 'traditional', 'celebration'],
         'classical' => ['classical', 'latin', 'choral'],
-        'barbershop-songs' => ['barbershop', 'parlour song', 'early popular song', 'musical theatre'],
+        'barbershop-songs' => ['barbershop', 'parlor song', 'early popular song', 'musical theater'],
     ];
 
     /**

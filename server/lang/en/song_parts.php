@@ -99,7 +99,7 @@ return [
         'bass' => 'Sings the words on the bass line, mostly B-flat, C and F, jumping between chords, never by step.',
     ],
     'swing-low' => [
-        'soprano' => 'Carries the tune, built on just five notes and centred on G, through the chorus and the verse.',
+        'soprano' => 'Carries the tune, built on just five notes and centered on G, through the chorus and the verse.',
         'alto' => 'Sings the words beneath the tune, often a sixth below, with many repeated notes on B.',
         'tenor' => 'Sings the words mostly on G and B, swapping between them, an easy part to keep steady.',
         'bass' => 'Holds the bass line on "oo", mostly long low notes that keep returning to G.',

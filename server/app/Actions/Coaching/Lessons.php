@@ -466,7 +466,7 @@ final class Lessons
         if ($lesson->status === LessonBooking::FAILED) {
             if ($found !== null && $found['status'] !== 'cancelled') {
                 $this->es->cancel($connection, $found['id'], __('coaching.lesson_not_booked'));
-                $this->problem($lesson, LessonBooking::BOOKING_FAILED, 'It was booked in Event Schedule after it was refunded here; cancelled there.');
+                $this->problem($lesson, LessonBooking::BOOKING_FAILED, 'It was booked in Event Schedule after it was refunded here; canceled there.');
 
                 return 'problems';
             }

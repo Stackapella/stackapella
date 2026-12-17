@@ -13,7 +13,7 @@ use stackapella.com, our Terms apply instead.
 ## 1. The code, as it is
 
 Stackapella's code is under the Attribution Assurance License. These terms don't change that
-licence: they cover only what sits around it, such as support, releases and the services we run.
+license: they cover only what sits around it, such as support, releases and the services we run.
 You run the code as it is, with all its faults, and at your own risk.
 
 ## 2. Your data is yours
@@ -23,7 +23,7 @@ live on your servers, and looking after them is up to you.
 
 ## 3. Changes to these terms
 
-We may change these terms, and we'll say so on this page before a change takes effect. The licence
+We may change these terms, and we'll say so on this page before a change takes effect. The license
 for a version of the code you already have stays as it is.
 
 ## 4. Who can run an install
@@ -57,12 +57,12 @@ policy apply to it.
 ## 8. The songs, the course and the name
 
 The songs, the course, the singing guides and the singers' recorded voices are under the content
-licence in the repository, not the code's licence. The Stackapella name and logo are covered by the
+license in the repository, not the code's license. The Stackapella name and logo are covered by the
 trademark policy there. Please don't use them to present your install as Stackapella.
 
 ## 9. Credit, and our marketing
 
-**Keep the credit.** The licence asks that the attribution (Hillel Coren and https://stackapella.com)
+**Keep the credit.** The license asks that the attribution (Hillel Coren and https://stackapella.com)
 shows each time the program runs. In a web install that's the "Powered by Stackapella" credit in the
 app's About and in the footer of its public pages. Keep it there, visible and linked, and don't hide
 it from visitors or search engines.
@@ -86,7 +86,7 @@ country forbids it, or to break the law.
 
 ## 11. Liability and indemnity
 
-As the licence says, the code comes without any warranty, and we aren't liable for any damage that
+As the license says, the code comes without any warranty, and we aren't liable for any damage that
 comes from running it, as far as the law allows. You agree to cover any claims made against us
 because of how you run your install.
 

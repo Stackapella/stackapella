@@ -90,7 +90,7 @@ We tell you why in a sentence. The song stays yours either way.
 
 ### How it's shown
 
-Every choir reads "A singer", never your name. It's labelled "AI choir made from one singer's voice" on its page, its
+Every choir reads "A singer", never your name. It's labeled "AI choir made from one singer's voice" on its page, its
 player and its link preview, and the file carries an AI mark. There's no download button, and no plays, likes or
 rankings.
 

@@ -263,7 +263,7 @@ Separately, we sent former mudeo users one email about Stackapella, with a one-c
 - Your singing is taken out of other people's projects, and parts you made on them pass to their
   owners. Your voices on choirs and ideas go.
 - Your comments and likes are deleted, and coaching ratings you gave stay without your name.
-- Plus bought on the web is cancelled; Plus bought in an app is cancelled by you in the App
+- Plus bought on the web is canceled; Plus bought in an app is canceled by you in the App
   Store or Google Play (we can't cancel it there). Open coaching is refunded, or the coach is paid for what they've delivered.
 - Records of payments are kept without your name, as the law requires (invoices already sent keep
   it).

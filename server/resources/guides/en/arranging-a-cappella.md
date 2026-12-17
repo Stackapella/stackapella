@@ -8,7 +8,7 @@ reviewed: false
 
 # How to arrange a cappella: a beginner's guide
 
-An a cappella arrangement is a song for voices alone: a tune, and a few parts that harmonise with
+An a cappella arrangement is a song for voices alone: a tune, and a few parts that harmonize with
 it. You don't need years of theory to make a simple one, just a handful of ideas and your ears.
 
 ## Start with the melody

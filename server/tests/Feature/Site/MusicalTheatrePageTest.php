@@ -43,9 +43,15 @@ final class MusicalTheatrePageTest extends TestCase
         $this->assertSame('Two notes, many words', $acts[1]['lessons'][0]['name']);
     }
 
+    public function test_the_old_british_address_leads_to_the_new_one(): void
+    {
+        $this->get('/courses/musical-theatre?ref=x')->assertStatus(301)->assertRedirect('/courses/musical-theater?ref=x');
+        $this->get('/courses/musical-theatre/say-it-then-sing-it')->assertStatus(301)->assertRedirect('/courses/musical-theater/say-it-then-sing-it');
+    }
+
     public function test_the_page_draws_the_programme_and_keeps_its_facts(): void
     {
-        $html = (string) $this->get('/courses/musical-theatre')->assertOk()->getContent();
+        $html = (string) $this->get('/courses/musical-theater')->assertOk()->getContent();
 
         $this->assertSame(14, substr_count($html, 'data-mt-note="'));
         $this->assertStringContainsString('data-notes="[58,58,60,58,60,58,60,58,60,58,60,58,60,58]"', $html);

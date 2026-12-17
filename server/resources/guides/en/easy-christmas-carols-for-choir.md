@@ -44,7 +44,7 @@ together, word by word, and each verse uses the same tune. Every carol below is 
 - [Ding Dong Merrily on High](/songs/ding-dong-merrily-on-high): its long "Gloria" runs need breath
   and practice.
 - [Angels We Have Heard on High](/songs/angels-we-have-heard-on-high): another long "Gloria", and a
-  favourite once you have it.
+  favorite once you have it.
 - [Coventry Carol](/songs/coventry-carol): slow and haunting, with harmonies that need a careful
   ear.
 

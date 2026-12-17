@@ -124,7 +124,7 @@ final class CourseClips
 
     /** The sessions until clips.json lists its own (`sessions`), as Admin had them. */
     private const SESSIONS = [
-        ['id' => 'pop', 'name' => ['en' => 'Pop\'s tone colours and styled line'], 'minutes' => 20, 'clips' => ['pop.breathy', 'pop.bright', 'pop.twang', 'pop.styled']],
+        ['id' => 'pop', 'name' => ['en' => 'Pop\'s tone colors and styled line'], 'minutes' => 20, 'clips' => ['pop.breathy', 'pop.bright', 'pop.twang', 'pop.styled']],
         ['id' => 'breath', 'name' => ['en' => 'Breath onsets and ends'], 'minutes' => 20, 'clips' => ['breath.onset-balanced', 'breath.onset-breathy', 'breath.onset-hard', 'breath.end-steady', 'breath.end-ranout']],
         ['id' => 'yodel', 'name' => ['en' => 'Yodeling\'s flips'], 'minutes' => 20, 'clips' => ['yodel.hook-clean', 'yodel.hook-slid', 'yodel.roll-clean', 'yodel.roll-smeared']],
         ['id' => 'vibrato', 'name' => ['en' => 'Vibrato'], 'minutes' => 20, 'clips' => ['vibrato.straight', 'vibrato.natural', 'vibrato.wobble', 'vibrato.straight-high', 'vibrato.natural-high', 'vibrato.bloom', 'vibrato.wide', 'vibrato.steered']],

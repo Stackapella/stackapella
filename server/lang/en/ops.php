@@ -124,11 +124,11 @@ return [
     // A choir plan's sale (ChoirSaleEmail): a plan chosen by card, an invoice requested or paid, the founding season paid.
     // A class licence's sale, to the admins (SchoolSaleEmail; docs/class-license-plan.md).
     'school_sale' => [
-        'subject' => ['card' => 'Class licence bought by card: :teacher', 'invoice' => 'Class licence by invoice asked for: :teacher', 'invoice_paid' => 'Class licence invoice paid: :teacher'],
-        'title' => ['card' => 'A class licence, by card', 'invoice' => 'A class licence, by invoice', 'invoice_paid' => 'A class licence invoice, paid'],
+        'subject' => ['card' => 'Class license bought by card: :teacher', 'invoice' => 'Class license by invoice asked for: :teacher', 'invoice_paid' => 'Class license invoice paid: :teacher'],
+        'title' => ['card' => 'A class license, by card', 'invoice' => 'A class license, by invoice', 'invoice_paid' => 'A class license invoice, paid'],
         'kept' => 'The teacher has 60 more students on their seat allowance for a year. Nothing to do.',
-        'sale' => 'The licence',
-        'rows' => ['event' => 'What', 'amount' => 'Amount', 'currency' => 'Currency', 'organisation' => 'School billed', 'licences' => 'Their licences', 'stripe' => 'Stripe'],
+        'sale' => 'The license',
+        'rows' => ['event' => 'What', 'amount' => 'Amount', 'currency' => 'Currency', 'organisation' => 'School billed', 'licences' => 'Their licenses', 'stripe' => 'Stripe'],
         'events' => ['card' => 'Bought by card', 'invoice' => 'Invoice asked for (due in 30 days)', 'invoice_paid' => 'Invoice paid'],
         'plus_tax' => ' plus tax',
         'licences' => ':count holding, :seats students licensed, :taken seats used',
@@ -306,10 +306,10 @@ return [
                 'surfaces' => ['set' => 'from a set', 'group_new' => 'new group', 'trial_rehearsal' => 'after the rehearsal', 'trial_end' => 'trial ending'],
                 'arr' => 'Plans\' revenue a year (now)',
                 // Class licences' rows, while class_license is on (docs/class-license-plan.md).
-                'licence_card' => 'Class licences bought by card',
-                'licence_invoice_requested' => 'Class licence invoices requested',
-                'licence_invoice_paid' => 'Class licence invoices paid',
-                'licence_arr' => 'Class licences\' revenue a year (now, :count holding)',
+                'licence_card' => 'Class licenses bought by card',
+                'licence_invoice_requested' => 'Class license invoices requested',
+                'licence_invoice_paid' => 'Class license invoices paid',
+                'licence_arr' => 'Class licenses\' revenue a year (now, :count holding)',
                 'note' => 'Trials at the day\'s end. An offer\'s change is in taps. Revenue a year is today\'s, at each plan\'s price before tax, by the plan\'s currency; plans set by hand aren\'t in it.',
             ],
         ],

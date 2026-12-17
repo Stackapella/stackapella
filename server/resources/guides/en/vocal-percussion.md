@@ -71,7 +71,7 @@ mic.
 - **Point it straight at your mouth.** Your kick is a burst of air, and the mic needs to catch it.
   If you're spitting into it, move it a little to the side of your mouth, still close.
 - **Take care with cupping.** Many vocal percussionists cup a hand around the mic's head for a
-  bigger kick, but it colours the sound and makes feedback more likely, so try it at a sound check
+  bigger kick, but it colors the sound and makes feedback more likely, so try it at a sound check
   first.
 
 In rehearsal without a mic, don't force the sounds to be heard. A voiceless kick is too soft there,

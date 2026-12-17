@@ -25,13 +25,13 @@ Six habits, in the order most singers learn them.
 ## 1. Listen more than you hear yourself
 
 If all you can hear is your own voice, you're too loud for the section. Sing at a level where you can hear yourself and the singers either side of you. A good test: if you can't hear
-your neighbour, sing a little less until you can.
+your neighbor, sing a little less until you can.
 
 ## 2. Match the vowels
 
 Vowels are most of the sound a choir makes, and they're where blend is won or lost. Two singers on
 the same note with different "ah" vowels sound like two people. Shape each vowel the way your
-section does: listen to the singer next to you and copy the shape of their mouth and the colour
+section does: listen to the singer next to you and copy the shape of their mouth and the color
 of their sound, brighter or darker, rounder or more open.
 
 ## 3. Match the volume of your section

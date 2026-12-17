@@ -66,9 +66,9 @@ the month you've paid for.
 
 - You pay when you book. If the time is taken meanwhile, or the booking doesn't go through, you're
   refunded in full.
-- Some lessons need the coach's OK. If they don't answer in time, the booking is cancelled and
+- Some lessons need the coach's OK. If they don't answer in time, the booking is canceled and
   refunded in full.
-- **Cancelling:** each coach sets a cancellation policy, shown before you book (by default, 24
+- **Canceling:** each coach sets a cancellation policy, shown before you book (by default, 24
   hours). If the coach cancels, you get a full refund. If you cancel at least that long before the
   lesson, you get a full refund. Later than that, there's no refund.
 - Lesson bookings, reminders and rescheduling are handled through Event Schedule. Your name,
@@ -115,7 +115,7 @@ shows once they have 3 ratings. We remove a rating only if it breaks the communi
 
 We approve every coach, check their sample feedback, and handle your payment and refunds as these
 terms say. We can't promise how much you'll improve, or that a coach's advice will suit you. The
-app's automatic scores are a guide, not a coach's judgement. Coaching isn't medical advice: if
+app's automatic scores are a guide, not a coach's judgment. Coaching isn't medical advice: if
 singing hurts, stop and see a professional.
 
 ## 12. Send to my teacher

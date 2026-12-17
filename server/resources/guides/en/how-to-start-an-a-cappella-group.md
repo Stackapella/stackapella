@@ -72,4 +72,4 @@ more than another month of practice.
 ## Practice with Stackapella
 
 Every song in Stackapella's library has its parts to learn, free, and singers can each learn theirs
-before you meet. The [barbershop and parlour songs](/songs/barbershop-songs) are a good first set for a four-voice group: [Down by the Old Mill Stream](/songs/down-by-the-old-mill-stream) is in the four barbershop parts, and the others are for soprano, alto, tenor and bass. Every song's words and tune are public domain in the United States, and each song's page says whose arrangement it is.
+before you meet. The [barbershop and parlor songs](/songs/barbershop-songs) are a good first set for a four-voice group: [Down by the Old Mill Stream](/songs/down-by-the-old-mill-stream) is in the four barbershop parts, and the others are for soprano, alto, tenor and bass. Every song's words and tune are public domain in the United States, and each song's page says whose arrangement it is.

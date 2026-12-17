@@ -28,6 +28,9 @@ final class LessonPagesController extends Controller
 {
     public function show(Request $request, string $course, string $page): Response|RedirectResponse
     {
+        if (isset(SitePages::RENAMED_COURSES[$course])) {
+            return redirect(Landing::withQuery($request, '/courses/'.SitePages::RENAMED_COURSES[$course].'/'.$page), 301);
+        }
         $found = Lessons::page($course, $page);
         if ($found === null) {
             $slug = Lessons::slugFor($course, $page);

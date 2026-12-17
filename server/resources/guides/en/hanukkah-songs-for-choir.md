@@ -36,7 +36,7 @@ Both are on our [Jewish songs page](/songs/jewish-songs), with songs for Passove
 ## Why only these two
 
 Every song here comes from a printing old enough to be free for everyone to sing, share and arrange. Some
-favourites, like I Have a Little Dreidel, Sevivon and Mi Yimalel, are newer, and their words or tunes are
+favorites, like I Have a Little Dreidel, Sevivon and Mi Yimalel, are newer, and their words or tunes are
 still under copyright in much of the world, so we've left them out rather than guess. If there's an older
 Hanukkah song you'd like in parts, write to us.
 

@@ -297,7 +297,7 @@ return [
         'taken' => 'That handle is taken.',
     ],
     'adult' => 'You need to be 18 or over to sing for Stackapella.',
-    // A choir plan's invoice: the billing organisation's address (groups.plan.invoice, Hillel's pick A, 2026-11-30).
+    // A choir plan's invoice: the billing organization's address (groups.plan.invoice, Hillel's pick A, 2026-11-30).
     'billing_country' => 'Choose the country of the address the invoice goes to.',
     'billing_postal_code' => 'Enter the postal code: an invoice to the US or Canada needs one.',
 

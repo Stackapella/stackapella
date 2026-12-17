@@ -18,7 +18,7 @@ which are part of them.
 - **You can sing without an account.** An account saves your songs to the cloud and lets you share
   them.
 - **Our songs are public domain, and our arrangements are yours to sing and share,** even on
-  monetised videos, as long as you credit "Arranged by Stackapella".
+  monetized videos, as long as you credit "Arranged by Stackapella".
 - **Plus is a subscription.** It renews until you cancel, and you can cancel online at any time.
 - **Be kind, and only share your own singing (or playing).** The community guidelines say what isn't allowed.
 - **A harmony you make public can help others learn:** if you let us feature it, or put it in the
@@ -155,7 +155,7 @@ Lend your voice agreement applies as well, and in short:
 
 - **Only your own voice.** No samples, and no one else's recordings. You record only the library's
   public-domain songs and our own lesson material.
-- **What you let us do.** You give Stackapella a licence to use, edit (trim, level and mix) and
+- **What you let us do.** You give Stackapella a license to use, edit (trim, level and mix) and
   distribute your recording in the app, on the site, in exports and in the apps.
 - **Stopping.** Ask us, or delete your account, and we stop using it from then on. Copies already
   inside people's projects and exports stay.
@@ -171,14 +171,14 @@ the guide recordings (sung by our singers, or from public harmonies as section 4
 the app itself belong to Stackapella or the
 people who made them for us.
 
-**What you may do:** learn them, record with them, and share and monetise the harmonies you record
+**What you may do:** learn them, record with them, and share and monetize the harmonies you record
 (for example on YouTube, TikTok or Spotify), crediting "Arranged by Stackapella". The share videos
 already carry the credit.
 
 **The arrangements are open.** The arrangements, the courses and their template files are under
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): use, change and share them,
 commercially too, crediting "Stackapella (https://stackapella.com)" and sharing what you make from
-them under the same licence.
+them under the same license.
 
 **What you may not do:** sell or hand out the guide recordings (our singers' voices), which stay
 ours: the singers agreed to them being used by Stackapella only.
@@ -193,7 +193,7 @@ ours: the singers agreed to them being used by Stackapella only.
   Checkout shows the price, when it renews and how to cancel before you pay.
 - **No free trial:** Plus is charged from the start. If you started a free trial before we
   stopped offering one (November 2026), it runs to the end checkout showed you, as it said.
-- **Cancelling:** online at any time, in Settings, then Plan, then Manage billing. Plus stays on
+- **Canceling:** online at any time, in Settings, then Plan, then Manage billing. Plus stays on
   until the end of the period you've paid for, and nothing more is charged.
 - **Failed payments:** Plus keeps working while the payment is retried. If the last try fails, the
   account moves to the free plan.
@@ -265,7 +265,7 @@ your recordings and takes down your shared harmonies.
 We work hard to keep Stackapella running and your recordings safe, but the app is provided as it
 is. We don't promise it will always be available, that it will work on every device, or that your
 recordings will line up or sound right on every setup. Songs kept only in your browser can be lost
-if the browser clears them. The singing feedback is a guide, not a judgement by a teacher, and
+if the browser clears them. The singing feedback is a guide, not a judgment by a teacher, and
 nothing in the app is medical advice: if singing hurts, stop and see a professional.
 
 Nothing here limits rights you have under the consumer law of your country.

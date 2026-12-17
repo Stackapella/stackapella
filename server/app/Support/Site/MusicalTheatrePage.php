@@ -25,6 +25,9 @@ final class MusicalTheatrePage
 {
     public const COURSE = 'musical-theatre';
 
+    /** Its page's address under /courses, in American spelling since 2026-12-17; the course's own id above stays. */
+    public const PAGE = 'musical-theater';
+
     /** The lesson the demo's notes come from, and how many syllables it plays. */
     public const LESSON = 'mt-2-two';
 
@@ -68,7 +71,7 @@ final class MusicalTheatrePage
     {
         $file = self::json(self::web('course/plus/'.self::COURSE.'/course.json'));
         $pages = [];
-        foreach (Lessons::pages(self::COURSE) as $page) {
+        foreach (Lessons::pages(self::PAGE) as $page) {
             foreach ((array) ($page['ids'] ?? []) as $id) {
                 $pages[(string) $id] ??= (string) $page['url'];
             }

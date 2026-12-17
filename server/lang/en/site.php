@@ -52,7 +52,7 @@ return [
                     [
                         'pic' => 'shot:learn-a-part--recording',
                         'heading' => 'See how you\'re doing as you sing',
-                        'body' => 'On the lane, your voice is a glowing dot in your part\'s colour with a trail behind it, and each note lights up when you hit it. A missed note simply stays unlit; it never turns red. After a take you see how it went, what went well, and something to try.',
+                        'body' => 'On the lane, your voice is a glowing dot in your part\'s color with a trail behind it, and each note lights up when you hit it. A missed note simply stays unlit; it never turns red. After a take you see how it went, what went well, and something to try.',
                     ],
                     [
                         'pic' => 'practice',
@@ -240,7 +240,7 @@ return [
                     'caption' => 'Wade in the Water, sung by the app\'s guide voices. In the studio you mix your own recorded parts the same way.',
                 ],
                 'headline' => 'Every part, exactly in time',
-                'lead' => 'Record one part, then the next while you hear the first. Each part is a row in its own colour, and each one lands exactly where you sang it.',
+                'lead' => 'Record one part, then the next while you hear the first. Each part is a row in its own color, and each one lands exactly where you sang it.',
                 'sections' => [
                     [
                         'pic' => 'timing',
@@ -332,7 +332,7 @@ return [
                 'demo' => [
                     'kind' => 'chords',
                     'title' => 'Try another chord',
-                    'lead' => 'The creator harmonises a tune for you, and any chord can change. Here is Amazing Grace\'s opening, from "Amazing grace" to "like me", with a chord a bar: tap one to try the next that fits, and hear the alto, tenor and bass move.',
+                    'lead' => 'The creator harmonizes a tune for you, and any chord can change. Here is Amazing Grace\'s opening, from "Amazing grace" to "like me", with a chord a bar: tap one to try the next that fits, and hear the alto, tenor and bass move.',
                     'start' => 'Try the chord builder',
                     'caption' => 'The creator\'s own arranger, voicing two, three or four parts the way a choir sings them. In the app you can also change any note, and pick from three styles.',
                 ],
@@ -374,9 +374,9 @@ return [
                 'try' => ['Try the creator', 'create'],
                 'pic' => 'icon:hum',
                 'name' => 'Hum a tune',
-                'summary' => 'Hum or draw a tune, hear it harmonised, and invite real singers to sing it.',
-                'title' => 'Hum a tune and hear it harmonised',
-                'description' => 'Hum a melody or draw it, hear it harmonised in four parts, then share it so real singers can sing it. Coming soon to Stackapella.',
+                'summary' => 'Hum or draw a tune, hear it harmonized, and invite real singers to sing it.',
+                'title' => 'Hum a tune and hear it harmonized',
+                'description' => 'Hum a melody or draw it, hear it harmonized in four parts, then share it so real singers can sing it. Coming soon to Stackapella.',
                 'headline' => 'Got a tune in your head?',
                 'lead' => 'Most people with a melody in their head can\'t arrange it. Hum a tune is being built to take you from a hum to a real a cappella recording.',
                 'sections' => [
@@ -385,7 +385,7 @@ return [
                         'body' => 'You\'ll hum the tune and the app will write down the notes. Or you\'ll drag notes onto a simple grid with your finger or the mouse.',
                     ],
                     [
-                        'heading' => 'Hear it harmonised',
+                        'heading' => 'Hear it harmonized',
                         'body' => 'Stackapella will write an alto, tenor and bass under your tune, and play all four with guide voices straight away.',
                     ],
                     [
@@ -397,15 +397,15 @@ return [
                         'body' => 'The creator already turns a tune you sing into four parts: sing your melody line by line, and let it suggest the rest.',
                     ],
                 ],
-                'soon' => 'Hum a tune comes after the song builder. Until then, the creator can harmonise a tune you sing.',
+                'soon' => 'Hum a tune comes after the song builder. Until then, the creator can harmonize a tune you sing.',
                 // Once it's open (site.features.your-tune live, launch day): these words take over
                 // (SitePages::page merges `now`; sections keyed by their heading). Sharing as an idea
                 // stays Coming soon until the Ideas shelf opens.
                 'now' => [
-                    'summary' => 'Hum a tune, and hear it harmonised in four parts.',
+                    'summary' => 'Hum a tune, and hear it harmonized in four parts.',
                     'description' => 'Hum a melody or sing it on "la", and Stackapella writes the notes and suggests a harmony in four parts, sung by guide voices straight away.',
                     'lead' => 'Most people with a melody in their head can\'t arrange it. Hum it, and Stackapella writes the notes and suggests the other parts.',
-                    'end' => ['title' => 'Your tune, in four parts.', 'body' => 'Hum it, and hear it harmonised.'],
+                    'end' => ['title' => 'Your tune, in four parts.', 'body' => 'Hum it, and hear it harmonized.'],
                     'sections' => [
                         'Hum it or draw it' => ['heading' => 'Hum it', 'body' => 'Hum the tune, or sing it on "la", and the app writes down the notes. Or write it note by note in the creator.'],
                         'Hear it harmonised' => ['body' => 'Stackapella writes an alto, tenor and bass under your tune, and plays all four with guide voices straight away.'],
@@ -436,7 +436,7 @@ return [
                     [
                         'pic' => 'video',
                         'heading' => 'A video with the words',
-                        'body' => 'Share as a video makes a vertical video for TikTok, Reels and Shorts: each part\'s waveform moving in its colour, with the words lighting up as they\'re sung, so it works with the sound off.',
+                        'body' => 'Share as a video makes a vertical video for TikTok, Reels and Shorts: each part\'s waveform moving in its color, with the words lighting up as they\'re sung, so it works with the sound off.',
                     ],
                     [
                         'pic' => 'shot:studio--export',
@@ -455,7 +455,7 @@ return [
                     ],
                     [
                         'heading' => 'Yours to use',
-                        'body' => 'Your recordings are yours. Share them anywhere, including monetised videos, credited "Arranged by Stackapella" when it\'s one of our arrangements. Nothing you sing is public unless you choose.',
+                        'body' => 'Your recordings are yours. Share them anywhere, including monetized videos, credited "Arranged by Stackapella" when it\'s one of our arrangements. Nothing you sing is public unless you choose.',
                     ],
                     [
                         'heading' => 'Send it to someone',
@@ -1164,7 +1164,7 @@ return [
                     [
                         'pic' => 'share',
                         'heading' => 'Made to be shared',
-                        'body' => 'Share as a video for TikTok, Reels and Shorts, with each part\'s waveform and the words. Export the mix, or each part on its own with Plus. Post it anywhere, monetised too, credited "Arranged by Stackapella" when it\'s our arrangement.',
+                        'body' => 'Share as a video for TikTok, Reels and Shorts, with each part\'s waveform and the words. Export the mix, or each part on its own with Plus. Post it anywhere, monetized too, credited "Arranged by Stackapella" when it\'s our arrangement.',
                     ],
                 ],
                 'features' => ['studio', 'share', 'create', 'learn-a-part', 'gallery'],
@@ -1198,7 +1198,7 @@ return [
                 'name' => 'Songwriters',
                 'summary' => 'Got a tune in your head? Turn it into harmony.',
                 'title' => 'Turn your tune into a four-part harmony',
-                'description' => 'Sing or hum a melody, or sing over chords, and hear it harmonised in four parts, then share it for friends to learn.',
+                'description' => 'Sing or hum a melody, or sing over chords, and hear it harmonized in four parts, then share it for friends to learn.',
                 'headline' => 'Got a tune in your head?',
                 'lead' => 'Sing it to Stackapella, and hear it come back with an alto, tenor and bass under it.',
                 // One open song from the library that fits them (site._song-link: shown only while it's open), the
@@ -1232,9 +1232,9 @@ return [
                 'demo' => [
                     'kind' => 'chords',
                     'title' => 'Swap a chord, hear the harmony move',
-                    'lead' => 'Amazing Grace\'s opening, from "Amazing grace" to "like me", with a chord a bar, harmonised by the app. Tap any chord to try another that still fits the tune, and hear the parts move to it.',
+                    'lead' => 'Amazing Grace\'s opening, from "Amazing grace" to "like me", with a chord a bar, harmonized by the app. Tap any chord to try another that still fits the tune, and hear the parts move to it.',
                     'start' => 'Try the chord builder',
-                    'caption' => 'Harmonised by the app\'s own arranger, the one the creator uses for your tunes: two, three or four singers, each part voiced the way a choir sings it.',
+                    'caption' => 'Harmonized by the app\'s own arranger, the one the creator uses for your tunes: two, three or four singers, each part voiced the way a choir sings it.',
                 ],
             ],
 
@@ -1769,7 +1769,7 @@ return [
     // with the app (docs/decisions.md).
     'ai_voices' => [
         'title' => 'About AI voices',
-        'description' => 'Some parts have no singer yet. An AI voice sings them for now, always marked as AI, until a real singer records the part: how they are made, labelled, replaced and removed.',
+        'description' => 'Some parts have no singer yet. An AI voice sings them for now, always marked as AI, until a real singer records the part: how they are made, labeled, replaced and removed.',
         'crumb' => 'AI voices',
         'headline' => 'Every part sung, until a real singer takes it',
         'lead' => 'Some parts of our songs have no real singer yet. Rather than leave them to the practice voice, an AI voice sings them in the meantime, always marked as AI. When a real singer records the part, they take its place.',
@@ -1783,7 +1783,7 @@ return [
         // (the marketing review, 2026-11-22): its own headline, lead and end, no sample part, no checked or replaced
         // sections, and the rest said for a song in a voice like yours.
         'choir_only' => [
-            'headline' => 'How we use AI, and how it\'s labelled',
+            'headline' => 'How we use AI, and how it\'s labeled',
             'lead' => 'Hear yourself as a choir sings every part of a song in a voice like yours, using AI. It\'s always marked as AI, and your voice is only ever used for your own songs.',
             'what' => 'A singing voice made by a computer model, from about 30 seconds of your singing. It sings the song\'s own notes and words, from our arrangement. Nobody recorded it singing that song.',
             'whose' => 'Only yours. It\'s made from your own recording, sung in the app, and never used to make a voice for anyone else, or for anything else. Your songs are made on our GPU provider\'s servers, which keep what they process encrypted for at most 7 days, then delete it.',
@@ -1794,7 +1794,7 @@ return [
         'sections' => [
             'what' => ['heading' => 'What an AI voice is', 'body' => 'A singing voice made by a computer model. It sings the part\'s own notes and words, from our arrangement, at the written pitch. Nobody recorded it singing that song.'],
             'checked' => ['heading' => 'Checked note by note', 'body' => 'Learners copy their guide, so every AI part is measured against its written notes before it goes up. A part that drifts off pitch is never published.'],
-            'label' => ['heading' => 'Always labelled', 'body' => 'Wherever a voice is credited or chosen, an AI part says "AI voice, waiting for a real singer". One learned from a real singer names them: "AI voice based on Ana\'s singing, with permission". It never wears a plain singer credit.'],
+            'label' => ['heading' => 'Always labeled', 'body' => 'Wherever a voice is credited or chosen, an AI part says "AI voice, waiting for a real singer". One learned from a real singer names them: "AI voice based on Ana\'s singing, with permission". It never wears a plain singer credit.'],
             'replace' => ['heading' => 'A real singer replaces it', 'body' => 'When a real take of the part is published, it becomes the part\'s voice and the AI voice leaves that song at once. Until then the part stays on the list of parts wanted, and an AI part is never counted among the real voices.'],
             'whose' => ['heading' => 'Whose voice it is', 'body' => 'An AI voice may be learned from a short recording of a real singer, only with their written permission for exactly this. If they wish, it is named after them on every part it sings; otherwise it is simply marked "AI voice". The recording it learns from is never published. Parts are made on our GPU provider\'s servers, which keep what they process encrypted for at most 7 days, then delete it.'],
             // `body` while own_choir is off, `choir` while it's on (Hillel, 2026-11-20, through the coordinator).
@@ -2437,34 +2437,34 @@ return [
         // Google's suggestions, 2026-11-12: "barbershop songs", "barbershop quartet songs to sing", "barbershop songs for
         // beginners", "easy barbershop songs", "victorian parlour songs". The courses lead checked the history (2026-11-12).
         'barbershop-songs' => [
-            'title' => 'Barbershop and Parlour Songs: Learn Your Part Free',
-            'description' => 'Barbershop and parlour songs in close harmony, free: Sweet Adeline, Daisy Bell, Let Me Call You Sweetheart and more. Learn your part by ear and sing along.',
-            'crumb' => 'Barbershop and parlour',
+            'title' => 'Barbershop and Parlor Songs: Learn Your Part Free',
+            'description' => 'Barbershop and parlor songs in close harmony, free: Sweet Adeline, Daisy Bell, Let Me Call You Sweetheart and more. Learn your part by ear and sing along.',
+            'crumb' => 'Barbershop and parlor',
             // The intro's own section after the songs, its heading's last words in the italic serif (Hillel's redesign).
             'from' => 'Where these songs',
             'from_em' => 'come from',
             // Its panel on /songs (Hillel's songbook design): a short title with its serif tail, and one line.
             'band' => 'Barbershop',
-            'band_em' => 'and parlour',
-            'band_line' => 'Learn your part of an old favourite in close harmony.',
+            'band_em' => 'and parlor',
+            'band_line' => 'Learn your part of an old favorite in close harmony.',
             // /songs's way to the page (SongsHub): how many there are.
-            'all' => 'All :count barbershop and parlour songs',
-            'headline' => 'Barbershop and parlour songs,',
+            'all' => 'All :count barbershop and parlor songs',
+            'headline' => 'Barbershop and parlor songs,',
             'headline_em' => 'part by part',
-            'lead' => 'Learn your part of an old favourite in close harmony. Free, in your browser. Hear every song without an account.',
+            'lead' => 'Learn your part of an old favorite in close harmony. Free, in your browser. Hear every song without an account.',
             'intro' => [
-                'These are popular songs from 1892 to 1910: Daisy Bell of 1892, Asleep in the Deep of 1897, Sweet Adeline of 1903, and two waltz songs of 1910, Let Me Call You Sweetheart and Down by the Old Mill Stream. Sweet Adeline became a barbershop favourite, and Down by the Old Mill Stream came out with a setting of its chorus for men\'s voices. Every one is public domain, and each card says its key and how hard it is.',
+                'These are popular songs from 1892 to 1910: Daisy Bell of 1892, Asleep in the Deep of 1897, Sweet Adeline of 1903, and two waltz songs of 1910, Let Me Call You Sweetheart and Down by the Old Mill Stream. Sweet Adeline became a barbershop favorite, and Down by the Old Mill Stream came out with a setting of its chorus for men\'s voices. Every one is public domain, and each card says its key and how hard it is.',
                 'Down by the Old Mill Stream is voiced as barbershop sings it: the lead has the tune, the tenor rings above it, the baritone fills the chord and the bass holds the roots. The others are for soprano, alto, tenor and bass, and in Asleep in the Deep, written for a baritone or bass voice, the bass sings the tune. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up.',
             ],
             'pick' => 'Pick a song',
             'songbook' => 'The songs',
             'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
             'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
-            'list' => 'Barbershop and parlour songs to learn in harmony',
+            'list' => 'Barbershop and parlor songs to learn in harmony',
             'try_link' => 'Learn barbershop, free',
-            'songs_link' => 'Barbershop and parlour songs, part by part',
+            'songs_link' => 'Barbershop and parlor songs, part by part',
             // On each of its songs' pages and part pages (SongCollections::home).
-            'more' => 'More barbershop and parlour songs, part by part',
+            'more' => 'More barbershop and parlor songs, part by part',
         ],
         // The demand check, 2026-11-12 (Google's suggestions: "auld lang syne satb", "auld lang syne choir arrangement",
         // "scottish songs for choir"): one page for Scottish songs that is New Year's and Burns Night's too. The Auld Lang
@@ -2517,7 +2517,7 @@ return [
             'lead' => 'Learn your part of a Spanish Christmas carol before Christmas. Free, in your browser. Hear every song without an account.',
             'intro' => [
                 'Villancicos are Christmas songs in Spanish and Spain\'s other languages, sung in Spain and across Latin America, and many are centuries old.',
-                'Every song here is public domain, and each card says its key and how hard it is. El cant dels ocells keeps Lluís Millet\'s own harmonisation, printed in 1917; each other song\'s page says whose arrangement it is and where its words and tune come from. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up.',
+                'Every song here is public domain, and each card says its key and how hard it is. El cant dels ocells keeps Lluís Millet\'s own harmonization, printed in 1917; each other song\'s page says whose arrangement it is and where its words and tune come from. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up.',
             ],
             'pick' => 'Pick a villancico',
             'songbook' => 'The villancicos',
@@ -3053,7 +3053,7 @@ return [
                     [
                         'heading' => 'Reading the tuner',
                         'body' => [
-                            'The big letter is the note you\'re on, and the small number beside it is its octave. Octaves are counted from C, and middle C is C4, so A4 is the A just above middle C and A3 the one below it. The notes either side are its neighbours: the one you\'re drifting toward brightens.',
+                            'The big letter is the note you\'re on, and the small number beside it is its octave. Octaves are counted from C, and middle C is C4, so A4 is the A just above middle C and A3 the one below it. The notes either side are its neighbors: the one you\'re drifting toward brightens.',
                             'Under the needle, the cents say how far you are from that note: minus is flat, plus is sharp. A few cents is close enough to sound right on its own, but two voices 10 cents apart on an A4 beat against each other about two and a half times a second, which a listener hears as a rough, wavering sound.',
                             'Hz, in small type, is the note\'s frequency: how many times a second the sound vibrates.',
                         ],
@@ -3254,7 +3254,7 @@ return [
                         'body' => [
                             'The top number is how many beats a bar has, and the bottom one says which note gets the beat: 4 for a quarter note, 8 for an eighth.',
                             '4/4 is counted 1 2 3 4, strongest on 1 and a little strong on 3. 3/4 is 1 2 3, the time of a waltz and of many hymns. 2/4 is 1 2, a march.',
-                            '6/8, 9/8 and 12/8 group eighth notes in threes: two groups a bar in 6/8, three in 9/8 and four in 12/8. Odd metres like 5/8 and 7/8 mix twos and threes; pick 7/8 and Grouping, in More, lets you choose 2+2+3, 3+2+2 or 2+3+2.',
+                            '6/8, 9/8 and 12/8 group eighth notes in threes: two groups a bar in 6/8, three in 9/8 and four in 12/8. Odd meters like 5/8 and 7/8 mix twos and threes; pick 7/8 and Grouping, in More, lets you choose 2+2+3, 3+2+2 or 2+3+2.',
                         ],
                     ],
                     [
@@ -3404,7 +3404,7 @@ return [
                     [
                         'heading' => 'Range, comfortable range and voice type',
                         'body' => [
-                            'Your range is everything from your lowest note to your highest. Your comfortable range, sometimes called tessitura, is the middle where you could sing all evening. A voice type weighs both, along with the colour of your voice and where it changes gear between registers.',
+                            'Your range is everything from your lowest note to your highest. Your comfortable range, sometimes called tessitura, is the middle where you could sing all evening. A voice type weighs both, along with the color of your voice and where it changes gear between registers.',
                             'For choosing a part, the comfortable range matters most: a part that sits near the top of your range for a whole song will tire you, even if you can reach every note.',
                         ],
                     ],
@@ -4563,7 +4563,7 @@ return [
                                 ['Safari on a Mac', 'Click the page menu in the address bar, Website Settings, then Microphone: Allow (on older versions, the Safari menu, Settings for this website). For every site: Safari, Settings, Websites, Microphone.'],
                                 ['Safari on iPhone and iPad', 'Tap the page menu in the address bar (aA on older versions), Website Settings, Microphone: Allow. For every site: Settings, Apps, Safari, Microphone (on iOS 17 and earlier, Settings, Safari).'],
                                 ['Chrome or Firefox on iPhone', 'Settings, Privacy & Security, Microphone, and turn the browser on.'],
-                                ['Chrome on Android', 'Tap the icon left of the address, then Permissions, Microphone. Still greyed out? See Android below.'],
+                                ['Chrome on Android', 'Tap the icon left of the address, then Permissions, Microphone. Still grayed out? See Android below.'],
                                 ['Android', 'Settings, Apps, your browser, Permissions, Microphone. Also check that Microphone access is on in Quick Settings.'],
                                 ['Mac', 'System Settings, Privacy & Security, Microphone, and turn your browser on. Safari isn\'t listed there: allow it in Safari itself.'],
                                 ['Windows 11', 'Settings, Privacy & security, Microphone: turn on Microphone access, Let apps access your microphone, and Let desktop apps access your microphone.'],
@@ -4648,7 +4648,7 @@ return [
                     'unsupportedHint' => 'Try Chrome, Safari or Firefox.',
                     'fixTitle' => 'How to allow it',
                     'fixChrome' => 'Click the icon left of the address, then Microphone: Allow.',
-                    'fixChromeAndroid' => 'Tap the icon left of the address, Permissions, Microphone: Allow. Greyed out? Android settings, Apps, Chrome, Permissions.',
+                    'fixChromeAndroid' => 'Tap the icon left of the address, Permissions, Microphone: Allow. Grayed out? Android settings, Apps, Chrome, Permissions.',
                     'fixSafari' => 'Click the page menu in the address bar, Website Settings, Microphone: Allow (on older versions, the Safari menu, Settings for this website).',
                     'fixFirefox' => 'Click the crossed-out mic in the address bar and clear the block.',
                     'fixEdge' => 'Click the lock left of the address, then Microphone: Allow. Or Settings, Privacy, search, and services, Site permissions, Microphone (Cookies and site permissions in older versions).',
@@ -5000,7 +5000,7 @@ return [
                             'head' => ['Connection', 'Often', 'Why'],
                             'rows' => [
                                 ['Wired headphones', 'Under 50 ms', 'Only the device\'s own buffering: the cable adds nothing you could hear.'],
-                                ['Built-in speakers', 'Under 50 ms, plus the air', 'The same buffering, plus about 3 ms for every metre between you and the speaker.'],
+                                ['Built-in speakers', 'Under 50 ms, plus the air', 'The same buffering, plus about 3 ms for every meter between you and the speaker.'],
                                 ['Bluetooth (SBC, AAC)', '100 to 300 ms, sometimes more', 'Compressing, sending and buffering the sound on the headphones.'],
                                 ['Bluetooth low-latency (aptX Low Latency, aptX Adaptive, LE Audio, game modes)', 'About 40 to 150 ms', 'Smaller buffers and a faster codec, when both ends support it.'],
                             ],
@@ -5121,7 +5121,7 @@ return [
                     ['Which intervals should I learn first?', 'The major 2nd, major 3rd, perfect 4th, perfect 5th and octave. They sound quite unlike each other, and most open a tune many people know. Then add the minor 3rd and major 6th, then the minor 6th and minor 7th, and last the minor 2nd, tritone and major 7th, which is the order of the levels here.'],
                     ['What songs help me remember intervals?', 'Tunes that start with the interval: Twinkle, Twinkle, Little Star for a perfect 5th going up, Amazing Grace for a perfect 4th going up, Mary Had a Little Lamb for a major 2nd going down. The table below has one for most intervals, up and down. After an answer, the trainer names the tune for that interval when it has one.'],
                     ['What is the difference between melodic and harmonic intervals?', 'A melodic interval is two notes one after the other; a harmonic interval is two notes at the same time. Up and Down play melodic intervals, and Together plays harmonic ones. Harmonic intervals are usually harder at first, and they\'re what you hear when two people sing in harmony.'],
-                    ['How long does it take to recognise intervals?', 'There\'s no set time: it depends on how often you practice and on the interval. Short, regular sessions work better than long ones, and for most people going down and together take longer than going up. The level bar shows your last 10 answers, so you can watch it improve.'],
+                    ['How long does it take to recognize intervals?', 'There\'s no set time: it depends on how often you practice and on the interval. Short, regular sessions work better than long ones, and for most people going down and together take longer than going up. The level bar shows your last 10 answers, so you can watch it improve.'],
                     ['Is relative pitch the same as perfect pitch?', 'No. Relative pitch is hearing how notes relate to each other, like knowing a leap is a 5th; most people can train it, and interval practice is how. Perfect pitch, or absolute pitch, is naming a note with nothing to compare it to, and few people have it.'],
                     ['Why should singers learn intervals?', 'Because finding your note is hearing an interval. In a harmony you often find your first note from another part\'s, and every leap in your part is an interval you have to sing in tune. Knowing them by ear makes learning a part, and sight-singing, much quicker.'],
                     ['How do I tell a major 3rd from a minor 3rd?', 'A major 3rd is one semitone wider: 4 semitones against 3. Going up, the major 3rd sounds bright, like the start of When the Saints Go Marching In; the minor 3rd sounds darker, like the start of Greensleeves. Practice just those two (Settings lets you pick them) and use Hear yours to compare.'],
@@ -5274,10 +5274,10 @@ return [
                     'After you answer, the chord\'s notes light up on the keyboard, and after a wrong answer Hear yours and Hear the right one play both. Get 8 of your last 10 right and the next level opens; Settings adds inversions, your own set of chords and the range.',
                 ],
                 'faq' => [
-                    ['How do I recognise chords by ear?', 'Listen to the chord\'s overall colour first, bright or dark, settled or tense, rather than picking out notes. Start with only major and minor, and add more once those are easy. When you\'re unsure, switch to Up to hear the notes one by one, and after a miss, play your answer beside the right one.'],
+                    ['How do I recognize chords by ear?', 'Listen to the chord\'s overall color first, bright or dark, settled or tense, rather than picking out notes. Start with only major and minor, and add more once those are easy. When you\'re unsure, switch to Up to hear the notes one by one, and after a miss, play your answer beside the right one.'],
                     ['What is the difference between a major and a minor chord?', 'One note: the middle one, called the third. In a major chord it sits 4 semitones above the root; in a minor chord, 3. The root and the fifth are the same in both, so that one semitone is all that turns a bright chord into a darker one.'],
                     ['Which chords should I learn first?', 'Major and minor, since most of the music you hear is built mainly from them. Then diminished and augmented, then the three common sevenths (dominant, major and minor 7th), then the half-diminished and diminished 7th. Those are the four levels here, in that order.'],
-                    ['What are inversions, and can I hear them?', 'An inversion is the same chord with a note other than the root at the bottom: the third in first inversion, the fifth in second. The chord keeps its name, but its colour shifts, which makes it harder to name. Turn on Inversions too in Settings to practice naming chords whichever note is lowest.'],
+                    ['What are inversions, and can I hear them?', 'An inversion is the same chord with a note other than the root at the bottom: the third in first inversion, the fifth in second. The chord keeps its name, but its color shifts, which makes it harder to name. Turn on Inversions too in Settings to practice naming chords whichever note is lowest.'],
                     ['What is a seventh chord, and how many kinds are there?', 'A chord of four notes: a triad with a seventh added above the root. This trainer has the five you meet most: dominant 7th, major 7th, minor 7th, half-diminished 7th and diminished 7th. The table below shows how each is built.'],
                     ['What is a barbershop seventh?', 'A dominant 7th chord, a major chord with a minor 7th on top, tuned the way barbershop singers tune it. They tend to sing its seventh lower than a piano\'s, by up to about a third of a semitone (31 cents, the pure 7:4 seventh), so all four notes ring together. This trainer sings the dominant 7th tuned like a piano; to hear the pure, ringing one, play the Barbershop 7th on the drone.'],
                     ['Why do chords sound different sung than on a piano?', 'A piano\'s notes are struck and fade, and are tuned in equal steps. Voices hold their notes, each with its own vowel and vibrato, and a group singing unaccompanied often tunes chords a little purer than a piano does. Here each note is sung on "oo" by its own voice, tuned like a piano, so you hear chords as voices make them.'],
@@ -5513,7 +5513,7 @@ return [
                     [
                         'heading' => 'Tuning by fifths',
                         'body' => [
-                            'Tune the A first, then play two neighbouring strings together and listen: a pure fifth rings, with no wobble. A tuner measures the piano\'s equal temperament, whose fifths are 2 cents narrower than pure ones, so many players tune the A with a tuner and the other strings by ear against it.',
+                            'Tune the A first, then play two neighboring strings together and listen: a pure fifth rings, with no wobble. A tuner measures the piano\'s equal temperament, whose fifths are 2 cents narrower than pure ones, so many players tune the A with a tuner and the other strings by ear against it.',
                         ],
                     ],
                     [
@@ -5525,7 +5525,7 @@ return [
                 ],
                 'faq' => [
                     ['What are the notes of a violin\'s strings?', 'G, D, A and E, from the lowest: G3, D4, A4 and E5. Each string is a fifth above the one below it.'],
-                    ['Which violin string should I tune first?', 'The A, because it\'s the note orchestras tune to. Then tune the D, G and E, each against the A or its neighbour.'],
+                    ['Which violin string should I tune first?', 'The A, because it\'s the note orchestras tune to. Then tune the D, G and E, each against the A or its neighbor.'],
                     ['Can I tune a viola or cello here?', 'Yes. Open Settings and pick Viola (C, G, D, A, a fifth below the violin) or Cello (C, G, D, A, an octave below the viola).'],
                     ['Should I tune my violin to 440 or 442?', 'Use what your group uses. A440 is the standard; many orchestras tune a little higher, often to 442. Set it under More.'],
                     ['Why does the needle jump when I bow?', 'A bowed note starts with a scratchy attack. Play a long, even bow at a medium speed and read it once the note has settled, or pluck the string instead.'],
@@ -5691,7 +5691,7 @@ return [
                     [
                         'heading' => 'Standard guitar tuning',
                         'body' => [
-                            'From the thickest string to the thinnest: E, A, D, G, B, E. The two E strings are two octaves apart, and every pair of neighbouring strings is a fourth apart except G to B, which is a major third. Many players remember it as "Eddie Ate Dynamite, Good Bye Eddie".',
+                            'From the thickest string to the thinnest: E, A, D, G, B, E. The two E strings are two octaves apart, and every pair of neighboring strings is a fourth apart except G to B, which is a major third. Many players remember it as "Eddie Ate Dynamite, Good Bye Eddie".',
                         ],
                         'table' => [
                             'head' => ['String', 'Note', 'Hz at A440'],
@@ -5748,7 +5748,7 @@ return [
                     [
                         'heading' => 'Standard bass tuning',
                         'body' => [
-                            'A 4-string bass is tuned E, A, D, G, from the thickest string: the same notes as a guitar\'s lowest four strings, an octave lower. A 5-string adds a low B below the E. Every pair of neighbouring strings is a fourth apart.',
+                            'A 4-string bass is tuned E, A, D, G, from the thickest string: the same notes as a guitar\'s lowest four strings, an octave lower. A 5-string adds a low B below the E. Every pair of neighboring strings is a fourth apart.',
                         ],
                         'table' => [
                             'head' => ['String', 'Note', 'Hz at A440'],
@@ -6093,7 +6093,7 @@ return [
                     'title' => 'Major Second Interval: Hear It, With Songs',
                     'description' => 'The major second is 2 semitones, a whole step, as in Happy Birthday and Mary Had a Little Lamb. Hear it up, down and together, on a piano and tuned pure.',
                     'headline' => 'The major second',
-                    'lead' => 'Two semitones, a whole step: the usual step between neighbouring notes of a scale. One after the other it sounds like plain walking; together the two notes rub, more gently than a half step.',
+                    'lead' => 'Two semitones, a whole step: the usual step between neighboring notes of a scale. One after the other it sounds like plain walking; together the two notes rub, more gently than a half step.',
                     'guide' => [
                         [
                             'heading' => 'Songs that start with a major second',
@@ -6141,7 +6141,7 @@ return [
                     'faq' => [
                         ['What is a minor third?', 'An interval of three semitones: A to C, or E to G. It\'s the bottom third of a minor chord.'],
                         ['How do I tell a minor third from a major third?', 'A major third is one semitone wider and sounds bright, like When the Saints Go Marching In; a minor third sounds darker, like Greensleeves. Play them one after the other here to compare.'],
-                        ['Does a minor third always sound sad?', 'No. Its colour is darker, but plenty of cheerful tunes use it; whether music sounds sad depends on much more, like tempo and the chords around it.'],
+                        ['Does a minor third always sound sad?', 'No. Its color is darker, but plenty of cheerful tunes use it; whether music sounds sad depends on much more, like tempo and the chords around it.'],
                     ],
                 ],
                 'major-third' => [
@@ -6260,7 +6260,7 @@ return [
                     ],
                     'faq' => [
                         ['What is a perfect fifth?', 'An interval of seven semitones: C to G, or D to A. Its pure ratio is 3:2.'],
-                        ['What is the circle of fifths?', 'The 12 keys in order of fifths: C, G, D, A and so on, each adding a sharp or taking away a flat, until you come back round to C. Neighbouring keys share all but one note.'],
+                        ['What is the circle of fifths?', 'The 12 keys in order of fifths: C, G, D, A and so on, each adding a sharp or taking away a flat, until you come back round to C. Neighboring keys share all but one note.'],
                         ['Why are violins tuned in fifths?', 'A fifth is easy to tune by ear, because two notes a pure fifth apart stop wobbling when they\'re right, and four strings in fifths cover a wide range with one hand position.'],
                     ],
                 ],
@@ -6503,7 +6503,7 @@ return [
                         [
                             'heading' => 'Where you hear it',
                             'body' => [
-                                'In a major key, the chords on the first, fourth and fifth notes of the scale are major: I, IV and V, which in C are C, F and G. Many folk songs and hymns can be harmonised with those three alone, and most pieces in a major key end on the major chord of the key note.',
+                                'In a major key, the chords on the first, fourth and fifth notes of the scale are major: I, IV and V, which in C are C, F and G. Many folk songs and hymns can be harmonized with those three alone, and most pieces in a major key end on the major chord of the key note.',
                                 'Pieces in a minor key often end on a major chord too, especially older ones: the minor home chord with its third raised. That bright last chord is called a Picardy third.',
                             ],
                         ],
@@ -6715,7 +6715,7 @@ return [
                     'title' => 'Major 7th Chord: Notes, Sound and Tuning',
                     'description' => 'A major 7th chord is a major chord plus a major seventh: Cmaj7 is C, E, G and B. See how it differs from a dominant 7th, and hear it played and tuned pure.',
                     'headline' => 'The major 7th chord',
-                    'lead' => 'A major 7th chord is a major chord with a major seventh on top, a semitone below the octave. It sounds soft, warm and a little dreamy: more colour than tension.',
+                    'lead' => 'A major 7th chord is a major chord with a major seventh on top, a semitone below the octave. It sounds soft, warm and a little dreamy: more color than tension.',
                     'guide' => [
                         [
                             'heading' => 'How it\'s built',
@@ -6852,7 +6852,7 @@ return [
                         [
                             'heading' => 'Where you hear it',
                             'body' => [
-                                'In a minor key it\'s the chord on the seventh note: B, D, F and A♭ in C minor, pulling to C minor. Any of its notes can act as the leading note (the note just below the home note) of a different key, which made it a favourite for changing key in Romantic music, and for suspense in melodrama and silent film. In barbershop and close harmony it often appears as a passing chord.',
+                                'In a minor key it\'s the chord on the seventh note: B, D, F and A♭ in C minor, pulling to C minor. Any of its notes can act as the leading note (the note just below the home note) of a different key, which made it a favorite for changing key in Romantic music, and for suspense in melodrama and silent film. In barbershop and close harmony it often appears as a passing chord.',
                             ],
                         ],
                     ],
@@ -6891,7 +6891,7 @@ return [
                         [
                             'heading' => 'Where you hear it',
                             'body' => [
-                                'On the second note of a minor key, leading to the dominant: Dm7♭5, G7, C minor, the minor ii-V-i of jazz. In a major key it\'s the chord on the seventh note, Bm7♭5 in C. The opening of Wagner\'s Tristan und Isolde, from 1859, famously centres on a chord with this sound, F, B, D♯ and G♯, known as the Tristan chord.',
+                                'On the second note of a minor key, leading to the dominant: Dm7♭5, G7, C minor, the minor ii-V-i of jazz. In a major key it\'s the chord on the seventh note, Bm7♭5 in C. The opening of Wagner\'s Tristan und Isolde, from 1859, famously centers on a chord with this sound, F, B, D♯ and G♯, known as the Tristan chord.',
                             ],
                         ],
                     ],
@@ -6931,13 +6931,13 @@ return [
                         [
                             'heading' => 'Where you hear it',
                             'body' => [
-                                'As a final chord in swing, early jazz and close-harmony singing, where it sounds softer and sweeter than a major 7th. In classical harmony the added sixth is a familiar colour on the fourth chord of the key, F, A, C and D in C, often just before the dominant.',
+                                'As a final chord in swing, early jazz and close-harmony singing, where it sounds softer and sweeter than a major 7th. In classical harmony the added sixth is a familiar color on the fourth chord of the key, F, A, C and D in C, often just before the dominant.',
                             ],
                         ],
                     ],
                     'faq' => [
                         ['Is C6 the same as Am7?', 'They have the same four notes, C, E, G and A. The name depends on which note is the root, usually the bass: with C at the bottom it\'s C6, with A at the bottom Am7.'],
-                        ['What is the difference between a 6th chord and a 7th chord?', 'The added note. A 6th chord adds the sixth, 9 semitones above the root, and a 7th chord the seventh, 10 or 11 above. The sixth sounds settled; the seventh adds tension or colour.'],
+                        ['What is the difference between a 6th chord and a 7th chord?', 'The added note. A 6th chord adds the sixth, 9 semitones above the root, and a 7th chord the seventh, 10 or 11 above. The sixth sounds settled; the seventh adds tension or color.'],
                         ['Is a major 6th chord the same as a 6 chord?', 'Yes: C6 means the major 6th chord, C, E, G and A. The minor version is written Cm6.'],
                     ],
                 ],
@@ -7034,7 +7034,7 @@ return [
                 'fits_part' => ':song: :part',
                 // A voice type's page in Hillel's design (2026-11-11, App\Support\Pages\VoiceTypePage, site/voice-type.blade.php).
                 'count' => 'Voice type · :n of :total',
-                'neighbours' => 'Neighbours',
+                'neighbours' => 'Neighbors',
                 // A neighbour's name where the whole one is too long for the facts row.
                 'short' => ['mezzo-soprano' => 'Mezzo'],
                 'to_songs' => ':name songs to try',
@@ -7057,14 +7057,14 @@ return [
                 'title' => 'Voice Types and Vocal Ranges: Bass to Soprano',
                 'description' => 'The six voice types, bass to soprano, with each one\'s vocal range in notes, its sound and the choir part it sings. Hear every range.',
                 'headline' => 'Voice types and their ranges',
-                'lead' => 'Six voice types, from bass to soprano, each with its usual range and the choir part it sings. Open one to hear its lowest and highest notes, and to read how to tell it from its neighbours.',
+                'lead' => 'Six voice types, from bass to soprano, each with its usual range and the choir part it sings. Open one to hear its lowest and highest notes, and to read how to tell it from its neighbors.',
                 'table' => ['head' => ['Voice type', 'Usual range', 'Choir part']],
                 'guide' => [
                     [
-                        'heading' => 'Range, comfortable range and colour',
+                        'heading' => 'Range, comfortable range and color',
                         'body' => [
                             'A voice type is a name for where a voice sits and how it sounds. Your range, from your lowest note to your highest, is the first clue. But the usual ranges overlap by an octave or more, so range alone rarely settles it.',
-                            'Two other clues matter as much. Your comfortable range, sometimes called tessitura, is the stretch where you could sing all evening without tiring. Colour is the sound itself: darker and heavier, or brighter and lighter. Two singers with the same top note can be different types if one lives near that note and the other only visits it.',
+                            'Two other clues matter as much. Your comfortable range, sometimes called tessitura, is the stretch where you could sing all evening without tiring. Color is the sound itself: darker and heavier, or brighter and lighter. Two singers with the same top note can be different types if one lives near that note and the other only visits it.',
                         ],
                     ],
                     [
@@ -7125,7 +7125,7 @@ return [
                             'heading' => 'Am I a bass or a baritone?',
                             'body' => [
                                 'The two ranges are only a few notes apart, so listen to the tone, not just the notes. A bass keeps a full, solid sound down to about F2 or E2. A baritone can often reach those notes, but they come out thin, breathy or very quiet.',
-                                'Then listen to the top. Many basses feel the voice change gear around middle C, and the notes above it soon feel like hard work; many baritones go on comfortably to D4 or E4. Colour helps too: a bass sounds darker and heavier. If you sit between, you may be a bass-baritone, and you can sing Bass in most choirs.',
+                                'Then listen to the top. Many basses feel the voice change gear around middle C, and the notes above it soon feel like hard work; many baritones go on comfortably to D4 or E4. Color helps too: a bass sounds darker and heavier. If you sit between, you may be a bass-baritone, and you can sing Bass in most choirs.',
                             ],
                         ],
                         [
@@ -7158,14 +7158,14 @@ return [
                             'heading' => 'The baritone range',
                             'body' => [
                                 'A baritone\'s usual range runs from G2, the G an octave and a fourth below middle C, to G4, the G just above middle C: two octaves. Most baritones are at home in the middle of it, from about C3 to D4.',
-                                'Trained baritones often reach A4 or higher, and many have a note or two below G2, though they get quieter down there. Baritone is often called the most common men\'s voice, and plenty of men sit between baritone and one of its neighbours.',
+                                'Trained baritones often reach A4 or higher, and many have a note or two below G2, though they get quieter down there. Baritone is often called the most common men\'s voice, and plenty of men sit between baritone and one of its neighbors.',
                             ],
                         ],
                         [
                             'heading' => 'Am I a baritone, a tenor or a bass?',
                             'body' => [
                                 'Against a tenor, look at the top. Many baritones feel the voice change gear around D4 or E4, and a song that sits around E4 to G4 tires them. A tenor changes later, around F4 or G4, and can stay up there. Against a bass, look at the bottom: a bass keeps a full, solid tone down to F2 or E2, where a baritone\'s low notes thin out. A bass also tends to change gear lower, around middle C.',
-                                'Colour helps too: a baritone sounds lighter than a bass and warmer and fuller than a tenor in the middle. Voices in between are common: a bass-baritone sits between bass and baritone, and a high baritone often sings Tenor 2 well.',
+                                'Color helps too: a baritone sounds lighter than a bass and warmer and fuller than a tenor in the middle. Voices in between are common: a bass-baritone sits between bass and baritone, and a high baritone often sings Tenor 2 well.',
                             ],
                         ],
                         [
@@ -7198,14 +7198,14 @@ return [
                             'heading' => 'The tenor range',
                             'body' => [
                                 'A tenor\'s usual range runs from C3, the C an octave below middle C, to A4, the A just above middle C: the 440 Hz note an orchestra tunes to. That is a little under two octaves. A tenor is often most at home in the upper part of it, around middle C and above, where lower men\'s voices start to work hard.',
-                                'These are usual notes, not limits. Trained tenors often sing B♭4 and C5, the note singers call a tenor\'s high C, and some go higher in head voice or falsetto. Below C3 most tenors still have a few notes, but they lose colour and volume.',
+                                'These are usual notes, not limits. Trained tenors often sing B♭4 and C5, the note singers call a tenor\'s high C, and some go higher in head voice or falsetto. Below C3 most tenors still have a few notes, but they lose color and volume.',
                             ],
                         ],
                         [
                             'heading' => 'Am I a tenor or a baritone?',
                             'body' => [
                                 'The two ranges share everything from C3 to G4, so your top note alone won\'t tell you. Three things help more.',
-                                'Where it\'s easy: sing a song that stays around E4 to G4. A tenor can stay there comfortably; a baritone usually tires. Where it changes gear: slide slowly up a scale on "ah". Many baritones feel the voice shift around D4 or E4, many tenors around F4 or G4. Colour: a tenor sounds brighter and lighter, a baritone warmer and fuller in the middle. If you sit between, you may be a high baritone or a low tenor: try both parts and choose the one you could sing all evening.',
+                                'Where it\'s easy: sing a song that stays around E4 to G4. A tenor can stay there comfortably; a baritone usually tires. Where it changes gear: slide slowly up a scale on "ah". Many baritones feel the voice shift around D4 or E4, many tenors around F4 or G4. Color: a tenor sounds brighter and lighter, a baritone warmer and fuller in the middle. If you sit between, you may be a high baritone or a low tenor: try both parts and choose the one you could sing all evening.',
                             ],
                         ],
                         [
@@ -7244,8 +7244,8 @@ return [
                         [
                             'heading' => 'Am I an alto or a mezzo-soprano?',
                             'body' => [
-                                'The two ranges share everything from A3 to D5, so look at comfort and colour. An alto\'s low notes, around F3 to A3, come out full and easy; a mezzo can usually reach them, but with less weight. At the top, an alto starts to tire around C5 or D5, where a mezzo often still feels free up to E5 or F5.',
-                                'Most women\'s voices change gear from chest voice to a lighter head voice somewhere a few notes above middle C, and altos often keep a strong chest voice a little higher. Colour is the last clue: an alto sounds darker and richer. If you sit between, Alto 1 in a split choir may suit you, and the vocal range test gives a first guess.',
+                                'The two ranges share everything from A3 to D5, so look at comfort and color. An alto\'s low notes, around F3 to A3, come out full and easy; a mezzo can usually reach them, but with less weight. At the top, an alto starts to tire around C5 or D5, where a mezzo often still feels free up to E5 or F5.',
+                                'Most women\'s voices change gear from chest voice to a lighter head voice somewhere a few notes above middle C, and altos often keep a strong chest voice a little higher. Color is the last clue: an alto sounds darker and richer. If you sit between, Alto 1 in a split choir may suit you, and the vocal range test gives a first guess.',
                             ],
                         ],
                         [
@@ -7285,7 +7285,7 @@ return [
                             'heading' => 'Am I a mezzo-soprano, a soprano or an alto?',
                             'body' => [
                                 'Against a soprano, look at the top. Many sopranos sing around F5 to A5 with ease; a mezzo can often reach those notes but tires if a song stays there, and often feels the voice change gear a note or two lower. Against an alto, look at the bottom: an alto\'s notes around F3 to A3 come out full, where a mezzo\'s are lighter.',
-                                'Colour is the other clue: a mezzo sounds warmer and darker than a soprano, but lighter than an alto. Many voices sit right on these lines, and that\'s fine. The vocal range test gives a first guess, and singing both choir parts will tell you more.',
+                                'Color is the other clue: a mezzo sounds warmer and darker than a soprano, but lighter than an alto. Many voices sit right on these lines, and that\'s fine. The vocal range test gives a first guess, and singing both choir parts will tell you more.',
                             ],
                         ],
                         [
@@ -7298,8 +7298,8 @@ return [
                     ],
                     'faq' => [
                         ['What is the mezzo-soprano range?', 'The usual mezzo-soprano range is A3 to F5, from the A below middle C to the F an octave and a fourth above it. Trained mezzos often go higher, and every voice is a little different.'],
-                        ['Should a mezzo sing soprano or alto in a choir?', 'It depends on your colour as much as your range: a mezzo usually sings Soprano 2 or Alto 1. A brighter, lighter mezzo often blends best with the sopranos, a warmer, darker one with the altos. Try both, and let the director hear you.'],
-                        ['Is a mezzo-soprano higher than an alto?', 'Yes, a little: the mezzo\'s usual range, A3 to F5, sits a few notes above the alto\'s F3 to D5. Most of the notes are shared, so comfort and colour tell them apart more than range does.'],
+                        ['Should a mezzo sing soprano or alto in a choir?', 'It depends on your color as much as your range: a mezzo usually sings Soprano 2 or Alto 1. A brighter, lighter mezzo often blends best with the sopranos, a warmer, darker one with the altos. Try both, and let the director hear you.'],
+                        ['Is a mezzo-soprano higher than an alto?', 'Yes, a little: the mezzo\'s usual range, A3 to F5, sits a few notes above the alto\'s F3 to D5. Most of the notes are shared, so comfort and color tell them apart more than range does.'],
                         ['Can a mezzo sing soprano songs?', 'Many fit as written, because soprano songs often sit in the middle and only touch the top. When the high notes linger, sing it a step or two lower: the tune stays the same. Keep the top light rather than pushing for it.'],
                         ['What songs are good for a mezzo-soprano?', 'A mezzo sings soprano 2 or alto 1 in a split choir, and either part in a four-part one, so look at each part\'s range. Every soprano part and every alto part we have is on its own page, easiest first with each part\'s range, so you can pick the ones that sit where your voice is happiest, and hear each on its own to learn it free.'],
                     ],
@@ -7325,7 +7325,7 @@ return [
                             'heading' => 'Am I a soprano or a mezzo-soprano?',
                             'body' => [
                                 'The ranges share everything from C4 to F5, so look at where singing stays easy. A soprano can sing a song that sits around F5 and G5 without tiring; a mezzo usually can\'t for long. Many sopranos feel the voice change gear twice: once from chest to head voice a few notes above middle C, and again near the top of the staff, around F5, where a mezzo\'s second change often comes a note or two lower.',
-                                'Colour helps too: a soprano sounds brighter and lighter, a mezzo warmer and darker in the middle. Your top note alone doesn\'t settle it, because many mezzos can reach A5. If the soprano part is easy all evening, try soprano; if it tires you, try Soprano 2 or alto.',
+                                'Color helps too: a soprano sounds brighter and lighter, a mezzo warmer and darker in the middle. Your top note alone doesn\'t settle it, because many mezzos can reach A5. If the soprano part is easy all evening, try soprano; if it tires you, try Soprano 2 or alto.',
                             ],
                         ],
                         [
@@ -7719,7 +7719,7 @@ return [
             'default' => [
                 'title' => 'Stackapella',
                 'description' => 'Harmony, made by you. For one voice, or a whole choir. Learn a part with a guide voice, then stack your own voices, exactly in time.',
-                'image_alt' => 'Stackapella: four coloured bars, one for each voice, and Harmony, made by you.',
+                'image_alt' => 'Stackapella: four colored bars, one for each voice, and Harmony, made by you.',
             ],
             'join' => [
                 'title' => 'Sing in :song',
@@ -8246,7 +8246,7 @@ return [
                     ],
                     'suggest' => [
                         [
-                            'Not stated: its songs come from its own catalogue',
+                            'Not stated: its songs come from its own catalog',
                             [1],
                         ],
                     ],
@@ -8541,9 +8541,9 @@ return [
                 'description' => 'How Stackapella and Smule compare: where each runs, prices, songs, duets, pitch guides, learning harmony and recording your own parts, with sources.',
                 'summary' => 'Both let you sing in layers, for different ends.',
                 'headline' => 'Stackapella and Smule',
-                'lead' => 'Smule is for singing songs with others: duets and group performances from a catalogue of over 15 million songs, with pitch guides. Stackapella is for learning harmony and recording every part yourself, from public-domain songs and your own.',
+                'lead' => 'Smule is for singing songs with others: duets and group performances from a catalog of over 15 million songs, with pitch guides. Stackapella is for learning harmony and recording every part yourself, from public-domain songs and your own.',
                 'them_for' => [
-                    'Singing popular songs from a very large catalogue.',
+                    'Singing popular songs from a very large catalog.',
                     'Duets and group performances with other singers.',
                     'Live karaoke sessions.',
                 ],
@@ -8896,7 +8896,7 @@ return [
                 'faq' => [
                     [
                         'Does Stackapella have major choral works?',
-                        'Not as a catalogue: its library is shorter public-domain songs, and a director can write the choir\'s own songs in the note editor and share them with the group.',
+                        'Not as a catalog: its library is shorter public-domain songs, and a director can write the choir\'s own songs in the note editor and share them with the group.',
                     ],
                     [
                         'Do I need an account?',
@@ -8960,7 +8960,7 @@ return [
         'groups' => [
             'skills' => ['name' => 'Singing skills', 'blurb' => 'Technique for your own voice.', 'icon' => 'mic', 'courses' => ['perfect-your-pitch', 'breath-and-stamina', 'ear-training', 'vibrato', 'range-and-registers', 'humming-and-lip-trills', 'belting', 'diction', 'other-languages']],
             'harmony' => ['name' => 'Harmony', 'blurb' => 'Singing with, and against, other parts.', 'icon' => 'spark', 'courses' => ['counterpoint', 'improvising-harmony', 'learn-your-choir-part', 'barbershop', 'sight-singing', 'a-cappella-bass', 'gospel-runs', 'scat', 'backing-vocals']],
-            'styles' => ['name' => 'Styles', 'blurb' => 'Genres and traditions.', 'icon' => 'hum', 'courses' => ['folk-and-early-music', 'yodeling', 'pop-and-country', 'musical-theatre', 'whistling', 'live-looping', 'sea-shanties-and-work-songs', 'classical-singing-basics', 'blues-singing']],
+            'styles' => ['name' => 'Styles', 'blurb' => 'Genres and traditions.', 'icon' => 'hum', 'courses' => ['folk-and-early-music', 'yodeling', 'pop-and-country', 'musical-theater', 'whistling', 'live-looping', 'sea-shanties-and-work-songs', 'classical-singing-basics', 'blues-singing']],
         ],
         'pages' => [
             'counterpoint' => [
@@ -9101,7 +9101,7 @@ return [
                         'title' => 'Two tunes, two streams.',
                         'em' => 'two streams.',
                         'lead' => 'In 1969 a psychologist noticed that a fast run of notes jumping between high and low splits apart: you hear a high tune and a low tune, not one zigzag.',
-                        'body' => 'In his lab, listeners easily recognised a pattern inside one stream, but one that crossed between the streams only at chance. Notes close in pitch hang together. That is how the ear holds two melodies at once.',
+                        'body' => 'In his lab, listeners easily recognized a pattern inside one stream, but one that crossed between the streams only at chance. Notes close in pitch hang together. That is how the ear holds two melodies at once.',
                         'demo' => 'Split the tune',
                         'demo_lead' => 'The notes take turns, high and low. Speed them up and listen for the moment one zigzag falls apart into two tunes.',
                         'speed' => 'Speed',
@@ -9172,7 +9172,7 @@ return [
                             ['About 1570', 'Thomas Tallis\'s Spem in alium gives forty singers a line each, in eight choirs of five.', ['spem', 'bbcspem'], 40],
                             ['1609', 'Thomas Ravenscroft prints the first Three Blind Mice, a round in a minor key, and "Hold thy peace", the catch from Twelfth Night.', ['pammelia', 'deuteromelia', 'folger'], 3],
                             ['1725', 'Johann Joseph Fux teaches counterpoint in steps, the species, and explains its name: a written note was once a point.', ['ucsb', 'catholic'], 2],
-                            ['1761', 'London\'s Noblemen and Gentlemen\'s Catch Club is founded, among the first great clubs to popularise the glee.', ['hamilton'], 3],
+                            ['1761', 'London\'s Noblemen and Gentlemen\'s Catch Club is founded, among the first great clubs to popularize the glee.', ['hamilton'], 3],
                             ['1785', 'Mozart starts his pupil Thomas Attwood on two-part exercises after Fux; the corrected notebook is in the British Library.', ['bl', 'rma', 'interlude'], 2],
                             ['Today', 'In the spirituals a soloist sings and the others answer, a shape passed on into gospel; at carols, a descant soars over the hymn.', ['carnegie', 'descant'], 2],
                         ],
@@ -9250,7 +9250,7 @@ return [
                 'headline' => 'Find your vibrato',
                 'lead' => 'Vibrato is a gentle, regular wave in your pitch. It comes from an easy throat and steady breath, not from pushing. The course starts with a straight tone, then finds the wave and lets it happen.',
                 'learn' => ['A steady straight tone, the way choirs tune', 'Finding the wave: its speed and its width', 'Letting it happen, a moment into a long note', 'Choosing it: when a song wants vibrato, and when it doesn\'t'],
-                'measures' => 'The app hears how steady your note\'s centre is, how fast and wide any wave is, how even it is, and when it starts. Your jaw and belly are yours to check.',
+                'measures' => 'The app hears how steady your note\'s center is, how fast and wide any wave is, how even it is, and when it starts. Your jaw and belly are yours to check.',
                 'scoring' => ['game' => 'Each lesson earns up to three stars and XP, and on the steered drills a combo counts your even waves in a row. Wider never earns more.', 'serious' => 'The same lesson shows the plain measure instead, such as "Straight for 7 of 8 seconds", with no stars or rewards.'],
                 'safety' => ['Keep your jaw, tongue and belly still: a wave is never shaken in. Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens, tickles or hurts. Don\'t practice when hoarse or ill.', 'If your voice shakes when you speak too, that isn\'t vibrato. A doctor can check it.'],
                 'songs' => [['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Shenandoah', 'Traditional, public domain'], ['The Water Is Wide', 'Traditional, public domain']],
@@ -9715,7 +9715,7 @@ return [
                 'units_say' => [
                     'A spoken "hey!", then the same call sung on its notes, starting on h, y or n, each group ending on a light "oo".',
                     'Calls you\'d tease a friend with across a room, said first and then sung, each group ending on a hum.',
-                    'Short holds, low first, and the same note in two colours, with a light "hoo" above.',
+                    'Short holds, low first, and the same note in two colors, with a light "hoo" above.',
                     'Your calls inside songs: the round Hey, Ho, Nobody Home, the crew\'s answer in Haul Away, Joe, and one low line of Wade in the Water.',
                 ],
                 'try' => [
@@ -9752,7 +9752,7 @@ return [
                     ['Which songs does it use?', 'Our own calls, then short lines from the round Hey, Ho, Nobody Home, the chantey Haul Away, Joe and the spiritual Wade in the Water.'],
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
                 ],
-                'related' => ['range-and-registers', 'musical-theatre', 'breath-and-stamina'],
+                'related' => ['range-and-registers', 'musical-theater', 'breath-and-stamina'],
                 'close' => 'The first lesson starts with a spoken "hey!", then the same call sung, then inside a round with another voice.',
                 'close_care' => 'Speaking volume, short calls, low in your voice. Do Range and registers\' units 1 and 2 first; wait if your voice is still breaking, and if you\'re hoarse for more than two weeks, see a doctor.',
                 // The love letter (docs/courses/belting-love-letter.md): only its facts, each with its notes. What the
@@ -9777,7 +9777,7 @@ return [
                     'step' => ['step down', 'about 3 semitones'],
                     'across' => ['you', 'a friend', 'speaking volume, not a shout'],
                     'em' => [
-                        'demo' => 'two colours',
+                        'demo' => 'two colors',
                         'care' => 'across a room',
                         'plain' => 'the carrying',
                         'archive' => ['the street', 'the deck'],
@@ -9801,21 +9801,21 @@ return [
                         'kit' => 'Before you begin',
                         'close' => 'Begin with one call',
                     ],
-                    // The featured demo (js/public/belting.js): the pack's "Same note, two colours".
+                    // The featured demo (js/public/belting.js): the pack's "Same note, two colors".
                     'demo' => [
                         'live' => 'Live demo',
                         'tag' => 'No mic, just listen',
-                        'title' => 'Same note, two colours',
-                        'lead' => 'One electronic note, played twice at the same pitch and the same level. First through a filter that keeps only the low harmonics: veiled. Then with the high harmonics let through and the band round 3,000 Hz lifted a little: bright. Both play at the same level: the bright one may sound a little bigger, because its energy sits where hearing is keenest. That\'s the colour carrying, not more push.',
-                        'how' => 'More energy in the high harmonics makes a sound bright, and those harmonics land where hearing is keenest: "Our hearing is most sensitive for frequencies from 1000 to 4000 Hz." Brightness is the colour this course works on, at speaking volume.',
-                        'play' => 'Hear both colours',
+                        'title' => 'Same note, two colors',
+                        'lead' => 'One electronic note, played twice at the same pitch and the same level. First through a filter that keeps only the low harmonics: veiled. Then with the high harmonics let through and the band round 3,000 Hz lifted a little: bright. Both play at the same level: the bright one may sound a little bigger, because its energy sits where hearing is keenest. That\'s the color carrying, not more push.',
+                        'how' => 'More energy in the high harmonics makes a sound bright, and those harmonics land where hearing is keenest: "Our hearing is most sensitive for frequencies from 1000 to 4000 Hz." Brightness is the color this course works on, at speaking volume.',
+                        'play' => 'Hear both colors',
                         'stop' => 'Stop',
                         'ready' => 'Press play: the same note, veiled and then bright.',
                         'say' => [
                             'veiled' => 'Veiled: a low-pass filter at 700 Hz keeps only the low harmonics.',
                             'bright' => 'Bright: the high harmonics through and the band round 3,000 Hz lifted, at the same level.',
                         ],
-                        'after' => 'Same note, same level from the speaker: only the colour changed. Pick the other voice to hear it lower or higher.',
+                        'after' => 'Same note, same level from the speaker: only the color changed. Pick the other voice to hear it lower or higher.',
                         'colours' => ['veiled' => 'Veiled', 'bright' => 'Bright'],
                         'filters' => ['veiled' => 'Low-pass at 700 Hz', 'bright' => 'Low-pass at 5,000 Hz, +6 dB at 3,000 Hz'],
                         'voice_label' => 'Voice',
@@ -9824,17 +9824,17 @@ return [
                         'one' => ['veiled' => 'Veiled only', 'bright' => 'Bright only'],
                         'ticks' => ['0 Hz', '1,000', '2,000', '3,000', '4,000', '5,000 Hz'],
                         'key' => ['A harmonic of the note: the taller, the stronger', 'Where hearing is keenest, 1,000 to 4,000 Hz'],
-                        'note' => 'Our electronic note through a filter, not a voice. Same note, same level from the speaker; the bright one only sounds bigger. In the course the app hears your pitch and timing; the colour is for your own ear.',
+                        'note' => 'Our electronic note through a filter, not a voice. Same note, same level from the speaker; the bright one only sounds bigger. In the course the app hears your pitch and timing; the color is for your own ear.',
                     ],
                     'plain' => [
-                        'title' => 'The colour does the carrying',
-                        'lead' => 'Your voice makes a buzz full of harmonics, and your throat and mouth shape it. More energy in the high harmonics makes a sound bright; less makes it mellow, darker or muffled. Trained singers often have a peak between about 2 and 4 kHz, "a range where the ear is quite sensitive", and actors have a speaking cousin of it, the speaker\'s formant, stronger in trained voices than in untrained ones. A caller does the same on a small scale: the colour does the carrying, not the push.',
-                        'speech' => 'Belting starts from speech for a reason. In the language of laryngeal mechanisms, "The modal, chest, male head, belting, and voce finta registers are produced in laryngeal mechanism M1": the same vibration you talk in. Say "hey!", then sing it the same way, and you\'re already there. What changes is the colour, not the gear. Calls sit on the border of speech and song: the first lab study of the English called interjection found it best understood "as sung speech".',
+                        'title' => 'The color does the carrying',
+                        'lead' => 'Your voice makes a buzz full of harmonics, and your throat and mouth shape it. More energy in the high harmonics makes a sound bright; less makes it mellow, darker or muffled. Trained singers often have a peak between about 2 and 4 kHz, "a range where the ear is quite sensitive", and actors have a speaking cousin of it, the speaker\'s formant, stronger in trained voices than in untrained ones. A caller does the same on a small scale: the color does the carrying, not the push.',
+                        'speech' => 'Belting starts from speech for a reason. In the language of laryngeal mechanisms, "The modal, chest, male head, belting, and voce finta registers are produced in laryngeal mechanism M1": the same vibration you talk in. Say "hey!", then sing it the same way, and you\'re already there. What changes is the color, not the gear. Calls sit on the border of speech and song: the first lab study of the English called interjection found it best understood "as sung speech".',
                         // Garcia's lit-match line (the 1894 entry's, the garcia source), pulled out beside the heading.
                         'quote' => 'The brighter sound does not stir the flame, the veiled one will.',
                         'quote_by' => 'Manuel Garcia\'s lit-match test, 1894',
                         'risk_title' => 'Why loud is the risk',
-                        'risk' => 'Loudness costs air pressure under the vocal folds, and the folds pay for it where they meet. This course keeps the bright colour and leaves the pressure out: speaking volume, short sounds, middle notes.',
+                        'risk' => 'Loudness costs air pressure under the vocal folds, and the folds pay for it where they meet. This course keeps the bright color and leaves the pressure out: speaking volume, short sounds, middle notes.',
                         // The loudness bar: speaking volume lit as this course; louder, and full belt, as not this course.
                         'loud' => [
                             'levels' => ['Quiet', 'Speaking', 'Louder', 'Full belt'],
@@ -9865,7 +9865,7 @@ return [
                         'rows' => [
                             ['1711', 'London', 'Known by the tune', 'The Spectator printed a joke letter from a man applying to be "Comptroller-General of the London Cries", who would see to it "that those may not make the most Noise who have the least to sell". The joke rested on what every Londoner knew: "People know the Wares they deal in rather by their Tunes than by their Words." Later in the century Francis Grose said the same: "It is by their tune and the time of day that the modern cries of London are to be discriminated."', ['spectator', 'tuer']],
                             ['1768', 'Paris, and London in English', 'The herders\' call and the actor\'s voice', 'Alpine herders sang the ranz des vaches "in order to call the cattle from the pasture when it was time for them to be milked in the stables". Jean-Jacques Rousseau printed one in his Dictionary of Music and passed on the story that made it famous, that Swiss troops were forbidden to play it on pain of death because it made them weep and desert. That was his claim, and it is a legend. In the same book he wanted the opera stage closed "to those rough roaring voices which but stun the ear". His rule: "There is neither warmth nor grace without ease".', ['swissinfo', 'rousseau']],
-                            ['1856', 'South Carolina', 'A call caught up by another', 'Frederick Law Olmsted, a Northern writer travelling through the slave states, wrote down what he heard one frosty night by a railroad: an enslaved man, loading cotton at midnight, raised a call that rose and fell and broke into falsetto, ringing through the woods. "As he finished, the melody was caught up by another, and then, another, and then, by several in chorus." Olmsted was an outsider; the call belonged to the men he heard, and he didn\'t record their names. The Library of Congress describes the field holler, or arwhoolie, as "a plaintive chant with only a few words, sung by a worker in the fields", answered from field to field. In 1939 its folk-song archive recorded Thomas J. Marshall\'s "Arwhoolie (Cornfield Holler)" in Edwards, Mississippi. This course doesn\'t teach or imitate hollers.', ['olmsted', 'loc', 'crem']],
+                            ['1856', 'South Carolina', 'A call caught up by another', 'Frederick Law Olmsted, a Northern writer traveling through the slave states, wrote down what he heard one frosty night by a railroad: an enslaved man, loading cotton at midnight, raised a call that rose and fell and broke into falsetto, ringing through the woods. "As he finished, the melody was caught up by another, and then, another, and then, by several in chorus." Olmsted was an outsider; the call belonged to the men he heard, and he didn\'t record their names. The Library of Congress describes the field holler, or arwhoolie, as "a plaintive chant with only a few words, sung by a worker in the fields", answered from field to field. In 1939 its folk-song archive recorded Thomas J. Marshall\'s "Arwhoolie (Cornfield Holler)" in Edwards, Mississippi. This course doesn\'t teach or imitate hollers.', ['olmsted', 'loc', 'crem']],
                             ['1894', 'London', 'The candle that doesn\'t flicker', 'Manuel Garcia taught that a note may be "bright and ringing or veiled". In the bright one the glottis closes completely after each puff of air; in the veiled one a little air escapes between them. His test needed only a lit match held before the mouth: "The brighter sound does not stir the flame, the veiled one will." Brightness, for Garcia, wasn\'t more air or more force. He was strict about rest too. A beginner should sing "Not longer than 4 or 5 minutes; but this may be repeated three times a day. If it causes the slightest fatigue it must be stopped at once for the rest of the day."', ['garcia']],
                             ['1914', 'Somerset and Cornwall', 'The leader and the crew', 'Cecil Sharp began his English Folk-Chanteys with calls that aren\'t yet songs, like the short sung phrases sailors used to call the depth from the lead-line. A St Ives sailor told him the second phrase of each "was sung sotto voce to the crew and was not intended to be overheard by the captain or pilot." In a chantey the chanteyman sang the line and the crew answered as they pulled, and it was said that a capable chanteyman "was worth a couple of extra hands". What the crew got from it, as one chanteyman told Sharp: "It was only just a few words we had, but it made the thing come lighter."', ['sharp']],
                         ],
@@ -10302,13 +10302,13 @@ return [
             'sight-singing' => [
                 'group' => 'harmony',
                 'name' => 'Sight-singing',
-                'summary' => 'Read a stave and sing it, with solfège.',
+                'summary' => 'Read a staff and sing it, with solfège.',
                 'title' => 'Sight-singing course',
-                'description' => 'Read a stave and sing it, with solfège, from do to la and the minor key. A free harmony course on Stackapella, in short lessons.',
-                'headline' => 'Read a stave and sing it',
-                'lead' => 'Look at a line of music and sing it: the stave, intervals, and do re mi, a little at a time.',
-                'learn' => ['Reading the stave', 'Solfège: do re mi', 'Steps, skips and leaps', 'La, the half steps and minor', 'Singing a new line at first sight'],
-                'measures' => 'The app follows your voice as you read and hears whether each note lands on the one on the stave. In the lessons in time, it hears when each note starts too. It doesn\'t check your syllables.',
+                'description' => 'Read a staff and sing it, with solfège, from do to la and the minor key. A free harmony course on Stackapella, in short lessons.',
+                'headline' => 'Read a staff and sing it',
+                'lead' => 'Look at a line of music and sing it: the staff, intervals, and do re mi, a little at a time.',
+                'learn' => ['Reading the staff', 'Solfège: do re mi', 'Steps, skips and leaps', 'La, the half steps and minor', 'Singing a new line at first sight'],
+                'measures' => 'The app follows your voice as you read and hears whether each note lands on the one on the staff. In the lessons in time, it hears when each note starts too. It doesn\'t check your syllables.',
                 'safety' => ['Sing at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['Ode to Joy', 'Public domain melody (1824)'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Michael, Row the Boat Ashore', 'Traditional, public domain']],
                 // The designed page (site/courses/sight-singing): its own sections and words, and in `love`
@@ -10316,12 +10316,12 @@ return [
                 'app' => 'sight-singing',
                 'eyebrow' => 'A free course',
                 'hero_title' => 'See it, then sing it.',
-                'hero_lead' => 'Sight-singing is looking at a line of music you\'ve never heard and singing it. You start by finding do, the home note, on the stave, then read steps and skips, then rhythm, then la and the minor key, and at the end your own part while a choir sings around you.',
+                'hero_lead' => 'Sight-singing is looking at a line of music you\'ve never heard and singing it. You start by finding do, the home note, on the staff, then read steps and skips, then rhythm, then la and the minor key, and at the end your own part while a choir sings around you.',
                 'see_lessons' => 'See the lessons',
                 'titles' => [
                     'story' => 'A thousand years of reading by eye',
                     'outcomes' => 'By the end, you can',
-                    'units' => 'From do on the stave to your part in a chord',
+                    'units' => 'From do on the staff to your part in a chord',
                     'science' => 'Why it works, in plain words',
                     'margin' => 'Notes in the margin',
                     'inside' => 'What the app listens for',
@@ -10333,7 +10333,7 @@ return [
                     'related' => 'Good with this course',
                 ],
                 'outcomes' => [
-                    'Find do on the stave from the key signature.',
+                    'Find do on the staff from the key signature.',
                     'Read steps, skips and the so below do, first with the names under the notes, then without.',
                     'Read rhythm in time: long and short notes, dotted notes, quick notes and rests.',
                     'Read up to la, find the two half steps, and read a short line in minor, with la as home.',
@@ -10348,7 +10348,7 @@ return [
                 ],
                 'who' => [
                     'Choir singers who learn their parts by ear and want to read them.',
-                    'Singers who know do re mi and want to use it on a stave.',
+                    'Singers who know do re mi and want to use it on a staff.',
                     'Anyone who has looked at sheet music and wished it made a sound.',
                 ],
                 'need' => [
@@ -10358,7 +10358,7 @@ return [
                 ],
                 'faq' => [
                     ['Do I need to read music already?', 'No. Lesson 1 starts with five lines and do, with the names under the notes. The names fade, then go, as you get surer.'],
-                    ['Why do re mi, and not letter names?', 'Do re mi name each note by its place in the key, so do to mi looks and sounds the same in any key. When the key changes, do moves on the stave, and every other note moves with it.'],
+                    ['Why do re mi, and not letter names?', 'Do re mi name each note by its place in the key, so do to mi looks and sounds the same in any key. When the key changes, do moves on the staff, and every other note moves with it.'],
                     ['What if I can\'t find the first note?', 'The early lines sit over a drone on do, and you can hear a line before you read it. Find do first, then count the steps from it.'],
                     ['Is it safe for my voice?', 'Yes. The lines are short, sung at a medium volume in the middle of your voice. Stop if anything tightens or hurts.'],
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
@@ -10385,19 +10385,19 @@ return [
                         'keys' => ['c' => 'Key of C', 'd' => 'Key of D', 'f' => 'Key of F', 'g' => 'Key of G'],
                         'title' => 'Find do',
                         'title_em' => 'do',
-                        'lead' => 'A drone holds do, the first note of the scale, under a line from the course. It starts on mi, climbs to so and steps back down to do. Play it, then tap the note that is do. Then hide the names and try a new key: do moves on the stave, and the tune sounds the same, only higher or lower.',
-                        'guido' => 'Guido\'s colours: the F line red, the C line yellow.',
+                        'lead' => 'A drone holds do, the first note of the scale, under a line from the course. It starts on mi, climbs to so and steps back down to do. Play it, then tap the note that is do. Then hide the names and try a new key: do moves on the staff, and the tune sounds the same, only higher or lower.',
+                        'guido' => 'Guido\'s colors: the F line red, the C line yellow.',
                         'play' => 'Play the line',
                         'stop' => 'Stop',
                         'new_key' => 'New key',
                         'names' => 'Names under the notes',
-                        'stave' => 'The line on a stave: seven notes, each one a button.',
+                        'stave' => 'The line on a staff: seven notes, each one a button.',
                         'note_n' => 'Note :n',
                         'ready' => 'Start the line to hear it over a drone on do, then tap the note that is do.',
                         'playing' => 'The drone is do. Watch each note light as it\'s sung.',
                         'after' => 'Which note matched the drone? Tap it.',
-                        'right_c' => 'Yes, that\'s do, the first note of the scale and home. In C it sits on the short line below the stave.',
-                        'right_d' => 'Yes, that\'s do. In D it sits just under the stave, with two sharps at the start.',
+                        'right_c' => 'Yes, that\'s do, the first note of the scale and home. In C it sits on the short line below the staff.',
+                        'right_d' => 'Yes, that\'s do. In D it sits just under the staff, with two sharps at the start.',
                         'right_f' => 'Yes, that\'s do. In F it sits in the bottom space, with one flat at the start.',
                         'right_g' => 'Yes, that\'s do. In G it sits on the second line up, with one sharp at the start.',
                         'wrong' => 'That\'s :name. Listen: do is the note that matches the drone.',
@@ -10434,7 +10434,7 @@ return [
                     'story' => [
                         ['About 1025', 'Lines a third apart', 'Guido of Arezzo set chant on lines a third apart, marked with letters, so a singer could see how far each note moved. In 1028 he brought his book of chants to Pope John XIX, who was delighted to find he could learn its melodies without a teacher.', ['guido', 'advent']],
                         ['The 1720s', 'Singing schools', 'By the early 1700s, reading notes had become rare in New England. Ministers such as Thomas Walter complained, and in the 1720s singing schools sprang up to teach it.', ['colonial']],
-                        ['1801', 'Notes with shapes', 'The Easy Instructor gave each syllable its own shape of note head, so singers with little schooling could read. Travelling singing masters taught in churches and schoolhouses in the months with less farm work.', ['georgia', 'arkansas']],
+                        ['1801', 'Notes with shapes', 'The Easy Instructor gave each syllable its own shape of note head, so singers with little schooling could read. Traveling singing masters taught in churches and schoolhouses in the months with less farm work.', ['georgia', 'arkansas']],
                         ['1857', 'Sol-fa for everyone', 'John Curwen built on Sarah Glover\'s Norwich method to improve church singing. In May 1857 about 500 Glasgow pupils, from 1,300 who had taken twenty lessons, sang some two dozen pieces unaccompanied in the City Hall. The Glasgow Herald\'s reviewer was "wonder-struck".', ['ihme', 'glasgow']],
                         ['1945', 'Kodály\'s Hungary', 'Zoltán Kodály and his colleagues adapted Glover and Curwen\'s sol-fa for Hungary, and his approach has been in school curricula since 1945. In 1950 the first music primary school opened in Kecskemét, his birthplace, with music for every child every day.', ['kodaly', 'unesco']],
                         ['Today', 'The sight-reading room', 'In Texas, school choirs sing their prepared pieces, then read new music in their own system of numbers or syllables, and judges rate both readings.', ['uil']],
@@ -10448,7 +10448,7 @@ return [
                     ],
                     // Notes in the margin (the pack's surprising facts, none told in the app): [text, notes].
                     'margin' => [
-                        ['Guido\'s staves were in colour: the line for C yellow, the line for F red. By the 1200s, manuscripts show the colours were thought unnecessary.', ['guido', 'ebsco']],
+                        ['Guido\'s staves were in color: the line for C yellow, the line for F red. By the 1200s, manuscripts show the colors were thought unnecessary.', ['guido', 'ebsco']],
                         ['Professional pianists read about four notes ahead and amateurs about two, yet both look about one second ahead. At a fast tempo the gap shrinks to about 0.7 seconds; at a slow one it grows to about 1.3.', ['furneaux']],
                         ['In The Easy Instructor (1801), fa was a triangle, sol an oval, la a rectangle and mi a diamond. In 1846 Jesse B. Aikin added three more shapes.', ['arkansas']],
                         ['In the Texas contest, the director gets six minutes to study the new piece and teach it, but may not hum or sing any part. Students may chant the rhythm and words, not the tune.', ['uil']],
@@ -10491,7 +10491,7 @@ return [
                 'scoring' => ['game' => 'Listening rounds teach and never give stars: up to three stars and XP come from the leaps you sing, each one a dart on the Bullseye board.', 'serious' => 'The same lesson shows the plain measure, such as "You found 5 of 6 leaps", with no stars or rewards.'],
                 'safety' => ['Short, easy notes at a medium volume, in the middle of your voice.', 'Stop if anything tightens or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['Oh When the Saints', 'Spiritual, public domain'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Twinkle, Twinkle', 'French tune (1761), public domain'], ['Ode to Joy', 'Public domain melody (1824)'], ['Frère Jacques', 'Traditional, public domain'], ['Greensleeves', 'Anonymous, 16th century, public domain'], ['My Bonnie Lies over the Ocean', 'Traditional, public domain'], ['Swing Low, Sweet Chariot', 'Spiritual, public domain'], ['This Old Man', 'Traditional, public domain'], ['O Come, All Ye Faithful', '18th-century tune, public domain']],
-                'shots' => ['Ear training\'s first lesson, Song starts: three leaps from songs you know, Oh When the Saints, Amazing Grace and Twinkle, Twinkle.', 'Echoing the song-start leaps on the Bullseye board: a dart in the centre, each landing in cents, and Hear it right to hear the leap.'],
+                'shots' => ['Ear training\'s first lesson, Song starts: three leaps from songs you know, Oh When the Saints, Amazing Grace and Twinkle, Twinkle.', 'Echoing the song-start leaps on the Bullseye board: a dart in the center, each landing in cents, and Hear it right to hear the leap.'],
                 // The designed page (site/courses/ear-training, Hillel's design of 2026-11-18): the page climbs a scale,
                 // each section a step, do to high do. Its own words are in `et`; the rest are the page's facts.
                 'app' => 'ear',
@@ -10522,7 +10522,7 @@ return [
                     'body' => 'Each word sits at the height of its note. Leaps are named in plain words first, with do re mi beside them and the textbook name, like "major third", small.',
                 ],
                 'colour' => [
-                    'lead' => 'A chord\'s middle note, its third, decides whether it sounds major or minor: bright or dark. Lower it a half step and the whole chord changes colour.',
+                    'lead' => 'A chord\'s middle note, its third, decides whether it sounds major or minor: bright or dark. Lower it a half step and the whole chord changes color.',
                     'major' => ['Major', 'do, mi, so'],
                     'minor' => ['Minor', 'do, me, so ("may")'],
                 ],
@@ -10659,10 +10659,10 @@ return [
                 'lead' => 'Land on the note, hold it steady, and tune to a drone until it rings.',
                 'learn' => ['Landing cleanly on a note', 'Holding it steady', 'Tuning to a drone'],
                 'measures' => 'The app hears where each note lands, whether you slid in, how close you hold to a drone, and whether a long note sags. A tight neck or jaw is yours to check.',
-                'scoring' => ['game' => 'Every note you sing back lands as a dart on the Bullseye board, and the lesson earns up to three stars and XP for how close they landed.', 'serious' => 'The same board, labelled in cents, with the plain measure instead of stars, such as "4 of 5 landed within 25 cents".'],
+                'scoring' => ['game' => 'Every note you sing back lands as a dart on the Bullseye board, and the lesson earns up to three stars and XP for how close they landed.', 'serious' => 'The same board, labeled in cents, with the plain measure instead of stars, such as "4 of 5 landed within 25 cents".'],
                 'safety' => ['Pitch comes from breath and listening, never from squeezing: tightening pushes you sharp.', 'Keep headphones at a moderate volume, with one ear off.', 'Stop if anything tightens, tickles or hurts. Don\'t practice when hoarse or ill.'],
                 'songs' => [['The Westminster chimes', 'Public domain (1793)'], ['Home on the Range', 'Traditional, 1870s, public domain'], ['Amazing Grace', 'Public domain hymn (words 1779, tune 1829)'], ['Ode to Joy', 'Public domain melody (1824), sung on "loo"']],
-                'shots' => ['Perfect your pitch\'s first lesson, Bullseye: land right on a note, don\'t slide into it, in three steps: listen, think it, land on "dah".', 'The Bullseye board after two echoes: both darts in the centre, between Sharp and Flat, and "2 of 2 landed within 25 cents."'],
+                'shots' => ['Perfect your pitch\'s first lesson, Bullseye: land right on a note, don\'t slide into it, in three steps: listen, think it, land on "dah".', 'The Bullseye board after two echoes: both darts in the center, between Sharp and Flat, and "2 of 2 landed within 25 cents."'],
                 // The designed page (site/courses/perfect-your-pitch): its own sections and words, and in
                 // `love` its demos, its counts from the course file (:lessons, :units) and its cited facts.
                 'app' => 'pitch',
@@ -10719,7 +10719,7 @@ return [
                 ],
                 'who' => [
                     'Singers who\'ve been told they\'re a little sharp or flat, or who scoop into notes.',
-                    'Choir singers who drift when the chords change or a neighbour sings close by.',
+                    'Choir singers who drift when the chords change or a neighbor sings close by.',
                     'Anyone who wants to start a song in tune without a note to help.',
                 ],
                 'need' => [
@@ -10750,7 +10750,7 @@ return [
                         'live' => 'Live demo',
                         'lesson' => 'Lesson 1 · Bullseye',
                         'title' => 'Echo the guide',
-                        'lead' => 'The guide sings a note, then you sing it back on "dah". Each echo lands as a dart on the board: above the centre is sharp, below is flat, and the gold is within 10 cents.',
+                        'lead' => 'The guide sings a note, then you sing it back on "dah". Each echo lands as a dart on the board: above the center is sharp, below is flat, and the gold is within 10 cents.',
                         'mic' => 'Try it with your voice',
                         'stop' => 'Stop',
                         'by_ear' => 'No mic? Pull it in by ear',
@@ -10893,7 +10893,7 @@ return [
                 ],
                 'units_say' => [
                     'Long, short: the swing feel, phrases that start on the "and", and your first trades with the band.',
-                    'The twelve bars, the chord\'s 1, 3 and 5 to land on, and the third, the colour note.',
+                    'The twelve bars, the chord\'s 1, 3 and 5 to land on, and the third, the color note.',
                     'Keep the rhythm and change the end, then whole answers, a riff, and trading twos.',
                     'The blue note, the blues scale, four bars of your own, then a chorus.',
                 ],
@@ -10921,7 +10921,7 @@ return [
                 'story_lead' => 'Five records, from the blues\' twelve bars to three singers stacking their own voices into a band.',
                 'love' => [
                     'eyebrow' => 'A free course · :lessons lessons',
-                    // The record's catalogue number (SC-16 for the course's sixteen lessons, SC-01 for unit 1).
+                    // The record's catalog number (SC-16 for the course's sixteen lessons, SC-01 for unit 1).
                     'catalogue' => 'SC-:n',
                     // The hero's three syllables, each drawn as a long, a short and a clean bar.
                     'syllables' => [['doo', 'Long'], ['bah', 'Short'], ['dat', 'Clean']],
@@ -10999,7 +10999,7 @@ return [
                     'science' => [
                         ['Swing, measured', 'Researchers measured classic jazz group recordings. At medium tempos the drummer\'s long-short pairs were always longer than 2 to 1, and the soloist\'s always shorter. The soloist also sat a little behind the drummer on the beat, and the two landed together on the "and". That\'s the demo\'s Soloist.', ['kth']],
                         ['Swing isn\'t sloppiness', 'A team recorded a professional pianist playing twelve jazz standards, then took the tiny timing wobbles out of his notes, doubled them, or flipped them, and 160 listeners rated the swing. The cleaned-up versions rated slightly higher than the originals, and the doubled ones lowest. The long-short pattern carries the swing, not the wobble.', ['datseris']],
-                        ['Trading is a conversation', 'Trading fours means taking turns, four bars each, each player answering the last. A 2014 study scanned eleven jazz pianists trading with a partner. Compared with swapping memorised phrases, trading raised activity in language areas tied to grammar and lowered it in areas tied to word meaning: a musical conversation uses the brain\'s grammar, not its dictionary.', ['donnay']],
+                        ['Trading is a conversation', 'Trading fours means taking turns, four bars each, each player answering the last. A 2014 study scanned eleven jazz pianists trading with a partner. Compared with swapping memorized phrases, trading raised activity in language areas tied to grammar and lowered it in areas tied to word meaning: a musical conversation uses the brain\'s grammar, not its dictionary.', ['donnay']],
                         ['A note between the keys', 'A piano offers a minor third or a major third, and nothing between. A 2019 study measured the sung pitches in fifteen classic blues recordings and found a "neutral" third among them, between the two keys, and a flat third sung a little higher than the piano\'s. A voice can sing where a keyboard can\'t: that\'s the blue note.', ['cutting']],
                     ],
                     // Liner notes (the pack's surprising facts, none told in the app): [text, notes].
@@ -11026,7 +11026,7 @@ return [
                         'ross' => ['National Endowment for the Arts, Annie Ross', 'https://www.arts.gov/honors/jazz/annie-ross'],
                         'hendricks' => ['National Endowment for the Arts, Jon Hendricks', 'https://www.arts.gov/honors/jazz/jon-hendricks'],
                         'ecu' => ['East Carolina University Libraries, Sing a Song of Basie, the recording note', 'https://librarycatalog.ecu.edu/catalog/4791385'],
-                        'kth' => ['KTH Royal Institute of Technology, "Ensemble swing", summarising Music Perception (2002)', 'https://www.speech.kth.se/music/performance/Texts/ensemble_swing.htm'],
+                        'kth' => ['KTH Royal Institute of Technology, "Ensemble swing", summarizing Music Perception (2002)', 'https://www.speech.kth.se/music/performance/Texts/ensemble_swing.htm'],
                         'datseris' => ['Scientific Reports (2019), timing fluctuations and the swing feel', 'https://doi.org/10.1038/s41598-019-55981-3'],
                         'donnay' => ['PLoS ONE (2014), trading fours in a brain scanner', 'https://doi.org/10.1371/journal.pone.0088665'],
                         'cutting' => ['Empirical Musicology Review (2019), blue notes measured', 'https://doi.org/10.18061/emr.v13i1-2.6316'],
@@ -11177,7 +11177,7 @@ return [
                         'lead' => 'Barbershop harmony was born in Black America. Here is how it came to be heard, and who was shut out of its revival.',
                         // [year, what happened, its sources (keys of 'sources')]
                         'beats' => [
-                            ['1880s', 'Black singers harmonise the popular songs, spirituals and folk songs of the day by ear. Barber shops are natural meeting places: from before the Civil War until the early 1900s, most American barbers were African American.', ['carnegie']],
+                            ['1880s', 'Black singers harmonize the popular songs, spirituals and folk songs of the day by ear. Barber shops are natural meeting places: from before the Civil War until the early 1900s, most American barbers were African American.', ['carnegie']],
                             ['1890', 'The Unique Quartette becomes the first African American quartet to make records. Black quartets were rarely recorded, and hit records by white quartets tied the sound to white singers.', ['unique', 'roots']],
                             ['1900', 'A Black critic writing as "Tom the Tattler" in the Indianapolis Freeman welcomes "the passing of the barbershop quartette". It\'s one of the earliest printed uses of "barbershop" for this harmony, and he was wrong.', ['carnegie']],
                             ['1939', 'The style has almost died out. New York runs barbershop contests in its parks from 1935, and a Society founded in 1938 holds its first national contest in 1939.', ['okhistory']],
@@ -11194,7 +11194,7 @@ return [
                         // [the year it sits beside, the note, its sources]
                         'margins' => [
                             ['1880s', 'By 16, the composer W. C. Handy was writing four-part arrangements of popular songs and singing them barbershop style with school friends.', ['handy']],
-                            ['1880s', 'The Mills Brothers learned to harmonise in their father\'s barber shop in Piqua, Ohio.', ['harmonizer', 'carnegie']],
+                            ['1880s', 'The Mills Brothers learned to harmonize in their father\'s barber shop in Piqua, Ohio.', ['harmonizer', 'carnegie']],
                             ['1900', '"The Old Songs" (1927), the Society\'s theme song, came from Geoffrey O\'Hara\'s attempt to write down what he had heard early Black barbershop quartets sing.', ['harmonizer']],
                             ['1939', 'The 1940 champions were the Flat Foot Four, four Oklahoma City policemen who beat 200 quartets at the New York World\'s Fair.', ['okhistory']],
                         ],
@@ -11421,7 +11421,7 @@ return [
                     ],
                     'plain' => [
                         'lead' => 'A melisma is one syllable sung across several notes: in a cross-cultural song database\'s words, the "degree to which the same syllable of text is sung to two or more notes of melody". Writing down the Fisk songs in 1872, Theodore Seward noticed "one particular effect" that kept coming back: the one "on the last syllable of the word \'chariot\'" in Swing Low.',
-                        'pent' => 'Why the five stairs sit so easily: one theory says we favour scales whose notes line up with the harmonics of a single voice. Testing 455,126 possible five-note scales against that rule, two neuroscientists found the minor pentatonic came out on top.',
+                        'pent' => 'Why the five stairs sit so easily: one theory says we favor scales whose notes line up with the harmonics of a single voice. Testing 455,126 possible five-note scales against that rule, two neuroscientists found the minor pentatonic came out on top.',
                         'blur_title' => 'Why fast runs smear',
                         'blur' => 'The voice can\'t jump from one pitch to the next. It has to slide, and the slide takes time.',
                         'numbers' => [
@@ -11507,7 +11507,7 @@ return [
                         'dargan' => ['University of California Press (2006), Lining Out the Word: Dr. Watts Hymn Singing in the Music of Black Americans', 'https://www.ucpress.edu/books/lining-out-the-word/hardcover'],
                         'hymnary' => ['Hymnary.org, Isaac Watts', 'https://hymnary.org/person/Watts_Isaac'],
                         'slavesongs' => ['Allen, Ware and Garrison, Slave Songs of the United States (1867)', 'https://archive.org/details/slavesongsofunit00alle'],
-                        'emory' => ['Jubilee Songs (1872), Emory copy, catalogue record', 'https://archive.org/details/29208201.4853.emory.edu'],
+                        'emory' => ['Jubilee Songs (1872), Emory copy, catalog record', 'https://archive.org/details/29208201.4853.emory.edu'],
                         'marsh' => ['Marsh, The Story of the Jubilee Singers (1876)', 'https://archive.org/details/storyofjubileesi00mars_3'],
                         'tna' => ['The National Archives (UK), Photograph of the Jubilee Singers', 'https://www.nationalarchives.gov.uk/explore-the-collection/stories/photograph-of-the-jubilee-singers/'],
                         'tnenc' => ['Tennessee Encyclopedia, Jubilee Singers of Fisk University', 'https://tennesseeencyclopedia.net/entries/jubilee-singers-of-fisk-university/'],
@@ -11640,7 +11640,7 @@ return [
                     'throat' => [
                         'kick' => 'Head voice',
                         'title' => 'Two voices in one throat.',
-                        'lead' => 'Your low, speaking-like voice is chest voice: heavy, and rich in overtones, the higher colours above each note. Your light, high voice is head voice (in many men, falsetto). It sounds purer and hootier, because most of its energy sits in the note itself.',
+                        'lead' => 'Your low, speaking-like voice is chest voice: heavy, and rich in overtones, the higher colors above each note. Your light, high voice is head voice (in many men, falsetto). It sounds purer and hootier, because most of its energy sits in the note itself.',
                         'break' => 'Between them, many voices can\'t glide. They jump. Voice scientists model the vocal folds as having two settled ways of vibrating, and a tiny change in breath or tension tips them from one to the other, faster than a deliberate muscle move. Most singing lessons teach you to hide that break. A yodel shows it off.',
                         'same' => 'Same leap, two voices',
                         'the_break' => 'the break',
@@ -11648,7 +11648,7 @@ return [
                         'bonus' => 'Clean flip +100',
                         'one_voice' => 'In one voice',
                         'flipped' => 'Flipped',
-                        'same_note' => 'The same two notes both times. Flipped, the top note changes colour as well as pitch: that is the yodel.',
+                        'same_note' => 'The same two notes both times. Flipped, the top note changes color as well as pitch: that is the yodel.',
                         'quiz' => 'Flip or slide?',
                         'quiz_lead' => 'The same call twice. One jumps across the break in an instant; the other slides through every note between. Play both, then pick the flip.',
                         'play_a' => 'Play A',
@@ -11885,7 +11885,7 @@ return [
                         'lesson' => 'From Verse II',
                         'dark_note' => 'The dark note',
                         'legend' => ['mi' => 'Mi, the bright sixth', 'fa' => 'Fa, the dark sixth', 'drone' => 'The drone, on the home note'],
-                        'shapes' => 'Each version\'s shapes are read in its own key, so a changed note can change its neighbours\' shapes too.',
+                        'shapes' => 'Each version\'s shapes are read in its own key, so a changed note can change its neighbors\' shapes too.',
                         'alt' => 'The line\'s ten notes as shape notes over their words, seven on one note, then the sixth, then two higher; under them, the drone.',
                     ],
                     'modes' => [
@@ -11925,13 +11925,13 @@ return [
                     'join' => ['Join the', 'crew.'],
                 ],
             ],
-            'musical-theatre' => [
+            'musical-theater' => [
                 'group' => 'styles',
-                'name' => 'Musical theatre',
+                'name' => 'Musical theater',
                 'summary' => 'Singing that tells a story: words that land, patter, bright and legit.',
-                'title' => 'Musical theatre course',
+                'title' => 'Musical theater course',
                 'description' => 'Singing that tells a story, on Gilbert and Sullivan: words that land, patter, bright and legit, and an ending that sells the song. Free on Stackapella.',
-                'headline' => 'Musical theatre',
+                'headline' => 'Musical theater',
                 'lead' => 'Singing that tells a story: words that land, a breath where the thought ends, and an ending that sells the song.',
                 'learn' => ['Words that land on the beat', 'Patter on two notes', 'Bright and legit', 'Selling the song'],
                 'measures' => 'The app hears your pitch and the beat, whether you come in after a breath where the thought ends, and whether a song\'s last note stops on time. Your words, your acting and your tone are yours to judge: after a scored take, two plain questions about your own playback, like "Which word got lost?"',
@@ -11961,19 +11961,19 @@ return [
                 ],
                 'outcomes' => [
                     'Sing a line the way you\'d say it, the strong syllable on the strong beat, with a breath where the thought ends.',
-                    'Sing patter, lots of words on two neighbouring notes, clear as it gets quicker.',
+                    'Sing patter, lots of words on two neighboring notes, clear as it gets quicker.',
                     'Choose a bright sound, built from speech, or a tall, steady legit one, at a medium volume.',
                     'Sell the song: a last note that stops on time, sung to someone, then your part in the company.',
                 ],
                 'units_say' => [
                     'A line spoken in rhythm, then sung over a waltz: the word that matters, and a breath where the thought ends.',
-                    'Patter on two neighbouring notes: the consonant just before the beat, the vowel on it, clear as it speeds up.',
+                    'Patter on two neighboring notes: the consonant just before the beat, the vowel on it, clear as it speeds up.',
                     'Two sounds for two moments: bright, built from speech, and legit, tall vowels held steady.',
                     'The button, a song sung to someone, and Hail, Poetry, phrase by phrase with the company.',
                 ],
                 'who' => [
                     'Singers in a show, or who would love to be in one.',
-                    'Choir and community-theatre singers who want their words to land.',
+                    'Choir and community-theater singers who want their words to land.',
                     'Anyone who loves Gilbert and Sullivan, or a song with a story.',
                 ],
                 'need' => [
@@ -11991,8 +11991,8 @@ return [
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
                 ],
                 'related' => ['breath-and-stamina', 'pop-and-country', 'vibrato'],
-                // Each section's label, as a theatre programme names them (Hillel's design, 2026-11-18).
-                'kicks' => ['demo' => 'On stage now · Act II', 'story' => 'Programme notes', 'aims' => 'Overture', 'units' => 'The running order', 'science' => 'The science', 'margin' => 'Backstage', 'company' => 'Dramatis personae', 'begin' => 'Before you begin', 'questions' => 'The interval', 'close' => 'Curtain up'],
+                // Each section's label, as a theater program names them (Hillel's design, 2026-11-18).
+                'kicks' => ['demo' => 'On stage now · Act II', 'story' => 'Program notes', 'aims' => 'Overture', 'units' => 'The running order', 'science' => 'The science', 'margin' => 'Backstage', 'company' => 'Dramatis personae', 'begin' => 'Before you begin', 'questions' => 'The interval', 'close' => 'Curtain up'],
                 'close' => 'Lesson 1 takes a few minutes: speak Little Buttercup\'s first line in rhythm, then sing it over a waltz.',
                 'love' => [
                     'eyebrow' => 'A free course · :lessons lessons',
@@ -12013,7 +12013,7 @@ return [
                     'playbill' => [
                         'kick' => 'The Savoy operas',
                         'presents' => 'Stackapella presents',
-                        'name' => 'Musical theatre',
+                        'name' => 'Musical theater',
                         'acts' => 'a course in :units acts',
                         'act' => 'Act :n',
                         'songs' => ['Little Buttercup', 'The Major-General', 'Tit-willow', 'Hail, Poetry'],
@@ -12059,7 +12059,7 @@ return [
                     ],
                     // The story, from the research pack (docs/courses/musical-theatre-love-letter.md): [when, title, text, notes].
                     'story' => [
-                        ['1728', 'An opera on borrowed tunes', 'John Gay\'s The Beggar\'s Opera opened on 29 January 1728 at John Rich\'s theatre in Lincoln\'s Inn Fields, after Colley Cibber had refused it for Drury Lane. Its songs were new words set to tunes everyone already knew, like "Lillibullero" and "Green Sleeves". It ran 62 nights that season, 32 of them in a row; a joke of the day said it "made Gay rich and Rich gay". Lavinia Fenton, the Polly, "till then obscure, became all at once the favourite of the town".', ['melville', 'gay']],
+                        ['1728', 'An opera on borrowed tunes', 'John Gay\'s The Beggar\'s Opera opened on 29 January 1728 at John Rich\'s theater in Lincoln\'s Inn Fields, after Colley Cibber had refused it for Drury Lane. Its songs were new words set to tunes everyone already knew, like "Lillibullero" and "Green Sleeves". It ran 62 nights that season, 32 of them in a row; a joke of the day said it "made Gay rich and Rich gay". Lavinia Fenton, the Polly, "till then obscure, became all at once the favourite of the town".', ['melville', 'gay']],
                         ['1877', 'Sing it out as loud as you can', 'Arthur Sullivan wanted the entertainer George Grossmith for a part in his new piece with W. S. Gilbert. Grossmith\'s father doubted he had voice enough, so Sullivan struck the D on the fourth line of the treble staff: "Sing it out as loud as you can." Then: "Beautiful!" Grossmith told Gilbert a magician surely needed "a fine man with a fine voice". Gilbert: "No; that is just what we don\'t want."', ['grossmith']],
                         ['1879', 'A premiere to beat the pirates', 'With no copyright protection, H.M.S. Pinafore "arrived in Boston as a pirated production in November 1878 and soon took the nation by storm". So in December 1879 Gilbert, Sullivan and Richard D\'Oyly Carte brought their own Pinafore to America, and The Pirates of Penzance opened at the Fifth Avenue Theatre, New York, on 31 December 1879, Sullivan conducting. To protect the British copyright, it was staged the day before at the Royal Bijou Theatre, Paignton.', ['lytton', 'vam', 'programme', 'gmu']],
                         ['1881', 'Faces in electric light', 'The Savoy Theatre opened on 10 October 1881 with Patience. Carte said no attempt had yet been made "to light a public building entirely by electricity". The auditorium was lit that night; the stage followed on 28 December, with Swan\'s incandescent lamps and no gas at all, and The Times found the costumes "as true and distinct as by daylight". To show the lamps were safe, Carte wrapped one in muslin and the glass was broken: the light went out "without even singeing the muslin".', ['standard', 'times']],
@@ -12068,10 +12068,10 @@ return [
                     ],
                     // The science, in plain words: [title, text, notes]; the last card is the course's own line.
                     'science' => [
-                        ['Belt and legit, measured', 'Music theatre singers name their sounds: "legit", and belt. When six of them sang the same notes both ways, from F sharp 4 to D5 (about 370 to 600 Hz), belt raised the vocal tract\'s first resonance onto the note\'s second harmonic, twice its frequency, up to C5: on A4, 440 Hz, that\'s 880 Hz. Belt also kept the vocal folds closed longer in each cycle, was louder, and had more energy above 1 kHz. Men in music theatre, against opera singers at the same breath pressure, showed the same pattern.', ['jasa12', 'jv08']],
+                        ['Belt and legit, measured', 'Music theater singers name their sounds: "legit", and belt. When six of them sang the same notes both ways, from F sharp 4 to D5 (about 370 to 600 Hz), belt raised the vocal tract\'s first resonance onto the note\'s second harmonic, twice its frequency, up to C5: on A4, 440 Hz, that\'s 880 Hz. Belt also kept the vocal folds closed longer in each cycle, was louder, and had more energy above 1 kHz. Men in music theater, against opera singers at the same breath pressure, showed the same pattern.', ['jasa12', 'jv08']],
                         ['Belt, honestly', 'In an early lab study of one singer trained in both styles, belting used "very high subglottal pressures and sound levels". The authors note belting "is frequently associated with disturbances of voice function": an association, not a proof of harm, and the studies are small, one to ten singers. A computer model suggests belt\'s ring comes better from the vowel than from squeezing, the mouth shaped like a "megaphone (trumpet-like)". Mix measured between legit and belt, and each singer made it differently.', ['jv93', 'jasa09', 'jasa12']],
                         ['Heard without a microphone', 'An orchestra is loudest around 500 Hz and weaker higher up. Trained opera voices add a peak near 3 kHz, the "singer\'s formant", mainly from bunching the vocal tract\'s third, fourth and fifth resonances. It fills the band\'s gap, so the voice carries. Sopranos aren\'t thought to have the classic peak, yet those with more energy between 2 and 4 kHz tended to be the higher-level performers. And singers send that high band forward more narrowly than their low notes.', ['ncvs', 'jv01', 'jasa04s', 'jv11']],
-                        ['Speech and song', 'Expert listeners mostly agreed which singers were classical and which music theatre, even from scales alone. The classical singers\' strongest band was the note itself; the music theatre singers peaked near 1 kHz and again at 4 to 5 kHz, the region of the "speaker\'s formant". In a model of one singer, opera and belt both passed energy from the folds to the air efficiently, and "should thus be capable of" carrying over an orchestra, by different vowel strategies.', ['jv17', 'frontiers']],
+                        ['Speech and song', 'Expert listeners mostly agreed which singers were classical and which music theater, even from scales alone. The classical singers\' strongest band was the note itself; the music theater singers peaked near 1 kHz and again at 4 to 5 kHz, the region of the "speaker\'s formant". In a model of one singer, opera and belt both passed energy from the folds to the air efficiently, and "should thus be capable of" carrying over an orchestra, by different vowel strategies.', ['jv17', 'frontiers']],
                         ['Vowels bend up high', 'Low down, sopranos\' vowels sit where speech vowels do. When the note climbs above a vowel\'s first resonance, they raise that resonance to match it, and vowels "move, converge, and overlap". Listeners named sung vowels less well as the pitch rose (tested from F3 to B5, 175 to 988 Hz). So the words that matter most are easiest to catch lower down.', ['jasa04', 'jv14']],
                     ],
                     'science_course' => ['What the course does with it', 'Every line is set from your comfortable note, so the words sit where they\'re easy to catch. It builds a bright line from speech, at a medium volume, and holds legit\'s tall vowel steady. It never asks for belt, and never asks you to be loud: the app can\'t judge loudness, and your voice shouldn\'t be pushed for it.'],
@@ -12107,16 +12107,16 @@ return [
                         'grossmith' => ['Grossmith, A Society Clown (1888)', 'https://www.gutenberg.org/ebooks/53225'],
                         'lytton' => ['Lytton, The Secrets of a Savoyard (1922)', 'https://www.gutenberg.org/ebooks/39392'],
                         'vam' => ['Victoria and Albert Museum, H.M.S. Pinafore', 'https://collections.vam.ac.uk/item/O1331656'],
-                        'programme' => ['Victoria and Albert Museum, silk programme for the New York premiere', 'https://collections.vam.ac.uk/item/O1370508/the-pirates-of-penzance-silk-programme-seer-a-s/'],
+                        'programme' => ['Victoria and Albert Museum, silk program for the New York premiere', 'https://collections.vam.ac.uk/item/O1370508/the-pirates-of-penzance-silk-programme-seer-a-s/'],
                         'gmu' => ['George Mason University Libraries, Gilbert and Sullivan Productions in America', 'https://gilbertandsullivan2017.gmu.edu/exhibits/show/gsamerica'],
                         'standard' => ['The Standard, 11 October 1881', 'https://gsarchive.net/carte/savoy/std811011.html'],
                         'times' => ['The Times, 29 December 1881', 'https://www.gsarchive.net/carte/savoy/electric.html'],
                         'mikado' => ['Gilbert and Sullivan Archive, The Mikado\'s first-night cast', 'https://gsarchive.net/mikado/html/cast.html'],
                         'lawrence' => ['Lawrence, Sir Arthur Sullivan: Life Story, Letters and Reminiscences (1899)', 'https://archive.org/details/sirarthursulliva00lawruoft'],
                         'plays' => ['The Complete Plays of Gilbert and Sullivan', 'https://www.gutenberg.org/ebooks/808'],
-                        'jasa12' => ['JASA (2012), the female music theatre voice', 'https://doi.org/10.1121/1.3675010'],
-                        'jv08' => ['Journal of Voice (2008), musical theatre and opera singing', 'https://doi.org/10.1016/j.jvoice.2006.12.007'],
-                        'jv93' => ['Journal of Voice (1993), operatic and musical theatre singing compared', 'https://doi.org/10.1016/s0892-1997(05)80118-3'],
+                        'jasa12' => ['JASA (2012), the female music theater voice', 'https://doi.org/10.1121/1.3675010'],
+                        'jv08' => ['Journal of Voice (2008), musical theater and opera singing', 'https://doi.org/10.1016/j.jvoice.2006.12.007'],
+                        'jv93' => ['Journal of Voice (1993), operatic and musical theater singing compared', 'https://doi.org/10.1016/s0892-1997(05)80118-3'],
                         'jasa09' => ['JASA (2009), a model of belting', 'https://doi.org/10.1121/1.3160296'],
                         'ncvs' => ['National Center for Voice and Speech, "The Singer\'s Formant"', 'https://ncvs.org/tutorials/the-singers-formant/'],
                         'jv01' => ['Journal of Voice (2001), the singer\'s formant\'s level and frequency', 'https://doi.org/10.1016/S0892-1997(01)00019-4'],
@@ -12148,11 +12148,11 @@ return [
                 'headline' => 'Pop and country styling',
                 'lead' => 'The touches that make a pop or country line sound like one: slides, cries and twang.',
                 'learn' => ['Slides into notes', 'Cries and breaks', 'Twang'],
-                'measures' => 'It hears your scoops, fall-offs, slides and a cry\'s shape, and each note\'s pitch. Tone colour and whether a move sounds good are yours to judge.',
+                'measures' => 'It hears your scoops, fall-offs, slides and a cry\'s shape, and each note\'s pitch. Tone color and whether a move sounds good are yours to judge.',
                 'scoring' => ['game' => 'Up to 3 stars, half for the moves asked for and half for the notes on pitch, plus XP; styling your own way, more moves never earn more.', 'serious' => 'The same take says it plainly, like "We heard 2 of the 3 moves asked for", with no stars or XP.'],
                 'safety' => ['Keep every move small and light, at medium volume in the middle of your voice.', 'Twang is narrow and bright, never pressed: stop if your throat feels squeezed.', 'Breathy means a little air, not a whisper; keep water nearby.'],
                 'songs' => [['Down in the Valley', 'Traditional American, public domain'], ['Bury Me Not on the Lone Prairie', 'Traditional cowboy song, words 1910, tune 1839, public domain'], ['Aura Lee', 'Song from 1861, its original words, public domain'], ['Beautiful Dreamer', 'Song from 1864, its first line, public domain']],
-                'shots' => ['Plain to styled, the first lesson: Down in the Valley with a scoop into "val-", sung small and light.', 'Three colours: hear the breathy model, record yourself, then compare, with a note that tone isn\'t scored yet.'],
+                'shots' => ['Plain to styled, the first lesson: Down in the Valley with a scoop into "val-", sung small and light.', 'Three colors: hear the breathy model, record yourself, then compare, with a note that tone isn\'t scored yet.'],
                 // The designed page (site/courses/pop-and-country, Hillel's design of 2026-11-18: a vinyl double album):
                 // its own sections and words. Lesson 1's line, the tracklist and the sample take's drawing come from the
                 // course file (App\Support\Pages\PopAndCountryPage).
@@ -12162,7 +12162,7 @@ return [
                 'hero_title_lead' => 'Same notes,',
                 'hero_title_em' => 'your sound.',
                 'hero_size' => ':lessons lessons · :sides sides',
-                'hero_lead' => 'A plain tune and a styled one are the same notes. The difference is a few small moves: a scoop up into a note, a fall-off at its end, a slide, a little cry, and a tone colour to suit the song. And the taste to use them sparingly.',
+                'hero_lead' => 'A plain tune and a styled one are the same notes. The difference is a few small moves: a scoop up into a note, a fall-off at its end, a slide, a little cry, and a tone color to suit the song. And the taste to use them sparingly.',
                 'hero_facts' => ['2 to 4 minutes each', 'About 40 minutes in all', 'Over real chords'],
                 'see_lessons' => 'See the tracklist',
                 // The album sleeve in the hero, and the strip under it like a record's spine (the sleeve is a picture:
@@ -12191,7 +12191,7 @@ return [
                 'outcomes' => [
                     'Scoop up into a note, and let a note\'s end fall off, on purpose.',
                     'Slide between notes, and add a little cry, light and quick.',
-                    'Try three tone colours, breathy, bright and twang, and choose one for a song.',
+                    'Try three tone colors, breathy, bright and twang, and choose one for a song.',
                     'Style a plain line your own way, using the moves sparingly.',
                 ],
                 'moves' => [
@@ -12219,7 +12219,7 @@ return [
                 'units_say' => [
                     'Plain to styled, the scoop, the fall-off, and Down in the Valley styled.',
                     'The slide, the little cry, hearing which move is which, and Lone Prairie.',
-                    'Breathy, bright and twang, a crooner\'s Aura Lee, a country edge, and your colour.',
+                    'Breathy, bright and twang, a crooner\'s Aura Lee, a country edge, and your color.',
                     'Where the moves go, answering back, Beautiful Dreamer your way, and your record.',
                 ],
                 'try' => [
@@ -12265,7 +12265,7 @@ return [
                     ['How long does it take?', '16 lessons of 2 to 4 minutes each, about 40 minutes in all.'],
                     ['Is this belting?', 'No. Bright comes from the vowel and a slight smile, not from more volume or higher notes, and every move stays small and light.'],
                     ['Will I sound like a particular singer?', 'No recording is imitated and no living singer is named as a model: styles are described, and you style a line your own way.'],
-                    ['Does it score my tone?', 'Not yet. It hears your scoops, fall-offs, slides and the shape of a cry, and each note\'s pitch. Your tone colour is yours to judge, by comparing your takes.'],
+                    ['Does it score my tone?', 'Not yet. It hears your scoops, fall-offs, slides and the shape of a cry, and each note\'s pitch. Your tone color is yours to judge, by comparing your takes.'],
                     ['What does it cost?', 'Nothing: every course is free. Try the first lesson without an account; a free account opens the rest.'],
                 ],
                 'related' => ['vibrato', 'yodeling', 'folk-and-early-music'],
@@ -12524,7 +12524,7 @@ return [
                     ],
                     'after' => 'The app scores the pitch and the beat. Whether the last a of "sakura" stayed "ah" is for your own ear.',
                 ],
-                'measures' => 'The app hears pitch and timing, and nothing else. It scores a steady held note, every syllable sung on its own note and on the beat (a swallowed or whispered one leaves its note silent), a phrase on one breath, and the key held through Shchedryk\'s figure. It can\'t tell which vowel or consonant you made. Vowel colour, the tapped r, two vowels joined on one note and the silent h are yours to check: after a good take you play it back and answer a plain question, with a written sound guide beside it.',
+                'measures' => 'The app hears pitch and timing, and nothing else. It scores a steady held note, every syllable sung on its own note and on the beat (a swallowed or whispered one leaves its note silent), a phrase on one breath, and the key held through Shchedryk\'s figure. It can\'t tell which vowel or consonant you made. Vowel color, the tapped r, two vowels joined on one note and the silent h are yours to check: after a good take you play it back and answer a plain question, with a written sound guide beside it.',
                 'scoring' => ['game' => 'Up to three stars and XP a lesson, for notes on pitch and on the beat.', 'serious' => 'The same lesson shows the plain measure, with no stars or rewards.'],
                 'who' => [
                     'Choir singers with a song in another language coming up.',
@@ -12733,7 +12733,7 @@ return [
                     'Your own part, soprano, alto, tenor or bass, in your range',
                     'Hearing your own line inside all four parts',
                     'Finding your first note from the pianist\'s chord',
-                    'Following your line on a stave',
+                    'Following your line on a staff',
                     'Fixing a hard bar: slow, then faster',
                     'Singing with the guide, then without it',
                     'A run-through that doesn\'t stop, like the real thing',
@@ -12759,7 +12759,7 @@ return [
                         'play' => 'Hear it',
                         'stop' => 'Stop',
                         'caption' => 'Your line, inside the whole sound. The other three stay in the room, quieter.',
-                        'alt' => 'The first two lines of :song in four parts, soprano, alto, tenor and bass, each note a bar at its pitch and length, with the bar numbers and the words. The part you pick is in its colour; the other three are faded.',
+                        'alt' => 'The first two lines of :song in four parts, soprano, alto, tenor and bass, each note a bar at its pitch and length, with the bar numbers and the words. The part you pick is in its color; the other three are faded.',
                     ],
                     'learn_h' => 'Seven things a good section singer brings to rehearsal.',
                     'units_h' => 'Four rehearsal marks, then the real thing.',
@@ -12809,7 +12809,7 @@ return [
                         'items' => [
                             'Choir singers who want to walk into rehearsal already sure of their part.',
                             'Sopranos, altos, tenors and basses: every line is set in your own range.',
-                            'Singers who learn by ear: you hear your line first, then see it on a stave, with the note names, in lesson 3.',
+                            'Singers who learn by ear: you hear your line first, then see it on a staff, with the note names, in lesson 3.',
                         ],
                     ],
                     'need' => [
@@ -12827,7 +12827,7 @@ return [
                 'faq' => [
                     ['Is the course free?', 'Yes. Every course is free. Try the first lesson without an account; a free account opens the rest.'],
                     ['Which part can I learn?', 'Soprano, alto, tenor or bass. You pick it in the first lesson; it\'s set in your own range, and you can change it any time.'],
-                    ['Do I need to read music?', 'No. You hear your line first, then lesson 3 shows it on a stave with the note names, so you learn to follow it.'],
+                    ['Do I need to read music?', 'No. You hear your line first, then lesson 3 shows it on a staff with the note names, so you learn to follow it.'],
                     ['How long does it take?', 'About 40 minutes in all: 15 short lessons in four units.'],
                     ['Can I use it for my own choir\'s music?', 'The method, yes. The last lesson shows you how to learn any song\'s part the same way, through each library song\'s Line by line.'],
                     ['Do I need headphones?', 'They\'re best: the guide and the other parts sing around you while you sing.'],
@@ -12889,7 +12889,7 @@ return [
                         'title' => 'Start with the beginner course.',
                         'body' => 'Short lessons from your first note, with your notes lighting up as you hit them. In unit 7 you sing all four parts of Amazing Grace. Free, like every course.',
                         'panel' => 'Amazing Grace · four parts',
-                        'alt' => 'Amazing Grace\'s first line as four lanes, soprano, alto, tenor and bass, each note a block in its part\'s colour.',
+                        'alt' => 'Amazing Grace\'s first line as four lanes, soprano, alto, tenor and bass, each note a block in its part\'s color.',
                         'parts' => ['Soprano', 'Alto', 'Tenor', 'Bass'],
                     ],
                     // The length pass (Hillel, 2026-11-18: every course page about the same length): lesson 1 to try
@@ -13101,7 +13101,7 @@ return [
                     'Italian: skips that stay joined, the leaning note (appoggiatura) and a slide on purpose, on Vaccai\'s Semplicetta tortorella',
                     'A song for voice and piano: Caro mio ben in three parts, then whole, kept as a song',
                 ],
-                'measures' => 'Whether your notes stay joined (on the vowel lines, by the sound not dipping at each change), where each note lands, coming in after a breath, a long note that doesn\'t sag, a phrase that ends on time, the leaning note on the beat, and a slide where one is asked for. Your volume, the colour of your vowels and the words aren\'t scored: you check those yourself.',
+                'measures' => 'Whether your notes stay joined (on the vowel lines, by the sound not dipping at each change), where each note lands, coming in after a breath, a long note that doesn\'t sag, a phrase that ends on time, the leaning note on the beat, and a slide where one is asked for. Your volume, the color of your vowels and the words aren\'t scored: you check those yourself.',
                 'scoring' => ['game' => 'Up to three stars a take, and XP.', 'serious' => 'The same take says it plainly, in words, with no stars or XP.'],
                 'safety' => [
                     'Your own voice at an easy medium volume: classical is how you join the notes, not a voice you put on.',
@@ -13148,8 +13148,8 @@ return [
                         ['term' => 'portamento', 'unit' => 3, 'what' => 'A slide where one is asked for, and clean starts everywhere else.'],
                     ],
                     'unscored_kick' => 'Not scored: you check these yourself',
-                    'unscored' => ['Your volume', 'The colour of your vowels', 'The words', 'The rise and fall of a phrase', 'Vibrato'],
-                    'programme' => 'Programme',
+                    'unscored' => ['Your volume', 'The color of your vowels', 'The words', 'The rise and fall of a phrase', 'Vibrato'],
+                    'programme' => 'Program',
                     'safety_motto' => 'mezza voce, always',
                     // The length pass (2026-11-18): lesson 1's first round to try, the old books' rules in plain words,
                     // programme notes (dated), who it's for, questions, a close and the sources. Every fact is one of the
@@ -13190,7 +13190,7 @@ return [
                         ['Concone, title page', 'The middle of the voice', 'Concone titled his 50 lessons "pour le médium de la voix": for the middle of the voice. The course keeps its long notes there too, in the middle of your voice, and its highest notes short and reached by step.', ['concone'], 2],
                         ['Vaccai, Lessons VIII and XIII', 'Lean, then slide on purpose', 'Vaccai called the appoggiatura, the leaning note, "the most pleasing ornament of song": its value "may be increased but never diminished". Portamento, he warned, "by no means signifies that dragging of the voice"; most often it means touching the next note imperceptibly early, on the vowel before it. The course scores the leaning note on the beat, and a slide only where one is asked for.', ['vaccai'], 3],
                     ],
-                    'notes_kick' => 'Programme notes',
+                    'notes_kick' => 'Program notes',
                     'notes_title' => 'Who wrote it down, and who sang it.',
                     // [when, title, text, the sources it cites]
                     'notes' => [
@@ -13272,7 +13272,7 @@ return [
                         'The blues isn\'t only sad: it is also how people sang their way out of sadness.',
                     ],
                 ],
-                'measures' => 'Your notes on pitch, coming in after the band\'s turn, a fall where one is asked for, and, in one lesson, laying back on the beat. Your own words are never scored: the words are yours; the app hears the notes. The colour of your voice isn\'t scored either.',
+                'measures' => 'Your notes on pitch, coming in after the band\'s turn, a fall where one is asked for, and, in one lesson, laying back on the beat. Your own words are never scored: the words are yours; the app hears the notes. The color of your voice isn\'t scored either.',
                 'scoring' => ['game' => 'Up to three stars for the notes on pitch, and XP.', 'serious' => 'The same take says it plainly, like "21 of 24 notes on pitch", with no stars or XP.'],
                 'safety' => [
                     'Tell it at a speaking volume, in your own clear voice, never forced or pressed down to sound deeper.',
@@ -13296,7 +13296,7 @@ return [
                     'A rested voice: if it\'s tired from talking, rest it first.',
                 ],
                 'faq' => [
-                    ['Do I need a rough or deep voice?', 'No. Sing it like you\'re telling someone, at a speaking volume, in your own clear voice: the blues is said as much as sung. Never press your voice down to sound deeper or older. The colour of your voice is never scored.'],
+                    ['Do I need a rough or deep voice?', 'No. Sing it like you\'re telling someone, at a speaking volume, in your own clear voice: the blues is said as much as sung. Never press your voice down to sound deeper or older. The color of your voice is never scored.'],
                     ['What is the blue note?', 'A note sung between two piano keys, just under the bright one. Shorty George Blues writes its blue notes in, and you sing them as printed: lean on the lower note, then land on the bright one. Scat singing has more of it.'],
                     ['Are my own words scored?', 'No. In unit 4 you sing your own line, your answer line and your verse to Shorty George\'s tune. The words are yours; the app hears the notes.'],
                     ['How is it different from Scat singing?', 'Scat singing teaches the twelve bars on syllables, the blue note and the blues scale, and Gospel and soul runs teaches runs. This course sings songs with words: the three-line verse, the band\'s turn, and a verse of your own.'],
@@ -13477,7 +13477,7 @@ return [
                         'done' => ':n of :total notes on pitch',
                         'play' => 'Hear the sample take',
                         'stop' => 'Stop',
-                        'label' => 'Hot Cross Buns on three rows: your whistle note and the two notes just above it, down, down, then the quick ones. A sample take colours the notes whistled so far: four on pitch and one a little flat, set lower, with the sixth being whistled now.',
+                        'label' => 'Hot Cross Buns on three rows: your whistle note and the two notes just above it, down, down, then the quick ones. A sample take colors the notes whistled so far: four on pitch and one a little flat, set lower, with the sixth being whistled now.',
                         'note' => 'A sample take, not yours: the lesson lays the tune from your own whistle note. Played here on a whistle-like tone.',
                     ],
                     'units_title' => 'One note, then a slide, then the leaps, then a song.',
@@ -13532,7 +13532,7 @@ return [
                         'kick' => 'Whistled speech',
                         'title' => 'Whole languages, whistled.',
                         'items' => [
-                            ['About 80', 'About 80 remote communities whistle their language, almost all in mountains or thick forest. Whistled speech typically carries from about 50 metres to 2 kilometres, most often 400 to 500 metres.', ['meyer']],
+                            ['About 80', 'About 80 remote communities whistle their language, almost all in mountains or thick forest. Whistled speech typically carries from about 50 meters to 2 kilometers, most often 400 to 500 meters.', ['meyer']],
                             ['Two for five', 'Silbo Gomero whistles Spanish with two whistles standing in for its five vowels.', ['silbo']],
                             ['A slide', 'When a language without tones, like Spanish, is whistled, each vowel becomes a fairly steady pitch, and each consonant becomes a slide in pitch or a break between them.', ['tran']],
                             ['2017', 'In the mountains of northeast Turkey, whole conversations are whistled, and UNESCO put the practice on its urgent safeguarding list in 2017. Native whistlers understand whistled words with both halves of the brain, a study found, not mainly the left.', ['turkey', 'brain']],
@@ -13815,7 +13815,7 @@ return [
                     'Sing a part above a tune: the next chord tone up.',
                     'Sing a part below, and rescue yourself when it rubs: hold, then step.',
                     'Choose any note of the chord, and move against the tune.',
-                    'Harmonise with no lights at all, even a high tenor above the lead.',
+                    'Harmonize with no lights at all, even a high tenor above the lead.',
                 ],
                 'rule' => [
                     'lead' => 'The simplest harmony is the tune\'s next chord tone up. Over most notes that\'s a third. Over so it\'s a fourth, because the third above so, ti, rubs against the chord.',

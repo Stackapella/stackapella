@@ -32,10 +32,10 @@ Your notice must include:
 3. the link to the shared harmony (`https://stackapella.com/h/...`), or the template in the
    library, or (for a song shared within a choir group) its name and the group;
 4. your name, address, telephone number and email address;
-5. a statement that you believe in good faith that the use isn't authorised by you, your agent or
+5. a statement that you believe in good faith that the use isn't authorized by you, your agent or
    the law;
 6. a statement, under penalty of perjury, that the notice is accurate and that you are the owner,
-   or authorised to act for the owner.
+   or authorized to act for the owner.
 
 When we receive a complete notice, we take the page (or the template) down at once and tell the
 person who shared it, with a copy of the notice (your contact details are removed unless the law

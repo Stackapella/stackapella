@@ -215,7 +215,7 @@ final class SongCollectionsTest extends TestCase
     public static function collections(): array
     {
         return ['spirituals' => ['spirituals', ['spiritual']], 'sea shanties' => ['sea-shanties', ['sea shanty']], 'rounds' => ['rounds', ['round']],
-            'folk songs' => ['folk-songs', ['folk']], 'barbershop and parlour' => ['barbershop-songs', ['barbershop', 'parlour song', 'early popular song']]];
+            'folk songs' => ['folk-songs', ['folk']], 'barbershop and parlour' => ['barbershop-songs', ['barbershop', 'parlor song', 'early popular song']]];
     }
 
     /** @param  list<string>  $genres */

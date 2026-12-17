@@ -217,7 +217,7 @@ return [
         // /songs in groups (SongCollections::grouped), and the row that jumps to them.
         'groups' => [
             'christmas' => 'Christmas', 'jewish-songs' => 'Jewish songs', 'rounds' => 'Rounds', 'spirituals' => 'Spirituals', 'hymns' => 'Hymns',
-            'sea-shanties' => 'Sea shanties', 'folk-songs' => 'Folk songs', 'classical' => 'Classical and sacred', 'barbershop-songs' => 'Barbershop, parlour and stage', 'more' => 'More songs',
+            'sea-shanties' => 'Sea shanties', 'folk-songs' => 'Folk songs', 'classical' => 'Classical and sacred', 'barbershop-songs' => 'Barbershop, parlor and stage', 'more' => 'More songs',
         ],
         'jump' => 'Song groups',
         // /songs as a sampler (App\Support\Pages\SongsHub): each collection's band and its way on, then every song.
@@ -714,7 +714,7 @@ return [
     'landing' => [
         'title' => 'Learn to Sing Harmony | Stackapella',
         'description' => 'Learn to sing harmony one part at a time: a guide voice sings your part with you, then you stack your own voices, exactly in time. Free in your browser.',
-        'og_image_alt' => 'Stackapella, harmony made by you: four voices stacked in their colours, soprano, alto, tenor and bass.',
+        'og_image_alt' => 'Stackapella, harmony made by you: four voices stacked in their colors, soprano, alto, tenor and bass.',
         'headline' => 'Harmony,',
         'headline_em' => 'made by you.',
         // Free to learn, Plus for what you make (docs/pricing-plan.md): learning is what's free, so the line says so.
@@ -859,11 +859,11 @@ return [
         'tune' => [
             'eyebrow' => 'Make your own',
             'title' => 'Got a tune in your head?',
-            'lead' => 'Hum it or draw it, hear it harmonised, then share it as an idea that anyone can sing a part of.',
-            'example' => 'An example: a four-bar tune, as hummed and harmonised.',
+            'lead' => 'Hum it or draw it, hear it harmonized, then share it as an idea that anyone can sing a part of.',
+            'example' => 'An example: a four-bar tune, as hummed and harmonized.',
             'hear' => 'Hear it',
             'as_hummed' => 'As hummed',
-            'harmonised' => 'Harmonised',
+            'harmonised' => 'Harmonized',
             'your_tune' => 'Your tune',
             'hummed' => 'Hummed',
             'suggested' => 'Suggested',
@@ -876,7 +876,7 @@ return [
             'start' => 'Hum your tune',
             'steps' => [
                 ['Hum it or draw it', 'Hum the tune into your phone, or draw it by dragging notes on a simple grid.'],
-                ['Hear it harmonised', 'Stackapella writes an alto, tenor and bass under your tune, and sings all four.'],
+                ['Hear it harmonized', 'Stackapella writes an alto, tenor and bass under your tune, and sings all four.'],
                 ['Share it as an idea', 'Anyone can sing a part of it, credited to you and to them. We\'ll email you when someone does. Free.'],
             ],
         ],
@@ -885,7 +885,7 @@ return [
         'way_lead' => 'What we\'re building next. Each one opens here when it\'s ready.',
         'way_all' => 'See what\'s new',
         'way' => [
-            'your-tune' => ['Hum a tune', 'Hum or draw a tune, hear it harmonised, and share it as an idea for real singers to sing.', 'Hum yours now'],
+            'your-tune' => ['Hum a tune', 'Hum or draw a tune, hear it harmonized, and share it as an idea for real singers to sing.', 'Hum yours now'],
             'apps' => ['Apps for phone and desktop', 'Stackapella for iPhone, Android and your computer. Today it runs in your browser, and you can install it from there.', 'Get the app'],
             'gallery' => ['The gallery', 'Hear the harmonies singers chose to share, and follow the singers you like.', 'Explore the gallery'],
             'open-parts' => ['Open parts', 'Someone left the tenor open. Sing it, and finish their harmony.', 'Find an open part'],
@@ -1080,7 +1080,7 @@ return [
         'faq_title' => 'Questions',
         'faq' => [
             ['If I stop Plus, do I lose what I made?', 'No. Nothing is deleted, and you can still play and share all of it. If your recordings are over the free storage, clear some space before you record more.'],
-            ['Can I share what I make?', 'Yes, anywhere, including monetised videos, credited "Arranged by Stackapella". The songs are in the public domain.'],
+            ['Can I share what I make?', 'Yes, anywhere, including monetized videos, credited "Arranged by Stackapella". The songs are in the public domain.'],
             ['I lead a choir. What does it cost?', 'Nothing for you or your singers: choir groups are free. We also make learning tracks of a choir\'s own songs, and your first song is free. See the page for choir directors.'],
         ],
         // Shared private arrangements need everyone's own Plus (the plus_private switch, Hillel 2026-11-17): a row in
@@ -1562,7 +1562,7 @@ return [
                     ['Part by part', [
                         '**Listen**: hear your part on its own, a phrase at a time, until the tune feels familiar.',
                         '**Sing along**: sing quietly with your guide, a phrase at a time. The others come in to help.',
-                        '**On your own**: hear a phrase, then sing it back with the others while your guide is off. The top turns your part\'s colour and says **Your turn**.',
+                        '**On your own**: hear a phrase, then sing it back with the others while your guide is off. The top turns your part\'s color and says **Your turn**.',
                         '**By heart**: sing the whole part three times with the others while your guide fades away: quieter, then just the first note of each line, then no guide and no words.',
                         '**Record**: record your part from the start, with the others singing.',
                         ['shot' => 'learn-a-part--steps', 'alt' => 'Learning the Alto, step 2 of 5: the five steps, Sing along with its big button, and the phrases with the first one ticked.'],
@@ -1587,17 +1587,17 @@ return [
                     ]],
                     ['Words, Notes or Staff', [
                         'Choose **Words**, **Notes** or **Staff** in **Settings**, under **Display**, then **Show**.',
-                        '**Words** shows the line being sung, big, with the syllable now in your part\'s colour and the next line under it.',
+                        '**Words** shows the line being sung, big, with the syllable now in your part\'s color and the next line under it.',
                         '**Notes** shows your notes as bars moving toward a line, each with its word and its name, and the other parts faint above and below.',
                         '**Staff** shows the music on a staff. A part with no words, like a bass on "oo", always shows it.',
                         ['shot' => 'learn-a-part--notes', 'alt' => 'Notes on a bigger screen: Your turn at the top, the note to sing now with A little higher, the Alto\'s notes with their words moving toward the now line, the notes you hit ticked, and Loop line and Record.'],
                     ]],
                     ['Your notes light up', [
-                        'On your turn and while you record, we hear you as you sing. In Notes, your voice is a dot in your part\'s colour that grows as you sing louder, with a trail that fades behind it, and each note lights up as you hit it.',
+                        'On your turn and while you record, we hear you as you sing. In Notes, your voice is a dot in your part\'s color that grows as you sing louder, with a trail that fades behind it, and each note lights up as you hit it.',
                         'In Words, the syllable glows when you hit it, and the line under the words says **On the note.**, **A little higher** or **A little lower**.',
                         'A missed note just dims and slides past. Nothing turns red.',
                         'In game mode, hit three or more in a row in Notes and we count them.',
-                        ['shot' => 'learn-a-part--stage', 'alt' => 'Words on your turn: the line huge with the syllable lit in the Alto\'s colour, On the note. under it, and Your turn at the top.'],
+                        ['shot' => 'learn-a-part--stage', 'alt' => 'Words on your turn: the line huge with the syllable lit in the Alto\'s color, On the note. under it, and Your turn at the top.'],
                     ]],
                     ['Loop, slow down and your first note', [
                         '**Loop line** (on a phone, **Loop**) plays the line you\'re in over and over. Tap it again to stop.',
@@ -1609,7 +1609,7 @@ return [
                     ['Record your part', [
                         'In Part by part, tap **Record the Alto** (your part\'s name) at the **Record** step. In the whole song, tap **Record**.',
                         'Put your headphones on when we ask, choose **Wired** or **Bluetooth** and tap **Start recording**, and run the timing check the first time you record with a mic.',
-                        'A bar of clicks counts you in, then everything else steps aside: the red **Recording** label with your part and the take (**Take 1**), your notes big, and the words, the syllable you\'re on in your part\'s colour. **Settings** is there too, with just **What you hear**.',
+                        'A bar of clicks counts you in, then everything else steps aside: the red **Recording** label with your part and the take (**Take 1**), your notes big, and the words, the syllable you\'re on in your part\'s color. **Settings** is there too, with just **What you hear**.',
                         'Sing along with the others. At the bottom are the time, how much has been on pitch so far, and **Start over**, which begins the take again.',
                         'The take stops by itself half a second after the song ends, and your review opens. To stop sooner, tap the big red **Stop and keep** button.',
                         ['shot' => 'learn-a-part--recording', 'alt' => 'Recording the Alto: the red Recording label and Take 1, the Alto\'s notes, the words with the syllable sung now highlighted, and how much is on pitch so far with Start over and the stop button at the bottom.'],
@@ -1632,7 +1632,7 @@ return [
                 'sections' => [
                     ['The studio', [
                         'The studio is where a song\'s parts are recorded and mixed. Open one from **Your songs** on the home, or tap **Open in the studio** in Sing.',
-                        'Each part has a row: a circle to pick it for recording, its colour and name, a tag (**Guide**, **Your take**, or a friend\'s name), **Solo** and **Mute** (**S** and **M** where the row is narrow), and its waveform across the song. Above them, a line says how many parts are recorded by you.',
+                        'Each part has a row: a circle to pick it for recording, its color and name, a tag (**Guide**, **Your take**, or a friend\'s name), **Solo** and **Mute** (**S** and **M** where the row is narrow), and its waveform across the song. Above them, a line says how many parts are recorded by you.',
                         'Tap a part\'s name to open its row: **Level** and **Pan**, each with its value, the **Timing** of your take, then **Retake**, **Trim**, **Rename** and **Voice**, **Learn it in Sing** for a song\'s part, and its **Takes**. **Voice** has the rest.',
                         'The part picked to record says **Next to record**, and a recorded part says when, for example **Recorded 1 hour ago**. Under the ruler, **Words** shows the song\'s lines: the one you\'re on is filled, and a tap goes there.',
                         'On the home, **New song**, then **Just record**, opens an empty studio on **Record your first part**: every part you add stacks on top, and you hear the others while you record.',
@@ -1682,11 +1682,11 @@ return [
                         'Parts out of time has the whole check, step by step.',
                     ]],
                     ['The mixer', [
-                        '**Solo** (**S** on a narrow row) plays only the soloed parts. **Mute** (**M**) leaves a part out. A muted part\'s **Mute** is lit and its name says **Muted**; while another part is soloed, the others\' **Mute** is softly lit. Every part you can\'t hear is greyed.',
+                        '**Solo** (**S** on a narrow row) plays only the soloed parts. **Mute** (**M**) leaves a part out. A muted part\'s **Mute** is lit and its name says **Muted**; while another part is soloed, the others\' **Mute** is softly lit. Every part you can\'t hear is grayed.',
                         'Tap a part\'s name for its **Level**, with its value (100 is as recorded), and its **Pan**, from **L** to **R** with **C** in the middle, on any screen.',
                         '**Voice** has **Practice this part**, the part\'s **Name**, and under **Mix** its **Volume**, **Pan** and **Timing**, on any screen. Where a real singer sang the part, **Guide voice** chooses them (**Recommended**) or the **Practice voice**. Under **Your take**: **Delete take**, **Trim** and **Re-record**.',
                         'Mute, solo and level are for the studio and its export. Sing plays the parts you choose in its **What you hear**.',
-                        ['shot' => 'studio--mixer', 'alt' => 'The parts on a bigger screen: each with Solo and Mute, the Tenor soloed and the other parts greyed, their Mute lit.'],
+                        ['shot' => 'studio--mixer', 'alt' => 'The parts on a bigger screen: each with Solo and Mute, the Tenor soloed and the other parts grayed, their Mute lit.'],
                     ]],
                     ['Sing together', [
                         'Friends you invite record their own parts and hear everyone else\'s. You stay in charge of the key, tempo and title.',
@@ -1732,8 +1732,8 @@ return [
                     ['How it looks', [
                         'Tap the theme button at the top of Settings, or of the home. On a bigger screen it says **Theme**.',
                         '**Mode**: **Light**, **Dark**, or **Auto**, which follows your device.',
-                        '**Colour**: four sets, each with a dark and a light look. Until you choose, dark uses Stage and light uses Warm.',
-                        '**Accent**: the colour of links, highlights and the focus ring. Keep your theme\'s own, pick another, or choose your own colour. We keep every choice readable in your theme. **Game mode**, the first row of **Learning**, switches the arcade look, with XP, stars, badges, combos and high scores; off, it\'s a plain practice tool with just your measures, and nothing you\'ve earned is lost. With it on, its extras turn off one at a time.',
+                        '**Color**: four sets, each with a dark and a light look. Until you choose, dark uses Stage and light uses Warm.',
+                        '**Accent**: the color of links, highlights and the focus ring. Keep your theme\'s own, pick another, or choose your own color. We keep every choice readable in your theme. **Game mode**, the first row of **Learning**, switches the arcade look, with XP, stars, badges, combos and high scores; off, it\'s a plain practice tool with just your measures, and nothing you\'ve earned is lost. With it on, its extras turn off one at a time.',
                         'Tap **Done**.',
                         ['shot' => 'settings--theme', 'alt' => 'Appearance on a phone: Mode with Light, Dark and Auto, the four themes with a light and a dark preview each, and the accents.'],
                     ]],
@@ -1761,7 +1761,7 @@ return [
                         'The pages about the mic and parts out of time have the details.',
                     ]],
                     ['Your plan and storage', [
-                        '**Plan and storage** says whether you\'re on the **Free plan** or **Plus**. **See Plus** (or **Manage your plan**, on Plus) opens the plan page. Plus and billing covers paying, cancelling and refunds.',
+                        '**Plan and storage** says whether you\'re on the **Free plan** or **Plus**. **See Plus** (or **Manage your plan**, on Plus) opens the plan page. Plus and billing covers paying, canceling and refunds.',
                         '**Storage** is a bar of the space your recordings use in your account, and how much you have. On the free plan, **More room with Plus** opens the plan page.',
                         '**See what\'s using space** opens **Storage**: **Space**, and **Your songs**, biggest first. Open a song to see its current takes and the older takes you didn\'t keep. **Clear older takes** frees their space. **Course voice takes**, the first takes kept on this device for Then and now, has its own **Delete**.',
                         '**Recently deleted** keeps deleted songs and replaced recordings for 30 days, each saying when it\'s gone for good. They don\'t use space or count toward your songs. **Restore** brings a song back, **Restore take** brings back a recording as an older take, and **Delete now** removes it for good.',
@@ -1875,7 +1875,7 @@ return [
             ],
             'plus-and-billing' => [
                 'title' => 'Plus and billing',
-                'summary' => 'What\'s free, what Plus adds, getting it, cancelling and refunds.',
+                'summary' => 'What\'s free, what Plus adds, getting it, canceling and refunds.',
                 'sections' => [
                     [
                         'What\'s free',
@@ -1906,10 +1906,10 @@ return [
                         ],
                     ],
                     [
-                        'Cancelling',
+                        'Canceling',
                         [
                             'Cancel online, any time: Settings, then "Manage your plan" under Plan and storage, then "Manage your plan" again under Your plan to open the billing page, and cancel there.',
-                            'Plus stays on until the end of the period you\'ve paid for, and nothing more is charged. Your plan says "Plus is cancelled and stays on until" that date.',
+                            'Plus stays on until the end of the period you\'ve paid for, and nothing more is charged. Your plan says "Plus is canceled and stays on until" that date.',
                             'If your Plus is paid by invoice, write to us to change it.',
                         ],
                     ],
@@ -1983,7 +1983,7 @@ return [
                         'Delete your account',
                         [
                             'Settings, then "Delete my account". Type delete to confirm. This can\'t be undone.',
-                            'Your account and the recordings kept with it are deleted, your shared harmonies are taken down, and Plus is cancelled.',
+                            'Your account and the recordings kept with it are deleted, your shared harmonies are taken down, and Plus is canceled.',
                             'Songs on this device stay here. To clear them too, Settings, then "Delete everything here" under This device.',
                             'For your safety, we may ask you to sign in again first.',
                         ],
@@ -2083,8 +2083,8 @@ return [
                         '**Stop making songs from my singing** deletes your saved voice and every song made from your singing. You can turn it on again any time.',
                         'Deleting your account deletes all of it. To keep the free choir to one per person, a one-way code made from your email address is kept: it can\'t be turned back into your address, and it\'s used for nothing else.',
                     ]],
-                    ['Always labelled as AI', [
-                        'Every part made this way is labelled as AI, in the app and on anything you share.',
+                    ['Always labeled as AI', [
+                        'Every part made this way is labeled as AI, in the app and on anything you share.',
                         'A file you download carries the AI marking inside it too.',
                         ['text' => 'It needs **AI features** on, under **AI voices** in Settings. With them off, a choir link offers **Turn on AI features**.', 'flag' => 'ai_optional'],
                     ]],
@@ -2124,7 +2124,7 @@ return [
                             'Pick a tempo you can sing comfortably: tap the beat, or choose Slow, Medium or Fast. Wear headphones, so the click stays out of your singing.',
                             'Paste the words, one line for each phrase, and fix any syllables that split wrongly. No words? Sing each phrase on "oo".',
                             'Sing the tune line by line, with **Play the key note** to hear the key\'s home note first. A bar of clicks counts you in; stop when you\'re done, or just go quiet. If you have a lower voice, say so, and we write the tune where it belongs.',
-                            'Check the notes we found: tap any note to hear it, then move it higher or lower, split it, or join it with the next. Where a note looks like a slip (an octave away from its neighbours, or outside the key), we say why and offer **Fix it**, or **Fix the 3 we can** for all of them at once, and **Undo** puts them back.',
+                            'Check the notes we found: tap any note to hear it, then move it higher or lower, split it, or join it with the next. Where a note looks like a slip (an octave away from its neighbors, or outside the key), we say why and offer **Fix it**, or **Fix the 3 we can** for all of them at once, and **Undo** puts them back.',
                         ],
                     ],
                     [

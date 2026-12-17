@@ -24,6 +24,7 @@ if grep -nE "modulepreload|import\(" js/theme-boot.js; then
   echo "FAIL js/theme-boot.js starts a module load before the import map (move it to js/preload.js)"; exit 1
 fi
 python3 -I tool/i18n_check.py
+python3 -I tool/spelling_check.py
 python3 -I tool/offline_check.py
 python3 -I tool/api_check.py
 python3 -I tool/dialog_check.py

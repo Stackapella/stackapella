@@ -15,7 +15,7 @@ export const GROUPS = [
     ['sea-shanties', ['sea shanty']],
     ['folk-songs', ['folk', 'traditional', 'celebration']],
     ['classical', ['classical', 'latin', 'choral']],
-    ['barbershop-songs', ['barbershop', 'parlour song', 'early popular song', 'musical theatre']],
+    ['barbershop-songs', ['barbershop', 'parlor song', 'early popular song', 'musical theater']],
 ];
 export const MORE = 'more';
 /**
