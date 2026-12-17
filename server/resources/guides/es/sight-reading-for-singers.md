@@ -99,7 +99,7 @@ Hacia el año 1030, el monje Guido de Arezzo enseñó a los cantantes a leer con
 
 El curso gratuito **Lectura a primera vista** lo enseña paso a paso, con los nombres bajo las notas al principio, luego tenues y al final sin ellos, mientras la app escucha si cada nota encaja:
 
-- ["do" en el pentagrama](/courses/sight-singing/do-on-the-stave): líneas, espacios y la nota base.
+- ["do" en el pentagrama](/courses/sight-singing/do-on-the-staff): líneas, espacios y la nota base.
 - ["do", "mi", "so"](/courses/sight-singing/do-mi-so): saltos por el acorde de tónica.
 - [Largas y cortas](/courses/sight-singing/long-and-short): leer el ritmo a compás.
 - [Sostenidos y bemoles al principio](/courses/sight-singing/sharps-and-flats-at-the-start): encontrar "do" con la armadura.

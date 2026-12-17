@@ -326,11 +326,11 @@ export const LearnView = {
                     <!-- The first session's wrap (onboarding step 5): what it gave, your week, one way to keep it. -->
                     <SessionWrap v-if="wrap" :lessons="wrap.lessons" :stars="wrap.stars" :quiet="!!completeEnd" />
                     <!-- A guest's free lesson of a Plus course (Hillel let guests try one, 2026-10-30): kept here, and in an account once made. -->
-                    <section v-if="guestSave" class="w-full space-y-3 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="guest-save-title" data-guest-save>
+                    <Panel v-if="guestSave" tag="section" edge class="w-full space-y-3 p-5 text-start" aria-labelledby="guest-save-title" data-guest-save>
                         <h2 id="guest-save-title" class="font-semibold text-cream">{{ t('courses.guest.title') }}</h2>
                         <p class="text-sm text-muted">{{ t('courses.guest.body', { course: localized(entry.course.title) }) }}</p>
                         <a :href="guestSignUp" class="btn-sm" :class="completeEnd ? 'btn-secondary' : 'btn-primary'" data-guest-signup @click.prevent="askYes('acct_course'); navigate(guestSignUp)">{{ t('wrap.makeAccount') }}</a>
-                    </section>
+                    </Panel>
                     <!-- The free course's first unit done (onboarding step 6): your voice card, to keep and share. -->
                     <VoiceCard v-if="voiceCardShown" :entry="entry" :lesson-title="localized(entry.lesson.title)" :unit-title="localized(entry.unit.title)" :color="color" />
                     <!-- The lesson's fact card (docs/courses-ideas.md, idea 1): below the stars and the wraps, in both skins. -->

@@ -23,6 +23,7 @@ import { loadProjects, projects, startFromTemplate } from '../stores/projects.js
 import { loadTemplate } from '../templates.js';
 import { navigate } from '../router.js';
 import { Icon } from './icon.js';
+import { Panel } from './lesson-ui.js';
 
 /** Whole days since the start, on the device's own clock (0 on day one). */
 const daysIn = (started, at = Date.now()) => (started ? Math.round((new Date(at).setHours(12, 0, 0, 0) - new Date(started).setHours(12, 0, 0, 0)) / 86400000) : null);
@@ -31,14 +32,14 @@ const RAMP_IN = 0.6;
 const RAMP_OUT = 0.8;
 
 export const ChordAgain = {
-    components: { Icon },
+    components: { Icon, Panel },
     // note: the note they found (learning.progress.home); screen: the lesson end it's on (the offers' budget); home: a returning
     // guest's Home, before the wall (docs/coming-back-plan.md change 2), which greets them with their note.
     props: { note: { type: Number, required: true }, screen: { type: String, default: '' }, home: Boolean },
     emits: ['done', 'skip'],
     data: () => ({ phase: 'offer', heard: 0, result: null, first: null, promise: null, h1: null, opening: false }), // offer, sounding, result, blocked
     template: `
-        <section class="w-full max-w-xl space-y-3 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="chord-again-title" data-chord-again :data-phase="phase">
+        <Panel tag="section" edge class="w-full max-w-xl space-y-3 p-5 text-start" aria-labelledby="chord-again-title" data-chord-again :data-phase="phase">
             <h2 id="chord-again-title" class="font-semibold text-cream">{{ home ? t('chordMoment.week.welcomeTitle') : t('chordMoment.week.title') }}</h2>
             <template v-if="phase === 'offer'">
                 <p class="text-sm text-muted" :translate="home ? 'no' : null">{{ home ? t('chordMoment.week.welcome', { note: midiName(Math.round(note)) }) : t('chordMoment.week.body') }}</p>
@@ -67,7 +68,7 @@ export const ChordAgain = {
                 </div>
             </template>
             <p v-else class="text-sm text-muted" role="status">{{ t('chordMoment.week.noMic') }}</p>
-        </section>`,
+        </Panel>`,
     setup: () => ({ CHORD_SECONDS, learning, addDaySeven, midiName, weekStart }),
     computed: {
         verdict() {

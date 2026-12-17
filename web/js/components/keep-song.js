@@ -6,8 +6,10 @@ import { localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
 import { canKeep, keepAsSong } from '../keep-song.js';
 import { count } from '../usage.js';
+import { Panel } from './lesson-ui.js';
 
 export const KeepSong = {
+    components: { Panel },
     props: {
         lesson: { type: Object, required: true },
         kept: { type: Object, required: true },
@@ -15,14 +17,14 @@ export const KeepSong = {
     },
     data: () => ({ state: 'idle', projectId: null }),
     template: `
-        <section v-if="ready" class="rounded-3xl border border-edge bg-panel p-4 md:p-5" :aria-label="heading" data-keep-song>
+        <Panel v-if="ready" tag="section" edge class="p-4 md:p-5" :aria-label="heading" data-keep-song>
             <p class="font-bold text-cream">{{ heading }}</p>
             <p class="mt-1 text-sm text-muted">{{ state === 'kept' ? t('keepSong.kept') : state === 'error' ? t('keepSong.error') : t('keepSong.line') }}</p>
             <div class="mt-3 flex flex-wrap gap-3" aria-live="polite">
                 <button v-if="state !== 'kept'" type="button" class="btn-primary" :disabled="state === 'busy'" @click="keep" data-keep-song-button>{{ state === 'busy' ? t('keepSong.keeping') : t('keepSong.keep') }}</button>
                 <button v-else type="button" class="btn-primary" @click="open" data-keep-song-open>{{ t('keepSong.open') }}</button>
             </div>
-        </section>`,
+        </Panel>`,
     setup: () => ({ t }),
     computed: {
         ready: (vm) => canKeep(vm.lesson, vm.kept),

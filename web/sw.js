@@ -192,6 +192,7 @@ const SHELL = [
     '/course/course.json',
     '/course/cooldown.json',
     '/course/first-song.json',
+    '/course/page-redirects.json',
     '/course/warmups.json',
     '/course/plus/courses.json',
     '/course/plus/vibrato/course.json',

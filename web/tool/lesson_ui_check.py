@@ -16,14 +16,17 @@ PIECES = {
     "a list card": re.compile(r"divide-y divide-line overflow-hidden rounded-2xl"),
     "a panel": re.compile(r"rounded-3xl border border-edge bg-panel"),
 }
-# Copies still to move, by file (batches 2 to 5, 2026-12-15).
+# A title the browser hyphenates breaks a word mid-way at title size ("Your com- / fortable note", 2026-12-17): never.
+HYPHENS = re.compile(r"\bhyphens-auto\b")
+# Not lesson or course screens (the choir, the studio, Sing, the appearance panel, every page's header): left as they
+# are, by the plan's scope (batch 5, 2026-12-17). A count only goes down.
 LEFT = {
-    "components/choir-waiting.js": 1, "components/chord-again.js": 1,
-    "components/idea-voice.js": 1, "components/keep-song.js": 1, "components/page.js": 1,
-    "components/session-wrap.js": 3, "components/sing/choir-review.js": 1, "components/sing/choir-take.js": 2,
-    "components/sing/coach.js": 1, "components/sing/stage.js": 2, "components/song-moment.js": 1,
-    "components/studio.js": 1, "components/theme-switch.js": 1, "components/voice-card.js": 1,
-    "views/learn.js": 1, "views/own-choir.js": 1,
+    "components/choir-waiting.js": 1,
+    "components/page.js": 1,
+    "components/sing/choir-review.js": 1, "components/sing/choir-take.js": 2,
+    "components/sing/coach.js": 1, "components/sing/stage.js": 2,
+    "components/studio.js": 1, "components/theme-switch.js": 1,
+    "views/own-choir.js": 1,
 }
 
 problems = []
@@ -35,6 +38,9 @@ for path in sorted((ROOT / "js").rglob("*.js")):
     for number, line in enumerate(path.read_text().splitlines(), 1):
         for piece, pattern in PIECES.items():
             found += [(number, piece)] * len(pattern.findall(line))
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if HYPHENS.search(line) and "<table" not in line:  # a narrow table's cells may hyphenate
+            problems.append(f"js/{name}:{number}: hyphens-auto: a title never breaks mid-word (design-rules, Titles never hyphenate)")
     if len(found) > LEFT.get(name, 0):
         for number, piece in found:
             problems.append(f"js/{name}:{number}: {piece} written out: use components/lesson-ui.js ({len(found)} here, {LEFT.get(name, 0)} allowed)")

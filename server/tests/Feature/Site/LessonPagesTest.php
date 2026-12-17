@@ -87,6 +87,59 @@ final class LessonPagesTest extends TestCase
         $this->assertNotContains('/courses/backing-vocals/red-river-valley-a-pad-then-answers', Lessons::paths());
     }
 
+    public function test_a_renamed_lesson_or_unit_title_301s_from_the_content_table_and_a_rename_again_chains(): void
+    {
+        // The content's own table (course/page-redirects.json; course_check holds a retitle to it): a lesson's old title,
+        // renamed twice (chained), and a unit's old title, which leads on to the unit's first lesson page.
+        $this->open();
+        $pages = Lessons::pages('perfect-your-pitch');
+        $second = $pages[1];
+        $unitSlug = Lessons::slug((string) $second['unit']);
+        $firstOfUnit = collect($pages)->first(static fn (array $p): bool => $p['unit'] === $second['unit']);
+        $table = sys_get_temp_dir().'/page-redirects-'.uniqid().'.json';
+        file_put_contents($table, (string) json_encode(['perfect-your-pitch' => [
+            'the-first-old-title' => 'the-second-old-title',
+            'the-second-old-title' => $second['slug'],
+            'an-old-unit-title' => $unitSlug,
+            'no-longer-anything' => 'nowhere-at-all',
+        ], 'backing-vocals' => ['ignored' => 7]]));
+        config(['pages.page_redirects' => $table]);
+
+        try {
+            $this->get(self::SITE.'/courses/perfect-your-pitch/the-first-old-title?ref=guide')->assertStatus(301)->assertRedirect(self::SITE.'/courses/perfect-your-pitch/'.$second['slug'].'?ref=guide');
+            $this->get(self::SITE.'/courses/perfect-your-pitch/an-old-unit-title')->assertStatus(301)->assertRedirect(self::SITE.'/courses/perfect-your-pitch/'.$firstOfUnit['slug']);
+            // A redirect to a page that isn't there is no redirect: the page is gone, as before.
+            $this->get(self::SITE.'/courses/perfect-your-pitch/no-longer-anything')->assertNotFound();
+            // Never an old address in the sitemap; the built-in Red River Valley one still holds, beside the table.
+            $this->assertNotContains('/courses/perfect-your-pitch/the-first-old-title', Lessons::paths());
+            $this->get(self::SITE.'/courses/backing-vocals/red-river-valley-a-pad-then-answers')->assertStatus(301);
+        } finally {
+            unlink($table);
+        }
+    }
+
+    public function test_the_british_spellings_renamed_in_the_titles_lead_from_their_old_addresses_to_the_new(): void
+    {
+        // Hillel approved American spelling in these titles, which make the pages' addresses (content a021206): each old
+        // address 301s to its new page, a unit's to its first lesson page.
+        $this->open();
+        $moved = [
+            ['pop-and-country', 'three-colours', 'three-colors'],
+            ['belting', 'same-note-two-colours', 'same-note-two-colors'],
+            ['scat', 'the-colour-note', 'the-color-note'],
+            ['sight-singing', 'do-on-the-stave', 'do-on-the-staff'],
+        ];
+        foreach ($moved as [$course, $old, $new]) {
+            $this->get(self::SITE.'/courses/'.$course.'/'.$new)->assertOk();
+            $this->get(self::SITE.'/courses/'.$course.'/'.$old)->assertStatus(301)->assertRedirect(self::SITE.'/courses/'.$course.'/'.$new);
+        }
+        foreach ([['pop-and-country', 'colours', 'colors'], ['sight-singing', 'find-do-on-the-stave', 'find-do-on-the-staff']] as [$course, $old, $new]) {
+            $first = Lessons::slugFor($course, $new);
+            $this->assertNotNull($first, "{$course}'s unit {$new} has no first lesson page");
+            $this->get(self::SITE.'/courses/'.$course.'/'.$old)->assertStatus(301)->assertRedirect(self::SITE.'/courses/'.$course.'/'.$first);
+        }
+    }
+
     public function test_the_thin_courses_have_a_page_per_unit(): void
     {
         $this->open();
@@ -262,7 +315,7 @@ final class LessonPagesTest extends TestCase
         $this->open();
         $pages = Lessons::pages('sight-singing');
         $this->assertSame(['lesson'], array_values(array_unique(array_column($pages, 'kind'))));
-        $this->get(self::SITE.'/courses/sight-singing/find-do-on-the-stave')->assertStatus(301)->assertRedirect(self::SITE.'/courses/sight-singing/do-on-the-stave');
+        $this->get(self::SITE.'/courses/sight-singing/find-do-on-the-stave')->assertStatus(301)->assertRedirect(self::SITE.'/courses/sight-singing/do-on-the-staff');
         // Vibrato and Range and registers too (afd0bd985): their old unit pages lead to each unit's first lesson.
         $this->get(self::SITE.'/courses/vibrato/swing-and-settle')->assertStatus(301)->assertRedirect(self::SITE.'/courses/vibrato/swing-your-voice');
         $this->get(self::SITE.'/courses/range-and-registers/mapping-your-break')->assertStatus(301)->assertRedirect(self::SITE.'/courses/range-and-registers/find-your-break');

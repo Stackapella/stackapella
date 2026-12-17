@@ -20,6 +20,7 @@ import { count } from '../usage.js';
 import { GameOnly } from '../skin.js';
 import { ChordMoment, LiveChord } from './chord-moment.js';
 import { Icon } from './icon.js';
+import { Panel } from './lesson-ui.js';
 
 export const SONG = 'michael-row';
 export const LINE_END = 16; // the first line, in beats (its first refrain, to the end of its Hallelujah)
@@ -93,7 +94,7 @@ export function songMix(template, around, sampleRate) {
 }
 
 export const SongMoment = {
-    components: { Icon, ChordMoment, LiveChord, GameOnly },
+    components: { Icon, ChordMoment, LiveChord, GameOnly, Panel },
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null } },
     emits: ['heard'],
     // phase: loading, ready, listening, sounding, heard, quiet (gave up), blocked; failed: the song didn't load (the chord instead).
@@ -102,7 +103,7 @@ export const SongMoment = {
     template: `
         <LiveChord v-if="failed" :note="note" :color="color" :clip="clip" @heard="$emit('heard')" />
         <ChordMoment v-else-if="phase === 'blocked' && clip" :clip="clip" :note="note" :color="color" />
-        <section v-else class="w-full max-w-xl rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="song-moment-title" data-song-moment :data-phase="phase" :data-part="around.part">
+        <Panel v-else tag="section" edge class="w-full max-w-xl p-5 text-start" aria-labelledby="song-moment-title" data-song-moment :data-phase="phase" :data-part="around.part">
             <div class="flex items-center gap-4">
                 <button v-if="phase !== 'listening' && phase !== 'sounding'" type="button" class="grid size-14 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="phase === 'heard' ? t('chordMoment.again') : t('chordMoment.song.title')" :disabled="phase === 'loading'" data-song-moment-go @click="start"><Icon name="mic" :size="22" /></button>
                 <span v-else class="grid size-14 shrink-0 place-items-center rounded-full border border-edge" aria-hidden="true"><Icon :name="phase === 'sounding' ? 'volume' : 'mic'" :size="22" class="text-cream" /></span>
@@ -129,7 +130,7 @@ export const SongMoment = {
                 <GameOnly><div v-if="tries.length" class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true" data-chord-again-bar><span class="block h-full rounded-full bg-cream/80" :style="{ width: (tries.at(-1) / CHORD_SECONDS) * 100 + '%' }"></span></div></GameOnly>
                 <button v-if="tries.length === 1" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-once-more @click="onceMore">{{ t('chordMoment.song.onceMore') }}</button>
             </template>
-        </section>`,
+        </Panel>`,
     computed: {
         around() {
             return songAround(this.sung ?? this.note);

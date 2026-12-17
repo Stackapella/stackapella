@@ -13,6 +13,7 @@ import { encodeWav } from '../wav.js';
 import { account } from '../stores/account.js';
 import { Icon } from './icon.js';
 import { Notice } from './form.js';
+import { Panel } from './lesson-ui.js';
 
 const REFUSED = {
     adult_required: tk('ideas.add.refused.adult'),
@@ -35,12 +36,12 @@ export function ideaTake(samples, { offsetSeconds = 0, nudgeSeconds = 0, sampleR
 }
 
 export const IdeaVoice = {
-    components: { AccountWall, Icon, Notice },
+    components: { AccountWall, Icon, Notice, Panel },
     props: { idea: { type: Object, required: true }, part: { type: Object, required: true }, partName: { type: String, required: true } },
     data: () => ({ rights: false, state: 'idle', error: null }),
     setup: () => ({ account }),
     template: `
-        <section class="w-full space-y-3 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="idea-voice-title" data-idea-voice-add :data-state="state">
+        <Panel tag="section" edge class="w-full space-y-3 p-5 text-start" aria-labelledby="idea-voice-title" data-idea-voice-add :data-state="state">
             <h2 id="idea-voice-title" class="font-bold text-cream">{{ t('ideas.add.title', { name: idea.writer }) }}</h2>
             <template v-if="state === 'sent'">
                 <p class="text-sm text-cream" role="status">{{ t('ideas.add.sent', { part: partName }) }}</p>
@@ -55,7 +56,7 @@ export const IdeaVoice = {
                 <Notice v-if="error" tone="bad">{{ error }}</Notice>
                 <button type="submit" class="btn-primary btn-sm" :disabled="!rights || state === 'sending'">{{ state === 'sending' ? t('ideas.add.sending') : error ? t('ideas.add.again') : t('ideas.add.go') }}</button>
             </form>
-        </section>`,
+        </Panel>`,
     methods: {
         navigate,
         async send() {

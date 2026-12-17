@@ -89,7 +89,7 @@ export const CourseView = {
                 <section v-if="next" class="card min-w-0 p-6" :aria-label="t('course.hub.upNext')">
                     <p class="t-section tabular-nums">{{ t('course.hub.upNextUnit', { number: unitNumber }) }}</p>
                     <!-- A long word in game mode's pixel face at 32 px is wider than a 320 px phone's card: it hyphenates, never runs off. -->
-                    <h2 class="t-title mt-1 break-words hyphens-auto text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
+                    <h2 class="t-title mt-1 break-words text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
                     <p v-if="line" class="mt-1 max-w-md text-muted" translate="no">{{ localized(line) }}</p>
                     <div class="mt-5 flex flex-wrap items-center gap-4">
                         <button type="button" class="btn-primary btn-lg" @click="navigate('/learn/' + next.lesson.id)"><Icon name="play" :size="16" /> {{ t('course.startLesson') }}</button>

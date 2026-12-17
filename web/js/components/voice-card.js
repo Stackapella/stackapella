@@ -10,15 +10,16 @@ import { easyRange } from '../results.js';
 import { learning } from '../stores/learning.js';
 import { NoteKeyboard } from './note-keyboard.js';
 import { ShareResult } from './lazy-results.js';
+import { Panel } from './lesson-ui.js';
 
 const SUITS = { soprano: tk('voiceCard.suits.soprano'), alto: tk('voiceCard.suits.alto'), tenor: tk('voiceCard.suits.tenor'), bass: tk('voiceCard.suits.bass') };
 
 export const VoiceCard = {
-    components: { NoteKeyboard, ShareResult },
+    components: { NoteKeyboard, ShareResult, Panel },
     props: { entry: { type: Object, required: true }, lessonTitle: { type: String, required: true }, unitTitle: { type: String, required: true }, color: { type: String, required: true } },
     setup: () => ({ learning, midiName, easyRange }),
     template: `
-        <section v-if="learning.progress.home !== null" class="w-full space-y-4 rounded-3xl border border-edge bg-panel p-5 text-center" aria-labelledby="voice-card-title" data-voice-card>
+        <Panel v-if="learning.progress.home !== null" tag="section" edge class="w-full space-y-4 p-5 text-center" aria-labelledby="voice-card-title" data-voice-card>
             <p id="voice-card-title" class="t-section">{{ t('voiceCard.title') }}</p>
             <p class="text-7xl font-bold leading-none tracking-tight text-cream" translate="no">{{ midiName(Math.round(learning.progress.home)) }}</p>
             <p class="text-cream">{{ line }}</p>
@@ -26,7 +27,7 @@ export const VoiceCard = {
             <div class="flex justify-center">
                 <ShareResult :label="t('voiceCard.share')" :note="{ name: midiName(Math.round(learning.progress.home)), line }" :entry="entry" :lesson-title="lessonTitle" :unit-title="unitTitle" :color="color" />
             </div>
-        </section>`,
+        </Panel>`,
     computed: {
         /** "Your range suits alto parts best", or, with too little range yet, your note's own line. */
         line() {

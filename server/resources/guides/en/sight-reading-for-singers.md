@@ -132,7 +132,7 @@ read this way for nearly a thousand years.
 The free **Sight-singing** course teaches it a step at a time, with the names under the notes first, then
 faint, then gone, and the app hearing whether each note lands:
 
-- [Do on the stave](/courses/sight-singing/do-on-the-stave): lines, spaces and home.
+- [Do on the staff](/courses/sight-singing/do-on-the-staff): lines, spaces and home.
 - [Do, mi, so](/courses/sight-singing/do-mi-so): skips through the home chord.
 - [Long and short](/courses/sight-singing/long-and-short): reading rhythm in time.
 - [Sharps and flats at the start](/courses/sight-singing/sharps-and-flats-at-the-start): finding do from

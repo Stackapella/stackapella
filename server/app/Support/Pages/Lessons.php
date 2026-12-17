@@ -29,7 +29,8 @@ final class Lessons
     /**
      * A lesson page whose address changed with its song (a page's slug is its English title's), so the old one 301s to the
      * new: Backing vocals' Red River Valley lesson became Home on the Range's when Red River Valley left the site
-     * (2026-11-13), and its old page had been in the sitemap.
+     * (2026-11-13), and its old page had been in the sitemap. Every later rename is in the content's own table
+     * (course/page-redirects.json, beside the titles it follows; its course_check holds a rename to it): see redirects().
      */
     private const RETITLED = [
         'backing-vocals' => ['red-river-valley-a-pad-then-answers' => 'home-on-the-range-a-pad-then-answers'],
@@ -119,10 +120,29 @@ final class Lessons
         return null;
     }
 
-    /** The page slug a lesson or unit id (or a unit's old page) is on, so that address 301s to it; or null. */
+    /**
+     * The old addresses of a course's pages, old slug => new: the content's table and this file's own. A title renamed
+     * again chains (old => newer => newest); a unit's old slug may lead to its new one, which leads to its first lesson.
+     *
+     * @return array<string, string>
+     */
+    public static function redirects(string $course): array
+    {
+        $file = config('pages.page_redirects');
+        $table = self::json(is_string($file) ? $file : self::root().'/page-redirects.json');
+        $own = is_array($table[$course] ?? null) ? array_filter($table[$course], static fn (mixed $to, mixed $from): bool => is_string($to) && is_string($from), ARRAY_FILTER_USE_BOTH) : [];
+
+        return [...self::RETITLED[$course] ?? [], ...$own];
+    }
+
+    /** The page slug a lesson or unit id (or a unit's old page, or a page's old title) is on, so that address 301s to it; or null. */
     public static function slugFor(string $course, string $id): ?string
     {
-        $id = self::RETITLED[$course][$id] ?? $id;
+        $redirects = self::redirects($course);
+        // Followed to the end, a few renames at most (and never round in a circle).
+        for ($hops = 0; isset($redirects[$id]) && $hops < 8; $hops++) {
+            $id = $redirects[$id];
+        }
         foreach (self::pages($course) as $page) {
             if ($page['slug'] === $id) {
                 return (string) $page['slug'];

@@ -764,6 +764,32 @@ def slug(title):
     return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
 
 
+# A page's old addresses when its English title changed (the site's Lessons::redirects): { course: { old slug: new } },
+# chained when a title moves again. A retitle with its redirect here is fine; without one, it fails below.
+REDIRECTS = WEB / "course" / "page-redirects.json"
+UNIT_SLUGS = {}  # each course's unit title slugs, filled by page_slugs()
+
+
+def redirect_table():
+    if not REDIRECTS.exists():
+        return {}
+    table = json.loads(REDIRECTS.read_text())
+    good = isinstance(table, dict) and all(isinstance(c, dict) and all(isinstance(a, str) and isinstance(b, str) for a, b in c.items()) for c in table.values())
+    if not good:
+        problem("page-redirects.json", 'is { "<course>": { "<old slug>": "<new slug>" } }')
+        return {}
+    return table
+
+
+def resolved(redirects, start):
+    """Where an old address ends up, its renames followed (a few at most, never round in a circle)."""
+    seen, at = set(), start
+    while at in redirects and at not in seen and len(seen) < 8:
+        seen.add(at)
+        at = redirects[at]
+    return at
+
+
 def page_slugs():
     """Each public course's pages, in order: {course slug: [{"slug", "title"}]}."""
     courses = [("harmony", WEB / "course" / "course.json", True)]
@@ -776,6 +802,9 @@ def page_slugs():
         if not path.exists():
             continue
         units = [u for u in json.loads(path.read_text()).get("units", []) if isinstance(u, dict)]
+        # A course with a page a lesson keeps its units' old addresses (their titles' slugs) as its first lesson's.
+        if not per_unit:
+            UNIT_SLUGS[course_slug] = {slug(((u.get("title") or {}).get("en", "") if isinstance(u.get("title"), dict) else str(u.get("title") or "")).strip()) for u in units}
         taken, out = set(), []
         for u, unit in enumerate(units):
             lessons = [l for l in unit.get("lessons", []) if isinstance(l, dict)]
@@ -814,22 +843,37 @@ def check_slugs():
         problem("page-slugs.json", "missing: run python3 -I tools/course_check.py --write-slugs once")
         return
     was = json.loads(SLUGS.read_text())
+    table = redirect_table()
+    for course_slug, redirects in table.items():
+        current = now.get(course_slug)
+        if current is None:
+            continue  # a course no longer live: nothing to lead to
+        here = {p["slug"] for p in current} | UNIT_SLUGS.get(course_slug, set())
+        for old in redirects:
+            if old in here:
+                problem(f"page-redirects.json {course_slug}/{old}", "is a page (or a unit) now: the redirect would never be used, so take it out")
+            elif resolved(redirects, old) not in here:
+                problem(f"page-redirects.json {course_slug}/{old}", f"leads to /courses/{course_slug}/{resolved(redirects, old)}, which isn't a page")
     for course_slug, pages in was.items():
         current = now.get(course_slug)
         if current is None:
             continue  # a course no longer live: its pages go with its course page, not here
         by_slug = {p["slug"]: p for p in current}
+        redirects = table.get(course_slug, {})
         for i, page in enumerate(pages):
             if page["slug"] in by_slug:
                 continue
+            if resolved(redirects, page["slug"]) in by_slug:
+                continue  # retitled, with its redirect: the old address 301s to the new page
             moved = current[i] if i < len(current) else None
             now_called = f' (it is now titled "{moved["title"]}", at /courses/{course_slug}/{moved["slug"]})' if moved else ""
             problem(f"page /courses/{course_slug}/{page['slug']}",
                     f'is gone: the title "{page["title"]}" changed{now_called}. Keep the English title, or add a redirect '
                     f"from the old address and run --write-slugs")
         listed = {p["slug"] for p in pages}
+        renamed = {resolved(redirects, p["slug"]) for p in pages if p["slug"] not in by_slug}
         for page in current:
-            if page["slug"] not in listed:
+            if page["slug"] not in listed and page["slug"] not in renamed:
                 problem(f"page /courses/{course_slug}/{page['slug']}", f'is new ("{page["title"]}"): if that is meant, run --write-slugs')
     for course_slug in now:
         if course_slug not in was:

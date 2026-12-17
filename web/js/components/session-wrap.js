@@ -34,6 +34,7 @@ import { game, sk } from '../skin.js';
 import { experiment } from '../experiments.js';
 import { levelFor, nextLesson } from '../course.js';
 import { signUpFor } from './account-wall.js';
+import { Panel } from './lesson-ui.js';
 
 /** Tomorrow's weekday (0 is Sunday, as the reminders' days) and now to the nearest quarter hour, "HH:MM". */
 export function tomorrowAtThisTime(now = new Date()) {
@@ -57,12 +58,12 @@ export function keepAskFor({ isInstalled = installed(), prompt = !!install.promp
 const ledgerName = (ask) => (ask === 'account' || ask === 'calendar' ? ask : 'install');
 
 export const SessionWrap = {
-    components: { Icon },
+    components: { Icon, Panel },
     props: { lessons: { type: Number, required: true }, stars: { type: Number, required: true }, quiet: Boolean }, // quiet: the screen's one primary is Up next's (lesson-complete.js), so the ask's button is an outline
     data: () => ({ answered: false }),
     setup: () => ({ learning, midiName, sk }),
     template: `
-        <section class="w-full space-y-5 rounded-3xl border border-edge bg-panel p-5 text-start" aria-labelledby="wrap-title" data-session-wrap>
+        <Panel tag="section" edge class="w-full space-y-5 p-5 text-start" aria-labelledby="wrap-title" data-session-wrap>
             <h2 id="wrap-title" class="text-lg font-semibold text-cream">{{ learning.progress.home !== null ? sk('wrap.titleSerious', 'wrap.title', { note: midiName(Math.round(learning.progress.home)), lessons, stars }) : sk('wrap.titleNoNoteSerious', 'wrap.titleNoNote', { lessons, stars }) }}</h2>
             <div v-if="ask" class="space-y-3 border-t border-line pt-4" data-wrap-keep :data-ask="ask">
                 <!-- Installing is said for what it is, never as a way to keep what's here: on Safari an added app starts fresh, so a guest there is asked for the account. -->
@@ -76,7 +77,7 @@ export const SessionWrap = {
                     <button type="button" class="tap-44 btn-ghost btn-sm" data-wrap-not-now @click="notNow">{{ t('install.later') }}</button>
                 </div>
             </div>
-        </section>`,
+        </Panel>`,
     computed: {
         /** The next lesson's id, for tomorrow's entry: the one to do next in the course. */
         nextId() {
@@ -147,10 +148,11 @@ export const SessionWrap = {
  * Not now as every ask's (js/asks.js): 14 days, and never after three.
  */
 export const RemindAsk = {
+    components: { Panel },
     mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     data: () => ({ due: false, answered: false }),
     template: `
-        <section v-if="cardShown" class="flex flex-wrap items-center gap-4 rounded-3xl border border-edge bg-panel p-5" aria-labelledby="remind-ask-title" data-remind-ask data-ask>
+        <Panel v-if="cardShown" tag="section" edge class="flex flex-wrap items-center gap-4 p-5" aria-labelledby="remind-ask-title" data-remind-ask data-ask>
             <div class="min-w-52 flex-1">
                 <h2 id="remind-ask-title" class="font-semibold text-cream">{{ t('wrap.remindTitle') }}</h2>
                 <p class="text-sm text-muted">{{ t('wrap.remindWhy') }}</p>
@@ -159,7 +161,7 @@ export const RemindAsk = {
                 <button type="button" class="btn-primary" data-remind-yes @click="yes">{{ t('reminders.ask') }}</button>
                 <button type="button" class="tap-44 btn-ghost btn-sm" data-remind-not-now @click="notNow">{{ t('install.later') }}</button>
             </div>
-        </section>`,
+        </Panel>`,
     computed: {
         /**
          * Home's install card asks first (one ask a screen): while it can show (Chrome's offer, an
@@ -225,12 +227,12 @@ const SHARE_POINTS = 20; // day 7's share: today beats day one by this many poin
 export const FirstWeek = {
     mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     // Day one beside today (docs/first-week-plan.md change 4): loaded only when day one's note is kept.
-    components: { SkillLine, ShareResult: defineAsyncComponent(() => import('./share-result.js').then((m) => m.ShareResult)), WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)) },
+    components: { SkillLine, ShareResult: defineAsyncComponent(() => import('./share-result.js').then((m) => m.ShareResult)), WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)), Panel },
     props: { songs: { type: Boolean, default: false } }, // a song recorded on this device
     data: () => ({ seen: local.get(WEEK_SEEN) === '1', dayOne: null }),
     setup: () => ({ learning, sk }),
     template: `
-        <section v-if="cardShown" class="rounded-3xl border border-edge bg-panel p-5" aria-labelledby="first-week-title" data-first-week>
+        <Panel v-if="cardShown" tag="section" edge class="p-5" aria-labelledby="first-week-title" data-first-week>
             <div class="flex flex-wrap items-center gap-4">
                 <div class="min-w-52 flex-1">
                     <h2 id="first-week-title" class="font-semibold text-cream">{{ t('wrap.week.title') }}</h2>
@@ -254,7 +256,7 @@ export const FirstWeek = {
                     <button type="button" class="tap-44 btn-ghost btn-sm" data-first-week-not-now @click="notNow">{{ t('install.later') }}</button>
                 </div>
             </div>
-        </section>`,
+        </Panel>`,
     computed: {
         days: () => daysSinceArrival(),
         /** Lessons with stars since this device arrived, as the week's facts count them. */
