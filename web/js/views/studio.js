@@ -923,6 +923,14 @@ export const StudioView = {
         nameOf(part) {
             return slotName(part, this.project?.template);
         },
+        /**
+         * This studio's project is still the one open, after an await (Sentry JAVASCRIPT-Y and -10): the singer may have left
+         * (closeSession on the way out), or the project opened again under it (another device's change: session.js
+         * reloadFromCloud), leaving `project` null for that moment. Every method reads it again only once this says so.
+         */
+        stillHere() {
+            return !this.leaving && session.openedId === this.id && !!session.project;
+        },
         /** The end of the song reached while recording: the take kept, and back to the start. */
         async stopAtEnd() {
             await this.finishRecording();
@@ -1043,16 +1051,17 @@ export const StudioView = {
         /** A kept take gone: from this device, and to the account's Recently deleted when it has it. */
         async deleteTakeOf(part, take) {
             const sure = await confirmAction({ title: t('studio.takes.deleteTitle'), body: take.synced ? t('studio.takes.deleteBin') : t('studio.takes.deleteForGood'), action: t('studio.takes.delete') });
-            if (!sure) return;
+            if (!sure || !this.stillHere()) return;
+            const project = this.project; // the account's copy goes too, whether or not they stay
             if (this.hearingTake?.id === take.id) this.stopTake();
             if (take.here) await sessionStore.dropTake(part, take.id);
-            if (take.synced && account.me && !staysOnDevice(this.project)) {
+            if (take.synced && account.me && !staysOnDevice(project)) {
                 try {
                     await api.takes.delete(take.id);
                 } catch (error) {
                     console.warn('The take stays on the account until it can be deleted', error);
                 }
-                this.loadAccountTakes(part);
+                if (this.stillHere()) this.loadAccountTakes(part);
             }
         },
         /** A tap on a lane moves the playhead there (the lanes line up with the ruler). */
@@ -1236,12 +1245,14 @@ export const StudioView = {
             if (singers && !(await this.confirmSingers(singers))) {
                 fields.singers = this.slotCount;
             }
+            if (!this.stillHere()) return;
             const losingTakes = singers && this.losing(singers).length > 0;
             Object.assign(this.project, fields);
             this.dialog = null;
             // A plain project's settings are where the next new project starts.
             if (!this.isTemplate) rememberSettings(this.project);
             await sessionStore.persist(async () => {});
+            if (!this.stillHere()) return;
             if (keyChanged) await this.changeKey();
             if (singers && fields.singers === singers) {
                 const undo = await sessionStore.changeSingers(singers);
@@ -1273,6 +1284,7 @@ export const StudioView = {
             this.dialog = null;
             this.project.transpose = transpose;
             await this.changeKey();
+            if (!this.stillHere()) return;
             const part = this.parts.find((p) => p.templatePartKey === partId);
             if (part) this.practise(part);
         },
@@ -1395,6 +1407,7 @@ export const StudioView = {
             this.position = 0;
             this.hearing = true;
             await togglePlay();
+            if (!this.stillHere()) return;
             // As a learner hears it: levelled as it will be published, with every other part's
             // guide at full level, whatever this project's mutes and solos.
             const take = sessionStore.takeOf(this.betaPart);
@@ -1413,15 +1426,15 @@ export const StudioView = {
             this.previousTake = null;
             await this.closeReport();
             await undo?.();
-            this.$nextTick(() => this.openReport());
+            if (this.stillHere()) this.$nextTick(() => this.openReport());
         },
         async recordAgain() {
             await this.closeReport();
-            this.recordFocus();
+            if (this.stillHere()) this.recordFocus();
         },
         async loopFromReport(index) {
             await this.closeReport();
-            this.loopPhrase(index);
+            if (this.stillHere()) this.loopPhrase(index);
         },
         /** Loops phrase `index`; pressed again while it loops, stops looping (the song carries on). */
         async loopPhrase(index) {
@@ -1441,6 +1454,7 @@ export const StudioView = {
             this.sending = true;
             try {
                 if (this.hearing) await this.stopHearing();
+                if (!this.stillHere()) return;
                 const template = this.project.template;
                 await enqueue({
                     assignmentId: this.project.beta.assignmentId,
@@ -1480,6 +1494,11 @@ export const StudioView = {
         /** Stops recording, and says what happened, with Undo. */
         async finishRecording(options) {
             const outcome = await sessionStore.finishRecording(options);
+            // Left, or opened again, while it was kept: the take is saved all the same, and that's all there is to say.
+            if (!this.stillHere()) {
+                if (['new', 'slot'].includes(outcome.kind)) toast(t('studio.takeKeptLeft'));
+                return;
+            }
             if (outcome.kind === 'short') {
                 if (outcome.interrupted) toast(t('studio.stoppedBeforeStart'));
                 return;

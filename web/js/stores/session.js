@@ -1519,6 +1519,12 @@ export async function finishRecording({ interrupted = false } = {}) {
         Object.assign(target, { takeId: stored?.takeId ?? target.takeId, keptTakes: stored?.keptTakes ?? [] });
         const previous = !first ? target.keptTakes[0]?.takeId : null;
         const undo = previous ? () => useTake(target, previous) : () => (before.samples ? storeTake(target, before.fields, before.samples) : clearTakeOf(target));
+        // Kept, and the project closed or opened again meanwhile (left, or another device's change): only that it's kept.
+        if (!stillOpen(id)) {
+            if (first) recorded(false); // counted as any take kept
+            sangBack();
+            return { kind: 'slot', part: target, first, next: null, everyPart: false, undo, previousScore, ...about };
+        }
         const next = (target.templatePartKey && nextSlot(session.parts, session.project.template, target.id, rangeFit())) || null;
         const everyPart = !!target.templatePartKey && session.progress.done === session.progress.total;
         if (first) recorded(everyPart);
@@ -1532,6 +1538,10 @@ export async function finishRecording({ interrupted = false } = {}) {
     const part = session.parts[session.parts.length - 1]; // the reactive copy
     recorded(false);
     await storeTake(part, fields, take.samples);
+    if (!stillOpen(id)) {
+        sangBack();
+        return { kind: 'new', part, undo: () => dropPart(part), ...about };
+    }
     session.position = recordFrom;
     sangBack();
     return { kind: 'new', part, undo: () => dropPart(part), ...about };

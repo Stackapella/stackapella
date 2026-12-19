@@ -544,6 +544,7 @@
         "stoppedBeforeStart": "Recording stopped before it began. Try again when you're ready.",
         "silentTake": "We couldn't hear your mic: the take was silent. Pick another mic in the timing check, or check your system's input settings.",
         "takeKept": "Recording stopped: your take is saved up to {time}.",
+        "takeKeptLeft": "Your take is saved.",
         "everyPartYou": "Every part is you now. Listen to your arrangement, then export it.",
         "recordedNext": "{name} recorded. Next: {next}.",
         "rerecordedNext": "{name} re-recorded. Next: {next}.",

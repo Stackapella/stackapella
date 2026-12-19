@@ -520,6 +520,7 @@
         "stoppedBeforeStart": "La grabación se detuvo antes de empezar. Vuelve a intentarlo cuando quieras.",
         "silentTake": "No pudimos oír tu micrófono: la toma salió en silencio. Elige otro micrófono en la prueba de sincronía, o revisa los ajustes de entrada de tu sistema.",
         "takeKept": "Grabación detenida: tu toma se guardó hasta {time}.",
+        "takeKeptLeft": "Tu toma está guardada.",
         "everyPartYou": "Ahora todas las voces son tuyas. Escucha tu arreglo y luego expórtalo.",
         "recordedNext": "{name}: grabada. Siguiente: {next}.",
         "rerecordedNext": "{name}: regrabada. Siguiente: {next}.",
