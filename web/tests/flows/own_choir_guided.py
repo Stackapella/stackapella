@@ -69,6 +69,13 @@ def journey(f):
     f.wait("document.querySelector('[data-guided-start]')", what="Hold the notes, ready")
     assert f.js("document.querySelectorAll('[data-guided-dot]').length") == 6, "six notes"
     f.shot("notes-ready")
+    # Another recording takes the mic mid-note (engine.startCapture rejects with code 'replaced', Sentry JAVASCRIPT-Z,
+    # 2026-12-19): the notes stop quietly, Start comes back, and nothing reaches the page as an uncaught error.
+    f.run("""const { guidedIO } = await import('/js/components/guided-notes.js'); const kept = guidedIO.take; window.guidedReplaced = false;
+        guidedIO.take = async () => { guidedIO.take = kept; window.guidedReplaced = true; throw Object.assign(new Error('Replaced by a new recording'), { code: 'replaced' }); };""")
+    f.run("document.querySelector('[data-guided-start]').click()")
+    f.wait("window.guidedReplaced && document.querySelector('[data-guided-start]')", what="Start again, after another recording took the mic")
+    assert f.js("window.guidedTakes") == 0, "no note taken by the replaced run"
     f.run("document.querySelector('[data-guided-start]').click()")
     f.wait("document.querySelector('[data-guided-done]')", timeout=30, what="all six held")
     assert f.js("window.guidedTakes") == 7, f"the silent note asked for again: {f.js('window.guidedTakes')} takes"

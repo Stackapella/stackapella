@@ -2,7 +2,9 @@
 // lesson 1 free, units by stars), merging two devices, restarting one course, and the course files
 // themselves (every lesson id unique, prefixed, and shaped like the free course's).
 import { COURSE_GROUPS, courseLessons, courseOf, courseStanding, courseSummary, courseView, courseVisible, FREE_COURSE, groupCourses, guestLesson, GUEST_LESSONS, lessonAccess, lessonAfter, mergeCourses, nextCourses, nextInCourse, nextInGroup, recordCourseLesson, restartedCourseProgress } from '/js/courses.js';
+import { clipLesson, forgetClipLessons, grantClipLesson } from '/js/clip-lessons.js';
 import { emptyProgress, mergeProgress, recordLesson } from '/js/course.js';
+import { local } from '/js/storage.js';
 import { stepOf } from '/js/lesson-steps.js';
 import { partsFor, validateTemplate } from '/js/templates.js';
 import { assert, test } from './harness.js';
@@ -61,6 +63,22 @@ test('courses: every lesson is free signed in; a guest sings lesson 1 and then m
     for (const id of ['vib-a', 'vib-b', 'vib-c']) q = recordLesson(q, id, { stars: 3, percent: 95 });
     assert(!lessonAccess(course, 'vib-d', q, { plus: true }).open, 'only the course\'s own stars count');
     assert(!lessonAccess(course, 'nope', p).open, 'a lesson not in the course');
+});
+
+test('courses: a lesson opened from a clip card on My parts opens past its unit\'s lock, signed in, that lesson alone', () => {
+    const p = emptyProgress();
+    forgetClipLessons();
+    try {
+        assert(!clipLesson('vib-d') && !lessonAccess(course, 'vib-d', p, { signedIn: true }).open, 'locked before the card\'s link');
+        grantClipLesson('vib-d');
+        assert(lessonAccess(course, 'vib-d', p, { signedIn: true }).open, 'open once the card opened it');
+        assert(!lessonAccess(course, 'vib-d', p).open, 'never for a guest');
+        assert(!lessonAccess(course, 'vib-e', p, { signedIn: true }).open, 'only the lesson it opened');
+        grantClipLesson('vib-d');
+        assert(JSON.parse(local.get('stackapella.clipLessons')).length === 1, 'kept once');
+    } finally {
+        forgetClipLessons();
+    }
 });
 
 test('plus courses: the next lesson, the lesson after, and the card\'s summary', () => {

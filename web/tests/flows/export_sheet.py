@@ -47,6 +47,11 @@ def journey(f):
 
     open_export(f)
     f.shot("export")
+    # The project opens again under the open sheet, as another device's change makes it (session.js reloadFromCloud): the
+    # project is null for that moment, and the sheets wait for it (Sentry JAVASCRIPT-Y, "reading 'id'" of null, 2026-12-19).
+    f.run(f"await {SESSION}.openSession({project!r}, {{ refresh: false }})")
+    f.wait(f"{SESSION}.session.project && document.querySelector('[data-export]')", what="the export sheet, back with the project")
+    f.run(f"{SESSION}.session.project.transpose = 2")  # not saved: set again on the project opened again
     f.click_t("export.sheet")
     f.wait("document.querySelector('[data-sheet-part]')", what="sheet music's parts")
     assert f.js(f"document.querySelector('[data-sheet-part]').closest('label').textContent.includes({json.dumps(t(f, 'export.sheetParts'))})"), "the part list has a visible label"

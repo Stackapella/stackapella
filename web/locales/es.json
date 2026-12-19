@@ -1458,6 +1458,8 @@
             "changeNote": "Cambiar mi nota",
             "firstNote": "Escuchar tu primera nota",
             "singThis": "Canta esto",
+            "openLesson": "Abrir la lección: {title}",
+            "newTab": "(se abre en una pestaña nueva)",
             "sayThis": "Di esto",
             "retakes": "{count, plural, one {Nos encantaría otra toma de un clip.} other {Nos encantaría otra toma de # clips.}}",
             "startHint": "Un lugar tranquilo, sin auriculares inalámbricos y con el micrófono a un palmo. Puedes parar cuando quieras y seguir otro día.",

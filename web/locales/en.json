@@ -5280,6 +5280,8 @@
             "changeNote": "Change my note",
             "firstNote": "Hear your first note",
             "singThis": "Sing this",
+            "openLesson": "Open the lesson: {title}",
+            "newTab": "(opens in a new tab)",
             "sayThis": "Say this",
             "retakes": "{count, plural, one {We'd love another take of one.} other {We'd love another take of #.}}",
             "startHint": "A quiet room, wireless earphones out, and the mic about a hand's length away. Stop any time and carry on another day.",

@@ -379,6 +379,9 @@ export const StudioView = {
                 </footer>
                 </div>
             </div>
+            <!-- The sheets read the project, which is null for a moment while it opens again (another device's change, a friend's
+                 project coming up to date: session.js reloadFromCloud): they wait for it, and the one open shows again with it. -->
+            <template v-if="project">
             <ProjectDialog v-if="dialog === 'settings'" :project="project" :can-template="!project.beta && parts.some(hasTake)" @close="dialog = null" @save="saveSettings" @range="dialog = 'range'" @template="navigate('/create?from=' + project.id)" />
             <HeadphonesDialog v-if="dialog === 'headphones'" @close="dialog = null" @ok="headphones = true; headphonesOn($event)" />
             <TimingDialog v-if="dialog === 'timing' || dialog === 'timing-record'" :before-recording="dialog === 'timing-record'" :required="!!project?.beta" @close="dialog = null" @done="timingDone" @skip="timingSkipped" />
@@ -400,6 +403,7 @@ export const StudioView = {
             <ShareSheet v-if="dialog === 'share'" :title="project.title || ''" :parts="sharedParts" @close="dialog = null" />
             <TogetherSheet v-if="dialog === 'together'" :project="project" :parts="parts" @close="dialog = null" @add-part="addMine" @left="dialog = null" />
             <RangeDialog v-if="dialog === 'range'" :template="project.template" :transpose="project.transpose || 0" @close="dialog = null" @use="useRange" />
+            </template>
         </div>`,
     computed: {
         /** The parts with a take, once the project is ready (null while it loads, so loading never sweeps). */

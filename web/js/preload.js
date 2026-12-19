@@ -114,6 +114,7 @@
         '/js/withheld.js',
         '/js/song-pieces.js',
         '/js/your-song-on.js',
+        '/js/clip-lessons.js',
         '/js/staff-layout.js',
         '/js/logo-mark.js',
         '/js/public/season.js',

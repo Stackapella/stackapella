@@ -54,6 +54,7 @@ import { count, countFor, sangBack } from '../usage.js';
 import { claimShare, streakMilestone } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
 import { courseGroup, courseLessons, courseStanding, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, nextInGroup, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
+import { clipLesson } from '../clip-lessons.js';
 import { pageLesson, takePageLesson } from '../page-lesson.js';
 import { isSongLesson, songExercise, songFit, songOf, songTranspose } from '../song-course.js';
 import { underLayers } from '../under-mix.js';
@@ -736,7 +737,7 @@ export const LearnView = {
         needsHeadphones: (vm) => (vm.entry?.lesson.headphones ?? vm.entry?.course?.headphones) === 'needed',
         /** The part pick on a course with parts: its first lesson's first card. */
         partPickHere: (vm) => !vm.done && vm.step === 0 && !!vm.entry?.part && vm.entry.unitIndex === 0 && vm.entry.unit.lessons[0]?.id === vm.entry.lesson.id,
-        open: (vm) => !!vm.entry && (vm.entry.cooldown || (vm.access ? vm.access.open : pageLesson(learning.course?.id, vm.entry.lesson.id) || (unitOpen(learning.course.units, vm.entry.unitIndex, learning.progress) && (!vm.entry.boss || bossOpen(vm.entry.unit, learning.progress))))),
+        open: (vm) => !!vm.entry && (vm.entry.cooldown || (vm.access ? vm.access.open : pageLesson(learning.course?.id, vm.entry.lesson.id) || (!!account.me && !vm.entry.boss && clipLesson(vm.entry.lesson.id)) || (unitOpen(learning.course.units, vm.entry.unitIndex, learning.progress) && (!vm.entry.boss || bossOpen(vm.entry.unit, learning.progress))))),
         /** The lesson that finds your note, for the reminder when it was skipped. */
         homeLesson: () => learning.course?.units[0]?.lessons.find((l) => l.findsHome)?.id ?? null,
         /** The lesson as it opens, once the account is known (js/page-lesson.js takes a page's grant then), or null. */

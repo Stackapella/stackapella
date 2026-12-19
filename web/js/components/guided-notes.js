@@ -125,15 +125,26 @@ export const GuidedNotes = {
                 showMicHelp(error, () => this.run());
                 return;
             }
+            const running = (this.running = (this.running ?? 0) + 1); // this run, told apart from a newer one
             this.phase = 'singing';
             this.at = this.pieces.length;
             while (this.at < this.notes.length && !this.left) {
                 const note = this.notes[this.at];
                 this.held = 0;
-                const take = await guidedIO.take(note, (held, toning) => {
-                    this.held = held;
-                    this.toning = toning;
-                });
+                let take;
+                try {
+                    take = await guidedIO.take(note, (held, toning) => {
+                        this.held = held;
+                        this.toning = toning;
+                    });
+                } catch (error) {
+                    // Another recording began (engine.startCapture's 'replaced', expected): that one has the mic, and this run
+                    // ends. A newer run of these notes keeps the screen; anything else leaves Start to go on from the note it was on.
+                    if (error?.code !== 'replaced') throw error;
+                    console.info('The guided notes stopped: another recording began');
+                    if (this.running === running) Object.assign(this, { phase: 'ready', toning: false, held: 0 });
+                    return;
+                }
                 if (this.left) return;
                 this.toning = false;
                 const piece = take ? notePiece(take.samples, take.sampleRate) : null;

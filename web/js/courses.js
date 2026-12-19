@@ -6,6 +6,7 @@
 
 import { mergeCapDay } from './daily-cap.js';
 import { nextLesson, recordLesson, unitOpen } from './course.js';
+import { clipLesson } from './clip-lessons.js';
 import { pageGrants, pageLesson } from './page-lesson.js';
 
 /**
@@ -221,8 +222,9 @@ export function lessonAccess(course, lessonId, progress, { signedIn = false, sta
     const entry = courseLessons(course).find((l) => l.lesson.id === lessonId);
     if (!entry) return { open: false, needsAccount: false };
     const needsAccount = !signedIn && !staff && !songCourse(course) && !guestOpen(course, lessonId);
-    // The lesson its page opened sings, its unit's lock waived for it alone (js/page-lesson.js).
-    return { open: staff || pageLesson(course.id, lessonId) || unitOpen(course.units, entry.unitIndex, openView(progress, course)), needsAccount };
+    // The lesson its page opened sings, its unit's lock waived for it alone (js/page-lesson.js), as does one opened from a
+    // clip card on My parts (js/clip-lessons.js).
+    return { open: staff || pageLesson(course.id, lessonId) || (signedIn && clipLesson(lessonId)) || unitOpen(course.units, entry.unitIndex, openView(progress, course)), needsAccount };
 }
 
 /**

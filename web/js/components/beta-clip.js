@@ -10,15 +10,18 @@ import { audio, engine, openMic } from '../audio.js';
 import { draftTake, drafts, dropDraft, keepDraft } from '../beta-drafts.js';
 import { describeDevice, enqueue, outbox } from '../beta-outbox.js';
 import { checkClip, COUNT_IN, readyClipMic, recordClip } from '../beta-clip.js';
+import { grantClipLesson } from '../clip-lessons.js';
+import { courseVisible } from '../courses.js';
 import { hearNotes, hearTake } from '../creator-audio.js';
 import { reactive } from 'vue';
 import { midiName } from '../dsp.js';
-import { t, tk } from '../i18n.js';
+import { localized, t, tk } from '../i18n.js';
 import { showMicCheck } from '../mic-check.js';
 import { showMicHelp } from '../mic-help.js';
 import { keepAwake } from '../public/wake-lock.js';
 import { local } from '../storage.js';
 import { account } from '../stores/account.js';
+import { findLesson, learning, loadPlusCourse } from '../stores/learning.js';
 import { confirmAction } from './confirm.js';
 import { Notice } from './form.js';
 import { Icon } from './icon.js';
@@ -92,7 +95,7 @@ export const ClipScreen = {
     },
     // queued: sent by them; holding: (the part's id, whether it's being recorded); note: change my note.
     emits: ['queued', 'holding', 'next', 'skip', 'back', 'list', 'note'],
-    setup: () => ({ MISSES, FIXES, SAY_FIXES, midiName }),
+    setup: () => ({ MISSES, FIXES, SAY_FIXES, midiName, grantClipLesson }),
     data: () => ({
         stage: 'idle', // idle | opening | counting | singing (a take recorded and not sent is `draft`)
         at: 0, // seconds into the clip (negative while counting in)
@@ -104,6 +107,16 @@ export const ClipScreen = {
     }),
     computed: {
         clip: (vm) => vm.item.clip,
+        /**
+         * The lesson it plays in (its own, else the first that plays it), to hear it there first: one this account can open, in
+         * the free course or a live course (a course still to come has nothing to open yet), never a song part or a boss.
+         */
+        lesson: (vm) => {
+            const entry = vm.clip.lessonId && learning.loaded ? findLesson(vm.clip.lessonId) : null;
+            if (!entry || entry.cooldown || entry.boss) return null;
+            if (entry.course && !courseVisible(learning.catalogue.find((c) => c.id === entry.course.id), account.me, account.config)) return null;
+            return { id: entry.lesson.id, title: localized(entry.lesson.title) };
+        },
         /** Something to say: the words are on screen, and only the sound's level is checked. */
         spoken: (vm) => !!vm.clip.say,
         note: (vm) => firstNote(vm.clip),
@@ -130,6 +143,13 @@ export const ClipScreen = {
         progress: (vm) => Math.max(0, Math.min(1, vm.at / vm.clip.seconds)),
     },
     watch: {
+        // Its course's lessons, for the link to the lesson it plays in (a course still to come loads nothing).
+        'clip.courseId': {
+            immediate: true,
+            handler(id) {
+                if (id && id !== learning.course?.id) loadPlusCourse(id).catch((error) => console.info('No lesson link: its course did not load', error?.message ?? error));
+            },
+        },
         recording(on) {
             this.$emit('holding', this.item.id, on);
         },
@@ -351,6 +371,8 @@ export const ClipScreen = {
                 <!-- Something to say: the exact words, large enough to read at arm's length; how to say it under them. -->
                 <p v-if="spoken" class="text-3xl font-semibold leading-snug text-cream" :lang="clip.language === 'any' ? null : clip.language" translate="no" data-clip-say>{{ clip.say }}</p>
                 <p :class="spoken ? 'text-base text-muted' : 'text-xl leading-snug text-cream'" translate="no" data-clip-how>{{ clip.sing }}</p>
+                <!-- The lesson it plays in, in a new tab, so this take and the place in the list stay (the host, 2026-12-18). -->
+                <p v-if="lesson && !recording"><a :href="'/learn/' + lesson.id" target="_blank" rel="noopener" class="link tap-44" :data-clip-lesson="lesson.id" @click="grantClipLesson(lesson.id)">{{ t('beta.clips.openLesson', { title: lesson.title }) }}<span class="sr-only"> {{ t('beta.clips.newTab') }}</span><span aria-hidden="true" class="ms-1">↗</span></a></p>
                 <div v-if="note !== null && !recording" class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <button type="button" class="btn-secondary" data-clip-note @click="hearNote"><Icon name="play" :size="16" /> {{ t('beta.clips.firstNote') }}</button>
                     <button type="button" class="link tap-44 text-sm text-muted" data-clip-change-note @click="$emit('note')">{{ t('beta.clips.changeNote') }}</button>

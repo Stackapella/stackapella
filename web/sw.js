@@ -149,6 +149,7 @@ const SHELL = [
     '/js/lesson-scores.js',
     '/js/courses.js',
     '/js/page-lesson.js',
+    '/js/clip-lessons.js',
     '/js/under-mix.js',
     '/js/course-parts.js',
     '/js/sharpen.js',

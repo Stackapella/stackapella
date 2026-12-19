@@ -15,6 +15,7 @@ from pseudo_language import UNTRANSLATED  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 CONTRACT = Path(__file__).resolve().parents[3] / "contract"
+ACCOUNT = "(await import('/js/stores/account.js')).account"
 
 
 def t(f, key, values=None):
@@ -80,8 +81,20 @@ def journey(f):
     f.mic_checked()
     f.run("document.querySelector('[data-clip-row]').click()")
     f.wait("document.querySelector('[data-clip-screen] [data-clip-note]')", what="the clip, with its first note")
+    # The lesson it plays in, linked in a new tab (the host, 2026-12-18): only a lesson this account can open (the mock
+    # member's account doesn't see the Plus courses), and opening it waives that lesson's lock on this device.
+    assert not f.js("document.querySelector('[data-clip-lesson]')"), "a lesson linked that this account can't open"
+    f.run(f"{ACCOUNT}.me.plusCourses = true")
+    link = f"document.querySelector('[data-clip-lesson={clip['lessonId']}]')"
+    f.wait(f"{link}?.target === '_blank' && {link}.getAttribute('href') === '/learn/{clip['lessonId']}'", what="the link to its lesson, in a new tab")
+    title = f.js(f"(await import('/js/i18n.js')).localized((await import('/js/stores/learning.js')).findLesson({clip['lessonId']!r}).lesson.title)")
+    assert title in f.js(f"{link}.textContent"), "the link names the lesson"
+    f.shot("course-clip-lesson")
+    f.run(f"addEventListener('click', (e) => e.preventDefault(), {{ once: true }}); {link}.click()")
+    assert f.js(f"(await import('/js/clip-lessons.js')).clipLesson({clip['lessonId']!r})"), "the link grants its lesson"
     f.run("await new Promise((r) => setTimeout(r, 800)); document.querySelector('[data-clip-record]').click()")
     f.wait_text(t(f, "beta.clips.singNow"), timeout=10)
+    assert not f.js("document.querySelector('[data-clip-lesson]')"), "the lesson's link stays out of the way while it's recorded"
     f.run("await new Promise((r) => setTimeout(r, 1500)); document.querySelector('[data-clip-done]').click()")
     f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.includes({t(f, 'beta.clips.hearBack')!r}))", timeout=clip["seconds"] + 10, what="the clip's check")
     f.shot("course-clip")
@@ -114,6 +127,17 @@ def journey(f):
     f.type("[role=dialog] textarea", "The timing check failed twice")
     f.click_t("common.send")
     f.wait_text(t(f, "beta.tell.sent"))
+    # A lesson a clip card opened: a Plus course's lesson two units ahead of this singer opens (js/clip-lessons.js), where
+    # without the card's link it's locked.
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.wait(f"!!{ACCOUNT}.me", what="the singer's account")
+    f.run(f"{ACCOUNT}.me.plusCourses = true; localStorage.removeItem('stackapella.clipLessons'); (await import('/js/router.js')).navigate('/learn/folk-3-flick')")
+    f.wait_text(t(f, "course.lockedSerious").rstrip("."))
+    f.run("(await import('/js/clip-lessons.js')).grantClipLesson('folk-3-flick')")
+    f.wait(f"!document.querySelector('main').textContent.includes({t(f, 'course.lockedSerious').rstrip('.')!r})", what="the lesson, open")
+    f.wait_text(f.js("(await import('/js/i18n.js')).localized((await import('/js/stores/learning.js')).findLesson('folk-3-flick').lesson.title)"))
+    f.shot("clip-lesson-open")
+    f.run("localStorage.removeItem('stackapella.clipLessons')")
     # The same pages in the pseudo-language.
     f.go("/record?api=mock&scenario=&as=singer&lang=pseudo", "document.querySelector('main h1')")
     f.wait("document.querySelector('main ul li')", what="My parts")
