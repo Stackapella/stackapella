@@ -561,7 +561,7 @@ export class Engine {
      * has just opened, a longer lead lets iOS finish switching its audio session before the first
      * click, instead of on it.
      */
-    play({ fromSeconds = 0, toSeconds = null, bpm = null, beatsPerBar = 4, pickupBeats = 0, meters = null, timeSignature = null, countInBeats = 0, countInSounds = null, metronome = false, loop = null, repeat = null, record = false, latencyFrames = 0, onChunk = null, leadSeconds = LEAD_SECONDS, startFrame = null, silent = false, countInFromOne = false }) {
+    play({ fromSeconds = 0, toSeconds = null, bpm = null, beatsPerBar = 4, pickupBeats = 0, meters = null, timeSignature = null, countInBeats = 0, countInSounds = null, metronome = false, loop = null, repeat = null, record = false, latencyFrames = 0, onChunk = null, leadSeconds = LEAD_SECONDS, startFrame = null, silent = false, countInFromOne = false, cue = null }) {
         // `startFrame` (a context frame ahead of now, such as passEnd()): this run begins there,
         // seamlessly after what is playing, which carries on until then (the tempo ladder's next
         // speed at a loop's end). Only what was scheduled from that frame on is cancelled.
@@ -570,13 +570,29 @@ export class Engine {
         // `silent`: nothing reaches the speakers this run (a take sung without headphones: Hillel, 2026-11-22), on the
         // context's clock; the recording itself is untouched. Stopping puts the sound back.
         this.playBus.gain.cancelScheduledValues(0);
-        this.playBus.gain.value = silent ? 0 : 1;
+        this.playBus.gain.value = silent && !countInBeats ? 0 : 1;
         this.nowPlaying('playing');
         const sr = this.ctx.sampleRate;
         const first = startFrame ?? Math.ceil((this.ctx.currentTime + leadSeconds) * sr);
         const beat = bpm ? Math.round((sr * 60) / bpm) : 0;
         // The quiet bar before the first note is borrowed breath, so it sits on the same clock as the song.
         const start = first + (beat ? countInBeats * beat : 0);
+        // Silent with a count-in (the AI choir's take without headphones, the coordinator's fix, 2026-12-19): the count-in and
+        // its `cue` (the starting note, `{ samples, sampleRate }`, ending a beat before the singing) are heard, then nothing
+        // from the first sung beat on, on the context's clock, so no backing reaches the mic in the take.
+        if (silent && countInBeats) {
+            const quiet = start / sr;
+            this.playBus.gain.setValueAtTime(1, Math.max(this.ctx.currentTime, quiet - 0.02));
+            this.playBus.gain.linearRampToValueAtTime(0, quiet);
+        }
+        if (cue?.samples?.length && beat) {
+            const source = this.ctx.createBufferSource();
+            source.buffer = this.toBuffer(cue.samples, cue.sampleRate);
+            source.connect(this.playBus);
+            source.start(first / sr);
+            source.stop((start - beat) / sr);
+            this.scheduled.push(source);
+        }
         // meters: a song whose time signature changes (docs/meters-plan.md); its clicks accent its own bar lines.
         const grid = { beatFrames: bpm ? (sr * 60) / bpm : 0, beatsPerBar, pickupBeats, meters: meters?.length ? meters : null, timeSignature };
         if (beat) {

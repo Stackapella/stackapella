@@ -1214,16 +1214,31 @@ export function climb(startFrame) {
     return true;
 }
 
+/** The focus part's note where it's about to be sung (the selected phrase's first, or the next from here), or null. */
+function noteHere() {
+    const part = session.focusPart && templatePart(session.focusPart);
+    if (!part?.guide?.notes?.length) return null;
+    const phrase = session.phraseList[session.practice.phrase ?? -1];
+    const from = phrase ? phrase.startSeconds : Math.max(0, session.position - 0.01);
+    return part.guide.notes.find((n) => n.beat * session.beatSeconds >= from - 0.01) ?? part.guide.notes[0];
+}
+
+/** The starting note for a count-in of `beats`: held until a beat before the singing, as samples for the engine's `cue`. */
+function startCue(beats) {
+    const note = noteHere();
+    const seconds = (beats - 1) * session.beatSeconds - 0.05;
+    if (!note || seconds < 0.3) return null;
+    return { samples: renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: session.project.transpose || 0 }), sampleRate: engine.sampleRate };
+}
+
 /** Plays the focus part's first note (of the selected phrase, or of the part). */
 export async function startingNote() {
-    const part = session.focusPart && templatePart(session.focusPart);
-    if (!part) return;
+    if (!noteHere()) return;
     const id = session.openedId;
     await unlock();
     if (!stillOpen(id)) return;
-    const phrase = session.phraseList[session.practice.phrase ?? -1];
-    const from = phrase ? phrase.startSeconds : Math.max(0, session.position - 0.01);
-    const note = part.guide.notes.find((n) => n.beat * session.beatSeconds >= from - 0.01) ?? part.guide.notes[0];
+    const note = noteHere();
+    if (!note) return;
     engine.preview(renderPart([{ beat: 0, length: 1.5, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: session.project.transpose || 0 }), engine.sampleRate);
 }
 
@@ -1413,7 +1428,8 @@ export async function startRecording({ fromStart = false } = {}) {
     const fromBeat = Math.round(session.recordFrom / session.beatSeconds);
     const bar = barAt(metreSong(), fromBeat);
     const perBar = beatsPerBar(bar.timeSignature);
-    // The choir's 30 seconds sung without headphones (Hillel): nothing plays, and at least a bar's count-in to see.
+    // The choir's 30 seconds sung without headphones (Hillel): at least a bar's count-in, heard with the starting note, then
+    // nothing plays while they sing (the coordinator's fix, 2026-12-19: no backing reaching the mic).
     const silent = !!session.project.choir?.noHeadphones && !session.project.choir.requestId;
     // The count-in (Hillel, 2026-11-22: "count to 4 and show 1 2 3 4", "or count to 3 if it's a waltz", and for every
     // recording): one bar of the song's metre (2/4 counts four, over two bars), ending exactly where the singing starts,
@@ -1424,6 +1440,9 @@ export async function startRecording({ fromStart = false } = {}) {
     }
     const counted = session.project.countInBars || silent || clipTake();
     const oneBar = perBar === 2 ? 4 : perBar;
+    // Without headphones: the starting note under the count-in, ending a beat before they sing (the engine's `cue`), so they
+    // start in tune with no backing reaching the mic.
+    const cue = silent ? startCue(oneBar) : null;
     engine.play({
         silent,
         fromSeconds: session.recordFrom,
@@ -1432,6 +1451,7 @@ export async function startRecording({ fromStart = false } = {}) {
         pickupBeats: session.pickup,
         ...songMetre(),
         countInBeats: (session.countInBeats = counted ? oneBar : 0),
+        cue,
         countInFromOne: true, // its first click is the accented one: "1
         countInSounds: chipCountIn(), // game mode with Game sounds on: chip blips (the take's own clicks stay)
         metronome: session.project.metronome && !!session.project.bpm,

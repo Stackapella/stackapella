@@ -57,6 +57,31 @@ test('engine: a take recorded over two parts equals their mix, sample for sample
     engine.removePart('b');
 });
 
+test('engine: a silent take (no headphones) hears its count-in and starting note, then nothing from the first sung beat', async () => {
+    // The AI choir's take without headphones (the coordinator's fix, 2026-12-19): the cue sounds under the count-in and stops
+    // a beat before the singing; from the first sung beat the parts are silent, so no backing reaches the mic. The capture
+    // starts two beats early here (a negative latency) to hear the cue's end of the count-in too.
+    const sr = engine.sampleRate;
+    const saved = { ...engine.clicks };
+    engine.clicks.accent = engine.clicks.normal = engine.toBuffer(new Float32Array(1), sr); // silent clicks: only the cue sounds
+    engine.setPart('a', harmonyPart(sr, { notes: [60, 65], bpm: 120 }), sr, mix);
+    const beat = Math.round((sr * 60) / 120);
+    const cue = { samples: new Float32Array(sr * 3).fill(0.25), sampleRate: sr };
+    try {
+        const playing = engine.play({ fromSeconds: 0, bpm: 120, countInBeats: 4, record: true, latencyFrames: -2 * beat, silent: true, cue });
+        await untilAudioTime(playing.startTime + 1.2);
+        const take = (await engine.stop()).samples;
+        assert(take.length > 3 * beat, `take is ${take.length} frames`);
+        const loudest = (from, to) => take.subarray(from, to).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+        assert(loudest(100, beat - 100) > 0.2, `the starting note under the count-in (${loudest(100, beat - 100)})`);
+        close(loudest(2 * beat, take.length), 0, 1e-6, 'nothing from the first sung beat, the part playing');
+        assert(engine.playBus.gain.value === 1, 'the sound back once stopped');
+    } finally {
+        Object.assign(engine.clicks, saved);
+        engine.removePart('a');
+    }
+});
+
 test('engine: a stop still waiting for its take, replaced by a new recording, ends quietly and the new run plays on', async () => {
     // Sentry JAVASCRIPT-D: a lesson's exercise left mid-take (its stop waits for the take's end) and the next one started
     // recording first; the old take's promise rejected with nothing catching it, and its stop would have stopped the new run.

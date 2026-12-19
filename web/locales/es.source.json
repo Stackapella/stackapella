@@ -7093,7 +7093,7 @@
             "detail": {
                 "quiet": "Your recording was too quiet. Move closer to the mic (about a hand's width) and sing at normal volume.",
                 "noisy": "There was too much background noise. Try a quieter room.",
-                "notes": "We couldn't follow the tune. Sing it through with the words as shown.",
+                "notes": "Some notes were off. Sing it through once with the guide first, then record again.",
                 "short": "There wasn't enough singing. Keep singing to the end.",
                 "edge": "We heard loud breaths right before your lines. Breathe a moment earlier, turned a little away from the mic, and stay still after your last note.",
                 "length": "Something went wrong with the recording's length. Please try again.",
@@ -7411,7 +7411,7 @@
         },
         "headphones": {
             "yesHint": "You'll hear the tune while you sing.",
-            "noHint": "Nothing plays; follow the words as they light up.",
+            "noHint": "You'll hear your starting note and a count-in, then sing on your own as the words light up.",
             "label": "Wearing headphones?",
             "noShort": "No",
             "yesShort": "Yes"
