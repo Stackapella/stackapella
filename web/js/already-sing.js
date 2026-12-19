@@ -47,9 +47,12 @@ export function offered(progress, { inApp = false, done = local.get(DONE) } = {}
 /** The check taken on this device: never offered again here. */
 export const taken = () => local.set(DONE, '1');
 
-/** A part page's song and part, kept on arrival (ref=part-page), for a pass to offer that part's song course. */
-export function keepArrivalPart(song, part) {
-    if (song && part) local.set(PART, JSON.stringify({ song, part }));
+/**
+ * A part page's song and part, kept on arrival (ref=part-page), for a pass to offer that part's song course. `picked`: no
+ * link named it (part1's arm b chose it for a song page's arrival), so nothing says they came for it.
+ */
+export function keepArrivalPart(song, part, { picked = false } = {}) {
+    if (song && part) local.set(PART, JSON.stringify(picked ? { song, part, picked: true } : { song, part }));
 }
 
 /** The song a song or part page brought them to: with a part of it kept, it's their song (js/arrived-song.js). */

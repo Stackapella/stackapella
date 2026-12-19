@@ -4,7 +4,8 @@
 // the first song with a part kept, or the song this device's Home already led with; nobody new is offered one.
 
 import { markRaw, reactive } from 'vue';
-import { arrivalSong } from './already-sing.js';
+import { arrivalPart, arrivalSong } from './already-sing.js';
+import { part1B } from './experiments/part1.js';
 import { allWords } from './i18n.js';
 import { local } from './storage.js';
 import { SONG_OFFERED, yourSongOn } from './your-song-on.js';
@@ -32,13 +33,18 @@ export function leadingOf(first, arrived, offeredAt, now = Date.now()) {
     return begun ?? (arrived ? null : leading(first, offeredAt, now)); // (a song of theirs kept: lesson 1's isn't offered over it)
 }
 
-/** The song they arrived at, with a part of it theirs, or null. */
+/**
+ * The song they arrived at, with a part of it theirs, or null. In part1's arm b (docs/part1-test-plan.md) it counts from the
+ * first open, nothing sung yet, the part they came for next until it's theirs.
+ */
 async function arrived() {
     const id = arrivalSong();
     if (!id) return null;
     const [{ arrivedSong }, { loadProjects, projects }, { learning }] = await Promise.all([import('./arrived-song.js'), import('./stores/projects.js'), import('./stores/learning.js')]);
     if (!projects.loaded) await loadProjects();
-    return arrivedSong(id, projects.list, learning.progress?.range ?? null);
+    const part = arrivalPart();
+    const came = part1B() && part?.song === id ? part : null;
+    return arrivedSong(id, projects.list, learning.progress?.range ?? null, came);
 }
 
 /** Whether this device keeps a project of the first song (a part of it sung), from the projects Home has loaded anyway. */
@@ -54,7 +60,8 @@ export async function readSongThread() {
         const on = yourSongOn();
         // Off: a song already under way here carries on (its project kept on this device, or Home led with it last time);
         // nothing new is offered or picked up, and nobody else's Home reads the song's store.
-        if (!on && local.get(SEEN) !== '1' && !(await firstSongKept())) {
+        // part1's arm b leads with the song they came for, the switch off as it is.
+        if (!on && local.get(SEEN) !== '1' && !part1B() && !(await firstSongKept())) {
             songThread.read = true;
             return;
         }

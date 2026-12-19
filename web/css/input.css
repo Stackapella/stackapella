@@ -17350,6 +17350,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] [data-song-bars] > [data-state='you'] { box-shadow: 4px 4px 0 rgb(0 0 0 / 0.4); }
 :root[data-skin='game'][data-gs] :is([data-bar-you], [data-bar-soon]) { font: 400 10px/1.6 var(--ge-hud); text-transform: uppercase; }
 :root[data-skin='game'][data-gs] [data-your-song] { border-radius: var(--arc-radius); border: var(--arc-frame) solid var(--color-accent); box-shadow: var(--arc-shadow); background-color: color-mix(in oklab, var(--color-accent) 12%, var(--arc-panel)); }
+/* Its eyebrow as the player's P1 chip (the header's .ge-p1-tag): the card is player one's song (part1, docs/part1-test-plan.md). */
+:root[data-skin='game'][data-gs] [data-your-song] [data-ui='eyebrow'] { align-self: flex-start; padding: 0.3rem 0.4rem; border-radius: 4px; background: var(--color-accent); color: var(--color-accent-ink); font: 400 10px/1 var(--ge-hud); letter-spacing: 0.04em; }
 :root[data-skin='game'][data-gs] [data-song-end] [data-lc-ahead] > h2 { font-size: 1.1875rem; }
 :root[data-skin='game'][data-gs] [data-song-note] > ul > li { border-top-color: var(--arc-line); }
 :root[data-skin='game'] [data-lesson-complete][data-song-end] h1 { font-size: clamp(1.625rem, 3.2vw, 2.5rem); overflow-wrap: normal; }

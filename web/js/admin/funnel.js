@@ -40,6 +40,7 @@ export const STEPS = {
     f_plus: tk('admin.funnel.step.f_plus'),
     f_day14: tk('admin.funnel.step.f_day14'),
     f_course_lesson: tk('admin.funnel.step.f_course_lesson'),
+    f_plan: tk('admin.funnel.step.f_plan'),
 };
 const ASKS = {
     install: tk('admin.funnel.ask.install'),

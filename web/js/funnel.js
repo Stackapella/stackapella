@@ -75,6 +75,15 @@ export function first(kind) {
 }
 
 /**
+ * A dated reason to come back, made on the arrival day (part1's leading measure, docs/part1-test-plan.md): a rehearsal day
+ * picked or reminders turned on. f_plan, once a device, only on the day it arrived.
+ */
+export function firstPlan(at = Date.now()) {
+    const arrived = kept().arrived;
+    return !!arrived && arrived === today(at) && first('f_plan');
+}
+
+/**
  * On the arrival day only, a first that goes further than day one had: the step kept, and f_step:<step> counted for it
  * and for any it went past ("reached at least"), once a device each, so every arrival counts, returners or not. The
  * Coming back view reads a day one that ended at a step as that step's count less the next one's.

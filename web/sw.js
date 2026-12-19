@@ -184,6 +184,7 @@ const SHELL = [
     '/js/voice-clips.js',
     '/js/voice-day.js',
     '/js/experiments.js',
+    '/js/experiments/part1.js',
     '/js/components/voice-care.js',
     '/js/components/timing-line.js',
     '/js/components/credit.js',

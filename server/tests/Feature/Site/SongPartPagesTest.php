@@ -98,6 +98,21 @@ final class SongPartPagesTest extends TestCase
         $this->assertFalse($this->payload('/songs/amazing-grace/tenor')['guide']['realVoice']);
     }
 
+    /**
+     * On the site's own host, the part page's ways into the app (Start, Welcome back) go to the app's host with the song,
+     * the part and where they came from: what Home's openLinked reads to draw part1 (docs/part1-test-plan.md). One host
+     * locally hides a link left relative, which would open the site's own "moving" page in production.
+     */
+    public function test_on_split_hosts_a_part_page_leads_into_the_app_host_with_the_song_the_part_and_its_ref(): void
+    {
+        $this->withPage();
+        config(['app.url' => 'https://app.stackapella.test', 'hosts.public_url' => 'https://site.stackapella.test']);
+        $page = $this->payload('https://site.stackapella.test/songs/amazing-grace/alto');
+        $this->assertSame('https://app.stackapella.test/?song=amazing-grace&part=alto&ref=part-page', $page['startUrl']);
+        $this->assertSame('https://app.stackapella.test/?song=amazing-grace&part=alto&ref=part-back', $page['backUrl']);
+        config(['hosts.public_url' => null]);
+    }
+
     public function test_only_live_reviewed_public_domain_songs_and_their_own_parts_have_pages(): void
     {
         $this->withPage();

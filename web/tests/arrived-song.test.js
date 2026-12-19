@@ -35,3 +35,20 @@ test('arrived song: nothing kept, another song, a first phrase or a choir’s co
 test('arrived song: sung in two copies, the one sung last', () => {
     assert(arrivedSong('silent-night', [song(), song({ id: 'p2', sungAt: 2000 })]).project === 'p2', 'the older');
 });
+
+test('arrived song, part1 arm b: the song counts before anything is sung, the part they came for next until it is theirs', () => {
+    const came = { song: 'silent-night', part: 'tenor' };
+    const fresh = arrivedSong('silent-night', [song({ yourParts: [], sungAt: 0, createdAt: 500 })], null, came);
+    assert(fresh && fresh.sung.length === 0 && fresh.next === 'tenor' && fresh.at === 500, `nothing sung, the tenor next: ${JSON.stringify(fresh)}`);
+    assert(fresh.came.part === 'tenor' && fresh.came.picked === false, 'says the part they came for');
+    assert(leading(fresh, 0, 1000) === fresh, 'it leads Home from the first open');
+    // Sung something else first: their part is still next.
+    assert(arrivedSong('silent-night', [song({ yourParts: ['alto'] })], null, came).next === 'tenor', 'the tenor stays next');
+    // Their part sung through: the next part as before.
+    const done = arrivedSong('silent-night', [song({ yourParts: ['tenor'] })], { low: 40, high: 60 }, came);
+    assert(done.next === 'bass' && done.came.part === 'tenor', JSON.stringify(done));
+    // A part the song doesn't have, or no part, keeps the old rule: nothing sung, no song.
+    assert(arrivedSong('silent-night', [song({ yourParts: [] })], null, { song: 'silent-night', part: 'baritone' }) === null, 'a part it hasn\'t');
+    assert(arrivedSong('silent-night', [song({ yourParts: [] })]) === null, 'outside arm b');
+    assert(arrivedSong('silent-night', [song({ yourParts: [], sungAt: 0, createdAt: 1 })], null, { ...came, picked: true }).came.picked === true, 'picked for them');
+});

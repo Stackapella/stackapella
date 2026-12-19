@@ -26,7 +26,7 @@ const SIZES = { phone: tk('admin.experiments.audience.phone'), desktop: tk('admi
 const SAID = { created: tk('admin.experiments.created'), saved: tk('admin.experiments.saved'), done: tk('admin.experiments.done') };
 const AUDIENCE = { new: tk('admin.experiments.audience.new'), firstWeek: tk('admin.experiments.audience.firstWeek'), signedIn: tk('admin.experiments.audience.signedIn') };
 // The steps an experiment may be read by or guarded with: the funnel's own (each counted once a device).
-const METRICS = ['f_lesson1', 'f_lesson2', 'f_lesson3', 'f_unit1', 'f_note', 'f_take', 'f_harmony', 'f_account', 'f_install', 'f_day2', 'f_week1', 'f_day7', 'f_plus'];
+const METRICS = ['f_lesson1', 'f_lesson2', 'f_lesson3', 'f_unit1', 'f_note', 'f_take', 'f_harmony', 'f_account', 'f_install', 'f_day2', 'f_week1', 'f_day7', 'f_plus', 'f_plan'];
 const MOST_GUARDRAILS = 3;
 const Z = 1.96 + 0.84; // a 95% two-sided test at 80% power
 const EMPTY = () => ({ id: '', what: '', hypothesis: '', metric: 'f_lesson3', guardrails: [], audience: { new: true, firstWeek: false }, excludes: [], plannedPerArm: 1500, base: 30, lift: 5 });

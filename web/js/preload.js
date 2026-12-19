@@ -276,6 +276,7 @@
     const HOME = [
         '/js/views/projects.js',
         '/js/components/plus-high.js',
+        '/js/experiments/part1.js',
         '/js/harmony-line.js',
         '/js/next-part.js',
         '/js/two-phrases.js',
@@ -321,6 +322,7 @@
         '/js/home-card-slot.js',
         '/js/components/ai-hide.js',
         '/js/soften-breaths.js',
+        '/js/rehearsal-plan.js',
         '/js/voice-clips.js',
         '/js/components/voice-clips.js',
         '/js/singing-test/store.js',
@@ -339,6 +341,7 @@
         '/js/play-along.js',
         '/js/voice-day.js',
         '/js/breaths.js',
+        '/js/sing.js',
         '/js/course-clips.js',
         '/js/components/report-voice.js',
         '/js/singing-test/score.js',

@@ -22,6 +22,8 @@ const MINUTES = 2; // a part, about
 const SING = { held: tk('yourSong.sing.held'), tune: tk('yourSong.sing.tune'), low: tk('yourSong.sing.low'), high: tk('yourSong.sing.high') };
 const NOW = { tune: tk('yourSong.now.tune'), low: tk('yourSong.now.low'), high: tk('yourSong.now.high') };
 const AHEAD = { held: tk('yourSong.ahead.held'), tune: tk('yourSong.ahead.tune'), low: tk('yourSong.ahead.low'), high: tk('yourSong.ahead.high') };
+// part1's arm b: a link named the part, or a song page's arrival had it picked for them.
+const CAME = { came: tk('yourSong.card.came'), picked: tk('yourSong.card.picked') };
 const TOMORROW = { tune: tk('yourSong.tomorrowDo.tune'), low: tk('yourSong.tomorrowDo.low'), high: tk('yourSong.tomorrowDo.high') };
 
 export const SongEnd = {
@@ -136,13 +138,14 @@ export const SongEnd = {
 
 /** Home's lead while the song is under way: whose it is so far, the next part, and the one way on. */
 export const SongCard = {
-    components: { Icon, SongBars },
+    components: { Eyebrow, Icon, SongBars },
     props: {
         sung: { type: Array, required: true }, // the keys of the parts that are yours
         song: { type: String, required: true }, // its title
         quiet: Boolean, // Home's one primary is elsewhere
         parts: { type: Array, default: null }, // another song's parts, high to low: [{ key, name, color }] (SongBars)
         next: { type: String, default: null }, // and the key of the one to sing next (null: no card)
+        came: { type: Object, default: null }, // part1's arm b: { part, picked }, the part a link brought them for (docs/part1-test-plan.md)
     },
     emits: ['sing'],
     setup: () => ({ MINUTES, TOTAL }),
@@ -151,18 +154,33 @@ export const SongCard = {
             <div data-song-card-words>
                 <Eyebrow tone="muted">{{ t('yourSong.card.eyebrow') }}</Eyebrow>
                 <h2 :id="titleId" class="text-cream" translate="no">{{ song }}</h2>
-                <p v-if="parts"><strong>{{ t('yourSong.card.countAny', { count: sung.length, total: parts.length }) }}</strong> {{ t('yourSong.card.next', { part: nextName }) }}</p>
+                <p v-if="cameLine" data-song-came>{{ cameLine }}</p>
+                <p v-else-if="parts"><strong>{{ t('yourSong.card.countAny', { count: sung.length, total: parts.length }) }}</strong> {{ t('yourSong.card.next', { part: nextName }) }}</p>
                 <p v-else><strong>{{ t('yourSong.card.count', { count: sung.length, total: TOTAL }) }}</strong> {{ t(ahead) }} {{ t('yourSong.minutes', { minutes: MINUTES }) }}</p>
-                <button type="button" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" data-song-card-sing @click="$emit('sing', nextKey)">{{ parts ? (sung.length ? t('yourSong.card.sing') : t('yourSong.card.singFirst')) : t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
+                <button type="button" :class="quiet ? 'btn-secondary' : 'btn-primary btn-lg'" data-song-card-sing @click="$emit('sing', nextKey)">{{ cameFirst ? t('yourSong.card.cameGo', { part: lower(came.part) }) : parts ? (sung.length ? t('yourSong.card.sing') : t('yourSong.card.singFirst')) : t(sing) }} <Icon name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
             </div>
             <SongBars :sung="sung" :song="song" :parts="parts" :next="next" soon="next" />
         </section>`,
     computed: {
         nextKey: (vm) => (vm.parts ? vm.next : nextSongPart(vm.sung)),
         nextName: (vm) => vm.parts?.find((part) => part.key === vm.next)?.name ?? '',
+        /** The part they came for, not theirs yet: it's the one to sing. */
+        cameFirst: (vm) => !!vm.came && !!vm.parts && !vm.sung.includes(vm.came.part),
+        /** part1's arm b: why this song, in place of the count. */
+        cameLine(vm) {
+            if (!vm.came || !vm.parts) return '';
+            if (vm.cameFirst) return t(vm.came.picked ? CAME.picked : CAME.came, { part: vm.lower(vm.came.part) });
+            return t('yourSong.card.cameDone', { part: vm.lower(vm.came.part), next: vm.lower(vm.next) });
+        },
         titleId: (vm) => (vm.parts ? 'song-card-title-parts' : 'song-card-title'), // both cards may be on one page
         ahead: (vm) => AHEAD[vm.nextKey],
         sing: (vm) => SING[vm.nextKey],
     },
-    methods: { t },
+    methods: {
+        t,
+        /** A part's name mid-sentence ("the alto"; "la voz de contralto"). */
+        lower(key) {
+            return (this.parts?.find((part) => part.key === key)?.name ?? '').toLocaleLowerCase();
+        },
+    },
 };

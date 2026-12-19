@@ -14,7 +14,7 @@ import { Notice } from '../components/form.js';
 import { Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { Switch } from '../components/controls.js';
-import { askYes, first } from '../funnel.js';
+import { askYes, first, firstPlan } from '../funnel.js';
 
 const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
 // The goal's days, spread through the week (0 is Sunday).
@@ -127,6 +127,7 @@ export const RemindersView = {
                 const days = [...this.days].sort();
                 this.reminder = { ...(this.onHere ? await changeSchedule({ enabled: true, days, time: this.time }) : await turnOn({ days, time: this.time }, this.reminder.vapidPublicKey)), thisDevice: true };
                 first('f_remind'); // the funnel: reminders on, for this device's first time
+                firstPlan(); // a dated reason to come back, on the arrival day (part1's f_plan)
                 askYes('remind');
                 if (!quiet) toast(t('reminders.saved'));
             } catch (error) {

@@ -492,6 +492,9 @@ return [
         // A first lesson finished with a star in any course, the free one included: where a free
         // tool's or a page's first lesson in another course leads (the growth pull's sources).
         'f_course_lesson',
+        // A dated reason to come back made on the arrival day: a rehearsal day picked or reminders on (part1's leading
+        // measure, docs/part1-test-plan.md).
+        'f_plan',
     ],
 
     // The asks, each counted as ask_<name>_shown (first time only) and ask_<name>_yes.

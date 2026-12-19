@@ -6,6 +6,7 @@
 import { PlusHighCard, choirFirstOnHome } from '../components/plus-high.js';
 import { markUsable } from '../first-screen.js';
 import { arrivalPart, keepArrivalPart, keepArrivalSong } from '../already-sing.js';
+import { drawPart1, PART1_REFS } from '../experiments/part1.js';
 import { aiOn } from '../ai-choice.js';
 import { offerRoom } from '../asks.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
@@ -998,15 +999,50 @@ export const ProjectsView = {
                 this.takeFromLink(song, take, this.linkedPart?.part ?? '');
                 return;
             }
+            // part1 (docs/part1-test-plan.md): a song or part link's arrival is drawn here; arm b goes straight to Sing on
+            // the part, and Home leads with the song from then on. Arm a, and everyone outside it, as before.
+            const ref = query.get('ref');
+            if (PART1_REFS.includes(ref)) {
+                drawPart1(ref).then(
+                    (arm) => (arm === 'b' ? this.part1Sing(song) : this.arrivalOpens(song, ref)),
+                    (error) => {
+                        console.info('part1 was not drawn: as before', error?.message ?? error);
+                        this.arrivalOpens(song, ref);
+                    },
+                );
+                return;
+            }
+            this.arrivalOpens(song, ref);
+        },
+        /** A linked song as it opens for everyone outside part1's arm b. */
+        arrivalOpens(song, ref) {
             // A part page's Learn after its Sing it (ref=part-sung, docs/next-batch-2026-11-30.md item 1): straight to that
             // part's Record with the other parts playing, the thing the page promised ("hear yourself with the other parts").
-            if (query.get('ref') === 'part-sung' && this.linkedPart?.part) {
+            if (ref === 'part-sung' && this.linkedPart?.part) {
                 this.singFromLink(song, this.linkedPart.part);
                 return;
             }
             // Once the account is known: a Plus member must never see the song as locked.
             if (account.loaded) this.infoSong(song);
             else this.linkedSong = song;
+        },
+        /**
+         * part1's arm b: Sing on the part they came for, guide on, with no sheet. From a song page, which names no part, the
+         * part that fits their range, else the tune, kept as theirs (`picked`), so Home's card says it the same way.
+         */
+        async part1Sing(song) {
+            let part = this.linkedPart?.part ?? null;
+            if (!part) {
+                try {
+                    const tpl = await loadTemplate(song.id);
+                    part = (this.fitPartOf(tpl) ?? tpl.parts.find((p) => p.melody) ?? tpl.parts.find((p) => p.kind !== 'instrument'))?.key ?? null;
+                } catch (error) {
+                    console.info('part1: the song did not load; its sheet instead', error?.message ?? error);
+                }
+                if (!part) return this.arrivalOpens(song, null);
+                keepArrivalPart(song.id, part, { picked: true });
+            }
+            this.singFromLink(song, part);
         },
         /** Shows every song, or two rows again; remembered for this visit only. */
         /** How far a song's best part sits outside the singer's range, in semitones (0: it fits; no range, 0). */

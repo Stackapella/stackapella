@@ -6,6 +6,7 @@
 import { computed } from 'vue';
 import { localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
+import { firstPlan } from '../funnel.js';
 import { count } from '../usage.js';
 import { daysUntil, isoDate, localDate, rehearsalDates } from '../rehearsal.js';
 import { dayNow, isReady, livePlans, makePlan, phrasesDone, replan, upsertPlan } from '../rehearsal-plan.js';
@@ -30,6 +31,7 @@ export async function startPlan({ songId, partKey, date, groupId = null }) {
     const plan = makePlan({ songId, partKey, date, template, groupId });
     await setRehearsals(upsertPlan(learning.progress?.rehearsals ?? [], plan));
     count('rr_plan_made');
+    firstPlan(); // a dated reason to come back, on the arrival day (part1's f_plan)
     return plan;
 }
 

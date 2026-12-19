@@ -100,7 +100,11 @@
             "countAny": "{count, plural, =0 {Una de estas voces es la tuya.} one {1 de las {total} voces es tuya.} other {# de las {total} voces son tuyas.}}",
             "next": "Ahora: {part}.",
             "sing": "Cantar esta voz",
-            "singFirst": "Cantar esta voz"
+            "singFirst": "Cantar esta voz",
+            "came": "Viniste por la voz de {part}. Cántala entera con la guía.",
+            "picked": "Empieza por la voz de {part}. Cántala entera con la guía.",
+            "cameGo": "Cantar la voz de {part}",
+            "cameDone": "La voz de {part} ya es tuya. Siguiente: la voz de {next}."
         },
         "move": {
             "ask": "¿Demasiado grave?",
