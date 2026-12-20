@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Pages;
 
+use App\Support\Site\SitePages;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
  * (<lang>/<slug>.md) shown only while its `translatedFrom` is the English file's hash.
  *
  * Front matter is flat `key: value` lines: title, description, lead, updated, checked, reviewed, searches, the facts
- * box (FACTS), wikidata, quote and quoteSource. The body is an opening paragraph, then `## ` sections, known by their
+ * box (FACTS), wikidata, quote and quoteSource, and an optional searchTitle (the page's <title> when it fits,
+ * SongPage::titleFor). The body is an opening paragraph, then `## ` sections, known by their
  * English headings (SECTIONS) and, in a translation, by their place among the English file's. `[^id]` cites a source
  * from `## Sources` (`- [^id]: ...`), which the page numbers. Only a reviewed story shows (story()); check() is the
  * content check.
@@ -35,8 +37,8 @@ final class SongStories
         'sources' => ['Sources', true],
     ];
 
-    /** The parser's version, in its cache key: a parse kept from an older one is never served (2: fullWords; 3: plain text's entities read back; 5: public-domain pictures name their licence page). */
-    private const PARSER = 5;
+    /** The parser's version, in its cache key: a parse kept from an older one is never served (2: fullWords; 3: plain text's entities read back; 5: public-domain pictures name their licence page; 6: searchTitle). */
+    private const PARSER = 6;
 
     /** The words section's last subsection, the song's whole text, by the story's language (marketing's fullWords). */
     public const FULL_WORDS = ['The full words', 'La letra completa'];
@@ -189,6 +191,10 @@ final class SongStories
             if (isset($front[$key]) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $front[$key]) !== 1) {
                 $problems[] = $at.$key.' is not a date (YYYY-MM-DD)';
             }
+        }
+        // A searchTitle that won't fit a search result is never used (SongPage::titleFor): say so, rather than let it sit unseen.
+        if (mb_strlen($front['searchTitle'] ?? '') > SitePages::TITLE_FITS) {
+            $problems[] = $at.'its searchTitle is over '.SitePages::TITLE_FITS.' characters, so the page keeps its own title';
         }
         if (mb_strlen($front['description'] ?? '') > self::DESCRIPTION_MAX) {
             $problems[] = $at.'its description is over '.self::DESCRIPTION_MAX.' characters';
@@ -345,6 +351,8 @@ final class SongStories
             'language' => $language,
             'reviewed' => ($front['reviewed'] ?? '') === 'true',
             'title' => (string) ($front['title'] ?? ''),
+            // The song page's <title> and og:title instead of SongPage::pageTitle's, where set and it fits (SongPage::titleFor).
+            'searchTitle' => trim((string) ($front['searchTitle'] ?? '')),
             'description' => (string) ($front['description'] ?? ''),
             'lead' => (string) ($front['lead'] ?? ''),
             'updated' => self::date($front['updated'] ?? null),

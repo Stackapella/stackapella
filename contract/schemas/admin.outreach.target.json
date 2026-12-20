@@ -320,12 +320,21 @@
                         "required": [
                             "title",
                             "source",
-                            "song"
+                            "song",
+                            "composer",
+                            "reason"
                         ],
                         "properties": {
                             "title": {
                                 "type": "string",
                                 "description": "The piece as the programme names it."
+                            },
+                            "composer": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The composer as the program prints it (\"W. A. Mozart\", \"Trad. arr. Rutter\"), or null when research gave none."
                             },
                             "source": {
                                 "type": "string",
@@ -336,7 +345,58 @@
                                     "string",
                                     "null"
                                 ],
-                                "description": "The library song it matched (Concerts::match: exact title or another name, offerable songs only), or null."
+                                "description": "The library song it matched (Concerts::match: the same title and one of its composers, the same title and traditional on both sides, or another of its names with its composer; offerable songs only), the one research named by hand, or null."
+                            },
+                            "reason": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "additionalProperties": false,
+                                "required": [
+                                    "code",
+                                    "songs",
+                                    "name",
+                                    "maker"
+                                ],
+                                "description": "Why it matched or why not, for a person to check; null for a piece entered before reasons were kept. Admin shows the code in its own words.",
+                                "properties": {
+                                    "code": {
+                                        "enum": [
+                                            "title_and_composer",
+                                            "traditional",
+                                            "other_name",
+                                            "by_hand",
+                                            "no_song",
+                                            "no_composer",
+                                            "other_composer",
+                                            "not_checked",
+                                            "two_songs"
+                                        ],
+                                        "description": "A match: title_and_composer, traditional, other_name (another name the song is known by, with its composer) or by_hand. Not one: no_song, no_composer (the title is ours, but no composer was given), other_composer, not_checked (it would match, but the score is not checked against the composer's yet) or two_songs."
+                                    },
+                                    "songs": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The library songs (slugs) it was compared with: the match, or the near misses."
+                                    },
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The song's title or other name that matched, as the song has it."
+                                    },
+                                    "maker": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The song's maker the program's composer matched, as the song has it."
+                                    }
+                                }
                             },
                             "songTitle": {
                                 "type": [

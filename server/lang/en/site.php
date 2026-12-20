@@ -2612,6 +2612,37 @@ return [
             'songs_link' => 'Choral classics, part by part',
             'more' => 'More choral classics, part by part',
         ],
+        // Hillel, 2026-12-20 (the song search read: "easter songs for choir", "easter hymns for church choir", "lent choir
+        // anthems"): Lent, Holy Week and Easter. Each fact is its song's own story or credits; the intro names every song the
+        // page lists (SongCollectionsTest).
+        'easter-songs' => [
+            'title' => 'Lent and Easter Songs for Choir: SATB Parts to Learn',
+            'description' => 'Easter hymns, Passion chorales and Lent anthems for choir, free: hear each SATB part, learn yours by ear and sing along before Holy Week.',
+            'crumb' => 'Lent and Easter',
+            'from' => 'Where these songs',
+            'from_em' => 'come from',
+            'band' => 'Lent',
+            'band_em' => 'and Easter',
+            'band_line' => 'Hymns, chorales and anthems from Palm Sunday to Easter Day.',
+            'all' => 'All :count Lent and Easter songs',
+            'headline' => 'Lent and Easter songs for choir,',
+            'headline_em' => 'part by part',
+            'lead' => 'Learn your part for Lent, Holy Week and Easter, from Palm Sunday to Easter Day. Free, in your browser. Hear every song without an account.',
+            'intro' => [
+                'For Lent and Holy Week: When I Survey the Wondrous Cross, Isaac Watts\'s hymn of 1707 on the cross, in Lowell Mason\'s four parts; God So Loved the World, the unaccompanied chorus from John Stainer\'s The Crucifixion, first sung in Lent 1887; and Were You There, the spiritual that hymnals print for Holy Week and Good Friday. All Glory, Laud and Honour is the Palm Sunday processional, and some hymnals list the words of Mozart\'s Ave verum corpus for Holy Thursday.',
+                'Bach wrote his Passions for Good Friday in Leipzig, and six of their chorales are here in his own four parts. From the St Matthew Passion: Herzliebster Jesu, Befiehl du deine Wege, O Sacred Head, Now Wounded (the Passion Chorale, sung in English) and Wenn ich einmal soll scheiden, sung straight after Jesus dies. From the St John Passion: Wer hat dich so geschlagen, and Ach Herr, lass dein lieb Engelein, the chorale that ends it.',
+                'For Easter Day: Christ the Lord Is Risen Today, Charles Wesley\'s hymn of 1739 with an Alleluia after every line; The Strife Is O\'er, the Battle Done, on William Henry Monk\'s tune adapted from Palestrina; Thine Be the Glory, on Handel\'s "See, the conqu\'ring hero comes"; and the Hallelujah Chorus, which ends Part Two of Handel\'s Messiah, the part that follows Christ\'s death, resurrection and ascension.',
+                'For a Lent or Holy Week concert: two choruses of Mozart\'s Requiem, the Dies irae and the Lacrimosa, and Brahms\'s Wie lieblich sind deine Wohnungen, How lovely is thy dwelling place, first heard on Good Friday 1868 in Bremen Cathedral as part of his German Requiem. Every piece keeps the voice parts its composer or hymnal printed, except Were You There, our own arrangement. Each card says its key and how hard it is. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up.',
+            ],
+            'pick' => 'Pick a song',
+            'songbook' => 'The songs',
+            'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
+            'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
+            'list' => 'Lent and Easter songs to learn in four parts',
+            'try_link' => 'Learn an Easter hymn, free',
+            'songs_link' => 'Lent and Easter songs, part by part',
+            'more' => 'More Lent and Easter songs, part by part',
+        ],
         // Google's suggestions, 2026-11-10: "spirituals for choir", "spirituals satb", "easy spirituals for choir",
         // "african american spirituals satb". The courses lead checked the history (2026-11-10).
         'spirituals' => [

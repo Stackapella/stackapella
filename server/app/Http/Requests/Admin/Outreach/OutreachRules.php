@@ -41,15 +41,16 @@ final class OutreachRules
             'research.note' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'research.links' => ['sometimes', 'array', 'max:10'],
             'research.links.*' => ['url:https,http', 'max:500'],
-            // Its upcoming concert (the repertoire angle): the published page, and the pieces it sings as the programme
-            // names them, each with the page that says so; the matcher finds the library song (Concerts::match), or `song`
-            // names one that can be offered.
+            // Its upcoming concert (the repertoire angle): the published page, and the pieces it sings as the program
+            // names them (the title, and the composer as printed), each with the page that says so; the matcher finds the
+            // library song with its reason (Concerts::match), or `song` names one that can be offered.
             'concert' => ['sometimes', 'nullable', 'array:title,date,url,pieces', 'required_array_keys:title,url,pieces'],
             'concert.title' => ['required_with:concert', 'string', 'max:200'],
             'concert.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'concert.url' => ['required_with:concert', 'url:https,http', 'max:500'],
             'concert.pieces' => ['required_with:concert', 'array', 'min:1', 'max:'.Concerts::MAX_PIECES],
             'concert.pieces.*.title' => ['required', 'string', 'max:200'],
+            'concert.pieces.*.composer' => ['sometimes', 'nullable', 'string', 'max:200'],
             'concert.pieces.*.song' => ['sometimes', 'nullable', 'string', 'max:120', Concerts::rule()],
             'concert.pieces.*.source' => ['required', 'url:https,http', 'max:500'],
         ];

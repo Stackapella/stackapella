@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Outreach\Concerts;
 use App\Mail\Account\AccountMail;
 use App\Mail\Account\AlreadyHaveAnAccount;
 use App\Mail\Account\ChoirInvoiceMail;
@@ -249,6 +250,17 @@ final class RenderEmails extends Command
             ['welcome-song', 'The same from the first song\'s launch (part_emails on), its first part not sung', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana', 'song'))],
             ['welcome-tune', 'The same from the launch, signed up at "Keep your part" (lesson 1 sung)', 'The new account', fn () => $this->mail(new WelcomeNextLesson(0, 'Ana', 'tune'))],
             ['plus-welcome-mix', 'Welcome to Plus, bought at a mix\'s download, no AI', 'The account', fn () => $this->mail(new PlusWelcomeMail('', ['tracks', 'mixes', 'private', 'stems', 'together_seats', 'storage'], ['storage' => "50\u{a0}GB", 'minutes' => 60], 'mixes'))],
+            // The concert email (the repertoire angle), from its real words: a made-up choir singing library pieces this spring.
+            ['outreach-repertoire', 'A concert email: an organization singing a piece of ours, 6 to 3 weeks before its concert (automatic once Hillel approves the words)', 'An organization on the outreach list', function (): void {
+                config(['outreach.from' => config('outreach.from') ?: 'hello@example.com']);
+                [$subject, $body] = Concerts::words('Example Chorale', ['Ave verum corpus'], [Hosts::public('/songs/ave-verum-corpus')], 'spring');
+                $this->mail(new OutreachEmail($subject, $body, 'example'), 'music@chorale.example.org');
+            }],
+            ['outreach-repertoire-two', 'The same, singing two pieces of ours', 'An organization on the outreach list', function (): void {
+                config(['outreach.from' => config('outreach.from') ?: 'hello@example.com']);
+                [$subject, $body] = Concerts::words('Example Chorale', ['Ave verum corpus', 'The Call'], [Hosts::public('/songs/ave-verum-corpus'), Hosts::public('/songs/the-call')], 'spring');
+                $this->mail(new OutreachEmail($subject, $body, 'example'), 'music@chorale.example.org');
+            }],
         ];
     }
 

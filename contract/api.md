@@ -7962,13 +7962,16 @@ email address or a contact form's web address, "source": "the page it was publis
 (`source` is required with a contact: only published contacts). Its `ref` (`o-` and its name) is
 made here. It's `ready` once it has a contact and its source, else `to_research`. `concert` (optional, also
 on update and in import rows; null clears it) is its upcoming concert for the `repertoire` angle: `{ "title", "date":
-"YYYY-MM-DD" or null, "url": the page it was published on, "pieces": [ { "title": as the programme names it, "source":
-"the page that says so", "song": optional, a library song's slug } ] }`, 1 to 5 pieces. Each piece's `song` is the one given
-(it must have part pages and a checked score, `verified`, else 422) or the one its title matches: the same words as an
-offered song's title or another of its names, nothing looser, and null when none or two match. With a date, the first email's
-`sendNotBefore` and `sendBy` default to 6 and 3 weeks before it. A target's `concert` comes back the same way;
-`admin.outreach.show`'s pieces add the matched song's `songTitle`, its page's `url` and its `parts` (`{ key, name, url }`). **Answer:** as in
-`admin.outreach.show`.
+"YYYY-MM-DD" or null, "url": the page it was published on, "pieces": [ { "title": as the program names it, "composer":
+optional, as the program prints it, "source": "the page that says so", "song": optional, a library song's slug } ] }`, 1 to
+5 pieces. Each piece's `song` is the one given (it must have part pages and a checked score, `verified`, else 422) or the
+one the matcher finds among offered songs, nothing looser: the same title and one of the song's composers (its makers of
+the music or the arrangement; a bracketed name in the title counts when no composer is given), the same title and
+traditional on both sides, or another of its names (`aliases`, alsoKnownAs) with its composer too; null when none
+or two match. Each piece keeps its `reason` (`{ code, songs, name, maker }`, the schema lists the codes): why it matched,
+or why not, for a person to check. An arranger named who isn't one of the song's ("Hassler, arr. Mendelssohn") is another arrangement, and "Surname, Given" matches only when that reading is the song's composer ("Bach, J. S." but not "Bach, C. P. E."). With a date, the first email's `sendNotBefore` and `sendBy` default to 6 and 3 weeks (and follow the concert when it moves, unless set by hand)
+before it. A target's `concert` comes back the same way; `admin.outreach.show`'s pieces add the matched song's
+`songTitle`, its page's `url` and its `parts` (`{ key, name, url }`). **Answer:** as in `admin.outreach.show`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -7986,7 +7989,10 @@ emailed yet (its drafts replaced by the row's). `verified: false` (its contact n
 tag, kept for the sends before 2026-11-05 that carried it; without it, or when it's too long,
 malformed or taken, a short one is made from the name. Since 2026-11-05 (Hillel: "Make the URL just
 our domain, no extra tracking") a draft's words go exactly as written: no link is given a tag. A
-row's `draft` and `followUp` (written ahead, for Hillel to review) become its drafts.
+row's `draft` and `followUp` (written ahead, for Hillel to review) become its drafts. A `repertoire` row with a
+`concert` and no `draft` of its own, a published contact and a song it can offer, gets the approved repertoire draft made
+from that concert (replacing an unsent one made from an older concert). The same file can be checked first, changing
+nothing, with `php artisan app:outreach:concerts <file>` (`--save` imports it as this does).
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -8129,7 +8135,7 @@ its one follow-up (`{ "kind": "follow_up" }`, after the first is sent), for Hill
 draft of the same kind comes back instead of a second. **Request:** `{ "kind": "first" | "follow_up" }`
 (optional). A `repertoire` organization's first draft names its concert, the day and each song with its part pages
 (`outreach_concert_needed` without a concert or a song that still has pages); none is sent automatically until the
-`outreach_repertoire` switch is on (Hillel's yes to its words). **Answer:** as in `admin.outreach.show`.
+`outreach_repertoire` switch is on (Hillel's yes to its words), and then only 6 to 3 weeks before a dated concert. **Answer:** as in `admin.outreach.show`.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

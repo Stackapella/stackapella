@@ -63,6 +63,12 @@ final class AutoSendOutreach
                 continue;
             }
 
+            // A concert's email: only 6 to 3 weeks before its day, whatever its dates were set to by hand, and only while
+            // every song it names can still be offered (its pages, its checked score).
+            if ($target->angle === Concerts::ANGLE && (! Concerts::inWindow($target, ReportDay::today()) || ! Concerts::stillOffered($target))) {
+                continue;
+            }
+
             try {
                 return $this->send->automatic($message);
             } catch (Refusal $refusal) {

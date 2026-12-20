@@ -8,7 +8,7 @@
 import { reactive } from 'vue';
 import { aiUse } from './ai-choice.js';
 import { keptTake } from './choir-take-state.js';
-import { local } from './storage.js';
+import { local, session as tabStorage } from './storage.js';
 import { api, uploadTo } from './api.js';
 import * as db from './db.js';
 import { account, loadAuthConfig } from './stores/account.js';
@@ -45,28 +45,26 @@ export function tunePart(template) {
 // Silent Night, Amazing Grace, Happy Birthday or Joy to the World"), whatever song the choir is for. Happy Birthday is
 // the hidden `voice-capture` song (v4: Happy Birthday twice, "dear friend", in F). The server lists them, in order,
 // the first the default, each with where the take stops (`stopBeat`, a phrase start; null for the whole tune).
+// Every visit starts on the server's first tune, Amazing Grace (Hillel, 2026-12-20: "we should have them sing amazing grace
+// by default not happy birthday, singing amazing grace give better AI results"), whatever this page's song is. A tune
+// picked holds for the visit only (this tab, a reload too); the device no longer remembers one across visits, and the old
+// remembered choice is dropped.
 const CLIP_CHOICE = 'stackapella.clipSong';
+try {
+    localStorage.removeItem(CLIP_CHOICE); // a choice remembered before 2026-12-20 (often Happy Birthday) never wins again
+} catch {
+    // storage blocked: nothing was kept
+}
 
-
-/** The tune chosen (remembered on this device), else the default. */
+/** The tune chosen this visit, else the default: the server's first (its recommended). */
 export function chosenClip() {
     const songs = clipSongs();
-    let kept = null;
-    try {
-        kept = localStorage.getItem(CLIP_CHOICE);
-    } catch {
-        kept = null; // storage blocked: the default
-    }
-    return songs.find((song) => song.templateId === kept) ?? songs[0];
+    return songs.find((song) => song.templateId === tabStorage.get(CLIP_CHOICE)) ?? songs[0];
 }
 
 export function chooseClip(templateId) {
     clipPick.chosen = templateId;
-    try {
-        localStorage.setItem(CLIP_CHOICE, templateId);
-    } catch (error) {
-        console.info('The tune chosen was not kept', error?.message ?? error);
-    }
+    tabStorage.set(CLIP_CHOICE, templateId);
 }
 
 /** The song a clip tune is titled as: Happy Birthday for voice-capture (its own title isn't for people). */

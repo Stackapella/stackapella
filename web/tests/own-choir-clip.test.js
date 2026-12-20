@@ -6,7 +6,8 @@ import { waveBars } from '/js/components/sing/choir-review.js';
 import { pitchWord } from '/js/components/sing/choir-take.js';
 import { isChoirTake, otherSingersTake, waitingTake } from '/js/choir-take-state.js';
 import { renderGuide } from '/js/guides.js';
-import { betterClip, cutAt, ownChoir } from '/js/own-choir.js';
+import { betterClip, chooseClip, chosenClip, clipPick, cutAt, ownChoir } from '/js/own-choir.js';
+import { local, session } from '/js/storage.js';
 import { assert, test } from './harness.js';
 
 const TUNES = [
@@ -31,6 +32,28 @@ test('own choir: a quick tune\'s voice is offered the recommended slow one; held
         assert(betterClip(voice('voice-capture')) === null, 'no recommended tune: nothing to offer');
     } finally {
         ownChoir.data = kept;
+    }
+});
+
+test('own choir: every visit starts on the recommended tune; a tune picked holds for this visit only (Hillel, 2026-12-20)', () => {
+    const kept = { data: ownChoir.data, chosen: clipPick.chosen, tab: session.get('stackapella.clipSong') };
+    try {
+        ownChoir.data = { clipSongs: TUNES, voice: null };
+        session.remove('stackapella.clipSong');
+        // A device that once picked Happy Birthday: the old remembered choice is dropped as the module loads, and never wins.
+        local.set('stackapella.clipSong', 'voice-capture');
+        assert(chosenClip().templateId === 'amazing-grace', `the default: ${chosenClip().templateId}`);
+        chooseClip('joy-to-the-world');
+        assert(chosenClip().templateId === 'joy-to-the-world' && clipPick.chosen === 'joy-to-the-world', 'picked: held for the visit');
+        assert(local.get('stackapella.clipSong') === 'voice-capture', 'never written to the device again');
+        session.remove('stackapella.clipSong'); // a new visit
+        assert(chosenClip().templateId === 'amazing-grace', 'a new visit starts on Amazing Grace again');
+    } finally {
+        local.remove('stackapella.clipSong');
+        ownChoir.data = kept.data;
+        clipPick.chosen = kept.chosen;
+        if (kept.tab) session.set('stackapella.clipSong', kept.tab);
+        else session.remove('stackapella.clipSong');
     }
 });
 

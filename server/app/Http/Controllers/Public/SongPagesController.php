@@ -270,6 +270,8 @@ final class SongPagesController extends Controller
             // The page that collects it, in its trail and below its more songs (SongCollections::home).
             'home' => $home,
             'meta' => [
+                // The <title>, og:title and twitter:title: the harmony-intent default, or the story's searchTitle (SongPage::titleFor).
+                'pageTitle' => SongPage::titleFor($story, SongParts::searchTitle((string) $song['title']), SongParts::round($song['genre'])),
                 // A story's own title and description where it shows; else a round says round (its searches do), never SATB
                 // or harmony; SATB named where it's true (docs/search-content-plan.md, item 4): choirs search it.
                 'title' => $story !== null && $story['title'] !== '' ? $story['title'] : (SongParts::round($song['genre'])

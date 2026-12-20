@@ -37,6 +37,8 @@ final class SongsHub
         'thanksgiving-hymns' => ['now-thank-we-all-our-god', 'praise-to-the-lord', 'come-ye-thankful-people', 'we-gather-together'],
         'shaker-songs' => ['simple-gifts', 'i-will-bow-and-be-simple', 'o-the-beautiful-treasure', 'who-will-bow-and-bend'],
         'choral-classics' => ['ave-verum-corpus', 'now-is-the-month-of-maying', 'the-lord-bless-you', 'brahms-lullaby'],
+        // The best known Easter hymn, the Good Friday spiritual, the Hallelujah chorus and the easiest hymn of Lent.
+        'easter-songs' => ['christ-the-lord-is-risen-today', 'were-you-there', 'hallelujah-chorus', 'when-i-survey-the-wondrous-cross'],
     ];
 
     /**
@@ -58,6 +60,8 @@ final class SongsHub
         'thanksgiving-hymns' => 'we-gather-together',
         'shaker-songs' => 'simple-gifts',
         'choral-classics' => 'ave-verum-corpus',
+        // Its photograph of the Church of the Holy Sepulchre in Jerusalem.
+        'easter-songs' => 'christ-the-lord-is-risen-today',
     ];
 
     /** How many songs a band samples (a phone shows the first three). */

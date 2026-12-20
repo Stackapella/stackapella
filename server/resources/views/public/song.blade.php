@@ -5,7 +5,7 @@
      Learn naming the part you pick under the rows; every verse, one sung line a line; "How each part goes", each part's
      range on one scale, its one true tag and where it goes in the words; then its story (SongStories) with its contents,
      timeline, questions and numbered sources, else its About; what to sing next; the page's last word. --}}
-@extends('public.layout', ['title' => \App\Support\Site\SitePages::title(\App\Support\Pages\SongPage::pageTitle(\App\Support\Pages\SongParts::searchTitle($song['title']), \App\Support\Pages\SongParts::round($song['genre'])))])
+@extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['pageTitle'])])
 
 @section('head')
     {{-- How it looks when shared: the song's own card (SongCards) once the server has made it,
@@ -14,7 +14,7 @@
     @php($imageAlt = $meta['imageAlt'] ?? __('site.meta.app.default.image_alt'))
     <meta name="description" content="{{ $meta['description'] }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
-    <meta property="og:title" content="{{ \App\Support\Pages\SongPage::pageTitle(\App\Support\Pages\SongParts::searchTitle($song['title']), \App\Support\Pages\SongParts::round($song['genre'])) }}">
+    <meta property="og:title" content="{{ $meta['pageTitle'] }}">
     <meta property="og:description" content="{{ $meta['description'] }}">
     <meta property="og:url" content="{{ $meta['url'] }}">
     <meta property="og:type" content="music.song">
@@ -23,7 +23,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="{{ $imageAlt }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ \App\Support\Pages\SongPage::pageTitle(\App\Support\Pages\SongParts::searchTitle($song['title']), \App\Support\Pages\SongParts::round($song['genre'])) }}">
+    <meta name="twitter:title" content="{{ $meta['pageTitle'] }}">
     <meta name="twitter:description" content="{{ $meta['description'] }}">
     <meta name="twitter:image" content="{{ $image }}">
     <meta name="twitter:image:alt" content="{{ $imageAlt }}">

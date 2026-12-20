@@ -29,6 +29,7 @@ final class LinkCardLanes
         'thanksgiving-hymns' => ['now-thank-we-all-our-god', 'soprano', 16],
         'shaker-songs' => ['simple-gifts', 'soprano', 16],
         'choral-classics' => ['ave-verum-corpus', 'soprano', 16],
+        'easter-songs' => ['christ-the-lord-is-risen-today', 'tenor', 16],
     ];
 
     /**

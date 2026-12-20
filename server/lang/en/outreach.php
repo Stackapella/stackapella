@@ -38,6 +38,19 @@ return [
         'and' => 'and',
         // When the concert is, as the draft says it: its season where it is, else "soon".
         'when' => ['spring' => 'this spring', 'summer' => 'this summer', 'autumn' => 'this autumn', 'winter' => 'this winter', 'soon' => 'soon'],
+        // Why a program's piece matched one of our songs, or didn't (Concerts::match), for whoever checks it.
+        'reasons' => [
+            'title_and_composer' => 'Matched :song: the same title as ours (:name), and :maker wrote it.',
+            'traditional' => 'Matched :song: the same title as ours (:name), and both are traditional.',
+            'other_name' => 'Matched :song: another name it\'s known by (:name), and :maker wrote it.',
+            'other_name_traditional' => 'Matched :song: another name it\'s known by (:name), and both are traditional.',
+            'by_hand' => 'Chosen by hand: :song.',
+            'no_song' => 'No song of ours has this title or another name like it.',
+            'no_composer' => 'The same title as our :song, but the program gives none of its composers: add the composer as printed, or choose the song by hand.',
+            'other_composer' => 'The same title as our :song, but the composer given isn\'t its composer.',
+            'not_checked' => 'Would match :song, but its score isn\'t checked against the composer\'s yet.',
+            'two_songs' => 'Matches more than one of our songs (:song): choose one by hand.',
+        ],
     ],
 
     'import' => [

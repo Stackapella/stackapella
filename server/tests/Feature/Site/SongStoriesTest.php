@@ -12,6 +12,7 @@ use App\Support\Flags;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongStories;
 use App\Support\Site\SitemapPaths;
+use App\Support\Site\SitePages;
 use App\Support\Site\StructuredData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -324,6 +325,53 @@ final class SongStoriesTest extends TestCase
         $this->assertStringNotContainsString('class="s-wrap s-sec2 s-sst"', $plain);
         $this->assertStringNotContainsString('"@type":"FAQPage"', $plain);
         $this->assertStringContainsString(__('site.song_part.about', ['song' => 'Amazing Grace']), $plain);
+    }
+
+    /**
+     * A story's optional searchTitle (2026-12-20): the page's <title> for a title test on a chosen page, when it fits;
+     * the harmony-intent title of 2026-11-13 stays the default, and the story's `title` never reaches the <title>.
+     */
+    public function test_a_storys_search_title_is_the_pages_title_when_it_fits_else_the_harmony_title_stays(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
+        File::copy($this->dir.'/test-song.md', $this->dir.'/amazing-grace.md');
+        $titles = static fn (string $html): array => [
+            preg_match('#<title>([^<]*)</title>#', $html, $t) === 1 ? html_entity_decode($t[1], ENT_QUOTES) : null,
+            preg_match('#<meta property="og:title" content="([^"]*)">#', $html, $o) === 1 ? html_entity_decode($o[1], ENT_QUOTES) : null,
+            preg_match('#<meta name="twitter:title" content="([^"]*)">#', $html, $w) === 1 ? html_entity_decode($w[1], ENT_QUOTES) : null,
+        ];
+
+        // Without the field: today's title, unchanged, and never the story's `title`.
+        $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
+        $this->assertSame(['Amazing Grace: Harmony Parts, Lyrics and Meaning', 'Amazing Grace: Harmony Parts, Lyrics and Meaning', 'Amazing Grace: Harmony Parts, Lyrics and Meaning'], $titles($html));
+        $this->assertStringNotContainsString('<title>Test Song', $html);
+
+        // Set and fitting: it's the <title> (with the site's name where that fits too), og:title and twitter:title.
+        $this->write("reviewed: true\n", "reviewed: true\nsearchTitle: Amazing Grace for Choir: SATB Parts\n", 'amazing-grace.md');
+        $this->assertSame([], array_values(array_filter(SongStories::check('amazing-grace'), static fn (string $p): bool => str_contains($p, 'searchTitle'))));
+        $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
+        $this->assertSame(['Amazing Grace for Choir: SATB Parts | Stackapella', 'Amazing Grace for Choir: SATB Parts', 'Amazing Grace for Choir: SATB Parts'], $titles($html));
+        // The story's own title stays its Article's headline.
+        $this->assertStringContainsString('"headline":"Test Song: history, meaning and the words explained"', $html);
+
+        // The Spanish page never takes the English searchTitle (its translation is stale now, so it shows the English story).
+        $es = (string) $this->get('/es/songs/amazing-grace')->assertOk()->getContent();
+        $this->assertStringNotContainsString('SATB Parts', $titles($es)[0] ?? '');
+        $this->assertStringStartsWith('Amazing Grace: voces', (string) $titles($es)[0]);
+        // Its own translation's searchTitle, once current, is the Spanish page's title.
+        File::copy($this->dir.'/es/test-song.md', $this->dir.'/es/amazing-grace.md');
+        $this->write('translatedFrom: 4fce7fea81b7', 'translatedFrom: '.SongStories::hash($this->dir.'/amazing-grace.md')."\nsearchTitle: Amazing Grace para coro: voces SATB", 'es/amazing-grace.md');
+        $es = (string) $this->get('/es/songs/amazing-grace')->assertOk()->getContent();
+        $this->assertSame('Amazing Grace para coro: voces SATB', $titles($es)[1]);
+
+        // Too long for a search result: today's title, and the content check says why.
+        $long = 'Amazing Grace for Choir: Soprano, Alto, Tenor and Bass Parts Free';
+        $this->assertGreaterThan(SitePages::TITLE_FITS, mb_strlen($long));
+        $this->write('searchTitle: Amazing Grace for Choir: SATB Parts', 'searchTitle: '.$long, 'amazing-grace.md');
+        $this->assertContains('amazing-grace: its searchTitle is over 60 characters, so the page keeps its own title', SongStories::check('amazing-grace'));
+        $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
+        $this->assertSame(['Amazing Grace: Harmony Parts, Lyrics and Meaning', 'Amazing Grace: Harmony Parts, Lyrics and Meaning', 'Amazing Grace: Harmony Parts, Lyrics and Meaning'], $titles($html));
     }
 
     public function test_each_part_says_whose_voice_it_is_and_asks_for_one_only_behind_the_lend_voice_flag(): void

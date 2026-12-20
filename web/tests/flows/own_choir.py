@@ -99,6 +99,16 @@ def journey(f):
     f.shot("start-choice")
     f.go("/t/amazing-grace/choir?api=mock&scenario=&as=member", "document.querySelector('[data-clip-song]')")
     assert f.js("document.querySelector('[data-clip-song=\"amazing-grace\"]').getAttribute('aria-checked')") == "true", "the choice wasn't remembered"
+    # Every visit starts on Amazing Grace (Hillel, 2026-12-20): a tune picked holds through a reload of this visit, while a
+    # Happy Birthday remembered from before is dropped, and another song's page starts on Amazing Grace too.
+    f.run("document.querySelector('[data-clip-song=\"voice-capture\"]').click()")
+    f.go("/t/amazing-grace/choir?api=mock&scenario=&as=member", "document.querySelector('[data-clip-song]')")
+    assert f.js("document.querySelector('[data-clip-song=\"voice-capture\"]').getAttribute('aria-checked')") == "true", "a pick lost on reload"
+    f.run("sessionStorage.removeItem('stackapella.clipSong'); localStorage.setItem('stackapella.clipSong', 'voice-capture')")
+    f.go("/t/silent-night/choir?api=mock&scenario=&as=member", "document.querySelector('[data-clip-song]')")
+    assert f.js("document.querySelector('[data-clip-song=\"amazing-grace\"]').getAttribute('aria-checked')") == "true", "a new visit not on Amazing Grace"
+    assert f.js("localStorage.getItem('stackapella.clipSong')") is None, "the old remembered tune kept"
+    f.go("/t/amazing-grace/choir?api=mock&scenario=&as=member", "document.querySelector('[data-clip-song]')")
     # The free choir is the song they sing (Hillel): Happy Birthday's tune makes Happy Birthday, and the page says so.
     f.run("document.querySelector('[data-clip-song=\"voice-capture\"]').click()")
     f.wait("document.querySelector('[data-choir-quota]')?.textContent.includes('Happy Birthday')", what="the free choir named, once, under Start")

@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Validator;
  */
 final class ManageTargets
 {
+    public function __construct(private readonly SendOutreach $send) {}
+
     /**
      * The research file's columns, as the import takes them: an organization's fields, and whether
      * its contact was seen on the page today (`verified: false` keeps it "to research").
@@ -70,10 +72,11 @@ final class ManageTargets
     public function update(OutreachTarget $target, array $fields, User $admin, ?string $ip = null): OutreachTarget
     {
         $before = $this->audited($target);
+        $concertOn = $target->concert_on?->toDateString();
         $target->fill($this->columns($fields));
 
         if (array_key_exists('concert', $fields)) {
-            Concerts::window($target);
+            Concerts::window($target, $concertOn);
         }
 
         if (array_key_exists('status', $fields) && is_string($fields['status'])) {
@@ -156,7 +159,7 @@ final class ManageTargets
                 if ($existing === null) {
                     $made = $this->create($row, $admin);
 
-                    $this->drafts($made, $row);
+                    $this->drafts($made, $row, $admin, concertChanged: true);
 
                     if ($unverified) {
                         $made->forceFill(['status' => 'to_research', 'notes' => trim(__('outreach.import.unverified').' '.$made->notes)])->save();
@@ -174,10 +177,17 @@ final class ManageTargets
                     continue;
                 }
 
+                $before = self::concertOf($existing);
+                $concertOn = $existing->concert_on?->toDateString();
                 $existing->fill(array_filter($columns, static fn (mixed $v): bool => $v !== null && $v !== ''));
+
+                if (is_array($row['concert'] ?? null)) {
+                    Concerts::window($existing, $concertOn);
+                }
+
                 $existing->status = $unverified ? 'to_research' : ($existing->status === 'drafted' ? 'drafted' : $this->readiness($existing));
                 $existing->save();
-                $this->drafts($existing, $row);
+                $this->drafts($existing, $row, $admin, concertChanged: self::concertOf($existing) !== $before);
                 $updated++;
             }
         });
@@ -193,7 +203,7 @@ final class ManageTargets
      *
      * @param  array<string, mixed>  $row
      */
-    private function drafts(OutreachTarget $target, array $row): void
+    private function drafts(OutreachTarget $target, array $row, User $admin, bool $concertChanged): void
     {
         foreach (['draft' => OutreachMessage::FIRST, 'followUp' => OutreachMessage::FOLLOW_UP] as $key => $kind) {
             $draft = $row[$key] ?? null;
@@ -210,6 +220,48 @@ final class ManageTargets
         if (isset($row['draft']) && $target->status === 'ready') {
             $target->forceFill(['status' => 'drafted'])->save();
         }
+
+        $this->concertDraft($target, $row, $admin, $concertChanged);
+    }
+
+    /**
+     * A concert row with no draft of its own gets the repertoire email Hillel approved (docs/targeted-marketing-plan.md,
+     * item 2: drafting is automated, his tap is the words), made fresh from this concert, replacing an unsent one made
+     * from an older concert. Only with a published contact, a song it can offer, and no first email sent. It waits in
+     * Admin like any draft, and goes automatically only with the outreach_repertoire switch on, 6 to 3 weeks before.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  bool  $concertChanged  a new organization, or the row changed its concert
+     */
+    private function concertDraft(OutreachTarget $target, array $row, User $admin, bool $concertChanged): void
+    {
+        // Not for a row whose contact research hasn't seen on the page yet (`verified: false`): it stays "to research".
+        if ($target->angle !== Concerts::ANGLE || ! is_array($row['concert'] ?? null) || isset($row['draft']) || ($row['verified'] ?? true) === false || ! in_array($target->status, ['ready', 'drafted'], true)
+            || Outreach::suppressed($target) || $target->messages()->where('kind', OutreachMessage::FIRST)->whereNotNull('sent_at')->exists() || Concerts::opening($target) === null) {
+            return;
+        }
+
+        // The same concert imported again keeps its draft as it is (Hillel may have edited it).
+        $waiting = $target->messages()->where('kind', OutreachMessage::FIRST)->where('status', 'draft');
+
+        if (! $concertChanged && $waiting->exists()) {
+            return;
+        }
+
+        $waiting->delete();
+        $this->send->draft($target, OutreachMessage::FIRST, $admin);
+    }
+
+    /**
+     * An organization's concert as research entered it, as one comparable string: the matches left out, as they're
+     * made again on every import (a song checked since, or a new other name, isn't a new concert).
+     */
+    private static function concertOf(OutreachTarget $target): string
+    {
+        $pieces = array_map(static fn (array $p): array => [$p['title'] ?? null, $p['composer'] ?? null, $p['source'] ?? null, ($p['reason']['code'] ?? null) === 'by_hand' ? ($p['song'] ?? null) : null],
+            array_values(array_filter((array) $target->concert_pieces, 'is_array')));
+
+        return (string) json_encode([$target->concert_title, $target->concert_on?->toDateString(), $target->concert_url, $pieces]);
     }
 
     /**
@@ -224,7 +276,7 @@ final class ManageTargets
      * The request's or the file's words as columns: a contact is an address or a form's URL.
      *
      * @param  array<string, mixed>  $fields
-     * @return array<string, string|list<string>|list<array{title: string, source: string, song: string|null}>|null>
+     * @return array<string, string|list<string>|list<array{title: string, composer: string|null, source: string, song: string|null, reason: array{code: string, songs: list<string>, name: string|null, maker: string|null}}>|null>
      */
     private function columns(array $fields): array
     {
@@ -259,7 +311,8 @@ final class ManageTargets
             $columns['concert_title'] = $concert !== null ? trim((string) $concert['title']) : null;
             $columns['concert_on'] = $concert !== null && is_string($concert['date'] ?? null) && $concert['date'] !== '' ? $concert['date'] : null;
             $columns['concert_url'] = $concert !== null ? trim((string) $concert['url']) : null;
-            $columns['concert_pieces'] = $concert !== null ? array_values(array_map(static fn (array $p): array => ['title' => trim((string) $p['title']), 'source' => trim((string) $p['source']), 'song' => is_string($p['song'] ?? null) && $p['song'] !== '' ? $p['song'] : Concerts::match((string) $p['title'])], array_filter((array) $concert['pieces'], 'is_array'))) : null;
+            // Each piece matched once, here, with its reason (Concerts::piece): Admin and the draft read what was found.
+            $columns['concert_pieces'] = $concert !== null ? array_values(array_map(Concerts::piece(...), array_filter((array) $concert['pieces'], 'is_array'))) : null;
         }
 
         if (array_key_exists('contact', $fields)) {

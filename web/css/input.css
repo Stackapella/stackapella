@@ -3776,6 +3776,7 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-tone-shaker-songs { --tb: #35485A; --ta: #F4CF8A; --tm: #DCE3EA; --tl: #43586B; --primary: #F4CF8A; --primary-ink: #35485A; }
 /* Choral classics: its own palette, a deep wine with gold, no motif (the coordinator, 2026-11-13). */
 .s-tone-choral-classics { --tb: #3F2433; --ta: #EBC77E; --tm: #E6D6DD; --tl: #50303F; --primary: #EBC77E; --primary-ink: #3F2433; }
+.s-tone-easter-songs { --tb: #2D2147; --ta: #F2D58A; --tm: #DAD2EA; --tl: #3C2E5C; --primary: #F2D58A; --primary-ink: #2D2147; }
 .s-tone-thanksgiving-hymns { --tb: #4A3006; --ta: #F6A75E; --tm: #EBDCC2; --tl: #5C3E0F; --primary: #F6A75E; --primary-ink: #4A3006; }
 .s-tone-villancicos { --tb: #551D08; --ta: #F7C24A; --tm: #EED5C6; --tl: #692A12; --primary: #F7C24A; --primary-ink: #551D08; }
 .s-tone-folk-songs { --tb: #2F3B21; --ta: #E9A27A; --tm: #D6DCC8; --tl: #3E4D2C; --primary: #E9A27A; --primary-ink: #2F3B21; }
@@ -3881,6 +3882,7 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-tone-scottish-songs { --dot: #B24FC0; }
 .s-tone-villancicos { --dot: #E2602A; }
 .s-tone-thanksgiving-hymns { --dot: #B98A2A; }
+.s-tone-easter-songs { --dot: #6F5BC8; }
 .s-tone-shaker-songs { --dot: #4F8A9E; }
 .s-tone-choral-classics { --dot: #A3607D; }
 .s-tone-folk-songs { --dot: #6E8B3D; }

@@ -6,6 +6,7 @@ namespace Tests\Feature\Site;
 
 use App\Models\Template;
 use App\Models\TemplateVersion;
+use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Pages\Carols;
 use App\Support\Pages\SongCollections;
@@ -78,7 +79,8 @@ final class SongCollectionsTest extends TestCase
 
     public function test_songs_samples_each_collection_and_lists_every_open_song_a_to_z(): void
     {
-        $this->travelTo('2027-03-01 12:00:00');
+        // A day with no festival near (Festivals: Easter's page moves first from late February), so only size orders them.
+        $this->travelTo('2027-06-01 12:00:00');
         $html = (string) $this->get('/songs')->assertOk()->getContent();
         $open = app(Catalogue::class)->open();
 
@@ -407,6 +409,59 @@ final class SongCollectionsTest extends TestCase
         $intro = implode(' ', (array) __('site.collections.barbershop-songs.intro'));
         $this->assertStringContainsString('the lead has the tune', $intro);
         $this->assertStringContainsString('the bass sings the tune', $intro);
+    }
+
+    /**
+     * Lent, Holy Week and Easter (Hillel, 2026-12-20): the Easter hymns by their genre and the season's other pieces by
+     * name, in English and Spanish, its intro naming every one it lists.
+     */
+    public function test_the_lent_and_easter_page_lists_the_seasons_pieces_and_its_intro_names_each(): void
+    {
+        $expected = [
+            // The Easter hymns (genre easter).
+            'all-glory-laud-and-honour', 'christ-the-lord-is-risen-today', 'o-sacred-head-now-wounded', 'the-strife-is-oer', 'thine-be-the-glory', 'when-i-survey-the-wondrous-cross',
+            // By name (SongCollections::MEMBERS).
+            ...SongCollections::MEMBERS['easter-songs'],
+        ];
+        $songs = app(SongCollections::class)->songs('easter-songs');
+        $this->assertEqualsCanonicalizing($expected, array_column($songs, 'slug'));
+        $this->assertCount(18, $songs);
+
+        foreach (['en', 'es'] as $language) {
+            $intro = implode(' ', (array) __('site.collections.easter-songs.intro', [], $language));
+            foreach ($songs as $song) {
+                // Its name as sung, a bracketed note ("(Mozart Requiem)") left off; a song joining or leaving changes the words first.
+                $this->assertStringContainsString((string) preg_replace('/\s*\(.*\)$/', '', $song['title']), $intro, $language.': '.$song['title']);
+            }
+            $this->assertStringNotContainsString("\u{2014}", $intro);
+        }
+
+        $page = (string) $this->get('/songs/easter-songs')->assertOk()->getContent();
+        $this->assertStringContainsString('<title>Lent and Easter Songs for Choir: SATB Parts to Learn</title>', $page);
+        $this->assertStringContainsString('s-tone-easter-songs', $page);
+        $this->assertStringContainsString('"@type":"ItemList"', $page);
+        foreach ($songs as $song) {
+            foreach ($song['parts'] as $part) {
+                $this->assertStringContainsString('href="'.$part['url'].'"', $page, $song['slug']);
+            }
+        }
+        // Song pictures, never a drawn motif.
+        $this->assertStringNotContainsString('s-tone-motif', $page);
+        $this->assertStringContainsString('/songs/easter-songs<', (string) $this->get('/sitemap.xml')->getContent());
+        $this->get('/songs')->assertOk()->assertSee('href="/songs/easter-songs"', false)->assertSee(__('site.collections.easter-songs.crumb'));
+
+        // Its songs' trail: an Easter hymn and a Passion chorale lead to it; Ave verum corpus keeps Choral classics and Were
+        // You There the spirituals, their pages first.
+        $collections = app(SongCollections::class);
+        $this->assertSame('easter-songs', $collections->home('christ-the-lord-is-risen-today')['key'] ?? null);
+        $this->assertSame('easter-songs', $collections->home('befiehl-du-deine-wege')['key'] ?? null);
+        $this->assertSame('choral-classics', $collections->home('ave-verum-corpus')['key'] ?? null);
+        $this->assertSame('spirituals', $collections->home('were-you-there')['key'] ?? null);
+        // The hymns page keeps its Easter hymns.
+        $this->assertContains('christ-the-lord-is-risen-today', $collections->members('hymns'));
+
+        app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
+        $this->get('/es/songs/easter-songs')->assertOk()->assertSee('Música de Cuaresma y Pascua para coro', false);
     }
 
     public function test_songs_counts_each_collection_as_its_page_lists_it(): void

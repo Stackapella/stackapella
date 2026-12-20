@@ -191,6 +191,8 @@ THEMES = {
     "shaker-songs": {"bg": "#35485A", "ac": "#F4CF8A", "mu": "#DCE3EA", "motif": lambda: _motif("shaker-songs"), "css": ".mo{display:block;height:100%;width:auto}"},
     # Choral classics: its own palette, no motif (the coordinator, 2026-11-13).
     "choral-classics": {"bg": "#3F2433", "ac": "#EBC77E", "mu": "#E6D6DD", "motif": lambda: "", "css": ""},
+    # Lent and Easter: Lent's violet with Easter's gold, no motif (2026-12-20: song pictures, never a drawn motif).
+    "easter-songs": {"bg": "#2D2147", "ac": "#F2D58A", "mu": "#DAD2EA", "motif": lambda: "", "css": ""},
     "thanksgiving-hymns": {"bg": "#4A3006", "ac": "#F6A75E", "mu": "#EBDCC2", "motif": lambda: _motif("thanksgiving-hymns"), "css": ".mo{display:block;height:100%;width:auto}"},
 }
 

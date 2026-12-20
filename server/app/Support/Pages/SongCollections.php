@@ -38,6 +38,10 @@ final class SongCollections
         // Choral classics: the composed choir pieces no other page collects (the coordinator, on the SEO audit, 2026-11-13).
         // Their genres differ (classical, sacred, art song, comic opera), so it lists them by name (MEMBERS) and by no genre.
         'choral-classics' => [],
+        // Lent, Holy Week and Easter (Hillel, 2026-12-20, from the song search read: "easter songs for choir", "easter
+        // hymns for church choir", "lent choir anthems"): the Easter hymns by their genre, and the Passion chorales and the
+        // choral pieces for the season by name (MEMBERS). The festivals calendar's Easter leads to it.
+        'easter-songs' => ['easter'],
     ];
 
     /**
@@ -47,6 +51,15 @@ final class SongCollections
     public const MEMBERS = [
         'shaker-songs' => ['simple-gifts'],
         'choral-classics' => ['ave-verum-corpus', 'brahms-lullaby', 'now-is-the-month-of-maying', 'with-cat-like-tread', 'the-lord-bless-you'],
+        // Each sung in Lent, Holy Week or at Easter, as its own story says: Were You There (Holy Week and Good Friday in the
+        // hymnals), Bach's five Passion chorales, Stainer's Lent chorus, Ave verum corpus (Holy Thursday in some hymnals), two
+        // choruses of Mozart's Requiem for a Lent concert, the Hallelujah chorus (Messiah's Part Two, the Passion to the
+        // Ascension) and Brahms's Wie lieblich (first heard on Good Friday 1868).
+        'easter-songs' => [
+            'were-you-there', 'herzliebster-jesu', 'befiehl-du-deine-wege', 'wenn-ich-einmal-soll-scheiden', 'wer-hat-dich-so-geschlagen',
+            'ach-herr-lass-dein-lieb-engelein', 'god-so-loved-the-world-stainer', 'ave-verum-corpus', 'lacrimosa-mozart', 'dies-irae-mozart',
+            'hallelujah-chorus', 'wie-lieblich-sind-deine-wohnungen',
+        ],
     ];
 
     /**
@@ -66,10 +79,14 @@ final class SongCollections
         'shaker-songs' => ['shaker'],
         // Before the hymns: a Thanksgiving hymn's home and trail is its own page, while that page is open.
         'thanksgiving-hymns' => ['thanksgiving'],
+        // Its home and trail for the songs it lists by name (MEMBERS); no genre puts a song in it on /songs. Before Lent and
+        // Easter, so Ave verum corpus, on both pages, keeps it as its home.
+        'choral-classics' => [],
+        // Before the hymns: an Easter hymn's home and trail is the Lent and Easter page while it's open, and so is a Passion
+        // chorale's or a Lent piece's that no page before it collects (MEMBERS). The hymns page keeps the hymns.
+        'easter-songs' => ['easter'],
         'hymns' => ['hymn', 'gospel'],
         'sea-shanties' => ['sea shanty'],
-        // Its home and trail for the songs it lists by name (MEMBERS); no genre puts a song in it on /songs.
-        'choral-classics' => [],
         // Before folk: the Scottish songs are folk songs too, and their own page is their group and home while it's open
         // (OPEN_ONLY), so Folk songs lists them only until then.
         'scottish-songs' => ['scottish'],
@@ -88,7 +105,7 @@ final class SongCollections
      * Groups that hold their songs only while their page is open: a Scottish song stays on Folk songs until the Scottish
      * page has its four, so no song is ever on neither.
      */
-    public const OPEN_ONLY = ['scottish-songs', 'villancicos', 'thanksgiving-hymns', 'shaker-songs'];
+    public const OPEN_ONLY = ['scottish-songs', 'villancicos', 'thanksgiving-hymns', 'shaker-songs', 'easter-songs'];
 
     /** Fewer open songs than this and the collection isn't a page (it would be thin). */
     public const MIN = 4;
@@ -116,8 +133,10 @@ final class SongCollections
         'folk-songs' => ['scottish-songs', 'shaker-songs', 'sea-shanties'],
         'scottish-songs' => ['folk-songs'],
         'shaker-songs' => ['hymns', 'folk-songs'],
-        'hymns' => ['thanksgiving-hymns', 'spirituals', 'shaker-songs'],
+        'hymns' => ['easter-songs', 'thanksgiving-hymns', 'spirituals', 'shaker-songs'],
         'thanksgiving-hymns' => ['hymns'],
+        'easter-songs' => ['hymns', 'spirituals', 'choral-classics'],
+        'choral-classics' => ['easter-songs'],
         'spirituals' => ['hymns'],
         'christmas-carols' => ['villancicos'],
         'villancicos' => ['christmas-carols'],

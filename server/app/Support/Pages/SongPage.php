@@ -269,6 +269,25 @@ final class SongPage
     }
 
     /**
+     * The <title> and og:title a song page shows: its story's `searchTitle` when it has one in the page's own language
+     * and it fits a search result (SitePages::TITLE_FITS), for a title test on a chosen page; else pageTitle(), the
+     * harmony-intent default of 2026-11-13. The story's `title` is never used here: it's its heading and its Article's
+     * headline (2026-12-20).
+     *
+     * @param  array<string, mixed>|null  $story  SongStories::story()
+     */
+    public static function titleFor(?array $story, string $song, bool $round = false): string
+    {
+        $own = is_string($story['searchTitle'] ?? null) ? trim($story['searchTitle']) : '';
+        // An English story shown on a Spanish page (its translation stale or missing) never gives the Spanish page its title.
+        if ($own !== '' && ($story['language'] ?? null) === app()->getLocale() && mb_strlen($own) <= SitePages::TITLE_FITS) {
+            return $own;
+        }
+
+        return self::pageTitle($song, $round);
+    }
+
+    /**
      * A song's key by name ("G major", "E♭ minor"), or null where its file names none (the song file's "G", "Eb", "Fm").
      */
     public static function keyName(string $key): ?string
