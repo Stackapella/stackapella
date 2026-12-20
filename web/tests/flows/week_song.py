@@ -43,26 +43,31 @@ def journey(f):
     picks = f.js(f"[...{ASK}.querySelectorAll('[data-week-song-pick]')].map((b) => b.textContent.trim())")
     assert 1 <= len(picks) <= 3, picks
     assert f.js(f"{ASK}.textContent.includes({json.dumps(t(f, 'home.weekSong.ask'))})"), "the ask's words"
-    # Not now is a quiet link on its own line, not a fourth choice among the songs.
-    assert f.js(f"{ASK}.querySelector('[data-week-song-not]').parentElement === {ASK}"), "Not now sits in the row of songs"
+    # The ask fills step 2's panel (option B, 2026-12-20): its songs as rows, Not now a quiet button in its foot, never a
+    # fourth choice among the songs.
+    assert f.js(f"{ASK}.matches('[data-plan-panel]') && !!{ASK}.querySelector('[data-plan-foot] [data-week-song-not]')"), "the ask is not step 2's panel"
+    assert not f.js(f"{ASK}.querySelector('ul').contains({ASK}.querySelector('[data-week-song-not]'))"), "Not now among the songs"
     f.no_sideways("the week's song ask")
     f.run(f"{ASK}.scrollIntoView({{ block: 'center' }})")
     f.shot("ask")
     checked(f, "week_song-ask")
     first = f.js(f"{ASK}.querySelector('[data-week-song-pick]').dataset.weekSongPick")
     f.run(f"{ASK}.querySelector('[data-week-song-pick]').click()")
-    f.wait(LINE, what="the song as the card's line")
+    # Picked, the panel is the Today line's again, with the song as its pick.
+    f.wait(f"!{ASK} && document.querySelector('[data-today] [data-today-line]')", timeout=20, what="the song as step 2's line")
     kept = json.loads(f.js("localStorage.getItem('stackapella.weekSong')"))
     assert kept["song"] == first and kept["phrase"] == 0, kept
     # Counted with the arrival day it was picked on (day 2 here: 1 since arrival), for Admin's song returns.
     sent = f.js("(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()")
     assert "week_song_pick" in sent and "week_song_pick:d1" in sent, [k for k in sent if k.startswith("week_song")]
-    assert f.js(f"{LINE}.textContent.includes({json.dumps(kept['title'])})"), "the line names the song"
+    assert f.js(f"document.querySelector('[data-today-line]').textContent.includes({json.dumps(kept['title'])})"), "the line names the song"
     # The song's phrases, once read, give the line its progress: phrase 1 of N.
     f.wait("Number.isInteger(JSON.parse(localStorage.getItem('stackapella.weekSong')).total)", timeout=20, what="the song's phrase count")
     kept = json.loads(f.js("localStorage.getItem('stackapella.weekSong')"))
     line = t(f, "home.weekSong.line", {"title": kept["title"], "part": kept["partName"], "n": 1, "total": kept["total"]})
-    f.wait(f"{LINE}.textContent.trim() === {json.dumps(line)}", what="phrase 1 of the song's phrases on the line")
+    # Step 2's line names phrase 1, with its count once the song's phrases are read (by the next visit at the latest).
+    start = t(f, "home.weekSong.lineStart", {"title": kept["title"], "part": kept["partName"], "n": 1})
+    f.wait(f"[{json.dumps(line)}, {json.dumps(start)}].includes(document.querySelector('[data-today-line]')?.textContent.trim())", what="phrase 1 of the song on the line")
     f.shot("line")
     checked(f, "week_song-line")
     # Never asked again. On the next visit the song is Home's one pick (the Today line's song case, ai-design's one pick in

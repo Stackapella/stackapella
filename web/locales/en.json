@@ -7026,6 +7026,7 @@
         "weekSong": {
             "ask": "Pick a song to sing by next week",
             "why": "Three in your range. A phrase a day, after your lesson.",
+            "whyFew": "In your range. A phrase a day, after your lesson.",
             "option": "{title} · {part}",
             "line": "Your song this week: {title} ({part}), phrase {n} of {total}.",
             "lessonEnd": "Your song this week: {title}, phrase {n}.",
@@ -7132,7 +7133,7 @@
             "twoSteps": "Two steps · about {minutes} min",
             "oneStep": "One step · about {minutes} min",
             "allDone": "Done for today",
-            "step": "Step {n} · {kind}",
+            "stepNumber": "Step {n}",
             "doneToday": "Done today",
             "fromLesson": "From your last lesson",
             "kind": {

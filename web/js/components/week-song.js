@@ -2,6 +2,7 @@
 // on a return in days 1 to 6, with three songs in the singer's range and Not now; then the card's second line for the week.
 // Loaded only when one of the two shows (components/home.js), so Home's first screen carries none of it.
 import { t } from '../i18n.js';
+import { Icon } from './icon.js';
 import { account } from '../stores/account.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { learning } from '../stores/learning.js';
@@ -31,9 +32,31 @@ export function weekSongChoices({ songs = [], range = null, home = null, startab
 }
 
 export const WeekSong = {
+    components: { Icon },
+    // panel (Home's plan, option B, Hillel 2026-12-20: "lots of dead space"): the ask fills step 2's place, its head, its songs
+    // as rows (the part at the row's end) and Not now quiet in its foot; answered, it says so (done) and gives the place back.
+    props: { panel: Boolean },
+    emits: ['done'],
+    setup: () => ({ catalogue }),
     data: () => ({ picked: weekSongNow(), answered: false }),
     template: `
-        <section v-if="ask" class="mb-5 space-y-3 rounded-2xl border border-line p-4" aria-labelledby="week-song-title" data-week-song-ask>
+        <div v-if="panel" :data-week-song-ask="ask ? '' : null" :data-loading="ask ? null : ''" :aria-busy="ask ? null : 'true'">
+            <template v-if="!ask"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band></div><div data-plan-foot></div></template>
+            <template v-else>
+            <div data-plan-head>
+                <p class="t-section flex items-center gap-2.5"><span class="grid size-[1.625rem] shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-muted text-muted" aria-hidden="true" data-plan-mark><Icon name="note" :size="13" /></span>{{ t('home.plan.kind.weekSong') }}</p>
+                <h2 id="week-song-title" class="mt-3 text-xl font-semibold leading-tight text-cream md:text-2xl">{{ t('home.weekSong.ask') }}</h2>
+                <p class="mt-1.5 text-muted">{{ choices.length >= 3 ? t('home.weekSong.why') : t('home.weekSong.whyFew') }}</p>
+            </div>
+            <div data-plan-band>
+                <ul class="mt-4 space-y-2" aria-labelledby="week-song-title">
+                    <li v-for="c in choices" :key="c.song.id"><button type="button" class="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line px-4 py-2.5 text-start hover:bg-raised" :data-week-song-pick="c.song.id" @click="pick(c)"><span class="min-w-0 flex-1 truncate font-semibold text-cream" translate="no">{{ c.song.title }}</span><span class="shrink-0 text-sm text-muted" translate="no">{{ c.part.name }}</span></button></li>
+                </ul>
+            </div>
+            <div data-plan-foot><button type="button" class="btn-ghost btn-sm mt-4 -ms-3" data-week-song-not @click="notNow">{{ t('common.notNow') }}</button></div>
+            </template>
+        </div>
+        <section v-else-if="ask" class="mb-5 space-y-3 rounded-2xl border border-line p-4" aria-labelledby="week-song-title" data-week-song-ask>
             <div>
                 <h2 id="week-song-title" class="font-semibold text-cream">{{ t('home.weekSong.ask') }}</h2>
                 <p v-if="choices.length >= 3" class="t-hint mt-1">{{ t('home.weekSong.why') }}</p>
@@ -41,7 +64,7 @@ export const WeekSong = {
             <div class="flex flex-wrap gap-2">
                 <button v-for="c in choices" :key="c.song.id" type="button" class="btn-secondary btn-sm" translate="no" :data-week-song-pick="c.song.id" @click="pick(c)">{{ t('home.weekSong.option', { title: c.song.title, part: c.part.name }) }}</button>
             </div>
-            <button type="button" class="link-quiet tap-44 text-sm" data-week-song-not @click="notNow">{{ t('install.later') }}</button>
+            <button type="button" class="link-quiet tap-44 text-sm" data-week-song-not @click="notNow">{{ t('common.notNow') }}</button>
         </section>
         <p v-else-if="picked" class="mb-4 text-sm text-cream" translate="no" data-week-song-line>{{ line }}</p>`,
     computed: {
@@ -65,6 +88,13 @@ export const WeekSong = {
         if (!catalogue.loaded) loadCatalogue().catch((error) => console.info('The library was not read for the week song', error?.message ?? error));
     },
     watch: {
+        // A panel with no song to offer once the library is in (none in range): it gives the place back.
+        'catalogue.loaded': {
+            immediate: true,
+            handler(loaded) {
+                if (this.panel && loaded && !this.ask) this.$emit('done');
+            },
+        },
         ask: {
             immediate: true,
             handler(shown) {
@@ -82,6 +112,7 @@ export const WeekSong = {
             if (Number.isInteger(days) && days >= 1 && days <= 6) count(`week_song_pick:d${days}`); // the pick's arrival day
             this.picked = weekSongNow();
             this.readTotal();
+            this.$emit('done');
         },
         /** The picked song's phrase count, read once (the song's file, which Sing reads next anyway) for the line's "of 4". */
         async readTotal() {
@@ -98,6 +129,7 @@ export const WeekSong = {
             weekSongNotNow();
             count('week_song_not');
             this.answered = true;
+            this.$emit('done');
         },
     },
 };

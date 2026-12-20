@@ -29,7 +29,11 @@ def sing_drill(f):
     """Vowels' three notes on the home note (as help_shots lesson_end sings them), scored."""
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.click_t("course.goOn.play")
+    # A lesson opens by singing (design-rules): the drill is its first screen now; an older lesson still has a learn card first.
+    go = json.dumps(t(f, "course.goOn.play"))
+    f.wait(f"document.querySelector('[data-turn=sing]') || [...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {go})", what="the drill or its way in")
+    if not f.js("!!document.querySelector('[data-turn=sing]')"):
+        f.click_t("course.goOn.play")
     # Heard and then sung (js/turns.js): straight to their turn.
     f.wait("document.querySelector('[data-turn=sing]')", what="the drill")
     f.run("document.querySelector('[data-turn=sing]').click()")

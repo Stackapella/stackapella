@@ -192,9 +192,13 @@ export const OnePath = {
     setup: () => ({ DAYS }),
     template: `
         <div data-plan data-one-path :data-one-path-state="state">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <!-- One header row, as Home's plan (option B, 2026-12-20): the title and its length, the quick word's chip at its end. -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-plan-header>
+                <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ state === 'offer' ? (plan ? t('onePath.offerTitlePlan') : t('onePath.offerTitle')) : t('onePath.weekOf', { week: state === 'end' ? weeks : week, weeks }) }}</h2>
                 <p v-if="state === 'day'" class="text-sm tabular-nums text-muted" data-plan-meta data-one-path-meta>{{ t('onePath.dayMeta', { today, goal, minutes }) }}</p>
+                </div>
+                <slot name="word" />
             </div>
             <div data-plan-grid>
                 <div class="min-w-0" style="grid-column: 1 / -1" data-plan-panel data-plan-step data-plan-primary data-one-path-card>
@@ -294,7 +298,7 @@ export const OnePathHome = {
     props: { quiet: Boolean },
     data: () => ({ carry: null, playing: null }),
     setup: () => ({ learning, pathData }),
-    template: `<OnePath v-if="state" :state="state" :plan="!pathData.songDone" :week="week ?? 1" :goal="learning.progress.goal" :today="today" :pieces="pieces" :carry="carry" :then="then" :now="now" :playing="playing" :quiet="quiet" @start="start" @not-now="notNow" @piece="open" @play="play" @carry="openCarry"><slot /></OnePath>`,
+    template: `<OnePath v-if="state" :state="state" :plan="!pathData.songDone" :week="week ?? 1" :goal="learning.progress.goal" :today="today" :pieces="pieces" :carry="carry" :then="then" :now="now" :playing="playing" :quiet="quiet" @start="start" @not-now="notNow" @piece="open" @play="play" @carry="openCarry"><slot /><template #word><slot name="word" /></template></OnePath>`,
     computed: {
         state: () => onePathShows(),
         path: () => learning.progress.path ?? null,

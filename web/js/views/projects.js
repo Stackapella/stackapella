@@ -130,7 +130,7 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 
 export const ProjectsView = {
     components: { WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
+    setup: () => ({ homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
     data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="min-h-dvh">
@@ -185,13 +185,15 @@ export const ProjectsView = {
                      place, so the plan isn't pushed down once it's drawn (Hillel, 2026-12-04: Home "moves too much" as it loads). -->
                 <section v-if="groups === null && directedBefore" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
                 <!-- Our host's welcome back, a slim row over whichever card leads (js/welcome-back.js): once a day, after a day away. -->
-                <WelcomeBack v-if="learning.loaded && welcomeBackOn()" />
+                <!-- Over the lead when there's no plan; with the plan it's the chip in the plan's header row (option B, 2026-12-20). -->
+                <WelcomeBack v-if="learning.loaded && welcomeBackOn() && !homeToday.planShown && !onPath" />
                 <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
                 <HomeSong :quiet="directs || !!cameFor" />
                 <!-- One path past week one (js/one-path.js, behind its switch): the six weeks are Home's one lead card, in the plan's
                      place, with This week and Your voice in its grid as the plan has them. -->
-                <OnePathHome v-if="onPath" :quiet="directs"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></OnePathHome>
+                <OnePathHome v-if="onPath" :quiet="directs"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
                 <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs || songLeads()" :song-first="songLeads()">
+                    <template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn() && homeToday.planShown" chip /></template>
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
@@ -273,13 +275,13 @@ export const ProjectsView = {
                             </a>
                         </HomeBand>
 
-                        <HomeBand v-else-if="band === 'songs' && templates.length" id="band-songs" tone="yellow" :sub="songsMerged" :sr-title="songsMerged && !yourSongs.length" :title="songsMerged ? t('home.songs.library') : firstVisit ? t('home.songs.first') : t('home.songs.library')" :count="trimmed && !songsOpen ? '' : t('home.songs.count', { count: allSongs.length })" :color="paint(BAND_COLORS.songs)">
+                        <HomeBand v-else-if="band === 'songs' && templates.length" id="band-songs" tone="yellow" :sub="songsMerged" :title="songsMerged ? t('home.songs.library') : firstVisit ? t('home.songs.first') : t('home.songs.library')" :count="trimmed && !songsOpen ? '' : t('home.songs.count', { count: allSongs.length })" :color="paint(BAND_COLORS.songs)">
                             <template #aside>
                                 <!-- Hillel (2026-10-30): after the first week, three picked for your range and Browse all; the filter only while browsing. -->
                                 <!-- Hillel, 2026-12-03: "an expander that shows more can always show less": open, it reads See less. -->
                                 <!-- Hillel, 2026-12-03: "change from one see all button to two, one for your songs and one for all songs": the library's
-                                     own at its label (with none of your own its label is a screen reader's, so it's Songs' heading's). -->
-                                <button v-if="(trimmed || songsOpen) && (!songsMerged || yourSongs.length)" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
+                                     own at its label, always, so its count is never read as yours (the home-top review's bug 4, 2026-12-20). -->
+                                <button v-if="trimmed || songsOpen" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </template>
                             <!-- The full library (Hillel, 2026-11-12: "the list is unwieldy"): find a song by its title or its category. -->
                             <LibraryFilters v-if="songsOpen" v-model:filters="libraryFilters" :groups="libraryGroups" :total="allSongs.length" />
@@ -337,8 +339,6 @@ export const ProjectsView = {
                         <div v-if="songsMerged" class="mb-4 space-y-2" data-home-songs>
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <h2 id="songs-title" class="text-lg font-semibold text-cream">{{ t('home.songs.title') }}</h2>
-                                <!-- With none of your own, the one row is the library: its See all here (See less once open). -->
-                                <button v-if="(trimmed || songsOpen) && !yourSongs.length" type="button" class="btn-go" aria-controls="home-songs" :aria-expanded="songsOpen ? 'true' : 'false'" :data-browse-all="songsOpen ? null : ''" data-songs-toggle @click="songsOpen ? closeSongs() : openSongs(true)">{{ songsOpen ? t('home.songs.showFewer') : t('home.seeAllCount', { count: formatNumber(allSongs.length) }) }}</button>
                             </div>
                             <p v-if="!yourSongs.length" class="text-sm text-muted" data-songs-empty>{{ t('home.songs.emptyMerged') }}</p>
                         </div>

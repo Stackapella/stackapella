@@ -47,8 +47,18 @@ def journey(f):
     # One primary in the plan, on the first step not done today: nothing sung today, so the lesson's.
     assert f.js(f"{plan}.querySelectorAll('.btn-primary').length") == 1, "not one primary in the plan"
     assert f.js(f"!!{plan}.querySelector('[data-plan-step=lesson][data-plan-primary] .btn-primary')"), "the lesson doesn't hold the primary"
+    # One label a step (the home-top review's bug 2, 2026-12-20): "Step 1" for a screen reader, then the eyebrow as seen,
+    # never both read; nothing in a step's label hidden from a screen reader but its mark.
     label = f.js(f"{plan}.querySelector('[data-plan-step-label] .sr-only').textContent.trim()")
-    assert label.startswith(t(f, "home.plan.step", {"n": 1, "kind": t(f, "home.plan.kind.lesson")})), label
+    assert label == t(f, "home.plan.stepNumber", {"n": 1}), label
+    assert not f.js(f"!!{plan}.querySelector('[data-plan-step-label] [aria-hidden]:not([data-plan-mark]), [data-today-eyebrow] [aria-hidden]:not([data-plan-mark])')"), "a label hidden and said twice"
+    # The steps in the page in their numbers' order (bug 1): Tab, a screen reader and a text view meet Step 1 first.
+    numbers = f.js(f"[...{plan}.querySelectorAll('[data-plan-step] [data-plan-mark]')].map((m) => m.textContent.trim()).filter((n) => /^\\d$/.test(n))")
+    assert numbers == sorted(numbers), f"steps out of order in the page: {numbers}"
+    # The length is what's shown (bug 3): the lesson's "about N min", plus the workout's in its card when it's a step.
+    shown = f.js(f"""[...{plan}.querySelectorAll('[data-plan-step=lesson] [data-lesson-line]')].reduce((sum, el) => sum + (Number((el.textContent.match(/(\\d+) min/) ?? [])[1]) || 0), 0) + (document.querySelector('[data-plan-step=pick] [data-today=workout], [data-plan-step=pick] [data-today=gap]') ? Number((document.querySelector('#band-workout')?.closest('section')?.textContent.match(/(\\d+) min/) ?? [])[1]) || 0 : 0)""")
+    said = int(__import__("re").search(r"(\d+)", meta).group(1)) if __import__("re").search(r"(\d+)", meta) else 0
+    assert said == shown, f"the plan says {meta}, the steps show {shown} min"
     # The eyebrow never breaks inside a name (Hillel, 2026-12-03: "it breaks oddly"): "Unit 2 · Steady notes", each part
     # whole, a break only after a dot; one line from 900 px.
     parts = "document.querySelector('[data-eyebrow-parts]')"

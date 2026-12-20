@@ -15291,6 +15291,10 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     #app [data-plan-grid] > [data-plan-row='2'] [data-plan-band] { grid-column: 2; grid-row: 1; margin: 0; min-height: 0; }
     #app [data-plan-grid] > [data-plan-row='2'] [data-plan-figure] { grid-column: 3; grid-row: 1; margin: 0; white-space: nowrap; }
     #app [data-plan-grid] > [data-plan-row='2'] > :is([data-plan-text], [data-plan-foot]) { display: none; }
+    /* The week song's ask (option B, 2026-12-20) keeps its column on a phone: its songs need the width. */
+    #app [data-plan-grid] > [data-plan-row='1'][data-week-song-ask] { display: flex; flex-direction: column; align-items: stretch; padding: 1.25rem; }
+    #app [data-plan-grid] > [data-plan-row='1'][data-week-song-ask] > [data-plan-band] { width: auto; height: auto; overflow: visible; border-radius: 0; margin-top: 0; }
+    #app [data-plan-grid] > [data-plan-row='1'][data-week-song-ask] > [data-plan-foot] { margin-top: 0.25rem; padding-top: 0; }
     /* The fact has no mark to square: it stays a short tile, its words under the eyebrow. */
     #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1']:has(> [data-featured-band='fact']) { display: flex; flex-direction: column; align-items: stretch; }
     #app [data-plan-grid] > [data-plan-quiet][data-plan-row='1'] > [data-featured-band='fact'] { width: auto; height: auto; margin-top: 0.5rem; overflow: visible; border-radius: 0; }
@@ -17799,6 +17803,12 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-row='2'] > [data-plan-figure] { color: var(--arc-yellow); }
 :root[data-skin='game'][data-gs] #app [data-plan-grid] > [data-plan-featured] :is([data-plan-eyebrow], [data-today-eyebrow]) { font: 400 10px/1.5 var(--ge-hud); letter-spacing: 0.06em; color: var(--arc-cyan); }
 :root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] { border-top: 2px dashed var(--arc-line); }
+/* Home's top, option B (Hillel, 2026-12-20): the quick word's chip square in the arcade's edge, her words' row framed as a
+   panel, the week song's ask with arcade rows; restyled, nothing added. */
+:root[data-skin='game'][data-gs] #app [data-plan-header] [data-voice-chip] > [data-voice-clip] { border-radius: 0; border: var(--arc-edge-w) solid var(--color-accent); background-color: var(--arc-panel); }
+:root[data-skin='game'][data-gs] #app [data-plan-header] [data-voice-chip] [data-voice-initials] { border-radius: 0; background-color: var(--color-accent); color: var(--color-accent-ink); }
+:root[data-skin='game'][data-gs] #app [data-plan-header] [data-voice-words] { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--color-accent); background-color: var(--arc-panel); }
+:root[data-skin='game'][data-gs] #app [data-week-song-ask] [data-week-song-pick] { border-radius: 0; border: var(--arc-edge-w) solid var(--arc-line); }
 /* The test's title and result read as Your voice's label and figure: the HUD face, score yellow. */
 :root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { font: 400 10px/1.6 var(--ge-hud); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-cream); font-size-adjust: var(--arc-ex, none); }
 :root[data-skin='game'][data-gs] #app [data-plan-grid] [data-voice-test-half] [data-voice-test] { color: var(--arc-yellow); }

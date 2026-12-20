@@ -10,7 +10,9 @@ export const WelcomeBack = {
     components: { VoiceClips },
     data: () => ({ slot: null }),
     // Heard out or skipped, it stays for this visit with its Replay (Hillel, 2026-12-14: "a way to play again if needed").
-    template: `<VoiceClips v-if="slot" :slots="[slot]" class="max-w-none" data-welcome-back :data-slot="slot" @done="finish" />`,
+    // chip: in the plan's header row (Home's top, option B, 2026-12-20); else a full-width row over the lead.
+    props: { chip: Boolean },
+    template: `<VoiceClips v-if="slot" :slots="[slot]" :chip="chip" wide data-welcome-back :data-slot="slot" @done="finish" />`,
     created() {
         const slot = welcomeBackSlot();
         this.slot = slot && offeredVoices([slot]).length ? slot : null;

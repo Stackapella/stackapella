@@ -9,7 +9,8 @@ import { reactive } from 'vue';
 import { navigate } from './router.js';
 import { session as tabStorage } from './storage.js';
 
-export const homeToday = reactive({ nextUp: null, phrasesUp: null, pick: null, resume: null, pending: false });
+// planShown: Home's plan for today is up (HomeLead), so the quick word is the chip in its header row.
+export const homeToday = reactive({ nextUp: null, phrasesUp: null, pick: null, resume: null, pending: false, planShown: false });
 
 /** Opens a lesson at step `at` (as back from Sing: js/views/learn.js reads the tab's kept step), or at its start. */
 export function resumeLesson(lessonId, at) {

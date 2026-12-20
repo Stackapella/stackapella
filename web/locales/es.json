@@ -3203,6 +3203,7 @@
         "weekSong": {
             "ask": "Elige una canción para cantarla en una semana",
             "why": "Tres en tu extensión. Una frase al día, después de tu lección.",
+            "whyFew": "En tu extensión. Una frase al día, después de tu lección.",
             "option": "{title} · {part}",
             "line": "Tu canción de la semana: {title} ({part}), frase {n} de {total}.",
             "lessonEnd": "Tu canción de la semana: {title}, frase {n}.",
@@ -3309,7 +3310,7 @@
             "twoSteps": "Dos pasos · unos {minutes} min",
             "oneStep": "Un paso · unos {minutes} min",
             "allDone": "Hecho por hoy",
-            "step": "Paso {n} · {kind}",
+            "stepNumber": "Paso {n}",
             "doneToday": "Hecho hoy",
             "fromLesson": "De tu última lección",
             "kind": {

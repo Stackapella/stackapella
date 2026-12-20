@@ -401,7 +401,7 @@ export const HomeLead = {
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean },
     setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
-    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1', also: null }),
+    data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1', also: null, weekSongDone: false }),
     template: `
         <!-- With the plan for today, no card of its own (Hillel, 2026-12-03: "just two panels on their own"): its heading is a
              section's, as Songs' and Explore's, and its two step panels are the cards. -->
@@ -466,13 +466,17 @@ export const HomeLead = {
                  one eyebrow, the first not done today holding the one primary: js/home-today.js planSteps) and the plain rail
                  (the week, Your voice, then the slot). Under 900 px the panels stack and the rail is Your voice's strip. -->
             <div v-else-if="next && !short" data-plan :data-plan-steps="plan.steps.length">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ songFirst ? t('yourSong.after') : t('home.plan.title') }}</h2>
-                    <p class="text-sm tabular-nums text-muted" data-plan-meta>{{ planMeta }}</p>
+                <!-- One header row (Hillel, 2026-12-20: "lots of dead space"; option B): the title and its length, then the quick word as
+                     a chip at the row's end (the #word slot), whose words open in a full-width row under it while she speaks. -->
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-plan-header>
+                    <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ songFirst ? t('yourSong.after') : t('home.plan.title') }}</h2>
+                        <p class="text-sm tabular-nums text-muted" data-plan-meta>{{ planMeta }}</p>
+                    </div>
+                    <slot name="word" />
                 </div>
                 <!-- Back on another day of the first week (onboarding step 7): what last time gave. -->
                 <p v-if="welcome && !chordFirst && !songFirst" class="mt-3 font-semibold text-cream" data-welcome>{{ welcome }}</p>
-                <WeekSong v-if="weekSongShows" />
                 <!-- An account with no name: What should we call you?, once, never blocking (Hillel, 2026-12-02). -->
                 <NameAsk v-if="!chordFirst" home-card="name" />
                 <!-- Hillel, 2026-12-03: "I like that the first column is full height, leave it just like this. Then have four panels
@@ -481,47 +485,57 @@ export const HomeLead = {
                      panel, then This week and Your voice from the week slot. Row 1 panels are head, band and foot; row 2's are
                      label, figure, band, text and foot, so their lines meet across the row. -->
                 <div data-plan-grid>
-                    <!-- Step 1, the lesson (back after days away the workout is step 1 and takes the column): number and eyebrow,
-                         title and meta; the band for a returning guest's chord or the wall; the foot, its gems and Continue. -->
-                    <div class="min-w-0" data-plan-panel data-plan-step="lesson" :data-plan-col="pickFirst ? null : ''" data-plan-row="1" :style="{ order: pickFirst ? 2 : 1 }" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
-                        <div data-plan-head>
-                        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                            <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.step', { n: stepNumber('lesson'), kind: lessonEyebrow }) }}</span><span class="min-w-0" aria-hidden="true" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
-                            <!-- The arcade screen: your high score, as the first-day hero has it in its corner (the eyebrow already names the stage) -->
-                            <p v-if="effect('arcade')" class="gs-score hidden"><span aria-hidden="true">{{ t('game.arcade.hi', { score: String(learning.progress.xp.total).padStart(6, '0') }) }}</span><span class="sr-only">{{ t('game.arcade.hiLabel', { stage: unitNumber, xp: learning.progress.xp.total }) }}</span></p>
+                    <!-- The steps in the plan's order in the page too, so a screen reader, Tab and a text view meet Step 1 first
+                         (the review's bug 1: the order was only visual). Resume or stuck's carried line comes first, over them. -->
+                    <template v-for="panel in panelOrder" :key="panel">
+                    <template v-if="panel === 'lesson'">
+                        <!-- Step 1, the lesson (back after days away the workout is step 1 and takes the column): number and eyebrow,
+                             title and meta; the band for a returning guest's chord or the wall; the foot, its gems and Continue. -->
+                        <div class="min-w-0" data-plan-panel data-plan-step="lesson" :data-plan-col="pickFirst ? null : ''" data-plan-row="1" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
+                            <div data-plan-head>
+                            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                                <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.stepNumber', { n: stepNumber('lesson') }) }} </span><span class="min-w-0" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
+                                <!-- The arcade screen: your high score, as the first-day hero has it in its corner (the eyebrow already names the stage) -->
+                                <p v-if="effect('arcade')" class="gs-score hidden"><span aria-hidden="true">{{ t('game.arcade.hi', { score: String(learning.progress.xp.total).padStart(6, '0') }) }}</span><span class="sr-only">{{ t('game.arcade.hiLabel', { stage: unitNumber, xp: learning.progress.xp.total }) }}</span></p>
+                            </div>
+                            <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
+                            <p class="mt-1.5 text-muted" data-lesson-line>{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
+                            </div>
+                            <div data-plan-band>
+                            <!-- A returning guest sings first (docs/coming-back-plan.md change 2): their chord again, then the wall as now. -->
+                            <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
+                            <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
+                            </div>
+                            <div data-plan-foot>
+                            <LessonPath :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
+                            <div v-if="!walled" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-plan-go>
+                                <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
+                                <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}</button>
+                                <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
+                                <a href="/learn" class="link go inline-flex min-h-11 items-center font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
+                            </div>
+                            <!-- One path's Also started (js/one-path.js; Hillel, 2026-12-10: for everyone, plan or not): one quiet line. -->
+                            <AlsoStarted v-if="also && !walled" :carry="also" class="mt-3" @open="openAlso" />
+                            </div>
                         </div>
-                        <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
-                        <p class="mt-1.5 text-muted">{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
+                    </template>
+                    <template v-else>
+                        <!-- Step 2, the Today line's pick, its own panel (its head, its song's lanes, its button). Resume and stuck are the
+                             lesson itself: then this is their quiet line over the grid, unnumbered ([data-plan-carried]). One TodayLine,
+                             always mounted: it tells the plan its pick. -->
+                        <div v-show="pickShown || plan.carried" class="min-w-0" :data-plan-carried="plan.carried && settled ? '' : null" :data-plan-panel="pickShown ? '' : null" :data-plan-step="pickShown ? 'pick' : null" :data-plan-col="pickShown && pickFirst ? '' : null" :data-plan-row="pickShown ? '1' : null" :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :data-plan-primary="plan.primary === 'pick' ? '' : null">
+                            <!-- Until what decides the pick is in (Hillel, 2026-12-04: Home moves too much as Home loads): its skeleton,
+                                 the Today line mounted but hidden, so the panel fills once and never changes kind. -->
+                            <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band><span data-skel="lanes" aria-hidden="true"></span></div><div data-plan-foot><span data-skel="button" aria-hidden="true"></span></div></template>
+                            <div v-show="settled" class="contents"><TodayLine v-if="!askingWeekSong" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="stepNumber('pick')" :mark="plan.carried ? '' : markClass('pick')" :primary="plan.primary === 'pick'" /></div>
                         </div>
-                        <div data-plan-band>
-                        <!-- A returning guest sings first (docs/coming-back-plan.md change 2): their chord again, then the wall as now. -->
-                        <ChordAgain v-if="chordFirst" home screen="home" class="mt-6 max-w-md" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
-                        <CourseWall v-if="walled && !chordWaits" compact place="home" :level="2" :lesson-id="next.lesson.id" class="mt-6 max-w-md" />
-                        </div>
-                        <div data-plan-foot>
-                        <LessonPath :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
-                        <div v-if="!walled" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-plan-go>
-                            <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
-                            <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}</button>
-                            <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
-                            <a href="/learn" class="link go inline-flex min-h-11 items-center font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
-                        </div>
-                        <!-- One path's Also started (js/one-path.js; Hillel, 2026-12-10: for everyone, plan or not): one quiet line. -->
-                        <AlsoStarted v-if="also && !walled" :carry="also" class="mt-3" @open="openAlso" />
-                        </div>
-                    </div>
-                    <!-- Step 2, the Today line's pick, its own panel (its head, its song's lanes, its button). Resume and stuck are the
-                         lesson itself: then this is their quiet line over the grid, unnumbered ([data-plan-carried]). One TodayLine,
-                         always mounted: it tells the plan its pick. -->
-                    <div v-show="pickShown || plan.carried" class="min-w-0" :data-plan-carried="plan.carried && settled ? '' : null" :data-plan-panel="pickShown ? '' : null" :data-plan-step="pickShown ? 'pick' : null" :data-plan-col="pickShown && pickFirst ? '' : null" :data-plan-row="pickShown ? '1' : null" :data-loading="settled ? null : ''" :aria-busy="settled ? null : 'true'" :style="{ order: plan.carried ? 0 : pickFirst ? 1 : 2 }" :data-plan-primary="plan.primary === 'pick' ? '' : null">
-                        <!-- Until what decides the pick is in (Hillel, 2026-12-04: Home moves too much as Home loads): its skeleton,
-                             the Today line mounted but hidden, so the panel fills once and never changes kind. -->
-                        <template v-if="!settled"><div data-plan-head><span data-skel="eyebrow" aria-hidden="true"></span><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span></div><div data-plan-band><span data-skel="lanes" aria-hidden="true"></span></div><div data-plan-foot><span data-skel="button" aria-hidden="true"></span></div></template>
-                        <div v-show="settled" class="contents"><TodayLine v-if="!weekSongAsking" :lesson-id="finished ? null : next.lesson.id" :finished="finished" :quiet="quiet" :plan="plan.carried ? 'carried' : 'step'" :number="stepNumber('pick')" :mark="plan.carried ? '' : markClass('pick')" :primary="plan.primary === 'pick'" /></div>
-                    </div>
+                    </template>
+                    </template>
                     <!-- No step 2 (resume or stuck carried, a director's plan): there are always four panels. The singing test stands
                          in (Your voice then without its lower half), else the next backup of another kind than the featured one. -->
-                    <div v-if="!pickShown" class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-standin style="order: 2">
+                    <!-- The week song's ask fills step 2's place while it's asked (option B): its songs as rows, Not now quiet. -->
+                    <WeekSong v-if="!pickShown && askingWeekSong" panel class="min-w-0" data-plan-panel data-plan-step="ask" data-plan-row="1" style="order: 2" @done="weekSongDone = true" />
+                    <div v-else-if="!pickShown" class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="1" data-plan-standin style="order: 2">
                         <TestPanel v-if="testOn" />
                         <FeaturedBackup v-else :skip="$slots.side ? null : backupKind()" />
                     </div>
@@ -591,6 +605,7 @@ export const HomeLead = {
         planShown: {
             immediate: true, // the course may be in before Home mounts
             handler(now) {
+                homeToday.planShown = !!now;
                 if (learning.loaded) local.set(PLAN_SEEN, now ? '1' : '');
             },
         },
@@ -635,6 +650,7 @@ export const HomeLead = {
         this.media.addEventListener('change', this.onMedia);
     },
     unmounted() {
+        homeToday.planShown = false;
         clearTimeout(this.waitTimer);
         this.media.removeEventListener('change', this.onMedia);
     },
@@ -646,6 +662,10 @@ export const HomeLead = {
             return planSteps({ pick: homeToday.pick, lessonDone: this.lessonDoneToday, finished: this.finished, director: this.quiet });
         },
         pickFirst: (vm) => vm.plan.steps[0] === 'pick',
+        /** The two step panels in the page's order: the pick first when it's step 1 or carried over the lesson. */
+        panelOrder: (vm) => (vm.pickFirst || vm.plan.carried ? ['pick', 'lesson'] : ['lesson', 'pick']),
+        /** The week song's ask holds step 2's place until it's answered on this visit. */
+        askingWeekSong: (vm) => vm.weekSongAsking && !vm.weekSongDone,
         /** Before the course loads, where this device's Home last showed the plan: its skeleton instead of two bars. */
         planSkel: (vm) => !learning.loaded && vm.planBefore,
         /**
@@ -690,8 +710,9 @@ export const HomeLead = {
         planMeta() {
             const two = this.plan.steps.length === 2;
             if (this.lessonDoneToday && !two) return t('home.plan.allDone');
-            const pickMinutes = two ? (homeToday.pick === 'workout' || homeToday.pick === 'gap' ? workoutToday().minutes : 3) : 0;
-            const minutes = (this.finished ? 0 : this.minutes) + pickMinutes;
+            // Only what the steps show (the review's bug 3): the lesson's "about N min", the workout's parts; a song step shows none.
+            const pickMinutes = two && (homeToday.pick === 'workout' || homeToday.pick === 'gap') ? workoutToday().minutes : 0;
+            const minutes = (this.finished || this.lessonDoneToday ? 0 : this.minutes) + pickMinutes;
             return two ? t('home.plan.twoSteps', { minutes }) : t('home.plan.oneStep', { minutes });
         },
         lessonButton: (vm) => (vm.plan.primary === 'lesson' ? 'btn-primary w-full sm:w-auto' : 'btn-secondary btn-sm'),
@@ -1072,6 +1093,15 @@ export function workoutToday() {
     return { steps, minutes: steps.reduce((sum, s) => sum + STEP_MINUTES[s.kind], 0) };
 }
 
+/** What a workout step is, in words: its exercise, the insight it works on, or the lesson it reviews. */
+function stepWhat(step) {
+    if (step.kind === 'review') {
+        const entry = allLessons().find((e) => e.lesson.id === step.lessonId);
+        return entry ? localized(entry.lesson.title) : t('workout.step.review');
+    }
+    return t(step.kind === 'weakSpot' && INSIGHT_WHAT[step.insight] ? INSIGHT_WHAT[step.insight] : WHAT[step.kind]);
+}
+
 /** Today's workout (42.png) as a strip: its steps with what each is, and Start workout. */
 export const WorkoutStrip = {
     components: { Icon },
@@ -1139,13 +1169,7 @@ export const WorkoutStrip = {
         },
     },
     methods: {
-        what(step) {
-            if (step.kind === 'review') {
-                const entry = allLessons().find((e) => e.lesson.id === step.lessonId);
-                return entry ? localized(entry.lesson.title) : t('workout.step.review');
-            }
-            return t(step.kind === 'weakSpot' && INSIGHT_WHAT[step.insight] ? INSIGHT_WHAT[step.insight] : WHAT[step.kind]);
-        },
+        what: stepWhat,
     },
 };
 

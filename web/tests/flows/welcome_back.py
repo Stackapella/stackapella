@@ -67,7 +67,12 @@ def journey(f):
         print("    welcome_back state:", f.js("JSON.stringify({ path: location.pathname, row: !!document.querySelector('[data-welcome-back]'), cards: [...document.querySelectorAll('[data-home-card], [data-card-slot], [data-plan] h2, [data-plan] h3')].map((e) => e.textContent.trim().slice(0, 40)).slice(0, 4), session: Object.fromEntries(['stackapella.daysAway', 'stackapella.welcomeBackSlot', 'stackapella.welcomeBackPreview'].map((k) => [k, sessionStorage.getItem(k)])), local: Object.fromEntries(['stackapella.welcomeBack', 'stackapella.lastVisit'].map((k) => [k, localStorage.getItem(k)])) })"))
         raise
     assert shows(f) == "back-1", f"two days away: {shows(f)}"
-    assert f.js(f"{ROW}.compareDocumentPosition(document.querySelector('[data-plan], [data-home-song]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the row is under the lead card"
+    # With the plan, a chip at the end of its header row (option B, 2026-12-20: "lots of dead space"); else over the lead.
+    if f.js("!!document.querySelector('[data-plan]')"):
+        assert f.js(f"!!{ROW}.closest('[data-plan-header]') && {ROW}.matches('[data-voice-chip]')"), "the quick word isn't the plan header's chip"
+        f.shot("chip")
+    else:
+        assert f.js(f"{ROW}.compareDocumentPosition(document.querySelector('[data-home-song]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the row is under the lead card"
     assert "Daniella" in f.js(f"{ROW}.innerText"), "no credit"
     f.no_sideways("row")
     f.shot("back-1")

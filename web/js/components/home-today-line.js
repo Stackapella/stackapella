@@ -89,7 +89,7 @@ export const TodayLine = {
                  with the lesson's on the plan's grid (input.css). Elsewhere these wrappers are transparent. -->
             <div :class="plan === 'step' ? '' : 'contents'" :data-plan-head="plan === 'step' ? '' : null">
             <!-- A step's number and its one eyebrow, its kind (the number said in words to a screen reader). -->
-            <p v-if="plan === 'step'" class="t-section flex items-center gap-2.5" data-today-eyebrow><span v-if="mark" :class="mark" aria-hidden="true" data-plan-mark>{{ number }}</span><span class="sr-only">{{ t('home.plan.step', { n: number, kind: t(KINDS[kase] ?? KINDS.next) }) }}</span><span aria-hidden="true">{{ t(KINDS[kase] ?? KINDS.next) }}</span></p>
+            <p v-if="plan === 'step'" class="t-section flex items-center gap-2.5" data-today-eyebrow><span v-if="mark" :class="mark" aria-hidden="true" data-plan-mark>{{ number }}</span><span class="sr-only">{{ t('home.plan.stepNumber', { n: number }) }} </span><span>{{ t(KINDS[kase] ?? KINDS.next) }}</span></p>
             <p v-else-if="leads" class="t-section" data-today-eyebrow>{{ t('home.today.eyebrow') }}</p>
             <div :class="plan === 'step' ? 'mt-3 min-w-0' : 'contents'">
             <p class="min-w-0 text-cream" :class="plan === 'step' ? 'text-xl font-semibold leading-tight md:text-2xl' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
