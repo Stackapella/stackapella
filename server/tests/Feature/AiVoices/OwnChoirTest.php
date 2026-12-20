@@ -756,8 +756,11 @@ final class OwnChoirTest extends TestCase
         $this->assertSame(['near', 'quietSinger'], OwnChoir::failureHints($song('noisy', ['noiseMargin' => -3.5, 'levelDb' => -33.0])));
         // A noisy room, sung out: neither.
         $this->assertSame([], OwnChoir::failureHints($song('noisy', ['noiseMargin' => -15.0, 'levelDb' => -18.0])));
-        // The edge of each rule: -6 is near, -30 is not quiet.
-        $this->assertSame(['near'], OwnChoir::failureHints($song('noisy', ['noiseMargin' => -6.0, 'levelDb' => -30.0])));
+        // The edge of each rule: -6 is near, -26 is not quiet.
+        $this->assertSame(['near'], OwnChoir::failureHints($song('noisy', ['noiseMargin' => -6.0, 'levelDb' => -26.0])));
+        // Hillel's take (2026-12-20): sung at -29.5 dBFS, the rests 15.9 dB under the singing against the 28 needed. Too quiet
+        // beside the room, so the fix said is to sing closer or louder, not only that the room is noisy.
+        $this->assertSame(['quietSinger'], OwnChoir::failureHints($song('noisy', ['noiseMargin' => -12.1, 'levelDb' => -29.5])));
         $this->assertSame(['near'], OwnChoir::failureHints($song('quiet', ['levelMargin' => -4.0, 'levelDb' => -39.0])));
         $this->assertSame([], OwnChoir::failureHints($song('notes', ['fitMargin' => -0.27])));
         $this->assertSame(['near'], OwnChoir::failureHints($song('notes', ['fitMargin' => -0.05])));

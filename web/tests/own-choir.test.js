@@ -83,3 +83,24 @@ test('own choir: a take level is its loudest stretches in dBFS, and clipping is 
     const hot = takeLevel(tone(1.2).map((v) => Math.max(-1, Math.min(1, v))), 8000);
     assert(hot.clipped && levelVerdict(hot) === 'loud', 'a clipped take is loud');
 });
+
+test('own choir: a quiet first note says the real fix before recording (Hillel, 2026-12-20, "do both choir fixes")', async () => {
+    const { createApp, nextTick } = await import('vue');
+    const { FirstNoteStep } = await import('/js/components/first-note.js');
+    const { t } = await import('/js/i18n.js');
+    const el = document.createElement('div');
+    const app = createApp(FirstNoteStep, { first: 60, song: 'Amazing Grace' });
+    app.config.globalProperties.t = t; // as main.js gives every component
+    const vm = app.mount(el);
+    try {
+        Object.assign(vm, { sung: 60, level: 'low' });
+        await nextTick();
+        const said = el.querySelector('[data-first-note-level="low"]')?.textContent.trim();
+        assert(said === t('ownChoir.level.low') && /hand's width/.test(said), `the quiet line: ${said}`);
+        Object.assign(vm, { level: 'ok' });
+        await nextTick();
+        assert(!el.querySelector('[data-first-note-level]'), 'a good level says nothing');
+    } finally {
+        app.unmount();
+    }
+});

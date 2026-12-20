@@ -86,7 +86,9 @@ return [
     'gallery' => ['consent_version' => 1, 'adds_a_day' => 3, 'live' => 20],
     'failure_hints' => [
         ['detail' => 'noisy', 'hint' => 'near', 'measure' => 'noiseMargin', 'atLeast' => -6.0],
-        ['detail' => 'noisy', 'hint' => 'quietSinger', 'measure' => 'levelDb', 'below' => -30.0],
+        // Sung quietly beside the room: below about -26 dBFS (Hillel's own take, 2026-12-20, sang at -29.5 and was told only
+        // the room was noisy; his "do both choir fixes"), singing closer or louder is the fix to say.
+        ['detail' => 'noisy', 'hint' => 'quietSinger', 'measure' => 'levelDb', 'below' => -26.0],
         ['detail' => 'quiet', 'hint' => 'near', 'measure' => 'levelMargin', 'atLeast' => -5.0],
         ['detail' => 'notes', 'hint' => 'near', 'measure' => 'fitMargin', 'atLeast' => -0.10],
         // Sung in another key, or drifting from one, with no starting note to hold to (ai-modal, 2026-11-24): the tuning

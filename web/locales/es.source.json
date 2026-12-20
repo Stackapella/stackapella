@@ -7508,7 +7508,7 @@
             }
         },
         "level": {
-            "low": "A bit quiet. Move closer to the mic, or turn the mic up.",
+            "low": "Your mic hears you quietly. Hold the phone a hand's width away, or sing a little louder.",
             "loud": "A bit loud. Back off a little."
         },
         "free": {
