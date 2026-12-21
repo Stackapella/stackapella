@@ -68,7 +68,7 @@ final class Boards
     public const REPORTS_TO_HOLD = 2;
 
     /**
-     * @param  array{templateId: string, templateVersion: int, partKey: string, scoringVersion: int, score: int, mode: string, keyOffset: int, speed: float, guideMuted: bool, timingChecked: bool, output?: string|null, takeId?: string|null, appVersion?: string|null, pitchDetectorVersion: int, alignmentMs?: int|null, notes?: list<array<string, mixed>>|null}  $s
+     * @param  array{templateId: string, templateVersion: int, partKey: string, scoringVersion: int, score: int, mode: string, keyOffset: int, speed: float, guideMuted: bool, timingChecked: bool, output?: string|null, takeId?: string|null, appVersion?: string|null, pitchDetectorVersion: int, alignmentMs?: int|null, notes?: list<array<string, mixed>>|null, source?: string|null, paths?: bool}  $s
      * @return array{counted: bool, why: string|null, best: int|null, improved: bool, before: int|null, daily: array{counted: bool, best: int|null, rank: int|null}|null}
      */
     public function submit(User $user, array $s): array
@@ -88,16 +88,17 @@ final class Boards
             throw new Refusal(404, 'not_found');
         }
 
-        // On your own or recording, in the song's own key, at full speed, the guide off, with the
-        // device's timing checked and no Bluetooth delay: otherwise it's sung, but not ranked, and
-        // the app says why.
+        // On your own or recording, in any key (Hillel, 2026-12-22: "rank in any key"; the key it was sung in is kept),
+        // at full speed, the guide off, with the device's timing checked and no Bluetooth delay: otherwise it's sung, but
+        // not ranked, and the app says why.
         $why = match (true) {
             ! in_array($s['mode'], self::MODES, true) => 'mode',
-            $s['keyOffset'] !== 0 => 'key',
             abs($s['speed'] - 1.0) > 0.001 => 'speed',
             ! $s['guideMuted'] => 'guide',
             ! $s['timingChecked'] => 'timing',
             ($s['output'] ?? null) === 'bluetooth' => 'bluetooth',
+            // A flight that took a harmony fork sang another part for a while (docs/kite-game-plan.md, "Flight as a take").
+            (bool) ($s['paths'] ?? false) => 'paths',
             default => null,
         };
 
@@ -135,8 +136,8 @@ final class Boards
             $best ??= new PartScore;
             $best->forceFill([
                 'user_id' => $user->id, 'template_id' => $template->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion'],
-                'score' => $score, 'mode' => $s['mode'], 'key_offset' => 0, 'speed' => '1.00', 'guide_muted' => true, 'timing_checked' => true, 'output' => $s['output'] ?? null,
-                'take_id' => $take?->id, 'app_version' => $s['appVersion'] ?? null, 'recorded_at' => now(), 'hidden_at' => null, 'flagged_at' => $flagged ? now() : null, 'reviewed_at' => null,
+                'score' => $score, 'mode' => $s['mode'], 'key_offset' => $s['keyOffset'], 'speed' => '1.00', 'guide_muted' => true, 'timing_checked' => true, 'output' => $s['output'] ?? null,
+                'take_id' => $take?->id, 'app_version' => $s['appVersion'] ?? null, 'source' => ($s['source'] ?? null) === 'flight' ? 'flight' : null, 'recorded_at' => now(), 'hidden_at' => null, 'flagged_at' => $flagged ? now() : null, 'reviewed_at' => null,
                 'pitch_detector_version' => $s['pitchDetectorVersion'], 'alignment_ms' => $s['alignmentMs'] ?? null, 'notes' => $s['notes'] ?? null,
             ])->save();
 
@@ -549,6 +550,8 @@ final class Boards
                 'score' => $row->score,
                 'at' => $row->recorded_at->utc()->toIso8601ZuluString(),
                 'you' => $row->user_id === $viewer->id,
+                // Flown in Fly the Song: the board marks it, ranked as any take.
+                'source' => ($row->getAttributes()['source'] ?? null) === 'flight' ? 'flight' : 'sing',
             ])->values()->all(),
             'you' => $own !== null ? ['score' => (int) $own, 'rank' => $mine !== false ? $mine + 1 : null, 'initials' => self::initials($viewer)] : null,
             'onGlobal' => ($viewer->getAttributes()['board_global_at'] ?? null) !== null,

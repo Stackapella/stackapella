@@ -1407,7 +1407,12 @@ export function clipTake() {
     return !!session.project?.choir && !session.project.choir.requestId;
 }
 
-export async function startRecording({ fromStart = false } = {}) {
+/**
+ * Records from where the song is (the studio: from its start). `quiet`: only the count-in and the starting note, then
+ * nothing while they sing (a take on speakers, as the choir's no-headphones clip: Fly the Song on speakers); `countIn`: a
+ * bar's count-in even when the song's own is off (a flight always counts in).
+ */
+export async function startRecording({ fromStart = false, quiet = false, countIn = false } = {}) {
     if (!(await ready())) return;
     // The studio always records from the start (Hillel: "In the studio we should always rewind to
     // the start before recording"); Sing records from where it is.
@@ -1431,7 +1436,7 @@ export async function startRecording({ fromStart = false } = {}) {
     const perBar = beatsPerBar(bar.timeSignature);
     // The choir's 30 seconds sung without headphones (Hillel): at least a bar's count-in, heard with the starting note, then
     // nothing plays while they sing (the coordinator's fix, 2026-12-19: no backing reaching the mic).
-    const silent = !!session.project.choir?.noHeadphones && !session.project.choir.requestId;
+    const silent = quiet || (!!session.project.choir?.noHeadphones && !session.project.choir.requestId);
     // The count-in (Hillel, 2026-11-22: "count to 4 and show 1 2 3 4", "or count to 3 if it's a waltz", and for every
     // recording): one bar of the song's metre (2/4 counts four, over two bars), ending exactly where the singing starts,
     // pickup or not. Off when the song's Count-in is off, except a no-headphones clip take, which needs one to see.
@@ -1439,7 +1444,7 @@ export async function startRecording({ fromStart = false } = {}) {
         count('choir_take_started'); // the choir's anonymous counts (no IDs)
         takeBegun();
     }
-    const counted = session.project.countInBars || silent || clipTake();
+    const counted = session.project.countInBars || silent || clipTake() || countIn;
     const oneBar = perBar === 2 ? 4 : perBar;
     // Without headphones: the starting note under the count-in, ending a beat before they sing (the engine's `cue`), so they
     // start in tune with no backing reaching the mic.

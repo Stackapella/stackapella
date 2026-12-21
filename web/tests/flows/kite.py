@@ -18,15 +18,15 @@ SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis
 # silent until the flow schedules notes on it.
 FAKE_MIC = r"""(() => {
     navigator.mediaDevices.getUserMedia = async () => {
-        const { audio } = await import('/js/public/voices.js');
-        const c = audio();
+        const { engine } = await import('/js/audio.js'); // the flight records through the app's own engine
+        const c = engine.ctx;
         const osc = c.createOscillator();
         const gain = c.createGain();
         gain.gain.value = 0;
         const out = c.createMediaStreamDestination();
         osc.connect(gain).connect(out);
         osc.start();
-        window.fakeSinger = { c, osc, gain };
+        window.fakeSinger = { c, osc, gain, out };
         return out.stream;
     };
 })()"""
@@ -72,6 +72,7 @@ def lift_off(f, label=None):
 
 def open_kite(f):
     f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.run("(await import('/js/audio.js')).chooseRoute('wired')")  # headphones, as Sing's question would be answered
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 
@@ -127,6 +128,41 @@ def journey(f):
         assert kind in sent, f"{kind} wasn't counted: {sent}"
     assert sent.count("kite_end") == 1, sent
     assert f.js("document.querySelector('[data-kite-again]')") is not None, "Fly again"
+    # The flight is a take of the song's tune, kept as Sing keeps one: heard in the studio.
+    f.wait("document.querySelector('[data-kite-hear-take]')", timeout=15, what="Hear your take")
+    # Scored as Sing scores a take, and sent to the tune's board on Sing's terms (the ring score never goes there).
+    f.wait("document.querySelector('[data-kite-take-score]')", timeout=30, what="the take's own score")
+    words = f.js("document.querySelector('[data-kite-take-score]').textContent")
+    assert "% on pitch" in words, words
+    f.shot("the-takes-score")
+    f.run("document.querySelector('[data-kite-hear-take]').click()")
+    f.wait("location.pathname.startsWith('/p/')", timeout=20, what="the studio")
+    f.wait("(await import('/js/stores/session.js')).session.parts.some((p) => p.templatePartKey === 'soprano' && p.frames > 0 && p.recordedAt)", timeout=20, what="the tune's take, kept")
+    f.shot("the-take-in-the-studio")
+
+    speaker_bleed(f)
+
+
+def speaker_bleed(f):
+    """On a speaker (Sing's rule): only the count-in and the starting note sound, then nothing while they sing, so the mic
+    never takes the game's own sound for the singer. Here the fake mic hears everything the engine plays, and the singer
+    is silent after the first note: no ring is caught, no boost comes, the plane drifts down."""
+    open_kite(f)
+    f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
+    lift_off(f)
+    f.run("const { engine } = await import('/js/audio.js'); engine.playBus.connect(window.fakeSinger.out)")  # the speaker heard by the mic
+    f.wait(f"Number({ROOT}.dataset.kiteStart) > 0 && window.fakeSinger.c.currentTime > Number({ROOT}.dataset.kiteStart) + 0.3", timeout=10, what="the song under way")
+    high = f.js(f"Number({ROOT}.dataset.kiteY)")
+    boosted = False
+    for _ in range(10):
+        f.run("await new Promise((r) => setTimeout(r, 500))")
+        boosted = boosted or f.js(f"{ROOT}.dataset.kiteBoost") in ("small", "full")
+    low = f.js(f"Number({ROOT}.dataset.kiteY)")
+    assert f.js(f"{ROOT}.dataset.kiteThrough") == "0", "on a speaker, the game's own sound caught a ring"
+    assert not boosted, "on a speaker, the game's own sound gave a boost"
+    assert low < high - 2.5, f"silent on a speaker, the plane drifts down: {high} then {low}"
+    f.shot("speaker-silent-drifts")
+    f.run("document.querySelector('[data-kite-back]').click()")
 
 
 if __name__ == "__main__":

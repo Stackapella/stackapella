@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $stored_bytes
  * @property string $sha256
  * @property bool $played recorded while playing guitar or ukulele (Play along): no stars for it
+ * @property string|null $source where it was sung: 'flight' (Fly the Song), else null (Sing)
  * @property int $frames_per_peak
  * @property list<float>|null $peaks
  * @property string $upload_key
@@ -63,7 +64,7 @@ final class Take extends Model
      * Every column but the peaks: a two-minute take's are about 60 KB, so a list that doesn't show
      * them (the bin, a sync page sizing itself) reads the rest alone.
      */
-    public const WITHOUT_PEAKS = ['id', 'uuid', 'user_id', 'part_id', 'project_id', 'status', 'failure', 'sample_rate', 'frames', 'offset_frames', 'upload_bytes', 'stored_bytes', 'sha256', 'played', 'frames_per_peak', 'upload_key', 'file_key', 'replaces_take_id', 'ready_at', 'seq', 'binned_at', 'created_at', 'updated_at', 'recorded_by'];
+    public const WITHOUT_PEAKS = ['id', 'uuid', 'user_id', 'part_id', 'project_id', 'status', 'failure', 'sample_rate', 'frames', 'offset_frames', 'upload_bytes', 'stored_bytes', 'sha256', 'played', 'source', 'frames_per_peak', 'upload_key', 'file_key', 'replaces_take_id', 'ready_at', 'seq', 'binned_at', 'created_at', 'updated_at', 'recorded_by'];
 
     /** How long the bin keeps a take or a project. */
     public const BIN_DAYS = 30;

@@ -40,7 +40,7 @@ const WHY = {
 };
 
 /** A recorded take's score, sent for the server to judge: `{ counted, why, best, improved }`. */
-export async function submitScore({ templateId, templateVersion, partKey, score, keyOffset = 0, guideMuted, takeId = null }) {
+export async function submitScore({ templateId, templateVersion, partKey, score, keyOffset = 0, guideMuted, takeId = null, source = null, paths = false }) {
     const body = {
         templateId,
         templateVersion,
@@ -56,6 +56,9 @@ export async function submitScore({ templateId, templateVersion, partKey, score,
         output: OUTPUT[audio.route] ?? 'unknown',
         appVersion: APP_VERSION,
         ...(takeId ? { takeId } : {}),
+        // Flown in Fly the Song (its board entry is marked), and whether it took a harmony fork (then not ranked).
+        ...(source ? { source } : {}),
+        ...(paths ? { paths: true } : {}),
     };
     // Game mode's daily challenge: a take of the day's song part, started from it, goes on its board too.
     const day = dailyFor(templateId, partKey);

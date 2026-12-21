@@ -26,8 +26,8 @@ final class BoardsController extends Controller
 
     public function submit(SubmitScoreRequest $request, #[CurrentUser] User $user): JsonResponse
     {
-        /** @var array{templateId: string, templateVersion: int, partKey: string, scoringVersion: int, score: int, mode: string, keyOffset: int, speed: float, guideMuted: bool, timingChecked: bool, output?: string|null, takeId?: string|null, appVersion?: string|null, pitchDetectorVersion: int, alignmentMs?: int|null, notes?: list<array<string, mixed>>|null} $score */
-        $score = [...$request->validated(), 'templateVersion' => (int) $request->validated('templateVersion'), 'scoringVersion' => (int) $request->validated('scoringVersion'), 'score' => (int) $request->validated('score'), 'keyOffset' => (int) $request->validated('keyOffset'), 'speed' => (float) $request->validated('speed'), 'guideMuted' => $request->boolean('guideMuted'), 'timingChecked' => $request->boolean('timingChecked'), 'pitchDetectorVersion' => (int) $request->validated('pitchDetectorVersion')];
+        /** @var array{templateId: string, templateVersion: int, partKey: string, scoringVersion: int, score: int, mode: string, keyOffset: int, speed: float, guideMuted: bool, timingChecked: bool, output?: string|null, takeId?: string|null, appVersion?: string|null, pitchDetectorVersion: int, alignmentMs?: int|null, notes?: list<array<string, mixed>>|null, source?: string|null, paths?: bool} $score */
+        $score = [...$request->validated(), 'templateVersion' => (int) $request->validated('templateVersion'), 'scoringVersion' => (int) $request->validated('scoringVersion'), 'score' => (int) $request->validated('score'), 'keyOffset' => (int) $request->validated('keyOffset'), 'speed' => (float) $request->validated('speed'), 'guideMuted' => $request->boolean('guideMuted'), 'timingChecked' => $request->boolean('timingChecked'), 'pitchDetectorVersion' => (int) $request->validated('pitchDetectorVersion'), 'paths' => $request->boolean('paths')];
 
         return response()->json(['data' => $this->boards->submit($user, $score)]);
     }

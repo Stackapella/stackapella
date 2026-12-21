@@ -2779,6 +2779,9 @@ Start sending a take. **Request:** `{ "id": "<uuid>", "partId": "<uuid>", "sampl
   any integer, at `sampleRate`; `scores` (optional, at most 16 KB) is the score summary, kept for
   the history; `played` (optional, since 2026-12-01, docs/play-along-plan.md) marks a take recorded while playing
   guitar or ukulele: it has no stars, so its `scores` aren't kept, and `take.json` says `played` for good;
+  `source` (optional, since 2026-12-22, docs/kite-game-plan.md "Flight as a take") is `flight` for a take flown in
+  Fly the Song, else `sing` (absent is Sing): kept, and `take.json` says it, to tell flights apart; never a different kind
+  of take;
 - `403 email_unverified`: an unverified account's takes wait until it's verified;
 - `403 storage_limit`: it doesn't fit in the allowance, counting the part's current take as gone
   (so re-recording at the limit works);
@@ -6131,12 +6134,15 @@ fresh boards.
 
 **Request:** `templateId` (the song's id), `templateVersion` (the current one), `partKey`,
 `scoringVersion` and `pitchDetectorVersion` (the scorer's), `score` (0 to 100), and how it was sung:
-`mode` (`own` or `record` count), `keyOffset` (0 counts), `speed` (1 counts), `guideMuted` (true
+`mode` (`own` or `record` count), `keyOffset` (any key counts since 2026-12-22, Hillel: "rank in any key"; kept with
+the score), `speed` (1 counts), `guideMuted` (true
 counts), `timingChecked` (this device's timing check passed: true counts) and `output` (`speaker`,
 `wired`, `bluetooth` (doesn't count) or `unknown`); optional `takeId` (theirs, of that song and part:
 pinned while the score stands), `appVersion`, `alignmentMs` (the alignment applied) and `notes` (the
 per-note results, each `{ "lit": bool, "cents": int|null, "timingMs": int|null }`), all kept for a
-later rescore. Keeps only the best; 30 a minute. A score that doesn't qualify is answered 200 with
+later rescore. Since 2026-12-22, optional `source` (`flight` for a score flown in Fly the Song, kept and shown on
+the board as a small mark, ranked alike) and `paths` (true when the flight took a harmony fork: then `counted: false`,
+`why: "paths"`). Keeps only the best; 30 a minute. A score that doesn't qualify is answered 200 with
 `counted: false` and `why`, so the app can say what to change. `before` is their best on this board
 before this take, whichever device set it (game mode's "up from 82"): null on a first score or one
 that didn't count.

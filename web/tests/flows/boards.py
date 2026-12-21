@@ -68,10 +68,22 @@ def journey(f):
     f.wait_text(t(f, "boards.best", {"score": 87}))
     assert not f.js("!!document.querySelector('[data-boards-optin]')"), "asked only once"
 
+    # Sung in another key (Hillel, 2026-12-22: "rank in any key"): sent with the key it was sung in, and ranked.
+    f.run("""const api = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js');
+        window.sentScore = null;
+        api.useTransport(async (url, init = {}) => {
+            if (init.operation === 'boards.scores.submit') window.sentScore = JSON.parse(init.body);
+            return mockFetch(url, init);
+        });""")
+    f.run(MOUNT.replace("guideMuted: true", "guideMuted: true, keyOffset: 3"))
+    f.wait_text(t(f, "boards.rankFriends", {"rank": 2}))
+    assert f.js("window.sentScore?.keyOffset") == 3, f.js("JSON.stringify(window.sentScore)")
+    keep(f, "another-key-ranked", "boards-take-another-key")
+
     # A take that doesn't count says why, with no rank.
-    f.run(ANSWER % json.dumps({"boards.scores.submit": {"data": {"counted": False, "why": "key", "best": 87, "improved": False}}}))
+    f.run(ANSWER % json.dumps({"boards.scores.submit": {"data": {"counted": False, "why": "guide", "best": 87, "improved": False}}}))
     f.run(MOUNT)
-    f.wait_text(t(f, "boards.why.key"))
+    f.wait_text(t(f, "boards.why.guide"))
     assert not f.js(f"document.querySelector('#best-test').innerText.includes({json.dumps(t(f, 'boards.rankFriends', {'rank': 2}))})"), "no rank for a take that didn't count"
     keep(f, "not-counted", "boards-take-not-counted")
 

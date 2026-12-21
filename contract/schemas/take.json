@@ -102,6 +102,14 @@
                 "null"
             ],
             "description": "The peaks as base64, one byte each, 0 to 255 for 0 to 1 (contract/api.md, \"Peaks\"); null until ready."
+        },
+        "source": {
+            "type": "string",
+            "enum": [
+                "sing",
+                "flight"
+            ],
+            "description": "Since 2026-12-22 (docs/kite-game-plan.md, \"Flight as a take\"): where it was sung, `flight` for a take flown in Fly the Song, else `sing`. Never a different kind of take: scored, kept and counted alike."
         }
     }
 }

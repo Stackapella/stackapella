@@ -3,9 +3,10 @@
 // Amazing Grace, from an afternoon into the night, in watercolor. A prototype at /fly-the-song, for staff only (anyone else
 // goes Home) and noindex; linked from nowhere yet. It starts from the singer's own note, the way Your choir does: the plane
 // waits on the grass, any voice lifts it, and the held note sets the song's key. The rules are kite-game.js's, the drawing
-// kite-watercolor.js's; the mic is the site's live reader (public/live-mic.js, the app's own tracker in a worker) with the
-// browser's echo cancellation on, and the held note is found by listen.js, as the course's Find your note finds it.
-// Everything that sounds is on the AudioContext clock. Counted: kite_start, kite_end, kite_song, kite_share, kite_harmony.
+// kite-watercolor.js's. A flight is a take (flight-take.js): the app's mic and engine, the song's project and its part's
+// slot, Sing's own startRecording and finishRecording, the live pitch Sing reads; the held note is found by listen.js, as
+// the course's Find your note finds it. On a speaker it's silent while they sing (Sing's rule). Everything that sounds is
+// on the AudioContext clock. Counted: kite_start, kite_end, kite_song, kite_share, kite_harmony.
 // Kept on this device only: the best per wind, the stars flown in all, and the paper chosen.
 
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
@@ -13,8 +14,11 @@ import { Icon } from '../components/icon.js';
 import { droneNotes } from '../drone.js';
 import { siteLinkTarget, sitePageUrl } from '../hosts.js';
 import { locale, t, tk } from '../i18n.js';
-import { chimePitch, courseFrom, flight, freshMidi, keyFromNote, keyFromRange, result, step, WINDS, wordsAt } from '../kite-game.js';
+import { audio, chooseMic, chooseRoute, currentMicId, engine, micChoices } from '../audio.js';
+import { endFlight, flightPosition, inputLatency, leaveFlight, liveReading, onSpeaker, openFlight, openFlightMic, scoreFlight, startFlight } from '../flight-take.js';
+import { chimePitch, courseFrom, flight, keyFromNote, keyFromRange, result, step, WINDS, wordsAt } from '../kite-game.js';
 import { listener, hear } from '../listen.js';
+import { meterLevel, micDb, VOICE_LINE } from '../mic-check.js';
 import { savedRange } from '../public/saved-range.js';
 import { goBack, navigate } from '../router.js';
 import { account } from '../stores/account.js';
@@ -36,6 +40,8 @@ const FIGTREE = "'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, -apple
 const WIND_WORDS = { breezy: tk('kite.wind.breezy'), steady: tk('kite.wind.steady'), still: tk('kite.wind.still') };
 const PAPER_WORDS = { cream: tk('kite.paper.cream'), sky: tk('kite.paper.sky'), rose: tk('kite.paper.rose'), meadow: tk('kite.paper.meadow'), night: tk('kite.paper.night') };
 const PART_WORDS = { alto: tk('parts.alto'), tenor: tk('parts.tenor') };
+// Why a flight's take didn't count on the board: the boards' own words (components/boards.js), and a forked flight's.
+const WHY_WORDS = { mode: tk('boards.why.mode'), key: tk('boards.why.key'), speed: tk('boards.why.speed'), guide: tk('boards.why.guide'), timing: tk('boards.why.timing'), bluetooth: tk('boards.why.bluetooth'), take: tk('boards.why.take'), paths: tk('boards.why.paths'), other: tk('boards.why.other') };
 // Papers for the plane and its streamer, opened by the stars flown in all (cosmetic only).
 const PAPERS = [
     { id: 'cream', paper: 0xf6ead3, accent: 0xd9583b, needs: 0 },
@@ -74,19 +80,17 @@ export const KiteView = {
     setup() {
         const canvas = ref(null);
         const record = reactive(kept());
-        const ui = reactive({ phase: 'loading', count: null, words: [], result: null, title: '', y: null, through: 0, rings: '', error: null, hint: null, tone: 0, hum: false, newBest: false, shared: false, forks: 0, boost: null });
+        const ui = reactive({ phase: 'loading', count: null, words: [], result: null, title: '', y: null, through: 0, rings: '', error: null, hint: null, tone: 0, hum: false, newBest: false, shared: false, forks: 0, boost: null, take: null, project: null, level: 0, switching: false, micFailed: false });
         const staff = computed(() => !!account.me?.staff);
         const asked = new URLSearchParams(location.search);
         const wind = computed(() => (record.finished ? record.wind : 'breezy'));
         const paper = computed(() => PAPERS.find((p) => p.id === record.paper && record.stars >= p.needs) ?? PAPERS[0]);
         let template = null;
+        let partKey = null; // the part flown: the tune (a deep link's part, later)
         let course = null;
         let scene = null;
         let state = null;
-        let mic = null;
-        let voices = null;
-        let sounds = [];
-        let reading = null;
+        let speaker = false;
         let raf = 0;
         let start = 0;
         let last = 0;
@@ -116,6 +120,7 @@ export const KiteView = {
 
         async function prepare() {
             template = await loadTemplate(SONG);
+            partKey = (template.parts.find((p) => p.melody) ?? template.parts[0]).key;
             await loadLearning().catch((error) => console.warn('The range could not be read', error));
             course = newCourse(keyFromRange(template, range()));
             ui.title = songTitle(template) || template.title;
@@ -133,38 +138,26 @@ export const KiteView = {
             ui.phase = 'ready';
         }
 
-        /** The count-in's clicks (on the first note, so it's in the ear) and the chord pad, all on the audio clock. */
-        function schedule(c) {
-            const { voice, hz } = voices;
-            const beat = course.secondsPerBeat;
-            const now = c.currentTime;
-            const first = course.notes[0].midi;
-            for (let i = course.beatsPerBar; i >= 1; i--) {
-                const at = start - i * beat;
-                const click = voice(hz(first), { timbre: 'pluck', level: CLICK_LEVEL, at, attack: 0.005, release: 0.06 });
-                click.stop(at + 0.15 - now);
-                sounds.push(click);
-            }
-            for (const note of droneNotes(template, 'chord', { around: course.low - course.shift + 3 })) {
-                const at = start + note.beat * beat;
-                const pad = voice(hz(note.pitch + course.shift), { timbre: 'oo', level: PAD_LEVEL, at, attack: 0.25, release: 0.35 });
-                pad.stop(start + (note.beat + note.length) * beat - now);
-                sounds.push(pad);
-            }
-        }
-
-        /** A catch's chime: one short soft tone of the chord, never the note being sung or the next. */
+        /** A catch's chime: one short soft tone of the chord, never the note being sung or the next. Never on a speaker. */
         function chime(beat) {
             const pitch = chimePitch(course, beat, state.streamers);
-            if (pitch === null) return;
-            const c = voices.audio();
+            if (pitch === null || speaker) return;
+            const c = engine.ctx;
             const at = c.currentTime + 0.01;
-            const tone = voices.voice(voices.hz(pitch), { timbre: 'sine', level: CHIME_LEVEL, at, attack: 0.004, release: 0.05 });
-            tone.stop(0.16);
+            const osc = Object.assign(c.createOscillator(), { type: 'sine' });
+            osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+            const gain = c.createGain();
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(CHIME_LEVEL, at + 0.005);
+            gain.gain.setTargetAtTime(0, at + 0.1, 0.03);
+            osc.connect(gain).connect(c.destination);
+            osc.start(at);
+            osc.stop(at + 0.3);
             if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8); // Android; never before a real tap (Chrome refuses it)
         }
 
         function noiseBuffer(c) {
+            if (noise && noise.sampleRate !== c.sampleRate) noise = null;
             if (!noise) {
                 noise = c.createBuffer(1, Math.round(c.sampleRate * 0.5), c.sampleRate);
                 const data = noise.getChannelData(0);
@@ -179,7 +172,8 @@ export const KiteView = {
          */
         let windSound = null;
         function windTo(tier) {
-            const c = voices.audio();
+            if (speaker && !windSound) return; // never on a speaker: the mic would hear it
+            const c = engine.ctx;
             const now = c.currentTime;
             if (tier && !windSound) {
                 const source = Object.assign(c.createBufferSource(), { buffer: noiseBuffer(c), loop: true });
@@ -219,7 +213,8 @@ export const KiteView = {
 
         /** A near miss: a soft brush of wind (filtered noise), on the audio clock. */
         function whoosh() {
-            const c = voices.audio();
+            if (speaker) return;
+            const c = engine.ctx;
             noiseBuffer(c);
             const source = c.createBufferSource();
             source.buffer = noise;
@@ -238,18 +233,17 @@ export const KiteView = {
 
         async function play() {
             if (!['ready', 'done', 'refused'].includes(ui.phase)) return;
+            // Headphones or a speaker, as Sing asks: on a speaker the flight is silent while they sing (docs/kite-game-plan.md 1b).
+            if (onSpeaker() === null) {
+                ui.phase = 'route';
+                return;
+            }
             ui.phase = 'starting';
-            voices = await import('../public/voices.js');
-            const c = voices.audio();
-            const { listen } = await import('../public/live-mic.js');
-            try {
-                mic = await listen({ cancelEcho: true, onFrame: (frame) => { reading = frame; } });
-            } catch (error) {
-                console.warn('The mic could not be opened', error);
+            if (!(await openFlightMic())) {
                 ui.phase = 'refused';
                 return;
             }
-            if (c.state !== 'running') await c.resume().catch((error) => console.warn('The audio did not resume', error));
+            speaker = onSpeaker();
             if (state?.done || state?.trail.length || scene === null) {
                 scene?.dispose();
                 course = newCourse(keyFromRange(template, range()));
@@ -259,11 +253,12 @@ export const KiteView = {
             ui.result = null;
             ui.newBest = false;
             ui.shared = false;
-            reading = null;
+            ui.take = null;
             endedAt = null;
+            start = 0;
             // The first moment: the plane on the grass, waiting for the singer's own note.
             toneState = listener();
-            toneSince = c.currentTime;
+            toneSince = performance.now();
             ui.tone = 0;
             ui.hum = false;
             ui.phase = 'tone';
@@ -272,28 +267,88 @@ export const KiteView = {
             raf = requestAnimationFrame(frame);
         }
 
-        /** The note is found (or the wait is over): the song moves to its key, the pad comes in, then the count-in. */
-        function liftoff(sung) {
-            const c = voices.audio();
-            const shift = sung === null ? keyFromRange(template, range()) : keyFromNote(template, sung, { range: range() });
-            Object.assign(course, newCourse(shift)); // heights are relative to the course: the world doesn't move
-            state = flight(course);
-            ui.forks = course.forks.length;
-            start = c.currentTime + 0.6 + course.beatsPerBar * course.secondsPerBeat;
-            schedule(c);
-            ui.phase = 'flying';
+        /**
+         * Which mic (Hillel, 2026-12-21: "if there's more than one mic i need to be able to choose"): the app's own choice, kept
+         * for every screen, with its live level. From the start, the end, or the first note, where a wrong mic shows. Browsers
+         * name the mics only once one is open, so it's opened first.
+         */
+        let micFrom = 'ready';
+        let meter = 0;
+        async function pickMic() {
+            if (!['ready', 'done', 'refused', 'tone'].includes(ui.phase)) return;
+            cancelAnimationFrame(raf);
+            micFrom = ui.phase === 'done' ? 'done' : 'ready';
+            ui.phase = 'starting';
+            const opened = await openFlightMic();
+            if (ui.phase !== 'starting') return; // left meanwhile
+            if (!opened) {
+                ui.phase = 'refused';
+                return;
+            }
+            ui.micFailed = false;
+            ui.phase = 'mic';
+            const read = () => {
+                ui.level = Math.round(meterLevel(micDb()) * 100);
+                meter = requestAnimationFrame(read);
+            };
+            read();
+        }
+        async function useMic(deviceId) {
+            ui.switching = true;
+            ui.micFailed = false;
+            try {
+                await chooseMic(deviceId);
+            } catch (error) {
+                console.warn('The mic could not be changed', error);
+                ui.micFailed = true;
+            } finally {
+                ui.switching = false;
+            }
+        }
+        function micDone() {
+            cancelAnimationFrame(meter);
+            ui.phase = micFrom;
+        }
+
+        /** Headphones or a speaker (Sing's own choice, kept): then the flight starts. */
+        function chooseListening(route) {
+            chooseRoute(route);
+            ui.phase = 'ready';
+            play();
+        }
+
+        /**
+         * The note is found (or the wait is over): the song's project opens on its part in that key (its own key once it has a
+         * take), and the take starts from the song's start with a bar's count-in.
+         */
+        async function liftoff(sung) {
+            ui.phase = 'settling';
+            const wanted = sung === null ? keyFromRange(template, range()) : keyFromNote(template, sung, { range: range() });
+            try {
+                const opened = await openFlight(template, partKey, wanted);
+                if (!opened.slot) throw new Error(`no ${partKey} part to fly`);
+                Object.assign(course, newCourse(opened.shift)); // heights are relative to the course: the world doesn't move
+                state = flight(course);
+                ui.forks = course.forks.length;
+                ui.project = opened.project.id;
+                await startFlight(opened.slot, { speaker });
+                ui.phase = 'flying';
+            } catch (error) {
+                console.error('The flight could not start', error);
+                ui.error = String(error?.message ?? error);
+                ui.phase = 'ready';
+            }
         }
 
         function frame(time) {
             raf = requestAnimationFrame(frame);
-            const c = voices.audio();
             const dt = Math.min(0.1, (time - last) / 1000);
             last = time;
             if (ui.phase === 'tone') {
-                const now = reading && c.currentTime - reading.at <= 0.15 ? reading : null;
+                const now = liveReading();
                 toneState = hear(toneState, { hz: now?.hz ?? 0, loudness: now?.loudness ?? -100 }, dt);
                 ui.tone = Math.min(1, toneState.held / NOTE_SECONDS);
-                const waited = c.currentTime - toneSince;
+                const waited = (time - toneSince) / 1000;
                 ui.hum = waited > HUM_AFTER && ui.tone < 0.3;
                 scene.rest(dt, { progress: ui.tone, voiced: !!now?.midi });
                 if (toneState.held >= NOTE_SECONDS && toneState.note !== null) liftoff(toneState.note);
@@ -301,9 +356,22 @@ export const KiteView = {
                 scene.render();
                 return;
             }
-            const beat = (c.currentTime - start) / course.secondsPerBeat;
+            if (ui.phase === 'settling') {
+                scene.rest(dt, { progress: 1, voiced: true });
+                scene.render();
+                return;
+            }
             if (ui.phase === 'flying') {
-                step(state, course, { beat, midi: freshMidi(reading, c.currentTime), dt });
+                const position = flightPosition();
+                if (position === null) {
+                    scene.render();
+                    return;
+                }
+                // Beat 0 on the engine's clock, for the flows' fake singer (data-kite-start).
+                if (!start) start = engine.ctx.currentTime - position;
+                const beat = position / course.secondsPerBeat; // what's heard now
+                const sungAt = (position - inputLatency()) / course.secondsPerBeat; // what the reading is of
+                step(state, course, { beat: sungAt, midi: liveReading()?.midi ?? null, dt });
                 for (const event of state.events) {
                     if (event.type === 'catch') chime(beat);
                     else if (event.type === 'near') whoosh();
@@ -326,8 +394,6 @@ export const KiteView = {
         }
 
         function land() {
-            mic?.stop();
-            mic = null;
             windTo(null);
             stars = scene.finish(state);
             const done = result(state);
@@ -346,21 +412,31 @@ export const KiteView = {
             endedAt = performance.now();
             count('kite_end');
             if (done.harmony) count('kite_harmony');
+            // The take, kept as Sing keeps one (scored by report.js, synced, counted).
+            endFlight()
+                .then(async (kept) => {
+                    if (kept?.kind !== 'slot') return;
+                    ui.take = { project: ui.project, percent: null, board: null };
+                    // Scored as Sing scores a take, and on the part's board on Sing's terms (the ring score never goes there).
+                    const scored = await scoreFlight(kept.part, { forked: done.harmony > 0 });
+                    ui.take = { project: ui.project, ...scored };
+                })
+                .catch((error) => console.warn('The flight\'s take was not kept', error));
         }
 
         function stopAll() {
             cancelAnimationFrame(raf);
+            cancelAnimationFrame(meter);
             windSound?.source.stop();
             windSound = null;
-            mic?.stop();
-            mic = null;
-            sounds.forEach((sound) => sound.stop());
-            sounds = [];
         }
 
+        // Hidden mid-flight (a call, another app): the take ends there and is kept, as Sing keeps an interrupted one.
         function hidden() {
-            if (!document.hidden || !['flying', 'tone'].includes(ui.phase)) return;
+            if (!document.hidden || !['flying', 'tone', 'settling'].includes(ui.phase)) return;
+            const flying = ui.phase === 'flying';
             stopAll();
+            if (flying) endFlight({ interrupted: true }).catch((error) => console.warn('The interrupted take was not kept', error));
             state = flight(course);
             ui.phase = 'ready';
             ui.count = null;
@@ -493,6 +569,7 @@ export const KiteView = {
             document.removeEventListener('visibilitychange', hidden);
             window.removeEventListener('resize', resize);
             stopAll();
+            leaveFlight().catch((error) => console.warn('The flight\'s song did not close', error));
             scene?.dispose();
         });
 
@@ -501,8 +578,9 @@ export const KiteView = {
         const notes = () => JSON.stringify(course?.notes.map((note) => [note.beat, note.length, note.midi]) ?? []);
         const papers = computed(() => PAPERS.map((p) => ({ ...p, open: record.stars >= p.needs, swatch: css(p.accent), ground: css(p.paper) })));
         return {
-            canvas, ui, record, staff, t, WIND_WORDS, PAPER_WORDS, PART_WORDS, dress: DRESS, primary: PRIMARY, secondary: SECONDARY, wind, paper, papers, winds: Object.keys(WINDS), look: 'watercolor',
-            play, share, choosePaper, chooseWind, goBack, songUrl, partUrl, siteLinkTarget, notes,
+            canvas, ui, record, staff, t, WIND_WORDS, PAPER_WORDS, PART_WORDS, WHY_WORDS, dress: DRESS, primary: PRIMARY, secondary: SECONDARY, wind, paper, papers, winds: Object.keys(WINDS), look: 'watercolor',
+            audio, micChoices, currentMicId, voiceLine: VOICE_LINE * 100, pickMic, useMic, micDone,
+            play, chooseListening, hearTake: () => navigate(`/p/${encodeURIComponent(ui.take.project)}`), share, choosePaper, chooseWind, goBack, songUrl, partUrl, siteLinkTarget, notes,
             start: () => start, course: () => course, toSong: () => count('kite_song'),
         };
     },
@@ -518,11 +596,39 @@ export const KiteView = {
             <div v-if="ui.phase === 'tone'" class="pointer-events-none absolute inset-x-0 px-4 text-center" style="top: 22%;" data-kite-tone>
                 <p class="text-2xl font-bold" :style="{ color: dress.hud, textShadow: dress.hudShadow, fontFamily: dress.font }">{{ t('kite.tone.ask') }}</p>
                 <p v-if="ui.hum" class="mt-2 text-base" :style="{ color: dress.hud, textShadow: dress.hudShadow, fontFamily: dress.font }" data-kite-hum>{{ t('kite.tone.hum') }}</p>
+                <button v-if="micChoices().length > 1" type="button" class="pointer-events-auto mt-4 inline-flex max-w-full items-center gap-2 px-4 text-sm font-semibold" style="min-height: 44px; border-radius: 999px; background: rgba(20, 16, 30, 0.45);" :style="{ color: dress.hud, fontFamily: dress.font }" data-kite-mic-change @click="pickMic"><Icon name="mic" :size="16" class="shrink-0" /><span class="truncate" translate="no">{{ audio.mic?.label }}</span><span class="shrink-0 underline">{{ t('capture.change') }}</span></button>
             </div>
             <p v-if="ui.hint" class="pointer-events-none absolute inset-x-0 text-center text-base font-semibold" style="top: 62%;" :style="{ color: dress.words, textShadow: dress.wordsShadow, fontFamily: dress.font }" aria-live="polite" data-kite-hint>{{ t(ui.hint === 'high' ? 'ownChoir.take.high' : 'ownChoir.take.low') }}</p>
             <p v-if="ui.words.length" class="pointer-events-none absolute inset-x-0 px-4 text-center text-xl font-semibold leading-tight" :style="{ fontFamily: dress.font, bottom: 'max(28px, env(safe-area-inset-bottom))', textShadow: dress.wordsShadow }" translate="no" data-kite-words>
                 <template v-for="(word, i) in ui.words" :key="i"><span :style="{ color: word.now ? dress.now : dress.words, opacity: word.now ? 1 : 0.8 }">{{ word.text }}</span>{{ ' ' }}</template>
             </p>
+            <div v-if="ui.phase === 'route'" class="absolute inset-0 flex items-center justify-center px-4">
+                <div class="w-full max-w-sm p-6 text-center" :style="dress.card" data-kite-route>
+                    <p class="text-xl font-bold" :style="{ fontFamily: dress.font }">{{ t('timing.routeQuestion') }}</p>
+                    <div class="mt-4 flex flex-col gap-2">
+                        <button type="button" :style="primary" data-kite-route-choice="wired" @click="chooseListening('wired')">{{ t('timing.route.wired') }}</button>
+                        <button type="button" :style="secondary" data-kite-route-choice="bluetooth" @click="chooseListening('bluetooth')">{{ t('timing.route.bluetooth') }}</button>
+                        <button type="button" :style="secondary" data-kite-route-choice="speakers" @click="chooseListening('speakers')">{{ t('timing.route.speakers') }}</button>
+                    </div>
+                </div>
+            </div>
+            <div v-if="ui.phase === 'mic'" class="absolute inset-0 flex items-center justify-center px-4">
+                <div class="w-full max-w-sm p-6 text-center" :style="dress.card" data-kite-mic>
+                    <p id="kite-mic" class="text-xl font-bold" :style="{ fontFamily: dress.font }">{{ t('studio.chooseMic') }}</p>
+                    <div class="mt-4 flex flex-col gap-2 overflow-y-auto" style="max-height: 40vh;" role="radiogroup" aria-labelledby="kite-mic" data-kite-mics>
+                        <button v-for="m in micChoices()" :key="m.deviceId" type="button" role="radio" :aria-checked="currentMicId() === m.deviceId" :disabled="ui.switching" class="flex w-full shrink-0 items-center gap-3 px-4 py-2 text-start text-base font-semibold" style="min-height: 48px; border-radius: 14px;" :style="{ fontFamily: dress.font, border: '1.5px solid ' + dress.line, background: currentMicId() === m.deviceId ? dress.card.color : 'transparent', color: currentMicId() === m.deviceId ? '#f7f0e1' : dress.card.color }" :data-kite-mic-pick="m.deviceId" @click="useMic(m.deviceId)">
+                            <span class="min-w-0 flex-1 break-words" translate="no">{{ m.systemDefault ? t('mic.systemDefaultNamed', { name: m.label }) : m.label }}</span>
+                            <Icon v-if="currentMicId() === m.deviceId" name="check" :size="18" class="shrink-0" />
+                        </button>
+                    </div>
+                    <div class="relative mt-5 h-3 rounded-full" style="background: rgba(59, 44, 42, 0.18);" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="ui.level" :aria-label="t('mic.level')" data-kite-mic-level>
+                        <div class="h-full rounded-full" :style="{ width: ui.level + '%', background: ui.level >= voiceLine ? dress.now : dress.line }"></div>
+                    </div>
+                    <p class="mt-2 text-sm" :style="{ fontFamily: dress.font }" aria-hidden="true">{{ t(ui.level >= voiceLine ? 'meter.hearing' : 'meter.listening') }}</p>
+                    <p v-if="ui.micFailed" class="mt-2 text-sm font-semibold" :style="{ fontFamily: dress.font }" role="alert">{{ t('kite.refused') }}</p>
+                    <button type="button" class="mt-5" :style="primary" :disabled="ui.switching" data-kite-mic-done @click="micDone">{{ t('common.done') }}</button>
+                </div>
+            </div>
             <div v-if="['ready', 'starting', 'refused', 'noDrawing'].includes(ui.phase)" class="absolute inset-0 flex items-center justify-center px-4">
                 <div class="w-full max-w-sm p-6 text-center" :style="dress.card" data-kite-intro>
                     <h1 class="text-2xl font-bold" :style="{ fontFamily: dress.font, letterSpacing: '-0.01em', textTransform: 'none', textShadow: 'none' }">{{ t('kite.title') }}</h1>
@@ -546,6 +652,7 @@ export const KiteView = {
                     <p v-if="ui.phase === 'refused'" class="mt-3 text-sm font-semibold" :style="{ fontFamily: dress.font }" role="alert" data-kite-refused>{{ t('kite.refused') }}</p>
                     <p v-if="ui.phase === 'noDrawing'" class="mt-3 text-sm font-semibold" :style="{ fontFamily: dress.font }" role="alert" data-kite-no-drawing>{{ t('kite.noDrawing') }}</p>
                     <button v-else type="button" class="mt-6" :style="primary" :disabled="ui.phase === 'starting'" data-kite-start-button @click="play">{{ t('kite.start') }}</button>
+                    <button v-if="ui.phase !== 'noDrawing' && (!audio.mic || micChoices().length > 1)" type="button" class="mt-3 inline-flex max-w-full items-center justify-center gap-2 text-sm" style="min-height: 44px;" :style="{ fontFamily: dress.font }" :disabled="ui.phase === 'starting'" data-kite-mic-change @click="pickMic"><Icon name="mic" :size="16" class="shrink-0" /><span v-if="audio.mic" class="truncate" translate="no">{{ audio.mic.label }}</span><span class="shrink-0 font-semibold underline">{{ t(audio.mic ? 'capture.change' : 'studio.chooseMic') }}</span></button>
                 </div>
             </div>
             <div v-if="ui.phase === 'done' && ui.result" class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));">
@@ -556,9 +663,12 @@ export const KiteView = {
                     <p class="mt-4 text-base" :style="{ fontFamily: dress.font }">{{ ui.result.harmony ? t('kite.end.harmonyAsk', { part: t(PART_WORDS[ui.result.part] ?? PART_WORDS.alto) }) : t('kite.end.ask') }}</p>
                     <div class="mt-4 flex flex-col gap-2">
                         <a :style="primary" :href="ui.result.harmony ? partUrl() : songUrl()" :target="siteLinkTarget()" data-kite-song @click="toSong">{{ ui.result.harmony ? t('kite.end.harmonyLearn', { part: t(PART_WORDS[ui.result.part] ?? PART_WORDS.alto) }) : t('kite.end.learn') }}</a>
+                        <p v-if="ui.take?.percent !== null && ui.take?.percent !== undefined" class="text-sm tabular-nums" :style="{ fontFamily: dress.font }" data-kite-take-score>{{ t('studio.takes.onPitch', { percent: ui.take.percent }) }}<template v-if="ui.take.board"> · <span data-kite-board :data-counted="ui.take.board.counted ? '' : null">{{ ui.take.board.counted ? t('boards.best', { score: ui.take.board.best }) : t(WHY_WORDS[ui.take.board.why] ?? WHY_WORDS.other) }}</span></template></p>
+                        <button v-if="ui.take" type="button" :style="secondary" data-kite-hear-take @click="hearTake">{{ t('kite.end.hearTake') }}</button>
                         <button type="button" :style="secondary" data-kite-share @click="share">{{ ui.shared ? t('kite.end.shared') : t('kite.end.share') }}</button>
                         <button type="button" :style="secondary" data-kite-again @click="play">{{ ui.result.firstFinish ? t('kite.end.harmonyTry') : t('kite.end.again') }}</button>
                     </div>
+                    <button v-if="!audio.mic || micChoices().length > 1" type="button" class="mt-3 inline-flex max-w-full items-center justify-center gap-2 text-sm" style="min-height: 44px;" :style="{ fontFamily: dress.font }" data-kite-mic-change @click="pickMic"><Icon name="mic" :size="16" class="shrink-0" /><span v-if="audio.mic" class="truncate" translate="no">{{ audio.mic.label }}</span><span class="shrink-0 font-semibold underline">{{ t(audio.mic ? 'capture.change' : 'studio.chooseMic') }}</span></button>
                 </div>
             </div>
         </div>`,

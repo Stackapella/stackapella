@@ -837,7 +837,7 @@ return [
             'badges' => ['Combo of 10', 'Weeks in a row', 'XP for every lesson'],
             'scores_kick' => 'Part leaderboards',
             'scores_title' => 'High scores',
-            'scores_lead' => 'Every part of every song has its own board. Record a take in the song\'s own key, at full speed, with the guide off, and your best score counts. Then challenge a friend to beat it.',
+            'scores_lead' => 'Every part of every song has its own board. Record a take in any key, at full speed, with the guide off, and your best score counts. Then challenge a friend to beat it.',
             'scores_points' => ['Friends always see your best', 'The worldwide board is your choice, for 18 and over', 'Scores count for a recording, not a practice run'],
             'friends' => 'Friends',
             'everyone' => 'Everyone',

@@ -6414,6 +6414,7 @@
             "timing": "Solo cuenta tras una prueba de sincronía en este dispositivo.",
             "bluetooth": "Con auriculares Bluetooth no cuenta: su retraso cambia mientras cantas.",
             "take": "Esta toma no se pudo puntuar.",
+            "paths": "Las puntuaciones cuentan con una sola voz de principio a fin: este vuelo tomó un camino de armonía.",
             "other": "Esta toma no contó para las clasificaciones."
         },
         "challenge": {
@@ -6424,7 +6425,7 @@
             "eyebrow": "Un desafío",
             "from": "{name} sacó {score} en la voz de {part} de {song}. ¿Lo superas?",
             "fromSomeone": "Alguien sacó {score} en la voz de {part} de {song}. ¿Lo superas?",
-            "how": "Canta la voz en la tonalidad original, a velocidad normal y sin guía. Cuenta tu mejor puntuación.",
+            "how": "Canta la voz en cualquier tonalidad, a velocidad normal y sin guía. Cuenta tu mejor puntuación.",
             "sing": "Cantar {part}",
             "gone": "Este desafío ya no existe.",
             "eyebrowSerious": "Una canción para ti",
@@ -8143,6 +8144,7 @@
             "harmonyLearn": "Aprende la voz de {part} que acabas de volar",
             "share": "Comparte tus estrellas",
             "shared": "Compartido",
+            "hearTake": "Escucha tu toma",
             "again": "Volar otra vez",
             "harmonyTry": "Prueba los caminos de armonía"
         },

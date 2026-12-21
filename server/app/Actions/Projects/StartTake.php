@@ -185,6 +185,8 @@ final class StartTake
             'seq' => $this->seq->next($owner),
             // Played and sung (docs/play-along-plan.md, item 7): marked for good, so its stars stay off everywhere.
             'played' => $played,
+            // Flown in Fly the Song, else Sing (null): kept to tell flights apart, never a different kind of take.
+            'source' => ($data['source'] ?? null) === 'flight' ? 'flight' : null,
         ])->save();
 
         // The take's report joins the score history under the take's own id (shown with Plus).

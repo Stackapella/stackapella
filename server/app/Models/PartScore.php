@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read User $user
  * @property-read Template $template
+ * @property string|null $source where the take was sung: 'flight' (Fly the Song), else null (Sing)
  */
 #[UseFactory(PartScoreFactory::class)]
 final class PartScore extends Model

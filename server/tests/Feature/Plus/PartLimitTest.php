@@ -154,6 +154,22 @@ final class PartLimitTest extends TestCase
         $this->assertSame(0, $this->counted('part_limit_reached'));
     }
 
+    public function test_a_free_account_flies_every_part_of_a_library_song_and_is_never_refused(): void
+    {
+        // Fly the Song lands on the library song's project (docs/kite-game-plan.md, "Flight as a take"): the alto, then
+        // the tenor, then the tune, each kept as a flight's take.
+        $this->owner();
+        $library = (string) Str::uuid();
+        $this->saveProject($library)->assertOk();
+        foreach (['alto', 'tenor', 'soprano'] as $i => $key) {
+            $part = (string) Str::uuid();
+            $this->savePart($part, $library, 0, ['order' => $i, 'name' => ucfirst($key), 'templatePartKey' => $key, 'createdAt' => self::NEW])->assertOk();
+            $this->startTake((string) Str::uuid(), $part, Wav::tone(0.5), ['source' => 'flight'])->assertCreated()->assertJsonPath('data.source', 'flight');
+        }
+
+        $this->assertSame(0, $this->counted('part_limit_reached'));
+    }
+
     public function test_an_own_arrangement_counts_unless_a_choir_plan_covers_it(): void
     {
         $user = $this->owner();

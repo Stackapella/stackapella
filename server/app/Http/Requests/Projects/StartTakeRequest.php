@@ -45,6 +45,8 @@ final class StartTakeRequest extends FormRequest
             'scores' => ['nullable', 'array', new JsonSize(16)],
             // Recorded while playing guitar or ukulele (Play along): no stars for it, so its scores aren't kept.
             'played' => ['sometimes', 'boolean'],
+            // Where it was sung: flown in Fly the Song (docs/kite-game-plan.md, "Flight as a take"); absent is Sing.
+            'source' => ['sometimes', 'nullable', 'in:sing,flight'],
         ];
     }
 }

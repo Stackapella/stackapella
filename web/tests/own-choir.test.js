@@ -89,7 +89,9 @@ test('own choir: a quiet first note says the real fix before recording (Hillel, 
     const { FirstNoteStep } = await import('/js/components/first-note.js');
     const { t } = await import('/js/i18n.js');
     const el = document.createElement('div');
-    const app = createApp(FirstNoteStep, { first: 60, song: 'Amazing Grace' });
+    // The listener stands in: the real one opens the mic as it mounts, and it opened late, into the funnel's tests (f_mic
+    // counted there, which failed CI on 2026-12-21).
+    const app = createApp({ ...FirstNoteStep, components: { VoiceCapture: { template: '<div></div>' } } }, { first: 60, song: 'Amazing Grace' });
     app.config.globalProperties.t = t; // as main.js gives every component
     const vm = app.mount(el);
     try {

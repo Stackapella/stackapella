@@ -44,6 +44,10 @@ final class SubmitScoreRequest extends FormRequest
             'notes.*.timingMs' => ['nullable', 'integer', 'between:-10000,10000'],
             // The daily challenge's day, when the take was of it (Boards::toDaily).
             'daily' => ['nullable', 'date_format:Y-m-d'],
+            // Flown in Fly the Song (its board entry is marked), and whether the flight took a harmony fork (then it isn't
+            // ranked: the take is the part it set out on, and a fork sang another).
+            'source' => ['sometimes', 'nullable', 'in:sing,flight'],
+            'paths' => ['sometimes', 'boolean'],
         ];
     }
 }

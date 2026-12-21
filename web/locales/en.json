@@ -10261,6 +10261,7 @@
             "timing": "Scores count after a timing check on this device.",
             "bluetooth": "Scores don't count over Bluetooth headphones: their delay changes as you sing.",
             "take": "This take couldn't be scored.",
+            "paths": "Scores count for one part all the way: this flight took a harmony path.",
             "other": "This take didn't count toward the boards."
         },
         "challenge": {
@@ -10271,7 +10272,7 @@
             "eyebrow": "A challenge",
             "from": "{name} scored {score} on the {part} of {song}. Can you beat it?",
             "fromSomeone": "Someone scored {score} on the {part} of {song}. Can you beat it?",
-            "how": "Sing the part in the song's own key, at full speed, with the guide off. Your best score counts.",
+            "how": "Sing the part in any key, at full speed, with the guide off. Your best score counts.",
             "sing": "Sing the {part}",
             "gone": "This challenge isn't there any more.",
             "eyebrowSerious": "A song for you",
@@ -11966,6 +11967,7 @@
             "harmonyLearn": "Learn the {part} you just flew",
             "share": "Share your stars",
             "shared": "Shared",
+            "hearTake": "Hear your take",
             "again": "Fly again",
             "harmonyTry": "Try the harmony paths"
         },

@@ -199,7 +199,9 @@ test('funnel: signed in, an earlier account first day is taken here, an earlier 
             assert(patched.length === 1, 'nothing sent when the account is earlier');
             // That browser isn't a new arrival: no funnel steps.
             assert(first('f_week1') === false && first('f_lesson1') === false, 'funnel steps counted on an account\'s browser');
-            assert(!(await sentNow()).some((b) => b.events.some((e) => e.kind.startsWith('f_'))), 'an f_ count went');
+            // Named, so a count leaking in from another test's unfinished work says which (CI, 2026-12-21: a one-off).
+            const went = (await sentNow()).flatMap((b) => b.events.map((e) => e.kind)).filter((kind) => kind.startsWith('f_'));
+            assert(!went.length, `an f_ count went: ${went.join(', ')}`);
             // An account day of today, or a bad one, is never taken.
             local.set('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: null }));
             await shareFirstDay({ id: 11, firstDay: '2026-11-20', timezone: zone }, at);

@@ -34,9 +34,10 @@
                         "timing",
                         "bluetooth",
                         "take",
+                        "paths",
                         null
                     ],
-                    "description": "Why it didn't count: sung along (mode), another key, another speed, the guide on, no passed timing check, Bluetooth output, or a take that isn't theirs for this part."
+                    "description": "Why it didn't count: sung along (mode), another speed, the guide on, no passed timing check, Bluetooth output, or a take that isn't theirs for this part. Since 2026-12-22, `paths`: a flight that took a harmony fork (sent `paths: true`), so it sang another part for a while. `key` is no longer sent since 2026-12-22 (any key is ranked), kept only so an older answer still reads."
                 },
                 "best": {
                     "type": [

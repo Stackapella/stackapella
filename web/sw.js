@@ -178,6 +178,7 @@ const SHELL = [
     '/js/views/kite.js',
     '/js/kite-game.js',
     '/js/kite-watercolor.js',
+    '/js/flight-take.js',
     '/js/views/requests.js',
     '/js/views/voices.js',
     '/js/views/own-choir.js',

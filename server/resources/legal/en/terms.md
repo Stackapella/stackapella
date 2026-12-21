@@ -112,8 +112,8 @@ voice down under section 12.
 
 Each song's parts have leaderboards: your friends' (the people you've connected with through a
 challenge, a song you sing on together, or a group) and, if you choose and are 18 or over, a
-worldwide one. A score counts only when it's sung as the app asks (on your own or recording, in the
-song's key, at full speed, the guide off, your timing checked). If you appear on the worldwide
+worldwide one. A score counts only when it's sung as the app asks (on your own or recording, in any
+key, at full speed, the guide off, your timing checked). If you appear on the worldwide
 board, we may listen to the take behind your score to check it, and we may take a score off a board
 if it looks wrong. Don't try to game the scores.
 

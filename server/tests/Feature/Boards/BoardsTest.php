@@ -59,7 +59,7 @@ final class BoardsTest extends TestCase
         $this->actingAs($this->person());
 
         // Sung, but not ranked, and the app is told why.
-        foreach ([['mode', ['mode' => 'along']], ['key', ['keyOffset' => 2]], ['speed', ['speed' => 0.75]], ['guide', ['guideMuted' => false]], ['timing', ['timingChecked' => false]], ['bluetooth', ['output' => 'bluetooth']]] as [$why, $unfair]) {
+        foreach ([['mode', ['mode' => 'along']], ['speed', ['speed' => 0.75]], ['guide', ['guideMuted' => false]], ['timing', ['timingChecked' => false]], ['bluetooth', ['output' => 'bluetooth']]] as [$why, $unfair]) {
             $refused = $this->postJson('/api/boards/scores', $this->score(80, $unfair));
             $this->assertMatchesContract($refused, 'boards.scores.submit', 200);
             $refused->assertJsonPath('data.counted', false)->assertJsonPath('data.why', $why);
@@ -80,6 +80,18 @@ final class BoardsTest extends TestCase
         $row = PartScore::query()->sole();
         $this->assertSame([91, (int) config('boards.scoring_version'), 1, 42], [$row->score, $row->scoring_version, $row->pitch_detector_version, $row->alignment_ms]);
         $this->assertSame([['lit' => true, 'cents' => -8, 'timingMs' => 12]], $row->notes);
+    }
+
+    public function test_a_take_in_any_key_is_ranked_and_keeps_the_key_it_was_sung_in(): void
+    {
+        // Hillel, 2026-12-22: "yeah, i think rank in any key".
+        $this->actingAs($this->person());
+        $up = $this->postJson('/api/boards/scores', $this->score(78, ['keyOffset' => 3]));
+        $this->assertMatchesContract($up, 'boards.scores.submit', 200);
+        $up->assertJsonPath('data.counted', true)->assertJsonPath('data.why', null)->assertJsonPath('data.best', 78);
+        $this->assertSame(3, PartScore::query()->sole()->key_offset);
+        $this->postJson('/api/boards/scores', $this->score(83, ['keyOffset' => -3]))->assertJsonPath('data.counted', true)->assertJsonPath('data.best', 83);
+        $this->assertSame(-3, PartScore::query()->sole()->key_offset);
     }
 
     public function test_a_private_template_has_no_board_and_a_score_takes_only_your_own_voice(): void

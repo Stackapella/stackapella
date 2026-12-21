@@ -20,7 +20,8 @@ if [[ $# -gt 0 ]]; then
 else
   flows=(tests/flows/[a-z]*.py)
 fi
-rm -rf tests/flows/shots
+# FLOW_KEEP_SHOTS=1: two runs side by side (a skin each, a PORT each) share the folder, so neither clears it.
+[[ -n "${FLOW_KEEP_SHOTS:-}" ]] || rm -rf tests/flows/shots
 status=0
 for flow in "${flows[@]}"; do
   [[ "$(basename "$flow")" == "flow.py" ]] && continue

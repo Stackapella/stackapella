@@ -38,6 +38,7 @@ final class TakeResource extends JsonResource
             'sha256' => $take->sha256,
             // Recorded while playing guitar or ukulele (Play along): stars, live pitch and the bleed check are off for it.
             'played' => (bool) ($take->getAttributes()['played'] ?? false),
+            'source' => ($take->getAttributes()['source'] ?? null) === 'flight' ? 'flight' : 'sing',
             'framesPerPeak' => $take->frames_per_peak,
             'peaks8' => Peaks::toBase64($take->peaks),
             'createdAt' => $take->created_at?->utc()->toIso8601ZuluString(),

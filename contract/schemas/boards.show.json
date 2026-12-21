@@ -104,6 +104,14 @@
                             },
                             "you": {
                                 "type": "boolean"
+                            },
+                            "source": {
+                                "type": "string",
+                                "enum": [
+                                    "sing",
+                                    "flight"
+                                ],
+                                "description": "Since 2026-12-22: `flight` for a score flown in Fly the Song (the board marks it with a small paper plane), else `sing`. Ranked alike."
                             }
                         }
                     },
