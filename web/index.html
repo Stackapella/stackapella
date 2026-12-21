@@ -29,16 +29,20 @@
     <script type="importmap">
     {
         "imports": {
-            "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js"
+            "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js",
+            "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"
         },
         "integrity": {
-            "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js": "sha384-Yy+wUwjypE8OL2+tZ7lLLMsIVMFBXibFJCdzCWWWXnuVVdiuS3gViCyubnRyWnSP"
+            "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js": "sha384-Yy+wUwjypE8OL2+tZ7lLLMsIVMFBXibFJCdzCWWWXnuVVdiuS3gViCyubnRyWnSP",
+            "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+            "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6"
         }
     }
     </script>
     <!-- Loaded only when needed, by js/mp3.js (pinned, with SRI); named here so the CSP allows it:
          https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js
-         https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js (js/qr.js, the warm-up's QR code) -->
+         https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js (js/qr.js, the warm-up's QR code)
+         three.js (the import map above) loads only when Evening Kite opens (js/kite-scene.js); its module imports three.core.min.js. -->
     <!-- Vue preloaded on a first visit only (with the service worker in control, its cache answers). -->
     <script src="/js/preload.js"></script>
     <!-- A browser too old for the import map (Safari before 16.4): a plain message, not a blank page. -->

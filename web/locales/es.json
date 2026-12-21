@@ -8088,5 +8088,23 @@
             "label": "Hoy",
             "line": "Estrofa {verse}, línea {line}, {part}"
         }
+    },
+    "kite": {
+        "title": "Cometa al atardecer",
+        "intro": "Canta para volar. Tu voz eleva la cometa: pasa por cada aro para cantar {song}.",
+        "how": "Las notas más agudas vuelan más alto. Si descansas, la cometa baja despacio. Sostén una nota firme y su cola brilla.",
+        "headphones": "Los auriculares ayudan, pero puedes jugar sin ellos.",
+        "start": "Empezar",
+        "score": "Puntos {score}",
+        "combo": "{count} seguidos",
+        "refused": "La cometa necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
+        "noDrawing": "Este navegador no puede dibujar el juego.",
+        "end": {
+            "sang": "Acabas de cantar {song}.",
+            "result": "{through} de {rings} aros, {score} puntos, mejor racha {best}",
+            "ask": "¿Quieres aprender una armonía para esta canción?",
+            "learn": "Aprende una armonía",
+            "again": "Volar otra vez"
+        }
     }
 }

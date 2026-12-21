@@ -281,6 +281,9 @@ return [
         // AI voices (docs/ai-voices-build-plan.md): a playback in which an AI part sang (the app and the site, once a start),
         // and the site's "Hear yourself as a choir" teaser tapped (behind own_choir_teaser).
         'ai_heard', 'choir_teaser',
+        // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), a staff-only prototype: a flight started, one flown to
+        // the end, and the song page opened from its end. Staff's plays only while it's a prototype, never users'.
+        'kite_start', 'kite_end', 'kite_song',
         // Hear yourself as a choir (track B): a song in your own voice heard, gone on into Sing, shared, and a real part
         // recorded that replaced an AI one in it.
         'own_choir_heard', 'own_choir_sing', 'own_choir_shared', 'own_choir_replaced', 'own_choir_download',
@@ -624,6 +627,7 @@ return [
         '2026-12-21' => [
             ['kinds' => ['w1_day', 'w1_take', 'w1_min', 'f_song', 'f_song_parts', 'f_song_other', 'f_choir', 'f_practice'],
                 'note' => 'week one\'s days, takes and minutes in kept takes, and the song, AI choir and practice firsts begin; devices that arrived before have none; 22 December is the first whole day'],
+            ['kinds' => ['kite_start', 'kite_end', 'kite_song'], 'note' => 'Evening Kite\'s counts begin, staff\'s plays of the prototype only'],
         ],
     ],
 

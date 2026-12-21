@@ -11908,5 +11908,23 @@
             "label": "Today",
             "line": "Verse {verse}, line {line}, {part}"
         }
+    },
+    "kite": {
+        "title": "Evening Kite",
+        "intro": "Sing to fly. Your voice lifts the kite: fly through every ring to sing {song}.",
+        "how": "Higher notes fly higher. Rest, and the kite drifts down. Hold a note steady and its tail glows.",
+        "headphones": "Headphones help, but you can play without them.",
+        "start": "Start",
+        "score": "Score {score}",
+        "combo": "{count} in a row",
+        "refused": "The kite needs your mic to fly. Allow the mic, then try again.",
+        "noDrawing": "This browser can't draw the game.",
+        "end": {
+            "sang": "You just sang {song}.",
+            "result": "{through} of {rings} rings, score {score}, best run {best}",
+            "ask": "Want to learn a harmony to it?",
+            "learn": "Learn a harmony",
+            "again": "Fly again"
+        }
     }
 }

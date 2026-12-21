@@ -127,10 +127,12 @@ const IdeasView = screen(() => import('./views/ideas.js').then((m) => m.IdeasVie
 const RequestsView = screen(() => import('./views/requests.js').then((m) => m.RequestsView));
 const VoicesView = screen(() => import('./views/voices.js').then((m) => m.VoicesView));
 const IdeaView = screen(() => import('./views/ideas.js').then((m) => m.IdeaView));
+// Evening Kite (docs/kite-game-plan.md): a singing game's prototype, staff only.
+const KiteView = screen(() => import('./views/kite.js').then((m) => m.KiteView));
 const FIRST_INSTALL_WAIT_MS = 15000; // a timer for when to install, never for audio
 
 const App = {
-    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
+    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, KiteView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
     setup: () => ({ route, COOL_DOWN, hosts }),
     template: `
         <!-- A self-hosted install's credit, as the licence asks, on whichever screen the app opens (components/credit.js). -->
@@ -167,6 +169,7 @@ const App = {
         <RequestsView v-else-if="route.name === 'requests'" />
         <VoicesView v-else-if="route.name === 'voices'" />
         <ResetView v-else-if="route.name === 'fresh'" />
+        <KiteView v-else-if="route.name === 'kite'" />
         <IdeaView v-else-if="route.name === 'idea'" :key="'idea-' + route.params.id" :id="route.params.id" />
         <AuthView v-else-if="route.name === 'auth'" :key="route.params.page" />
         <SettingsView v-else-if="route.name === 'settings'" />

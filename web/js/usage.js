@@ -27,6 +27,8 @@ for (const kind of ['w1_day', 'w1_take', 'w1_min']) KINDS.add(kind);
 // Be the voice (js/be-the-voice.js; the engagement review's section 5): the pool, the invitation, its answers, the
 // guest's run back and where a send stopped. Mirrors server/config/counts.php; take_sent and guide_published are the server's.
 for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv_share_tap:member', 'bv_resume', 'bv_stop:age', 'bv_stop:email', 'bv_stop:check', 'bv_stop:upload', 'bv_stop:beta', 'bv_sheet_tap']) KINDS.add(kind);
+// Evening Kite (views/kite.js, a staff-only prototype): a flight started, one flown to the end, and its song page opened.
+for (const kind of ['kite_start', 'kite_end', 'kite_song']) KINDS.add(kind);
 // AI voices (docs/ai-voices-build-plan.md, phase 1): a playback start in which at least one AI part sings (js/ai-voices.js).
 KINDS.add('ai_heard');
 // Practise the set (docs/practice-playlist-plan.md): a set started, and Repeat my part used.

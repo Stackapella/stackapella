@@ -59,6 +59,8 @@ const routes = [
     { name: 'ideas', pattern: /^\/ideas\/?$/, keys: [] },
     { name: 'requests', pattern: /^\/requests\/?$/, keys: [] }, // song requests (N7)
     { name: 'voices', pattern: /^\/voices\/?$/, keys: [] }, // Lend your voice (views/voices.js)
+    // Evening Kite, a singing game's prototype (docs/kite-game-plan.md): staff only, linked from nowhere.
+    { name: 'kite', pattern: /^\/play\/kite\/?$/, keys: [] },
     { name: 'idea', pattern: /^\/ideas\/([\w-]+)\/?$/, keys: ['id'] },
     { name: 'projects', pattern: /^\/?$/, keys: [] },
 ];
