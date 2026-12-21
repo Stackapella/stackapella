@@ -26,7 +26,7 @@ LESSONS = {
     "imp-1-challenge": "A tune you know less",
     "imp-2-below": "A third above, an octave down, is a sixth below",
     "imp-2-hold": "Lost? Hold your note until it rubs, then step",
-    "imp-2-echo": "Hear a line once, then harmonise it as it comes ",
+    "imp-2-echo": "Hear a line once, then harmonize it as it comes ",
     "imp-2-challenge": "Steal Away, the spiritual's refrain",
     "imp-3-chord": "A basic chord, a triad, has three notes",
     "imp-3-two-ways": "Two ways to make a part your own",

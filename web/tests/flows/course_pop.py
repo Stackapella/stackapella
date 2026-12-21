@@ -26,7 +26,7 @@ LESSONS = {
     "pop-3-colours": "The same line can be breathy, bright or twangy",
     "pop-3-crooner": "Crooning became popular",
     "pop-3-twang": "A little twang gives country singing its edge",
-    "pop-3-challenge": "Aura Lee's verse in the colour",
+    "pop-3-challenge": "Aura Lee's verse in the color",
     "pop-4-where": "A rule of thumb",
     "pop-4-answer": "The guide styles a line its way",
     "pop-4-yours": "Beautiful Dreamer's first line",

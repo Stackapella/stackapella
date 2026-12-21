@@ -539,13 +539,22 @@ export const Exercise = {
         /** What's drawn: the notes heard, and (for a turn) the notes to sing back; trying, just the notes. */
         shown() {
             if (this.mode === 'try') return this.laid.guide;
-            if (this.onePass) return this.laid.target;
+            // Call and response: while the call plays, its own notes and words, as the shantyman's (or the guide's), not yours.
+            if (this.onePass) return this.calling ? this.laid.guide : this.laid.target;
             if (this.exercise.turn !== false) return [...this.laid.guide, ...this.laid.target];
             // Over a drone, the listen-only notes (an echo's call) sit faint at their own beats.
             const heard = this.laid.guide.filter((n) => n.listenOnly);
             return heard.length ? [...heard, ...this.laid.target] : this.laid.target;
         },
         firstTarget: (vm) => vm.shown.length - vm.laid.target.length,
+        /**
+         * A call and response (`answer`) drawn in one pass, while the call plays: the lane shows the call's notes and words,
+         * dimmed as heard-only, then your answer's from your turn (the host, 2026-12-21: Sea shanties' "the notes I heard
+         * didn't match the lyrics that were written on the screen").
+         */
+        calling: (vm) => vm.onePass && !!vm.exercise.answer && vm.running && vm.phaseKey === 'listen',
+        /** The notes the lane is framed and labelled for: a call and response's both, so it never jumps at your turn. */
+        framed: (vm) => (vm.onePass && vm.exercise.answer ? [...vm.laid.guide, ...vm.laid.target] : vm.shown),
         /** The beats where a chord starts, for `lights: "changes"`. */
         changeBeats: (vm) => new Set((vm.exercise.chords ?? []).map((c) => c.beat)),
         /** `lights: "off"`: nothing drawn or lit while you sing; the notes are still scored. */
@@ -560,8 +569,8 @@ export const Exercise = {
         },
         /** Your own notes' frame (and any choices'), before partner lines are fitted in. */
         ownFrame() {
-            const choices = this.shown.filter((n) => n.choices).flatMap((n) => n.choices.map((pitch) => ({ ...n, pitch })));
-            const notes = [...this.shown, ...choices].filter((n) => Number.isFinite(n.pitch)).map((n) => ({ start: n.beat, end: n.beat + n.length, pitch: n.pitch }));
+            const choices = this.framed.filter((n) => n.choices).flatMap((n) => n.choices.map((pitch) => ({ ...n, pitch })));
+            const notes = [...this.framed, ...choices].filter((n) => Number.isFinite(n.pitch)).map((n) => ({ start: n.beat, end: n.beat + n.length, pitch: n.pitch }));
             return frameFor(notes, 0, { from: -Infinity, to: Infinity, maxSpan: 48 }) ?? { centre: 60, span: CAMERA.minSpan };
         },
         /**
@@ -590,11 +599,11 @@ export const Exercise = {
         /** Labelled, a turn draws its notes once and the playhead crosses them twice: listening, then singing back (Hillel's warm-up design). */
         onePass: (vm) => vm.labelled && vm.exercise.turn !== false && vm.mode !== 'try',
         /** The beats across the lane: the whole run, or one pass. */
-        span: (vm) => (vm.onePass ? vm.laid.end - vm.laid.turnFrom : vm.laid.end),
+        span: (vm) => (vm.onePass ? Math.max(vm.laid.end - vm.laid.turnFrom, vm.exercise.answer ? vm.laid.turnFrom - 0.5 : 0) : vm.laid.end),
         edge: (vm) => (vm.labelled ? 44 : 8),
         /** The pitches the exercise uses, for the labelled rows. */
         pitchesUsed() {
-            return [...new Set(this.shown.map((n) => n.pitch).filter(Number.isFinite))];
+            return [...new Set(this.framed.map((n) => n.pitch).filter(Number.isFinite))];
         },
         /** The bricks: big and chunky, as in the arcade lanes (Hillel), taller as the frame zooms in. */
         barH: (vm) => Math.round(Math.max(34, Math.min(48, vm.rowH * 1.5))),
@@ -791,7 +800,7 @@ export const Exercise = {
         },
         /** A note only to listen to (the guide before your turn) is dashed; one to sing is a gem, alive as it comes, is sung, or is missed. */
         brickState(n, i) {
-            if (n.listenOnly) return { ghost: true };
+            if (n.listenOnly || this.calling) return { ghost: true };
             const toSing = this.mode === 'listen' || this.mode === 'try' || this.exercise.turn === false || i >= this.shown.length - this.laid.target.length;
             if (!toSing) return { ghost: true };
             // The spec's states (docs/glass-spec.md 1, 4), each envelope from the audio clock's beat: the next note's glow
@@ -880,6 +889,7 @@ export const Exercise = {
             return n.lyric && n.length * this.pxPerBeat >= 60 ? t('course.turns.note', { n: number, sound: n.lyric }) : number;
         },
         litNow(i) {
+            if (this.calling) return false;
             if (this.turns) return (this.stage === 'done' && this.matched ? this.matched : this.ticked).has(i - this.firstTarget);
             return this.lit.has(i);
         },
