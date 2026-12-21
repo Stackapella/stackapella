@@ -260,20 +260,34 @@ final class OwnChoir
      */
     public static function paidMonthStart(User $user): Carbon
     {
+        return self::paidMonth($user)[0];
+    }
+
+    /**
+     * Paid Plus's month now: when it began and when it resets. Each end is whole months counted from the anchor itself,
+     * never from the month before, so a renewal on the 31st resets on the 31st (or the month's last day), not drifting
+     * to the 30th after a short month (GpuCostTest, 2026-12-21).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function paidMonth(User $user): array
+    {
         $attributes = $user->getAttributes();
-        $anchor = collect([$attributes['plus_renews_at'] ?? null, $attributes['store_plus_until'] ?? null, $attributes['plus_paid_until'] ?? null])
-            ->first(static fn (mixed $at): bool => is_string($at));
-        $start = is_string($anchor) ? Carbon::parse($anchor) : now()->startOfMonth();
+        $at = collect([$attributes['plus_renews_at'] ?? null, $attributes['store_plus_until'] ?? null, $attributes['plus_paid_until'] ?? null])
+            ->first(static fn (mixed $value): bool => is_string($value));
+        $anchor = is_string($at) ? Carbon::parse($at) : now()->startOfMonth();
+        $month = static fn (int $k): Carbon => $k >= 0 ? $anchor->copy()->addMonthsNoOverflow($k) : $anchor->copy()->subMonthsNoOverflow(-$k);
 
-        while ($start->gt(now())) {
-            $start->subMonthNoOverflow();
+        $k = 0;
+        while ($month($k)->gt(now())) {
+            $k--;
         }
 
-        while ($start->copy()->addMonthNoOverflow()->lte(now())) {
-            $start->addMonthNoOverflow();
+        while ($month($k + 1)->lte(now())) {
+            $k++;
         }
 
-        return $start;
+        return [$month($k), $month($k + 1)];
     }
 
     /**
@@ -282,12 +296,12 @@ final class OwnChoir
     public static function quota(User $user): array
     {
         $tier = self::tier($user);
-        $since = $tier === 'paid' ? self::paidMonthStart($user) : now()->subDays((int) config('own_choir.window_days'));
+        [$since, $next] = $tier === 'paid' ? self::paidMonth($user) : [now()->subDays((int) config('own_choir.window_days')), null];
         $when = DB::raw('coalesce(first_claimed_at, created_at)');
         $window = $tier === 'paid' ? self::charged($user) : self::counted($user);
         $window->where($when, '>=', $since);
         $oldest = (clone $window)->min($when);
-        $resets = $tier === 'paid' ? $since->copy()->addMonthNoOverflow() : (is_string($oldest) ? Carbon::parse($oldest)->addDays((int) config('own_choir.window_days')) : null);
+        $resets = $tier === 'paid' ? $next : (is_string($oldest) ? Carbon::parse($oldest)->addDays((int) config('own_choir.window_days')) : null);
 
         return [
             'freeLeft' => self::freeUsed($user) ? 0 : max(0, (int) config('own_choir.free_songs') - self::counted($user, byEmail: true)->count()),

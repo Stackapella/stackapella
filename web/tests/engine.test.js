@@ -506,3 +506,54 @@ test('engine: a rebuild under something playing says it may play on; two at once
     engine.onRebuilt = before;
     engine.removePart('a');
 });
+
+const loudest = (samples) => samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
+test('engine: two unlocks at once make one context, and a part added between them plays (Sentry JAVASCRIPT-11)', async () => {
+    // A double tap, or a play and another screen's unlock: each built its own context, and a part made between them kept
+    // its nodes on the first, so the next play threw "cannot connect to an AudioNode belonging to a different audio context".
+    const Real = window.AudioContext;
+    let made = 0;
+    window.AudioContext = class extends Real {
+        constructor(...args) {
+            super(...args);
+            made++;
+        }
+    };
+    const other = new Engine();
+    try {
+        const first = other.unlock();
+        const second = other.unlock();
+        await first;
+        const sr = other.sampleRate;
+        other.setPart('a', harmonyPart(sr, { notes: [60], bpm: 120 }), sr, mix);
+        await second;
+        assert(made === 1, `${made} contexts made`);
+        assert(other.parts.get('a').gain.context === other.ctx, 'the part is on another context than the one in use');
+        other.setLoopback(true);
+        const playing = other.play({ fromSeconds: 0, record: true, latencyFrames: 0 });
+        while (other.ctx.currentTime < playing.startTime + 0.4) await pause(20);
+        const take = await other.stop();
+        assert(loudest(take.samples) > 0.05, `the part was not heard (${loudest(take.samples)})`);
+    } finally {
+        window.AudioContext = Real;
+        await other.ctx?.close().catch(() => {});
+    }
+});
+
+test('engine: a part added while a rebuild makes its context is kept, on the new context, and plays', async () => {
+    const from = engine.sampleRate;
+    const to = from === 48000 ? 44100 : 48000;
+    const rebuilt = engine.rebuild(to);
+    engine.setPart('late', harmonyPart(from, { notes: [60], bpm: 120 }), from, mix); // the new context is still being built
+    await rebuilt;
+    const part = engine.parts.get('late');
+    assert(part, 'the part added during the rebuild was dropped');
+    assert(part.gain.context === engine.ctx, 'the part was left on the old context');
+    const playing = engine.play({ fromSeconds: 0, record: true, latencyFrames: 0 });
+    await untilAudioTime(playing.startTime + 0.4);
+    const take = await engine.stop();
+    assert(loudest(take.samples) > 0.05, `the part was not heard (${loudest(take.samples)})`);
+    engine.removePart('late');
+    await engine.rebuild(from);
+});

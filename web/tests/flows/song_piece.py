@@ -17,12 +17,16 @@ LESSON = "2-vowels"
 
 
 def add_piece(f, template):
-    """The lesson's song piece, written into the course as read (a page load would read course.json again)."""
+    """The lesson's song piece, written into the course as read (a page load would read course.json again): in the lesson and in
+    each of its variants (sing2's, on for everyone, is the lesson as sung), after its opening card and its first drill only, so
+    the flow sings one drill whatever the lesson has grown to."""
     f.run(f"""const {{ learning, loadLearning }} = await import('/js/stores/learning.js'); await loadLearning();
         const lesson = learning.course.units.flatMap((u) => u.lessons).find((l) => l.id === {json.dumps(LESSON)});
-        lesson.steps = lesson.steps.filter((s) => !s.songPiece);
-        lesson.steps.push({{ kind: 'play', songPiece: true, text: {{ en: 'Now the same thing in a real song: Michael, row the boat ashore.' }},
-            exercise: {{ song: {{ template: {json.dumps(template)}, part: 'soprano', phrases: [0] }} }} }});""")
+        const piece = {{ kind: 'play', songPiece: true, text: {{ en: 'Now the same thing in a real song: Michael, row the boat ashore.' }},
+            exercise: {{ song: {{ template: {json.dumps(template)}, part: 'soprano', phrases: [0] }} }} }};
+        const shape = (steps) => {{ const drill = steps.findIndex((s) => s.kind === 'play' && !s.songPiece); return [...steps.filter((s, i) => !s.songPiece && (s.kind !== 'play' || i === drill)), piece]; }};
+        lesson.steps = shape(lesson.steps);
+        for (const v of Object.values(lesson.variants ?? {{}})) if (v.steps) v.steps = shape(v.steps);""")
 
 
 def sing_drill(f):

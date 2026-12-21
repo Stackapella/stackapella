@@ -39,6 +39,7 @@ export class Engine {
         this.onDeviceChange = null;
         this.onRebuilt = null; // () => void: what was playing stopped for a new context (rebuild), and may play on
         this.rebuilding = null; // a rebuild going on: opening the mic and playing wait for it
+        this.starting = null; // the first context being built: a second unlock waits for it instead of building another
         this.onInterrupt = null; // (reason) => void: 'audio' (the context stopped) or 'mic' (the mic ended)
         this.micPending = null;
         this.micGeneration = 0;
@@ -56,22 +57,31 @@ export class Engine {
     /** Must run from a tap: browsers (iOS above all) only start audio after a user gesture. */
     async unlock() {
         await this.rebuilding?.catch(() => {});
+        // One context, however many taps or screens ask at once: two builds side by side left the parts made in between on
+        // the first context, and the next play could not connect them (Sentry JAVASCRIPT-11, 2026-12-21).
         if (!this.ctx) {
-            if (navigator.audioSession) {
-                try {
-                    navigator.audioSession.type = 'play-and-record';
-                } catch (error) {
-                    console.warn('audioSession.type could not be set', error);
-                }
-            }
-            await this.build();
-            if (!this.listening) {
-                navigator.mediaDevices?.addEventListener('devicechange', () => this.onDeviceChange?.());
-                this.listening = true;
-                this.setUpMediaSession();
-            }
+            this.starting ??= this.start().finally(() => {
+                this.starting = null;
+            });
+            await this.starting;
         }
         await this.ctx.resume();
+    }
+
+    async start() {
+        if (navigator.audioSession) {
+            try {
+                navigator.audioSession.type = 'play-and-record';
+            } catch (error) {
+                console.warn('audioSession.type could not be set', error);
+            }
+        }
+        await this.build();
+        if (!this.listening) {
+            navigator.mediaDevices?.addEventListener('devicechange', () => this.onDeviceChange?.());
+            this.listening = true;
+            this.setUpMediaSession();
+        }
     }
 
     /**
@@ -175,12 +185,9 @@ export class Engine {
         this.cancelCapture();
         const old = this.ctx;
         const oldMicSource = this.mic?.source;
-        const parts = [...this.parts.entries()];
         await this.build(sampleRate);
-        this.parts = new Map();
-        for (const [id, part] of parts) {
-            this.addPart(id, part.buffer, part.mix, part.offsetSeconds);
-        }
+        // Every part made again on the new context, read after the build: one added while it was being made is kept too.
+        this.adoptParts();
         if (this.room) this.setRoom(this.room.channels, this.room.wet);
         // The old context goes first: some WebKit versions give silence to a second source on a stream.
         oldMicSource?.disconnect();
@@ -446,6 +453,13 @@ export class Engine {
         return !!part;
     }
 
+    /** Parts whose nodes belong to an older context are made again on this one, keeping their audio, level, pan and offset. */
+    adoptParts() {
+        for (const [id, part] of [...this.parts]) {
+            if (part.gain.context !== this.ctx) this.addPart(id, part.buffer, part.mix, part.offsetSeconds);
+        }
+    }
+
     addPart(id, buffer, mix, offsetSeconds) {
         this.removePart(id);
         const gain = this.ctx.createGain();
@@ -567,6 +581,7 @@ export class Engine {
         // speed at a loop's end). Only what was scheduled from that frame on is cancelled.
         if (startFrame === null) this.stopSources();
         else this.stopSourcesFrom(startFrame);
+        this.adoptParts(); // a source can only play into nodes of its own context
         // `silent`: nothing reaches the speakers this run (a take sung without headphones: Hillel, 2026-11-22), on the
         // context's clock; the recording itself is untouched. Stopping puts the sound back.
         this.playBus.gain.cancelScheduledValues(0);

@@ -45,7 +45,10 @@ def journey(f):
     f.go(HOME, "document.querySelector('#app header')")
     # A singer in their first week: the first-week card speaks, never the Today line.
     f.run(SEED % 3)
-    away(f, 5)
+    # Sung in this first week too: the week is dated from the first day sung (js/first-week.js), not only the start.
+    f.run("""const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
+        for (const l of Object.values(p.lessons)) l.at = Date.now() - 3 * 86400000; await db.put('learning', p, 'progress');""")
+    away(f, 2)
     home(f)
     assert not f.js(f"!!{LINE}"), "the Today line in the first week"
 
@@ -60,9 +63,11 @@ def journey(f):
     assert f.js(f"{LINE}.hasAttribute('data-today-leads')"), "the pick doesn't lead past week one"
     # Home v2: back after days away the workout is the plan's Step 1, the lesson Step 2.
     # One eyebrow, the kind (layout 1b); its step's number said to a screen reader.
-    assert f.js("document.querySelector('[data-today-eyebrow] .sr-only').textContent.trim()") == t(f, "home.plan.step", {"n": 1, "kind": t(f, "home.plan.kind.workout")})
-    assert f.js("document.querySelector('[data-today-eyebrow] [aria-hidden]:not([data-plan-mark])').textContent.trim()") == t(f, "home.plan.kind.workout")
-    assert f.js("document.querySelector('[data-plan-step-label] .sr-only').textContent.trim()").startswith(t(f, "home.plan.step", {"n": 2, "kind": t(f, "home.plan.kind.lesson")}))
+    assert f.js("document.querySelector('[data-today-eyebrow] .sr-only').textContent.trim()") == t(f, "home.plan.stepNumber", {"n": 1})
+    # One label (Home's top, 2026-12-20): "Step n" for a screen reader, then the eyebrow as seen, never hidden from it.
+    assert f.js("document.querySelector('[data-today-eyebrow] > span:last-child').textContent.trim()") == t(f, "home.plan.kind.workout")
+    assert not f.js("!!document.querySelector('[data-today-eyebrow] [aria-hidden]:not([data-plan-mark])')"), "the eyebrow hidden from a screen reader"
+    assert f.js("document.querySelector('[data-plan-step-label] .sr-only').textContent.trim()") == t(f, "home.plan.stepNumber", {"n": 2})
     # One primary on the screen: the pick's, or with a director's Your choir leading (this member directs Thursday Singers),
     # Your choir's Open and the course card's buttons all outline.
     primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")

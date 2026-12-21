@@ -328,7 +328,10 @@ def journey(f):
     f.wait("document.querySelector('[data-start-workout]')", what="the workout's Start")
     assert f.js("document.querySelector('[data-start-workout]').classList.contains('btn-primary')"), "day 2: Start workout is primary"
     # The day the course started (the lead's F20): Continue lesson is the one primary action, so Start is secondary.
-    f.run("""const db = await import('/js/db.js'); const kept = await db.get('learning', 'progress'); await db.put('learning', { ...kept, startedAt: Date.now() - 60000 }, 'progress');""")
+    # (The day one's week starts on is the first day sung, js/first-week.js: its lessons sung today too, not only started.)
+    f.run("""const db = await import('/js/db.js'); const kept = await db.get('learning', 'progress'); const now = Date.now() - 60000;
+        const lessons = Object.fromEntries(Object.entries(kept.lessons ?? {}).map(([id, l]) => [id, { ...l, at: now }]));
+        await db.put('learning', { ...kept, startedAt: now, lessons }, 'progress');""")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-start-workout]')")
     assert f.js("document.querySelector('[data-start-workout]').classList.contains('btn-secondary')"), "day 0: Start workout is secondary"
     # Day 7 (onboarding step 11): the first week's card, its plain facts, put away with Got it.

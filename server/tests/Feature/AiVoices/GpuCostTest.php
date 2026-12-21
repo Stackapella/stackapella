@@ -71,6 +71,9 @@ final class GpuCostTest extends TestCase
 
     public function test_paid_plus_counts_part_minutes_and_says_what_a_song_needs(): void
     {
+        // Pinned to a day whose renewal ten days on is the 31st: unpinned, this read the calendar and failed on the day a
+        // month's drift showed (2026-12-21). PaidMonthTest walks the month ends themselves.
+        $this->travelTo(now()->setDate(2026, 12, 21)->setTime(12, 0));
         // Bought in an app, renewing in ten days: its month began twenty-odd days ago.
         $paid = $this->singer(['store_plus_until' => now()->addDays(10)]);
         $needed = OwnChoir::partMinutes((array) json_decode((string) DB::table('template_versions')->where('id', $this->version())->value('data'), true));

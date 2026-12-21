@@ -33,6 +33,10 @@ def wear(f, skin):
 def library_cards(f):
     """The library's song cards as they are: no fill, padding or edge of their own, and their picture and words the card's whole
     width (on 2026-12-07 another card's styles squashed them)."""
+    # The run's skin is pinned on every page (flow.py): lifted here, so each skin worn below is the one the page reads.
+    if f.skin == "game" and f.skin_pin:
+        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
+        f.skin_pin = None
     for skin in ("serious", "game") if f.skin == "game" else (f.skin,):
         wear(f, skin)
         f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]')")
