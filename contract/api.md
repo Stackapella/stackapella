@@ -1914,7 +1914,11 @@ guitar or ukulele, for everyone once it's on, staff before. `choirGallery` (sinc
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
 `singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards in game mode. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email
-you" line and Settings' choir email row; off, none of the three, so the app never promises an email that won't come. `plusLimits` (since 2026-11-23): Plus's numbers as the site's Plus words give them, `{ "choirMinutes", "choirSongs",
+you" line and Settings' choir email row; off, none of the three, so the app never promises an email that won't come. `partLimit` (since 2026-12-21, the `part_limit` switch, docs/plus-value-plan.md feature 1): `{ "limit", "since",
+"choirSongs" }`, or null while the switch is off: the parts with a take on each of your own songs (the free plan's 2;
+null with Plus), the day (UTC, `YYYY-MM-DD`) it went on (a part made on a device before it is never limited), and the
+slugs of their own arrangements a choir plan covers (never limited). A guest gets the free plan's. The app asks for Plus
+before a third part's first take, as `takes.create` refuses it. `plusLimits` (since 2026-11-23): Plus's numbers as the site's Plus words give them, `{ "choirMinutes", "choirSongs",
 "storageBytes" }`: the AI choir's part-minutes a month, about how many songs that is (minutes over 4, at least 1), and
 the storage, from the server's config, so the app never types them. `aiMark` (since 2026-11-23, EU AI Act Article 50): `{ "text", "generator", "digitalSourceType" }`, the one wording
 of the machine-readable marking every file holding an AI voice carries. The app writes it into its own exports that
@@ -2778,6 +2782,16 @@ Start sending a take. **Request:** `{ "id": "<uuid>", "partId": "<uuid>", "sampl
 - `403 email_unverified`: an unverified account's takes wait until it's verified;
 - `403 storage_limit`: it doesn't fit in the allowance, counting the part's current take as gone
   (so re-recording at the limit works);
+- **parts on your own songs: 2 free, unlimited with Plus** (since 2026-12-21, the `part_limit` switch, on;
+  docs/plus-value-plan.md, feature 1): the first take of a part with none yet (a take that didn't fail and isn't in the
+  bin), on one of the owner's own songs, where two other parts already have one, answers `403 plus_required` with
+  `reason: part_limit`, `limit` (2) and `used` (the other parts with a take), so the app shows its Plus sheet. The owner's
+  plan decides. An own song is the owner's project with no template, or a template of their own that isn't a song we
+  gave them; never a library song, someone else's arrangement (learning), a song kept from a course
+  (`settings.fromLesson`) or a choir's own song a choir plan covers (auth.config `partLimit.choirSongs`). A retake, and
+  every part that already has a take, are never refused; a part made on a device before `partLimit.since` is exempt
+  (a guest's songs). Counts: `own_part_new:free|plus` (each new part on an own song), `part_limit_reached` (each
+  refusal);
 - the `upload` URL opens its `PUT` for 3 minutes (see "Uploads"); the same `id` again answers the take as it is, with a fresh
   `upload` while it's `uploading`; the
   same `id` with other numbers (another `sha256`) is a `422` on `id`;
@@ -2927,7 +2941,8 @@ takes they recorded, largest first: `bytes` its current takes, `binBytes` its ol
 bin (which don't count, and `bin.purgeTakes` clears). `allowances` (since 2026-11-29, UX review ★5, Settings' Free plan
 list) is each free allowance and how much is used, in one place: `tracks` ({ freeSong }, tracks.claim's first song),
 `mixes` and `songs` ({ used, limit }: mixes.claim's 3, projects.save's song_limit of 5; `songs` null until that limit
-lands), `choir` ({ freeLeft, free }, the
+lands), `parts` ({ limit }: parts with a take on each own song, the free plan's 2; null while the `part_limit` switch is off,
+since 2026-12-21), `choir` ({ freeLeft, free }, the
 AI choir's free songs; null while own choir isn't on for them), `privateSongs` ({ used, limit }, private or unlisted
 arrangements kept, the free plan's 1) and `storage` ({ usedBytes, limitBytes }). Each `limit` is null with Plus.
 **Request:** none.

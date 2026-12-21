@@ -5,10 +5,13 @@ declare(strict_types=1);
 // Plus's features, one list every page reads (App\Support\Site\PlusFeatures; Hillel's approved marketing review,
 // 2026-11-22): marketing owns the words. Each item is [label, line, fact], Hillel's Plus page design (2026-12-07): the app's
 // tiles show the three (web/locales' plus.page, the same words); the site says the label in bold, then the line and the fact
-// as sentences. Then its short name for the one-line form. In this order; `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `together` only while plus_teams is on. :storage, :minutes and
+// as sentences. Then its short name for the one-line form. In this order; `parts` shows only while part_limit is on (it leads:
+// docs/plus-value-plan.md, "What Plus's page says"), `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `together` only while plus_teams is on. :storage, :minutes and
 // :songs are filled from config. Prices stay outside the list.
 return [
     'items' => [
+        // Only while part_limit is on (2 parts on your own songs, then Plus): the plan's lead after wave 1.
+        'parts' => ['Unlimited parts', 'Stack every harmony on your own songs', 'Two are free on each song of your own. Library songs and lessons are never limited.'],
         // Only while tracks_plus is on (taking a part away is Plus): first, the plainest reason to pay.
         'tracks' => ['Learning tracks', 'Every song, your way', 'Your part louder, or the song without it, to download as MP3 or WAV.'],
         'choir' => ['AI choir', 'Every part, in a voice like yours', ':minutes minutes a month, about :songs songs, yours to download.'],
@@ -24,6 +27,7 @@ return [
     'together_seats' => ['Friends', 'Sing together, free for them', 'Invite friends to sing on your songs.'],
     'together_seats_short' => 'singing with friends',
     'short' => [
+        'parts' => 'unlimited parts on your own songs',
         'tracks' => 'learning tracks of every song to take with you',
         'choir' => 'about :songs songs a month in a voice like yours',
         'together' => 'singing together',

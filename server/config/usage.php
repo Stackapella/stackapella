@@ -32,6 +32,9 @@ return [
             'templates' => 1,
             // Own songs whose mix (MP3 or WAV) they may download (docs/plus-sales-plan.md section 7.4; mixes.claim).
             'mixes' => 3,
+            // Parts with a take on one of their own songs (docs/plus-value-plan.md, feature 1; App\Support\Usage\PartLimit),
+            // while the part_limit switch is on: only a new part's first take is gated.
+            'parts' => 2,
         ],
         'plus' => [
             'projects' => null,
@@ -39,8 +42,13 @@ return [
             'singers' => 20,
             'templates' => null,
             'mixes' => null,
+            'parts' => null,
         ],
     ],
+
+    // The day the parts limit went on (UTC): a part made on a device before it is never limited, so nothing recorded
+    // before, a guest's offline songs included, is ever refused at sync.
+    'part_limit_since' => (string) (env('PART_LIMIT_SINCE') ?: '2026-12-21'),
 
     // Choir groups (contract/api.md, "Choir groups"): members a group, groups a director.
     'group_members' => 60,

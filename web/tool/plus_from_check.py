@@ -18,6 +18,7 @@ counted = set(re.findall(r"'([a-z_\-]+)'", re.search(r"PLUS_FROMS = \[([^\]]*)\]
 # A `from` given by a variable: where its values are read from (a file and a pattern), so a new one is still checked.
 DYNAMIC = {
     "PRIVATE_MOMENT": ("js/components/private-plus.js", r"PRIVATE_MOMENT = '([a-z_]+)'"),
+    "PART_LIMIT_MOMENT": ("js/components/part-limit.js", r"PART_LIMIT_MOMENT = '([a-z_]+)'"),
     "trackFrom": ("js/views/studio.js", r"trackFrom(?:: | = )(?:\$event\.pack \? )?'([a-z_]+)'(?: : '([a-z_]+)')?"),
     "plusFor": ("js/views/studio.js", r"PLUS_TITLES = \{([^}]*)\}"),
     "surface": ("js/components/plus-high.js", r"^    ([a-z_]+): \{ title: tk\("),

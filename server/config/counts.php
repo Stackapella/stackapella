@@ -117,6 +117,8 @@ return [
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack', 'plus_sheet_tap:away',
         // Practise away started (Plus or the free song).
         'away_play',
+        // Parts on your own songs (docs/plus-value-plan.md, feature 1): the Plus sheet at the third part, shown and tapped.
+        'plus_sheet_shown:part_limit', 'plus_sheet_tap:part_limit',
         'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
         // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
@@ -284,6 +286,8 @@ return [
         // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), a staff-only prototype: a flight started, one flown to
         // the end, and the song page opened from its end. Staff's plays only while it's a prototype, never users'.
         'kite_start', 'kite_end', 'kite_song',
+        // Its stars shared (the end's card), and a flight that flew a harmony fork's ring (after a first flight).
+        'kite_share', 'kite_harmony',
         // Hear yourself as a choir (track B): a song in your own voice heard, gone on into Sing, shared, and a real part
         // recorded that replaced an AI one in it.
         'own_choir_heard', 'own_choir_sing', 'own_choir_shared', 'own_choir_replaced', 'own_choir_download',
@@ -402,6 +406,9 @@ return [
         'tracks_claimed',
         // Mix downloads (mixes.claim): the free plan's last free song taken, and each refusal past it.
         'mix_free_used', 'mix_limit_reached',
+        // Parts on your own songs (docs/plus-value-plan.md, feature 1; takes.create): a new part refused past the free two,
+        // and each new part started on an own song, by its owner's plan.
+        'part_limit_reached', 'own_part_new:free', 'own_part_new:plus',
         // A director's set link: made, opened (sets.show or the site's /set page), and its handout shown (/set/<code>/print,
         // counted apart since 2026-11-29, director path fix 12). No song, no choir.
         'set_made', 'set_opened', 'set_print',
@@ -628,6 +635,11 @@ return [
             ['kinds' => ['w1_day', 'w1_take', 'w1_min', 'f_song', 'f_song_parts', 'f_song_other', 'f_choir', 'f_practice'],
                 'note' => 'week one\'s days, takes and minutes in kept takes, and the song, AI choir and practice firsts begin; devices that arrived before have none; 22 December is the first whole day'],
             ['kinds' => ['kite_start', 'kite_end', 'kite_song'], 'note' => 'Evening Kite\'s counts begin, staff\'s plays of the prototype only'],
+            ['kinds' => ['kite_share', 'kite_harmony'], 'note' => 'the flight game\'s shares and harmony flights begin, staff\'s plays of the prototype only'],
+            // The parts limit (docs/plus-value-plan.md, feature 1; Hillel, "now"): a free account's own song takes 2 parts, a third
+            // needs Plus; library songs, lessons and choir songs never. Its read is before and after; part1's arms both get it.
+            ['kinds' => ['f_take', 'f_week1', 'w1_take', 'w1_min', 'f_harmony', 'take_recorded', 'song_created', 'part_limit_reached', 'own_part_new:*', 'plus_sheet_shown:part_limit', 'plus_sheet_tap:part_limit', 'plus_page_shown:part_limit', 'checkout_started:*'],
+                'note' => 'the parts limit goes on: a free account\'s third part on a song of its own needs Plus (library songs, lessons and choir songs never), and part_limit_reached, own_part_new and the part_limit sheet begin; 22 December is the first whole day'],
         ],
     ],
 

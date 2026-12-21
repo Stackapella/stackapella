@@ -98,6 +98,7 @@
                         "tracks",
                         "mixes",
                         "songs",
+                        "parts",
                         "choir",
                         "privateSongs",
                         "storage"
@@ -162,6 +163,25 @@
                                         "null"
                                     ],
                                     "description": "Null with Plus (no limit)."
+                                }
+                            }
+                        },
+                        "parts": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "limit"
+                            ],
+                            "description": "Parts with a take on each of your own songs (the part_limit switch, docs/plus-value-plan.md feature 1): the free plan's 2, null with Plus. Null while the switch is off.",
+                            "properties": {
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
                                 }
                             }
                         },

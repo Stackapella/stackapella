@@ -150,7 +150,11 @@ def journey(f):
     assert t(f, "boss.review.title") in f.js("document.querySelector('[data-boss-intro]').innerText"), "named Unit review"
     f.run("localStorage.removeItem('stackapella.gameEffects')")
 
-    # Serious mode: the same, calm, with "Review passed" and no bar.
+    # Serious mode: the same, calm, with "Review passed" and no bar. The harness pins the run's skin on every new page (flow.py
+    # skin_pin, since calm became the unchosen default on 2026-12-14): lifted here, so the switch the page makes sticks.
+    if f.skin_pin:
+        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
+        f.skin_pin = None
     f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
     time.sleep(0.5)
     calm_review(f)

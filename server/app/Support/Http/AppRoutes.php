@@ -28,8 +28,8 @@ final class AppRoutes
         'signin', 'signin/*', 'verify', 'reset', 'email/*', 'notice', 'auth/*', 'preview/*', 'teacher/*', 'connect/*',
         // Practise away's one-file player of their own songs (web/js/router.js `away`).
         'away',
-        // Evening Kite, a singing game's prototype (web/js/router.js `kite`; docs/kite-game-plan.md): staff only.
-        'play/*',
+        // Fly the Song, a singing game's prototype (web/js/router.js `kite`; docs/kite-game-plan.md): staff only.
+        'fly-the-song',
     ];
 
     public static function is(Request $request): bool

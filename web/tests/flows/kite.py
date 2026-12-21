@@ -1,4 +1,5 @@
-"""Evening Kite (docs/kite-game-plan.md; js/views/kite.js), a singing game's prototype at /play/kite, staff only. A fake mic
+"""Fly the Song (docs/kite-game-plan.md; js/views/kite.js; first called Evening Kite), a singing game's prototype at
+/fly-the-song, staff only. It starts from the singer's own held note, which sets the song's key. A fake mic
 (an oscillator on the page's own AudioContext, standing in for getUserMedia) sings: silent, the kite drifts down and no ring
 is flown through; singing Amazing Grace's melody on its beats, every ring is, and the end says so, links to the song's page
 (counted) and offers Fly again. Anyone not staff goes Home. Counted: kite_start, kite_end, kite_song. Shots at every step.
@@ -29,6 +30,11 @@ FAKE_MIC = r"""(() => {
         return out.stream;
     };
 })()"""
+# The singer's own note before the count-in (G4, as the song's own key): held until the flight's count-in starts.
+TONE = r"""(() => { const { c, osc, gain } = window.fakeSinger; osc.frequency.cancelScheduledValues(0); gain.gain.cancelScheduledValues(0);
+    osc.frequency.setValueAtTime(392, c.currentTime); gain.gain.setValueAtTime(0.3, c.currentTime); })()"""
+# Silence from now on.
+HUSH = "(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); })()"
 # The melody sung on its beats from the page's own start: each note's pitch at its beat, a short breath only where the
 # tune rests.
 SING = r"""(() => {
@@ -37,6 +43,8 @@ SING = r"""(() => {
     const spb = Number(root.dataset.kiteSpb);
     const notes = JSON.parse(root.dataset.kiteNotes);
     const { c, osc, gain } = window.fakeSinger;
+    gain.gain.cancelScheduledValues(0);
+    gain.gain.setValueAtTime(0, c.currentTime);
     const hz = (m) => 440 * 2 ** ((m - 69) / 12);
     notes.forEach(([beat, length, midi], i) => {
         const at = start + beat * spb;
@@ -49,8 +57,21 @@ SING = r"""(() => {
 })()"""
 
 
+def lift_off(f, label=None):
+    """Start, then the first moment: the plane on the grass until the singer's note (G4) is held; it lifts, a ring draws
+    round it, and the song is placed in that note's key (Amazing Grace's own). The note stops as the count-in begins."""
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'tone'", what="the first moment: sing any note")
+    assert f.js("document.querySelector('[data-kite-tone]').textContent").strip().startswith("Sing any comfortable note")
+    if label:
+        f.shot(label)
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the held note set the key and the count-in began")
+    f.run(HUSH)
+
+
 def open_kite(f):
-    f.go("/play/kite", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 
@@ -58,7 +79,7 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     # Not staff: Home, never the game.
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    f.run("(await import('/js/router.js')).navigate('/play/kite')")
+    f.run("(await import('/js/router.js')).navigate('/fly-the-song')")
     f.wait("location.pathname === '/' && !document.querySelector('[data-kite]')", what="a singer who isn't staff sent Home")
 
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
@@ -68,35 +89,33 @@ def journey(f):
     f.no_sideways("the start")
     f.shot("start")
 
-    # Silence: the kite drifts down, nothing is flown through.
-    f.run("document.querySelector('[data-kite-start-button]').click()")
-    f.wait(f"{PHASE} === 'flying'", what="the flight started")
+    # Silence after the first note: the plane drifts down, nothing is flown through.
+    lift_off(f, "sing-any-note")
     f.wait("document.querySelector('[data-kite-count]')", what="the count-in")
     f.shot("count-in")
     f.wait(f"Number({ROOT}.dataset.kiteStart) > 0 && window.fakeSinger.c.currentTime > Number({ROOT}.dataset.kiteStart) - 0.4", timeout=10, what="the count-in's last beat")
     high = f.js(f"Number({ROOT}.dataset.kiteY)")
-    assert high == 62, f"through the count-in the kite waits at the first note (62): {high}"
+    assert f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)[0][2]") == 62, "the held G set the song's own key: its first note D4"
     f.run("await new Promise((r) => setTimeout(r, 2000))")
     low = f.js(f"Number({ROOT}.dataset.kiteY)")
-    assert low < high - 2.5, f"in silence the kite should drift down: {high} then {low}"
+    assert low < high - 2.5, f"in silence the plane should drift down: {high} then {low}"
     assert f.js(f"{ROOT}.dataset.kiteThrough") == "0", "a ring was flown through in silence"
     f.shot("silent-drifts-down")
-    f.run("document.querySelector('[data-kite] .icon-btn').click()")
+    f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
 
     # Sung: every ring flown through.
     open_kite(f)
-    f.run("document.querySelector('[data-kite-start-button]').click()")
-    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", what="the flight started")
+    lift_off(f)
     assert f.js(SING) == 32
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 8", timeout=20, what="the first phrase's rings")
-    f.wait("document.querySelector('[data-kite-words]')", what="the words under the kite")
+    f.wait("document.querySelector('[data-kite-words]')", what="the words under the plane")
     f.shot("flying")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "32", f"sung on its beats, every ring should be flown through: {through} of 32, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
-    assert result.startswith("32 of 32 rings"), result
+    assert result.startswith("32 of 32 stars"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
     assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith("/songs/amazing-grace")
     f.run("await new Promise((r) => setTimeout(r, 3200))")

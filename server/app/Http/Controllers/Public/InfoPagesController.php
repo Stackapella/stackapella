@@ -24,6 +24,7 @@ use App\Support\Site\SitePages;
 use App\Support\Site\Teams;
 use App\Support\Templates\Catalogue;
 use App\Support\Trust\Country;
+use App\Support\Usage\PartLimit;
 use App\Support\Usage\PrivateSongs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -155,10 +156,17 @@ final class InfoPagesController extends Controller
             'storage' => [$limit($plans['free']['storage_bytes'], 'bytes'), $limit($plans['plus']['storage_bytes'], 'bytes')],
             'singers' => [$limit($plans['free']['singers']), $limit($plans['plus']['singers'])],
             'templates' => [$limit($plans['free']['templates']), $limit($plans['plus']['templates'])],
+            'parts' => [$limit($plans['free']['parts'] ?? null), $limit($plans['plus']['parts'] ?? null)],
         ];
         $rows = (array) Teams::words('pages.pricing.rows');
         // Coaching only once it's open (it waits for after launch, docs/decisions.md).
         $groups = ComingSoon::open('coaching') ? self::PRICING_GROUPS : array_map(static fn (array $keys): array => array_values(array_diff($keys, ['coaching'])), self::PRICING_GROUPS);
+        // Parts on your own songs, while part_limit is on (docs/plus-value-plan.md, feature 1): first in Make and keep, and
+        // the first row people decide on.
+        $parts = app(PartLimit::class)->on();
+        if ($parts) {
+            $groups['make'] = ['parts', ...$groups['make']];
+        }
         // Shared private arrangements need everyone's own Plus while the plus_private switch is on (Hillel, 2026-11-17).
         $private = app(PrivateSongs::class)->on();
         if ($private) {
@@ -192,7 +200,7 @@ final class InfoPagesController extends Controller
             'compare' => self::compare($groups, $rows, $limits),
             // The difference, in short: only the rows people decide on (ai-marketing's pick, 2026-11-23), every detail
             // folded under the short table. A row both plans share today (the switches decide some) isn't a difference.
-            'decide' => array_values(array_filter(self::compare(['decide' => [...(Teams::tracks() ? ['tracks'] : []), ...self::DECIDE, ...(SongParts::switchedOn('own_choir') ? ['choir_songs'] : [])]], $rows, $limits)[0]['rows'], static fn (array $row): bool => ! $row['same'])),
+            'decide' => array_values(array_filter(self::compare(['decide' => [...($parts ? ['parts'] : []), ...(Teams::tracks() ? ['tracks'] : []), ...self::DECIDE, ...(SongParts::switchedOn('own_choir') ? ['choir_songs'] : [])]], $rows, $limits)[0]['rows'], static fn (array $row): bool => ! $row['same'])),
             'plans' => Landing::plans(),
             'smallPrint' => (array) Lang::get('pages.pricing.small_print'),
             // Each answer's first sentence is its short answer, shown first in bold (the UX review, 2026-11-23).

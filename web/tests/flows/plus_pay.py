@@ -46,9 +46,10 @@ def in_view(f, what):
 
 
 def journey(f):
-    # From a learning track: why, tracks first, then the rest in the site's order, each part's files with the storage.
+    # From a learning track: why, tracks first, then the rest in the site's order (unlimited parts leading them while
+    # part_limit is on), each part's files with the storage.
     plus(f, "&from=track")
-    f.wait(f"{POINTS}.join() === 'tracks,choir,storage,together'", what="tracks, the AI choir, storage, friends")
+    f.wait(f"{POINTS}.join() === 'tracks,parts,choir,storage'", what="tracks, unlimited parts, the AI choir, storage")
     f.wait_text(t(f, "plus.moment.track"))
     assert t(f, "plus.page.storageFiles") in f.js("document.querySelector('[data-plus-point=storage]').textContent"), "each part's files, with the storage"
     f.no_sideways("the Plus page from a track")
@@ -66,7 +67,8 @@ def journey(f):
     assert not f.js(f"!!{LINK}"), "a link in a browser tab"
 
     # Every other way in: its own point leads, four at most, and the opening says where from.
-    for came, lead in (("settings", "tracks"), ("pricing-table", "tracks"), ("choir_first", "choir"), ("choir_song", "choir"), ("invite_friend", "together"), ("mix_download", "mixes"), ("stems", "stems"), ("storage_limit", "storage"), ("private_shared", "private"), ("course_end", "tracks"), ("away", "tracks"), ("nonsense", "tracks"), ("", "tracks")):
+    # With nothing to lead, unlimited parts leads (part_limit on, as in production).
+    for came, lead in (("settings", "parts"), ("pricing-table", "parts"), ("choir_first", "choir"), ("choir_song", "choir"), ("invite_friend", "together"), ("mix_download", "mixes"), ("stems", "stems"), ("storage_limit", "storage"), ("private_shared", "private"), ("course_end", "tracks"), ("part_limit", "parts"), ("away", "parts"), ("nonsense", "parts"), ("", "parts")):
         plus(f, f"&from={came}" if came else "")
         f.wait(f"{POINTS}[0] === {json.dumps(lead)}", what=f"{lead} first, from {came or 'nowhere'}")
         points = f.js(POINTS)

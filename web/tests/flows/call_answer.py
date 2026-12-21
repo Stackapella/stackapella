@@ -22,10 +22,10 @@ TOP = "Math.round(document.querySelector('[data-lane-note]').getBoundingClientRe
 
 
 def same(shown, lyrics):
-    """The lane's notes are these: one each, and their words on the lane (a short note's word sits over it, and one that
-    would collide with its neighbour's is left out, so all but two at most), the first among them."""
+    """The lane's notes are these: one each, and every word on the lane (a short note's word over it, or under it in a dense
+    run, so none is dropped: "we" in "What shall we do")."""
     count, text = json.loads(shown)
-    return count == len(lyrics) and lyrics[0] in text and sum(1 for lyric in lyrics if lyric in text) >= len(lyrics) - 2
+    return count == len(lyrics) and all(lyric in text for lyric in lyrics)
 
 
 def journey(f):

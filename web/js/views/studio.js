@@ -54,7 +54,7 @@ import { fileNames, zip } from '../zip.js';
 import { prefs } from '../stores/prefs.js';
 import { heardSpan } from '../trim.js';
 import { LockedBanner } from '../components/cloud.js';
-import { isPlus, lockReason } from '../stores/plan.js';
+import { isPlus, lockReason, partLimitReached } from '../stores/plan.js';
 import { count } from '../usage.js';
 import { noteSound } from '../sound-log.js';
 
@@ -172,6 +172,7 @@ export const StudioView = {
 
                 <LockedBanner v-if="locked" :reason="locked" :owner="project?.shared?.owner?.name ?? ''" class="mx-3 mt-1 md:mx-5" />
                 <PrivatePlus v-if="plusSheet" :kind="project?.shared ? 'other' : 'own'" :name="project?.shared?.owner?.name ?? ''" @close="plusSheet = false" />
+                <PartLimitPlus v-if="partSheet" :used="partSheet.used" :limit="partSheet.limit" @close="partSheet = null" />
                 <p v-if="project.shared" class="mx-3 mt-1 rounded-2xl bg-raised px-4 py-3 text-sm text-cream md:mx-5" role="status">
                     {{ project.shared.removed ? t('together.noLonger') : t('together.banner', { owner: project.shared.owner?.name ?? '' }) }}
                     <button v-if="!project.shared.removed" type="button" class="link ms-1" @click="dialog = 'together'">{{ t('together.who') }}</button>
@@ -251,6 +252,8 @@ export const StudioView = {
                                         <template #open>
                                             <!-- The open row (Hillel's studio redesign): Level and Pan with their values, Timing, four equal actions, then the takes. -->
                                             <div class="space-y-3 text-sm" data-row-open>
+                                                <p v-if="part.takeWaiting === 'part_limit'" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted" data-part-on-device>{{ t('studio.partLimit.onDevice') }}
+                                                    <button type="button" class="btn-ghost btn-sm text-accent-strong" @click="partSheetFor(part)">{{ t('plus.subscribe') }}</button></p>
                                                 <input v-if="renaming === part.id" :value="nameOf(part)" maxlength="40" class="input min-h-10 py-1.5" :aria-label="t('studio.row.renameLabel')" data-rename-input
                                                     @keydown.enter.prevent="renameTo(part, $event.target.value)" @keydown.escape.prevent.stop="renaming = null" @blur="renaming === part.id && renameTo(part, $event.target.value)" />
                                                 <div class="grid grid-cols-[4rem_minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 text-muted">
@@ -328,7 +331,7 @@ export const StudioView = {
                                         </div>
                                         <div class="h-14 shrink-0 rounded-lg border border-dashed md:h-auto md:min-h-14 md:flex-1" :class="n === 1 && !picked ? 'border-record/50' : 'border-line'" aria-hidden="true"></div>
                                     </section>
-                                    <button v-if="parts.length + planned < 7" type="button" class="btn-secondary self-start" data-add-track @click="planned++; count('track_add')"><Icon name="plus" :size="16" /> {{ t('studio.row.addTrack') }}</button>
+                                    <button v-if="parts.length + planned < 7" type="button" class="btn-secondary self-start" data-add-track @click="addTrack"><Icon name="plus" :size="16" /> {{ t('studio.row.addTrack') }}</button>
                                 </template>
 
                                 <p v-if="!parts.length" data-ui="facts" class="flex flex-wrap items-center justify-center gap-x-2 px-2 text-center text-sm text-muted">{{ t('studio.add.orLearn') }} <button type="button" class="btn-ghost btn-sm" @click="navigate('/')">{{ t('studio.add.pickSong') }}</button></p>
@@ -973,6 +976,8 @@ export const StudioView = {
                 if (!friend && this.guideVoices[part.id]?.kind === 'real' && this.guideVoices[part.id].ai) return { text: state, tone: 'guide', ai: true };
                 return { text: `${friend ?? this.badge(part)} · ${state}`, tone: 'guide' };
             }
+            // Refused at sync for the parts limit (Plus lapsed while offline, say): kept here, and said so (part_limit).
+            if (part.takeWaiting === 'part_limit') return { text: t('studio.partLimit.onDevice'), tone: 'take' };
             const who = part.fromLesson ? t('studio.badge.fromLesson') : friend ?? t('studio.badge.yourTake');
             const at = part.recordedAt ?? null;
             return { text: at ? `${who} · ${timeAgo(at)}` : who, tone: 'take' };
@@ -1338,6 +1343,20 @@ export const StudioView = {
                 this.recordOrStop();
             }
         },
+        /** + Add track: one more slot, or on a free singer's own song at its two parts, the Plus sheet in its place (part_limit). */
+        addTrack() {
+            const reached = partLimitReached(this.project, this.parts, null);
+            if (reached) {
+                this.partSheet = reached;
+                return;
+            }
+            this.planned++;
+            count('track_add');
+        },
+        /** A part kept on this device by the parts limit: the Plus sheet that saves it to the account. */
+        partSheetFor(part) {
+            this.partSheet = { limit: account.config?.partLimit?.limit ?? 2, used: this.parts.filter((p) => hasTake(p) && p.id !== part.id).length };
+        },
         /** A song's part, practised in Sing (which the studio's practice bar used to do). */
         singPart(part) {
             sessionStore.practise(part);
@@ -1518,7 +1537,10 @@ export const StudioView = {
                 this.previousTake = outcome.first ? null : outcome.undo;
                 say(t('beta.studio.recorded', { name }), { seconds: 10, actions: [undo, { label: t('beta.studio.checkAndSend'), run: () => this.openReport() }] });
             } else if (outcome.kind === 'new') {
-                say(t('studio.recorded', { name }), { actions: [undo, { label: t('common.tryAgain'), run: () => outcome.undo().then(() => { this.position = outcome.part.offsetSeconds; this.recordOrStop(); }) }] });
+                // The second part is a moment (docs/plus-value-plan.md, feature 1): two voices together, said as such, never a
+                // warning about the third.
+                const second = this.parts.filter((p) => hasTake(p)).length === 2;
+                say(second ? t('studio.recordedSecond', { name }) : t('studio.recorded', { name }), { actions: [undo, { label: t('common.tryAgain'), run: () => outcome.undo().then(() => { this.position = outcome.part.offsetSeconds; this.recordOrStop(); }) }] });
             } else if (outcome.everyPart) {
                 say(t('studio.everyPartYou'), { seconds: 10, actions: [undo, { label: t('studio.export'), run: () => (this.dialog = 'export') }] });
             } else if (outcome.next) {

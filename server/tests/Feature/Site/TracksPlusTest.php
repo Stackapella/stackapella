@@ -43,8 +43,9 @@ final class TracksPlusTest extends TestCase
         config(['flags.tracks_plus' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         app(Flags::class)->set('tracks_plus', 'on', null, 'test');
 
-        $this->assertSame('tracks', PlusFeatures::keys()[0]);
-        $this->assertSame(['Learning tracks.', 'Every song, your way. Your part louder, or the song without it, to download as MP3 or WAV.'], PlusFeatures::items()[0]);
+        // First after unlimited parts (part_limit, on since 2026-12-21, leads).
+        $this->assertSame(['parts', 'tracks'], array_slice(PlusFeatures::keys(), 0, 2));
+        $this->assertSame(['Learning tracks.', 'Every song, your way. Your part louder, or the song without it, to download as MP3 or WAV.'], PlusFeatures::items()[1]);
 
         // /pricing: the row and the free answer say first song free with an account, then Plus; nothing by the song
         // and no pass (Hillel, 2026-11-28).

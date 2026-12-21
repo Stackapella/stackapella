@@ -9,7 +9,7 @@ import { api, ApiError } from '../api.js';
 import { langCookie } from '../public/lang-menu.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { songTitle } from '../song-titles.js';
-import { chooseLanguage, coverage, formatDate, formatWait, locale, t, tk } from '../i18n.js';
+import { chooseLanguage, coverage, formatDate, formatNumber, formatWait, locale, t, tk } from '../i18n.js';
 import { chooseNaming, naming, NAMINGS, namingSample, nameNote, noteNames } from '../note-names.js';
 import { RangeDialog } from '../components/dialogs.js';
 import { navigate } from '../router.js';
@@ -563,7 +563,7 @@ export const SettingsView = {
         /** "One more before you hit the limit." */
         /**
          * The free plan's allowances as rows (usage.show's allowances; each limit null with Plus, so a Plus account has none):
-         * learning tracks' free song, mixes, your songs, the AI choir's free song (only while it's on for them), and private
+         * learning tracks' free song, mixes, your songs, parts on each of your own songs, the AI choir's free song (only while it's on for them), and private
          * arrangements.
          */
         freeRows() {
@@ -578,6 +578,8 @@ export const SettingsView = {
             }
             if (a.mixes?.limit != null) rows.push({ key: 'mixes', label: t('settings.free.mixes'), value: of(a.mixes) });
             if (a.songs?.limit != null) rows.push({ key: 'songs', label: t('settings.free.songs'), value: of(a.songs) });
+            // Parts on your own songs, 2 on each (part_limit): an allowance per song, so no count of used.
+            if (a.parts?.limit != null) rows.push({ key: 'parts', label: t('settings.free.parts'), value: t('settings.free.partsEach', { limit: formatNumber(a.parts.limit) }) });
             if (a.choir) rows.push({ key: 'choir', label: t('settings.free.choir'), value: a.choir.freeLeft > 0 ? t('settings.free.choirLeft', { count: a.choir.freeLeft }) : t('settings.free.choirUsed') });
             if (a.privateSongs?.limit != null) rows.push({ key: 'private', label: t('settings.free.private'), value: of(a.privateSongs) });
             return rows;

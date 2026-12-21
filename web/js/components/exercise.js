@@ -645,15 +645,21 @@ export const Exercise = {
                 if (!text || n.choices || this.labelFits(n) || this.drawn(n, i) !== 'full' || (this.exercise.guide === false && !this.revealed && !n.listenOnly)) return;
                 const x = this.x(n.beat);
                 const width = textWidth(text, font);
-                placed.set(Math.round(x), { key: i, x: x - 2, y: this.place(n).y - 17, text, width, font, room: this.place(n).w * 0.6 });
+                const place = this.place(n);
+                placed.set(Math.round(x), { key: i, x: x - 2, y: place.y - 17, below: place.y + place.h + 1, text, width, font, room: place.w * 0.6 });
             });
             const kept = [];
-            for (const w of [...placed.values()].sort((a, b) => a.x - b.x)) {
-                // Clear of the word before it at about the same height: moved on a little, while it's still over its own note.
-                const before = kept.filter((k) => Math.abs(w.y - k.y) < 16).at(-1);
+            // Clear of the word before it at about the same height: moved on a little, while it's still over its own note.
+            const at = (w, y) => {
+                const before = kept.filter((k) => Math.abs(y - k.y) < 16).at(-1);
                 const x = before ? Math.max(w.x, before.x + before.width + 10) : w.x;
-                if (x - w.x > w.room) continue;
-                kept.push({ ...w, x });
+                return x - w.x > w.room ? null : { ...w, x, y };
+            };
+            // A dense run (the shantyman's "What shall we do"): a word with no room above its note goes just under it, so
+            // every word is read and none is dropped (the coordinator, 2026-12-21).
+            for (const w of [...placed.values()].sort((a, b) => a.x - b.x)) {
+                const word = at(w, w.y) ?? at(w, w.below);
+                if (word) kept.push(word);
             }
             return kept;
         },

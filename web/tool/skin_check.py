@@ -77,6 +77,10 @@ WORDS_ALLOWED = {
     "views/course.js: course.hub.toLevel": "inside the course page's v-if=\"game()\" level",
     "views/course.js: course.xpLabel": "inside the course page's v-if=\"game()\" level",
     "views/course.js: results.levelXp": "inside the course page's v-if=\"game()\" level",
+    "views/kite.js: kite.end.stars": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
+    "views/kite.js: kite.share.text": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
+    "views/kite.js: kite.paper.locked": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
+    "views/kite.js: kite.end.share": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
 }
 
 

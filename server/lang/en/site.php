@@ -829,7 +829,7 @@ return [
             'hero' => ['eyebrow' => 'Who it\'s for', 'headline' => 'Discover harmony, even on your own', 'lead' => 'Harmony usually needs other people; here a guide voice sings with you, so you hear how the parts fit and find yours. Pick the way in closest to you.'],
             'cards' => [
                 'learners' => ['who' => 'You\'ve never sung a harmony, or you want to hear the parts better.', 'gets' => ['Short lessons from your first note to four-part harmony', 'Learn each part by ear, no music reading needed', 'Your notes light up as you sing'], 'cost' => 'Lesson 1 needs no account. Every course is free with a free account.', 'action' => 'See the lessons'],
-                'singers' => ['who' => 'You want to sing every part of a song yourself.', 'gets' => ['Record each part while you hear the others, in time', 'Level, pan and trim each part, then polish the mix', 'Download your mix, or share a link or video'], 'cost' => 'Recording every part and sharing are free, and so are your first 3 songs\' mixes. Plus keeps every mix, each part as its own file, and 50 GB.', 'action' => 'Record your first part'],
+                'singers' => ['who' => 'You want to sing every part of a song yourself.', 'gets' => ['Record each part while you hear the others, in time', 'Level, pan and trim each part, then polish the mix', 'Download your mix, or share a link or video'], 'cost' => 'Every part of a library song, two parts on each song of your own, and sharing are free, and so are your first 3 songs\' mixes. Plus adds unlimited parts, every mix, each part as its own file, and 50 GB.', 'action' => 'Record your first part'],
                 'choir-directors' => ['who' => 'You lead a choir and want every section to know its part by rehearsal.', 'gets' => ['Invite singers by link and give each their part', 'See who\'s started and recorded, never their recordings', 'Ask for a song; we make part-by-part learning tracks'], 'cost' => 'Starting a choir group is free. Singers join free, and your first song\'s tracks are free.', 'action' => 'Set up your choir'],
             ],
             'also' => ['heading' => 'Also built for', 'items' => [
@@ -1159,7 +1159,7 @@ return [
                     ],
                     [
                         'heading' => 'Arrange your own',
-                        'body' => 'Write an arrangement in the creator, or start from a copy of one of ours. In the studio, any part you add can be a beatbox or an instrument.',
+                        'body' => 'Write an arrangement in the creator, or start from a copy of one of ours. In the studio, any part you add can be a beatbox or an instrument. Two parts on each song of your own are free; more come with Plus.',
                     ],
                     [
                         'pic' => 'share',

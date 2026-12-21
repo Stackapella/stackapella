@@ -466,6 +466,10 @@
         }
     },
     "studio": {
+        "partLimit": {
+            "onDevice": "On this device. Plus saves it to your account."
+        },
+        "recordedSecond": "{name} is in. Two parts together: that's harmony!",
         "missing": "This song isn't on this device.",
         "me": "ME",
         "justYou": "Just you",
@@ -2288,6 +2292,8 @@
             "included": "Everything is included on this server."
         },
         "free": {
+            "partsEach": "{limit} on each",
+            "parts": "Parts on your own songs",
             "title": "What's free",
             "used": "{used} of {limit} used",
             "tracks": "Learning tracks",
@@ -3858,6 +3864,11 @@
         "warmUpOurs": "Today's usual"
     },
     "plus": {
+        "parts": {
+            "titleThird": "Add a third part to your song with Plus",
+            "titleMore": "Add another part to your song with Plus",
+            "text": "Two parts are free on each song of your own. With Plus, stack as many as you like. Library songs and lessons never have a limit."
+        },
         "consentFirst": "To start Plus now, tick the box above.",
         "startNow": "I want it to start now, and I understand that I lose my 14-day right to cancel for the time I've already used.",
         "next": {
@@ -3869,6 +3880,7 @@
         "momentPrice": "Plus is {year} a year or {month} a month.",
         "title": "Stackapella Plus",
         "moment": {
+            "partLimit": "Stack as many parts as you like on your own songs.",
             "choirFriendsUsed": "Your free choir includes one friend, and {name} is in it. More friends come with Plus.",
             "choirFriends": "More friends in your AI choirs come with Plus, and so do about 15 songs a month in a voice like yours.",
             "choirSong": "More songs in a voice like yours come with Plus.",
@@ -3911,6 +3923,7 @@
         "compare": "Free vs Plus",
         "what": "What you get",
         "free": {
+            "parts": "2",
             "choirSongs": "Your first one",
             "joinInvited": "Join when invited",
             "title": "Free",
@@ -3937,6 +3950,7 @@
         "asFit": "As many as fit your storage",
         "unlimited": "Unlimited",
         "row": {
+            "parts": "Parts on each song of your own",
             "choirSongs": "Songs sung by AI in a voice like yours",
             "choirDownload": "Download AI choir songs",
             "songs": "Songs",
@@ -3983,6 +3997,9 @@
         "footnote": "Choir groups and Send to my teacher are for ages 18 and over. Coaches get Plus free while they're active.",
         "included": "Everything Plus adds is included here: this Stackapella runs on its own server, so every account has it all. There is nothing to buy.",
         "page": {
+            "partsLabel": "Unlimited parts",
+            "parts": "Stack every harmony on your own songs",
+            "partsFact": "Two are free on each song of your own. Library songs and lessons are never limited.",
             "headline": "Learning is free.",
             "headlineMore": "Plus is for what you make.",
             "lede": "Practice every song for free. Upgrade to take your part anywhere, hear yourself as an AI choir, and have room for every take.",
@@ -8061,21 +8078,48 @@
         }
     },
     "kite": {
-        "title": "Evening Kite",
-        "intro": "Sing to fly. Your voice lifts the kite: fly through every ring to sing {song}.",
-        "how": "Higher notes fly higher. Rest, and the kite drifts down. Hold a note steady and its tail glows.",
-        "headphones": "Headphones help, but you can play without them.",
-        "start": "Start",
-        "score": "Score {score}",
-        "combo": "{count} in a row",
-        "refused": "The kite needs your mic to fly. Allow the mic, then try again.",
+        "title": "Fly the Song",
+        "intro": "The plane flies on your voice. Humming works. Sing {song} and fly through every ring.",
+        "how": "Higher notes fly higher. Rest, and it glides down. Hold a note steady and its streamer glows.",
+        "start": "Sing to fly",
+        "refused": "The plane needs your mic to fly. Allow the mic, then try again.",
         "noDrawing": "This browser can't draw the game.",
+        "tone": {
+            "ask": "Sing any comfortable note",
+            "hum": "Humming close to the phone works."
+        },
+        "wind": {
+            "label": "Wind",
+            "breezy": "Breezy",
+            "steady": "Steady",
+            "still": "Still air"
+        },
+        "paper": {
+            "label": "Paper",
+            "cream": "Cream paper",
+            "sky": "Sky paper",
+            "rose": "Rose paper",
+            "meadow": "Meadow paper",
+            "night": "Night paper",
+            "locked": "{name}: fly {stars} stars in all to open it"
+        },
         "end": {
             "sang": "You just sang {song}.",
-            "result": "{through} of {rings} rings, score {score}, best run {best}",
+            "stars": "{stars} of {rings} stars",
+            "score": "Score {score}",
+            "newBest": "New best",
             "ask": "Want to learn a harmony to it?",
             "learn": "Learn a harmony",
-            "again": "Fly again"
+            "harmonyAsk": "You flew some of the {part} too.",
+            "harmonyLearn": "Learn the {part} you just flew",
+            "share": "Share your stars",
+            "shared": "Shared",
+            "again": "Fly again",
+            "harmonyTry": "Try the harmony paths"
+        },
+        "share": {
+            "title": "I sang {song}",
+            "text": "I sang {song}: {stars} of {rings} stars."
         }
     }
 }

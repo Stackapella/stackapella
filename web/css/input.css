@@ -17695,7 +17695,9 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] [data-take-result] [data-ui='facts'] > span { white-space: normal; text-align: center; }
 
 /* A lesson's instruction is a sentence, so it's in the screen font at heading size (pixel type is for titles). */
-:root[data-skin='game'][data-gs] #app [data-step-line] { font-family: var(--arc-screen); font-size-adjust: 0.66; font-size-adjust: ch-width 0.66; --arc-ex: 0.66; line-height: 1.2; text-shadow: 0.05em 0.05em 0 var(--arc-shade); }
+/* The screen face's quotes stand above its capitals: room between lines for them, and no tight tracking ("shantyman's", the
+   quotes round "Hooray and up she rises", the coordinator, 2026-12-21). */
+:root[data-skin='game'][data-gs] #app [data-step-line] { font-family: var(--arc-screen); font-size-adjust: 0.66; font-size-adjust: ch-width 0.66; --arc-ex: 0.66; line-height: 1.4; letter-spacing: 0; text-shadow: 0.05em 0.05em 0 var(--arc-shade); }
 
 /* A screen's own title in its header bar stays on one line beside the back button and the actions. */
 :root[data-skin='game'][data-gs] #app header h1 { font-size-adjust: 0.46; --arc-ex: 0.46; }
@@ -18306,7 +18308,7 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] [data-turn-row] [data-key-control] { flex-wrap: nowrap; }
 :root[data-skin='game'][data-gs] [data-turn-row] [data-key-control] > span { font-size: 0.8125rem; }
 @media (max-width: 899px) {
-    :root[data-skin='game'][data-gs] #app [data-turn-title] { font-size: 1.5rem; line-height: 1.1; }
+    :root[data-skin='game'][data-gs] #app [data-turn-title] { font-size: 1.5rem; line-height: 1.4; } /* room for the screen face's high quotes */
     :root[data-skin='game'][data-gs] #app [data-turn-title='long'] { font-size: 1.1875rem; }
 }
 /* A short phone: room under the button for hearing the notes again. */

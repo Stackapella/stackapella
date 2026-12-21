@@ -40,6 +40,7 @@
                 "tracksPlus",
                 "tracks",
                 "mixes",
+                "partLimit",
                 "choirSeats",
                 "ownChoirTogether",
                 "aiMark",
@@ -375,6 +376,39 @@
                                 "type": "string"
                             },
                             "description": "The songs claimed free (device UUIDs, lowercase): downloading one of them again is free."
+                        }
+                    }
+                },
+                "partLimit": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                        "limit",
+                        "since",
+                        "choirSongs"
+                    ],
+                    "description": "Parts on your own songs (the part_limit switch, docs/plus-value-plan.md feature 1): 2 with a take on each own song free, then Plus; takes.create refuses a third part's first take (403 plus_required, reason part_limit). Null while the switch is off; a guest gets the free plan's.",
+                    "properties": {
+                        "limit": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "description": "The free plan's 2; null with Plus."
+                        },
+                        "since": {
+                            "type": "string",
+                            "description": "The day it went on (UTC, YYYY-MM-DD): a part made on a device before it is never limited."
+                        },
+                        "choirSongs": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Their own arrangements a choir plan covers, by slug: never limited."
                         }
                     }
                 },

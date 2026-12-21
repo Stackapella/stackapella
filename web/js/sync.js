@@ -390,10 +390,13 @@ export function createSync(deps) {
         // every run until it goes, so a recording is never dropped.
         // shared_paused: a friend's song whose owner's Plus ended (docs/pricing-plan.md, teaming up); it goes once it's back.
         // plus_required: a shared private arrangement without the singer's own Plus (plus_private); it goes once Plus is on.
+        // Its reason part_limit (a third part on an own song, Plus lapsed while offline, say) is kept as `part_limit`, so
+        // the part says it's on this device only, with the Plus sheet on tap (docs/plus-value-plan.md, feature 1).
         if (code === 'storage_limit' || code === 'email_unverified' || code === 'project_read_only' || code === 'shared_paused' || code === 'plus_required') {
+            const waiting = code === 'plus_required' && error?.body?.reason === 'part_limit' ? 'part_limit' : code;
             const part = await db.get('parts', entry.targetId);
-            if (part) await db.put('parts', { ...part, takeWaiting: code });
-            state.waiting = code;
+            if (part) await db.put('parts', { ...part, takeWaiting: waiting });
+            state.waiting = waiting;
             return 'keep';
         }
         if (code === 'scoring') return 'keep';

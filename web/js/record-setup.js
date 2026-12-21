@@ -13,16 +13,19 @@ import * as sessionStore from './stores/session.js';
 import { micError } from './components/dialogs.js';
 import { soundChecked } from './components/beta.js';
 import { toast } from './components/ui.js';
-import { lockReason } from './stores/plan.js';
+import { lockReason, partLimitReached } from './stores/plan.js';
 import { PrivatePlus } from './components/private-plus.js';
+import { PartLimitPlus } from './components/part-limit.js';
+import { loadMine, mine } from './stores/templates.js';
 
 const LOCKED_TOAST = { limit: tk('locked.limit'), plus_ended: tk('together.paused.songRecord') };
 
 export const RecordSetup = {
-    components: { PrivatePlus },
+    components: { PrivatePlus, PartLimitPlus },
     // A shared private arrangement without this person's own Plus (`locked` is plus_needed, behind plus_private): the Plus
     // sheet as it opens and on Record, never an error; closed, the song plays as it is, with the calm note.
-    data: () => ({ plusSheet: false }),
+    // `partSheet` ({ limit, used }): a third part on a free singer's own song, the Plus sheet in its place (part_limit).
+    data: () => ({ plusSheet: false, partSheet: null }),
     watch: {
         locked: {
             handler(now, before) {
@@ -30,6 +33,10 @@ export const RecordSetup = {
             },
             immediate: true,
         },
+    },
+    created() {
+        // Their own arrangements, to know a song of their own (the parts limit), when nothing has read them yet.
+        if (!mine.loaded) loadMine().catch((error) => console.warn('Your arrangements did not load', error));
     },
     methods: {
         async recordOrStop() {
@@ -47,6 +54,14 @@ export const RecordSetup = {
             }
             if (locked) {
                 toast(t(LOCKED_TOAST[locked]), { seconds: 8 });
+                this.rerecordId = null;
+                return;
+            }
+            // Parts on your own songs: 2 free, then Plus (docs/plus-value-plan.md, feature 1). Asked here, before the mic opens,
+            // as takes.create would refuse it: a retake, library songs and lessons never are.
+            const reached = partLimitReached(sessionStore.session.project, sessionStore.session.parts, this.rerecordId ?? null);
+            if (reached) {
+                this.partSheet = reached;
                 this.rerecordId = null;
                 return;
             }

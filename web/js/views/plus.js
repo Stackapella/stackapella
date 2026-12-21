@@ -43,6 +43,8 @@ const FROM = {
     away: { line: tk('practiseAway.plus.text') }, // playing on with the phone locked
     storage_limit: { line: tk('plus.moment.storageLimit'), point: 'storage' },
     mix_download: { line: tk('plus.moment.mixDownload'), point: 'mixes' }, // a song's mix past the free 3 (docs/plus-sales-plan.md 7.4)
+    // A third part on a song of their own (part_limit; docs/plus-value-plan.md, feature 1).
+    part_limit: { line: tk('plus.moment.partLimit'), point: 'parts' },
     stems: { line: tk('plus.moment.stems'), point: 'stems' },
     private_template: { line: tk('plus.moment.privateTemplate'), point: 'private' },
     // Shared private arrangements need everyone's own Plus (plus_private, Hillel 2026-11-17).
@@ -65,7 +67,7 @@ function cameFrom() {
 }
 // The points in the site's order (server/lang/en/plus.php's items, which PlusFeatures reads; PlusFeaturesTest keeps the two
 // the same), four at most.
-const POINT_ORDER = ['tracks', 'choir', 'together', 'mixes', 'storage', 'stems', 'private'];
+const POINT_ORDER = ['parts', 'tracks', 'choir', 'together', 'mixes', 'storage', 'stems', 'private'];
 const MOST_POINTS = 4;
 // Once Plus is on, the way back to what led here (components/plus-moment.js keepNext), by its moment.
 const NEXT_WORDS = { group_start: tk('plus.next.groupStart'), invite_friend: tk('plus.next.inviteFriend'), private_shared: tk('plus.next.inviteFriend'), choir_download: tk('plus.next.choirDownload'), choir_song: tk('plus.next.choirDownload') };
@@ -76,6 +78,8 @@ const GROUPS = [
     { name: tk('plus.group.you'), rows: [
         // What's wanted leads (docs/plus-sales-plan.md, section 6): learning tracks to take with you (tracks_plus: the first
         // song free with an account, every song with Plus), then your own AI choir, then the rest.
+        // Parts on your own songs (part_limit, on since 2026-12-21; docs/plus-value-plan.md, feature 1): two free, then Plus.
+        { what: tk('plus.row.parts'), free: tk('plus.free.parts'), plus: tk('plus.unlimited'), parts: true },
         { what: tk('plus.row.tracks'), free: tk('plus.free.tracks'), plus: tk('plus.plus.tracks'), tracks: true },
         // Hear yourself as a choir (own_choir; Hillel's "Free to learn. Plus for what you make."): the first song free,
         // about 15 a month with Plus (60 minutes of singing), and downloading them.
@@ -261,7 +265,7 @@ export const PlusView = {
             const limits = this.limits;
             const seats = !!account.config?.choirSeats;
             const lead = FROM[this.from]?.point;
-            const on = { tracks: tracksSold(), choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private') };
+            const on = { parts: this.partsLimited, tracks: tracksSold(), choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private') };
             let keys = POINT_ORDER.filter((key) => on[key]);
             if (seats && on.together) keys = [...keys.filter((key) => key !== 'together'), 'together'];
             if (on[lead]) keys = [lead, ...keys.filter((key) => key !== lead)];
@@ -269,6 +273,7 @@ export const PlusView = {
             keys = keys.filter((key) => !folded || key !== 'stems').slice(0, MOST_POINTS);
             const gb = limits ? formatNumber(Math.round(limits.storageBytes / 1073741824), { style: 'unit', unit: 'gigabyte' }) : null;
             const points = {
+                parts: () => ({ label: t('plus.page.partsLabel'), title: t('plus.page.parts'), text: t('plus.page.partsFact') }),
                 tracks: () => ({ label: t('plus.page.tracksLabel'), title: t('plus.page.tracks'), text: t('plus.page.tracksFact') }),
                 choir: () => ({ label: t('plus.page.choirLabel'), title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') }),
                 // With choir plans (choir_seats), a choir runs on its director's plan and Plus seats no one: Plus is singing with
@@ -298,9 +303,11 @@ export const PlusView = {
             // With choir plans (choir_seats) the Choir groups row goes: a choir is its director's plan, not Plus, and
             // Friends singing on a song already says what Plus adds (ai-marketing's pricing audit, 2026-11-28).
             const plans = !!account.config?.choirSeats;
-            const shown = (r) => (r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
+            const shown = (r) => (r.parts ? this.partsLimited : r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
             return GROUPS.map((g) => ({ ...g, rows: g.rows.filter(shown).filter((r) => this.everything || r.free !== r.plus) })).filter((g) => g.rows.length); // never a heading over nothing
         },
+        /** The parts limit is on (auth.config partLimit): unlimited parts leads, and its row shows. */
+        partsLimited: () => !!account.config?.partLimit,
         /** Hear yourself as a choir is on: its rows, and the headline and story that name it. */
         choirOn: () => ownChoirOn(),
         onPlus: () => isPlus(),

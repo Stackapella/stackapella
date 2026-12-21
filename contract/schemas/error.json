@@ -43,9 +43,10 @@
                 "together",
                 "ai_off",
                 "share",
-                "mix_limit"
+                "mix_limit",
+                "part_limit"
             ],
-            "description": "A 403 project_read_only: why it's read-only (limit: beyond a plan's project limit, where an install sets one). A 403 plus_required: `private_shared` when it's a shared private arrangement needing the person's own Plus (the plus_private switch, Hillel 2026-11-17), so the app words its Plus sheet for that. `seat_needed` when it's a choir group's song or practice and the person has no seat in it (the choir_seats switch, docs/choir-seats-plan.md): the app shows \"Ask your director to add your seat\", nothing to buy. A 409 not_eligible from ownChoir.gallery.add (the choir gallery): not_ready, not_library, together or ai_off, as the song's galleryCan says, or share when harmonyId isn't the owner's own live share of the song with only their own voice. `mix_limit` (mixes.claim): an own song's mix download past the free plan's few; the body carries `mixes`."
+            "description": "A 403 project_read_only: why it's read-only (limit: beyond a plan's project limit, where an install sets one). A 403 plus_required: `private_shared` when it's a shared private arrangement needing the person's own Plus (the plus_private switch, Hillel 2026-11-17), so the app words its Plus sheet for that. `seat_needed` when it's a choir group's song or practice and the person has no seat in it (the choir_seats switch, docs/choir-seats-plan.md): the app shows \"Ask your director to add your seat\", nothing to buy. A 409 not_eligible from ownChoir.gallery.add (the choir gallery): not_ready, not_library, together or ai_off, as the song's galleryCan says, or share when harmonyId isn't the owner's own live share of the song with only their own voice. `mix_limit` (mixes.claim): an own song's mix download past the free plan's few; the body carries `mixes`. `part_limit` (takes.create, since 2026-12-21): a new part's first take on an own song past the free plan's 2; the body carries `limit` and `used`."
         },
         "usedBytes": {
             "type": "integer",
@@ -61,7 +62,11 @@
         },
         "limit": {
             "type": "integer",
-            "description": "A 409 daily_limit only (admin.mudeo.send and .batches.create): today's cap."
+            "description": "A 409 daily_limit only (admin.mudeo.send and .batches.create): today's cap. A 403 plus_required with reason part_limit (takes.create): the parts with a take allowed on an own song."
+        },
+        "used": {
+            "type": "integer",
+            "description": "A 403 plus_required with reason part_limit (takes.create): the song's other parts that have a take."
         },
         "bar": {
             "type": "object",

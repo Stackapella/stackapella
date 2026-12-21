@@ -31,6 +31,9 @@
                 "limit": 3
             },
             "songs": null,
+            "parts": {
+                "limit": 2
+            },
             "choir": {
                 "freeLeft": 0,
                 "free": 1

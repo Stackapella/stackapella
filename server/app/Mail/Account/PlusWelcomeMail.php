@@ -21,7 +21,7 @@ final class PlusWelcomeMail extends AccountMail
     private const GROUPS = [
         'take' => ['tracks', 'mixes', 'stems'],
         'sing' => ['together', 'together_seats'],
-        'make' => ['private', 'choir', 'storage'],
+        'make' => ['parts', 'private', 'choir', 'storage'],
     ];
 
     /**

@@ -25,7 +25,7 @@ final class Flags
      * Every flag with its definition, value and stored row (null if it was never changed), in the
      * order of config/flags.php, for the admin.
      *
-     * @return list<array{name: string, definition: array{kind: string, values: list<string>, pauses?: string}, value: string, row: Flag|null}>
+     * @return list<array{name: string, definition: array{kind: string, values: list<string>, pauses?: string, default?: string}, value: string, row: Flag|null}>
      */
     public function all(): array
     {
@@ -44,15 +44,17 @@ final class Flags
     }
 
     /**
-     * The flag's value: one of its `values`, and the first ("off") when it was never set.
+     * The flag's value: one of its `values`; when it was never set, its `default` (a switch that ships on, part_limit),
+     * else the first ("off").
      */
     public function value(string $name): string
     {
         $definition = $this->definition($name);
         $this->values ??= Flag::query()->pluck('value', 'name')->map(static fn (mixed $v): string => (string) $v)->all();
         $value = $this->values[$name] ?? null;
+        $default = $definition['default'] ?? null;
 
-        return $value !== null && in_array($value, $definition['values'], true) ? $value : $definition['values'][0];
+        return $value !== null && in_array($value, $definition['values'], true) ? $value : ($default !== null && in_array($default, $definition['values'], true) ? $default : $definition['values'][0]);
     }
 
     public function on(string $name): bool
@@ -93,7 +95,7 @@ final class Flags
      */
     public function pausing(string $feature): ?string
     {
-        /** @var array<string, array{kind: string, values: list<string>, pauses?: string}> $all */
+        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string}> $all */
         $all = (array) config('flags');
 
         foreach ($all as $name => $definition) {
@@ -134,11 +136,11 @@ final class Flags
     }
 
     /**
-     * @return array{kind: string, values: list<string>, pauses?: string}
+     * @return array{kind: string, values: list<string>, pauses?: string, default?: string}
      */
     public function definition(string $name): array
     {
-        /** @var array<string, array{kind: string, values: list<string>, pauses?: string}> $all */
+        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string}> $all */
         $all = (array) config('flags');
 
         // Looked up by key, never by config('flags.'.$name): a dotted name would reach inside one.

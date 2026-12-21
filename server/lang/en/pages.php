@@ -1007,7 +1007,7 @@ return [
         'headline' => 'Learning is free. Plus is for what you make.',
         'free' => 'Free',
         'plus' => 'Plus',
-        'plus_story' => 'For working with what you make: every mix to download, more storage, stems, and unlimited private arrangements.',
+        'plus_story' => 'For working with what you make: unlimited parts on your own songs, every mix to download, more storage, stems, and unlimited private arrangements.',
         'free_price' => 'Free forever',
         'per_month' => ':amount a month',
         'per_year' => ':amount a year',
@@ -1033,6 +1033,8 @@ return [
             'workout' => ['Today\'s workout', 'Unlimited', 'Unlimited'],
             'report' => ['The report on every take, with your history', 'Yes', 'Yes'],
             'projects' => ['Saved songs', ':free', ':plus'],
+            // Only while part_limit is on (InfoPagesController adds it to Make and keep).
+            'parts' => ['Parts on each song of your own', ':free', ':plus'],
             'storage' => ['Storage for recordings', ':free', ':plus'],
             'singers' => ['Friends singing on one of your songs', ':free', ':plus'],
             'wav' => ['Download your mixes, MP3 or WAV', 'Your first 3 songs', 'Every song'],
@@ -1545,7 +1547,7 @@ return [
                         'Learning is free: every course, and every song in the library with a free account.',
                         'Today\'s workout as often as you like.',
                         '**Your history** on Your voice: how much of each take was on pitch over time, which way you tend to lean, and recent highlights. Without an account, it shows a sample.',
-                        'Plus adds learning tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements. Plus and billing has the price.',
+                        'Plus adds unlimited parts on your own songs, learning tracks of every song to take with you, every mix to download, more storage, stems, and unlimited private arrangements. Plus and billing has the price.',
                     ]],
                 ],
             ],
@@ -1641,7 +1643,7 @@ return [
                     ['Record a part', [
                         'Put your headphones on.',
                         'Tap the circle next to the part you\'ll sing. It starts on the next part without your take, in the order the song suggests. Tap it again to unpick it: the red button then says **Pick a track to record**.',
-                        'Tap the red button. It names the part, for example **Record Tenor**, or **Retake Tenor** once it has your take, and recording always starts from the beginning of the song. When every part has your take, it says **Record new part**. In a song of your own, it names the track, for example **Record Track 1**, then the next one: the next track waits at the bottom, **Armed for recording**, and **Add track** adds another.',
+                        'Tap the red button. It names the part, for example **Record Tenor**, or **Retake Tenor** once it has your take, and recording always starts from the beginning of the song. When every part has your take, it says **Record new part**. In a song of your own, it names the track, for example **Record Track 1**, then the next one: the next track waits at the bottom, **Armed for recording**, and **Add track** adds another. Two parts are free on each song of your own; a third takes Plus, which shows when you tap it. Library songs and lessons are never limited.',
                         'The first time with a mic, we run the timing check. It takes about 10 seconds.',
                         'A bar of clicks counts you in, with big numbers on screen. Every part that isn\'t muted plays while you sing, the one you\'re recording too (its guide, or your earlier take), softer without headphones.',
                         'Tap **Stop recording** when you\'re done.',
@@ -1882,7 +1884,7 @@ return [
                         [
                             'Free has no card and no time limit, and you can start without an account.',
                             'You get every course and every song in the library, unlimited workouts, your history, and the report on every take. Without an account you can sing lesson 1 of any course and four songs; a free account opens the rest.',
-                            'Record every part, polish the mix, download the mixes of your first 3 songs, and share links and videos. Up to 20 friends can sing on one of your songs, and choir groups are free.',
+                            'Record every part of a library song and two parts on each song of your own, polish the mix, download the mixes of your first 3 songs, and share links and videos. Up to 20 friends can sing on one of your songs, and choir groups are free.',
                             'Your account keeps 1 GB of recordings, and one private or unlisted arrangement of your own.',
                             'Recently deleted never counts toward your storage.',
                         ],
@@ -1895,6 +1897,8 @@ return [
                             'Every song\'s mix to download, as MP3 or WAV, and each part on its own (stems).',
                             'Unlimited private or unlisted arrangements.',
                             'Invite friends to sing on your songs, and start choir groups.',
+                            // After the lines tracks.php, teams.php and seats.php replace by place (0 to 4): kept fifth.
+                            'Unlimited parts on your own songs.',
                             'Plus is :price_month a month, or :price_year a year.',
                         ],
                     ],

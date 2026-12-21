@@ -59,6 +59,11 @@
         "tracksPlus": false,
         "tracks": null,
         "mixes": null,
+        "partLimit": {
+            "limit": 2,
+            "since": "2026-12-21",
+            "choirSongs": []
+        },
         "choirSeats": false,
         "aiMark": {
             "text": "AI-generated voice (Stackapella, SoulX-Singer)",

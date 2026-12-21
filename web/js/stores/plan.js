@@ -4,7 +4,9 @@
 
 import { reactive } from 'vue';
 import { api } from '../api.js';
-import { account, loadAccount } from './account.js';
+import { account, loadAccount, selfHosted } from './account.js';
+import { mine } from './templates.js';
+import { hasTake } from '../practice.js';
 import { teams } from '../teams.js';
 import { count, openedAs } from '../usage.js';
 
@@ -175,6 +177,39 @@ export function mixAccess(projectId, mixes = account.config?.mixes ?? null) {
     if (!account.me || isPlus() || !mixes || mixes.limit === null || mixes.limit === undefined) return 'owned'; // no limit: Plus
     if ((mixes.projects ?? []).includes(String(projectId).toLowerCase())) return 'owned';
     return (mixes.used ?? 0) < mixes.limit ? 'claim' : 'locked';
+}
+
+/**
+ * Whether the project is one of the singer's own songs, the songs the parts limit counts on (docs/plus-value-plan.md,
+ * feature 1): a blank song, or one from an arrangement of their own (not one we gave them, not one a choir plan covers).
+ * Never a library song, someone else's arrangement (learning), a song kept from a course, a friend's song they joined,
+ * an AI choir's take or a beta guide. Their own arrangements are known once `mine` has loaded; before, it says no.
+ */
+export function ownSong(project, choirSongs = account.config?.partLimit?.choirSongs ?? []) {
+    if (!project || project.beta || project.course || project.fromLesson || project.shared || project.choir) return false;
+    const id = project.template?.id;
+    if (!id) return true;
+    if (choirSongs.includes(id)) return false;
+    const own = mine.list.find((m) => m.id === id) ?? mine.drafts.find((m) => m.id === id);
+    return !!own && !own.given;
+}
+
+/**
+ * Parts on your own songs: 2 free, unlimited with Plus (auth.config `partLimit`, the part_limit switch; Hillel,
+ * 2026-12-21: "free gets 2 tracks, plus is unlimited"). Whether recording on `partId` (null: a new part) would pass the
+ * limit: `{ limit, used }`, so the Plus sheet shows before the mic opens, as takes.create would refuse it; else null.
+ * A part with a take (a retake), a part made before the switch day, Plus, and every song that isn't their own are never
+ * limited. A guest reads the free plan's: their songs go to an account later, under its rule.
+ */
+export function partLimitReached(project, parts, partId = null, rule = account.config?.partLimit ?? null) {
+    if (!rule || rule.limit === null || rule.limit === undefined || isPlus() || selfHosted()) return null;
+    if (!ownSong(project, rule.choirSongs ?? [])) return null;
+    const target = partId ? parts.find((p) => p.id === partId) ?? null : null;
+    if (target && hasTake(target)) return null;
+    const since = Date.parse(`${rule.since}T00:00:00Z`);
+    if (target && Number.isFinite(since) && Number.isFinite(target.createdAt) && target.createdAt < since) return null;
+    const used = parts.filter((p) => p !== target && hasTake(p)).length;
+    return used >= rule.limit ? { limit: rule.limit, used } : null;
 }
 
 /**

@@ -43,6 +43,7 @@ const FROM = {
     part_page: tk('admin.revenue.sales.from.part_page'),
     plan_trial: tk('admin.revenue.sales.from.plan_trial'),
     plan_end: tk('admin.revenue.sales.from.plan_end'),
+    part_limit: tk('admin.revenue.sales.from.part_limit'),
     landing: tk('admin.revenue.sales.from.landing'),
     pricing: tk('admin.revenue.sales.from.pricing'),
     'pricing-table': tk('admin.revenue.sales.from.pricing_table'),

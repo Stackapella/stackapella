@@ -181,6 +181,7 @@ return [
             'thanks' => 'Thank you for backing Stackapella.',
             // The first thing to do, by what led to the purchase (PlusWelcome::lead): its subject, line and button.
             'lead' => [
+                'parts' => ['subject' => 'Welcome to Plus: every part you like', 'line' => 'Stack as many parts as you like on your own songs.', 'try' => 'Go back to your song and add the part you were about to sing.', 'button' => 'Open your songs'],
                 'tracks' => ['subject' => 'Welcome to Plus: your learning tracks are ready', 'line' => 'Your learning tracks are ready for every song: your part louder, or the song without you.', 'try' => 'Put one on your phone and sing your part once today, anywhere.', 'button' => 'Get your tracks'],
                 'mixes' => ['subject' => 'Welcome to Plus: every mix is yours to keep', 'line' => 'Every mix of your own songs is yours to download now, as MP3 or WAV.', 'try' => 'Start with the song you sang last.', 'button' => 'Download a mix'],
                 'stems' => ['subject' => 'Welcome to Plus: every part as its own file', 'line' => 'Each part of your own songs is ready to download as its own file.', 'try' => 'Start with the song you sang last.', 'button' => 'Open your songs'],
@@ -196,6 +197,7 @@ return [
                 'make' => 'Make more',
             ],
             'item' => [
+                'parts' => 'as many parts as you like on your own songs',
                 'tracks' => 'learning tracks for every song',
                 'mixes' => 'every mix as MP3 or WAV',
                 'stems' => 'each part as its own file',

@@ -51,6 +51,7 @@ use App\Support\Tracks\TrackAccess;
 use App\Support\Trust\Blocklist;
 use App\Support\Trust\Country;
 use App\Support\Trust\SecurityLog;
+use App\Support\Usage\PartLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -179,6 +180,9 @@ final class AuthController extends Controller
             'tracks' => TrackAccess::forApp($user instanceof User ? $user : null),
             // Own-song mix downloads (docs/plus-sales-plan.md section 7.4): used, the limit (null with Plus) and which songs.
             'mixes' => app(MixAccess::class)->forApp($user instanceof User ? $user : null),
+            // Parts on your own songs (the part_limit switch; docs/plus-value-plan.md, feature 1): the limit (null with Plus), the
+            // day it went on and their own arrangements a choir plan covers, for the Plus sheet before a third part; null while off.
+            'partLimit' => app(PartLimit::class)->forApp($user instanceof User ? $user : null),
             // Choir seats (the choir_seats switch, docs/choir-seats-plan.md): the app shows the director's seat panel, the
             // seats moment before Start a group and an unseated member's "Ask your director", only while it's on.
             'choirSeats' => $flags->on('choir_seats'),

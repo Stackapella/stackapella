@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\Lang;
 
 /**
  * Plus's features, once (Hillel's approved marketing review, 2026-11-22: retyped in ten places, they drifted): the
- * items that apply now, keyed on the switches (the choir line while own_choir is on, singing together while plus_teams
- * is on, seats' wording while choir_seats is), their numbers from config, in marketing's order (lang/<locale>/plus).
+ * items that apply now, keyed on the switches (unlimited parts while part_limit is on, the choir line while own_choir
+ * is on, singing together while plus_teams is on, seats' wording while choir_seats is), their numbers from config, in
+ * marketing's order (lang/<locale>/plus).
  * Every surface that lists Plus reads items() or sentence().
  */
 final class PlusFeatures
@@ -72,6 +73,7 @@ final class PlusFeatures
         $on = static fn (string $flag): bool => $flags->exists($flag) && $flags->on($flag);
 
         $keys = array_values(array_filter(array_keys((array) Lang::get('plus.items', [], 'en')), static fn (string $key): bool => match ($key) {
+            'parts' => $on('part_limit'),
             'tracks' => Teams::tracks(),
             'choir' => $ai && $on('own_choir'),
             'together' => Teams::on(),

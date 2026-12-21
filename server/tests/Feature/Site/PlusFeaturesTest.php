@@ -17,8 +17,30 @@ final class PlusFeaturesTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The parts limit ships on (its default): these read the list without it, as it was before. */
+    private function partsOff(): void
+    {
+        app(Flags::class)->set('part_limit', 'off', null, 'test');
+    }
+
+    public function test_unlimited_parts_lead_while_the_parts_limit_is_on(): void
+    {
+        $this->assertSame(['parts', 'mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
+        $this->assertSame(['Unlimited parts.', 'Stack every harmony on your own songs. Two are free on each song of your own. Library songs and lessons are never limited.'], PlusFeatures::items()[0]);
+        $this->assertSame('Plus adds unlimited parts on your own songs, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
+
+        $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
+        $this->assertStringContainsString('Parts on each song of your own', $pricing);
+        $this->assertStringContainsString('Stack every harmony on your own songs.', $pricing);
+
+        $this->partsOff();
+        $this->assertNotContains('parts', PlusFeatures::keys());
+        $this->assertStringNotContainsString('Parts on each song of your own', html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5));
+    }
+
     public function test_with_nothing_switched_on_plus_is_storage_stems_and_private_arrangements(): void
     {
+        $this->partsOff();
         $this->assertSame(['mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
         $this->assertSame('Plus adds every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
         $this->assertSame(['Storage.', '50 GB for all your takes. Your recordings, saved to your account.'], PlusFeatures::items()[1]);
@@ -26,6 +48,7 @@ final class PlusFeaturesTest extends TestCase
 
     public function test_the_choir_and_singing_together_join_with_their_switches_in_order(): void
     {
+        $this->partsOff();
         app(Flags::class)->set('own_choir', 'on', null, 'test');
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
         config(['own_choir.plus_minutes' => 60]);
@@ -55,7 +78,7 @@ final class PlusFeaturesTest extends TestCase
     /** The app's tiles say the site's words, in both languages: its plus.page in web/locales, {name} for :name. */
     public function test_the_apps_plus_tiles_say_the_sites_words(): void
     {
-        $tiles = ['tracks' => 'tracks', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private'];
+        $tiles = ['parts' => 'parts', 'tracks' => 'tracks', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private'];
         foreach (['en', 'es'] as $locale) {
             app()->setLocale($locale);
             $app = json_decode((string) file_get_contents(dirname(base_path())."/web/locales/{$locale}.json"), true, flags: JSON_THROW_ON_ERROR)['plus']['page'];
@@ -70,6 +93,7 @@ final class PlusFeaturesTest extends TestCase
 
     public function test_in_spanish(): void
     {
+        $this->partsOff();
         app()->setLocale('es');
 
         $this->assertSame('Plus añade todas las mezclas para descargar, más almacenamiento, cada voz en su propio archivo y arreglos privados.', PlusFeatures::sentence());
@@ -90,6 +114,7 @@ final class PlusFeaturesTest extends TestCase
 
     public function test_a_surfaces_own_words_fill_from_the_list(): void
     {
+        $this->partsOff();
         $this->assertSame(
             ['Plus adds every mix to download, more storage, each part as its own file and private arrangements.', 'every mix to download, more storage, each part as its own file and private arrangements', '15', '60'],
             array_values(PlusFeatures::replacements()),

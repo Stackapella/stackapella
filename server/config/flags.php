@@ -15,6 +15,9 @@ declare(strict_types=1);
 | - feature: something built but not yet open. Off for everyone until switched on, and can be
 |            turned on for single people first (flag_users).
 |
+| `default` (rare) is the value before anyone sets one: part_limit ships on (Hillel, 2026-12-21: "now"), and
+| saving it off in Admin turns it off.
+|
 | `pauses` names what the switch stops: routes use the `paused:<name>` middleware, which answers
 | 503 with the code `paused`.
 |
@@ -184,5 +187,9 @@ return [
     // Send it to someone: Happy Birthday, a carol or a Hanukkah song sung for someone, the name only ever on a card
     // made on the device (config/gifts.php, auth.config giftSongs).
     'gifts' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // Parts on your own songs: 2 free, unlimited with Plus (docs/plus-value-plan.md, feature 1; Hillel, 2026-12-21: "free
+    // gets 2 tracks, plus is unlimited", and on when to switch it on: "now"). On from the start (`default`); it exists only
+    // so it can be turned off if the read says so (App\Support\Usage\PartLimit). Retired once the read is in.
+    'part_limit' => ['kind' => 'feature', 'values' => ['off', 'on'], 'default' => 'on'],
 
 ];

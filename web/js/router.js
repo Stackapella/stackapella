@@ -59,8 +59,9 @@ const routes = [
     { name: 'ideas', pattern: /^\/ideas\/?$/, keys: [] },
     { name: 'requests', pattern: /^\/requests\/?$/, keys: [] }, // song requests (N7)
     { name: 'voices', pattern: /^\/voices\/?$/, keys: [] }, // Lend your voice (views/voices.js)
-    // Evening Kite, a singing game's prototype (docs/kite-game-plan.md): staff only, linked from nowhere.
-    { name: 'kite', pattern: /^\/play\/kite\/?$/, keys: [] },
+    // Fly the Song, a singing game's prototype (docs/kite-game-plan.md; the route's name is its first, the kite's): staff
+    // only, linked from nowhere (Hillel, 2026-12-21: "change the URL to /fly-the-song"; its first address is gone).
+    { name: 'kite', pattern: /^\/fly-the-song\/?$/, keys: [] },
     { name: 'idea', pattern: /^\/ideas\/([\w-]+)\/?$/, keys: ['id'] },
     { name: 'projects', pattern: /^\/?$/, keys: [] },
 ];

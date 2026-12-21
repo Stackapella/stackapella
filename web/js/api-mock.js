@@ -438,6 +438,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         // Mix downloads counted (3 free songs, then Plus): this tab's (mockMixes()), null for a guest.
         const mockAs = tabStorage.get('stackapella.mockAs') || 'member';
         const mixes = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockMixes(), limit: null } : mockMixes();
+        // Parts on your own songs (part_limit), on as in production: the free plan's 2 (a guest's too), none with Plus; off
+        // for a flow (stackapella.mockPartLimit '0', this tab).
+        const partLimit = tabStorage.get('stackapella.mockPartLimit') === '0' ? null : { ...data.partLimit, limit: mockAs === 'plus' ? null : data.partLimit?.limit ?? 2 };
         // Hold the notes (guided_capture), on for a flow (stackapella.mockGuided, this tab).
         const guidedCapture = tabStorage.get('stackapella.mockGuided') === '1' || !!data.guidedCapture;
         // Send it to someone (gifts), on for a flow (stackapella.mockGifts, this tab), with the songs the server would offer.
@@ -445,7 +448,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

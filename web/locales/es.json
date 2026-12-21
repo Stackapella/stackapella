@@ -467,6 +467,10 @@
         }
     },
     "studio": {
+        "partLimit": {
+            "onDevice": "En este dispositivo. Plus la guarda en tu cuenta."
+        },
+        "recordedSecond": "{name} ya está. Dos voces juntas: ¡eso es armonía!",
         "missing": "Esta canción no está en este dispositivo.",
         "me": "YO",
         "justYou": "Solo tú",
@@ -2289,6 +2293,8 @@
             "included": "Todo está incluido en este servidor."
         },
         "free": {
+            "partsEach": "{limit} en cada una",
+            "parts": "Voces en tus propias canciones",
             "title": "Lo que es gratis",
             "used": "{used} de {limit} en uso",
             "tracks": "Pistas de estudio",
@@ -3859,6 +3865,11 @@
         "warmUpOurs": "El habitual"
     },
     "plus": {
+        "parts": {
+            "titleThird": "Añade una tercera voz a tu canción con Plus",
+            "titleMore": "Añade otra voz a tu canción con Plus",
+            "text": "Dos voces son gratis en cada canción tuya. Con Plus, suma todas las que quieras. Las canciones de la biblioteca y las lecciones nunca tienen límite."
+        },
         "consentFirst": "Para empezar Plus ahora, marca la casilla de arriba.",
         "startNow": "Quiero que empiece ya, y entiendo que pierdo mi derecho de desistimiento de 14 días por el tiempo que ya haya usado.",
         "next": {
@@ -3870,6 +3881,7 @@
         "momentPrice": "Plus cuesta {year} al año o {month} al mes.",
         "title": "Stackapella Plus",
         "moment": {
+            "partLimit": "Suma todas las voces que quieras en tus propias canciones.",
             "choirFriendsUsed": "Tu coro gratis incluye a una persona, y {name} ya está en él. Más personas vienen con Plus.",
             "choirFriends": "Más personas en tus coros con IA vienen con Plus, igual que unas 15 canciones al mes con una voz como la tuya.",
             "choirSong": "Más canciones con una voz como la tuya vienen con Plus.",
@@ -3912,6 +3924,7 @@
         "compare": "Gratis o Plus",
         "what": "Qué incluye",
         "free": {
+            "parts": "2",
             "choirSongs": "La primera",
             "joinInvited": "Unirte cuando te inviten",
             "title": "Gratis",
@@ -3938,6 +3951,7 @@
         "asFit": "Las que quepan en tu almacenamiento",
         "unlimited": "Sin límite",
         "row": {
+            "parts": "Voces en cada canción tuya",
             "choirSongs": "Canciones cantadas por IA con una voz como la tuya",
             "choirDownload": "Descargar canciones de tu coro con IA",
             "songs": "Canciones",
@@ -3984,6 +3998,9 @@
         "footnote": "Los grupos de coro y Enviar a mi docente son para mayores de 18 años. Los coaches tienen Plus gratis mientras estén activos.",
         "included": "Todo lo que añade Plus está incluido aquí: este Stackapella funciona en su propio servidor, así que todas las cuentas lo tienen todo. No hay nada que comprar.",
         "page": {
+            "partsLabel": "Voces ilimitadas",
+            "parts": "Suma todas las armonías en tus propias canciones",
+            "partsFact": "Dos son gratis en cada canción tuya. Las canciones de la biblioteca y las lecciones nunca tienen límite.",
             "headline": "Aprender es gratis.",
             "headlineMore": "Plus es para lo que creas.",
             "lede": "Practica gratis todas las canciones. Con Plus, llévate tu voz a todas partes, escúchate como un coro con IA y ten espacio para todas tus tomas.",
@@ -8090,21 +8107,48 @@
         }
     },
     "kite": {
-        "title": "Cometa al atardecer",
-        "intro": "Canta para volar. Tu voz eleva la cometa: pasa por cada aro para cantar {song}.",
-        "how": "Las notas más agudas vuelan más alto. Si descansas, la cometa baja despacio. Sostén una nota firme y su cola brilla.",
-        "headphones": "Los auriculares ayudan, pero puedes jugar sin ellos.",
-        "start": "Empezar",
-        "score": "Puntos {score}",
-        "combo": "{count} seguidos",
-        "refused": "La cometa necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
+        "title": "Vuela la canción",
+        "intro": "El avión vuela con tu voz. Tararear también sirve. Canta {song} y pasa por cada aro.",
+        "how": "Las notas más agudas vuelan más alto. Si descansas, planea hacia abajo. Sostén una nota firme y su serpentina brilla.",
+        "start": "Canta para volar",
+        "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
+        "tone": {
+            "ask": "Canta cualquier nota cómoda",
+            "hum": "Tararear cerca del teléfono también sirve."
+        },
+        "wind": {
+            "label": "Viento",
+            "breezy": "Brisa",
+            "steady": "Constante",
+            "still": "Aire quieto"
+        },
+        "paper": {
+            "label": "Papel",
+            "cream": "Papel crema",
+            "sky": "Papel cielo",
+            "rose": "Papel rosa",
+            "meadow": "Papel pradera",
+            "night": "Papel noche",
+            "locked": "{name}: vuela {stars} estrellas en total para abrirlo"
+        },
         "end": {
             "sang": "Acabas de cantar {song}.",
-            "result": "{through} de {rings} aros, {score} puntos, mejor racha {best}",
+            "stars": "{stars} de {rings} estrellas",
+            "score": "Puntos {score}",
+            "newBest": "Nuevo récord",
             "ask": "¿Quieres aprender una armonía para esta canción?",
             "learn": "Aprende una armonía",
-            "again": "Volar otra vez"
+            "harmonyAsk": "También volaste parte de la voz de {part}.",
+            "harmonyLearn": "Aprende la voz de {part} que acabas de volar",
+            "share": "Comparte tus estrellas",
+            "shared": "Compartido",
+            "again": "Volar otra vez",
+            "harmonyTry": "Prueba los caminos de armonía"
+        },
+        "share": {
+            "title": "Canté {song}",
+            "text": "Canté {song}: {stars} de {rings} estrellas."
         }
     }
 }

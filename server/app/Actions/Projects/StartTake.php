@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Projects;
 
+use App\Actions\Counts\RecordCounts;
 use App\Exceptions\Refusal;
 use App\Models\Part;
 use App\Models\Project;
@@ -18,6 +19,7 @@ use App\Support\Storage\Uploads;
 use App\Support\Sync\SyncSeq;
 use App\Support\Trust\TrustLevel;
 use App\Support\Usage\InFlight;
+use App\Support\Usage\PartLimit;
 use App\Support\Usage\Plans;
 use App\Support\Usage\PrivateSongs;
 use App\Support\Usage\UploadBytes;
@@ -33,7 +35,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartTake
 {
-    public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirPlans $choirPlans) {}
+    public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirPlans $choirPlans, private readonly PartLimit $parts, private readonly RecordCounts $counts) {}
 
     /**
      * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
@@ -42,12 +44,32 @@ final class StartTake
     public function handle(User $user, array $data): array
     {
         $data['sha256'] = strtolower($data['sha256']);
+        // The new own part this take starts, by its owner's plan (own_part_new:<plan>), counted once it's made.
+        $newOwnPart = null;
 
         try {
-            $take = DB::transaction(fn (): Take => $this->start($user, $data));
-        } catch (UniqueConstraintViolationException) {
-            // The same take sent twice at once: the other request made it.
-            $take = DB::transaction(fn (): Take => $this->start($user, $data));
+            try {
+                $take = DB::transaction(function () use ($user, $data, &$newOwnPart): Take {
+                    return $this->start($user, $data, $newOwnPart);
+                });
+            } catch (UniqueConstraintViolationException) {
+                // The same take sent twice at once: the other request made it.
+                $newOwnPart = null;
+                $take = DB::transaction(function () use ($user, $data, &$newOwnPart): Take {
+                    return $this->start($user, $data, $newOwnPart);
+                });
+            }
+        } catch (Refusal $refusal) {
+            // Counted outside the transaction its refusal rolled back.
+            if ($refusal->refusalCode === 'plus_required' && ($refusal->extra['reason'] ?? null) === 'part_limit') {
+                $this->counts->server('part_limit_reached', true, null);
+            }
+
+            throw $refusal;
+        }
+
+        if (is_string($newOwnPart)) {
+            $this->counts->server('own_part_new:'.$newOwnPart, true, null);
         }
 
         return ['take' => $take, 'upload' => $take->status === Take::UPLOADING ? $this->uploads->presign($take->upload_key, 'audio/wav', $take->upload_bytes) : null];
@@ -55,8 +77,9 @@ final class StartTake
 
     /**
      * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
+     * @param  string|null  $newOwnPart  set to the owner's plan when this take starts a new part on an own song
      */
-    private function start(User $user, array $data): Take
+    private function start(User $user, array $data, ?string &$newOwnPart): Take
     {
         // A take counts toward the project's owner (a singer's included), whose account is locked.
         $ownerId = Part::query()->join('projects', 'projects.id', '=', 'parts.project_id')->where('parts.uuid', $data['partId'])->value('projects.user_id');
@@ -114,6 +137,12 @@ final class StartTake
         // each person's own Plus decides, above.
         if ($part->project->user_id !== $user->id && ! $this->private->governs($part->project) && ! $this->plans->sharedOpen($owner)) {
             throw new Refusal(403, 'shared_paused');
+        }
+
+        // Parts on your own songs: 2 free, unlimited with Plus (the part_limit switch; docs/plus-value-plan.md, feature 1).
+        // Only a new part's first take, on the owner's plan; a retake, a library song or a lesson is never refused.
+        if ($this->parts->ensureMayRecord($part, $owner)) {
+            $newOwnPart = $this->plans->plan($owner);
         }
 
         if ($this->trust->of($user) === TrustLevel::NEW) {

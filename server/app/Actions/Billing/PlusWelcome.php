@@ -49,6 +49,7 @@ final class PlusWelcome
     public function items(User $user): array
     {
         return array_values(array_filter([
+            $this->flags->exists('part_limit') && $this->flags->on('part_limit') ? 'parts' : null,
             $this->flags->on('tracks_plus') ? 'tracks' : null,
             'mixes',
             'private',
@@ -61,6 +62,7 @@ final class PlusWelcome
 
     /** What led to the purchase (the upgrade moment checkout kept), as the item to start with; null: the email's own first. */
     private const LEADS = [
+        'parts' => ['part_limit'],
         'tracks' => ['track', 'pack', 'away', 'part_page', 'guide'],
         'mixes' => ['mp3', 'mix_download', 'video_mark'],
         'stems' => ['stems'],
