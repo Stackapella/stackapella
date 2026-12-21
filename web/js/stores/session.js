@@ -11,7 +11,8 @@
 import { addSung, flushSung } from '../voice-day.js';
 import { computed, markRaw, reactive } from 'vue';
 import * as db from '../db.js';
-import { first } from '../funnel.js';
+import { countWeekOne, first, weekOneTakeSeconds } from '../funnel.js';
+import { arrivalSong } from '../already-sing.js';
 import { audio, engine, estimateCorrection, leadSeconds, onTimingMeasured, tookTake, unlock } from '../audio.js';
 import { click, FRAMES_PER_PEAK, isSilent, peaks as toPeaks, suggestTranspose } from '../dsp.js';
 import { liveSession } from './session-live.js';
@@ -1706,6 +1707,19 @@ export async function storeTake(part, fields, samples) {
     const sung = session.parts.filter((p) => p.templatePartKey && p.frames > 0).length;
     if (sung >= 2) tried('stack');
     if (sung && sung === session.parts.filter((p) => p.templatePartKey).length && sung >= 2) tried('whole');
+    // The experiments' week-one engagement (docs/part1-test-plan.md): the take, and its length in whole minutes.
+    countWeekOne('w1_take');
+    if (part.sampleRate && samples?.length) weekOneTakeSeconds(samples.length / part.sampleRate);
+    // The song a song or part page brought them for (part1): a part of it kept, then two, or another song's part instead.
+    const came = arrivalSong();
+    const song = session.project?.template?.id;
+    if (came && song && part.templatePartKey) {
+        if (song !== came) first('f_song_other');
+        else {
+            first('f_song');
+            if (sung >= 2) first('f_song_parts');
+        }
+    }
 }
 
 /**

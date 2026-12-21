@@ -663,6 +663,41 @@
                 ]
             }
         ],
+        "engagement": [
+            {
+                "kind": "w1_take",
+                "reading": "average",
+                "arms": [
+                    {
+                        "arm": "a",
+                        "total": 96,
+                        "value": 2.4
+                    },
+                    {
+                        "arm": "b",
+                        "total": null,
+                        "value": null
+                    }
+                ]
+            },
+            {
+                "kind": "f_song",
+                "reading": "share",
+                "arms": [
+                    {
+                        "arm": "a",
+                        "total": 18,
+                        "value": 0.45
+                    },
+                    {
+                        "arm": "b",
+                        "total": null,
+                        "value": null
+                    }
+                ]
+            }
+        ],
+        "floor": 30,
         "days": [
             {
                 "date": "2026-11-10",

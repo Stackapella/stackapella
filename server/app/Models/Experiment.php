@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property list<array{arm: string, weight: int}> $arms
  * @property string $metric
  * @property list<string> $guardrails
+ * @property list<string>|null $measures shown per arm beside the funnel (engagement), never decided on
  * @property array<string, bool|string> $audience new, skin, size, signedIn, firstWeek (Hillel's OK to enrol a singer in their first week)
  * @property list<string> $excludes
  * @property int $planned_per_arm
@@ -56,9 +57,19 @@ final class Experiment extends Model
     protected function casts(): array
     {
         return [
-            'arms' => 'array', 'guardrails' => 'array', 'audience' => 'array', 'excludes' => 'array',
+            'arms' => 'array', 'guardrails' => 'array', 'measures' => 'array', 'audience' => 'array', 'excludes' => 'array',
             'starts_on' => 'date', 'ends_on' => 'date', 'closed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The kinds shown per arm beside the funnel (none on a test made before measures were kept).
+     *
+     * @return list<string>
+     */
+    public function measureKinds(): array
+    {
+        return array_values(array_filter((array) ($this->measures ?? []), 'is_string'));
     }
 
     /**

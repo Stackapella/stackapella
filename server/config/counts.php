@@ -89,6 +89,9 @@ return [
         // People using the app (docs/admin-analytics-plan.md): each device once a UTC day, ISO week
         // and month, from the date it last counted (kept on the device, never an ID).
         'app_day', 'app_week', 'app_month',
+        // Week one's engagement (the arrival day and the six after it, js/funnel.js inWeekOne; part1's measures): a day with
+        // the app open, a take kept, and a whole minute of kept takes (their length, never voice care's voiced time).
+        'w1_day', 'w1_take', 'w1_min',
         // The practice playlist (docs/practice-playlist-plan.md): a set started, Repeat my part used.
         'set_play', 'set_repeat',
         // I already sing (docs/feature-ideas.md item 3): the quiet link beside lesson 1's start shown and tapped, the check
@@ -495,6 +498,10 @@ return [
         // A dated reason to come back made on the arrival day: a rehearsal day picked or reminders on (part1's leading
         // measure, docs/part1-test-plan.md).
         'f_plan',
+        // Engagement firsts (Hillel, 2026-12-21: "how far do they get, what features do they use"; part1's measures): a part
+        // of the song a song or part page brought them for kept, two parts of it, a part of another song; their AI choir
+        // made (seen ready); a practice tool in Sing (By heart, a loop, slower, the tempo ladder).
+        'f_song', 'f_song_parts', 'f_song_other', 'f_choir', 'f_practice',
     ],
 
     // The asks, each counted as ask_<name>_shown (first time only) and ask_<name>_yes.
@@ -612,6 +619,11 @@ return [
                 'note' => 'a take is sent to the AI choir only by a tap, after its review, so choir_take_sent reads lower for each take started; oc_step:review, the review seen, begins (deploy 6ffd5e2d, by 21:05 UTC); 9 December is the first whole day'],
             ['kinds' => ['choir_auto_started', 'choir_hold_listened', 'choir_start_now', 'choir_hold_sang_again'],
                 'note' => 'a choir no longer starts by itself after a wait: choir_auto_started, choir_hold_listened and choir_start_now stop, and choir_hold_sang_again counts stopping a choir before it begins (deploy 6ffd5e2d, by 21:05 UTC); 9 December is the first whole day'],
+        ],
+        // The experiments' engagement measures (part1's, ai-frontend): counted from this deploy, so earlier arrivals have none.
+        '2026-12-21' => [
+            ['kinds' => ['w1_day', 'w1_take', 'w1_min', 'f_song', 'f_song_parts', 'f_song_other', 'f_choir', 'f_practice'],
+                'note' => 'week one\'s days, takes and minutes in kept takes, and the song, AI choir and practice firsts begin; devices that arrived before have none; 22 December is the first whole day'],
         ],
     ],
 

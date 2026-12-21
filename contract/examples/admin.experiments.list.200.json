@@ -20,6 +20,12 @@
                 "f_account",
                 "f_plus"
             ],
+            "measures": [
+                "w1_day",
+                "w1_take",
+                "f_song",
+                "ft:course"
+            ],
             "audience": {
                 "new": true,
                 "firstWeek": true
@@ -52,6 +58,12 @@
             "metric": "f_lesson3",
             "guardrails": [
                 "f_lesson2"
+            ],
+            "measures": [
+                "w1_day",
+                "w1_take",
+                "f_song",
+                "ft:course"
             ],
             "audience": {
                 "new": true,

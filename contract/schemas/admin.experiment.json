@@ -8,6 +8,7 @@
         "arms",
         "metric",
         "guardrails",
+        "measures",
         "audience",
         "excludes",
         "plannedPerArm",
@@ -65,6 +66,13 @@
                 "type": "string"
             },
             "description": "Up to three that mustn't drop."
+        },
+        "measures": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Kinds shown per arm beside the funnel (engagement), never what it is decided on; empty for a test made before measures were kept."
         },
         "audience": {
             "type": "object",

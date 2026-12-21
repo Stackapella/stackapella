@@ -1,7 +1,7 @@
 // The onboarding funnel (js/funnel.js): each step counted once per device, the experiment's arm
 // drawn on the first open while one enrols (and sent with the counts), and the day-2 and first-week
 // returns counted from the day the device arrived.
-import { arrive, askShown, askYes, first, funnelRecord, goalMet, planSeen, variant } from '/js/funnel.js';
+import { arrive, askShown, askYes, countWeekOne, first, funnelRecord, goalMet, planSeen, variant, weekOneTakeSeconds } from '/js/funnel.js';
 import { count, countEnrol, send } from '/js/usage.js';
 import { account } from '/js/stores/account.js';
 import { local, session } from '/js/storage.js';
@@ -231,3 +231,24 @@ test('funnel: the home-screen app opening with no record counts f_arrive_install
             delete navigator.standalone;
         }
     }));
+
+test('funnel: week one counts a day with the app open once a local day, takes, and whole minutes of kept takes; nothing after it', async () => {
+    // The experiments' engagement measures (part1's, docs/part1-test-plan.md): the arrival day and the six after it only.
+    await sending(async (sent) => {
+        const monday = Date.parse('2026-11-02T20:00:00');
+        arrive({ at: monday });
+        arrive({ at: monday + 3600000 }); // the same day: not again
+        arrive({ at: monday + 2 * DAY });
+        arrive({ at: monday + 6 * DAY }); // day 7, the last of week one
+        arrive({ at: monday + 7 * DAY }); // past it
+        countWeekOne('w1_take', 1, monday + DAY);
+        countWeekOne('w1_take', 1, monday + 7 * DAY);
+        weekOneTakeSeconds(50, monday + DAY);
+        weekOneTakeSeconds(80, monday + DAY); // 130 seconds: two whole minutes, ten seconds waiting
+        weekOneTakeSeconds(55, monday + 2 * DAY); // 65: one more
+        weekOneTakeSeconds(600, monday + 8 * DAY); // past week one: nothing
+        const n = kinds(await sent());
+        assert(n.w1_day === 3 && n.w1_take === 1 && n.w1_min === 3, JSON.stringify(n));
+        assert(funnelRecord().w1Sec === 5, `the seconds short of a minute wait: ${funnelRecord().w1Sec}`);
+    });
+});

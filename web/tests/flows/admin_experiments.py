@@ -1,7 +1,7 @@
 """Growth's Experiments (admin.experiments.*, admin.funnel.show?experiment=): the registry one
 experiment at a time, its card (what B changes, read by, guardrails, who, the plan), the verdict held
 back until it can be read, a step through the change sheet, a new draft with the sample calculator,
-and the steps per arm from the Funnel. Against the mock.
+its engagement per arm, and the steps per arm from the Funnel. Against the mock.
 """
 import json
 import sys
@@ -53,6 +53,12 @@ def journey(f):
     f.wait("document.querySelector('[data-experiment-verdict]')?.dataset.verdict === 'running'", what="running: no verdict yet")
     f.wait("document.querySelector('[data-funnel-steps] li')", what="onb1's steps per arm")
     assert f.js("!document.querySelector('#funnel-h') && !document.querySelector('[data-funnel-about]')"), "the card says it once"
+    # Its engagement (shown, never decided on): each measure per enrolled device, an arm under the floor too few to tell.
+    f.wait("document.querySelector('[data-experiment-engagement] [data-measure=w1_take]')", what="the engagement table")
+    takes = f.js("[...document.querySelectorAll('[data-measure=w1_take] td')].map((c) => c.textContent.trim())")
+    assert takes == ["2.4", t(f, "admin.experiments.engagement.tooFew")], takes
+    song = f.js("document.querySelector('[data-measure=f_song]').innerText")
+    assert t(f, "admin.funnel.step.f_song") in song and "45%" in song, song
     f.no_sideways("an experiment's results")
     f.shot("results")
 

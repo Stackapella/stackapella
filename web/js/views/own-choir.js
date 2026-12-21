@@ -21,6 +21,7 @@ import { loadPrices } from '../stores/plan.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { count } from '../usage.js';
+import { first } from '../funnel.js';
 import { signedInShown, stepShown } from '../choir-steps.js';
 import { local, session as tabStorage } from '../storage.js';
 import { formatDate, formatNumber, locale, t, tk } from '../i18n.js';
@@ -744,7 +745,7 @@ export const OwnChoirView = {
                                 <HeadphonesPick v-if="singing && !guiding && !(guidedOn && captureWay === 'notes')" />
                                 <!-- You + choir (js/you-choir-on.js): with headphones, all of it, so the choir can be made around them. -->
                                 <Switch v-if="wholeOffered" :on="!clipPick.wholeOff" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeYou')" data-you-choir-whole @change="clipPick.wholeOff = !$event" />
-                                <!-- No range kept yet: found first (the app's range check), then the six notes from it. -->
+                                <!-- No range kept yet: found first, by the app's range check, then the six notes from it. -->
                                 <p v-if="singing && guidedOn && captureWay === 'notes' && !guiding && !rangeNotes" class="text-sm text-cream" data-capture-range-first>{{ t('ownChoir.guided.rangeFirst') }}</p>
                                 <template v-if="singing && guiding">
                                     <GuidedNotes :notes="rangeNotes" :ready="!siteKey || !!checkToken" :busy="busy" @back="guiding = false" @send="sendGuided" />
@@ -885,6 +886,7 @@ export const OwnChoirView = {
                     if (this.failRepeat) count(`choir_failure_repeat_${reason}`);
                 } else if (status === 'ready') {
                     count('choir_ready_seen');
+                    first('f_choir'); // the experiments' features used: an AI choir of theirs made
                     local.remove(FAIL_RUN); // made: the run is over
                 }
                 else if (!status) count('choir_intro_seen');

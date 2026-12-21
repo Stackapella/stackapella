@@ -87,8 +87,8 @@ final class Funnel
     }
 
     /**
-     * The kinds beyond the funnel that a running experiment measures (its metric and guardrails: any counted kind,
-     * a lesson's step for one), so counts keep the arm on exactly those and no more rows than needed.
+     * The kinds beyond the funnel that a running experiment measures (its metric, guardrails and shown measures: any
+     * counted kind, a lesson's step for one), so counts keep the arm on exactly those and no more rows than needed.
      *
      * @return list<string>
      */
@@ -98,7 +98,7 @@ final class Funnel
 
         foreach (self::registry() as $experiment) {
             if (in_array($experiment->status(), [Experiment::RUNNING, Experiment::READING], true)) {
-                $kinds = [...$kinds, $experiment->metric, ...$experiment->guardrails];
+                $kinds = [...$kinds, $experiment->metric, ...$experiment->guardrails, ...$experiment->measureKinds()];
             }
         }
 
@@ -210,7 +210,9 @@ final class Funnel
         // A registry experiment may measure any counted kind (a lesson's step, a share): read beside the funnel.
         $model = $registry ? collect(self::registry())->firstWhere('key', $experiment['id']) : null;
         $extra = $model instanceof Experiment ? array_values(array_diff(array_unique([$model->metric, ...$model->guardrails]), self::kinds(), [self::ENROLLED])) : [];
-        $query = DB::table($registry ? 'experiment_counts' : 'usage_counts')->whereIn('kind', [...$arrivalKinds, ...self::kinds(), ...$extra]);
+        // Its shown measures (engagement: never what it is decided on), each per enrolled device.
+        $measures = $model instanceof Experiment ? $model->measureKinds() : [];
+        $query = DB::table($registry ? 'experiment_counts' : 'usage_counts')->whereIn('kind', array_values(array_unique([...$arrivalKinds, ...self::kinds(), ...$extra, ...$measures])));
 
         if ($experiment !== null) {
             $arms = $experiment['arms'];
@@ -279,6 +281,19 @@ final class Funnel
         }
 
         $dates = array_keys($byDay);
+        $floor = (int) config('counts.dropoffs.floor', 30);
+        $engagement = array_map(static function (string $kind) use ($arms, $arrivals, $count, $floor): array {
+            // A first (a funnel step, a feature's first use) is a share of the enrolled; any other count an average per enrolled.
+            $share = in_array($kind, self::kinds(), true) || str_starts_with($kind, 'ft:');
+
+            return [
+                'kind' => $kind,
+                'reading' => $share ? 'share' : 'average',
+                'arms' => array_map(static fn (string $arm): array => $arrivals[$arm] >= $floor
+                    ? ['arm' => $arm, 'total' => $count($kind, $arm), 'value' => round($count($kind, $arm) / $arrivals[$arm], $share ? 4 : 2)]
+                    : ['arm' => $arm, 'total' => null, 'value' => null], $arms),
+            ];
+        }, $measures);
 
         return [
             'experiments' => $experiments,
@@ -289,6 +304,9 @@ final class Funnel
             'enough' => $experiment !== null && $experiment['plannedPerArm'] > 0 && $arrivals !== [] && min($arrivals) >= $experiment['plannedPerArm'],
             'steps' => $steps,
             'asks' => $asks,
+            // Under counts.dropoffs.floor enrolled in an arm, its measures are "too few to tell" (null).
+            'engagement' => $engagement,
+            'floor' => $floor,
             'days' => $dayList,
         ];
     }

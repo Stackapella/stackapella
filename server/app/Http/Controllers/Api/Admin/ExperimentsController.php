@@ -48,6 +48,7 @@ final class ExperimentsController extends Controller
             'arms' => array_values($experiment->arms),
             'metric' => $experiment->metric,
             'guardrails' => array_values($experiment->guardrails),
+            'measures' => $experiment->measureKinds(),
             'audience' => (object) $experiment->audience,
             'excludes' => array_values($experiment->excludes),
             'plannedPerArm' => $experiment->planned_per_arm,

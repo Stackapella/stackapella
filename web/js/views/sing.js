@@ -34,7 +34,7 @@ import { aiPartsOf } from '../stores/catalogue.js';
 import { sendVoiceTake } from '../voice-take.js';
 import { signUpFor } from '../components/account-wall.js';
 import { askDue, askNotNow, askSeen } from '../asks.js';
-import { askNot, askShown, askYes } from '../funnel.js';
+import { askNot, askShown, askYes, first } from '../funnel.js';
 import { count, tried } from '../usage.js';
 import { badgeHold } from '../game/badge-news.js';
 import { local } from '../storage.js';
@@ -1838,6 +1838,7 @@ export const SingView = {
         async loop() {
             // Your choice from now on, for this song: a phrase played never turns it back on (Hillel).
             this.practice.loopChosen = true;
+            first('f_practice');
             if (this.practice.phrase === null || this.practice.phrase === undefined) {
                 const index = this.phraseList.findIndex((p) => this.position >= p.startSeconds && this.position < p.endSeconds);
                 sessionStore.selectPhrase(Math.max(0, index));
@@ -1902,6 +1903,7 @@ export const SingView = {
             await sessionStore.setChordsSound(sound);
         },
         async setSpeed(speed) {
+            if (speed < 1) first('f_practice');
             if (this.practice.ladder) sessionStore.setPractice('ladder', false); // a speed chosen by hand ends the ladder
             await sessionStore.setSpeed(speed);
         },
@@ -1913,6 +1915,7 @@ export const SingView = {
         async setLadder(on) {
             sessionStore.setPractice('ladder', on);
             if (!on) return;
+            first('f_practice');
             await sessionStore.setSpeed(sessionStore.LADDER.start);
             this.readyNextRung();
         },
@@ -2011,6 +2014,7 @@ export const SingView = {
         async singHeart(pass) {
             this.heartCard = null;
             if (pass === 1 && !this.heartPasses) count('bh_start');
+            first('f_practice'); // the experiments' features used: a practice tool (By heart, a loop, slower, the tempo ladder)
             if (this.playing) await sessionStore.stopPlayback();
             sessionStore.selectPhrase(null);
             sessionStore.setMode('singAlong');

@@ -3829,7 +3829,12 @@
                 "f_plus": "Plus started here",
                 "f_day14": "Back in the third week",
                 "f_course_lesson": "A lesson done in any course",
-                "f_plan": "A rehearsal day or reminders set on day one"
+                "f_plan": "A rehearsal day or reminders set on day one",
+                "f_song": "A part of the song they came for kept",
+                "f_song_parts": "Two parts of that song kept",
+                "f_song_other": "A part of another song kept",
+                "f_choir": "Their AI choir made",
+                "f_practice": "A practice tool used in Sing (By heart, a loop, slower)"
             },
             "ask": {
                 "acct_phrase": "A library song's first line, then the invitation",
@@ -3850,7 +3855,8 @@
                 "acct_course_lesson": "Course wall: in a lesson",
                 "acct_course_map": "Course wall: the course map",
                 "acct_course_page": "Course wall: a course's page",
-                "nudge": "Nudge me tomorrow"
+                "nudge": "Nudge me tomorrow",
+                "calendar": "Add tomorrow to my calendar (the lesson's wrap)"
             },
             "show": "Show",
             "experimentOption": "Experiment {id} (A and B)",
@@ -4573,6 +4579,21 @@
         },
         "accountMenu": "Your account, {name}",
         "experiments": {
+            "engagement": {
+                "title": "Engagement",
+                "intro": "Shown, never decided on: each measure per enrolled device in each arm. Under {floor} enrolled in an arm, too few to tell. Counted from 21 December, so earlier arrivals have none.",
+                "measure": "Measure",
+                "share": "Share of enrolled devices",
+                "average": "Average per enrolled device",
+                "tooFew": "Too few"
+            },
+            "measure": {
+                "w1_day": "Days with the app open in week one",
+                "w1_take": "Takes kept in week one",
+                "w1_min": "Minutes sung in kept takes, week one",
+                "ft_course": "A lesson done in a course beyond the free one",
+                "ft_warmup": "A workout finished"
+            },
             "title": "Experiments",
             "intro": "Each test compares today's app (A) with one change (B). It's read once, when its planned sample and read date are reached: looking before then is fine, acting on it isn't.",
             "option": "{id} ({status})",

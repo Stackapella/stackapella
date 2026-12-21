@@ -25,6 +25,15 @@ const SKINS = { serious: tk('admin.experiments.audience.serious'), game: tk('adm
 const SIZES = { phone: tk('admin.experiments.audience.phone'), desktop: tk('admin.experiments.audience.desktop') };
 const SAID = { created: tk('admin.experiments.created'), saved: tk('admin.experiments.saved'), done: tk('admin.experiments.done') };
 const AUDIENCE = { new: tk('admin.experiments.audience.new'), firstWeek: tk('admin.experiments.audience.firstWeek'), signedIn: tk('admin.experiments.audience.signedIn') };
+// Shown measures with names of their own (the rest are funnel steps): week one's counts and features' first uses.
+const MEASURES = {
+    w1_day: tk('admin.experiments.measure.w1_day'),
+    w1_take: tk('admin.experiments.measure.w1_take'),
+    w1_min: tk('admin.experiments.measure.w1_min'),
+    'ft:course': tk('admin.experiments.measure.ft_course'),
+    'ft:warmup': tk('admin.experiments.measure.ft_warmup'),
+};
+
 // The steps an experiment may be read by or guarded with: the funnel's own (each counted once a device).
 const METRICS = ['f_lesson1', 'f_lesson2', 'f_lesson3', 'f_unit1', 'f_note', 'f_take', 'f_harmony', 'f_account', 'f_install', 'f_day2', 'f_week1', 'f_day7', 'f_plus', 'f_plan'];
 const MOST_GUARDRAILS = 3;
@@ -109,6 +118,30 @@ export const ExperimentsSection = {
                         <span v-if="chosen.winner" class="text-sm text-muted">{{ t('admin.experiments.winner', { arm: chosen.winner.toUpperCase() }) }}</span>
                     </div>
                 </div>
+                <!-- Its engagement (Hillel, 2026-12-21): each shown measure per arm, per enrolled device; never what it's decided on.
+                     Read from the report the Funnel below loads. -->
+                <section v-if="report?.engagement?.length" class="card space-y-3 p-4 md:p-5" aria-labelledby="engagement-h" data-experiment-engagement>
+                    <div>
+                        <h2 id="engagement-h" class="text-lg font-bold text-cream">{{ t('admin.experiments.engagement.title') }}</h2>
+                        <p class="text-sm text-muted">{{ t('admin.experiments.engagement.intro', { floor: formatNumber(report.floor) }) }}</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-xs text-muted">
+                                <tr class="border-b border-line">
+                                    <th scope="col" class="py-2.5 pe-4 text-start font-semibold">{{ t('admin.experiments.engagement.measure') }}</th>
+                                    <th v-for="a in report.engagement[0].arms" :key="a.arm" scope="col" class="px-2 py-2.5 text-end font-semibold sm:px-4" translate="no">{{ t('admin.funnel.arm', { arm: a.arm.toUpperCase() }) }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                                <tr v-for="m in report.engagement" :key="m.kind" :data-measure="m.kind">
+                                    <th scope="row" class="py-2.5 pe-4 text-start font-normal text-cream">{{ measureName(m.kind) }} <span v-if="m.reading === 'share'" class="block text-xs text-muted">{{ t('admin.experiments.engagement.share') }}</span><span v-else class="block text-xs text-muted">{{ t('admin.experiments.engagement.average') }}</span></th>
+                                    <td v-for="a in m.arms" :key="a.arm" class="px-2 py-2.5 text-end tabular-nums text-cream sm:px-4">{{ measureValue(m, a) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
                 <!-- Its steps per arm: the Funnel's own, for this experiment. -->
                 <FunnelSection v-if="chosen.status !== 'draft'" :key="chosen.id" :me="me" :fixed="chosen.id" @report="report = $event" />
             </template>
@@ -207,6 +240,17 @@ export const ExperimentsSection = {
     },
     methods: {
         stepName: (kind) => (STEPS[kind] ? t(STEPS[kind]) : kind),
+        /** A shown measure's name: a funnel step's, or its own (week one's counts, a feature's first use). */
+        measureName(kind) {
+            const own = MEASURES[kind];
+            return own ? t(own) : this.stepName(kind);
+        },
+        /** A share of the enrolled as a percent, an average to one decimal; too few to tell under the floor. */
+        measureValue(measure, arm) {
+            if (arm.value === null || arm.value === undefined) return t('admin.experiments.engagement.tooFew');
+            if (measure.reading === 'share') return `${formatNumber(Math.round(arm.value * 1000) / 10)}%`;
+            return formatNumber(Math.round(arm.value * 10) / 10);
+        },
         choose(id) {
             this.chosenId = id;
             this.report = null;

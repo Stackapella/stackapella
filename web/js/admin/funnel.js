@@ -41,6 +41,11 @@ export const STEPS = {
     f_day14: tk('admin.funnel.step.f_day14'),
     f_course_lesson: tk('admin.funnel.step.f_course_lesson'),
     f_plan: tk('admin.funnel.step.f_plan'),
+    f_song: tk('admin.funnel.step.f_song'),
+    f_song_parts: tk('admin.funnel.step.f_song_parts'),
+    f_song_other: tk('admin.funnel.step.f_song_other'),
+    f_choir: tk('admin.funnel.step.f_choir'),
+    f_practice: tk('admin.funnel.step.f_practice'),
 };
 const ASKS = {
     install: tk('admin.funnel.ask.install'),
@@ -50,6 +55,7 @@ const ASKS = {
     goal: tk('admin.funnel.ask.goal'),
     remind: tk('admin.funnel.ask.remind'),
     nudge: tk('admin.funnel.ask.nudge'), // the lesson's wrap: Nudge me tomorrow (docs/retention-plan.md, idea 2)
+    calendar: tk('admin.funnel.ask.calendar'), // the wrap's Add tomorrow to my calendar, signed in (since a6bf87333)
     // The account nudges (docs/account-nudges-plan.md: N1 to N4, Settings) and the course wall, all and by place.
     acct_week: tk('admin.funnel.ask.acct_week'),
     acct_songs: tk('admin.funnel.ask.acct_songs'),

@@ -17,6 +17,8 @@
                 "enough",
                 "steps",
                 "asks",
+                "engagement",
+                "floor",
                 "days"
             ],
             "properties": {
@@ -287,6 +289,64 @@
                             }
                         }
                     }
+                },
+                "engagement": {
+                    "type": "array",
+                    "description": "An experiment's shown measures (its registry row's `measures`), in that order; empty without one. `reading`: `share`, a first, as a share of the arm's enrolled; `average`, a count, per enrolled device. An arm under `floor` enrolled is too few to tell: its `total` and `value` are null.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "kind",
+                            "reading",
+                            "arms"
+                        ],
+                        "properties": {
+                            "kind": {
+                                "type": "string"
+                            },
+                            "reading": {
+                                "type": "string",
+                                "enum": [
+                                    "share",
+                                    "average"
+                                ]
+                            },
+                            "arms": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "arm",
+                                        "total",
+                                        "value"
+                                    ],
+                                    "properties": {
+                                        "arm": {
+                                            "type": "string"
+                                        },
+                                        "total": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "value": {
+                                            "type": [
+                                                "number",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "floor": {
+                    "type": "integer",
+                    "description": "Enrolled an arm needs before its measures are shown (counts.dropoffs.floor)."
                 },
                 "days": {
                     "type": "array",

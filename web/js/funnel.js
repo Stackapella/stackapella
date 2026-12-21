@@ -37,11 +37,11 @@ const STEP_OF = { f_note: 'note', f_lesson1: 'lesson1', f_lesson3: 'lesson3', f_
 function kept() {
     try {
         const k = JSON.parse(local.get(KEY) || 'null');
-        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free, dayOne: DAY_ONE_STEPS.includes(k.dayOne) ? k.dayOne : null, accountDay: !!k.accountDay };
+        if (k && typeof k === 'object') return { firsts: k.firsts ?? {}, variant: k.variant ?? null, arrived: k.arrived ?? null, free: !!k.free, dayOne: DAY_ONE_STEPS.includes(k.dayOne) ? k.dayOne : null, accountDay: !!k.accountDay, w1Day: typeof k.w1Day === 'string' ? k.w1Day : null, w1Sec: Number(k.w1Sec) || 0 };
     } catch (error) {
         console.info('The funnel record was unreadable; starting again', error?.message ?? error);
     }
-    return { firsts: {}, variant: null, arrived: null, free: false, dayOne: null, accountDay: false };
+    return { firsts: {}, variant: null, arrived: null, free: false, dayOne: null, accountDay: false, w1Day: null, w1Sec: 0 };
 }
 
 function keep(record) {
@@ -72,6 +72,53 @@ export function first(kind) {
         if (ARRIVALS.includes(kind)) count(`${kind}:${formFactor()}`); // phone or desktop, nothing finer (decision 5)
     });
     return true;
+}
+
+/**
+ * Week one: the arrival day and the six after it, on a device that arrived here (not an account's other browser). The
+ * experiments' engagement counts (w1_day, w1_take, w1_min: docs/part1-test-plan.md) are only these days', so every arm is
+ * read over the same first week however long the test runs.
+ */
+export function inWeekOne(at = Date.now()) {
+    const record = kept();
+    if (!record.arrived || record.accountDay) return false;
+    const days = Math.round((Date.parse(today(at)) - Date.parse(record.arrived)) / DAY);
+    return days >= 0 && days <= 6;
+}
+
+/**
+ * w1_day: a day of week one with the app open, once a local day (the arrival day included). Marked and counted once a
+ * person has touched the page, as a first is, so an arm drawn as the page opened already goes with it.
+ */
+function weekOneDay(at = Date.now()) {
+    if (!inWeekOne(at) || kept().w1Day === today(at)) return;
+    whenHuman(() => {
+        const record = kept();
+        if (record.w1Day === today(at)) return;
+        record.w1Day = today(at);
+        keep(record);
+        count('w1_day');
+    });
+}
+
+/** Counts a week-one engagement kind `n` times, only in week one. */
+export function countWeekOne(kind, n = 1, at = Date.now()) {
+    if (!inWeekOne(at)) return;
+    for (let i = 0; i < n; i++) count(kind);
+}
+
+/**
+ * w1_min: whole minutes of kept takes in week one (a take's length, never voice care's voiced time, which stays on the
+ * device: docs/voice-care-plan.md). The seconds short of a minute wait on the device for the next take.
+ */
+export function weekOneTakeSeconds(seconds, at = Date.now()) {
+    if (!(seconds > 0) || !inWeekOne(at)) return;
+    const record = kept();
+    const total = record.w1Sec + seconds;
+    const whole = Math.floor(total / 60);
+    record.w1Sec = Math.round((total - whole * 60) * 10) / 10;
+    keep(record);
+    for (let i = 0; i < whole; i++) count('w1_min');
 }
 
 /**
@@ -142,6 +189,7 @@ export function arrive({ experiment = null, query = new URLSearchParams(location
     if (days >= 1 && days <= 6) first('f_week1');
     if (days === 6) first('f_day7'); // back on day 7: the experiments' longer return
     if (days >= 14 && days <= 20) first('f_day14'); // back in the third week: keep1's guardrail
+    weekOneDay(at);
 }
 
 /** This device's first open: its arrival (f_arrive, or f_arrive_start from the landing's Start) and its experiment arm. */
@@ -165,6 +213,7 @@ function firstOpen(experiment, query, fromLanding, at = Date.now()) {
     // an install's first open, which no arrival read adds (the coming back plan's change 5).
     if (openedAs() === 'app') first('f_arrive_installed');
     else first(query.get('from') === 'start' ? 'f_arrive_start' : 'f_arrive');
+    weekOneDay(at);
 }
 
 /**

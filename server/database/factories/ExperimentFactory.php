@@ -24,6 +24,7 @@ final class ExperimentFactory extends Factory
             'arms' => [['arm' => 'a', 'weight' => 50], ['arm' => 'b', 'weight' => 50]],
             'metric' => 'f_lesson3',
             'guardrails' => ['f_lesson2'],
+            'measures' => [],
             'audience' => ['new' => true],
             'excludes' => [],
             'planned_per_arm' => 1500,
