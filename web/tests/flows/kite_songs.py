@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, PHASE, ROOT, SING, lift_off, quiet_moment  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off, quiet_moment  # noqa: E402
 
 LIBRARY = Path(__file__).resolve().parents[3] / "server/database/templates"  # server/tool/content.sh link puts them there
 SHANTY = "leave-her-johnny"
@@ -27,7 +27,7 @@ def notes_of(template, key):
 
 def opened(f, address):
     f.go(address, f"['ready', 'noDrawing'].includes({PHASE})")
-    f.run("(await import('/js/audio.js')).chooseRoute('wired')")
+    f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 

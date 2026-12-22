@@ -6,7 +6,7 @@ import * as THREE from 'three';
 /** `bakery(renderer)`: `sheet(width, height, options)` a target, `wash(target, glsl, uniforms)` a full-sheet pass, `draw(target, scene, camera)`, `read(target)`. */
 export function bakery(renderer, keep) {
     const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const page = new THREE.PlaneGeometry(2, 2);
+    const page = keep(new THREE.PlaneGeometry(2, 2));
     const using = (target, paint) => {
         const before = renderer.getRenderTarget();
         const auto = renderer.autoClear;
@@ -19,6 +19,19 @@ export function bakery(renderer, keep) {
         renderer.setRenderTarget(before);
         renderer.setClearColor(color, alpha);
         renderer.autoClear = auto;
+    };
+    // A sheet drawn with its edges smoothed was drawn four times over, and three.js would keep all four (28 MB of a phone's memory for the
+    // trees): once it's finished only the picture itself is wanted.
+    const dry = (target) => {
+        const kept = renderer.properties.get(target);
+        const gl = renderer.getContext();
+        if (!kept.__webglMultisampledFramebuffer) return;
+        gl.deleteFramebuffer(kept.__webglMultisampledFramebuffer);
+        for (const wet of kept.__webglColorRenderbuffer ?? []) if (wet) gl.deleteRenderbuffer(wet);
+        if (kept.__webglDepthRenderbuffer) gl.deleteRenderbuffer(kept.__webglDepthRenderbuffer);
+        Object.assign(kept, { __webglMultisampledFramebuffer: undefined, __webglColorRenderbuffer: undefined, __webglDepthRenderbuffer: undefined });
+        target.samples = 0;
+        renderer.resetState();
     };
     return {
         sheet(width, height, { mips = false, samples = 0, wrap = THREE.ClampToEdgeWrapping, sharp = false, depth = false } = {}) {
@@ -35,6 +48,7 @@ export function bakery(renderer, keep) {
         },
         draw(target, scene, camera) {
             using(target, () => renderer.render(scene, camera));
+            if (target.samples) dry(target);
         },
         read(target) {
             const pixels = new Uint8Array(target.width * target.height * 4);

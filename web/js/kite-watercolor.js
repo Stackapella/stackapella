@@ -11,8 +11,9 @@
 // particles, then the paper pass. Kites, birds, hills and sky only, never a person.
 
 import * as THREE from 'three';
+import { pace, startingTier } from './flight-pace.js';
 import { nearCloud } from './flight-world/clouds.js';
-import { DAWN_SECONDS, flightWorld } from './flight-world/index.js';
+import { DAWN_SECONDS, flightWorldSteps } from './flight-world/index.js';
 import { pathX, ringBeat } from './kite-game.js';
 
 const hex = (h) => new THREE.Color(h);
@@ -234,28 +235,124 @@ const PLANE = 1.4; // the plane's size
 const FLECKS = 18; // paper flecks in a catch's burst
 const BURSTS = 16; // bursts kept at once
 
+/** The stars at the end, as big as `size` pixels. */
+const starMaterial = (U, size) => new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { ...U, uIn: { value: 0 }, uPale: { value: 0 }, uRatio: { value: size } },
+    vertexShader: /* glsl */ `attribute float aHarmony, aSeed; uniform float uIn, uRatio, uTime, uStill; varying float vHarmony; varying float vOn;
+        void main() { vHarmony = aHarmony; vOn = smoothstep(aSeed, aSeed + 0.1, uIn); float tw = uStill > 0.5 ? 1.0 : 0.85 + 0.15 * sin(uTime * 2.0 + aSeed * 90.0);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uRatio * vOn * (1.0 + 0.6 * vOn * (1.0 - vOn)) * tw; }`,
+    fragmentShader: /* glsl */ `uniform float uPale; varying float vHarmony; varying float vOn; void main() { vec2 q = gl_PointCoord - 0.5; float r = length(q);
+        float rays = max(0.0, 1.0 - abs(q.x) * 14.0) * max(0.0, 1.0 - abs(q.y) * 2.2) + max(0.0, 1.0 - abs(q.y) * 14.0) * max(0.0, 1.0 - abs(q.x) * 2.2);
+        float a = (1.0 - smoothstep(0.0, 0.18, r)) + rays * 0.7 + (1.0 - smoothstep(0.0, 0.5, r)) * 0.25; if (a * vOn < 0.01) discard;
+        vec3 c = mix(vec3(1.0, 0.86, 0.5), vec3(0.55, 0.95, 0.88), vHarmony); gl_FragColor = vec4(mix(c, vec3(1.0), 1.0 - smoothstep(0.0, 0.12, r)), a * vOn * (1.0 - 0.8 * uPale)); }`,
+});
+
+// One renderer to a canvas, kept from flight to flight with its brushes: a material for each compiled program, held back when a
+// scene is let go, so the next one (Fly again, another song) finds them ready instead of having a phone compile forty shaders again.
+const easels = new WeakMap();
+function easelFor(canvas, lite) {
+    let easel = easels.get(canvas);
+    if (!easel) {
+        // The picture is painted on a sheet of its own (`target`) and only laid on the canvas by the paper pass, so the canvas needs no
+        // depth and no smoothing: on a tablet those were 60 MB for one rectangle. `lite` paints straight onto it.
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: lite, alpha: false, depth: lite, stencil: lite });
+        easel = { renderer, brushes: [], lost: () => (easel.brushes = []) }; // a lost context takes its programs with it
+        canvas.addEventListener('webglcontextlost', easel.lost);
+        easels.set(canvas, easel);
+    }
+    return easel;
+}
+
+/** The canvas done with for good (the game left): its context is given back at once, as a phone allows a page only a few. */
+export function putAway(canvas) {
+    const easel = easels.get(canvas);
+    if (!easel) return;
+    easels.delete(canvas);
+    canvas.removeEventListener('webglcontextlost', easel.lost);
+    easel.brushes.forEach((material) => material.dispose());
+    easel.renderer.dispose();
+    easel.renderer.forceContextLoss();
+}
+
 /**
  * The paper flight's scene: `update(state, beat, dt)` through the count-in and the flight, `rest(dt, { progress, voiced })`
  * while the plane waits on the grass for the singer's note, `finish(state)` for the constellation ending (it returns the
  * stars, `{ u, v, harmony }` from 0 to 1, for the share card), `project(beat, midi)` for where a pitch is on the screen,
- * and `render`, `resize`, `dispose`. `lite` starts without the reflection, the particles and the paper pass; a phone too
- * slow for them drops them by itself. `sunrise` lets the ending's camera sink back to the hills once the stars have been
- * read and the sun come up. `world` names a world outright (flight-world/worlds.js), else the course's song has its own.
- * `paper` and `accent` colour the plane.
+ * `join(state)` when it takes over a flight already under way, `dress({ paper, accent })` to change the plane's paper, and
+ * `render`, `resize`, `dispose`. `lite` starts without the reflection, the particles and the paper pass. `phone` is a small
+ * screen's lighter world, `touch` a phone or tablet's fewer pixels; `tier` how much to draw to begin with and `screen` the
+ * screen's own frame in seconds (flight-pace.js). `sunrise` lets the ending's camera sink back to the hills once the stars
+ * have been read and the sun come up. `world` names a world outright (flight-world/worlds.js), else the course's song has
+ * its own. `paper` and `accent` colour the plane.
+ *
+ * `watercolorScene` makes it at once (a film, a test); the game asks for `watercolorSceneSoon`.
  */
-export function watercolorScene(canvas, course, { world: worldName = undefined, phone = false, still = false, lite = false, sunrise = false, paper: paperColour = 0xf6ead3, accent = 0xd9583b } = {}) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, alpha: false, stencil: true });
-    let ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+export function watercolorScene(canvas, course, options) {
+    const made = [];
+    try {
+        const steps = sceneSteps(canvas, course, options, made);
+        let step = steps.next();
+        while (!step.done) step = steps.next();
+        step.value.compile();
+        return step.value;
+    } catch (error) {
+        made.forEach((thing) => thing.dispose());
+        throw error;
+    }
+}
+
+const SLICE = 10; // milliseconds of making a scene before the page has a turn
+
+/**
+ * The same scene for a phone: made a slice at a time, so the start card stays quick under a finger, then warmed: every shader
+ * compiled, every texture and shape sent, and each thing drawn once out of sight, since a phone's graphics chip only finishes a
+ * brush at the first stroke, and in the middle of a song that stroke is a stumble. What the first view costs sets the tier it starts
+ * on. Rejects with an AbortError once `signal` says it's no longer wanted, having let go of what it had made.
+ */
+export async function watercolorSceneSoon(canvas, course, options, { signal = null } = {}) {
+    const made = [];
+    let since = performance.now();
+    const breathe = async (now = false) => {
+        if (now || performance.now() - since > SLICE) {
+            await new Promise((resolve) => setTimeout(resolve, 0)); // a timer for drawing, never audio
+            since = performance.now();
+        }
+        signal?.throwIfAborted();
+    };
+    let scene = null;
+    try {
+        const steps = sceneSteps(canvas, course, options, made);
+        let step = steps.next();
+        while (!step.done) {
+            await breathe();
+            step = steps.next();
+        }
+        scene = step.value;
+        await scene.warm(breathe);
+        return scene;
+    } catch (error) {
+        if (scene) scene.dispose();
+        else made.forEach((thing) => thing.dispose());
+        throw error;
+    }
+}
+
+function* sceneSteps(canvas, course, { world: worldName = undefined, phone = false, touch = phone, still = false, lite = false, sunrise = false, tier: startTier = 0, screen = 1 / 60, paper: paperColour = 0xf6ead3, accent = 0xd9583b } = {}, disposables = []) {
+    const easel = easelFor(canvas, lite);
+    const { renderer } = easel;
+    let ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
     renderer.setPixelRatio(ratio);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
-    const disposables = [];
     const keep = (thing) => {
         disposables.push(thing);
         return thing;
     };
     let time = 0;
-    let tier = lite ? 2 : 0; // how much is drawn (setTier)
+    let tier = lite ? 2 : startTier; // how much is drawn (setTier)
     let full = !lite; // the flecks and the fireflies
     let paper = !lite; // the fullscreen pass
 
@@ -273,7 +370,8 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         return (s - Math.floor(s)) * 2 - 1;
     };
     // Everything behind the flight: the sky and its hours, the land and its water, the weather, the sunrise and the paper.
-    const world = flightWorld(scene, U, { course, world: worldName, phone, still, renderer, BEAT, UNIT });
+    const world = yield* flightWorldSteps(scene, U, { course, world: worldName, phone, still, renderer, BEAT, UNIT, made: disposables });
+    yield;
     const { height: ground, floor } = world;
 
     const phrases = course.phrases.map(([a, b]) => {
@@ -298,6 +396,7 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         }
     }
 
+    yield;
     // The rings: the tune's, and the harmony forks' to the side. Their reach is the wind's tolerance.
     const inner = course.tolerance * UNIT - 0.18;
     const outer = course.tolerance * UNIT + 0.62;
@@ -521,6 +620,7 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         scene.add(fireflies);
     }
 
+    yield;
     // The paper pass.
     const depthTexture = new THREE.DepthTexture(1, 1);
     depthTexture.format = THREE.DepthStencilFormat;
@@ -531,33 +631,23 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
     paperScene.add(new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), paperMat));
     const paperCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-    // Three tiers (docs/fly-worlds-plan.md): everything; half the grass, no shadows and fewer pixels; no grass or mist, and fewer still. A
-    // phone that can't keep up is found out in its first second or two, and steps down with nothing said.
+    // Four tiers (docs/fly-worlds-plan.md): everything; half the grass, no shadows and fewer pixels; no grass or mist, and fewer still; and
+    // the fewest that still read as paint. The one a phone starts on comes from what its first view costs (warm), and it steps down
+    // from there with nothing said when it can't keep up (flight-pace.js).
     const FINE = ratio;
-    const pace = { frames: -15, seconds: 0, was: null, settled: lite };
-    function setTier(n) {
+    let keeping = null;
+    function setTier(n, gently = false) {
         tier = n;
         full = tier < 2;
-        world.tier(n);
-        ratio = lite ? 1 : Math.max(0.8, FINE * [1, 0.84, 0.68][n]);
+        world.tier(Math.min(2, n), gently);
+        ratio = lite ? 1 : Math.max(Math.min(FINE, 0.8), FINE * [1, 0.84, 0.68, 0.54][n]);
         resize();
     }
     function keepPace(dt) {
-        if (pace.settled) return;
-        pace.frames += 1;
-        if (pace.frames <= 0) return;
-        pace.seconds += dt;
-        if (pace.frames < 45) return;
-        const each = pace.seconds / pace.frames;
-        Object.assign(pace, { frames: -10, seconds: 0 });
-        // Drawing less changed nothing: the screen itself is held at this rate (a phone saving its battery), so give it back.
-        if (pace.was !== null && each > pace.was * 0.93 && each < 1 / 27) {
-            pace.settled = true;
-            setTier(tier - 1);
-        } else if (each > 1 / 46 && tier < 2) {
-            pace.was = each;
-            setTier(tier + 1);
-        }
+        if (lite || !dt) return; // a still picture has no pace: it's counted from the first moving frame, at the tier chosen by then
+        keeping ??= pace({ tier, screen: typeof screen === 'function' ? screen() : screen });
+        const next = keeping.frame(dt);
+        if (next !== null) setTier(next, true);
     }
 
     // The camera is framed by the song, not steered by the voice. It rides the melody's own middle, known ahead and smoothed
@@ -649,8 +739,11 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
     function resize() {
         const w = canvas.clientWidth || window.innerWidth;
         const h = canvas.clientHeight || window.innerHeight;
-        renderer.setPixelRatio(ratio);
-        renderer.setSize(w, h, false);
+        // Only when it's another size: setting a canvas's size clears it, and what's on it may still be looked at.
+        if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+            renderer.setPixelRatio(ratio);
+            renderer.setSize(w, h, false);
+        }
         target.setSize(Math.round(w * ratio), Math.round(h * ratio));
         paperMat.uniforms.uRes.value.set(w * ratio, h * ratio);
         paperMat.uniforms.uScale.value = Math.max(1, ratio);
@@ -1022,7 +1115,7 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         const rows = clamp(Math.round(caught.length / (portrait ? 45 : 70)), 1, 5);
         const H = tall * 2 * (portrait ? 0.22 : 0.3) * (rows > 1 ? 1.25 : 1);
         const lifted = tall * 0.42; // clear of the end's words
-        const pace = Math.min(1, 32 / Math.max(1, caught.length)); // a long song's stars are smaller
+        const smaller = Math.min(1, 32 / Math.max(1, caught.length)); // a long song's stars
         const lanterns = Math.ceil(caught.length / 40); // about forty rings rise; in a long song the other stars just light
         const slots = caught.map((c, i) => {
             const u = c.shown.beat / course.beats;
@@ -1050,19 +1143,7 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(slots.flatMap((s) => [s.to.x, s.to.y, s.to.z]), 3));
         geometry.setAttribute('aHarmony', new THREE.Float32BufferAttribute(slots.map((s) => (s.harmony ? 1 : 0)), 1));
         geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(slots.map((s, i) => arrives(i, slots.length)), 1));
-        const material = keep(new THREE.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            uniforms: { ...U, uIn: { value: 0 }, uPale: { value: 0 }, uRatio: { value: Math.min(renderer.domElement.width, renderer.domElement.height) * (0.028 + 0.042 * pace) } },
-            vertexShader: /* glsl */ `attribute float aHarmony, aSeed; uniform float uIn, uRatio, uTime, uStill; varying float vHarmony; varying float vOn;
-                void main() { vHarmony = aHarmony; vOn = smoothstep(aSeed, aSeed + 0.1, uIn); float tw = uStill > 0.5 ? 1.0 : 0.85 + 0.15 * sin(uTime * 2.0 + aSeed * 90.0);
-                vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uRatio * vOn * (1.0 + 0.6 * vOn * (1.0 - vOn)) * tw; }`,
-            fragmentShader: /* glsl */ `uniform float uPale; varying float vHarmony; varying float vOn; void main() { vec2 q = gl_PointCoord - 0.5; float r = length(q);
-                float rays = max(0.0, 1.0 - abs(q.x) * 14.0) * max(0.0, 1.0 - abs(q.y) * 2.2) + max(0.0, 1.0 - abs(q.y) * 14.0) * max(0.0, 1.0 - abs(q.x) * 2.2);
-                float a = (1.0 - smoothstep(0.0, 0.18, r)) + rays * 0.7 + (1.0 - smoothstep(0.0, 0.5, r)) * 0.25; if (a * vOn < 0.01) discard;
-                vec3 c = mix(vec3(1.0, 0.86, 0.5), vec3(0.55, 0.95, 0.88), vHarmony); gl_FragColor = vec4(mix(c, vec3(1.0), 1.0 - smoothstep(0.0, 0.12, r)), a * vOn * (1.0 - 0.8 * uPale)); }`,
-        }));
+        const material = keep(starMaterial(U, Math.min(renderer.domElement.width, renderer.domElement.height) * (0.028 + 0.042 * smaller)));
         const points = new THREE.Points(geometry, material);
         points.frustumCulled = false;
         points.renderOrder = 10;
@@ -1167,10 +1248,127 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         renderer.render(paperScene, paperCamera);
     }
 
-    // Every brush is made ready before the flight, so none is compiled mid-song.
-    renderer.setRenderTarget(paper ? target : null);
-    renderer.compile(scene, camera);
-    renderer.setRenderTarget(null);
+    const page = paperScene.children[0];
+    /** The brushes `what` is painted with, compiled for the sheet they paint on: three.js makes another for another sheet's colors. */
+    function compile(what) {
+        renderer.setRenderTarget(paper && what !== page ? target : null);
+        renderer.compile(what, camera, scene);
+        renderer.setRenderTarget(null);
+    }
+
+    /** What the ending paints with, made with the rest: the stars and the light through them, a point and a sliver of each. */
+    const encore = new THREE.Group();
+    {
+        const point = keep(new THREE.BufferGeometry());
+        point.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -5], 3));
+        for (const name of ['aHarmony', 'aSeed']) point.setAttribute(name, new THREE.Float32BufferAttribute([0], 1));
+        encore.add(new THREE.Points(point, keep(starMaterial(U, 1))), new THREE.Mesh(ribbon, keep(strokeMaterial(U, 0xffe6a0, { light: true }))));
+        encore.visible = false;
+        scene.add(encore);
+    }
+    /** Everything in the scene that's drawn, now or later. */
+    const parts = () => {
+        const all = [];
+        scene.traverse((thing) => (thing.isMesh || thing.isPoints || thing.isLine) && all.push(thing));
+        return all;
+    };
+    const lost = () => renderer.getContext().isContextLost();
+
+    /** Resolves once the graphics chip has done all it was given, without holding up the page. */
+    async function caughtUp(breathe) {
+        const gl = renderer.getContext();
+        const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        for (let i = 0; done && i < 400 && !lost(); i++) {
+            await breathe(true);
+            if (gl.clientWaitSync(done, 0, 0) !== gl.TIMEOUT_EXPIRED) break;
+        }
+        if (done) gl.deleteSync(done);
+    }
+
+    /** Everything ready before the song (watercolorSceneSoon), and the opening view drawn; `breathe` gives the page its turns. */
+    async function warm(breathe) {
+        rest(0, {});
+        const things = parts();
+        for (const thing of [...things, page]) {
+            compile(thing);
+            await breathe();
+        }
+        const programs = new Set([...things, page].map((thing) => renderer.properties.get(thing.material).currentProgram).filter(Boolean));
+        for (let i = 0; i < 400 && !lost() && [...programs].some((program) => !program.isReady()); i++) await breathe(true);
+        easel.brushes.splice(0).forEach((material) => material.dispose()); // the last scene's, now this one has its own hold on them
+
+        // Each shape once with its brush, a few at a time, in one corner pixel of the sheet.
+        const seen = new Set();
+        const first = things.filter((thing) => {
+            const key = `${renderer.properties.get(thing.material).currentProgram?.id}:${thing.geometry.uuid}`;
+            return !seen.has(key) && seen.add(key);
+        });
+        const area = new THREE.Vector4(0, 0, 1, 1);
+        while (paper && first.length && !lost()) {
+            target.viewport.copy(area);
+            target.scissor.copy(area);
+            target.scissorTest = true;
+            renderer.setRenderTarget(target);
+            for (const thing of first.splice(0, 4)) {
+                const { geometry } = thing;
+                const was = [thing.visible, thing.frustumCulled, geometry.instanceCount];
+                Object.assign(thing, { visible: true, frustumCulled: false });
+                if (geometry.instanceCount === 0) geometry.instanceCount = 1; // a herd still over the hill
+                renderer.render(thing, camera);
+                [thing.visible, thing.frustumCulled] = was;
+                if (geometry.isInstancedBufferGeometry) geometry.instanceCount = was[2];
+            }
+            renderer.setRenderTarget(null);
+            target.scissorTest = false;
+            target.viewport.set(0, 0, target.width, target.height);
+            target.scissor.set(0, 0, target.width, target.height);
+            await caughtUp(breathe);
+        }
+
+        // The opening view, timed to its last pixel: a weak phone starts on what it can draw, instead of stumbling its way there.
+        if (lost()) return;
+        cost = await priced(breathe);
+        if (!lite) setTier(Math.max(tier, startingTier(cost, typeof screen === 'function' ? screen() : screen)));
+        rest(0, {});
+        render();
+    }
+
+    let cost = 0;
+    /** What the view costs to draw, in seconds: the best of a few, since a chip at rest takes a moment to wake. */
+    async function priced(breathe) {
+        const gl = renderer.getContext();
+        const pixel = new Uint8Array(4);
+        let best = Infinity;
+        for (let i = 0, spent = 0; i < 6 && spent < 0.25; i++) {
+            const from = performance.now();
+            render();
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // waits for it
+            const each = (performance.now() - from) / 1000;
+            spent += each;
+            best = Math.min(best, each);
+            await breathe(true);
+        }
+        return best;
+    }
+
+    /**
+     * A flight already under way (the picture was lost, and is back): the plane and the camera are where they'd be by now, not coming
+     * up from the grass, what's gone past is past, and nothing blooms twice.
+     */
+    function join(state) {
+        drawn.y = null;
+        takeoff.beat = null;
+        tailReady = false;
+        Object.assign(cam.off, { x: 0, v: 0 });
+        Object.assign(cam.near, { x: 1, v: 0 });
+        [[rings, state.rings], [forks, state.forks]].forEach(([line, now]) => line.forEach((shown, i) => {
+            if (now[i].state === 'through') shown.litAt = -100;
+            else if (now[i].state !== 'ahead') shown.dryAt = -100;
+        }));
+        U.uRingsIn.value = 1;
+        liftRing.visible = false;
+    }
 
     return {
         update,
@@ -1179,12 +1377,41 @@ export function watercolorScene(canvas, course, { world: worldName = undefined, 
         resize,
         render,
         project,
+        /** All of them at once. */
+        compile() {
+            compile(scene);
+            compile(page);
+        },
+        warm,
+        join,
+        /** The plane in another paper: only its own two brushes change. */
+        dress({ paper: sheet, accent: band }) {
+            planeMat.uniforms.uPaper.value.set(sheet);
+            planeMat.uniforms.uAccent.value.set(band);
+            ribbonMat.uniforms.uColor.value.set(band);
+        },
         painted: () => paper,
-        tier: setTier, // for measuring (docs/fly-worlds-plan.md)
+        /** For measuring (docs/fly-worlds-plan.md): a tier outright, its pace counted from there. */
+        tier(n) {
+            keeping = null;
+            setTier(n);
+        },
+        drawn: () => ({ tier, ratio, cost, programs: renderer.info.programs.length, ...renderer.info.memory }), // and this
         dispose() {
-            world.dispose();
-            disposables.forEach((thing) => thing.dispose());
-            renderer.dispose();
+            // One material for each program is held back for the next scene on this canvas (easelFor).
+            const held = new Set();
+            const programs = new Set();
+            for (const { material } of [...parts(), page]) {
+                const program = renderer.properties.get(material).currentProgram;
+                if (!program || programs.has(program)) continue;
+                programs.add(program);
+                held.add(material);
+            }
+            held.forEach((material) => (material.uniforms = {})); // the brush, not the picture it was painting
+            easel.brushes.push(...held);
+            scene.traverse((thing) => thing.isInstancedMesh && thing.dispose());
+            world.dispose(held);
+            disposables.forEach((thing) => !held.has(thing) && thing.dispose());
         },
     };
 }

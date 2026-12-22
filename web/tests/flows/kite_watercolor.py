@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, PHASE, ROOT, SING, TONE, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, lift_off  # noqa: E402
 
 BEAT = f"((window.fakeSinger.c.currentTime - Number({ROOT}.dataset.kiteStart)) / Number({ROOT}.dataset.kiteSpb))"
 MOMENTS = [(4, "afternoon"), (17, "golden-hour"), (20.6, "turbo-into-the-vista"), (30.5, "sunset"), (42, "night")]
@@ -19,7 +19,7 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
-    f.run("(await import('/js/audio.js')).chooseRoute('wired')")
+    f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f"watercolor couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
     assert f.js(f"{ROOT}.dataset.kiteLook") == "watercolor", "watercolor is the look without ?look"
     font = f.js("getComputedStyle(document.querySelector('[data-kite-intro] h1')).fontFamily")

@@ -30,6 +30,8 @@ FAKE_MIC = r"""(() => {
         return out.stream;
     };
 })()"""
+# Headphones, as the game's question ("headphones or a speaker?", asked once a visit, as Sing asks) would be answered.
+HEADPHONES = "(await import('/js/audio.js')).chooseRoute('wired'); sessionStorage.setItem('stackapella.headphones', '1')"
 # The singer's own note before the count-in (G4, as the song's own key): held until the flight's count-in starts.
 TONE = r"""(() => { const { c, osc, gain } = window.fakeSinger; osc.frequency.cancelScheduledValues(0); gain.gain.cancelScheduledValues(0);
     osc.frequency.setValueAtTime(392, c.currentTime); gain.gain.setValueAtTime(0.3, c.currentTime); })()"""
@@ -91,7 +93,7 @@ def side_view(f):
 
 def open_kite(f):
     f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
-    f.run("(await import('/js/audio.js')).chooseRoute('wired')")  # headphones, as Sing's question would be answered
+    f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 

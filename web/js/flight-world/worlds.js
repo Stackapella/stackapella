@@ -20,6 +20,8 @@ const SONGS = {
     'with-cat-like-tread': 'sea', // The Pirates of Penzance
     'abide-with-me': 'evening', // "fast falls the eventide"
     'all-through-the-night': 'evening',
+    'o-sacred-head-now-wounded': 'evening', // tagged Easter, but sung for the Passion: quiet water, not a spring of butterflies
+    'when-i-survey-the-wondrous-cross': 'evening',
     'caro-mio-ben': 'hills', // an Italian love song
     'now-is-the-month-of-maying': 'spring',
 };
@@ -45,23 +47,23 @@ const DEFAULT_WORLD = 'valley';
 /**
  * Each world: the places its journey may visit (places.js), where it opens (`first`) and the place after it (`then`, if it matters), where the sunset finds it (open water
  * to mirror it) and where night falls; `wild`, land and light alone, nothing built; `sky`, a palette over the day's own (light.js); `land`, its pigments (places.js);
- * `from`, the hour it starts at (0 the afternoon, 1 the night); `moods`, the colors its sunset and sunrise may take (light.js); `weather` (weather.js); `aurora`, how likely.
+ * `from`, the hour it starts at (0 the afternoon, 1 the night); `moods`, the colors its sunset and sunrise may take (light.js); `weather` (weather.js).
  */
 export const WORLDS = {
     valley: { first: ['meadow'], then: 'farm', places: ['woods', 'farm', 'gorge', 'lavender', 'riverbend'], sunset: ['lake'], night: ['village'], land: 'green', moods: ['gold'] },
     harvest: { first: ['orchard'], then: 'farm', places: ['riverbend', 'farm', 'orchard', 'woods'], sunset: ['lake'], night: ['village'], land: 'autumn', weather: 'leaves', from: 0.12, moods: ['ember', 'gold'] },
-    winter: { first: ['meadow'], then: 'pines', places: ['farm', 'gorge', 'pines', 'riverbend'], sunset: ['lake'], night: ['village'], land: 'snow', sky: 'winter', weather: 'snow', from: 0.2, aurora: 0.35, moods: ['rose', 'rose', 'gold'] },
-    river: { first: ['riverbend'], places: ['woods', 'marsh', 'gorge', 'meadow', 'riverbend'], sunset: ['lake'], night: ['marsh', 'lake'], wild: true, land: 'river', moods: ['gold', 'clear', 'ember'] },
-    hills: { first: ['grove'], places: ['blossom', 'gorge', 'meadow', 'grove', 'riverbend'], sunset: ['lake', 'grove'], night: ['grove', 'lake'], wild: true, land: 'gold', sky: 'gold', from: 0.1, moods: ['ember', 'gold', 'clear'] },
-    sea: { first: ['coast'], places: ['islands', 'sails', 'coast', 'islands'], sunset: ['sails'], night: ['lighthouse'], land: 'isle', sky: 'sea', moods: ['clear', 'gold', 'ember'] },
-    evening: { first: ['lavender', 'meadow'], places: ['woods', 'riverbend', 'marsh', 'meadow'], sunset: ['lake'], night: ['marsh', 'lake'], land: 'soft', from: 0.36, moods: ['rose', 'gold'] },
-    highlands: { first: ['moor'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'moor'], sunset: ['lake'], night: ['lake', 'moor'], land: 'heather', aurora: 0.5, moods: ['clear', 'rose', 'gold'] },
-    mountains: { first: ['alps'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'alps'], sunset: ['lake'], night: ['lake', 'pines'], land: 'alpine', aurora: 0.3, moods: ['gold', 'rose', 'clear', 'ember'] },
-    prairie: { first: ['prairie'], places: ['riverbend', 'canyon', 'woods', 'prairie'], sunset: ['prairie', 'canyon'], night: ['prairie'], land: 'dry', sky: 'gold', moods: ['ember', 'clear'] },
-    spring: { first: ['blossom'], places: ['meadow', 'riverbend', 'orchard', 'woods', 'gorge'], sunset: ['lake'], night: ['lake', 'meadow'], land: 'fresh', weather: 'petals', moods: ['rose', 'gold', 'clear'] },
-    blossom: { first: ['blossom'], places: ['riverbend', 'alps', 'woods', 'blossom'], sunset: ['lake'], night: ['blossom', 'lake'], land: 'fresh', weather: 'petals', moods: ['rose'] },
-    fair: { first: ['balloons'], places: ['farm', 'tulips', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'fresh', moods: ['clear', 'rose', 'gold'] },
-    town: { first: ['riverbend'], places: ['farm', 'orchard', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'green', moods: ['rose', 'ember', 'clear'] },
+    winter: { first: ['meadow'], then: 'pines', places: ['farm', 'gorge', 'pines', 'riverbend'], sunset: ['lake'], night: ['village'], land: 'snow', sky: 'winter', weather: 'snow', from: 0.2, moods: ['ice'] },
+    river: { first: ['riverbend'], places: ['woods', 'marsh', 'gorge', 'meadow', 'riverbend'], sunset: ['lake'], night: ['marsh', 'lake'], wild: true, land: 'river', moods: ['clear', 'ember'] },
+    hills: { first: ['grove'], places: ['blossom', 'gorge', 'meadow', 'grove', 'riverbend'], sunset: ['lake', 'grove'], night: ['grove', 'lake'], wild: true, land: 'gold', sky: 'gold', from: 0.1, moods: ['apricot', 'ember'] },
+    sea: { first: ['coast'], places: ['islands', 'sails', 'coast', 'islands'], sunset: ['sails'], night: ['lighthouse'], land: 'isle', sky: 'sea', moods: ['aqua', 'ember'] },
+    evening: { first: ['lavender', 'meadow'], places: ['woods', 'riverbend', 'marsh', 'meadow'], sunset: ['lake'], night: ['marsh', 'lake'], land: 'soft', from: 0.36, moods: ['lilac', 'rose'] },
+    highlands: { first: ['moor'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'moor'], sunset: ['lake'], night: ['lake', 'moor'], land: 'heather', moods: ['violet'] },
+    mountains: { first: ['alps'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'alps'], sunset: ['lake'], night: ['lake', 'pines'], land: 'alpine', moods: ['alpine', 'rose'] },
+    prairie: { first: ['prairie'], places: ['riverbend', 'canyon', 'woods', 'prairie'], sunset: ['prairie', 'canyon'], night: ['prairie'], land: 'dry', sky: 'gold', moods: ['storm'] },
+    spring: { first: ['blossom'], places: ['meadow', 'riverbend', 'orchard', 'woods', 'gorge'], sunset: ['lake'], night: ['lake', 'meadow'], land: 'fresh', weather: 'petals', moods: ['rose', 'candy'] },
+    blossom: { first: ['blossom'], places: ['riverbend', 'alps', 'woods', 'blossom'], sunset: ['lake'], night: ['blossom', 'lake'], land: 'fresh', weather: 'petals', moods: ['petal'] },
+    fair: { first: ['balloons'], places: ['farm', 'tulips', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'fresh', moods: ['candy', 'clear'] },
+    town: { first: ['riverbend'], places: ['farm', 'orchard', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'green', moods: ['ember', 'rose'] },
 };
 
 /** The world for a song (`{ id, genre }`, a template or a catalogue entry): its key in WORLDS. */

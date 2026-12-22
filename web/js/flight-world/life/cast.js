@@ -10,10 +10,11 @@ const SHOWS = {
 /** Worlds of open country, with no farm in them. */
 export const WILD = ['river', 'hills', 'winter'];
 
-/** For each leg of a journey (worlds.js), what it shows, or null. */
-export function castFor(world, journey) {
+/** For each leg of a journey (worlds.js), what it shows, or null; `busy`, the beats a world's own wonder comes at (wonders/when.js), which has its place to itself. */
+export function castFor(world, journey, busy = []) {
     let before = null;
     return journey.map((leg) => {
+        if (busy.some((beat) => beat >= leg.start - 2 && beat < leg.stop - 2)) return null;
         const show = (SHOWS[leg.place] ?? []).find((name) => name !== before && !(name === 'sheep' && WILD.includes(world))) ?? null;
         before = show ?? before;
         return show;

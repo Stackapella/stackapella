@@ -120,29 +120,29 @@
         "amazing-grace": {
             "slug": "amazing-grace",
             "title": "Amazing Grace",
-            "version": 4,
+            "version": 6,
             "tempo": 80,
             "key": "G",
             "guides": {
-                "soprano": "hMYZDL",
-                "alto": "zc6Pz6",
+                "soprano": "c9R4DT",
+                "alto": "bC9fm6",
                 "tenor": "ZcqF2k",
                 "bass": "gjb5cT"
             },
             "credit": "Words: John Newton (1779). Tune: \"New Britain\", American folk hymn (1829). Arrangement: Stackapella. Soprano and alto sung by Daniella Goldfine.",
-            "duration": 38.06,
+            "duration": 38.08,
             "channels": 2,
             "lufs": -16,
             "files": [
                 {
                     "name": "amazing-grace.mp3",
-                    "bytes": 610199,
-                    "sha256": "89cbdd041ec1644b5e04248b5b3654e1aa0aa89ba5ccf291a073b12b1892fd0a"
+                    "bytes": 610583,
+                    "sha256": "848882f8b6d99da92e5df649c148797ba56b8a6ba286f900fd086c17c4864ac7"
                 },
                 {
                     "name": "amazing-grace.m4a",
-                    "bytes": 613706,
-                    "sha256": "7a336fbdab7821f6e075089b51db4e4b2269409f46b452cfe2fc612c7cc0023e"
+                    "bytes": 610511,
+                    "sha256": "2d1abd15aae512f5d9bbd35973111af20a981638a4fde02c43ad2ce5b96f9c85"
                 }
             ]
         },

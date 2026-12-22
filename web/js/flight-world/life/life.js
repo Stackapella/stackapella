@@ -11,12 +11,13 @@ import { birdClips, FLAP, GLIDE, SWIM } from './birds.js';
 import { castFor, WILD } from './cast.js';
 import { bake, clamp, ease, mix } from './rig.js';
 import { DROP, RIPPLE, SMOKE, spray } from './spray.js';
+import { wondersFor } from '../wonders/when.js';
 import { train } from './train.js';
 import { whaleClips } from './whale.js';
 
 const COATS = [[0xeee7da, 0xb9b2ae], [0x9c5a34, 0x33241f], [0xb87a45, 0xe8d6b4], [0x6b4432, 0x251b1b], [0x8d8b92, 0x4b4a55], [0xc99a63, 0xf1e4c8]];
 
-export function life(scene, U, { lay, journey, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow }) {
+export function life(scene, U, { lay, journey, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese' }) {
     const roll = dice(seed ^ 0x3b7a);
     const air = spray(scene, U, { phone, pixels, keep });
     const baked = {};
@@ -483,19 +484,23 @@ export function life(scene, U, { lay, journey, course, world, phone, still, pixe
     }
 
     const TROUPE = { horses, sheep, deer, geese, heron, gulls, whale, steam };
-    castFor(world, journey).forEach((show, i) => {
+    // Lights in the sky and the sea share the stage; what runs or flies has it to itself.
+    const busy = wondersFor(world, course).filter(({ name }) => ['bison', 'balloons', 'butterflies', 'petals', 'ship', 'starlings'].includes(name)).map(({ beat }) => beat);
+    castFor(world, journey, busy).forEach((show, i) => {
         const leg = lay.legs[i];
         // A little short of its place's own middle: you see it coming.
         if (show) TROUPE[show]({ ...leg, start: i ? leg.phrase[0] + 4 : leg.start, stop: i ? leg.phrase[1] + 4 : leg.phrase[1], next: lay.legs[i + 1]?.side });
     });
     morning();
 
-    // The sunrise: geese in their V behind the paper plane as it goes home.
-    const home = still ? null : (() => {
+    // The sunrise: birds in their V behind the paper plane as it goes home: geese, white egrets, or storks with their black-tipped wings
+    // (mornings.js, `cross`).
+    const home = still || !cross ? null : (() => {
+        const wader = cross !== 'geese';
         const n = phone ? 8 : 10;
-        const herd = animal('goose').herd(scene, n, { shadow: false, order: 6 });
-        const flock = Array.from({ length: n }, (_, i) => ({ row: Math.floor(i / 2) + 1, wing: i % 2 ? -1 : 1, own: roll() * 6, phase: roll(), up: (roll() - 0.5) * 0.25, wide: 0.95 + roll() * 0.15, rate: 2.4 + roll() * 0.3 }));
-        flock.forEach((_, i) => herd.dress(i, pigment(0xfbf1e2), pigment(0x5a5260)));
+        const herd = animal(wader ? 'heron' : 'goose').herd(scene, n, { shadow: false, order: 6 });
+        const flock = Array.from({ length: n }, (_, i) => ({ row: Math.floor(i / 2) + 1, wing: i % 2 ? -1 : 1, own: roll() * 6, phase: roll(), up: (roll() - 0.5) * 0.25, wide: 0.95 + roll() * 0.15, rate: (wader ? 1.5 : 2.4) + roll() * 0.3 }));
+        flock.forEach((_, i) => herd.dress(i, pigment(wader ? 0xfffaf0 : 0xfbf1e2), pigment({ egrets: 0xf3e6d2, storks: 0x2c2733 }[cross] ?? 0x5a5260)));
         let last = null;
         return {
             herd,
@@ -511,7 +516,7 @@ export function life(scene, U, { lay, journey, course, world, phone, still, pixe
                     g.phase += dt * g.rate;
                     const back = g.row * 1.55 + 0.4;
                     const out = g.wing * g.row * 1.5 * g.wide + Math.sin(t * 0.7 + g.own) * 0.14;
-                    herd.put(i, { x: plane.x - fx * back - fz * out, y: plane.y + g.up + g.row * 0.3 - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: plane.z - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - 0.8) / 0.15), shade: 0 });
+                    herd.put(i, { x: plane.x - fx * back - fz * out, y: plane.y + g.up + g.row * 0.3 - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: plane.z - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - (cross === 'storks' ? 0.1 : 0.8)) / 0.15), shade: 0 });
                 });
                 herd.commit(n);
             },

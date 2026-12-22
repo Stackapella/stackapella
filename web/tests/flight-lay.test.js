@@ -1,6 +1,7 @@
 // The lay of the land under a flight (js/flight-world/lay.js; docs/fly-worlds-plan.md): the way stays open under every ring, the ground
 // falls away in the first phrase and climbs back, no water stands on a cliff, and the rules of respect hold in what it's made of.
 import { AHEAD, layOfTheLand } from '/js/flight-world/lay.js';
+import { morningFor } from '/js/flight-world/mornings.js';
 import { NATURE } from '/js/flight-world/places.js';
 import { journeyFor, seedOf, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom, pathX, ringBeat } from '/js/kite-game.js';
@@ -11,7 +12,7 @@ const UNIT = 0.7;
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
 const layFor = (world, course, id) => {
     const seed = seedOf(id);
-    return layOfTheLand({ course, journey: journeyFor(world, course, seed), seed, nature: NATURE[world], BEAT, UNIT });
+    return layOfTheLand({ course, journey: journeyFor(world, course, seed), seed, nature: NATURE[world], morning: morningFor(world, seed), BEAT, UNIT });
 };
 /** The same tune sung `n` times over, for a long song. */
 const long = (course, n) => ({

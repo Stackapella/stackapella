@@ -174,12 +174,12 @@ void main() {
     float edge = 1.0 - smoothstep(1.2, 3.2, field.y);
     float much = max(land.b, 0.42) * mix(1.0, max(edge, step(0.72, field.x)), step(0.4, fields)) * (1.0 - step(1.01, land.a));
     float bank = smoothstep(1.0, 2.2, land.g) * (1.0 - smoothstep(4.0, 10.0, land.g));
-    float drift = smoothstep(0.44, 0.66, big.g * 0.4 + m.g * 0.6 + 0.12 * bank) * much;
+    float drift = smoothstep(0.44, 0.66, big.g * 0.4 + m.g * 0.6 + 0.12 * bank + 0.13 * uDawn) * much; // the last morning has the most of them
     float here = step(seed, (drift * 0.95 + 0.06 * much) * (1.0 - 0.55 * uSnow)) * step(0.9, land.g) * (1.0 - smoothstep(0.5, 0.85, abs(landAt(p + vec2(1.5, 0.0)).r - land.r))); // and not on a bank stood up in front of us
     float open = smoothstep(seed * 0.55, seed * 0.55 + 0.4, woke);
     vOpen = open;
     // It opens past its size and settles, as a thing does that has been waiting.
-    float size = mix(0.13, 0.5 + 0.26 * fract(seed * 7.3), open) * (1.0 + 0.8 * sin(3.14159 * open)) * here * edgeOf(p);
+    float size = mix(0.13, 0.5 + 0.26 * fract(seed * 7.3), open) * (1.0 + 0.8 * sin(3.14159 * open)) * (1.0 + 0.4 * uDawn) * here * edgeOf(p);
     size *= 1.0 + 0.006 * distance(cameraPosition.xz, p);
     float g = uStill > 0.5 ? 0.3 : gustAt(p);
     float stem = mix(0.3, 0.62, open) * (0.7 + 0.6 * fract(seed * 3.1));
@@ -238,20 +238,36 @@ void main() {
         meshes.push(mesh);
         meshes.deep = grid.box.y;
     }
+    let share = 1; // how much of it there should be
+    let here = 1; // and how much there is
+    let under = false; // cloud covers it all
+    const sown = () => meshes.forEach((mesh) => {
+        mesh.visible = here > 0 && !under;
+        mesh.geometry.instanceCount = Math.max(1, Math.round(mesh.userData.all * here));
+    });
     for (const mesh of meshes) {
         mesh.userData.all = mesh.geometry.instanceCount;
         mesh.frustumCulled = false;
         scene.add(mesh);
     }
     return {
-        /** 0 all of it, 1 less, 2 none (index.js). */
-        tier(n) {
-            for (const mesh of meshes) {
-                mesh.visible = n < 2;
-                mesh.geometry.instanceCount = Math.round(mesh.userData.all * (n ? 0.45 : 1));
-            }
+        /** Whether cloud covers it all, when there's no use drawing it. */
+        covered(on) {
+            if (on === under) return;
+            under = on;
+            sown();
+        },
+        /** 0 all of it, 1 less, 2 none (index.js). `gently`: it thins over a second or so, never in one frame. */
+        tier(n, gently = false) {
+            share = [1, 0.45, 0][n];
+            if (!gently) here = share;
+            sown();
         },
         update(camera, floor) {
+            if (here !== share) {
+                here = Math.abs(share - here) < 0.02 ? share : here + (share - here) * 0.05;
+                sown();
+            }
             // The patch lies from the picture's foot out: how far off that is depends on how high the camera is over the land.
             const foot = Math.max(3, (camera.position.y - floor) * (camera.aspect < 1 ? 1.25 : 1.75));
             shared.uCentre.value.set(camera.position.x * 0.7, camera.position.z - foot - meshes.deep * 0.5);

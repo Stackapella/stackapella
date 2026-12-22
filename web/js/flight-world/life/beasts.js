@@ -30,7 +30,17 @@ const SHEEP = {
     hind: { hip: [-0.36, 0.62], thigh: 0.17, bones: [0.21, 0.2], pastern: 0.085, wide: 0.14, thick: [0.13, 0.07, 0.044, 0.034, 0.036, 0.03, 0.04], paint: 1 },
     ears: 0.1, mane: 0, tail: 'stub', duty: 0.34, reach: 0.55, lift: [0.13, 0.11], step: [0, 0.14, 0.4, 0.54],
 };
-const BEASTS = { horse: HORSE, deer: DEER, sheep: SHEEP };
+// All shoulder: a hump over the forelegs, the head carried low before it, small quarters behind. Coarse, for they come by the score.
+const BISON = {
+    ...HORSE, coarse: true, cape: true,
+    body: [[-0.6, 0.62, 0.04, 0.04], [-0.55, 0.62, 0.16, 0.13], [-0.4, 0.64, 0.215, 0.175], [-0.14, 0.68, 0.25, 0.2], [0.1, 0.75, 0.325, 0.225], [0.27, 0.78, 0.35, 0.225], [0.42, 0.7, 0.28, 0.19], [0.52, 0.64, 0.12, 0.1]],
+    neck: { root: [0.4, 0.64], long: 0.2, run: -0.35, up: 0.0, down: -0.95, thick: [[0.24, 0.17], [0.225, 0.165], [0.2, 0.15], [0.16, 0.13]] },
+    head: { long: 0.3, run: -1.0, up: -0.75, down: -1.3, thick: [[0.13, 0.12], [0.15, 0.13], [0.125, 0.095], [0.085, 0.07], [0.055, 0.055]], paint: 1 },
+    fore: { root: [0.26, 0.44], bones: [0.21, 0.17], pastern: 0.08, wide: 0.12, thick: [0.12, 0.085, 0.055, 0.034, 0.036, 0.03, 0.045], paint: 1 },
+    hind: { hip: [-0.4, 0.6], thigh: 0.19, bones: [0.215, 0.2], pastern: 0.08, wide: 0.12, thick: [0.16, 0.09, 0.05, 0.034, 0.036, 0.03, 0.045] },
+    ears: 0.05, mane: 0, tail: 'stub', duty: 0.34, reach: 0.74, lift: [0.15, 0.13], step: [0, 0.13, 0.42, 0.56], horns: true,
+};
+const BEASTS = { horse: HORSE, deer: DEER, sheep: SHEEP, bison: BISON };
 /** How far a beast goes in one stride, in its own heights. */
 export const strideOf = (kind) => BEASTS[kind].reach / BEASTS[kind].duty;
 
@@ -69,9 +79,10 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
         const front = clamp((f - 0.02) / 0.35);
         const breath = gait ? 0 : 0.012 * Math.sin(ph * TAU * 2);
         const [pf, py] = place([f + gather * (0.045 * back - 0.02 * front), y - gather * 0.045 * back ** 1.5]);
-        return [pf, py, up * (1 + breath), across * (1 + breath), 0, 0];
+        return [pf, py, up * (1 + breath), across * (1 + breath), 0, spec.cape ? ease((f - 0.0) / 0.22) * 0.9 : 0];
     });
-    shape.tube(spine, 10);
+    const sides = spec.coarse ? [7, 5, 3] : [10, 8, 6];
+    shape.tube(spine, sides[0]);
 
     // The neck and head carry the balance: reaching forward as the forehand lands, drawn up and back as it rises.
     const [rf, ry] = place(neck.root);
@@ -83,9 +94,9 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
         const t = i / (neck.thick.length - 1);
         const a = aim + pitch * 0.4 + curve * (0.5 - t);
         const bow = Math.sin(t * Math.PI) * (head < 0 ? 0.035 : -0.018);
-        return [rf + Math.cos(a) * long * t - Math.sin(a) * bow, ry + Math.sin(a) * long * t + Math.cos(a) * bow, up, across, look * 0.1 * t * t, spec === SHEEP ? 0.0 : 0.02 * i];
+        return [rf + Math.cos(a) * long * t - Math.sin(a) * bow, ry + Math.sin(a) * long * t + Math.cos(a) * bow, up, across, look * 0.1 * t * t, spec === SHEEP ? 0.0 : spec.cape ? 1 : 0.02 * i];
     });
-    shape.tube(necks, 8);
+    shape.tube(necks, sides[1]);
     const [pf, py] = necks.at(-1);
     const hs = spec.head;
     const drop = (head >= 0 ? mix(hs.run - nod * 0.7, hs.up, head) : mix(hs.run - nod * 0.7, hs.down, -head)) + chew * 0.05 * Math.sin(ph * TAU * 4);
@@ -94,7 +105,14 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
     shape.tube(hs.thick.map(([up, across], i) => {
         const t = [-0.12, 0.2, 0.55, 0.86, 1.02][i];
         return [pf + dir[0] * hs.long * t, py + dir[1] * hs.long * t - 0.01, up, across, look * (0.1 + 0.16 * Math.max(0, t)), paint || (i > 2 ? 0.55 : 0.05)];
-    }), 8);
+    }), sides[1]);
+    // Its eye, dark and set well back; and the dark of the nostril.
+    if (!spec.coarse) for (const s of [-1, 1]) for (const [t, up, size, wide] of [[0.24, 0.022, 0.017, 1], [0.93, 0.004, 0.009, 1.02]]) {
+        const k = t < 0.5 ? 1 : 3;
+        const c = [pf + dir[0] * hs.long * t - dir[1] * up, py + dir[1] * hs.long * t + dir[0] * up - 0.01];
+        const out = s * hs.thick[k][1] * wide + look * (0.1 + 0.16 * t);
+        shape.sheet([[[c[0] - size, c[1] - size * 0.7, out, 1], [c[0] + size, c[1] - size * 0.7, out, 1]], [[c[0] - size, c[1] + size, out * 0.98, 1], [c[0] + size, c[1] + size, out * 0.98, 1]]]);
+    }
     const prick = gait * -0.5 + head * 0.1;
     for (const s of [-1, 1]) {
         const w = hs.thick[0][1];
@@ -102,6 +120,8 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
         const out = spec.antlers || spec === SHEEP ? 0.75 : 0.25;
         const tip = [base[0] + (prick - 0.1) * spec.ears, base[1] + spec.ears * (spec === SHEEP ? 0.2 : 0.95)];
         shape.sheet([[[base[0] + 0.02, base[1], s * w * 0.5 + look * 0.1, paint || 0.2], [base[0] - 0.025, base[1], s * w * 0.95 + look * 0.1, paint || 0.2]], [[tip[0], tip[1], s * (w * 0.7 + out * spec.ears) + look * 0.1, paint || 0.5], [tip[0] - 0.008, tip[1], s * (w * 0.7 + out * spec.ears) + look * 0.1, paint || 0.5]]]);
+        // A bison's horns: out, and turned up.
+        if (spec.horns) shape.sheet([[[base[0], base[1], s * w * 0.7, 1.5], [base[0] + 0.05, base[1], s * w * 0.7, 1.5]], [[base[0], base[1] + 0.02, s * (w + 0.06), 1.5], [base[0] + 0.035, base[1] + 0.02, s * (w + 0.06), 1.5]], [[base[0] + 0.01, base[1] + 0.12, s * (w + 0.075), 1.7], [base[0] + 0.015, base[1] + 0.12, s * (w + 0.075), 1.7]]]);
         // A stag's antlers: a beam that sweeps back and up, with tines.
         if (spec.antlers) for (const [from, to, thin] of [[[0, 0, 0], [-0.1, 0.16, 0.1], 0.012], [[-0.1, 0.16, 0.1], [-0.03, 0.33, 0.17], 0.01], [[-0.03, 0.05, 0.03], [0.09, 0.13, 0.07], 0.008], [[-0.1, 0.16, 0.1], [0.05, 0.22, 0.15], 0.008], [[-0.07, 0.24, 0.135], [-0.17, 0.32, 0.13], 0.008]]) {
             const put = ([a, b, c], k) => [[base[0] + a - k, base[1] + b, s * (w * 0.4 + c) + look * 0.1, 1.55], [base[0] + a + k, base[1] + b, s * (w * 0.4 + c) + look * 0.1, 1.55]];
@@ -110,7 +130,7 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
     }
 
     // The legs: each hoof reaches for its place on the ground, the joints find themselves.
-    const stand = [[-0.02, 0], [0.03, 0], [-0.015, 0], [0.02, 0]];
+    const stand = [[-0.13, 0], [-0.05, 0], [-0.015, 0], [0.045, 0]]; // one hind leg set back, the way they rest
     const legs = [[hind, true, -1, step[0]], [hind, true, 1, step[1]], [fore, false, -1, step[2]], [fore, false, 1, step[3]]];
     legs.forEach(([leg, isHind, side, land], i) => {
         const root0 = isHind ? leg.hip : leg.root;
@@ -153,7 +173,7 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
             [...d, t4, t4, wide, tones[4]],
             [...at(d, toe, 0.62), t5, t5, wide, tones[5]],
             [...toe, t6, t6 * 0.9, wide, tones[6]],
-        ], 6);
+        ], sides[2]);
     });
 
     // Mane and tail follow, a moment late.
@@ -180,7 +200,8 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
             const f = tf - mix(0.05 + 0.02 * t, 0.62 * t, gait) + (gait ? 0 : 0.02 * Math.sin(ph * TAU) * t);
             const y = ty + mix(0.02 - 0.6 * t, 0.08 * Math.sin(t * 2.4) - 0.24 * t * t, gait) + wave;
             const w = 0.022 + 0.075 * Math.sin(Math.min(1, t * 1.05) * Math.PI * 0.86);
-            rows.push([[f, y + w * 0.5 * gait, -w * 0.7, 1], [f - 0.01, y + w * 0.6, 0, 1], [f, y - w * 0.8 * gait, w * 0.7, 1]]);
+            const hang = (1 - gait) * w * 0.5 * (1 - 0.35 * t); // hanging, it's as thick seen from the side as from behind
+            rows.push([[f + hang * 0.5, y + w * 0.5 * gait, -w * 0.7, 1], [f - 0.01 - hang, y + w * 0.6 * gait, 0, 1], [f + hang * 0.5, y - w * 0.8 * gait, w * 0.7, 1]]);
         }
         shape.sheet(rows);
     } else {
@@ -194,6 +215,8 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
 export const RUN = 0;
 export const GRAZE = 1;
 export const LOOK = 2;
+/** For a herd that is only ever seen running. */
+export const beastClips = (kind) => [(ph) => beast(BEASTS[kind], ph, { gait: 1 })];
 /** An animal's clips, in the order above. */
 export const clipsOf = (kind) => {
     const spec = BEASTS[kind];

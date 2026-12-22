@@ -80,6 +80,17 @@ export function renderGuide({ templateId, templateVersion, part, tempo, transpos
 }
 
 /**
+ * A drone's notes (js/drone.js) as sound, in the worker too: a whole song of held chords froze a phone for half a second at the
+ * moment Fly the Song lifts off. Only the last one is kept: it's as long as the song.
+ */
+export function renderDroneNotes(notes, options) {
+    const plain = notes.map(({ beat, length, pitch, vibrato }) => ({ beat, length, pitch, vibrato: vibrato && typeof vibrato === 'object' ? { ...vibrato } : vibrato }));
+    const key = `drone:${JSON.stringify([plain, options])}`;
+    for (const kept of cache.keys()) if (kept.startsWith('drone:') && kept !== key) cache.delete(kept);
+    return rendered(key, { notes: plain, options }, () => renderPart(plain, options));
+}
+
+/**
  * An instrument part: its samples (js/instruments.js) when they're there, else the synth (the voice
  * for the piano, guitar and bass; a synthesized kit for the drums, which never move with the key).
  */

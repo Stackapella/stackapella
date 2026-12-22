@@ -34,6 +34,19 @@ function tiling(period, seed) {
 
 /** The noise texture: R soft washes, G another set of them, B pigment's grain, A blooms (rounded cells with pooled edges). */
 export function noiseTexture() {
+    for (const steps = mixNoise(); !steps.next().done; ); // mixed already, when a phone has done it a little at a time
+    const texture = new THREE.DataTexture(noise, SIZE, SIZE, THREE.RGBAFormat);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+let noise = null; // the same for every world: mixed once, a few rows at a time
+export function* mixNoise() {
+    if (noise) return;
     const data = new Uint8Array(SIZE * SIZE * 4);
     const octaves = (periods, seed) => periods.map((p, i) => ({ at: tiling(p, seed + i), k: 0.5 ** i }));
     const washes = [octaves([4, 8, 16, 32, 64], 1), octaves([5, 10, 20, 40, 80], 11)];
@@ -45,6 +58,7 @@ export function noiseTexture() {
     });
     const channels = [new Float32Array(SIZE * SIZE), new Float32Array(SIZE * SIZE), new Float32Array(SIZE * SIZE), new Float32Array(SIZE * SIZE)];
     for (let y = 0; y < SIZE; y++) {
+        if (y % 16 === 15) yield;
         for (let x = 0; x < SIZE; x++) {
             const u = x / SIZE;
             const v = y / SIZE;
@@ -82,13 +96,7 @@ export function noiseTexture() {
         const high = sorted[Math.floor(sorted.length * 0.98)];
         for (let i = 0; i < channel.length; i++) data[i * 4 + c] = Math.max(0, Math.min(255, ((channel[i] - low) / (high - low)) * 255));
     });
-    const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.magFilter = THREE.LinearFilter;
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
-    texture.needsUpdate = true;
-    return texture;
+    noise = data;
 }
 
 /** What every material here reads from the hour (light.js sets them): put before its own code. */

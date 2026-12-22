@@ -59,34 +59,34 @@ export const LANDS = {
     heather: land({ lit: 0xb9bf7e, shade: 0x6c8874, dry: 0xcfae7c, rock: 0xa9a7a6, heath: 0xa9729f, hills: 0x6a86ae, deep: 0x34729a, flower: [0xf2ecdc, 0xb57ab0, 0xe8c95c], leaves: { bush: [0xa8945c, 0x8a9460] } }),
     alpine: land({ lit: 0xc0d884, shade: 0x5f9a7e, rock: 0xb9bac2, hills: 0x6c8cba, deep: 0x3498aa }),
     dry: land({ lit: 0xead596, shade: 0xa89f78, dry: 0xf2dfa8, rock: 0xd88f66, heath: 0xa7a86f, flower: [0xf8f0dc, 0xf0b23c, 0xc9739a], hills: 0xa58ba6, leaves: { bush: [0x9aa36a, 0xa9a06a] } }),
-    snow: land({ lit: 0xfcfaf6, shade: 0xc0d0ea, dry: 0xf1eee6, rock: 0xa9adbd, heath: 0xb5a6a8, flower: [0xffffff, 0xffffff, 0xffffff], crop: [0xfbf8f2, 0xe8eef6, 0xf5efe2, 0xeaf0f4], row: [0xdfe6f0, 0xf7f5f0], hills: 0x9db4d4, deep: 0x4a86ac, snow: 1,
-        leaves: { round: [0x9a8f92, 0xa89a98], poplar: [0x9c9294, 0x8f8a90], birch: [0xb9adaa, 0xc7b9b2], pine: [0x3d6f6b, 0x4a7c74, 0x35646a], willow: [0xa89c98, 0x9a9294], bush: [0x8f8a90, 0xa39a98], reed: [0xc9b58e, 0xb9a98c], orchard: [0x988e90, 0xa89c9a] } }),
+    snow: land({ lit: 0xfdfaf4, shade: 0xa3bdec, dry: 0xf4eee4, rock: 0x8c92a8, heath: 0xb5a6a8, flower: [0xffffff, 0xffffff, 0xffffff], crop: [0xfbf8f2, 0xe8eef6, 0xf5efe2, 0xeaf0f4], row: [0xdfe6f0, 0xf7f5f0], hills: 0x9db4d4, deep: 0x4a86ac, snow: 1,
+        leaves: { round: [0x9a8f92, 0xa89a98], poplar: [0x9c9294, 0x8f8a90], birch: [0xb9adaa, 0xc7b9b2], pine: [0x2c5f5e, 0x376c66, 0x26525c], willow: [0xa89c98, 0x9a9294], bush: [0x8f8a90, 0xa39a98], reed: [0xc9b58e, 0xb9a98c], orchard: [0x988e90, 0xa89c9a] } }),
 };
 
 /**
  * What each world's country is made of: its mountains (`tall`; `snowline` in kilometers; `soft`, hills in place of peaks; `mesa`, tops
- * laid flat), how wooded (`woods`), how high its valley's sides stand and how far its spurs come down (`wall`, `spur`), how open its
- * floor is (`broad`), a least width of `river`, whether a wall and its great fall close it far off (`head`), its rock's color and beds
+ * laid flat; `cone`, one great mountain by itself), how wooded (`woods`), how high its valley's sides stand and how far its spurs come down (`wall`, `spur`), how open its
+ * floor is (`broad`), a least width of `river`, its rock's color and beds
  * (`strata`), terraces cut in its slopes, what its forest is made of (`forest`: the share of a kind, or one kind `instead` of
- * another), and whether anything is `built` in it: never for a spiritual or a Jewish song (worlds.js says which songs those are).
+ * another), whether a `castle` stands in its water at the end of the way, and whether anything is `built` in it: never for a spiritual or a Jewish song (worlds.js says which songs those are).
  */
 export const NATURE = {
     valley: { tall: 1.45, snowline: 0.95 },
     harvest: { tall: 1.2, snowline: 1.5, woods: 0.95, forest: { larch: 0.16 } },
     winter: { tall: 1.4, snowline: -0.6, woods: 0.72, broad: 1.1, forest: { fir: 0.86 } },
     // A great river, and it runs on to the horizon: nothing closes it.
-    river: { built: false, tall: 0.5, snowline: 9, soft: 0.9, head: false, woods: 1.15, river: 11, wall: 15, spur: 14, broad: 1.3 },
+    river: { built: false, tall: 0.5, snowline: 9, soft: 0.9, woods: 1.15, river: 11, wall: 15, spur: 14, broad: 1.3 },
     // Old terraced hills, olives and cypresses, gold.
-    hills: { built: false, forest: { instead: { pine: 'cypress', scots: 'cypress', firs: 'copse', larch: 'cypress', birch: 'olive', round: 'olive' } }, tall: 0.62, snowline: 9, soft: 0.45, woods: 0.6, terrace: 1, head: false, wall: 24 },
-    sea: { tall: 0.55, snowline: 9, soft: 0.6, head: false, woods: 0 },
+    hills: { built: false, forest: { instead: { pine: 'cypress', scots: 'cypress', firs: 'copse', larch: 'cypress', birch: 'olive', round: 'olive' } }, tall: 0.62, snowline: 9, soft: 0.45, woods: 0.6, terrace: 1, wall: 24 },
+    sea: { tall: 0.55, snowline: 9, soft: 0.6, woods: 0 },
     evening: { tall: 0.8, snowline: 1.2, soft: 0.3, woods: 0.9 },
     // One long loch between bare heather shoulders.
-    highlands: { tall: 1.0, snowline: 1.9, soft: 0.25, woods: 0.5, river: 9, wall: 26, pigments: { crag: 0x9c9aa0 } },
+    highlands: { tall: 1.0, snowline: 1.9, soft: 0.25, woods: 0.5, river: 9, wall: 26, castle: true, pigments: { crag: 0x9c9aa0 } },
     mountains: { tall: 1.6, snowline: 0.8, woods: 1, wall: 24, forest: { fir: 0.8 } },
     // Red rock laid down in beds, and tables of it along the sky.
     prairie: { tall: 0.8, snowline: 9, mesa: 1, woods: 0.4, strata: 1, broad: 1.25, wall: 17, pigments: { crag: 0xd68a62 } },
     spring: { tall: 1.25, snowline: 1.1, forest: { bloom: 0.4 } },
-    blossom: { tall: 1.5, snowline: 0.9, woods: 0.95, forest: { bloom: 0.7 } },
+    blossom: { tall: 1.12, snowline: 1.25, cone: 1, woods: 0.95, forest: { bloom: 0.7 } },
     fair: { tall: 0.75, snowline: 1.3, soft: 0.2, wall: 15 },
     town: { tall: 0.7, snowline: 1.4, soft: 0.35, wall: 16 },
 };

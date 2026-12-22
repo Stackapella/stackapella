@@ -29,7 +29,7 @@ function material(U, pigments) {
     return new THREE.ShaderMaterial({
         uniforms: {
             ...U, uGrass: color(pigments.lit), uGrassShade: color(pigments.shade), uDry: color(pigments.dry), uRock: color(pigments.crag ?? pigments.rock), uHeath: color(pigments.heath), uFlower: colors(pigments.flower), uCrop: colors(pigments.crop), uRow: colors(pigments.row), uDeep: color(pigments.deep),
-            uCanopy: colors(pigments.leaves.round, 4), uCanopyDark: colors(pigments.leaves.pine, 3), uSnow: { value: pigments.snow },
+            uCanopy: colors(pigments.leaves.round, 4), uCanopyDark: colors(pigments.leaves.pine, 3), uSnow: { value: pigments.snow }, uPetal: color(pigments.leaves.blossom[1]),
         },
         vertexShader: /* glsl */ `
 attribute vec4 aGrows; attribute vec4 aShore; varying vec4 vGrows; varying vec4 vShore;
@@ -38,7 +38,7 @@ ${SUNK}
 void main() { vGrows = aGrows; vShore = aShore; vec3 p = position; p.y -= sunk(p.z); surface(modelMatrix * vec4(p, 1.0), normal); }`,
         fragmentShader: /* glsl */ `
 uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
-uniform float uSnow, uTerrace, uSides; uniform vec4 uWall, uSpan;
+uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts; uniform vec4 uWall, uSpan, uLupin; uniform vec3 uPetal;
 varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore;
 ${PAINT}
 ${LISTEN}
@@ -48,6 +48,27 @@ ${RANGE_HEAD}
 ${RANGE}
 ${MIRROR}
 float still() { return uStill > 0.5 ? 0.0 : uTime; }
+// Ice: the sky lies deep in it, cracks run through it like threads of light, and the wind has drawn the snow across in long tails.
+vec3 iceAt(vec3 c, vec3 sky, vec4 n, float shore, float shadow, float facing) {
+    vec2 p = vWorld.xz;
+    vec3 light = mix(uFill, uLightColor, 0.55);
+    vec3 own = mix(vec3(0.24, 0.52, 0.7), vec3(0.46, 0.74, 0.86), n.r) * light;
+    c = mix(own, sky, 0.2 + 0.55 * pow(1.0 - facing, 2.2));
+    float close = 1.0 - smoothstep(26.0, 120.0, vDist);
+    vec2 w = p + (n.rg - 0.5) * 7.0;
+    float big = nz(w * 0.0125).a, small = nz(w * 0.034 + 0.4).a;
+    float crack = max(1.0 - smoothstep(0.0, 0.035 + 0.0006 * vDist, big), 0.6 * (1.0 - smoothstep(0.0, 0.03, small)) * close);
+    c = mix(c, vec3(0.93, 0.98, 1.0) * mix(uFill, uLightColor, 0.7), crack * 0.62 * (1.0 - smoothstep(60.0, 200.0, vDist)));
+    float drift = nz(vec2(p.x * 0.013 + p.y * 0.004, p.y * 0.034)).r * 0.6 + nz(vec2(p.x * 0.04, p.y * 0.11) + 0.3).g * 0.4;
+    drift = smoothstep(0.6, 0.67, drift + 0.26 * smoothstep(-2.6, -0.1, shore));
+    vec3 snow = mix(uGrassShade * uFill, uGrass * uLightColor, 0.35 + 0.65 * smoothstep(0.35, 0.65, n.g) * shadow);
+    c = mix(c, snow, drift * 0.9);
+    vec2 way = normalize(p - cameraPosition.xz);
+    float path = pow(max(dot(way, normalize(uSun.xz)), 0.0), 60.0) * uSunUp;
+    c = mix(c, uGlow, path * 0.5 * (1.0 - drift * 0.5) * (1.0 - smoothstep(0.1, 0.5, uSun.y)));
+    c += vec3(0.5, 0.6, 0.86) * pow(max(dot(way, normalize(uMoon.xz)), 0.0), 60.0) * 0.4 * uNight;
+    return c;
+}
 vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float t = still();
     vec2 p = vWorld.xz;
@@ -56,13 +77,14 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float a = nz(vec2(p.x * 0.022 + t * 0.006, p.y * 0.075 + t * 0.021)).r - 0.5;
     float b = nz(vec2(p.x * 0.05 - t * 0.008, p.y * 0.2 - t * 0.03)).g - 0.5;
     float breath = smoothstep(0.5, 0.72, nz(p * vec2(0.004, 0.011) + vec2(t * 0.0022, 0.0)).g);
-    float rough = mix(1.0, 0.3, far) * (0.45 + 0.9 * breath);
+    float rough = mix(1.0, 0.3, far) * (0.45 + 0.9 * breath) * (1.0 - 0.9 * uStarry) * (1.0 - 0.72 * uIce);
     vec3 r = reflect(v, normalize(vec3((a + b) * 0.035 * rough, 1.0, (a * 0.11 + b * 0.09) * rough)));
     r.y = abs(r.y) + 0.003;
     r = normalize(r);
     vec3 sky = skyWash(r);
     float cloud = smoothstep(0.45, 0.75, nz(r.xz / (r.y + 0.17) * 0.085).r) * smoothstep(0.02, 0.12, r.y);
     sky = mix(sky, mix(uCloudShade, uCloudLit, 0.65), cloud * 0.5);
+    if (uAurora > 0.01) sky += auroraAt(normalize(r + vec3(0.0, 0.03, 0.0))) * 1.1;
     sky = mirrored(r, sky);
     // The valley's own sides and the wall at its head, upside down, wooded and dark, with the fall a stroke of light in it.
     float woodsy = nz(vec2(p.x * 0.05 + p.y * 0.03, 0.4)).r;
@@ -95,6 +117,8 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     vec3 own = uDeep * mix(uFill, uLightColor, 0.5) * (0.85 + 0.2 * n.r);
     vec3 c = mix(own, sky, 0.3 + 0.7 * pow(1.0 - facing, 2.6));
     c = mix(c, mix(own, sky, 0.35) * 1.02, breath * 0.4 * (1.0 - uNight * 0.6));
+    if (uStarry > 0.01) c += starry(vec3(0.0), normalize(vec3(r.x, r.y * 1.1 + 0.05, r.z)), uStarry) * 1.15; // the sky lies down in it
+    if (uIce > 0.5) return iceAt(c, sky, n, shore, shadow, facing);
     // Shallows: the bed shows, green over gravel.
     float shallow = smoothstep(-7.0, -0.3, shore + (b + a) * 3.0);
     c = mix(c, mix(uDeep, uGrass, 0.45) * mix(uFill, uLightColor, 0.7), shallow * 0.42 * (1.0 - uNight * 0.7) * (0.4 + 0.6 * facing));
@@ -117,6 +141,28 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float moonPath = pow(max(dot(way, toMoon), 0.0), 170.0);
     c += vec3(0.62, 0.7, 0.92) * smoothstep(0.66 - 0.22 * moonPath, 0.8, dab) * moonPath * 0.8 * uNight;
     c = mix(c, vec3(1.0), smoothstep(0.8, 0.92, dab) * 0.35 * (1.0 - far) * (1.0 - uNight) * (1.0 - uDusk) * shadow);
+    if (uRafts > 0.01) {
+        // Fallen blossom, drawn out along the current and gathered under the banks.
+        float line = nz(vec2(p.x * 0.05 + a * 0.5, p.y * 0.011 + t * 0.004)).r * 0.62 + nz(vec2(p.x * 0.13, p.y * 0.03 + t * 0.006)).g * 0.38 + 0.2 * smoothstep(-6.0, -0.5, shore);
+        float one = 0.0;
+        for (int i = 0; i < 2; i++) {
+            // Two sheets of them, turned apart, so they never fall into rows.
+            vec2 cell = (i == 0 ? mat2(0.83, 0.56, -0.56, 0.83) : mat2(0.31, -0.95, 0.95, 0.31)) * (p + vec2(a * 2.0, t * 0.2)) * (i == 0 ? 1.7 : 2.3); vec2 id = floor(cell);
+            vec2 off = fract(cell) - (vec2(hash1(id + 1.3), hash1(id + 5.6)) * 0.62 + 0.19);
+            one = max(one, (1.0 - smoothstep(0.13, 0.25, length(off * vec2(1.0, 0.7)))) * step(1.0 - 0.9 * smoothstep(0.42, 0.66, line), hash1(id + 9.2)));
+        }
+        float film = smoothstep(0.54, 0.74, line) * smoothstep(20.0, 60.0, vDist) * 0.62;
+        c = mix(c, uPetal * mix(uFill * 1.1, uLightColor, 0.7), max(one * (1.0 - smoothstep(35.0, 70.0, vDist)), film) * uRafts * 0.9);
+    }
+    if (uSeaGlow > 0.01) {
+        // The sea alight wherever it's stirred: along each breaking crest, and in the wake drawn under the plane.
+        float crest = smoothstep(0.6, 0.8, nz(vec2(p.x * 0.05 + t * 0.012, p.y * 0.16 + t * 0.03)).r * 0.55 + nz(vec2(p.x * 0.17 - t * 0.02, p.y * 0.5 + t * 0.04)).g * 0.45) * smoothstep(0.36, 0.66, nz(p * vec2(0.006, 0.013) + t * 0.003).r);
+        vec2 q2 = p - uPlane.xz; float back = q2.y + 1.0;
+        float fan = abs(q2.x + a * 0.8) - max(back, 0.0) * 0.13;
+        float wake = (exp(-fan * fan * 2.2) + 0.5 * exp(-q2.x * q2.x * 1.4)) * exp(-max(back, 0.0) * 0.11) * smoothstep(-1.5, 1.0, back) * (0.35 + 1.1 * smoothstep(0.4, 0.7, dab)) * (0.7 + 0.7 * uHeld);
+        float spark = step(0.965, hash1(floor(p * vec2(2.6, 2.0)))) * (0.5 + 0.5 * sin(t * 3.0 + hash1(floor(p * vec2(2.6, 2.0)) + 4.0) * 40.0)) * crest * (1.0 - smoothstep(20.0, 60.0, vDist));
+        c += (vec3(0.08, 0.6, 0.78) * crest * 0.72 + vec3(0.2, 0.85, 0.92) * wake * 0.75 + vec3(0.7, 1.0, 1.0) * spark) * uSeaGlow * uNight * (1.0 - 0.7 * smoothstep(120.0, 300.0, vDist));
+    }
     c = livingWater(c, vWorld, vDist, dab);
     // The plane, mirrored, when it skims.
     vec3 image = vec3(uPlane.x, 2.0 * vWorld.y - uPlane.y, uPlane.z);
@@ -248,7 +294,7 @@ void main() {
         c *= 1.0 - 0.12 * close * smoothstep(0.5, 0.8, blades) * (1.0 - uSnow * 0.75);
         if (vGrows.z > 0.02 && uSnow < 0.5) {
             // Flowers: sheets of them, each kind keeping to its own drift.
-            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55) * vGrows.z * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt);
+            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55 + 0.1 * uDawn) * vGrows.z * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt);
             float kindly = nz(p * 0.017 + 0.6).r;
             vec3 most = kindly < 0.42 ? uFlower[0] : (kindly < 0.62 ? uFlower[1] : uFlower[2]);
             vec2 cell = p * 1.25;
@@ -260,6 +306,20 @@ void main() {
             vec3 petal = r < 0.74 ? most : (r < 0.88 ? uFlower[1] : uFlower[0]);
             c = mix(c, petal * mix(uFill, uLightColor, 0.4 + 0.6 * tone), max(dabbed * drift, drift * 0.34 * smoothstep(24.0, 70.0, vDist)));
         }
+        if (uLupin.z > 0.01) {
+            // Lupins: the hills go blue, one after another, as far as the song has run.
+            float gone = uLupin.y - p.y + (n.g - 0.5) * 34.0 - abs(p.x) * 0.12;
+            float open = smoothstep(uLupin.x, uLupin.x - 16.0, gone) * smoothstep(-34.0, -8.0, gone);
+            float drift = smoothstep(0.3, 0.46, n.r * 0.42 + m.g * 0.4 + 0.18 * nz(p * 0.0031).g) * (1.0 - woody) * (1.0 - steep) * smoothstep(0.8, 2.6, shore);
+            vec2 cell = p * vec2(1.7, 1.2); vec2 id = floor(cell);
+            float r = hash1(id + 6.1);
+            float spike = (1.0 - smoothstep(0.16, 0.34, length((fract(cell) - vec2(0.3 + 0.4 * r, 0.5)) * vec2(1.0, 0.6)))) * step(0.22, r);
+            vec3 blue = mix(vec3(0.36, 0.46, 1.0), vec3(0.68, 0.54, 1.0), smoothstep(0.35, 0.7, m.r)) * mix(uFill * 1.25, mix(uLightColor, vec3(1.0), 0.55), 0.4 + 0.6 * tone);
+            float near2 = 1.0 - smoothstep(26.0, 60.0, vDist);
+            c = mix(c, blue * (0.9 + 0.3 * spike), open * drift * uLupin.z * mix(0.86, 0.5 + 0.5 * spike, near2));
+            c += vec3(0.7, 0.75, 1.0) * exp(-pow((gone - uLupin.x + 8.0) * 0.12, 2.0)) * drift * 0.22; // the edge of it as it runs
+        }
+        if (uSnow > 0.5) c += auroraAt(normalize(vec3(0.1, 0.24, -1.0))) * 0.1 * smoothstep(0.5, 1.0, nn.y) + vec3(0.03, 0.16, 0.12) * uAurora * uNight;
         c *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.4, shore)) * smoothstep(0.35, 0.65, m.r);
         c += uRim * 0.12 * tone;
         c = livingGround(c, vWorld, vDist, tone, uSnow);

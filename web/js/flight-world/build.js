@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { LISTEN } from './life/listen.js';
-import { PAINT, pigment, SURFACE } from './paint.js';
+import { OVER, PAINT, pigment, SURFACE } from './paint.js';
 
 const WALLS = [0xf6ecd9, 0xf0dcbc, 0xe9cba8, 0xf4f1e8, 0xe3bfa2, 0xdfe0dc];
 const ROOFS = [0xc4705a, 0xb0604f, 0x86849a, 0x9a7565, 0xc38458];
@@ -103,22 +103,28 @@ export class Shapes {
     }
 }
 
-function builtMaterial(U, snow) {
+/** `mirror`, the level of the water it's upside down in. */
+function builtMaterial(U, snow, mirror = null) {
     return new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
+        ...(mirror === null ? {} : { ...OVER, depthTest: false }),
+        defines: mirror === null ? {} : { MIRROR: mirror.toFixed(3) },
         uniforms: { ...U, uSnow: { value: snow } },
         vertexShader: /* glsl */ `
 ${PAINT}
 ${LISTEN}
-attribute vec3 aColor; attribute vec4 aExtra; varying vec3 vColor; varying vec4 vExtra; varying float vWoke;
+uniform float uHearth; attribute vec3 aColor; attribute vec4 aExtra; varying vec3 vColor; varying vec4 vExtra; varying float vWoke;
 ${SURFACE}
 void main() {
     vColor = aColor; vExtra = aExtra;
     vec4 w = modelMatrix * vec4(position, 1.0);
-    vWoke = wokeAt(w.xyz + vec3(0.0, 0.0, 62.0)); // windows light further ahead than flowers open
+    vWoke = max(uHearth, wokeAt(w.xyz + vec3(0.0, 0.0, 62.0))); // windows light further ahead than flowers open
     float t = uStill > 0.5 ? 0.0 : uTime; float s = aExtra.w * 6.283;
     if (aExtra.z > ${(AFLOAT - 0.5).toFixed(1)} && aExtra.z < ${(AFLOAT + 0.5).toFixed(1)}) { w.y += sin(t * 0.9 + s) * 0.09; w.x += sin(t * 0.7 + s) * 0.06 * aExtra.y; }
     if (aExtra.z > ${(ALOFT - 0.5).toFixed(1)} && aExtra.z < ${(ALOFT + 0.5).toFixed(1)}) { w.y += sin(t * 0.28 + s) * 1.1; w.x += sin(t * 0.13 + s) * 1.6; }
+    #ifdef MIRROR
+    w.y = 2.0 * MIRROR - w.y; w.x += sin(w.y * 2.1 + t) * 0.16;
+    #endif
     surface(w, normalize(mat3(modelMatrix) * normal));
 }`,
         fragmentShader: /* glsl */ `
@@ -126,7 +132,11 @@ uniform float uSnow; uniform vec3 uRim; varying float vWoke; varying vec3 vColor
 ${PAINT}
 void main() {
     vec3 n = normalize(vNormal);
+    #ifdef MIRROR
+    if (gl_FrontFacing) n = -n;
+    #else
     if (!gl_FrontFacing) n = -n;
+    #endif
     vec4 m = nz(vWorld.xy * 0.11 + vWorld.zz * vec2(0.09, 0.05));
     float kind = vExtra.z;
     vec3 lit = vColor, shade = vColor * vec3(0.76, 0.76, 0.84);
@@ -163,7 +173,12 @@ void main() {
         glow = vColor * vec3(1.0, 0.72, 0.42) * (0.75 - 0.5 * smoothstep(1.0, 5.4, vExtra.y)) * dark * (0.8 + 0.2 * sin(uTime * 0.6 + vExtra.w * 20.0));
         c += glow;
     } else if (kind > 3.5) c = mix(c, warmth * 1.15, dark);
-    gl_FragColor = vec4(inAir(c, vWorld, vDist * (1.0 - 0.35 * dark)), 1.0);
+    float a = 1.0;
+    #ifdef MIRROR
+    a = 0.62 * smoothstep(0.3, 0.56, nz(vec2(vWorld.x * 0.05, vWorld.y * 0.3 + uTime * 0.03)).g + 0.14) * step(vWorld.y, MIRROR);
+    c *= 0.86;
+    #endif
+    gl_FragColor = vec4(inAir(c, vWorld, vDist * (1.0 - 0.35 * dark)), a);
 }`,
     });
 }
@@ -204,13 +219,13 @@ const LANDMARKS = {
         if (w.leg.stop - w.leg.start > 14) w.windmill(w.lay.path(at + 8) - w.leg.side * 28, at + 8);
     },
     village(w) {
-        const { leg, lay, roll } = w;
-        w.arches(leg.start + 8.5);
+        const { leg, lay, roll, course } = w;
+        w.arches(Math.min(leg.start + 8.5, course.beats - 3.5)); // crossed before the last note's done, or its deck would cut across the sunrise
         const count = Math.min(50, Math.round((leg.stop - leg.start) * 1.9) + 18);
         for (let i = 0, tries = 0; i < count && tries < count * 9; tries++) {
             const side = roll() < 0.5 ? -1 : 1;
             const beat = leg.start + 11 + roll() * (leg.stop - leg.start + 5);
-            const x = lay.path(beat) + side * (10.5 + roll() ** 2 * 30);
+            const x = lay.path(beat) + side * (14 + roll() ** 1.7 * 30); // never so close that one fills a corner of the picture
             if (lay.shore(x, beat) < 3 || w.clear(x, beat, 4.4)) continue;
             if (beat > w.course.beats - 3 && beat < w.course.beats + 7 && Math.abs(x - lay.path(beat)) < 10.5) continue; // the sunrise's own view stays open
             const wide = 3.4 + roll() * 1.5;
@@ -233,14 +248,67 @@ const LANDMARKS = {
         w.taken(x, at, 4.5);
         w.boat(at - 0.75, { sail: false, near: 0, far: 0, big: 0.95, x: x - leg.side * 4.2, turn: 1.45 });
     },
+    /** An old castle on its rock in the loch, seen from the first and reached at the last; its windows light one by one, and the sun comes up beside it. */
+    castle(w) {
+        const { course, lay, roll, morning } = w;
+        const at = course.beats + 23;
+        const far = 24 * w.BEAT + 14;
+        const x = lay.path(course.beats + 1) + (morning.az + (morning.az < 0 ? 0.105 : -0.105)) * far;
+        lay.knoll({ x, beat: at, r: 15, h: 3.6, cliff: true });
+        const level = lay.water(at);
+        w.lot.mirror = level;
+        w.later(() => {
+            const y = level + 2.4;
+            const z = -at * w.BEAT;
+            const stone = 0xcdbfa8;
+            const dark = 0xa99c92;
+            const slate = 0x6f7690;
+            const s = w.shapes;
+            const block = (bx, bz, wide, h, d, turn, windows, up = 0) => {
+                s.at(x + bx, y + up, z + bz, turn).dress(stone, windows ? WINDOWS : PLAIN, roll()).box(wide, h, d);
+                s.dress(dark, PLAIN, 0.4);
+                const n = Math.max(3, Math.round(wide / 0.95));
+                for (let i = 0; i < n; i += 1) for (const e of [-1, 1]) if (i % 2 === 0) s.box(wide / n, 0.55, 0.3, { x: ((i + 0.5) / n - 0.5) * wide, y: h, z: e * (d / 2 - 0.12) });
+            };
+            const tower = (bx, bz, r, h, cone) => {
+                s.at(x + bx, y - 1.5, z + bz).dress(stone, WINDOWS, roll()).turned([[r * 1.12, 0], [r, 1.5], [r * 0.96, h]], 10);
+                s.dress(dark, PLAIN, 0.4).turned([[r * 0.96, h], [r * 1.22, h + 0.35], [r * 1.22, h + 1.1], [r * 0.9, h + 1.1]], 10);
+                if (cone) s.dress(slate, PLAIN, 0.4).turned([[r * 1.3, h + 1.0], [r * 0.5, h + 1 + cone * 0.62], [0, h + 1 + cone]], 10);
+            };
+            // The keep, high at the back; a hall before it; walls and round towers down to the rock's edge.
+            block(1.2, -2.2, 5.2, 10.6, 4.6, 0.12, true);
+            tower(4.1, -4.0, 1.25, 14.2, 3.6);
+            block(-3.4, -0.4, 5.6, 5.6, 3.8, -0.16, true);
+            s.at(x - 3.4, y, z - 0.4, -0.16).roof(5.6, 2.4, 3.8, 5.6, stone, slate, 0.2);
+            block(0.4, 3.6, 12.4, 3.1, 0.9, 0.03, false, -0.6);
+            block(6.6, 0.6, 0.9, 3.1, 6.6, 0, false, -0.6);
+            tower(-6.6, 3.0, 1.5, 6.6, 3.2);
+            tower(6.7, 3.7, 1.3, 5.4, 0);
+            tower(-7.2, -2.2, 1.15, 8.2, 2.9);
+            // The causeway to the shore, on its low arches.
+            const side = morning.az < 0 ? 1 : -1;
+            s.at(x, level, z).dress(stone, PLAIN, 0.3).box(26, 0.7, 2, { x: side * 21, y: 1.9, z: 1 });
+            for (let i = 0; i < 6; i++) s.box(1.3, 2.4, 2.2, { x: side * (10 + i * 4.6), y: -0.4, z: 1 });
+            for (const [lx, ly, when] of [[1.2, 7, 0.25], [-3.4, 3, 0.35], [4.1, 11, 0.5], [-6.6, 4, 0.6]]) w.lamp(x + lx, y + ly, z + 2.6, 5, when);
+        });
+    },
     /** The sunrise's own: a sail or two going out with the light. */
     dawn(w) {
-        const { course, roll } = w;
+        if (w.castle) return LANDMARKS.castle(w);
+        const { course, roll, lay } = w;
+        if (w.wild || w.winter || lay.dawn.numbers.river < 8) return; // open country, ice, or no water to sail on
         w.boat(course.beats + 13 + roll() * 3, { sail: true, near: 4.5, far: 7, side: 1 });
         w.boat(course.beats + 24 + roll() * 6, { sail: true, near: 6, far: 10, side: -1, big: 1.2 });
     },
     boats(w) {
         const { leg, roll } = w;
+        if (w.wild) return;
+        if (w.winter) {
+            // Nothing sails on ice: two small islands stand in it with their firs.
+            w.island(leg.start + 9, -leg.side, 15, 8, 3.4, false);
+            w.island(leg.start + 17, leg.side, 21, 10, 4.2, false);
+            return;
+        }
         for (let i = 0; i < 6; i++) w.boat(leg.start + 5 + ((i + roll() * 0.7) / 6) * (leg.stop - leg.start + 14), { sail: i % 3 !== 2, near: 9, far: 28 });
     },
     sails(w) {
@@ -266,7 +334,7 @@ const LANDMARKS = {
         const { leg, lay } = w;
         // Ahead all through the night, and still there as the sun comes up beside it.
         const at = w.course.beats + 15;
-        const x = lay.path(at) + 10.5;
+        const x = lay.path(at) + 10.5 * (w.morning.az < 0 ? 1 : -1); // on the side the sun doesn't come up
         w.rock(x, at, 9, 5.5);
         w.later(() => {
             const y = lay.height(x, at) - 0.4;
@@ -308,7 +376,7 @@ const LANDMARKS = {
  * Everything built: `raise(leg)` puts up a place's landmark (before the land is cut, so islands rise with it), `finish()` makes the
  * meshes. Returned pieces: `{ mesh, from, to }`; `move(time)` turns the sails and the lighthouse's beam.
  */
-export function building(scene, U, { wild = false, lay, course, BEAT, UNIT, pigments, keep, taken, clear, grow }) {
+export function building(scene, U, { wild = false, castle = false, morning, lay, course, BEAT, UNIT, pigments, keep, taken, clear, grow }) {
     const lots = []; // each leg's shapes
     const lamps = [];
     const spills = []; // each lit house's light, on the ground before it and in the water
@@ -320,7 +388,7 @@ export function building(scene, U, { wild = false, lay, course, BEAT, UNIT, pigm
     let shapes = null;
 
     const w = {
-        lay, course, BEAT, UNIT, taken, clear, wild,
+        lay, course, BEAT, UNIT, taken, clear, wild, castle, morning, winter: pigments.snow > 0.5,
         /** Where a landmark stands: so many beats ahead of the plane as the place's phrase begins, in full view. */
         stage: (leg, ahead) => leg.start + Math.min(ahead, (leg.stop - leg.start) * 0.75 + 3),
         later: (work) => waiting.push([shapes, work]),
@@ -455,8 +523,9 @@ export function building(scene, U, { wild = false, lay, course, BEAT, UNIT, pigm
 
     function raise(leg, roll, build) {
         shapes = new Shapes();
-        lots.push({ shapes, leg });
-        Object.assign(w, { leg, roll, shapes });
+        const lot = { shapes, leg };
+        lots.push(lot);
+        Object.assign(w, { leg, roll, shapes, lot });
         LANDMARKS[build]?.(w);
     }
 
@@ -475,6 +544,12 @@ export function building(scene, U, { wild = false, lay, course, BEAT, UNIT, pigm
             mesh.frustumCulled = false;
             scene.add(mesh);
             pieces.push({ mesh, from: lot.leg.start - 4, to: lot.leg.stop + 40 });
+            if (lot.mirror === undefined) continue;
+            const image = new THREE.Mesh(mesh.geometry, keep(builtMaterial(U, pigments.snow, lot.mirror)));
+            image.renderOrder = -4.9; // on the water, before anything that stands in front of it
+            image.frustumCulled = false;
+            scene.add(image);
+            pieces.push({ mesh: image, from: lot.leg.start - 4, to: lot.leg.stop + 40, seen: 26 });
         }
         // The mills' sails: one shape, turning.
         const turning = [];

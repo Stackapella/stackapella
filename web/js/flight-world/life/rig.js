@@ -173,14 +173,15 @@ void main() {
     vec3 v = normalize(cameraPosition - vWorld);
     if (dot(n, v) < 0.0) n = -n;
     vec4 m = nz(vOwn * 0.35 + vLow * 0.3);
-    float l = dot(n, uLight) + (m.r - 0.5) * 0.3;
-    float tone = smoothstep(0.02, 0.5, l);
+    float l = dot(n, uLight) + (m.r - 0.5) * 0.62; // a coat's light is broken and soft, never a polish
+    float tone = smoothstep(-0.16, 0.66, l);
     vec3 lit = vCoat * vec3(1.1, 1.07, 1.0) + 0.03;
-    vec3 shade = vCoat * vec3(0.56, 0.56, 0.7) + vec3(0.0, 0.0, 0.02);
+    vec3 shade = vCoat * vec3(0.66, 0.58, 0.64) + vec3(0.0, 0.0, 0.01);
     vec3 c = mix(shade * uFill * 1.1, lit * uLightColor, tone);
-    c *= 0.92 + 0.16 * m.g;
+    c *= 0.88 + 0.24 * m.g;
+    c *= 1.0 - 0.16 * smoothstep(0.2, -0.7, n.y) * (1.0 - uNight); // under its belly
     // Sky on its back, and the low sun round its edges.
-    c += uHigh * 0.07 * smoothstep(0.3, 1.0, n.y) * (1.0 - uNight);
+    c += uHigh * 0.035 * smoothstep(0.3, 1.0, n.y) * (1.0 - uNight);
     float edge = pow(1.0 - max(dot(n, v), 0.0), 2.5);
     c += (uGlow * uDusk * (1.0 - uNight) * 0.55 + vec3(0.4, 0.5, 0.75) * uNight * 0.22) * edge * (0.4 + 0.6 * smoothstep(-0.2, 0.6, n.y));
     c = mix(c, vCoat * mix(vec3(1.0), uLightColor, 0.5), uOwn);

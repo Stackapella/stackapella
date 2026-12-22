@@ -54,10 +54,10 @@ export function greatFalls(scene, U, { lay, roll, BEAT, keep }) {
         uniforms: U,
         vertexShader: /* glsl */ `attribute vec3 aOwn; varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
 void main() { vUv = uv; vOwn = aOwn; vWorld = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
+        fragmentShader: /* glsl */ `uniform float uIce; varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
 ${PAINT}
 void main() {
-    float t = uStill > 0.5 ? 0.0 : uTime;
+    float t = uStill > 0.5 || uIce > 0.5 ? 0.0 : uTime; // in the snow it hangs, frozen
     float x = (vUv.x - 0.5) * vOwn.y + vOwn.x * 40.0;
     // It gathers speed: strands stretch as they drop.
     float run = pow(vUv.y, 0.72);

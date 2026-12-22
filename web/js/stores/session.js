@@ -16,7 +16,7 @@ import { arrivalSong } from '../already-sing.js';
 import { audio, engine, estimateCorrection, leadSeconds, onTimingMeasured, tookTake, unlock } from '../audio.js';
 import { click, FRAMES_PER_PEAK, isSilent, peaks as toPeaks, suggestTranspose } from '../dsp.js';
 import { liveSession } from './session-live.js';
-import { renderGuide } from '../guides.js';
+import { renderDroneNotes, renderGuide } from '../guides.js';
 import { styleOf } from '../band-style.js';
 import { lazyView } from '../lazy.js';
 import { guideKey, loadRecordedGuide, mixVoices, recordingApplies } from '../recorded-guides.js';
@@ -501,9 +501,11 @@ async function renderGuides(key, sampleRate) {
         // The chords underneath only when they're on (off by default): the band is the slow part on a phone.
         kept.backing = template.chords?.length && session.practice?.chords ? markRaw(await songBand(template, { transpose, speed: session.practice?.speed ?? 1, sampleRate, style: styleOf(session.practice?.chordsSound) })) : null;
         // The choir's clip take has no drone: its tune may change key (voice-capture: F, then A-flat; ai-modal).
-        kept.drone = clipTake() ? null : renderDrone(session.practice?.drone, { sampleRate, speed: session.practice?.speed ?? 1 });
-        kept.droneMode = kept.drone ? session.practice.drone : null;
+        const droneMode = session.practice?.drone;
+        const drone = clipTake() ? null : await renderDrone(droneMode, { sampleRate, speed: session.practice?.speed ?? 1 });
         if (kept.guidesKey !== key) return;
+        kept.drone = drone;
+        kept.droneMode = drone ? droneMode : null;
         session.guideVoices = voices;
         kept.guidesRate = sampleRate;
         session.guidesVersion++;
@@ -1019,12 +1021,12 @@ export async function setChordsSound(sound) {
  * steady straight tone under the song's lowest note, so it doesn't follow the part you pick. Null
  * when off, or for a song without chords asked for the chord.
  */
-function renderDrone(mode, { sampleRate, speed = 1 }) {
+async function renderDrone(mode, { sampleRate, speed = 1 }) {
     const template = session.project?.template;
     if (!template || !mode || mode === 'off') return null;
     const lowest = Math.min(...template.parts.flatMap((p) => (p.guide?.notes ?? []).map((n) => n.pitch)));
     const notes = droneNotes(template, mode, { around: Number.isFinite(lowest) ? lowest : 55 });
-    return notes.length ? markRaw(renderPart(notes, { bpm: template.tempo, sampleRate, transpose: session.project.transpose || 0, speed })) : null;
+    return notes.length ? markRaw(await renderDroneNotes(notes, { bpm: template.tempo, sampleRate, transpose: session.project.transpose || 0, speed })) : null;
 }
 
 /**
@@ -1041,8 +1043,10 @@ export async function setDrone(mode) {
     if (!stillOpen(id)) return;
     if (kind) {
         const sampleRate = kept.guidesRate ?? engine.sampleRate;
-        kept.drone = renderDrone(mode, { sampleRate, speed: session.practice.speed ?? 1 });
-        kept.droneMode = kept.drone ? mode : null;
+        const drone = await renderDrone(mode, { sampleRate, speed: session.practice.speed ?? 1 });
+        if (!stillOpen(id) || session.practice.drone !== mode) return; // left, or changed again while it was made
+        kept.drone = drone;
+        kept.droneMode = drone ? mode : null;
         if (kept.drone && engine.ctx && engine.projectId?.startsWith(session.project.id) && !engine.replaceBuffer(DRONE, kept.drone, sampleRate)) engine.setPart(DRONE, kept.drone, sampleRate, voiceMix(DRONE));
     }
     syncMix();
@@ -1152,7 +1156,7 @@ export function renderAtSpeed(speed) {
         }
         const backing = template.chords?.length && session.practice?.chords ? await songBand(template, { transpose, speed, sampleRate, style: styleOf(session.practice?.chordsSound) }) : null;
         const droneMode = session.practice?.drone;
-        const drone = renderDrone(droneMode, { sampleRate, speed });
+        const drone = await renderDrone(droneMode, { sampleRate, speed });
         if (kept.rung !== rung) return null;
         rung.result = { speed, sampleRate, rendered, backing, drone, droneMode: drone ? droneMode : null, voices };
         return rung.result;

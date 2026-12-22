@@ -4,7 +4,7 @@
 // head. Out at sea it's all water, and islands. No ring ever hangs in the ground (tests/flight-lay.test.js).
 
 import { pathX } from '../kite-game.js';
-import { AZIMUTH } from './light.js';
+import { morningFor } from './mornings.js';
 import { PLACES } from './places.js';
 import { dice } from './worlds.js';
 
@@ -44,10 +44,11 @@ function rolling(seed) {
 /**
  * `now(beat)` the place's numbers there (one object, rewritten each call), `height(x, beat)`, `shore(x, beat)` (under 0 is water),
  * `water(beat)` its level, `wood(x, beat)` how wooded, `lips` the brinks and walls (`{ beat, up, x, low, high }`), `legs` the
- * journey's places (each with its `phrase`) and `all` with the land past them, `knoll` to raise an island. `nature` (places.js) bends it to a world's own shape.
+ * journey's places (each with its `phrase`) and `all` with the land past them, `knoll` to raise an island. `nature` (places.js) bends it to a world's own shape,
+ * and `morning` (mornings.js) the land the sun comes up on.
  */
-export function layOfTheLand({ course, journey, seed, nature, BEAT, UNIT }) {
-    const { woods = 1, wall = 19, spur = 17, broad = 1, river = 0, head = true, built = true, falls: falling = true } = nature;
+export function layOfTheLand({ course, journey, seed, nature, morning = morningFor('valley', seed), BEAT, UNIT }) {
+    const { woods = 1, wall = 19, spur = 17, broad = 1, river = 0, built = true, falls: falling = true } = nature;
     const noise = rolling(seed % 100000);
     const roll = dice(seed ^ 0x6a4d);
     const yOf = (midi) => (midi - course.low) * UNIT;
@@ -86,11 +87,11 @@ export function layOfTheLand({ course, journey, seed, nature, BEAT, UNIT }) {
     const end = course.beats;
     last.stop = end + 9;
     const lower = last.numbers.ground - 2.5;
-    const dawn = { ...last, place: 'dawn', start: last.stop, stop: end + 62, build: 'dawn', high: false, numbers: { ...last.numbers, ground: sea ? last.numbers.ground : lower, river: sea ? 400 : 14, wind: 5, wide: sea ? last.numbers.wide : 48 * broad, fields: 0, rows: 0, flowers: sea ? 0 : 0.8, rough: 1.6, woods: 0.6 * woods, heath: last.numbers.heath * 0.6 } };
-    const beyond = { ...dawn, place: 'beyond', start: dawn.stop, stop: end + REACH + 60, build: null, trees: [], numbers: { ...dawn.numbers, river: sea ? 400 : 9, woods: 0.85 * woods, flowers: 0.2, spur: spur * 1.4 } };
+    const dawn = { ...last, place: 'dawn', start: last.stop, stop: end + 62, build: 'dawn', high: false, numbers: { ...last.numbers, ground: sea ? last.numbers.ground : lower, river: sea ? 400 : morning.river ?? 14, wind: 5, wide: sea ? last.numbers.wide : (morning.wide ?? 48) * broad, fields: 0, rows: 0, flowers: sea ? 0 : morning.flowers ?? 0.8, rough: 1.6, woods: 0.6 * woods, heath: last.numbers.heath * 0.6 } };
+    const beyond = { ...dawn, place: 'beyond', start: dawn.stop, stop: end + REACH + 60, build: null, trees: [], numbers: { ...dawn.numbers, river: sea ? 400 : Math.min(9, dawn.numbers.river), woods: 0.85 * woods, flowers: 0.2, spur: spur * 1.4 } };
     const all = [...legs, dawn, beyond];
     const HEAD = 27;
-    if (!sea && head) lips.push({ beat: end + 74, up: true, head: true, seed: roll() * 50 });
+    if (!sea && morning.head) lips.push({ beat: end + 74, up: true, head: true, seed: roll() * 50 });
 
     const rows = Math.ceil((end + REACH + BEFORE + 60) / STEP) + 1;
     const table = LEVEL.map(() => new Float32Array(rows));
@@ -126,7 +127,7 @@ export function layOfTheLand({ course, journey, seed, nature, BEAT, UNIT }) {
     // Past the last note the way bends toward the sunrise, so its light runs down the water.
     const wayAt = (beat) => {
         const k = smooth((beat - end) / 26);
-        return pathX(beat) * (1 - k) + k * (tail + AZIMUTH * 0.8 * (beat - end) * BEAT);
+        return pathX(beat) * (1 - k) + k * (tail + morning.az * 0.8 * (beat - end) * BEAT);
     };
     for (const lip of lips) {
         lip.x = wayAt(lip.beat) + (lip.head ? 15 : 0);

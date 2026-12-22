@@ -1,6 +1,7 @@
 // The world a song flies through (js/flight-world/worlds.js; docs/fly-worlds-plan.md): chosen from the song's own genres, the
 // same one every time, and the rules of respect: Christmas scenery only for Christmas songs, nothing built or farmed in a
 // spiritual's or a Jewish song's world.
+import { DAWNS, MORNINGS, morningFor } from '/js/flight-world/mornings.js';
 import { LANDS, PLACES } from '/js/flight-world/places.js';
 import { dice, journeyFor, seedOf, SUNSET_AT, worldFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -80,4 +81,20 @@ test('flight worlds: a course carries its song, for its world', async () => {
     const template = await fetch('/templates/amazing-grace.json').then((r) => r.json());
     assert(courseFrom(template).song.id === template.id, 'the song\'s id');
     assert(worldFor(courseFrom(template).song) === 'valley', 'Amazing Grace: the valley');
+});
+
+test('flight worlds: every world has a morning of its own, the same one for the same song, and Amazing Grace keeps the great fall', () => {
+    const seen = new Map();
+    for (const world of Object.keys(WORLDS)) {
+        assert(DAWNS[world]?.length, `${world} has a morning`);
+        for (const name of DAWNS[world]) {
+            assert(MORNINGS[name], `${name} is a morning`);
+            assert(!seen.has(name), `${name} is ${world}'s and ${seen.get(name)}'s`);
+            seen.set(name, world);
+        }
+        assert(JSON.stringify(morningFor(world, 7)) === JSON.stringify(morningFor(world, 7)), 'the same every time');
+    }
+    const grace = morningFor('valley', seedOf('amazing-grace'));
+    assert(grace.name === 'falls' && !grace.flip, `${grace.name} ${grace.flip}`);
+    assert(new Set(Array.from({ length: 30 }, (_, i) => `${morningFor('valley', i * 977).name}${morningFor('valley', i * 977).flip}`)).size > 2, 'two songs of one world differ');
 });

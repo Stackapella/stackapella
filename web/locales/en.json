@@ -11938,6 +11938,9 @@
         "start": "Sing to fly",
         "refused": "The plane needs your mic to fly. Allow the mic, then try again.",
         "noDrawing": "This browser can't draw the game.",
+        "painting": "Painting the sky",
+        "lost": "The picture is on its way back. Keep singing: your take is still recording.",
+        "kept": "That flight was cut short. What you sang is kept.",
         "songs": {
             "title": "Choose a song",
             "change": "Change",

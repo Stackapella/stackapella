@@ -8115,6 +8115,9 @@
         "start": "Canta para volar",
         "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
+        "painting": "Pintando el cielo",
+        "lost": "La imagen ya vuelve. Sigue cantando: tu toma se sigue grabando.",
+        "kept": "Ese vuelo se cortó. Lo que cantaste está guardado.",
         "songs": {
             "title": "Elige una canción",
             "change": "Cambiar",

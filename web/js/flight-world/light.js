@@ -3,6 +3,7 @@
 // over them. Warm against cool at every hour: the sky's gold over blue-violet land, warm windows in a blue night.
 
 import * as THREE from 'three';
+import { AZIMUTH } from './mornings.js';
 import { pigment } from './paint.js';
 
 // Sky from overhead to the horizon (top, high, mid, low, edge), the wash round the sun (glow), the sun, the clouds' lit and shaded
@@ -43,7 +44,8 @@ const DAWN = [
 
 // A world's own palette: what each hour's colors lean toward, and how far (`pull`), with any number it changes.
 const SKIES = {
-    winter: { day: { top: 0x7fa6cf, high: 0xa8c3de, mid: 0xcddbe8, low: 0xe9eef2, edge: 0xfdf1dc, cloudLit: 0xffffff, cloudShade: 0xb8c4d8, fill: 0xb4c8e4, airCool: 0xd5e1ec, airWarm: 0xf6efe4 }, pull: 0.7, air: 0.8, mist: 0.15, clouds: 0.06 },
+    // Snow is only as white as what's round it is dark: a deep clear sky, and blue in every shadow.
+    winter: { day: { top: 0x2f6cb8, high: 0x5d9ad8, mid: 0x9cc6ea, low: 0xd0e4f2, edge: 0xffeed6, light: 0xfff2dc, cloudLit: 0xffffff, cloudShade: 0x98b0dc, fill: 0x86a6e0, airCool: 0xa6c4ea, airWarm: 0xf0e2dc }, pull: 0.9, air: 0.95, mist: 0.02, clouds: 0.02 },
     gold: { day: { top: 0x4f93c8, high: 0x8cc0de, mid: 0xcfe0dc, low: 0xf6ead0, edge: 0xffefc4, fill: 0xbccbd8, airCool: 0xd9dcd2, airWarm: 0xfbe9c4 }, pull: 0.6, clouds: -0.08 },
     sea: { day: { top: 0x3f8ccc, high: 0x74b8e0, mid: 0xa9d8e6, low: 0xd8eeea, edge: 0xf4f6e6, airCool: 0xb9dbe4, airWarm: 0xe6f0e4 }, pull: 0.7, air: 1.25, clouds: 0.02 },
 };
@@ -53,20 +55,34 @@ const MOODS = {
     gold: {},
     rose: { top: 0x4a5aa6, high: 0x9a86c6, mid: 0xf0a3ba, low: 0xffb7a2, edge: 0xffdcb2, glow: 0xffe9c4, cloudLit: 0xffa4b0, cloudShade: 0x8674b4, airCool: 0xb59cc8, airWarm: 0xffc3ae },
     clear: { top: 0x2f649f, high: 0x5fa0b8, mid: 0xc3cdb0, low: 0xffc98a, edge: 0xffe29a, glow: 0xffeeb0, cloudLit: 0xffb083, cloudShade: 0x6b7aa6, airCool: 0x86a2ba, airWarm: 0xffcf98 },
+    // Evenings of their own: a prairie's after rain, a loch's, the snow's.
+    storm: { top: 0x2c3f74, high: 0x5d6f9c, mid: 0xb08aa0, low: 0xf58f56, edge: 0xffbe5a, glow: 0xffd884, cloudLit: 0xff9a62, cloudShade: 0x47507c, airCool: 0x7a7ea6, airWarm: 0xffae70, light: 0xffba78 },
+    violet: { top: 0x3b4796, high: 0x7f74bc, mid: 0xc792c0, low: 0xf2a3a0, edge: 0xffcf9a, glow: 0xffdfae, cloudLit: 0xf79cae, cloudShade: 0x665aa4, airCool: 0x9a88c6, airWarm: 0xf6b3a8 },
+    ice: { top: 0x3a62b4, high: 0x7f9ada, mid: 0xc9a8d4, low: 0xffb3b0, edge: 0xffd7b4, glow: 0xffe6c8, cloudLit: 0xffb2bc, cloudShade: 0x7480c0, light: 0xffc6a4, fill: 0x7f92da, airCool: 0xa3a8de, airWarm: 0xffc4bc },
+    // And mornings.
+    pearl: { top: 0x3570c6, high: 0x6fa2e4, mid: 0xaec2ee, low: 0xeec4da, edge: 0xffdcba, glow: 0xfff4dc, sun: 0xfffaf0, cloudLit: 0xffe6e2, cloudShade: 0x8c9cd8, light: 0xffe9d2, fill: 0x86a6ea, airCool: 0xb6c8f2, airWarm: 0xffdcd2 },
+    honey: { top: 0x5a86b8, high: 0xa9bcc8, mid: 0xecd3a8, low: 0xffc774, edge: 0xffdc84, glow: 0xffe89c, sun: 0xfff0bc, cloudLit: 0xffd8a0, cloudShade: 0xa58fae, light: 0xffd890, fill: 0x94a0c6, airCool: 0xd6bfa8, airWarm: 0xffcf80 },
+    aqua: { top: 0x1c74be, high: 0x4fa9d6, mid: 0x9fdad6, low: 0xffdba8, edge: 0xffc684, glow: 0xffdf9c, sun: 0xfff2c4, cloudLit: 0xffa98c, cloudShade: 0x5f7fbc, light: 0xffe2ae, fill: 0x74b0d8, airCool: 0x86c6d8, airWarm: 0xffcf9a },
+    lilac: { top: 0x6272c0, high: 0x9c98da, mid: 0xd4b6e0, low: 0xf6c9d2, edge: 0xffe2cc, glow: 0xffecd8, sun: 0xfff6ea, cloudLit: 0xfad0da, cloudShade: 0x8f8ac8, light: 0xffe0cc, fill: 0x9a9ada, airCool: 0xc0b2e0, airWarm: 0xfad4d2 },
+    heather: { top: 0x3f63b4, high: 0x7d8cd0, mid: 0xd09cc6, low: 0xffb295, edge: 0xffdca2, glow: 0xffe8b4, cloudLit: 0xffa4a4, cloudShade: 0x6f68ae, light: 0xffd2a0, fill: 0x8490d4, airCool: 0xa496d2, airWarm: 0xffc0a4 },
+    alpine: { top: 0x2f69c0, high: 0x6f9fe0, mid: 0xc7b2dc, low: 0xffab96, edge: 0xffd294, glow: 0xffe4a4, cloudLit: 0xff9e92, cloudShade: 0x7674be, light: 0xffd29a, fill: 0x7b90da, airCool: 0x9faae2, airWarm: 0xffc09c },
+    crimson: { top: 0x2f5a9e, high: 0x7d86ba, mid: 0xe09a88, low: 0xff9450, edge: 0xffb84e, glow: 0xffcf6a, sun: 0xffd87c, cloudLit: 0xff8a5c, cloudShade: 0x6f5a94, light: 0xffc276, fill: 0x8482b8, airCool: 0xb494a4, airWarm: 0xffaa60 },
+    petal: { top: 0x5a8cd6, high: 0xa5b8ec, mid: 0xf2c0d8, low: 0xffc8c0, edge: 0xffe4b8, glow: 0xfff0c8, sun: 0xfffbe6, cloudLit: 0xffc6d0, cloudShade: 0x9a90d0, light: 0xffe2c4, fill: 0x9caae6, airCool: 0xccb8e6, airWarm: 0xffd2c8 },
+    mint: { top: 0x3c96d6, high: 0x84c8e6, mid: 0xcdeedd, low: 0xfdf2c0, edge: 0xffe89c, glow: 0xfff0b0, sun: 0xfffbdc, cloudLit: 0xfff2d2, cloudShade: 0x9cb2d8, light: 0xfff2be, fill: 0x8cc0dc, airCool: 0xb4dce2, airWarm: 0xf6efbe },
+    apricot: { top: 0x4a7fbe, high: 0x94b6cc, mid: 0xeecfae, low: 0xffb87e, edge: 0xffd68e, glow: 0xffe4a2, sun: 0xfff0c4, cloudLit: 0xffbc8e, cloudShade: 0x94849e, light: 0xffd798, fill: 0x92a0c2, airCool: 0xccb8b0, airWarm: 0xffc88e },
+    candy: { top: 0x4a74d0, high: 0x92a2ea, mid: 0xf5aed0, low: 0xffb8a0, edge: 0xffe2a4, glow: 0xffecb4, cloudLit: 0xffa8b8, cloudShade: 0x8c80cc, light: 0xffdcac, fill: 0x90a0e2, airCool: 0xbeaae0, airWarm: 0xffc6b0 },
     ember: { top: 0x2b3370, high: 0x64528f, mid: 0xc4607a, low: 0xf6784e, edge: 0xffb04e, glow: 0xffd070, cloudLit: 0xff8258, cloudShade: 0x5c4676, airCool: 0x81648f, airWarm: 0xff9a66 },
 };
 
 const COLORS = ['top', 'high', 'mid', 'low', 'edge', 'glow', 'sun', 'cloudLit', 'cloudShade', 'light', 'fill', 'airCool', 'airWarm'];
 const NUMBERS = ['height', 'air', 'mist', 'clouds', 'night', 'dusk', 'stars', 'rays', 'bloom'];
-export const AZIMUTH = -0.15; // the sun stands a little left of the way, clear of the rings
-
 const ease = (t) => t * t * (3 - 2 * t);
 
 /**
  * The hour's light, written into the scene's uniforms: `hour(p, dawn, brink)` with the song's progress `p` (0 to 1), the dawn after
- * it (0 to 1) and the height of the hills where the sun meets them. Returns the day it made (`{ night, dusk, height, sun, ... }`, the same object each time).
+ * it (0 to 1) and the height of the hills where the sun meets them; `morning` (mornings.js) says where it goes down and comes up, and in what colors. Returns the day it made (`{ night, dusk, height, sun, ... }`, the same object each time).
  */
-export function lightRig(U, { sky = null, from = 0, mood = 'gold' } = {}) {
+export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {} } = {}) {
     const lean = SKIES[sky];
     const keysOf = (list, dawn) => list.map((key) => {
         const made = { ...key };
@@ -75,10 +91,19 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold' } = {}) {
             // A world's palette is strongest in full day and gives way to the sunset's and the night's own colors.
             if (lean?.day[name] !== undefined) made[name].lerp(pigment(lean.day[name]), lean.pull * Math.max(0, 1 - key.night - key.dusk * (dawn ? 0.9 : 0.8)));
         }
-        for (const [name, hex] of Object.entries(MOODS[mood])) made[name].lerp(pigment(hex), 0.8 * key.dusk ** 0.6 * (1 - key.night) ** 0.5);
+        // An evening gives way to the night; a morning's own colors stay once they've come.
+        const own = dawn ? (morning.sky && MOODS[morning.sky]) || MOODS.gold : MOODS[mood];
+        const much = dawn && morning.sky ? 0.86 * (1 - key.night) ** 0.5 : (mood === 'gold' ? 0 : 0.92) * key.dusk ** 0.42 * (1 - key.night) ** 0.5;
+        for (const [name, hex] of Object.entries(own)) made[name].lerp(pigment(hex), much);
         made.air *= lean?.air ?? 1;
         made.mist = Math.min(1, key.mist + (lean?.mist ?? 0));
         made.clouds += lean?.clouds ?? 0;
+        if (dawn) {
+            made.mist = Math.min(1, made.mist + (morning.mist ?? 0) * (1 - key.night));
+            made.clouds += (morning.clouds ?? 0) * (1 - key.night);
+            made.rays *= morning.rays ?? 1;
+            made.bloom *= morning.bloom ?? 1;
+        }
         return made;
     });
     const days = keysOf(DAY, false);
@@ -100,9 +125,12 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold' } = {}) {
         for (const name of COLORS) into[name].value.copy(day[name].copy(a[name]).lerp(b[name], t));
         for (const name of NUMBERS) day[name] = a[name] + (b[name] - a[name]) * t;
         // Low down, the sun is measured from the hills' own edge (`brink`), so it always sets behind them and rises over them.
+        if (dawn > 0 && morning.late && day.height > 0) day.height *= 1 - 0.72 * morning.late;
         const above = day.height;
         day.height += brink * (1 - ease(Math.min(1, Math.max(0, (above - 0.2) / 0.25))));
-        sun.set(AZIMUTH, day.height, -1).normalize();
+        const dusk = morning.dusk ?? AZIMUTH;
+        const az = dawn > 0 ? dusk + ((morning.az ?? dusk) - dusk) * ease(Math.min(1, dawn / 0.12)) : dusk; // it goes round while it's under the hills
+        sun.set(az, day.height, -1).normalize();
         U.uSun.value.copy(sun);
         // The light falls from the sun by day and the moon by night; near the horizon it rakes in from the side.
         // By day it comes from the side, as a painter stands to it, so what faces us is lit.
@@ -130,8 +158,8 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold' } = {}) {
 export function lightUniforms(U) {
     for (const name of ['uTop', 'uHigh', 'uMid', 'uLow', 'uEdge', 'uGlow', 'uSunColor', 'uCloudLit', 'uCloudShade', 'uLightColor', 'uFill', 'uAirCool', 'uAirWarm', 'uRim']) U[name] ??= { value: new THREE.Color() };
     for (const name of ['uSun', 'uMoon', 'uLight']) U[name] ??= { value: new THREE.Vector3() };
-    for (const name of ['uNight', 'uDusk', 'uDawn', 'uStars', 'uClouds', 'uMist', 'uMistY', 'uSunUp', 'uRays', 'uBloom', 'uTime', 'uStill', 'uAurora', 'uClear', 'uCloudShadow', 'uGrade']) U[name] ??= { value: 0 };
-    for (const name of ['uAirFar', 'uHaze']) U[name] ??= { value: 1 };
+    for (const name of ['uNight', 'uDusk', 'uDawn', 'uStars', 'uClouds', 'uMist', 'uMistY', 'uSunUp', 'uRays', 'uBloom', 'uTime', 'uStill', 'uAurora', 'uClear', 'uHalo', 'uCloudShadow', 'uGrade']) U[name] ??= { value: 0 };
+    for (const name of ['uAirFar', 'uHaze', 'uDisc']) U[name] ??= { value: 1 };
     U.uSea ??= { value: new THREE.Vector4(-100, 0, 1, 0) };
     return U;
 }

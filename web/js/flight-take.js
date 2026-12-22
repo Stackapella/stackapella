@@ -4,17 +4,18 @@
 // startRecording and finishRecording, so the take is kept, scored by report.js, synced and counted as any Sing take is.
 // Nothing here forks that path: it opens the project, sets what's heard for a flight, and reads the live pitch Sing reads.
 
-import { audio, engine, openMic, unlock } from './audio.js';
+import { audio, chooseRoute, closeMic, engine, openMic, unlock, useEstimate } from './audio.js';
 import { account } from './stores/account.js';
 import { submitScore } from './components/boards.js';
 import * as db from './db.js';
-import { hzToMidi } from './dsp.js';
+import { ears } from './flight-ears.js';
 import { ownCopy } from './group-songs.js';
 import { hasTake } from './practice.js';
-import { trackFrame, trackInWorker, VOICED_CLARITY } from './pitchtrack.js';
+import { trackInWorker } from './pitchtrack.js';
 import { bleedCheck } from './quality.js';
 import { scoreSummary } from './report.js';
 import { scoreTake } from './scoring.js';
+import { local, session as tab } from './storage.js';
 import { loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
 import { addMySlot, closeSession, finishRecording, openSession, session, setDrone, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
 
@@ -30,23 +31,34 @@ export async function openFlightMic() {
     }
 }
 
-/** Playing through a speaker, as the singer said (Sing's own question); null when they haven't said. */
-export const onSpeaker = () => (audio.route ? audio.route === 'speakers' : null);
-
 /**
- * The live pitch now, as Sing reads it for the voice's dot: the engine's input through the pitch tracker. `{ midi, hz,
- * loudness }`, `midi` null when there's no clear pitch.
+ * Playing through a speaker, as the singer said (Sing's own question, asked once a visit unless they've said never to ask); null
+ * when they haven't said. The app's route alone doesn't tell: it's "wired" until someone chooses.
  */
-export function liveReading() {
-    const frame = engine.inputFrame();
-    if (!frame) return null;
-    const reading = trackFrame(frame, engine.sampleRate, { minClarity: 0 });
-    const clear = reading.hz > 0 && reading.clarity >= VOICED_CLARITY;
-    return { midi: clear ? hzToMidi(reading.hz) : null, hz: clear ? reading.hz : 0, loudness: reading.loudness };
+export const onSpeaker = () => (tab.get('stackapella.headphones') || local.get('stackapella.headphones.never') ? audio.route === 'speakers' : null);
+
+/** What they said: kept for every screen, and for this visit. */
+export function sayListening(route) {
+    tab.set('stackapella.headphones', '1');
+    chooseRoute(route);
 }
 
-/** The input's latency in seconds (the timing check's, or its estimate): a reading is of the song this long ago. */
-export const inputLatency = () => (audio.latencyFrames ?? 0) / (engine.sampleRate || 48000);
+/**
+ * The live pitch, as Sing reads it for the voice's dot (the engine's input through the pitch tracker), now and a moment ago:
+ * `listen()` once a frame, then `reading(age)`, `{ midi, hz, loudness }`, `midi` null when there's no clear pitch.
+ */
+export const hearing = ears(engine);
+
+/**
+ * The song's time, in seconds, that the mic's newest sound was sung at (null when it isn't playing): the audio clock less the
+ * round trip, exactly as the take is lined up, so a ring is judged where the take's score will be. What's heard now
+ * (flightPosition) is already behind that clock by the headphones' own delay, so the round trip never comes off it as well.
+ */
+export function sungPosition() {
+    const playing = engine.playing;
+    if (!playing) return null;
+    return playing.fromSeconds + engine.ctx.currentTime - playing.startTime - (audio.latencyFrames ?? 0) / engine.sampleRate;
+}
 
 /**
  * The song's project for a flight of `partKey`, opened as Sing opens it: the singer's own copy of the library song, else a
@@ -77,6 +89,7 @@ let before = null; // what's heard on this song, put back after the flight
  * note, then nothing while they sing.
  */
 export async function startFlight(slot, { speaker }) {
+    if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
     before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, drone: session.practice?.drone ?? 'off' };
     session.hearing.off = session.parts.map((part) => part.id);
     session.hearing.recordGuide = false;
@@ -105,8 +118,10 @@ async function restore() {
 
 /** Leaving: the session closed (a flight left mid-song keeps nothing more than finishRecording kept). */
 export async function leaveFlight() {
+    hearing.close();
     await restore();
     closeSession();
+    closeMic(); // the browser's mic light goes out, and a phone's sound comes back from the call it was in
 }
 
 /**
@@ -114,8 +129,9 @@ export async function leaveFlight() {
  * summary kept with the take so it goes up with it), marked as flown, and, signed in, sent to the part's board on Sing's
  * terms: the guide off, full speed, its key offset, `source: 'flight'`, and `paths` when it took a harmony fork (then not
  * ranked). Resolves to `{ percent, board }` (`percent` null when it couldn't be scored; `board` the board's answer or null).
+ * `whole` false: the flight was cut short, so its score is kept with the take and sent nowhere.
  */
-export async function scoreFlight(part, { forked = false } = {}) {
+export async function scoreFlight(part, { forked = false, whole = true } = {}) {
     const project = session.project;
     const samples = takeOf(part);
     const tpart = templatePart(part);
@@ -138,7 +154,7 @@ export async function scoreFlight(part, { forked = false } = {}) {
         }
         updatePart(part, { score: { ...scoreSummary(score), takeId }, scoring: null });
         let board = null;
-        if (account.me && project.template?.id) {
+        if (whole && account.me && project.template?.id) {
             board = await submitScore({ templateId: project.template.id, templateVersion: project.template.version, partKey: part.templatePartKey, score: score.percent, keyOffset: project.transpose || 0, guideMuted: true, takeId, source: 'flight', paths: forked })
                 .catch((error) => {
                     console.info('The flight\'s score was not sent to the board', error?.message ?? error);
