@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { OVER, pigment } from '../paint.js';
 
 /** A shower of stars: one at first, then more to each phrase, out of one place high up as a real shower is. */
-export function meteors(scene, U, { phone, roll, keep, still }) {
+export function meteors(scene, U, { phone, roll, keep, still, over = 18 }) {
     const n = 46;
     const at = [];
     const own = [];
     for (let i = 0; i < n; i++) {
         // Thicker and thicker; every so often a great one.
-        const when = 0.2 + 18 * (i / n) ** 0.8 + roll() * 0.5;
+        const when = 0.2 + over * (i / n) ** 0.8 + roll() * 0.5;
         const az = (roll() - 0.5) * (phone ? 0.62 : 1.5);
         const high = 0.17 + roll() * 0.2;
         const great = i % 7 === 0 ? 1 : 0;

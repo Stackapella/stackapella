@@ -31,10 +31,12 @@ def opened(f, address):
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 
-def fly(f, rings, label):
+def fly(f, notes, label):
     """The song flown to its end, every ring caught, its take kept and scored on the part flown."""
     lift_off(f)
-    assert f.js(SING) == rings, f"{label}: {rings} notes are its rings"
+    assert f.js(SING) == notes, f"{label}: all {notes} notes are sung"
+    rings = int(f.js(f"{ROOT}.dataset.kiteRings"))
+    assert 0 < rings <= notes, f"{label}: {rings} rings for {notes} notes"
     quiet_moment(f, rings // 2, f"{label}: half its rings")
     f.shot(f"{label}-flying")
     f.wait(f"{PHASE} === 'done'", timeout=120, what=f"{label}: its end")
@@ -63,13 +65,12 @@ def journey(f):
     # Amazing Grace, the game's first song: its parts long enough to fly, the tune chosen.
     opened(f, "/fly-the-song")
     assert f.js(SONG) == "amazing-grace" and f.js(PART) == "soprano", f"{f.js(SONG)}, {f.js(PART)}"
-    assert f.js("document.querySelectorAll('[data-flight-part]').length") == 4, "its four parts"
-    assert not f.js(f"!!{PICKER}"), "no list until it's asked for"
-    # One look in both skins (docs/design-rules.md): game mode never squares the chips and boxes, nor thins the heading.
-    look = f.js("""[...document.querySelectorAll('[data-flight-part], [data-flight-choose]')].map((e) => parseFloat(getComputedStyle(e).borderRadius))
+    assert not f.js("!!document.querySelector('[data-kite-part-name]')"), "the tune is the song: no part named"
+    # One look in both skins (docs/design-rules.md): game mode never squares the buttons nor thins the heading.
+    look = f.js("""[...document.querySelectorAll('[data-kite-foot] button, [data-kite-name]')].map((e) => parseFloat(getComputedStyle(e).borderRadius))
         .concat(Number(getComputedStyle(document.querySelector('[data-kite-intro] h1')).fontWeight))""")
     assert min(look[:-1]) >= 14 and look[-1] == 700, f"the paper card's own look: {look}"
-    f.no_sideways("the start card")
+    f.no_sideways("the start")
     f.shot("start-card")
     # A blocked mic is said on the start card, and the list still opens from there.
     f.run("""const md = navigator.mediaDevices; window.allowed = md.getUserMedia;
@@ -79,7 +80,7 @@ def journey(f):
     f.run("navigator.mediaDevices.getUserMedia = window.allowed; document.querySelector('[data-flight-choose]').click()")
     f.wait(PICKER, what="the list, after a refused mic")
     f.run("document.querySelector('[data-flight-close]').click()")
-    f.wait(f"!{PICKER} && document.querySelector('[data-kite-intro]')", what="the start card again")
+    f.wait(f"!{PICKER} && document.activeElement?.hasAttribute('data-flight-choose')", what="the start again, on the song")
     fly(f, 35, "amazing-grace")
 
     # The shanty, chosen in the picker after the flight: open songs only, found by a search.
@@ -94,7 +95,7 @@ def journey(f):
     f.wait(f"{PICKS}.join(' ') === '{SHANTY}'", what="the search")
     f.shot("picker-search")
     f.run(f"document.querySelector('[data-flight-pick={SHANTY}]').click()")
-    f.wait(f"!{PICKER} && {SONG} === '{SHANTY}'", what="the shanty chosen")
+    f.wait(f"!{PICKER} && {SONG} === '{SHANTY}' && document.activeElement?.hasAttribute('data-kite-start-button')", what="the shanty chosen, Start next")
     assert f.js("location.search").startswith(f"?song={SHANTY}"), f.js("location.search")
     f.shot("shanty-start-card")
     fly(f, notes_of(library[SHANTY], "soprano"), "shanty")
@@ -103,7 +104,7 @@ def journey(f):
     # A part by its link: the alto is the main path, all the way (no forks), and the take is the alto's.
     opened(f, f"/fly-the-song?song={JIG}&part=alto")
     assert f.js(SONG) == JIG and f.js(PART) == "alto", f"{f.js(SONG)}, {f.js(PART)}"
-    assert f.js("document.querySelector('[data-flight-part=alto]').getAttribute('aria-checked')") == "true"
+    assert f.js("document.querySelector('[data-kite-part-name]').textContent").strip() == "Alto", "the start says the alto is flown"
     f.shot("alto-link")
     fly(f, notes_of(library[JIG], "alto"), "jig-alto")
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "a part's flight has no harmony paths"
@@ -124,7 +125,7 @@ def journey(f):
         assert f.js(SONG) == "amazing-grace", "the game's first song waits behind it"
     f.shot("link-falls-back")
     f.run("document.querySelector('[data-flight-close]').click()")
-    f.wait("document.activeElement?.hasAttribute('data-flight-choose')", what="focus back on the song")
+    f.wait("document.activeElement?.hasAttribute('data-flight-choose')", what="focus on the song")
 
     # A part's board: a paper plane beside the score flown in the game, and only there.
     if f.skin == "serious":

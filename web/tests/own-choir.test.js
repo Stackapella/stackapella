@@ -1,5 +1,6 @@
 // Hear yourself as a choir (js/own-choir.js): the clip is the take from the song's beat 0, at most 30 seconds, a 16-bit
 // mono WAV, with where beat 0 falls in it; a take that started after beat 0 says so (null).
+import { reactive } from 'vue';
 import { clipFrom, cutAt, MAX_SECONDS } from '/js/own-choir.js';
 import { assert, test } from './harness.js';
 
@@ -62,6 +63,9 @@ test('own choir: a clip tune is cut where its take stops, as the server cuts wha
     assert(cut.chords.length === 1, 'the chords end there too');
     assert(template.parts[0].guide.notes.length === 3, 'the template itself unchanged');
     assert(cutAt(template, null) === template, 'no stop: the whole tune');
+    // As Make my choir has it after a whole take: the open project's own song, which Vue watches.
+    const open = reactive({ template });
+    assert(JSON.stringify(cutAt(open.template, 36)) === JSON.stringify(cut), 'an open project\'s song is cut the same');
 });
 
 test('own choir: the first note sung moves the tune to start there, never more than a fifth either way', async () => {

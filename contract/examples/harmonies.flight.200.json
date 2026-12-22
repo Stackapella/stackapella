@@ -1,0 +1,85 @@
+{
+    "data": {
+        "id": "k3Xb9QmT7wLp",
+        "title": "Amazing Grace",
+        "template": {
+            "id": "amazing-grace",
+            "version": 6
+        },
+        "song": {
+            "id": "amazing-grace",
+            "tempo": 80,
+            "timeSignature": "3/4",
+            "genre": [
+                "hymn"
+            ],
+            "chords": [
+                {
+                    "beat": 0,
+                    "root": 7,
+                    "quality": "maj"
+                }
+            ],
+            "sections": [
+                {
+                    "phrases": [
+                        [
+                            0,
+                            12
+                        ]
+                    ]
+                }
+            ],
+            "parts": [
+                {
+                    "key": "soprano",
+                    "name": "Soprano",
+                    "melody": true,
+                    "range": {
+                        "low": 62,
+                        "high": 74
+                    },
+                    "guide": {
+                        "notes": [
+                            {
+                                "beat": 0,
+                                "length": 1,
+                                "pitch": 62,
+                                "lyric": "A-"
+                            },
+                            {
+                                "beat": 1,
+                                "length": 2,
+                                "pitch": 67,
+                                "lyric": "ma-"
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "land": 3141592653,
+        "shift": 3,
+        "beatZeroSeconds": 1.66,
+        "audio": {
+            "url": "https://media.stackapella.com/h/4f6c1e/audio.m4a",
+            "type": "audio/mp4",
+            "sampleRate": 48000,
+            "frames": 3120000
+        },
+        "flights": [
+            {
+                "name": "Dana",
+                "v": 1,
+                "part": "soprano",
+                "fork": null,
+                "octave": -12,
+                "from": -1.6,
+                "line": "AAAAADwFPQU8BQAA",
+                "rings": "cc",
+                "forks": null
+            }
+        ],
+        "addsOpen": false
+    }
+}

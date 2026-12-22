@@ -1,5 +1,6 @@
 // Each world's own wonder (js/flight-world/wonders/when.js; docs/fly-worlds-plan.md): one that belongs only there, called by the song, one at
 // a time, with nothing else on the stage; and the rules of respect.
+import { unitOf } from '/js/flight-frame.js';
 import { castFor } from '/js/flight-world/life/cast.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
@@ -52,7 +53,7 @@ test('flight wonders: the flight stays clear above the land of every morning', a
     for (const world of Object.keys(WORLDS)) for (const id of ['a', 'b', 'c', 'd']) {
         const seed = seedOf(`${world}-${id}`);
         const morning = morningFor(world, seed);
-        const lay = layOfTheLand({ course: song, journey: journeyFor(world, song, seed), seed, nature: NATURE[world], morning, BEAT: 3.5, UNIT: 0.7 });
+        const lay = layOfTheLand({ course: song, journey: journeyFor(world, song, seed), seed, nature: NATURE[world], morning, BEAT: 3.5, UNIT: unitOf(song) });
         const end = song.beats + 1;
         for (let beat = end; beat < end + 20; beat += 2) assert(lay.height(lay.path(beat), beat) < -1, `${world} ${id}: the last view is open at ${beat}`);
         assert(lay.lips.some((lip) => lip.head) === (!!morning.head && !lay.sea), `${world}: ${morning.name}`);
@@ -63,9 +64,9 @@ test('flight wonders: the tide of cloud never reaches a ring', async () => {
     const song = courseFrom(await fetch('/templates/amazing-grace.json').then((r) => r.json()));
     for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
         const seed = seedOf(id);
-        const lay = layOfTheLand({ course: song, journey: journeyFor('mountains', song, seed), seed, nature: NATURE.mountains, morning: morningFor('mountains', seed), BEAT: 3.5, UNIT: 0.7 });
+        const lay = layOfTheLand({ course: song, journey: journeyFor('mountains', song, seed), seed, nature: NATURE.mountains, morning: morningFor('mountains', seed), BEAT: 3.5, UNIT: unitOf(song) });
         for (const note of song.notes) for (let beat = ringBeat(note) - 14; beat <= ringBeat(note); beat += 2) {
-            const under = (note.midi - song.low) * 0.7 - 1.3 - (tideLevel(lay, beat, 1) + 3);
+            const under = (note.midi - song.low - song.tolerance) * unitOf(song) - 0.62 - (tideLevel(lay, beat, 1) + 3);
             assert(under > 0, `${id}: cloud ${(-under).toFixed(1)} into the ring at ${note.beat}, seen from ${beat}`);
         }
     }

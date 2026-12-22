@@ -7,7 +7,9 @@ export { firstPhrase } from './first-phrase.js';
 import { locale, t, tk } from './i18n.js';
 import { local } from './storage.js';
 import { beatsPerBar, TIME_SIGNATURES } from './theme.js';
-import { barAt } from './theory.js';
+import { barAt, lengthBeats } from './theory.js';
+
+export { lengthBeats };
 
 /** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free"). The free course uses only these. */
 export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday'];
@@ -169,11 +171,6 @@ async function fetchJson(url) {
         throw new TemplateError(`Couldn't load ${url} (${response.status})`);
     }
     return response.json();
-}
-
-/** The song's length in beats: to the end of its last note. */
-export function lengthBeats(template) {
-    return template.parts.reduce((end, part) => Math.max(end, ...part.guide.notes.map((n) => n.beat + n.length)), 0);
 }
 
 /** The numbers of singers a template can be sung by (from its voicings, or all its parts). */

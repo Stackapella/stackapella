@@ -6,22 +6,7 @@
 @extends('public.layout', ['title' => $meta['title']])
 
 @section('head')
-    <meta name="description" content="{{ $meta['description'] }}">
-    <meta property="og:type" content="music.song">
-    <meta property="og:site_name" content="{{ __('meta.brand') }}">
-    <meta property="og:title" content="{{ $meta['title'] }}">
-    <meta property="og:description" content="{{ $meta['description'] }}">
-    <meta property="og:url" content="{{ $meta['url'] }}">
-    <meta property="og:image" content="{{ $meta['image'] }}">
-    <meta property="og:image:width" content="{{ $meta['imageWidth'] }}">
-    <meta property="og:image:height" content="{{ $meta['imageHeight'] }}">
-    <meta property="og:image:alt" content="{{ $meta['imageAlt'] }}">
-    <meta property="og:audio" content="{{ $meta['audio'] }}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $meta['title'] }}">
-    <meta name="twitter:description" content="{{ $meta['description'] }}">
-    <meta name="twitter:image" content="{{ $meta['image'] }}">
-    <meta name="twitter:image:alt" content="{{ $meta['imageAlt'] }}">
+    @include('public._harmony-head')
 @endsection
 
 @section('content')
@@ -49,21 +34,7 @@
                 </span>
             </div>
 
-            {{-- Who sings, right under the title and above the player, so it reads with the song (Hillel, 2026-11-23). Their own real voice in the lead (2026-11-23): one line, in place of the AI line, never both. The bare clip is
-                 never on a public page (the coordinator, 2026-11-23). --}}
-            @if (($harmony['realVoice']['kind'] ?? null) === 'lead')
-                <p class="s-ai-line" data-real-voice="lead"><span class="s-ai-chip">{{ __('pages.song.ai.chip') }}</span><span>{{ __('sharing.page.real_lead', ['name' => $harmony['realVoice']['name']]) }} <a href="/about/ai-voices" class="s-lk">{{ __('pages.song.ai.about') }}</a></span></p>
-            @elseif (count($harmony['guides']))
-                {{-- An own-voice part (Hear yourself as a choir: `ownVoice`) is "made from" its singer's singing, a catalogue AI
-                     part "based on" a consenting singer's; either says only "AI voice" without a name, except a friend's
-                     part in a choir with friends (`friend`), which says "made from a friend's singing" unless they chose to
-                     show their name. --}}
-                @php($credit = static fn (array $g): string => ($g['ai'] ?? false) ? (string) (($g['aiBasedOn'] ?? null) !== null ? __(($g['ownVoice'] ?? false) ? 'pages.song.ai.mix_own' : 'pages.song.ai.mix_based_on', ['part' => $g['part'], 'name' => $g['aiBasedOn']]) : (($g['friend'] ?? false) ? __('pages.song.ai.mix_own', ['part' => $g['part'], 'name' => __('pages.song.ai.a_friend')]) : __('pages.song.ai.mix', ['part' => $g['part']]))) : $g['name'].' ('.$g['part'].')')
-                @php($anyAi = collect($harmony['guides'])->contains('ai', true))
-                {{-- Every part an AI voice made from one person's singing (a choir song): one short line, not a list. --}}
-                @php($ownNames = collect($harmony['guides'])->every(static fn (array $g): bool => ($g['ai'] ?? false) && ($g['ownVoice'] ?? false)) ? collect($harmony['guides'])->map(static fn (array $g): string => (string) ($g['aiBasedOn'] ?? __('pages.song.ai.a_friend')))->unique()->values() : collect())
-                <p @class(['s-ai-line', 's-ai-line-plain' => ! $anyAi]) data-voices>@if ($anyAi)<span class="s-ai-chip">{{ __('pages.song.ai.chip') }}</span>@endif<span>{{ $ownNames->count() === 1 ? __('sharing.page.ai_own', ['name' => $ownNames->first()]) : __('sharing.page.voices', ['names' => collect($harmony['guides'])->map($credit)->join(', ')]) }}@if ($anyAi) <a href="/about/ai-voices" class="s-lk">{{ __('pages.song.ai.about') }}</a>@endif</span></p>
-            @endif
+            @include('public._harmony-voices')
 
             {{-- The player (js/public/harmony.js): the round button, then one waveform row per part in
                  its colour (or the mix in the parts' colours); without the script, the audio's own controls. --}}
@@ -128,28 +99,7 @@
             <button type="button" class="hidden btn-ghost s-report" data-report-open>{{ __('sharing.page.report') }}</button>
         </section>
 
-        {{-- Report (reports.create): signed out too. The honeypot stays empty. --}}
-        <dialog class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-3xl border border-line bg-panel p-6 text-cream backdrop:bg-black/60" data-report aria-labelledby="report-title">
-            <form method="dialog" class="space-y-4" data-report-form data-harmony="{{ $report['harmonyId'] }}" data-api="{{ $links['api'] ?? '' }}">
-                <h2 id="report-title" class="text-xl font-bold">{{ __('sharing.page.report_title') }}</h2>
-                <fieldset class="space-y-2">
-                    <legend class="mb-1 text-sm text-muted">{{ __('sharing.page.report_why') }}</legend>
-                    @foreach (['copyright', 'offensive', 'spam', 'personal', 'other'] as $reason)
-                        <label class="check-row text-sm"><input type="radio" name="reason" value="{{ $reason }}" class="radio" @checked($loop->first) required> <span>{{ __('sharing.page.reasons.'.$reason) }}</span></label>
-                    @endforeach
-                </fieldset>
-                <label class="block text-sm text-muted">{{ __('sharing.page.report_note') }}
-                    <textarea name="note" maxlength="500" rows="3" class="input mt-1"></textarea>
-                </label>
-                <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
-                <div class="hidden min-h-16" data-turnstile></div>
-                <p class="hidden text-sm" role="status" data-report-status data-sent="{{ __('sharing.page.report_sent') }}" data-failed="{{ __('sharing.page.report_failed') }}"></p>
-                <div class="flex justify-end gap-3">
-                    <button type="button" class="btn-ghost btn-sm" data-report-close>{{ __('sharing.page.cancel') }}</button>
-                    <button type="submit" class="btn-primary btn-sm" data-report-send>{{ __('sharing.page.report_send') }}</button>
-                </div>
-            </form>
-        </dialog>
+        @include('public._harmony-report')
     </main>
     <x-site.footer />
 @endsection

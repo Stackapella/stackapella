@@ -72,7 +72,7 @@ final class ArchitectureTest extends TestCase
     public function test_env_is_only_read_in_config(): void
     {
         foreach ([...$this->php('app'), ...$this->php('routes'), ...$this->php('database'), ...$this->views()] as $file) {
-            $this->assertDoesNotMatchRegularExpression('/(?<![\w>:$])env\(/', $this->withoutComments($file->getContents()), "{$file->getRelativePathname()}: env() belongs in config/ only.");
+            $this->assertDoesNotMatchRegularExpression('/(?<![\w>:$])env\((?!safe-area-inset-)/', $this->withoutComments($file->getContents()), "{$file->getRelativePathname()}: env() belongs in config/ only.");
         }
     }
 
@@ -281,6 +281,7 @@ final class ArchitectureTest extends TestCase
             'emails/action.blade.php' => 1, // the welcome's "Also free" sentence: its words escaped, then its links (each escaped) put in
             'public/_song-story.blade.php' => 6, // a song's story, HTML SongStories makes from the reviewed markdown (its prose, timeline, figures)
             'site/_story-figure.blade.php' => 1, // a story picture's caption, HTML SongStories makes from the reviewed markdown (its credit's links)
+            'public/flight.blade.php' => 1, // the app's own import map, as it stands in web/index.html (AppShell::importMap): a file of ours, none of it from data
             'public/_song-words.blade.php' => 1, // the full words' note, HTML SongStories makes from the reviewed markdown, with its citations
         ];
 

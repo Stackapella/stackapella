@@ -1,5 +1,5 @@
 """Fly the Song with more than one mic (Hillel, 2026-12-21: "if there's more than one mic i need to be able to choose";
-js/views/kite.js): the start card names the mic and offers Change, the mics are a list with the live level under it, the
+js/views/kite.js): the start names the mic beside Sing to fly and offers Change, the mics are a list with the live level under it, the
 one picked is the one opened and is kept for the app, and Change is beside the first note too. With one mic, once it's
 open, nothing is offered.
 """
@@ -52,6 +52,7 @@ def journey(f):
     f.run(HUSH)
     f.run("document.querySelector('[data-kite-mic-done]').click()")
     f.wait(f"{PHASE} === 'ready' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="the start again, the mic named")
+    f.wait("document.activeElement?.hasAttribute('data-kite-mic-change')", what="focus back on Change")
     f.no_sideways("the start, the mic named")
     f.shot("start")
     f.run("document.querySelector('[data-kite-start-button]').click()")
@@ -61,6 +62,7 @@ def journey(f):
     f.wait(f"{PHASE} === 'mic'", what="the mics, from the first note")
     f.run("document.querySelector('[data-kite-mic-done]').click()")
     f.wait(f"{PHASE} === 'ready'", what="the start again")
+    assert f.js(f"{CHANGE}?.textContent.includes('USB Studio Microphone')")
 
     # One mic: nothing to choose once it's open.
     f.run("window.oneMic = true; await (await import('/js/audio.js')).refreshMics()")

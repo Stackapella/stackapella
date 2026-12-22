@@ -475,6 +475,7 @@ export const OPERATIONS = {
     'harmonies.open': ['PUT', '/api/harmonies/{id}/open'],
     'harmonies.stems': ['GET', '/api/harmonies/{id}/stems'],
     'harmonies.fills.list': ['GET', '/api/harmonies/{id}/fills'],
+    'harmonies.flight': ['GET', '/api/harmonies/{id}/flight'], // a shared flight of Fly the Song, to sing with
     'choirs.show': ['GET', '/api/choirs/{song}'],
     'choirs.voices.list': ['GET', '/api/choirs/{song}/voices'],
     'choirs.join': ['POST', '/api/choirs/{song}/voices'],
@@ -682,6 +683,7 @@ export const api = {
         complete: (id) => call('harmonies.complete', { params: { id } }),
         list: ({ cursor, projectId } = {}) => call('harmonies.list', { query: { cursor, projectId } }),
         show: (id) => call('harmonies.show', { params: { id } }),
+        flight: (id) => call('harmonies.flight', { params: { id } }),
         update: (id, fields) => call('harmonies.update', { params: { id }, body: fields }),
         delete: (id) => call('harmonies.delete', { params: { id } }),
         consent: {

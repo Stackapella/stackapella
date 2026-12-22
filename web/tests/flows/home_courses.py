@@ -335,7 +335,10 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-start-workout]')")
     assert f.js("document.querySelector('[data-start-workout]').classList.contains('btn-secondary')"), "day 0: Start workout is secondary"
     # Day 7 (onboarding step 11): the first week's card, its plain facts, put away with Got it.
-    f.run("""const day = 86400000; const d = new Date(Date.now() - 7 * day); const arrived = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    # (Home shows one card a visit and a phone's install offer comes first, js/home-card-slot.js: it's put away here, or which
+    # of the two showed was a race, 2026-12-22.)
+    f.run("""const { readLedger } = await import('/js/asks.js'); localStorage.setItem('stackapella.asks', JSON.stringify({ ...readLedger(), stopped: ['install', 'install_songs'] }));
+        const day = 86400000; const d = new Date(Date.now() - 7 * day); const arrived = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, variant: null, arrived }));
         const { dayOf, emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js');
         const practice = { [dayOf(Date.now() - 6 * day)]: 400, [dayOf(Date.now() - 3 * day)]: 600, [dayOf(Date.now() - day)]: 500 };

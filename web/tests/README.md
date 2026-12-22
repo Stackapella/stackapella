@@ -5,7 +5,7 @@ There's no npm, so there's no Jest or Playwright. Everything runs in headless Ch
 
 | Kind | Where | Run | For |
 |---|---|---|---|
-| **Unit tests** | `tests/*.test.js`, listed in `tests/index.html` | `tool/test.sh` | Pure modules (the maths, the stores, the contract), and the audio engine over loopback |
+| **Unit tests** | `tests/*.test.js`, listed in `tests/index.html` (Fly the Song's in `tests/flight.html`) | `tool/test.sh` | Pure modules (the maths, the stores, the contract), and the audio engine over loopback |
 | **Flow scripts** | `tests/flows/*.py` | `tool/flows.sh` (all), `tool/flows.sh <name>` (one) | Whole journeys through the app, at phone (390 x 844) and desktop (1440 x 900) size |
 | **Checks** | `tool/i18n_check.py`, `tool/offline_check.py`, `tool/api_check.py` | `tool/test.sh` runs them first | The words, the offline list, and that only `api.js` calls `/api` |
 
@@ -39,7 +39,8 @@ test('theme: a missing tempo is refused, not guessed', () => {
 });
 ```
 
-Then add `import './theme.test.js';` to `tests/index.html`, and run `tool/test.sh`. To watch it in a
+Then add `import './theme.test.js';` to `tests/index.html` (a Fly the Song
+module's goes in `tests/flight.html`, which runs beside it), and run `tool/test.sh`. To watch it in a
 browser, serve the app (`php -S localhost:8081 tool/serve.php`) and open
 http://localhost:8081/tests/.
 

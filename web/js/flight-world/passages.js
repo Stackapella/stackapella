@@ -1,0 +1,333 @@
+// What the way goes through, built (docs/fly-worlds-plan.md, "Flying through things"): the great bridge, the arch of rock, the stacks in the sea and
+// the avenue, each round the opening passes.js found for it. The gorge and the low stretches are the land's own shape (lay.js). They go into
+// their place's own sheet of triangles (build.js), so they cost no draw of their own.
+
+import { LEDGES, pourOf, STEPS, surface } from './canyon.js';
+import { sides, under } from './passes.js';
+import { pigment } from './paint.js';
+import { STEM } from './trees.js';
+import { dice } from './worlds.js';
+
+export const AFLOAT = 2; // it bobs on the water
+export const ROCK = 5; // build.js paints it in beds and cracks
+export const STONE = 6; // and this in courses
+
+const mix = (a, b, k) => a + (b - a) * k;
+const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const tint = (hex, k) => {
+    const c = pigment(hex);
+    return [c.r * k, c.g * k, c.b * k];
+};
+
+let foot = 0; // the level of the water where what's being built stands
+/** When each part is painted in, as a height over its foot (build.js washes everything in from its feet up); a bridge has its own order. */
+const UP = (x, y) => y - foot;
+let laid = UP;
+let face = null; // how far each point of a bridge stands before its middle (build.js), so all its depth is painted at one time
+
+/** One smooth-sided patch: `a b c d` its corners as `[x, y, z, nx, ny, nz]`, `colors` theirs. */
+function patch(s, corners, colors, kind, seed) {
+    // Wound the way it faces, so its light side is its light side.
+    const [p, q, r] = corners;
+    const [u, v] = [[q, p], [r, p]].map(([e, o]) => [e[0] - o[0], e[1] - o[1], e[2] - o[2]]);
+    const out = (u[1] * v[2] - u[2] * v[1]) * p[3] + (u[2] * v[0] - u[0] * v[2]) * p[4] + (u[0] * v[1] - u[1] * v[0]) * p[5];
+    for (const i of out < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
+        const [x, y, z, nx, ny, nz] = corners[i];
+        s.position.push(x, y, z);
+        s.normal.push(nx, ny, nz);
+        s.color.push(...colors[i]);
+        s.extra.push(face === null ? x : z - face, laid(x, y), kind, seed);
+    }
+}
+
+/** An old stone bridge from hill to hill, its road all but level, on a row of arches with the great one round the way. */
+function bridge(w, pass) {
+    const { lay, BEAT } = w;
+    const z = -pass.beat * BEAT;
+    const roll = dice(pass.seed);
+    const deep = 2.2; // half its depth
+    const pier = 2.4;
+    const span = 7.6 + roll() * 1.6; // the small arches'
+    const long = pass.bank + 14;
+    const top = (dx) => pass.deck - 0.9 * (dx / pass.bank) ** 2;
+    const s = w.shapes;
+    // One wash, rising from the water and closing in from both banks, so its piers come up, its arches close, and it meets over the great one: what's
+    // painted always stands on something. Even in height and in width: anything curved here tears along the edges of the patches it's built of.
+    const high = Math.max(1, pass.deck - foot);
+    face = z;
+    laid = (x, y) => (13 * (y - foot)) / high + 9 * (1 - Math.abs(x - pass.x) / long);
+    const stone = tint([0xefe0c2, 0xe9dcc6, 0xecd8b8][Math.floor(roll() * 3)], 1);
+    const inner = stone.map((v) => v * 0.86);
+    const ground = (dx) => Math.min(lay.height(pass.x + dx, pass.beat), lay.height(pass.x + dx, pass.beat + 0.6), lay.height(pass.x + dx, pass.beat - 0.6)) - 1.2;
+    const wall = (at, colors = [stone, stone, stone, stone]) => {
+        for (const f of [1, -1]) patch(s, at.map(([dx, y, out = 0]) => [pass.x + dx, y, z + f * (deep + out), 0, 0, f]), colors, STONE, 0.3);
+    };
+    const strip = (a, b, low) => {
+        if (Math.max(top(a) - ground(a), top(b) - ground(b)) < 1.4) return; // it has run into the hill
+        wall([[a, low(a)], [b, low(b)], [b, top(b)], [a, top(a)]]);
+        // Its road, its parapet, and the band of stone under it.
+        patch(s, [[a, top(a), -deep], [b, top(b), -deep], [b, top(b), deep], [a, top(a), deep]].map(([dx, y, o]) => [pass.x + dx, y, z + o, 0, 1, 0]), [stone, stone, stone, stone], STONE, 0.8);
+        wall([[a, top(a) - 0.15, 0.16], [b, top(b) - 0.15, 0.16], [b, top(b) + 0.8, 0.16], [a, top(a) + 0.8, 0.16]]);
+        wall([[a, top(a) - 0.5, 0.3], [b, top(b) - 0.5, 0.3], [b, top(b) - 0.12, 0.3], [a, top(a) - 0.12, 0.3]], [inner, inner, inner, inner]);
+    };
+    /** One arch: its underside, its cheeks down to the ground, the wall over it and the ring of cut stones that's part of that wall. */
+    const arched = (middle, half, spring, rise, n) => {
+        const at = (k, out = 0) => {
+            const t = Math.PI * (k / n);
+            return [middle - Math.cos(t) * (half + out), spring + Math.sin(t) * (rise + out), Math.cos(t), -Math.sin(t)];
+        };
+        if (spring < Math.max(ground(middle - half), ground(middle + half)) + 1.5) {
+            strip(middle - half, middle, ground);
+            strip(middle, middle + half, ground); // too low for one: solid to the bank
+            return;
+        }
+        for (let k = 0; k < n; k++) {
+            const [a, b] = [at(k), at(k + 1)];
+            strip(a[0], b[0], (dx) => (dx === a[0] ? a[1] : b[1]));
+            patch(s, [[a, -deep], [b, -deep], [b, deep], [a, deep]].map(([p, o]) => [pass.x + p[0], p[1], z + o, p[2], p[3], 0]), [inner, inner, inner, inner], STONE, 0.6);
+            const c = stone.map((v) => v * (0.88 + 0.1 * ((k * 0.618) % 1)));
+            wall([[...a.slice(0, 2), 0.07], [...b.slice(0, 2), 0.07], [...at(k + 1, 0.8).slice(0, 2), 0.07], [...at(k, 0.8).slice(0, 2), 0.07]], [c, c, c, c]);
+        }
+        for (const e of [-1, 1]) {
+            const dx = middle + e * half;
+            patch(s, [[ground(dx), deep], [ground(dx), -deep], [spring, -deep], [spring, deep]].map(([y, o]) => [pass.x + dx, y, z + o, -e, 0, 0]), [inner, inner, inner, inner], STONE, 0.5);
+        }
+    };
+    /** What a pier stands on: a broad course of stone, level however the bank falls away under it, and what has grown up round it. */
+    const footing = (p, q) => {
+        const [a, b] = p > 0 ? [Math.max(pass.half, p - 0.5), q + 0.5] : [p - 0.5, Math.min(-pass.half, q + 0.5)]; // never into the way
+        const out = deep + 0.55;
+        const heights = [a, (a + b) / 2, b].flatMap((dx) => [-out, 0, out].map((o) => lay.height(pass.x + dx, pass.beat - o / BEAT)));
+        const [low, high] = [Math.min(...heights) - 1, Math.max(...heights) + 0.45];
+        if (high > top((p + q) / 2) - 2) return; // the hill has it already
+        const c = [inner, inner, stone, stone];
+        for (const f of [1, -1]) patch(s, [[a, low], [b, low], [b, high], [a, high]].map(([dx, y]) => [pass.x + dx, y, z + f * out, 0, 0, f]), c, STONE, 0.3);
+        for (const [dx, f] of [[a, -1], [b, 1]]) patch(s, [[low, out], [low, -out], [high, -out], [high, out]].map(([y, o]) => [pass.x + dx, y, z + o, f, 0, 0]), c, STONE, 0.5);
+        patch(s, [[a, -out], [b, -out], [b, out], [a, out]].map(([dx, o]) => [pass.x + dx, high, z + o, 0, 1, 0]), [stone, stone, stone, stone], STONE, 0.8);
+        // Bushes and long grass against it, on the side you come from, and only where that's land.
+        for (let i = 0; i < 6; i++) {
+            const dx = a + (b - a) * (i / 5) + (roll() - 0.5) * 0.6;
+            const beat = pass.beat - (out + 0.5 + roll() * 0.8) / BEAT;
+            const size = (i % 2 ? 0.8 : 1.3) + roll() * 0.7;
+            if (Math.abs(dx) - size * 0.6 < pass.half || lay.shore(pass.x + dx, beat) < 0.5) continue;
+            w.grow.add(i % 2 ? 'tuft' : 'bush', pass.x + dx, beat, size, roll);
+        }
+    };
+    arched(0, pass.half, pass.spring, pass.rise, 18);
+    for (const side of [-1, 1]) {
+        for (let a = pass.half; a < long; a += pier + span) {
+            const [p, q] = [side * a, side * (a + pier)].sort((m, n) => m - n);
+            strip(p, q, ground);
+            footing(p, q);
+            const middle = a + pier + span / 2;
+            arched(side * middle, span / 2, top(middle) - 1.6 - span / 2, span / 2, 8);
+        }
+    }
+    face = null;
+    laid = UP;
+}
+
+/** An arch the water left standing: thick in its legs, ragged, and only ever ragged outward. */
+function arch(w, pass) {
+    const { lay, BEAT } = w;
+    const z = -pass.beat * BEAT;
+    const { noise } = lay;
+    const rock = w.rockColor;
+    const grass = w.grassColor;
+    // Each foot goes down into the ground under the whole of it, however the slope falls away.
+    const [ga, gb] = [-1, 1].map((e) => {
+        let low = lay.water(pass.beat);
+        for (const out of [0, 4, 8, 12, 16, 20, 24]) for (const on of [-2.4, 0, 2.4]) low = Math.min(low, lay.height(pass.x + e * (pass.half + out), pass.beat + on));
+        return low - 2.5;
+    });
+    const around = 40;
+    const lie = pass.seed % 97;
+    const heavier = lie % 2 ? 1 : -1; // one leg the broader
+    const ring = [];
+    for (let i = 0; i <= around; i++) {
+        const u = i / around;
+        // Up one side, over, and down the other.
+        const [p, q] = [0.3, 0.7];
+        let x; let y; let nx; let ny;
+        if (u < p) [x, y, nx, ny] = [-pass.half, mix(ga, pass.spring, u / p), -1, 0];
+        else if (u > q) [x, y, nx, ny] = [pass.half, mix(pass.spring, gb, (u - q) / (1 - q)), 1, 0];
+        else {
+            const t = Math.PI * ((u - p) / (q - p));
+            [x, y, nx, ny] = [-Math.cos(t) * pass.half, pass.spring + Math.sin(t) * pass.rise, -Math.cos(t), Math.sin(t)];
+        }
+        const leg = Math.abs(u - 0.5) * 2;
+        const side = Math.sign(u - 0.5) === heavier ? 1.5 : 1;
+        const rough = 1 - 0.85 * smooth((leg - 0.45) / 0.35); // ragged over the way; toward its feet it only broadens
+        const thick = (3.4 + 6.4 * leg ** 1.5 * side) * (1 + 0.5 * rough * noise(u * 8 + lie, 2.2));
+        const deep = (3 + 3 * leg ** 1.8) * (1 + 0.4 * rough * noise(u * 7 + lie, 8.8));
+        ring.push([[0, 0.62], [0.42, 1.0], [0.92, 0.72], [1, 0], [0.92, -0.72], [0.42, -1.0], [0, -0.62]].map(([out, over], k) => {
+            const knob = out > 0.1 ? 1 + 0.42 * rough * noise(u * 17 + k * 3.1, lie) : 1;
+            const way = [nx * (out - 0.45) * 1.6, ny * (out - 0.45) * 1.6 + 0.02, over];
+            const l = Math.hypot(...way);
+            return [pass.x + x + nx * out * thick * knob, y + ny * out * thick * knob, z + over * deep * knob, ...way.map((v) => v / l)];
+        }));
+    }
+    const color = (c) => {
+        const band = 0.9 + 0.16 * noise(c[1] * 0.34 + lie, c[0] * 0.02);
+        const green = c[4] > 0.62 && c[1] > pass.spring ? 1 : 0; // turf along its back
+        return rock.map((v, i) => mix(v * band, grass[i], green * 0.85));
+    };
+    for (let i = 0; i < around; i++) for (let k = 0; k < 7; k++) {
+        const four = [ring[i][k], ring[i + 1][k], ring[i + 1][(k + 1) % 7], ring[i][(k + 1) % 7]];
+        patch(w.shapes, four, four.map(color), ROCK, 0.4);
+    }
+    if (w.sea) return;
+    // What has come down off it lies about each foot, on the side you come from, with bushes and long grass between.
+    const roll = dice(pass.seed ^ 0x51f);
+    for (const e of [-1, 1]) for (let i = 0; i < 7; i++) {
+        const size = 0.7 + roll() * 1.1;
+        const dx = pass.half + 0.4 + size * 1.15 + i * 1.5 + roll(); // never into the way
+        const beat = pass.beat - (5.2 + roll() * 2.2 - i * 0.25) / BEAT;
+        const x = pass.x + e * dx;
+        if (lay.shore(x, beat) < 0.4) continue;
+        if (i % 2) { w.grow.add(roll() < 0.6 ? 'bush' : 'tuft', x + e * 0.8, beat, 1 + size * 0.8, roll); continue; }
+        const [y, turn] = [lay.height(x, beat) - size * 0.35, roll() * 6.3];
+        const block = [[1.1, 0, 0.1], [0.9 + 0.2 * roll(), 0.6, 0.35], [0.4 + 0.25 * roll(), 1.1, 0.85], [0, 1.22, 1]]; // how far out, how high, and how much it faces the sky
+        const at = (a, k) => { const [r, h, up] = block[k]; const t = turn + (a / 7) * Math.PI * 2; const flat = Math.sqrt(1 - up * up); return [x + Math.sin(t) * r * size, y + h * size, -beat * BEAT + Math.cos(t) * r * size, Math.sin(t) * flat, up, Math.cos(t) * flat]; };
+        for (let a = 0; a < 7; a++) for (let k = 0; k < 3; k++) patch(w.shapes, [at(a, k), at(a + 1, k), at(a + 1, k + 1), at(a, k + 1)], [rock, rock, rock, rock], ROCK, 0.4);
+    }
+}
+
+/** Rocks standing in the sea either side, taller than you fly. */
+function stacks(w, pass) {
+    const { lay, BEAT } = w;
+    const roll = dice(pass.seed);
+    const { noise } = lay;
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+        const side = i % 2 ? 1 : -1;
+        const beat = pass.from + 0.8 + ((i + roll() * 0.5) / n) * (pass.to - pass.from + 0.8);
+        const r = 2.6 + roll() * 2.8;
+        const room = sides(pass, beat);
+        const x = side > 0 ? room.right + 0.8 + r * 1.34 + roll() * 1.6 : room.left - 0.8 - r * 1.34 - roll() * 1.6;
+        const water = lay.water(beat) - 1.2;
+        const high = pass.top - water + (i > 3 ? 1 + roll() * 5 : -4 + roll() * 5);
+        const z = -beat * BEAT;
+        w.taken(x, beat, r + 3);
+        const [around, up] = [12, 7];
+        const lie = roll() * 90;
+        const at = (a, k) => {
+            const h = k / up;
+            const t = (a / around) * Math.PI * 2;
+            const wide = r * (1.12 - 0.42 * h + 0.16 * Math.sin(h * 9 + lie)) * (k === up ? 0.62 : 1) * (1 + 0.2 * noise((a % around) * 1.3 + lie, h * 4));
+            return [x + Math.sin(t) * wide, water + high * (h + (k === up ? 0.02 * noise(a % around, lie) : 0)), z + Math.cos(t) * wide, Math.sin(t) * 0.97, 0.24, Math.cos(t) * 0.97];
+        };
+        const color = (c) => w.rockColor.map((v) => v * (0.88 + 0.2 * noise(c[1] * 0.4 + lie, 3)));
+        for (let a = 0; a < around; a++) for (let k = 0; k < up; k++) {
+            const four = [at(a, k), at(a + 1, k), at(a + 1, k + 1), at(a, k + 1)];
+            patch(w.shapes, four, four.map(color), ROCK, 0.4);
+        }
+        // Turf on its head, where the birds sit.
+        const crown = [x, water + high * 1.03, z, 0, 1, 0];
+        for (let a = 0; a < around; a += 2) {
+            const [p, q, o] = [at(a, up), at(a + 1, up), at(a + 2, up)].map((c) => [c[0], c[1], c[2], 0, 1, 0]);
+            patch(w.shapes, [crown, p, q, o], [w.grassColor, w.grassColor, w.grassColor, w.grassColor], ROCK, 0.7);
+        }
+    }
+}
+
+/** Tall trees either side, with the light coming between them: no two of a height, and each on its own trunk. */
+function avenue(w, pass) {
+    const { lay, BEAT } = w;
+    const roll = dice(pass.seed);
+    const bark = tint([0x8d7a68, 0x9a8a78, 0x857062][Math.floor(roll() * 3)], 1);
+    const dark = bark.map((v) => v * 0.7);
+    let short = roll() < 0.5;
+    for (let beat = pass.from + 0.6; beat < pass.to + 0.3; beat += 3) for (const side of [-1, 1]) {
+        const at = beat + (side > 0 ? 1.1 : 0) + (roll() - 0.5) * 0.8;
+        const room = sides(pass, at);
+        const path = lay.path(at);
+        short = !short;
+        const most = Math.min(16, Math.max(10, pass.top - lay.height(path, at) - 1));
+        const tall = most * (short ? 0.7 + roll() * 0.14 : 0.92 + roll() * 0.26);
+        const out = tall * w.spread + roll() * 1.4;
+        const x = side > 0 ? room.right + out : room.left - out;
+        w.taken(x, at, 2.4);
+        w.tree(x, at, tall, roll);
+        if (w.winter) continue;
+        const y = lay.height(x, at);
+        const z = -at * BEAT;
+        const [low, high] = [tall * 0.021 + 0.08, tall * 0.014];
+        for (let k = 0; k < 5; k++) {
+            const [a, b] = [k, k + 1].map((n) => (n / 5) * Math.PI * 2);
+            const post = [[a, low, y - 0.6], [b, low, y - 0.6], [b, high, y + tall * (STEM + 0.12)], [a, high, y + tall * (STEM + 0.12)]];
+            patch(w.shapes, post.map(([t, r, h]) => [x + Math.sin(t) * r, h, z + Math.cos(t) * r, Math.sin(t), 0, Math.cos(t)]), [dark, dark, bark, bark], 0, 0.5);
+        }
+    }
+}
+
+/** A canyon's two walls, in beds and ledges, turf on its rim and trees where they can hold. */
+function canyon(w, pass) {
+    const { lay, BEAT, course } = w;
+    const roll = dice(pass.seed);
+    const { noise } = lay;
+    const floor = (beat) => lay.water(beat) + 0.6;
+    const frost = tint(0xe6dfdc, 1); // pale, for the shade is blue enough
+    const dust = tint(0xcbb9ae, 1);
+    const red = !w.winter && w.rockColor[0] - w.rockColor[2] > 0.3; // red rock: a bush here and there; anywhere else it's a wooded ravine
+    const rock = w.rockColor.map((v, i) => (w.winter ? mix(v, frost[i], 0.62) : red ? mix(v, dust[i], 0.5) : v)); // red rock is dusty this near, or a sunset would set it on fire behind the rings
+    const pour = pourOf(pass);
+    const STEP = 0.4;
+    for (const hand of [-1, 1]) {
+        const at = surface({ pass, hand, course, noise, floor, BEAT });
+        /** A corner with the way it faces, from its neighbors. */
+        const point = (beat, h) => {
+            const p = at(beat, h);
+            const [a, b, c, d] = [at(beat - 0.3, h), at(beat + 0.3, h), at(beat, Math.max(0, h - 0.05)), at(beat, Math.min(1, h + 0.05))];
+            const [u, v] = [[0, 1, 2].map((i) => b[i] - a[i]), [0, 1, 2].map((i) => d[i] - c[i])];
+            let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            const l = Math.hypot(...n) || 1;
+            const turn = n[0] * hand > 0 ? -1 : 1;
+            return [...p, ...n.map((x) => (x * turn) / l)];
+        };
+        const color = (c) => {
+            const band = 0.84 + 0.24 * noise(c[1] * 0.5 + pass.lie * 30, c[2] * 0.012) + 0.1 * noise(c[1] * 1.7, 4);
+            // Turf where it leans back; in winter snow there, and hanging down it where the wind has packed it.
+            const lies = w.winter ? Math.max(smooth((c[4] - 0.22) / 0.2), 0.85 * smooth((noise(c[2] * 0.16, c[1] * 0.045 + pass.lie * 20) - 0.12) / 0.22)) : 0.8 * smooth((c[4] - 0.5) / 0.25);
+            return rock.map((v, i) => mix(v * band, w.grassColor[i], lies));
+        };
+        for (let beat = pass.from + 0.2; beat < pass.to + 1.9; beat += STEP) {
+            const [near, far] = [beat, beat + STEP].map((b) => STEPS.map((h) => point(b, h)));
+            for (let k = 0; k < STEPS.length - 1; k++) {
+                const four = [near[k], far[k], far[k + 1], near[k + 1]];
+                patch(w.shapes, four, four.map(color), ROCK, 0.9); // 0.9: its shade is left whole, so one wall is lit and the other isn't (build.js)
+            }
+            // Turf over its edge, running back into the land.
+            const rim = [near.at(-1), far.at(-1)].map((p) => [p[0], p[1], p[2], -hand * 0.3, 0.95, 0]);
+            const inland = rim.map((p) => [p[0] + hand * 9, Math.min(p[1] - 0.3, lay.height(p[0] + hand * 9, -p[2] / BEAT) - 0.4), p[2], 0, 1, 0]); // down to the land itself
+            // It faces as it lies: where the rim comes down in a step that's toward you, not the sky.
+            const [u, v] = [[0, 1, 2].map((i) => rim[1][i] - rim[0][i]), [0, 1, 2].map((i) => inland[0][i] - rim[0][i])];
+            const across = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            const l = Math.hypot(...across) * (across[1] < 0 ? -1 : 1);
+            const steep = smooth(Math.abs(rim[1][1] - rim[0][1]) / (STEP * BEAT * 0.4) - 0.25); // where it breaks off in a step there's only rock
+            for (const p of [...rim, ...inland]) for (let i = 0; i < 3; i++) p[3 + i] = mix(across[i] / l, near.at(-1)[3 + i], steep); // a step has the light its wall has
+            const turf = (w.winter ? [1, 1, 1] : w.grassColor).map((v, i) => mix(v, rock[i], steep));
+            patch(w.shapes, [rim[0], rim[1], inland[1], inland[0]], [turf, turf, turf, turf], ROCK, 0.9);
+        }
+        for (let beat = pass.from - 1; beat < pass.to + 3; beat += 1) for (const out of [1, 5, 9]) w.taken(at(beat, 0)[0] + hand * out, beat, 2.6);
+        // Small trees on the ledges, and bigger ones along the rim, in twos and threes.
+        for (let beat = pass.from + 2.4 + roll(); beat < pass.to; beat += (red || w.sea ? 1.3 : 0.6) + roll() * (red || w.sea ? 2.6 : 1.3)) {
+            if (pour && pour.hand === hand && Math.abs(beat - pour.beat - 0.5) < 1.3) continue;
+            const high = roll() < 0.5;
+            const h = high ? 1 : LEDGES[Math.floor(roll() * 2)];
+            if (high && Math.abs(at(beat + 0.4, 1)[1] - at(beat - 0.4, 1)[1]) > 3) continue; // nothing grows on a step
+            for (let i = 0; i < 1 + Math.floor(roll() * 3); i++) {
+                const b = beat + i * 0.32;
+                const [x, y] = at(b, h);
+                const size = high ? 3.4 + roll() * 2.6 : 1.5 + roll() * 1.1;
+                w.grow.add(w.sea ? 'bush' : roll() < (red ? 0.15 : w.winter ? 0.95 : 0.6) ? 'pine' : 'bush', x + hand * (high ? 1.6 + roll() * 2 : -Math.min(0.5, size * 0.2)), b, w.sea ? size * 0.5 : size, roll, null, false, roll, false, y - 0.25);
+            }
+        }
+    }
+}
+
+const footed = (build) => (w, pass) => {
+    foot = w.lay.water(pass.beat);
+    build(w, pass);
+};
+export const PASSAGES = { bridge: footed(bridge), arch: footed(arch), stacks: footed(stacks), avenue, canyon: footed(canyon) };

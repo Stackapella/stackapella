@@ -54,13 +54,28 @@ export const DAWNS = {
     mountains: ['summits'], prairie: ['plain'], spring: ['dew'], blossom: ['summit'], fair: ['aloft'], town: ['roofs'],
 };
 
-/** A song's evening and morning: `{ dusk, flip, ...morning }`: `dusk` where the sun goes down, `flip` whether the mountains stand the other way round. */
-export function morningFor(world, seed) {
+/** The colors a morning may come up in on a flight with a land of its own (light.js, MOODS), its own the likelier. */
+const SKIES = {
+    falls: ['gold', 'apricot', 'candy'], winding: ['rose', 'gold', 'lilac'], layers: ['honey', 'crimson', 'apricot'], frost: ['pearl', 'ice', 'lilac'], water: ['clear', 'gold', 'rose'], shoulder: ['apricot', 'honey', 'gold'], ocean: ['aqua', 'gold', 'rose'], hush: ['lilac', 'pearl', 'rose'],
+    loch: ['heather', 'violet', 'gold'], summits: ['alpine', 'rose', 'gold'], plain: ['crimson', 'honey', 'storm'], summit: ['petal', 'rose', 'pearl'], dew: ['mint', 'gold', 'petal'], roofs: ['ember', 'gold', 'rose'], aloft: ['candy', 'clear', 'rose'],
+};
+
+/** A song's evening and morning: `{ dusk, flip, ...morning }`: `dusk` where the sun goes down, `flip` whether the mountains stand the other way round; `own`, for a flight with a land of its own, whose light and water differ too. */
+export function morningFor(world, seed, own = false) {
     const roll = dice(seed ^ 0x51f3);
     const names = DAWNS[world] ?? DAWNS.valley;
     const name = names[Math.floor(roll() * names.length)];
     const flip = roll() < 0.5;
     const made = MORNINGS[name];
     const side = flip ? -1 : 1;
-    return { name, flip, dusk: AZIMUTH * side, disc: 1, mist: 0, clouds: 0, sea: 1, rays: 1, halo: 0, late: 0, ...made, az: made.az * side };
+    const morning = { name, flip, dusk: AZIMUTH * side, disc: 1, mist: 0, clouds: 0, sea: 1, rays: 1, halo: 0, late: 0, ...made, az: made.az * side };
+    if (!own) return morning;
+    const some = (a, b) => a + (b - a) * roll();
+    const sky = roll() < 0.45 ? made.sky : SKIES[name][Math.floor(roll() * SKIES[name].length)];
+    return {
+        ...morning, sky, head: !!made.head && roll() < 0.4, // the great wall closes the valley now and then, not every time
+        az: morning.az * (made.late ? 1 : some(0.75, 1.15)), // one that sits on its peak keeps to it
+        dusk: morning.dusk * some(0.8, 1.15),
+        river: Math.min(30, (made.river ?? 14) * some(...((made.river ?? 14) > 15 ? [0.4, 1.15] : [0.75, 1.5]))), // a broad one is sometimes only a river wide: (made.wide ?? 48) * some(0.85, 1.2), flowers: made.flowers ?? some(0.3, 1), disc: morning.disc * some(0.92, 1.12), sea: morning.sea * some(0.7, 1.08),
+    };
 }

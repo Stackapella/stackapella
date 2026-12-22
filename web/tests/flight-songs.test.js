@@ -1,6 +1,6 @@
 // The songs Fly the Song can fly (js/flight-songs.js): what a link asks for, the open songs without the withheld ones, a
 // link's fallbacks, the parts long enough to fly, and the picker's search.
-import { flightAsk, flightPath, MIN_NOTES, partFor, partsToFly, searchSongs, songNamed, songsToFly } from '/js/flight-songs.js';
+import { MIN_NOTES, flightAsk, flightPath, landFor, partFor, partsToFly, searchSongs, songNamed, songsToFly } from '/js/flight-songs.js';
 import { assert, test } from './harness.js';
 
 const song = (id, over = {}) => ({ id, title: id, reviewed: true, summary: true, access: 'account', ...over });
@@ -49,4 +49,11 @@ test('flight songs: the picker lists A to Z and finds a song without its accents
     assert(searchSongs(songs, '', 'en').map((s) => s.title).join(', ') === 'Amazing Grace, Él Cant, Shenandoah', 'A to Z');
     assert(ids(searchSongs(songs, 'el c', 'en')) === 'a', 'no accents needed');
     assert(searchSongs(songs, 'zzz', 'en').length === 0, 'none');
+});
+
+test('flight songs: every flight has a country of its own, and an address can ask for one again', () => {
+    assert(landFor('?song=amazing-grace', () => 77) === 77, 'a roll');
+    assert(new Set(Array.from({ length: 20 }, () => landFor(''))).size > 15, 'hardly ever the same');
+    assert(landFor('?land=12', () => 77) === 12 && landFor('?land=0', () => 77) === 0, 'the one asked for');
+    assert(landFor('?land=x', () => 77) === 77 && landFor('?land=-3', () => 77) === 77, 'nonsense is a roll');
 });

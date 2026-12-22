@@ -6460,7 +6460,6 @@
             "timing": "Solo cuenta tras una prueba de sincronía en este dispositivo.",
             "bluetooth": "Con auriculares Bluetooth no cuenta: su retraso cambia mientras cantas.",
             "take": "Esta toma no se pudo puntuar.",
-            "paths": "Las puntuaciones cuentan con una sola voz de principio a fin: este vuelo tomó un camino de armonía.",
             "other": "Esta toma no contó para las clasificaciones."
         },
         "challenge": {
@@ -8155,8 +8154,6 @@
     },
     "kite": {
         "title": "Vuela la canción",
-        "intro": "El avión vuela con tu voz. Tararear también sirve. Canta {song} y pasa por cada aro.",
-        "how": "Las notas más agudas vuelan más alto. Si descansas, planea hacia abajo. Sostén una nota firme y su serpentina brilla.",
         "start": "Canta para volar",
         "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
@@ -8166,15 +8163,18 @@
         "songs": {
             "title": "Elige una canción",
             "change": "Cambiar",
-            "part": "Voz para volar",
-            "tune": "Melodía",
             "search": "Buscar canciones",
             "none": "No hay ninguna canción con ese nombre.",
             "failed": "Esa canción no se abrió. Inténtalo de nuevo o elige otra.",
             "opening": "Abriendo"
         },
+        "route": {
+            "ask": "¿Auriculares o altavoz?",
+            "why": "Con altavoz, la música se detiene mientras cantas, para que el micrófono solo te oiga a ti."
+        },
         "tone": {
             "ask": "Canta cualquier nota cómoda",
+            "how": "Tararear también sirve. Las notas más agudas vuelan más alto.",
             "hum": "Tararear cerca del teléfono también sirve."
         },
         "height": {
@@ -8182,42 +8182,50 @@
             "higher": "Más agudo",
             "lower": "Más grave"
         },
-        "wind": {
-            "label": "Viento",
-            "breezy": "Brisa",
-            "steady": "Constante",
-            "still": "Aire quieto"
-        },
-        "paper": {
-            "label": "Papel",
-            "cream": "Papel crema",
-            "sky": "Papel cielo",
-            "rose": "Papel rosa",
-            "meadow": "Papel pradera",
-            "night": "Papel noche",
-            "locked": "{name}: vuela {stars} estrellas en total para abrirlo"
-        },
         "end": {
             "sang": "Acabas de cantar {song}.",
             "sangPart": "Acabas de cantar la voz de {part} de {song}.",
             "stars": "{stars} de {rings} estrellas",
-            "score": "Puntos {score}",
             "newBest": "Nuevo récord",
-            "ask": "¿Quieres aprender una armonía para esta canción?",
             "learn": "Aprende una armonía",
-            "harmonyAsk": "También volaste parte de la voz de {part}.",
-            "harmonyLearn": "Aprende la voz de {part} que acabas de volar",
-            "share": "Comparte tus estrellas",
+            "harmonyLearn": "Aprende la voz de {part}",
+            "share": "Compartir",
             "shared": "Compartido",
-            "hearTake": "Escucha tu toma",
             "again": "Volar otra vez",
-            "harmonyTry": "Prueba los caminos de armonía",
-            "flyPart": "Vuela la voz de {part} de principio a fin",
-            "another": "Elige otra canción"
+            "flyPart": "Vuela la voz de {part}",
+            "another": "Otra canción",
+            "watch": "Ver y escuchar"
+        },
+        "watch": {
+            "again": "Empezar de nuevo"
         },
         "share": {
             "title": "Canté {song}",
-            "text": "Canté {song}: {stars} de {rings} estrellas."
+            "text": "Canté {song}: {stars} de {rings} estrellas.",
+            "anyone": "Cualquiera con el enlace puede oírte cantar, ver tu avión y ver tus estrellas. No aparece en listas ni en buscadores, y puedes dejar de compartirlo cuando quieras.",
+            "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:"
+        },
+        "video": {
+            "layout": "Vuelo",
+            "hint": "Tu vuelo entero en un video vertical, para TikTok, Reels y Shorts. Se hace en este dispositivo y tarda lo que dura el video: unos {time}.",
+            "making": "Haciendo tu video. Deja esta página abierta.",
+            "seconds": "{seconds} segundos",
+            "minutes": "{time} minutos",
+            "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo y su enlace están bien."
+        },
+        "with": {
+            "friend": "quien te lo envió",
+            "who": "con {name}",
+            "how": "Canta la melodía o lo que te suene bien. Cuando las voces se encuentran, el cielo responde.",
+            "start": "Volar con {name}",
+            "alone": "Volar por tu cuenta",
+            "listen": "Con auriculares oyes a {name} mientras cantas. Con altavoz, oyes las dos voces al final.",
+            "gone": "Ese vuelo ya no está, pero puedes volar este.",
+            "part": "Armonía",
+            "end": "Cantaste {song} con {name}",
+            "stars": "Estrellas de las dos voces: {count}",
+            "hear": "Oír las dos voces",
+            "stays": "Tu grabación está en tus canciones. No se envió nada a {name}."
         }
     }
 }

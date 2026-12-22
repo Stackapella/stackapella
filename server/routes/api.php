@@ -119,6 +119,7 @@ use App\Http\Controllers\Api\Rights\RightsHereController;
 use App\Http\Controllers\Api\School\ClassLicenseController as SchoolLicenses;
 use App\Http\Controllers\Api\School\SchoolController as SchoolApi;
 use App\Http\Controllers\Api\Sets\SetsController;
+use App\Http\Controllers\Api\Sharing\FlightsController;
 use App\Http\Controllers\Api\Sharing\HarmoniesController;
 use App\Http\Controllers\Api\Sharing\ReportsController as SharingReports;
 use App\Http\Controllers\Api\Sharing\VideosController;
@@ -393,6 +394,9 @@ Route::post('/notices/{notice}/appeal', [SupportController::class, 'appeal'])->m
 Route::post('/reports', SharingReports::class)->middleware(['throttle:reports', 'shield'])->name('reports.create');
 // A reader's correction from the public pages (docs/corrections-plan.md): anyone; CSRF-exempt as reports.
 Route::post('/corrections', CorrectionsController::class)->middleware(['throttle:corrections', 'shield'])->name('corrections.create');
+
+// A shared flight, for a friend to sing with (docs/fly-replay-plan.md, step 4): anyone with its link, as its page.
+Route::get('/harmonies/{harmony}/flight', [FlightsController::class, 'show'])->middleware(['throttle:public-pages', 'revalidate'])->name('harmonies.flight');
 
 // The gallery (N1; contract/api.md, "The gallery (N1)"): anyone reads it once it's open.
 Route::get('/explore', [GalleryApi::class, 'explore'])->middleware(['throttle:public-pages', 'revalidate'])->name('explore.list');

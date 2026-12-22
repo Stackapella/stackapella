@@ -21,7 +21,7 @@ const OUTER = 860;
 
 const RELIEF = /* glsl */ `
 precision highp float;
-varying vec2 vUv; uniform vec4 uSeed; uniform float uTall, uSoft, uMesa, uFlip, uCone;
+varying vec2 vUv; uniform vec4 uSeed, uForm; uniform vec4 uPeaks[4]; uniform float uTurns[4]; uniform vec2 uHands; uniform float uTall, uSoft, uMesa, uFlip, uCone, uConeWide;
 vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453) * 2.0 - 1.0; }
 // Gradient noise and its slope.
 vec3 noised(vec2 p) {
@@ -56,7 +56,7 @@ vec3 landAt(vec2 uv) { // height, how much it's a gully, how much a crest
     float far = ${NEAR.toFixed(1)} * pow(${(FAR / NEAR).toFixed(5)}, uv.y);
     vec2 p = vec2(sin(az), cos(az)) * far;
     // Folded rock: broad waves, each finer one smaller where the last is steep, so the feet are smooth and the tops broken.
-    vec2 q = p * 0.34 + uSeed.xy + noised(p * 0.2 + uSeed.zw).yz * 0.18;
+    vec2 q = p * uForm.w + uSeed.xy + noised(p * 0.2 + uSeed.zw).yz * 0.18;
     float h = 0.0, a = 0.62; vec2 d = vec2(0.0); mat2 m = mat2(0.8, -0.6, 0.6, 0.8);
     float f = 1.0;
     for (int i = 0; i < 5; i++) {
@@ -69,18 +69,18 @@ vec3 landAt(vec2 uv) { // height, how much it's a gully, how much a crest
     }
     // The valley comes in toward the sun, so the ranges close on either side of it and the sky is lowest there.
     float axis = az - (${AZIMUTH.toFixed(2)}) - 0.05 * sin(far * 0.7);
-    float side = smoothstep(0.04, 0.42, abs(axis));
+    float side = smoothstep(uForm.y, uForm.z, abs(axis)) * (axis < 0.0 ? uHands.x : uHands.y);
     float open = side * (0.16 + 0.84 * smoothstep(5.6, 9.5, far)) + 0.36 * smoothstep(12.0, 21.0, far) * (1.0 - side);
-    float high = (h * h * 1.35 + h * 0.3) * 1.75 * open * (1.0 + 0.3 * smoothstep(12.0, 22.0, far));
-    // Two peaks to remember: the great one right of the way, a lesser one left, and the shoulders that lead up to them.
+    float high = (h * h * 1.35 + h * 0.3) * 1.75 * uForm.x * open * (1.0 + 0.3 * smoothstep(12.0, 22.0, far));
+    // The peaks to remember (SAME: the great one right of the way, a lesser one left), and the shoulders that lead up to them.
     vec2 bent = p + (noised(p * 0.55 + uSeed.wx).yz) * 0.34;
-    float great = horn(bent, vec2(1.75, 10.6), 1.0, 3.5, uSeed.z);
-    float lesser = horn(bent, vec2(-5.6, 10.2), 0.8, 3.2, uSeed.w);
-    float peak = max(great, lesser) * (1.0 - uSoft);
+    float peak = 0.0;
+    for (int i = 0; i < 4; i++) if (uPeaks[i].z > 0.0) peak = max(peak, horn(bent, uPeaks[i].xy, uPeaks[i].z, uPeaks[i].w, uTurns[i]));
+    peak *= (1.0 - uSoft) * smoothstep(5.5, 6.4, far); // none cut off where the sheet begins
     float rough = h * h;
     high = max(high, peak * (2.75 + 1.2 * rough) + 0.1 * h);
     // One great cone alone, gentle at its feet and steep at its rim, its top laid open.
-    if (uCone > 0.0) { float r = length(mix(p, bent, 0.3) - vec2(2.15, 13.0)) / 7.4; high = mix(high, max(high * 0.3 * smoothstep(0.35, 0.9, r), min(3.5 * pow(max(0.0, 1.0 - r), 2.3), 2.95 + 0.12 * noised(p * 2.1).x)), uCone); }
+    if (uCone > 0.0) { float r = length(mix(p, bent, 0.3) - vec2(2.15, 13.0)) / (7.4 * uConeWide); high = mix(high, max(high * 0.3 * smoothstep(0.35, 0.9, r), min(3.5 * pow(max(0.0, 1.0 - r), 2.3), 2.95 + 0.12 * noised(p * 2.1).x)), uCone); }
     if (uMesa > 0.0) { float t = high / 1.25; high = mix(high, 1.25 * (0.12 * t + 0.5 * smoothstep(0.3, 0.42, t) + 0.3 * smoothstep(0.82, 0.9, t) + 0.28 * smoothstep(1.35, 1.45, t)), uMesa); }
     return vec3(high * uTall * 0.8, d);
 }
@@ -179,12 +179,16 @@ function rangeUniforms(U, pigments, { snowline, soft }) {
 }
 export const RANGE_HEAD = 'uniform float uLow1; uniform vec3 uAlpen, uGrassy; uniform float uGrow;';
 
-export function greatRange(scene, U, { bake, roll, pigments, phone, keep, tall = 1, snowline = 1.7, soft = 0, mesa = 0, cone = 0, flip = false }) {
+export function greatRange(scene, U, { bake, roll, pigments, phone, keep, tall = 1, snowline = 1.7, soft = 0, mesa = 0, cone = 0, flip = false, skyline = null }) {
     const [COLUMNS, ROWS] = phone ? [176, 34] : [256, 64];
     rangeUniforms(U, pigments, { snowline, soft });
     const seed = new THREE.Vector4(roll() * 40, roll() * 40, roll() * 6.28, roll() * 6.28);
+    const { peaks, turns, ridge, gap, fold, hands, cone: coneWide } = skyline ?? { peaks: [[1.75, 10.6, 1, 3.5], [-5.6, 10.2, 0.8, 3.2]], turns: [seed.z, seed.w, 0, 0], ridge: 1, gap: [0.04, 0.42], fold: 0.34, hands: [1, 1], cone: 1 };
+    const form = {
+        uPeaks: { value: Array.from({ length: 4 }, (_, i) => new THREE.Vector4(...(peaks[i] ?? [0, 1, 0, 1]))) }, uTurns: { value: turns }, uForm: { value: new THREE.Vector4(ridge, ...gap, fold) }, uHands: { value: new THREE.Vector2(...hands) }, uConeWide: { value: coneWide },
+    };
     const relief = bake.sheet(WIDE, DEEP, { sharp: true });
-    bake.wash(relief, RELIEF, { uSeed: { value: seed }, uTall: { value: tall }, uSoft: { value: soft }, uMesa: { value: mesa }, uCone: { value: cone }, uFlip: { value: flip ? -1 : 1 } });
+    bake.wash(relief, RELIEF, { uSeed: { value: seed }, uTall: { value: tall }, uSoft: { value: soft }, uMesa: { value: mesa }, uCone: { value: cone }, uFlip: { value: flip ? -1 : 1 }, ...form });
     const slopes = bake.sheet(WIDE, DEEP, { mips: true });
     bake.wash(slopes, SLOPES, { tRelief: { value: relief.texture } });
     slopes.texture.anisotropy = 4;

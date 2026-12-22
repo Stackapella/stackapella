@@ -2,11 +2,13 @@
 // breaking into strands and veils as it drops, smoking where it lands. One draw for the water, one for the smoke.
 
 import * as THREE from 'three';
-import { OVER, PAINT } from './paint.js';
+import { pourOf, surface } from './canyon.js';
+import { BENT, OVER, PAINT } from './paint.js';
 
-export function greatFalls(scene, U, { lay, roll, BEAT, keep }) {
+export function greatFalls(scene, U, { lay, course, roll, BEAT, keep }) {
     const walls = lay.lips.filter((lip) => lip.up);
-    if (!walls.length) return null;
+    const canyons = lay.passes.filter((pass) => pass.kind === 'canyon');
+    if (!walls.length && !canyons.length) return null;
     const position = [];
     const uv = [];
     const own = [];
@@ -44,6 +46,27 @@ export function greatFalls(scene, U, { lay, roll, BEAT, keep }) {
         fall(lip, lip.x, 12, roll());
         for (const [dx, w] of [[-34, 2.4], [-46, 1.5], [41, 2.8], [66, 1.6]]) fall(lip, lip.x + dx + (roll() - 0.5) * 8, w, roll());
     }
+    // And a stream over a canyon's rim, down the wall that comes round to face you.
+    for (const pass of canyons) {
+        const pour = pourOf(pass);
+        if (!pour) continue;
+        const floor = (beat) => lay.water(beat) + 0.6;
+        const wall = surface({ pass, hand: pour.hand, course, noise: lay.noise, floor, BEAT });
+        const [from, long, seed] = [pour.beat, 0.85, roll()];
+        const base = position.length / 3;
+        const high = wall(from + long / 2, 1)[1] - floor(from);
+        for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLUMNS; i++) {
+            const [u, t] = [i / COLUMNS, j / ROWS];
+            const [x, y, z] = wall(from + long * u, Math.max(0.12, 1 - t));
+            const [fx] = wall(from + long * u, 1);
+            const leap = Math.min(1, t * 3) * 0.5;
+            position.push(x + (fx - x) * 0.35 - pour.hand * (0.25 + leap), t === 1 ? floor(from) - 0.5 : y + 0.08, z + 0.35 + leap);
+            uv.push(u, t);
+            own.push(-1 - seed, 3.4, high);
+            if (i && j) { const k = base + j * (COLUMNS + 1) + i; index.push(k - COLUMNS - 2, k - COLUMNS - 1, k - 1, k - 1, k - COLUMNS - 1, k); }
+        }
+        for (let i = 0; i < 7; i++) { const [x, , z] = wall(from + long * roll(), 0.1); smoke.push([x - pour.hand * 0.6, floor(from) - 0.4, z + 0.8, 2.5 + 1.4 * roll(), (i + roll()) / 7]); }
+    }
     const geometry = keep(new THREE.BufferGeometry());
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -52,8 +75,8 @@ export function greatFalls(scene, U, { lay, roll, BEAT, keep }) {
     const water = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
         ...OVER, side: THREE.DoubleSide,
         uniforms: U,
-        vertexShader: /* glsl */ `attribute vec3 aOwn; varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
-void main() { vUv = uv; vOwn = aOwn; vWorld = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+        vertexShader: /* glsl */ `${BENT} attribute vec3 aOwn; varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
+void main() { vUv = uv; vOwn = aOwn; vWorld = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); }`,
         fragmentShader: /* glsl */ `uniform float uIce; varying vec2 vUv; varying vec3 vOwn, vWorld; varying float vDist;
 ${PAINT}
 void main() {
@@ -75,6 +98,7 @@ void main() {
     c = mix(c, uGlow, pow(s, 12.0) * 0.4 * uSunUp);
     c += vec3(0.12, 0.16, 0.26) * uNight;
     float al = cover * 0.95 * (1.0 - smoothstep(430.0, 500.0, vDist)); // no further than the land itself is drawn
+    if (vOwn.x < -0.5) al *= (1.0 - smoothstep(29.0, 37.0, vDist)) * (1.0 - smoothstep(0.86, 0.985, vUv.y + (b - 0.5) * 0.3)); // a canyon's comes with its wall, and its foot breaks up in its own spray
     if (al < 0.02) discard;
     gl_FragColor = vec4(mix(c, inAir(c, vWorld, vDist), 0.72), al);
 }`,
@@ -90,21 +114,21 @@ void main() {
     const spray = new THREE.Mesh(puffs, keep(new THREE.ShaderMaterial({
         ...OVER, side: THREE.DoubleSide,
         uniforms: U,
-        vertexShader: /* glsl */ `attribute vec3 aAt; attribute vec2 aSize; uniform float uTime, uStill; varying vec2 vUv; varying vec3 vWorld; varying float vLife, vDist, vSeed;
+        vertexShader: /* glsl */ `${BENT} attribute vec3 aAt; attribute vec2 aSize; uniform float uTime, uStill; varying vec2 vUv; varying vec3 vWorld; varying float vLife, vDist, vSeed, vSize;
 void main() {
-    vUv = uv; vSeed = aSize.y;
+    vUv = uv; vSeed = aSize.y; vSize = aSize.x;
     float life = fract(aSize.y + (uStill > 0.5 ? 0.0 : uTime * 0.075)); vLife = life;
     vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
     float s = aSize.x * (0.55 + 0.9 * life);
     vec3 w = aAt + right * (position.x * s + (aSize.y - 0.5) * 5.0 * life) + vec3(0.0, position.y * s * 0.8 + life * aSize.x * 0.55, 0.0);
-    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
 }`,
-        fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vWorld; varying float vLife, vDist, vSeed;
+        fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vWorld; varying float vLife, vDist, vSeed, vSize;
 ${PAINT}
 void main() {
     float r = length((vUv - vec2(0.5, 0.42)) * vec2(2.0, 2.1));
     float n = nz(vUv * 0.35 + vSeed).r;
-    float a = smoothstep(0.05, 0.95, 1.0 - r + (n - 0.5) * 0.7) * smoothstep(0.0, 0.18, vLife) * (1.0 - smoothstep(0.45, 1.0, vLife)) * 0.62 * (1.0 - smoothstep(430.0, 500.0, vDist));
+    float a = smoothstep(0.05, 0.95, 1.0 - r + (n - 0.5) * 0.7) * smoothstep(0.0, 0.18, vLife) * (1.0 - smoothstep(0.45, 1.0, vLife)) * 0.62 * (1.0 - smoothstep(430.0, 500.0, vDist)) * (vSize < 4.0 ? 1.0 - smoothstep(29.0, 37.0, vDist) : 1.0);
     if (a < 0.01) discard;
     vec3 c = mix(mix(uFill, vec3(1.0), 0.4), uLightColor, 0.7);
     float s = max(dot(normalize(vWorld.xz - cameraPosition.xz), normalize(uSun.xz)), 0.0);

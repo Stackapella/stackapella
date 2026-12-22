@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Sharing;
+
+use App\Models\Harmony;
+use App\Models\TemplateVersion;
+use App\Support\Flags;
+
+/**
+ * A flight of Fly the Song as a share carries it (harmonies.create `flight`; docs/fly-replay-plan.md): the singer's pitch, and
+ * what it was judged and drawn by, so the page can fly the plane as it was sung. Never sound: that's the mix. The app packs it
+ * (web/js/flight-line.js).
+ */
+final class Flight
+{
+    /** The switch: who may share one. A flight's page follows its sharer's. */
+    public const FLAG = 'flight_shares';
+
+    /** The rules' versions a page can play. */
+    public const VERSIONS = [1];
+
+    /** The line: a reading for each of the rules' steps, two bytes (little end first), 0 for no pitch. */
+    public const PER_SECOND = 60;
+
+    /** The longest line in base64: a ten-minute mix, and SPARE_SECONDS more. Checked before anything is decoded. */
+    public const MOST_LINE = (600 + self::SPARE_SECONDS) * self::PER_SECOND * 2 * 4 / 3;
+
+    /** More rings than any song has. */
+    public const MOST_RINGS = 2000;
+
+    /** A reading's steps to a semitone: MIDI 24 to 127 is 480 to 2540. */
+    public const PER_SEMITONE = 20;
+
+    public const LOWEST = 24 * self::PER_SEMITONE;
+
+    public const HIGHEST = 127 * self::PER_SEMITONE;
+
+    /** A ring's letter: caught, missed, or passed by for the other line at a fork. */
+    public const RINGS = '/^[cmo]+$/D';
+
+    /** Seconds a line may run past the mix: the count-in it's heard through, and the glide at the end. */
+    private const SPARE_SECONDS = 30;
+
+    public function __construct(private readonly Flags $flags) {}
+
+    /**
+     * Its rings for a picture: how far along the song each is and how high its note, 0 to 1, and whether it was caught.
+     * A slide is one ring for several notes, so a ring's height is the nearest note's.
+     *
+     * @param  array{part: string, rings: string, ...}  $flight
+     * @return list<array{x: float, y: float, caught: bool}>
+     */
+    public static function stars(array $flight, ?TemplateVersion $version): array
+    {
+        $pitches = [];
+
+        foreach ((array) ($version->data['parts'] ?? []) as $part) {
+            if (is_array($part) && ($part['key'] ?? null) === $flight['part']) {
+                $pitches = array_values(array_filter(array_column((array) ($part['guide']['notes'] ?? []), 'pitch'), is_numeric(...)));
+            }
+        }
+
+        if ($pitches === []) {
+            return [];
+        }
+
+        [$low, $high] = [min($pitches), max($pitches)];
+        $steps = max(1, strlen($flight['rings']) - 1);
+
+        return array_map(static fn (string $letter, int $i): array => [
+            'x' => $i / $steps,
+            'y' => $high > $low ? ((float) $pitches[(int) round($i / $steps * (count($pitches) - 1))] - $low) / ($high - $low) : 0.5,
+            'caught' => $letter === 'c',
+        ], str_split($flight['rings']), array_keys(str_split($flight['rings'])));
+    }
+
+    /** Whether the bytes are a line at all: whole readings, each silent or a pitch a voice could have. */
+    public static function isLine(string $base64): bool
+    {
+        $bytes = base64_decode($base64, true);
+
+        if ($bytes === false || $bytes === '' || strlen($bytes) % 2 !== 0) {
+            return false;
+        }
+
+        foreach ((array) unpack('v*', $bytes) as $reading) {
+            if ($reading !== 0 && ($reading < self::LOWEST || $reading > self::HIGHEST)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether it could have been flown in this song: a part of it (and another it forks to), no more rings than the part has
+     * notes (a slide is one ring for several), no more forks than rings, and a line no longer than the mix.
+     *
+     * @param  array{part: string, fork?: string|null, line: string, rings: string, forks?: string|null, ...}  $flight
+     */
+    public static function fits(array $flight, ?TemplateVersion $version, float $mixSeconds): bool
+    {
+        $notes = [];
+
+        foreach ((array) ($version->data['parts'] ?? []) as $part) {
+            if (is_array($part) && is_string($part['key'] ?? null)) {
+                $sung = array_filter((array) ($part['guide']['notes'] ?? []), static fn (mixed $note): bool => is_array($note) && is_numeric($note['pitch'] ?? null));
+                $notes[$part['key']] = count($sung);
+            }
+        }
+
+        $fork = $flight['fork'] ?? null;
+        $forks = strlen((string) ($flight['forks'] ?? ''));
+        $rings = strlen($flight['rings']);
+        $steps = intdiv(strlen((string) base64_decode($flight['line'], true)), 2);
+
+        return $rings <= ($notes[$flight['part']] ?? 0)
+            && ($fork === null ? $forks === 0 : isset($notes[$fork]) && $fork !== $flight['part'] && $forks <= $rings)
+            && $steps <= ($mixSeconds + self::SPARE_SECONDS) * self::PER_SECOND;
+    }
+
+    /**
+     * As it's kept: every field, in its own type, whatever was left out.
+     *
+     * @param  array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}  $flight
+     * @return array{v: int, land: int, octave: int, shift: int, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null}
+     */
+    public static function kept(array $flight): array
+    {
+        return [
+            'v' => (int) $flight['v'],
+            'land' => (int) $flight['land'],
+            'octave' => (int) $flight['octave'],
+            'shift' => (int) $flight['shift'],
+            'part' => $flight['part'],
+            'fork' => $flight['fork'] ?? null,
+            'from' => (float) $flight['from'],
+            'line' => $flight['line'],
+            'rings' => $flight['rings'],
+            'forks' => $flight['forks'] ?? null,
+        ];
+    }
+
+    /**
+     * What a page is given to fly it: the flight and the song it was flown in, at the version it was flown in (null: no flight).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function page(Harmony $harmony): ?array
+    {
+        $version = $harmony->templateVersion;
+
+        return $version !== null && $harmony->flight !== null && $this->shown($harmony)
+            ? [...$harmony->flight, 'template' => ['id' => $version->template->slug, 'version' => $version->version], 'song' => self::song($version), 'beatZeroSeconds' => ($harmony->beat_zero_ms ?? 0) / 1000]
+            : null;
+    }
+
+    /**
+     * The song as the game's rules read it (web/js/kite-game.js, courseFrom), and nothing else of its template.
+     *
+     * @return array<string, mixed>
+     */
+    private static function song(TemplateVersion $version): array
+    {
+        $data = (array) $version->data;
+        $only = static fn (mixed $from, array $keys): array => array_intersect_key((array) $from, array_flip($keys));
+
+        return [
+            ...$only($data, ['id', 'tempo', 'timeSignature', 'genre', 'chords']),
+            'sections' => array_map(static fn (mixed $section): array => $only($section, ['phrases']), array_values((array) ($data['sections'] ?? []))),
+            'parts' => array_map(static fn (mixed $part): array => [
+                ...$only($part, ['key', 'name', 'melody', 'range']),
+                'guide' => ['notes' => array_map(static fn (mixed $note): array => $only($note, ['beat', 'length', 'pitch', 'lyric']), array_values((array) (((array) $part)['guide']['notes'] ?? [])))],
+            ], array_values((array) ($data['parts'] ?? []))),
+        ];
+    }
+
+    /** Whether its page flies: it has a flight, and its sharer still may share one (the switch turned off hides them all). */
+    public function shown(Harmony $harmony): bool
+    {
+        return $harmony->flight !== null && $this->flags->onFor(self::FLAG, $harmony->user);
+    }
+}

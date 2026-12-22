@@ -925,10 +925,12 @@ export const VoiceStrip = {
     setup: () => ({ learning, account, game, midiName, formatNumber }),
     template: `
         <!-- A phone's row opens Your voice; with the test not taken yet, Take it is its own link beside (never one inside another). -->
-        <div v-if="row" class="card flex items-center gap-3 px-4 py-2 min-[900px]:hidden" data-voice-strip>
+        <div v-if="row" class="card flex items-center gap-4 px-4 py-3 min-[900px]:hidden" data-voice-strip>
             <a href="/voice" class="flex min-h-11 min-w-0 flex-1 items-center gap-3" @click.prevent="open">
-                <span class="shrink-0 font-semibold text-cream">{{ t('home.voice.title') }}</span>
-                <span class="min-w-0 flex-1 text-sm text-muted [text-wrap:pretty]" translate="no">{{ rowLine }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-cream">{{ t('home.voice.title') }}</span>
+                    <span class="mt-1 block text-sm text-muted [text-wrap:pretty]" translate="no" data-voice-line>{{ rowLine }}</span>
+                </span>
                 <span v-if="!takeIt" class="go-corner" aria-hidden="true"></span>
             </a>
             <a v-if="takeIt" href="/voice/test" class="link inline-flex min-h-11 shrink-0 items-center text-sm" data-voice-test-link @click.prevent="openTest">{{ t('home.voice.takeIt') }}</a>
@@ -1000,12 +1002,11 @@ export const VoiceStrip = {
         /** The range bar's boxes on a C2 to C6 scale (MIDI 36 to 84, Change range's bounds), as percentages. */
         rangeBox: (vm) => scaled(vm.range.low, vm.range.high),
         homeX: () => (typeof learning.progress.home === 'number' ? scaled(learning.progress.home, learning.progress.home).x : null),
-        /** The phone's one line: the note and range, the days this week, the test once on. */
+        /** The phone's line under the title, only what there is to say: the note and range, days sung this week, the last test. */
         rowLine() {
             const days = weekDays(learning.progress).filter((d) => d.done).length;
-            const parts = [this.noteLine, t('home.voice.days', { count: days })];
-            if (this.testOn) parts.push(t('home.voice.testRow', { line: this.testLine }));
-            return parts.filter(Boolean).join(' · ');
+            const parts = [this.noteLine, days ? t('home.voice.days', { count: days }) : '', this.testOn && this.last ? t('home.voice.testRow', { line: this.testLine }) : ''];
+            return parts.filter(Boolean).join(' · ') || t('home.voice.notFound');
         },
     },
     methods: {

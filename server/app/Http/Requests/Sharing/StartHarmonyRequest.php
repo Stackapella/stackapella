@@ -6,8 +6,10 @@ namespace App\Http\Requests\Sharing;
 
 use App\Models\Harmony;
 use App\Rules\NoLinks;
+use App\Support\Sharing\Flight;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * harmonies.create: the numbers must describe a 16-bit WAV (a 44-byte header), mono or stereo, at
@@ -62,6 +64,22 @@ final class StartHarmonyRequest extends FormRequest
             }],
             'sha256' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
             'beatZeroSeconds' => ['nullable', 'numeric', 'between:0,60'],
+            // A flight of Fly the Song (App\Support\Sharing\Flight): its lengths are checked before anything in it is read.
+            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,part,fork,from,line,rings,forks'],
+            'flight.v' => ['required_with:flight', 'integer', Rule::in(Flight::VERSIONS)],
+            'flight.land' => ['required_with:flight', 'integer', 'between:0,4294967295'],
+            'flight.octave' => ['required_with:flight', 'integer', 'in:-24,-12,0,12,24'],
+            'flight.shift' => ['required_with:flight', 'integer', 'between:-24,24'],
+            'flight.part' => ['required_with:flight', 'string', 'max:40'],
+            'flight.fork' => ['nullable', 'string', 'max:40'],
+            'flight.from' => ['required_with:flight', 'numeric', 'between:-30,30'],
+            'flight.line' => ['bail', 'required_with:flight', 'string', 'max:'.Flight::MOST_LINE, function (string $attribute, mixed $value, Closure $fail): void {
+                if (! Flight::isLine((string) $value)) {
+                    $fail(__('validation.track_peaks'));
+                }
+            }],
+            'flight.rings' => ['bail', 'required_with:flight', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
+            'flight.forks' => ['bail', 'nullable', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
             'guides' => ['nullable', 'array', 'max:16'],
             // Hear yourself as a choir: the sharer's own AI parts in the mix (ownChoir.show's parts[].id), credited as AI.
             'choirParts' => ['nullable', 'array', 'max:16'],

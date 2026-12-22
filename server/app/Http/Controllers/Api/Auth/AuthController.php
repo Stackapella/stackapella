@@ -44,6 +44,7 @@ use App\Support\Mixes\MixAccess;
 use App\Support\OwnChoir\ChoirGallery;
 use App\Support\OwnChoir\OwnChoir;
 use App\Support\Rights\RightsHere;
+use App\Support\Sharing\Flight;
 use App\Support\SingingTest\SingingTests;
 use App\Support\Site\PlusFeatures;
 use App\Support\Templates\SheetImport;
@@ -165,6 +166,8 @@ final class AuthController extends Controller
             'practiceSet' => $flags->on('practice_set') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             // The next part of your song: everyone once the switch is on, staff before.
             'nextPart' => $flags->on('next_part') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
+            // A flight of Fly the Song shared as it was sung (the flight_shares switch, read for this account).
+            'flightShares' => $flags->onFor(Flight::FLAG, $request->user() instanceof User ? $request->user() : null),
             // Play along on guitar or ukulele (docs/play-along-plan.md): everyone once the switch is on, staff before.
             'playAlong' => $flags->on('play_along') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             'schools' => $flags->on('schools'),

@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\ChoirGalleryItem;
 use App\Models\Harmony;
+use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Pages\YourChoirStage;
+use App\Support\Sharing\Flight;
+use App\Support\Sharing\FlightPainting;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\SharedPage;
+use App\Support\Web\AppShell;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -23,7 +28,7 @@ final class HarmonyPageController extends Controller
 {
     private const HEADERS = ['Cache-Control' => 'public, max-age=300', 'X-Robots-Tag' => 'noindex'];
 
-    public function __invoke(Request $request, string $harmony, HarmonyFacts $facts): Response
+    public function __invoke(Request $request, string $harmony, HarmonyFacts $facts, AppShell $shell, Flags $flags): Response
     {
         $found = Harmony::query()->with('user', 'templateVersion.template')->where('public_id', $harmony)->first();
 
@@ -54,7 +59,11 @@ final class HarmonyPageController extends Controller
         $title = $page['title'];
         $song = $page['song'];
 
-        return response()->view('public.harmony', [
+        // A flight of Fly the Song flies again on its page; without its sharer's switch, it's a harmony like any other.
+        $flies = $page['flight'] !== null;
+        $request->attributes->set(SecurityHeaders::FLIGHT_PAGE, $flies);
+
+        return response()->view($flies ? 'public.flight' : 'public.harmony', [
             'harmony' => $page,
             'meta' => [
                 'title' => $title,
@@ -71,10 +80,16 @@ final class HarmonyPageController extends Controller
             'links' => [
                 'learn' => $song !== null ? Hosts::app('/?'.http_build_query(['song' => $song['slug'], 'ref' => $ref])) : null,
                 'app' => Hosts::app('/?'.http_build_query(['ref' => $ref])),
+                // Into the game from a flight, once it's open to everyone: until then these would lead to a page a friend can't have.
+                ...($flies ? [
+                    'sing' => $flags->on(Flight::FLAG) ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id])) : null,
+                    'fly' => $song !== null && $flags->on(Flight::FLAG) ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part']])) : null,
+                ] : []),
                 // Report goes to the app's API, across origins when the hosts are apart.
                 'api' => Hosts::split() ? Hosts::appUrl() : null,
             ],
             'report' => ['harmonyId' => $id],
+            ...($flies ? ['sharer' => $facts->sharerName($found), 'importMap' => $shell->importMap(), 'painting' => FlightPainting::urls($found->templateVersion)] : []),
         ], 200, self::HEADERS);
     }
 }

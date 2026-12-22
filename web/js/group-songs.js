@@ -39,10 +39,13 @@ export async function myGroupParts(meId, groups) {
 }
 
 /** Your own copy of a song: the newest project made from it that's yours alone (not a friend's, a lesson's, the beta's or an idea's). */
-export function ownCopy(templateId) {
+export const ownCopy = (templateId) => ownCopies(templateId)[0] ?? null;
+
+/** All of the singer's own copies of a library song, the newest first. */
+export function ownCopies(templateId) {
     return projects.list
         .filter((p) => p.template?.id === templateId && !p.shared && !p.course && !p.beta && !p.idea)
-        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0] ?? null;
+        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
 }
 
 /**

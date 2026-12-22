@@ -47,7 +47,7 @@ so neither side can drift without a test failing.
   the server.
 - **Caching.** Answers are `Cache-Control: no-store`, except the public, read-mostly reads
   (`templates.catalogue`, `explore.list`, `profiles.show`, `profiles.harmonies`, `comments.list`,
-  `harmonies.fills.list`, `ideas.list`, `ideas.show`, `choirs.show`, `choirs.voices.list`,
+  `harmonies.fills.list`, `harmonies.flight`, `ideas.list`, `ideas.show`, `choirs.show`, `choirs.voices.list`,
   `billing.prices`): those are `private, no-cache` with an `ETag`, and a request with
   `If-None-Match` set to it answers `304 Not Modified` with no body when nothing changed. Browsers
   do this by themselves; an app that sends `If-None-Match` keeps the last body and reuses it on a
@@ -554,6 +554,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `harmonies.open` | `PUT /api/harmonies/{id}/open` | The owner | N5 |
 | `harmonies.stems` | `GET /api/harmonies/{id}/stems` | Anyone signed in | N5 |
 | `harmonies.fills.list` | `GET /api/harmonies/{id}/fills` | Anyone | N5 |
+| `harmonies.flight` | `GET /api/harmonies/{id}/flight` | Anyone with the link | M6 |
 | `choirs.show` | `GET /api/choirs/{song}` | Anyone | N6 |
 | `choirs.voices.list` | `GET /api/choirs/{song}/voices` | Anyone | N6 |
 | `choirs.join` | `POST /api/choirs/{song}/voices` | Anyone signed in | N6 |
@@ -3246,7 +3247,7 @@ Start Checkout. **Request:** `{ "interval": "year", "currency": "usd", "trial": 
   (a shared private arrangement, behind `plus_private`), and since 2026-11-21 `choir_download` (Download on a choir song
   made from your voice) and `choir_song` (more choir songs once the free one is had), and since 2026-11-23
   `choir_settings` (Choir settings) and `choir_friends` (a choir with more friends). Later ones: `mix_download`,
-  `video_mark`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
+  `video_mark`, `video_flight`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
   2026-12-07 the site's links, `landing`, `pricing` and `pricing-table`, and `direct`, the Plus page opened from nowhere we
   know. The app sends the page's `?from=` as it is: anything else at all, an older app's `plus_song` too, is kept as
   `other`, never a `422`;
@@ -3592,6 +3593,24 @@ its visibility stays, and the old audio is deleted and taken off the CDN. `404 n
 on this project; `409 share_updating`: an earlier new mix for it is still being processed (one not yet uploaded makes
 way).
 
+**A flight of Fly the Song** (docs/fly-replay-plan.md, step 2): optional `flight`, what the page needs to fly the plane as it was
+sung, beside the mix it's heard with. `{ "v": 1, "land": 3141592653, "octave": -12, "shift": 3, "part": "soprano", "fork": null,
+"from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null }`, and no other field (`422`):
+- `v`, the rules' version, 1; `land`, the country's number (0 to 4294967295); `octave`, how far the tune is from the voice (-24 to 24,
+  by 12); `shift`, the key, in semitones from the song's own (-24 to 24);
+- `part`, the part flown, and `fork`, the part its forks lead to (null when it had none), both keys of the song's parts;
+- `line`, the singer's pitch: base64 of two bytes (little end first) for each 60th of a second from `from`, the first one's time in
+  the song in seconds (-30 to 30); MIDI times 20, 480 to 2540, or 0 for no pitch. At most
+  100,800 characters, a ten-minute mix and half a minute more;
+- `rings`, a letter a ring in order: `c` caught, `m` missed, `o` passed by for the other line; `forks`, the same for the second line's rings
+  (each at most 2000).
+  They're shown as sent and never judged again.
+- `409 flight_mismatch`: the project isn't from one of our songs, the song hasn't got the part, there are more rings than the part has
+  notes, or the line runs more than 30 seconds past the mix.
+- While the `flight_shares` switch isn't on for this person the mix is shared and the flight isn't kept (`hasFlight` false).
+- With `replaces`, the new mix's flight takes the old one's place, and a mix without one leaves none.
+- Kept with the share only, and cleared with its sound when the share is deleted or taken down for good: `harmonies.show` says `hasFlight`, the page holds the line, and the account's export has it.
+
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 201 |  | `harmonies.create.json` | `harmonies.create.201.json` |
@@ -3606,6 +3625,7 @@ way).
 | 409 | `no_takes` | `error.json` | `harmonies.create.no_takes.json` |
 | 409 | `fill_mismatch` | `error.json` | `harmonies.create.fill_mismatch.json` |
 | 409 | `mix_mismatch` | `error.json` | `harmonies.create.mix_mismatch.json` |
+| 409 | `flight_mismatch` | `error.json` | `harmonies.create.flight_mismatch.json` |
 | 422 | `validation_failed` | `error.json` | `harmonies.create.validation_failed.json` |
 | 423 | `paused` | `error.json` | `harmonies.create.paused.json` |
 | 429 | `rate_limited` | `error.json` | `harmonies.create.rate_limited.json` |
@@ -3641,6 +3661,19 @@ One harmony, with `audioUrl` and `cardUrl` (valid 15 minutes) once it's `ready`.
 |---|---|---|---|
 | 200 |  | `harmonies.show.json` | `harmonies.show.200.json` |
 | 404 | `not_found` | `error.json` | `harmonies.show.not_found.json` |
+
+#### `harmonies.flight`
+
+What a friend sings with (docs/fly-replay-plan.md, step 4): a shared flight of Fly the Song, as its page has it, for the game. Nothing comes
+back from it: what the friend sings stays on their device. `song` at the version it was flown in, `flights` one for each voice in the audio (the
+fields as `harmonies.create` takes them; the parts in it are taken), `audio` the share's own, its `frames` so a decoder's padding can be left
+out, `beatZeroSeconds` where the song starts in it. `addsOpen`: whether a friend's voice can be sent back (false until it can). No account.
+`404` as the page: gone, hidden, made private, no flight, or its sharer's switch is off. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `harmonies.flight.json` | `harmonies.flight.200.json` |
+| 404 | `not_found` | `error.json` | `harmonies.flight.not_found.json` |
 
 #### `harmonies.update`
 
@@ -8337,6 +8370,12 @@ $harmony = [
     'cardUrl' => 'https://cdn.../h/abc.jpg',      // 1200 x 630 JPEG
     'pageUrl' => 'https://stackapella.com/h/k3Xb9QmT7wLp',
     'createdAt' => '2026-10-26T14:05:00Z',
+    // Its flight of Fly the Song as harmonies.create took it, and the song it was flown in; null without one, or while the
+    // `flight_shares` switch isn't on for its sharer.
+    'flight' => ['v' => 1, 'land' => 3141592653, 'octave' => -12, 'shift' => 3, 'part' => 'soprano', 'fork' => null, 'from' => -1.6, 'line' => '...', 'rings' => 'ccmc', 'forks' => null, 'template' => ['id' => 'amazing-grace', 'version' => 6],
+        // The song as the game's rules read it: id, tempo, timeSignature, genre, chords, sections (phrases) and parts (key, name, melody, range, notes).
+        'song' => ['id' => 'amazing-grace', 'tempo' => 80, ...],
+        'beatZeroSeconds' => 1.66],               // where the song's first beat is in the mix
 ];
 $meta = [                                         // for the <head>: OG and Twitter tags
     'title' => 'Silent Night for Mum',            // the page's <title> and og:title

@@ -76,19 +76,33 @@ def quiet_moment(f, caught, what):
     """Waits for `caught` rings and then for the next ring to be over a second off (a long note held, or a rest): a shot stops
     the page for a moment, and on a busy machine a short note could go by inside it unheard."""
     f.wait(f"""(() => {{ const r = {ROOT}; if (!r || Number(r.dataset.kiteThrough) < {caught}) return false;
-        const next = JSON.parse(r.dataset.kiteNotes)[r.dataset.kiteRingStates.indexOf('a')];
+        const next = JSON.parse(r.dataset.kiteNotes).find((note) => note[3] === r.dataset.kiteRingStates.indexOf('a')); // its ring
         return !next || Number(r.dataset.kiteStart) + next[0] * Number(r.dataset.kiteSpb) - window.fakeSinger.c.currentTime > 1; }})()""", timeout=120, what=what)
 
 
-def side_view(f):
-    """The side view: on the screen, beside Back, over the words, its word (when it shows) between the two."""
+def clear_view(f):
+    """Nothing is laid over the picture (Hillel, 2026-12-22): no strip while it's drawn, and the word by the plane, when it shows,
+    on the screen, clear of Back, of the words and of the notes to come, which are painted at the picture's left edge."""
     boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.right, r.bottom] : null; };
-        return { strip: box('[data-flight-height]'), back: box('[data-kite-back]'), way: box('[data-kite-hint]'), words: box('[data-kite-words]'), width: innerWidth }; })()""")
-    left, top, right, bottom = boxes["strip"]
-    assert left >= boxes["back"][2] and right <= boxes["width"] and top >= 0, f"the side view: {boxes}"
+        return { strip: box('[data-flight-height]'), back: box('[data-kite-back]'), way: box('[data-kite-hint]'), words: box('[data-kite-words]'), width: innerWidth, height: innerHeight }; })()""")
+    assert not boxes["strip"], f"a strip over the picture: {boxes}"
     if boxes["way"]:
-        assert boxes["way"][1] >= bottom and boxes["way"][0] >= 0 and boxes["way"][2] <= boxes["width"], f"the word by the plane: {boxes}"
+        reach = f.js(f"(await import('/js/flight-notes.js')).reachFor({boxes['width']}, {boxes['height']})")
+        assert boxes["way"][0] >= reach, f"the word by the plane over the notes to come (to {reach}): {boxes}"
+        assert boxes["way"][1] >= boxes["back"][3] and boxes["way"][0] >= 0 and boxes["way"][2] <= boxes["width"], f"the word by the plane: {boxes}"
         assert not boxes["words"] or boxes["way"][3] <= boxes["words"][1], f"the word over the lyrics: {boxes}"
+
+
+def simple_start(f):
+    """The start is the song's name, one button and the mic (Hillel, 2026-12-22: "simplify the start panel, just song and mic
+    choice"), nothing else to choose, and the plane in sight between them."""
+    seen = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => Object.keys(b.dataset).join())")
+    assert seen[:2] == ["flightChoose", "kiteStartButton"] and seen[2:] in ([], ["kiteMicChange"]), f"the song, Start and the mic, nothing more: {seen}"
+    boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top / innerHeight, r.bottom / innerHeight]; };
+        return { name: box('[data-kite-name]'), foot: box('[data-kite-foot]') }; })()""")
+    assert boxes["name"][1] < 0.45 and 0.78 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
+    small = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => b.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length")
+    assert small == 0, f"{small} buttons under 44 px"
 
 
 def open_kite(f):
@@ -107,42 +121,58 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     open_kite(f)
     assert f.js("document.querySelector('meta[name=robots]')?.content") == "noindex", "the game's page isn't noindex"
-    assert f.js("JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes).length") == 35, "Amazing Grace's 35 melody notes aren't its rings"
+    assert f.js("JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes).length") == 35, "Amazing Grace's 35 melody notes aren't all to be sung"
+    assert f.js(f"{ROOT}.dataset.kiteRings") == "28", "a word that slides is one ring"
     f.no_sideways("the start")
     f.shot("start")
+    simple_start(f)
 
     # Silence after the first note: the plane drifts down, nothing is flown through.
+    # A musician's count, up with the clicks: 1 2 3 in three, never a countdown (Hillel, 2026-12-22).
+    f.run("""window.counted = []; const look = () => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n);
+        if (n || !counted.length) requestAnimationFrame(look); else window.countOver = true; }; look();""")
     lift_off(f, "sing-any-note")
-    f.wait("document.querySelector('[data-kite-count]')", what="the count-in")
+    f.wait("window.counted.length === 2", what="the count-in's second beat")
     f.shot("count-in")
-    f.wait(f"Number({ROOT}.dataset.kiteStart) > 0 && window.fakeSinger.c.currentTime > Number({ROOT}.dataset.kiteStart) - 0.4", timeout=10, what="the count-in's last beat")
+    # Over the way, where the first words to sing by were: it never hides the plane, its first ring or the words.
+    count, words = f.js("['[data-kite-count] > span', '[data-kite-words]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.top / innerHeight, r.bottom / innerHeight] : null; })")
+    assert count[1] <= 0.36 and (not words or count[1] <= words[0]), f"the count's place: {count}, the words {words}"
+    f.wait("window.countOver", timeout=10, what="the count-in's end")
+    counted = f.js("window.counted.join(' ')")
+    assert counted == "1 2 3", f"the count-in read {counted}"
     high = f.js(f"Number({ROOT}.dataset.kiteY)")
     assert f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)[0][2]") == 62, "the held G set the song's own key: its first note D4"
     f.run("await new Promise((r) => setTimeout(r, 2000))")
     low = f.js(f"Number({ROOT}.dataset.kiteY)")
     assert low < high - 2.5, f"in silence the plane should drift down: {high} then {low}"
     assert f.js(f"{ROOT}.dataset.kiteThrough") == "0", "a ring was flown through in silence"
-    side_view(f)
+    clear_view(f)
     assert f.js("document.querySelector('[data-flight-way]')") is None, "silence is never told a way"
     f.shot("silent-drifts-down")
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
 
-    # Sung three semitones under: the word by the plane says higher, with its arrow, clear of the strip and the words.
+    # Sung three semitones under: the word by the plane says higher, with its arrow, clear of Back and the words.
     open_kite(f)
     lift_off(f)
     assert f.js(SING.replace("hz(midi)", "hz(midi - 3)")) == 35
     f.wait("document.querySelector('[data-flight-way=higher]')", timeout=15, what="the way to the note, for a flat voice")
     assert f.js("document.querySelector('[data-kite-hint]').textContent").strip() == "Higher"
     assert f.js("document.querySelector('[data-kite-hint] [data-flight-steps]')?.dataset.flightSteps") == "2", "three semitones is two arrows"
-    side_view(f)
+    clear_view(f)
     f.no_sideways("flat")
     f.shot("flat-higher")
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
 
-    # Sung: every ring flown through.
+    # Sung: every ring flown through, over a country of its own.
     open_kite(f)
+    lands = {f.js(f"{ROOT}.dataset.kiteLand")}
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
+    open_kite(f)
+    lands.add(f.js(f"{ROOT}.dataset.kiteLand"))
+    assert len(lands) == 2, f"two flights over the same country: {lands}"
     lift_off(f)
     assert f.js(SING) == 35
     quiet_moment(f, 5, "the first phrase's rings")
@@ -151,9 +181,9 @@ def journey(f):
     f.shot("flying")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
-    assert through == "35", f"sung on its beats, every ring should be flown through: {through} of 35, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
+    assert through == "28", f"sung on its beats, every ring should be flown through: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
-    assert result.startswith("35 of 35 stars"), result
+    assert result.startswith("28 of 28 stars"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
     assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith("/songs/amazing-grace")
     f.run("await new Promise((r) => setTimeout(r, 3200))")
@@ -165,17 +195,13 @@ def journey(f):
         assert kind in sent, f"{kind} wasn't counted: {sent}"
     assert sent.count("kite_end") == 1, sent
     assert f.js("document.querySelector('[data-kite-again]')") is not None, "Fly again"
-    # The flight is a take of the song's tune, kept as Sing keeps one: heard in the studio.
-    f.wait("document.querySelector('[data-kite-hear-take]')", timeout=15, what="Hear your take")
+    # The flight is a take of the song's tune, kept as Sing keeps one. Watched again: kite_watch.py.
+    f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=15, what="Watch and listen, once the take is kept")
     # Scored as Sing scores a take, and sent to the tune's board on Sing's terms (the ring score never goes there).
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=30, what="the take's own score")
-    words = f.js("document.querySelector('[data-kite-take-score]').textContent")
-    assert "% on pitch" in words, words
-    f.shot("the-takes-score")
-    f.run("document.querySelector('[data-kite-hear-take]').click()")
-    f.wait("location.pathname.startsWith('/p/')", timeout=20, what="the studio")
-    f.wait("(await import('/js/stores/session.js')).session.parts.some((p) => p.templatePartKey === 'soprano' && p.frames > 0 && p.recordedAt)", timeout=20, what="the tune's take, kept")
-    f.shot("the-take-in-the-studio")
+    percent = f.js("Number(document.querySelector('[data-kite-take-score]').dataset.kiteTakeScore)")
+    assert percent > 50, f"the take's own score: {percent}"
+    assert f.js("(await import('/js/stores/session.js')).session.parts.some((p) => p.templatePartKey === 'soprano' && p.frames > 0 && p.recordedAt)"), "the tune's take, kept"
 
     speaker_bleed(f)
 

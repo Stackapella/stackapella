@@ -30,7 +30,7 @@ def opened(f, address="/fly-the-song"):
 def ended(f, what):
     f.wait(f"{PHASE} === 'done'", timeout=90, what=f"{what}: the end")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
-    assert through == "35", f"{what}: {through} of 35, {f.js(ROOT + '.dataset.kiteRingStates')}"
+    assert through == "28", f"{what}: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')}"
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=30, what=f"{what}: the take, kept and scored")
 
 

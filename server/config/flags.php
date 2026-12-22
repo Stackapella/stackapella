@@ -194,6 +194,9 @@ return [
     // Send it to someone: Happy Birthday, a carol or a Hanukkah song sung for someone, the name only ever on a card
     // made on the device (config/gifts.php, auth.config giftSongs).
     'gifts' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // flight_shares: a flight of Fly the Song shared as it was sung, its pitch line with the mix, flown again on the link's page
+    // (docs/fly-replay-plan.md, App\Support\Sharing\Flight). Off until Hillel's yes on the privacy lines; staff per account.
+    'flight_shares' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Parts on your own songs: 2 free, unlimited with Plus (docs/plus-value-plan.md, feature 1; Hillel, 2026-12-21: "free
     // gets 2 tracks, plus is unlimited", and on when to switch it on: "now"). On from the start (`default`); it exists only
     // so it can be turned off if the read says so (App\Support\Usage\PartLimit). Retired once the read is in.

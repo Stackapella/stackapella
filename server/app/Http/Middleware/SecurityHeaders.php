@@ -30,6 +30,9 @@ final class SecurityHeaders
 {
     public const APP_PAGE = 'stackapella.app_page';
 
+    /** A shared flight's page (HarmonyPageController): it draws with the app's pinned three.js, by the app's import map. */
+    public const FLIGHT_PAGE = 'stackapella.flight_page';
+
     /**
      * The free tools that listen (config tools.listening: the tuner, the vocal range test and the audio
      * latency test's mic round trip) open the mic on a tap, on the device only; no other tool may ask.
@@ -98,7 +101,7 @@ final class SecurityHeaders
             $headers->set('Content-Security-Policy', match (true) {
                 $request->is('api/*') => "default-src 'none'; frame-ancestors 'none'",
                 $isApp => $this->appPolicy($isAdmin),
-                default => $this->pagePolicy($isAdmin, $isEmbed, $request->is('embed/tools/*')),
+                default => $this->pagePolicy($isAdmin, $isEmbed, $request->is('embed/tools/*'), $request->attributes->get(self::FLIGHT_PAGE) === true),
             });
         }
 
@@ -138,7 +141,7 @@ final class SecurityHeaders
         ]);
     }
 
-    private function pagePolicy(bool $isAdmin, bool $isEmbed = false, bool $isToolEmbed = false): string
+    private function pagePolicy(bool $isAdmin, bool $isEmbed = false, bool $isToolEmbed = false, bool $isFlight = false): string
     {
         $media = $this->origin((string) config('filesystems.disks.media.url'));
         // A shared page's Report form shows Turnstile in shield mode, so reports keep coming in
@@ -149,7 +152,7 @@ final class SecurityHeaders
             'default-src' => ["'self'"],
             // GamePreload's one inline script (game mode's sheet and VT323 started early), by its hash, where it's drawn: the
             // public pages and the tool embeds, never the admin or another embed.
-            'script-src' => ["'self'", ...(! $isAdmin && (! $isEmbed || $isToolEmbed) ? [GamePreload::hash()] : []), ...$turnstile],
+            'script-src' => ["'self'", ...(! $isAdmin && (! $isEmbed || $isToolEmbed) ? [GamePreload::hash()] : []), ...($isFlight ? $this->shell->drawingSources() : []), ...$turnstile],
             // Our own embeds may be framed by a page of ours (/tools/embed previews them); the admin and
             // the embeds themselves frame nothing.
             'frame-src' => $turnstile === [] ? ["'none'"] : ["'self'", ...$turnstile],

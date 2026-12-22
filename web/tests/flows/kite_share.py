@@ -1,0 +1,103 @@
+"""A flight shared from its end card (docs/fly-replay-plan.md, steps 2 and 3; js/flight-share.js, js/flight-film.js), against the mock: with
+`flight_shares` on, Share opens the share sheet every song has, and the link carries the flight (its line, its rings) with one part's sound.
+Below it, once the browser's own trial has shown it can, the video offers Flight: without Plus it opens Plus's sheet and makes nothing. With Plus it's flown again as it's recorded, can be
+stopped, says so when the recorder has stopped and tries again, and is an MP4 as tall as a phone (made to the end on one size, FLOW_FILM, the phone's unless asked: it takes as long as the song). With the switch off, Share is the
+picture of the stars, as before.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+
+SHEET = "document.querySelector('[data-plus-moment]')"
+FILMING = "document.querySelector('[data-flight-filming]')"
+ACCOUNT = "const { account } = await import('/js/stores/account.js');"
+
+
+def journey(f):
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.go("/fly-the-song?land=77", f"{PHASE} === 'ready'")
+    f.run(HEADPHONES)
+    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true }}; account.me = {{ ...account.me, plan: 'free' }};")
+    lift_off(f)
+    assert f.js(SING) == 35
+    f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
+    f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=15, what="the take kept")
+    # The mock has no account to save to: the project as the account would have it, so sharing goes on.
+    f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
+    f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
+    f.wait("document.querySelector('form[data-share]')", what="the share sheet")
+    assert not f.js("!!document.querySelector('form[data-share] [role=radiogroup]')"), "a flight is one part: nothing to choose"
+    f.wait_text(t(f, "kite.share.anyone"))
+    f.no_sideways("the share sheet")
+    f.shot("sheet")
+    f.click_t("share.createLink")
+    f.wait("document.querySelector('[data-video-layout]')", timeout=60, what="the link")
+    body = f.js("globalThis.mockShareBody")
+    assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
+    assert len(body["tracks"]) == 1 and body["beatZeroSeconds"] > 0, "one part's sound, and where its first beat is"
+
+    # Flight first; it's Plus's.
+    assert f.js("document.querySelector('[data-video-layout] input:checked').value") == "flight"
+    assert f.js("JSON.parse(localStorage.getItem('stackapella.flightFilm')).works") is True, "the browser's own trial, kept"
+    f.wait("/about 4[78] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
+    assert t(f, "home.plus") in f.js("document.querySelector('[data-make-video]').textContent"), "the button says it's Plus"
+    f.run("document.querySelector('[data-video-layout]').scrollIntoView({ block: 'center' })")
+    f.no_sideways("the link, and the video")
+    f.shot("video")
+    f.run("document.querySelector('[data-make-video]').click()")
+    f.wait(SHEET, what="Plus's sheet")
+    assert f.js(f"{SHEET}.dataset.moment") == "video_flight" and not f.js(f"!!{FILMING}")
+    f.shot("plus")
+    label = json.dumps(t(f, "common.notNow"))
+    f.run(f"[...{SHEET}.querySelectorAll('button')].find((b) => b.textContent.includes({label})).click()")
+    f.wait("document.querySelector('[data-make-video]')", what="back to the link")
+
+    # With Plus: made here, and stopped when asked, with nothing of it left on the page.
+    f.run(f"{ACCOUNT} account.me = {{ ...account.me, plan: 'plus' }};")
+    f.run("document.querySelector('[data-make-video]').click()")
+    f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 8", timeout=60, what="the film under way")
+    f.run(f"{FILMING}.scrollIntoView({{ block: 'center' }})")
+    f.no_sideways("the film being made")
+    f.shot("filming")
+    f.run("document.querySelector('[data-flight-film-stop]').click()")
+    f.wait("document.querySelector('[data-make-video]')", what="stopped, back to the choices")
+    assert f.js("document.querySelectorAll('body > canvas').length") == 0, "its canvas is left on the page"
+    assert t(f, "home.plus") not in f.js("document.querySelector('[data-make-video]').textContent")
+    f.expected_errors.append("The recorder gave nothing")
+    # A recorder that stops giving anything: said within seconds, with a way to try again, and never a bar that sits still.
+    f.run("""window.realData = Object.getOwnPropertyDescriptor(MediaRecorder.prototype, 'ondataavailable'); Object.defineProperty(MediaRecorder.prototype, 'ondataavailable', { configurable: true, set() {} });
+        document.querySelector('[data-make-video]').click()""")
+    f.wait("document.querySelector('[data-flight-film-failed]')", timeout=30, what="said that it stopped")
+    f.run("Object.defineProperty(MediaRecorder.prototype, 'ondataavailable', window.realData); document.querySelector('[data-flight-film-failed]').scrollIntoView({ block: 'center' })")
+    f.no_sideways("the video that stopped")
+    f.shot("stopped")
+    f.run("document.querySelector('[data-flight-film-retry]').click()")
+    f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 3", timeout=60, what="tried again")
+    if os.environ.get("FLOW_FILM", "phone") == f.size:
+        f.wait("document.querySelector('a[download$=\".mp4\"]')", timeout=120, what="the film")
+        film = f.js("""(async () => { const url = document.querySelector('a[download$=".mp4"]').href; const blob = await (await fetch(url)).blob(); const v = document.createElement('video'); v.muted = true; v.src = url;
+            await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return { type: blob.type, bytes: blob.size, wide: v.videoWidth, tall: v.videoHeight, seconds: v.duration }; })()""")
+        print(f"  {f.size}: {film}")
+        assert film["type"] == "video/mp4" and (film["wide"], film["tall"]) == (1080, 1920) and film["bytes"] > 1_000_000, film
+        f.run("document.querySelector('a[download$=\".mp4\"]').scrollIntoView({ block: 'center' })")
+        f.shot("film-ready")
+    else:
+        f.run("document.querySelector('[data-flight-film-stop]').click()")  # the sheet doesn't close on a film being made
+        f.wait("document.querySelector('[data-make-video]')", what="stopped again")
+
+    # Closed: the end card, focus back on Share. With the switch off, the sheet never comes.
+    f.press("Escape")
+    f.wait(f"{PHASE} === 'done' && !document.querySelector('[data-share-done]')", what="back at the end card")
+    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: false }}; navigator.share = undefined; navigator.canShare = undefined; document.querySelector('[data-kite-share]').click(); await new Promise((r) => setTimeout(r, 1500));")
+    assert not f.js("!!document.querySelector('form[data-share]')"), "the sheet came with the switch off"
+
+
+if __name__ == "__main__":
+    run("kite_share", journey)

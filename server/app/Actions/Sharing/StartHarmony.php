@@ -20,10 +20,12 @@ use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Support\AiVoices\AiGuides;
+use App\Support\Flags;
 use App\Support\Gallery\Gallery;
 use App\Support\Ids;
 use App\Support\Moderation\TextFilter;
 use App\Support\OwnChoir\OwnChoir;
+use App\Support\Sharing\Flight;
 use App\Support\Storage\Uploads;
 use App\Support\Templates\Imported;
 use App\Support\Trust\TrustLevel;
@@ -45,10 +47,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartHarmony
 {
-    public function __construct(private readonly TrustLevel $trust, private readonly Uploads $uploads, private readonly ShareGate $gate, private readonly Plans $plans, private readonly UploadBytes $uploadBytes) {}
+    public function __construct(private readonly TrustLevel $trust, private readonly Uploads $uploads, private readonly ShareGate $gate, private readonly Plans $plans, private readonly UploadBytes $uploadBytes, private readonly Flags $flags) {}
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      * @return array{harmony: Harmony, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: DateTimeInterface}|null}
      */
     public function handle(User $user, array $data, string $ip): array
@@ -73,7 +75,7 @@ final class StartHarmony
     }
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      */
     private function start(User $user, array $data, string $ip): Harmony
     {
@@ -163,6 +165,13 @@ final class StartHarmony
             Imported::refuse();
         }
 
+        // A flight of Fly the Song: without the switch the mix is shared and its flight isn't kept, so nobody's share fails.
+        $flight = ($data['flight'] ?? null) !== null && $this->flags->onFor(Flight::FLAG, $user) ? $data['flight'] : null;
+
+        if ($flight !== null && ! Flight::fits($flight, $version, $data['frames'] / $data['sampleRate'])) {
+            throw new Refusal(409, 'flight_mismatch');
+        }
+
         $title = trim((string) ($data['title'] ?? ''));
 
         $harmony = new Harmony([
@@ -189,6 +198,7 @@ final class StartHarmony
             // Random and immutable, never guessable from the person or the song.
             'upload_key' => 'uploads/harmonies/'.Str::lower(Str::random(32)).'.wav',
             'tracks' => $this->tracks($project, $data['tracks']),
+            'flight' => $flight === null ? null : Flight::kept($flight),
             'guide_ids' => $guideIds = $this->guideIds($data['guides'] ?? [], $version, $user),
             // Its AI parts kept on the share itself: a real take or a withdrawal can retire the guide later, while the
             // mix still holds the AI singing, and its page must still say so.

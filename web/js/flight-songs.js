@@ -25,6 +25,15 @@ export function flightAsk(search) {
     return { song, part: song ? query.get('part') : null, linked: asked !== null };
 }
 
+/**
+ * A flight's own number, for a land of its own (flight-world/wander.js): a new one each time, so no two flights cross the same
+ * country (Hillel, 2026-12-22). `?land=<n>` asks for one again: a test, a film, or a land someone wants to show.
+ */
+export function landFor(search, roll = () => crypto.getRandomValues(new Uint32Array(1))[0]) {
+    const asked = new URLSearchParams(search).get('land');
+    return /^\d{1,10}$/.test(asked ?? '') ? Number(asked) >>> 0 : roll();
+}
+
 /** The game's address for a song and part: the tune is the song's own link. `search`: the address's other parameters, kept. */
 export function flightPath(song, part = null, search = '') {
     const query = new URLSearchParams(search);

@@ -46,21 +46,20 @@ def journey(f):
             f.shot(label)
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
-    assert through == "35", f"{through} of 35, {f.js(ROOT + '.dataset.kiteRingStates')}"
+    assert through == "28", f"{through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')}"
     f.run("await new Promise((r) => setTimeout(r, 3800))")
     f.no_sideways("the end")
     f.shot("end-stars")
-    # The card stays small, so the stars and the sunrise have the sky; More opens the rest.
+    # The card stays small, so the stars and the sunrise have the sky.
     card = "document.querySelector('[data-kite-end]').getBoundingClientRect().height"
     assert f.js(card) < 300, f"the end card is {f.js(card)} px tall over the stars"
-    assert not f.js("document.querySelector('[data-kite-share]').offsetHeight"), "the rest waits behind More"
+    assert f.js("[...document.querySelectorAll('[data-kite-end] button, [data-kite-end] a')].filter((b) => !b.offsetHeight).length") == 0, "nothing is hidden behind More"
     f.run("await new Promise((r) => setTimeout(r, 7000))")
     f.shot("end-sunrise")
-    f.run("document.querySelector('[data-kite-more]').click()")
-    f.wait("document.querySelector('[data-kite-share]').offsetHeight > 40 && !document.querySelector('[data-kite-more]')", what="More opens the rest")
-    f.no_sideways("the end, opened")
-    f.shot("end-more")
-    assert "Try the harmony paths" in f.js("document.querySelector('[data-kite-again]').textContent")
+    # Watch and Share are the two main buttons, equal and side by side; at most three quiet links under them (Hillel, 2026-12-22).
+    pair = f.js("['watch', 'share'].map((k) => { const r = document.querySelector(`[data-kite-${k}]`).getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round); })")
+    assert pair[0] == pair[1] and pair[0][2] >= 60, f"two equal main buttons: {pair}"
+    assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 5, "two buttons and three links"
     # A second flight: the harmony forks open (the alto's rings, teal, to the side).
     f.run("document.querySelector('[data-kite-again]').click()")
     f.wait(f"{PHASE} === 'tone'", what="the second flight's first moment")

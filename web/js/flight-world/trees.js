@@ -5,7 +5,8 @@
 // `add` one anywhere, `sow` a place's own, `hedge` a patchwork's, then `build` them all.
 
 import * as THREE from 'three';
-import { PAINT, pigment } from './paint.js';
+import { BENT, HAND, PAINT, pigment } from './paint.js';
+import { everyNote } from '../kite-game.js';
 import { dice } from './worlds.js';
 import { hedgeAt, SUNK } from './land.js';
 import { LISTEN } from './life/listen.js';
@@ -14,6 +15,7 @@ const ACROSS = 6;
 const DOWN = 4;
 export const KINDS = ['round', 'round2', 'round3', 'poplar', 'pine', 'pine2', 'scots', 'birch', 'willow', 'bush', 'reed', 'orchard', 'blossom', 'olive', 'cypress', 'bare', 'bare2', 'tuft', 'flora', 'copse', 'firs', 'larch', 'acacia', 'barecopse'];
 const at = (kind) => KINDS.indexOf(kind);
+export const STEM = 0.2; // how much of an avenue tree's height is trunk, under its crown (passages.js draws it)
 
 /** The dabs of one tree: `[x, y, z, w, h, turn, nx, ny, nz, open, leaf]`, in its own card (x -0.5 to 0.5, y 0 to 1 from the ground). */
 function grower(roll) {
@@ -163,7 +165,9 @@ const GROW = {
             const x = (roll() - 0.5) * 0.84;
             const tall = 0.4 + roll() * 0.5;
             const lean = (roll() - 0.4) * 0.3;
-            for (let k = 0; k < 16; k++) { const t = k / 15; g.dab(x + lean * t * t * tall, t * tall, roll() * 0.2, 0.034, 0.0058 * (1.2 - t), Math.PI / 2 - lean * t * 1.8, [lean, 0.4, 0.8], 0.25 + 0.55 * t, 1); }
+            // Each foot goes in where it finds the ground, higher toward the clump's sides: all from one line, it's a cut-out standing on a shelf.
+            const foot = 0.1 * (x / 0.42) ** 2 + 0.07 * ((i * 0.618) % 1);
+            for (let k = 0; k < 16; k++) { const t = k / 15; g.dab(x + lean * t * t * tall, foot + t * (tall - foot), roll() * 0.2, 0.034, 0.0058 * (1.2 - t) * (0.45 + 0.55 * Math.min(1, t * 5)), Math.PI / 2 - lean * t * 1.8, [lean, 0.4, 0.8], 0.25 + 0.55 * t, 1); }
             if (roll() < 0.3) g.dab(x + lean * tall, tall + 0.02, 0.25, 0.036, 0.011, Math.PI / 2 - lean, [0.3, 0.3, 0.8], 0.4, 0);
         }
     },
@@ -298,10 +302,11 @@ void main() {
 }
 
 const CARD = /* glsl */ `
-attribute vec3 aAt; attribute vec3 aSize; attribute vec3 aTint; attribute vec2 aLean;
+${BENT}
+attribute vec3 aAt; attribute vec3 aSize; attribute vec3 aTint; attribute vec2 aLean; attribute float aWalls;
 varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying float vKind;
 varying float vAmong; // 1 where it stands in a wood
-void card() { vUv = uv; vTint = aTint; vKind = floor(aSize.z); vAmong = step(0.1, fract(aSize.z)); vCell = vec2(mod(vKind, ${ACROSS.toFixed(1)}), ${(DOWN - 1).toFixed(1)} - floor(vKind / ${ACROSS.toFixed(1)})); vSeed = fract(aAt.x * 0.37 + aAt.z * 0.11); }
+void card() { vUv = uv; vTint = aTint; vKind = floor(aSize.z); vAmong = step(0.1, fract(aSize.z)) * step(fract(aSize.z), 0.4); vCell = vec2(mod(vKind, ${ACROSS.toFixed(1)}), ${(DOWN - 1).toFixed(1)} - floor(vKind / ${ACROSS.toFixed(1)})); vSeed = fract(aAt.x * 0.37 + aAt.z * 0.11); }
 `;
 const is = (...kinds) => kinds.map((kind) => `abs(vKind - ${at(kind).toFixed(1)}) < 0.5`).join(' || ');
 
@@ -330,24 +335,25 @@ void main() {
     vec3 back = normalize(vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]));
     // Leaned a little back from the eye when it's seen from above, as a crown would show more of its top.
     vec3 up = normalize(vec3(0.0, 1.0, 0.0) - back * 0.16);
-    vec3 w = aAt + right * (position.x * aSize.x * grown + sway) + up * position.y * aSize.y * grown - vec3(0.0, sunk(aAt.z), 0.0);
+    vec3 w = aAt + right * (position.x * aSize.x * grown + sway) + up * (position.y + step(0.4, fract(aSize.z)) * ${STEM.toFixed(2)}) * aSize.y * grown - vec3(0.0, sunk(aAt.z) + aWalls * unrisen(aAt.z), 0.0);
     vUv.x = 0.5 + (uv.x - 0.5) * flip;
     vRight = right * flip; vToward = back;
-    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
 }`,
         fragmentShader: /* glsl */ `
 uniform sampler2D uSheet; uniform float uSnow; uniform vec3 uRim, uGrass, uGrassShade, uDry;
 varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vKind, vGust, vWoke;
 ${PAINT}
+${HAND}
 void main() {
     vec2 uv = (vCell + clamp(vUv, 0.012, 0.988)) / vec2(${ACROSS.toFixed(1)}, ${DOWN.toFixed(1)});
     vec2 px = fwidth(uv) * vec2(textureSize(uSheet, 0));
     float lod = max(0.0, log2(max(px.x, px.y)));
     vec4 s = texture2D(uSheet, uv);
     // Small in the distance, a crown keeps its body.
-    bool low = ${is('flora', 'tuft')};
+    bool low = ${is('flora', 'tuft')}, reeds = ${is('reed')};
     // Grass has no hem: it thins into the meadow it stands in.
-    if (s.a * (1.0 + lod * 0.22) < 0.46 + (low ? (1.0 - smoothstep(0.02, 0.42, vUv.y)) * 1.3 * nz(vWorld.xz * vec2(0.9, 0.7) + vUv.x * 0.8).b : 0.0)) discard;
+    if (s.a * (1.0 + lod * 0.22) < 0.46 + (low ? (1.0 - smoothstep(0.02, 0.42, vUv.y)) * 1.3 * nz(vWorld.xz * vec2(0.9, 0.7) + vUv.x * 0.8).b : 0.0) + (reeds ? (1.0 - smoothstep(0.02, 0.26, vUv.y)) * 1.2 * nz(vWorld.xz * 0.7 + vUv.x * 1.1).b : 0.0)) discard;
     vec3 t = s.rgb / max(s.a, 0.01);
     vec2 f = t.rg * 2.0 - 1.0;
     vec3 n = normalize(vRight * f.x + vec3(0.0, f.y, 0.0) + vToward * sqrt(max(0.05, 1.0 - dot(f, f))));
@@ -370,8 +376,9 @@ void main() {
     sward = mix(sward, uGrass * vec3(0.82, 0.96, 0.8), smoothstep(0.55, 0.3, gn.r) * 0.6);
     vec3 bark = stem ? sward : (pale ? vec3(0.95, 0.92, 0.86) : (${is('scots')} ? vec3(0.74, 0.48, 0.36) : vec3(0.47, 0.38, 0.34))) * (0.55 + 0.6 * open);
     vec3 leaf = vTint * (0.93 + 0.14 * w.g);
-    leaf = mix(leaf, leaf * vec3(1.12, 1.04, 0.8), smoothstep(0.55, 0.9, open) * 0.5);
-    vec3 lit = mix(bark, leaf * 1.14 + 0.035, leafy);
+    leaf = mix(leaf, leaf * vec3(1.08, 1.02, 0.86), smoothstep(0.55, 0.9, open) * 0.5);
+    leaf = mix(leaf, vec3(dot(leaf, vec3(0.32, 0.48, 0.2))) * vec3(1.02, 1.0, 0.92), 0.14);
+    vec3 lit = mix(bark, leaf * 1.08 + 0.03, leafy);
     vec3 shade = mix(bark * vec3(0.6, 0.6, 0.72), leaf * vec3(0.52, 0.64, 0.68), leafy);
     if (uSnow > 0.5 && !stem) {
         float lies = smoothstep(0.42, 0.66, f.y * 0.55 + open * 0.5 + (w.b - 0.5) * 0.25) * mix(0.6, 1.0, leafy);
@@ -381,14 +388,16 @@ void main() {
     }
     if (low) {
         float petal = stem ? leafy : 0.0;
-        tone = toneOf(vec3(0.0, 1.0, 0.0), gm.r * 0.62 + gn.r * 0.26 + 0.06) * shadow;
+        tone = toneOf(vec3(0.0, 1.0, 0.0), gm.r * 0.62 + gn.r * 0.26 + 0.06) * shadow * barsOver(vWorld.xz, vDist);
         vec3 blade = sward * mix(0.84, 1.1, smoothstep(0.1, 0.9, vUv.y) * 0.6 + 0.4 * open);
         lit = mix(blade, lit * 0.96, petal);
         shade = mix(uGrassShade * mix(0.9, 1.08, open), shade * 1.15, petal);
         deep = 0.0;
+        // Long grass stands up out of the shade of the bank: the low sun is still on its ears.
+        tone = max(tone, 0.85 * max(shadow, 0.8) * smoothstep(0.3, 0.8, vUv.y) * (1.0 - petal) * (1.0 - 0.8 * uNight));
     }
-    vec3 c = washOf(lit, shade, tone);
-    c *= 1.0 - 0.42 * deep * leafy;
+    vec3 c = low ? washOf(lit, shade, tone) : laid(lit, shade, tone, w.g * 0.6 + w.b * 0.4);
+    c = pooled(c, 0.72 * deep * leafy);
     // Leaves with the sun behind them: gold comes through where they're thin.
     float thin = smoothstep(0.35, 0.9, open) * leafy;
     c += uLightColor * leaf * vec3(1.15, 1.0, 0.55) * thin * back * back * (0.2 + 0.55 * uDusk) * (1.0 - uNight) * shadow;
@@ -417,7 +426,7 @@ void main() {
     vec2 across = vec2(-away.y, away.x);
     vec2 off = away * position.y * aSize.y * stretch + across * position.x * aSize.x * 0.95;
     vec3 w = aAt + vec3(off.x, dot(off, aLean) + 0.2, off.y);
-    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = dot(aLean, aLean) > 2.6 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * bent(mv); // on a cliff there's no ground for it to lie on
 }`,
         fragmentShader: /* glsl */ `
 uniform sampler2D uSheet; varying vec2 vUv; varying vec2 vCell; varying vec3 vWorld; varying float vDist; varying float vSeed; varying vec3 vTint; varying float vKind, vAmong;
@@ -440,9 +449,9 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
     const LEAF = { round2: 'round', round3: 'round', pine2: 'pine', scots: 'pine', copse: 'round', firs: 'pine', barecopse: 'round', acacia: 'round' };
     const flowers = pigments.flower;
 
-    function add(kind, x, beat, size, roll, tint = null, among = false) {
+    function add(kind, x, beat, size, roll, tint = null, among = false, hue = roll, stem = false, lift = null) {
         kind = forest.instead?.[kind] ?? kind;
-        const y = lay.height(x, beat);
+        const y = lift ?? lay.height(x, beat);
         let face = kind;
         if (kind === 'round') face = ['round', 'round2', 'round3'][Math.floor(roll() * 3)];
         else if (kind === 'pine') face = roll() < 0.45 ? 'pine2' : 'pine';
@@ -451,17 +460,17 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
         else if (winter && BARE[face]) face = BARE[face];
         if (winter && (face === 'pine' || face === 'firs')) kind = 'pine';
         const tints = kind === 'larch' ? [0xd9a445, 0xe0b652, 0xc98f3e] : kind === 'flora' ? flowers : kind === 'tuft' ? [pigments.lit, pigments.lit, pigments.dry] : pigments.leaves[kind] ?? pigments.leaves[LEAF[kind]] ?? pigments.leaves.round;
-        color.copy(pigment(tint ?? tints[Math.floor(roll() * tints.length)]));
+        color.copy(pigment(tint ?? tints[Math.floor(hue() * tints.length)]));
         const k = 0.92 + roll() * 0.16;
         const tall = size * (0.74 + roll() * 0.52);
         const e = 1.5;
         const lx = (lay.height(x + e, beat) - lay.height(x - e, beat)) / (2 * e);
         const lz = -(lay.height(x, beat + e / BEAT) - lay.height(x, beat - e / BEAT)) / (2 * e);
-        list.push({ x, y: y - 0.03 * tall, beat, w: tall * (WIDE[face] ?? 1), h: tall, cell: at(face) + (among ? 0.25 : 0), r: color.r * k, g: color.g * k, b: color.b * k, lx, lz });
+        list.push({ x, y: y - 0.03 * tall, beat, w: tall * (WIDE[face] ?? 1), h: tall, cell: at(face) + (stem ? 0.5 : among ? 0.25 : 0), r: color.r * k, g: color.g * k, b: color.b * k, lx: lift === null ? lx : 9, lz, risen: lift === null ? null : (lift - lay.water(beat)) * 6 }); // on a ledge it comes up once its wall is there
     }
 
     // The lowest note near each beat, found once.
-    const lows = Array.from({ length: Math.ceil(course.beats) + 1 }, (_, b) => Math.min(course.high, ...course.notes.filter((note) => note.beat + note.length > b - 3.5 && note.beat < b + 3.5).map((note) => note.midi)) - course.low);
+    const lows = Array.from({ length: Math.ceil(course.beats) + 1 }, (_, b) => Math.min(course.high, ...everyNote(course.notes).filter((note) => note.beat + note.length > b - 3.5 && note.beat < b + 3.5).map((note) => note.midi)) - course.low);
     const low = (beat) => lows[Math.max(0, Math.min(lows.length - 1, Math.round(beat)))];
     const room = (x, beat, size) => lay.height(x, beat) + size < low(beat) * UNIT - 3.4; // under the lowest ring near it
     function sow(leg, roll) {
@@ -532,12 +541,20 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
         // The high meadow's own grass and flowers, standing up where you pass close over them.
         if (leg.high && m0.flowers > 0.2 && !winter) {
             const n = Math.round((last - first) * (phone ? 55 : 125));
+            // In masses, each of one kind and one color, biggest in its middle, with open grass between them.
+            let mass = null;
             for (let i = 0; i < n; i++) {
-                const beat = first + roll() * (last - first);
-                const x = way(beat) + (roll() - 0.5) * 2 * (3 + 27 * roll());
+                if (!mass || mass.left-- <= 0) {
+                    const beat = first + roll() * (last - first);
+                    mass = { beat, x: way(beat) + (roll() - 0.5) * 2 * (3 + 27 * roll()), left: 8 + Math.floor(roll() * 12), wide: 1.3 + 2.2 * roll(), kind: roll() < 0.72 ? 'flora' : 'tuft' };
+                }
+                const [u, v] = [roll() + roll() - 1, roll() + roll() - 1];
+                const beat = mass.beat + (v * mass.wide * 1.5) / BEAT;
+                const x = mass.x + u * mass.wide;
                 if (lay.shore(x, beat) < 0.8 || clear(x, beat, 0.5) || lay.face(x, beat) > 0.02 || lay.floorAt(x, beat + 1.1) < lay.floorAt(x, beat) - 0.3) continue;
-                const drift = lay.noise(x * 0.09, beat * 0.32);
-                add(drift > -0.1 && roll() < 0.7 ? 'flora' : 'tuft', x, beat, 0.34 + roll() * 0.42, roll, drift > 0.35 ? flowers[1] : drift > 0.1 ? flowers[0] : null);
+                const drift = lay.noise(mass.x * 0.09, mass.beat * 0.32);
+                const big = (0.5 + 0.75 * (1 - Math.min(1, Math.hypot(u, v)))) * (Math.abs(x - way(beat)) < 4 ? 0.7 : 1);
+                add(mass.kind, x, beat, big * (0.85 + 0.3 * roll()), roll, drift > 0.35 ? flowers[1] : drift > 0.1 ? flowers[0] : null);
             }
         }
     }
@@ -577,6 +594,7 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
             fill('aSize', 3, (t) => [t.w, t.h, t.cell]);
             fill('aTint', 3, (t) => [t.r, t.g, t.b]);
             fill('aLean', 2, (t) => [t.lx, t.lz]);
+            fill('aWalls', 1, (t) => t.risen ?? lay.walls(t.x, t.beat));
             geometry.instanceCount = some.length;
             const mesh = new THREE.Mesh(geometry, trees);
             const shadow = new THREE.Mesh(geometry, shade);

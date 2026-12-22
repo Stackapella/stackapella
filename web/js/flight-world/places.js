@@ -63,6 +63,25 @@ export const LANDS = {
         leaves: { round: [0x9a8f92, 0xa89a98], poplar: [0x9c9294, 0x8f8a90], birch: [0xb9adaa, 0xc7b9b2], pine: [0x2c5f5e, 0x376c66, 0x26525c], willow: [0xa89c98, 0x9a9294], bush: [0x8f8a90, 0xa39a98], reed: [0xc9b58e, 0xb9a98c], orchard: [0x988e90, 0xa89c9a] } }),
 };
 
+/** How a flight's season leans (wander.js), within a world's own pigments: each named one a step toward these. Never snow. */
+const SEASONS = {
+    early: { deep: 0x2c9a9c, lit: 0xd2e27e, shade: 0x66a482, dry: 0xe4e09a, crop: [0xcfd98a, 0x8cc070, 0xe6df9a, 0xa4cf80], leaves: { round: [0xa6cc62, 0x86b862, 0xbcd46e, 0x74a868], poplar: [0x94c062, 0x7fb066], birch: [0xc8dc6c, 0xb2d068], bush: [0x94b862, 0xa8c46c], willow: [0xb8d274, 0xa2c26e] }, forest: { bloom: 0.16 } },
+    high: {},
+    late: { deep: 0x2f6796, lit: 0xdcd488, shade: 0x84997a, dry: 0xeed08a, crop: [0xf0ca6c, 0xc8bd6a, 0xe2a95e, 0xd8cf8a], leaves: { round: [0x9aa85a, 0x84965a, 0xb2ae60, 0x738a5e], poplar: [0xa2a85a, 0x8a9a5c], birch: [0xd2c25e, 0xbcb45e], bush: [0x98985a, 0xa8a264], willow: [0xb8b66a, 0xa2a86a] }, forest: { larch: 0.08 } },
+    turning: { lit: 0xd6cd84, shade: 0x86967a, dry: 0xeac084, crop: [0xeac26c, 0xc0b066, 0xd49c5a, 0xe0d298], leaves: { round: [0xd8953e, 0xbf7440, 0xdfb04e, 0x9aa556], poplar: [0xe2b850, 0xcfa24a], birch: [0xecca60, 0xe0b356], bush: [0xb08c50, 0xa09658], willow: [0xc8b662, 0xb4aa60] }, forest: { larch: 0.18 } },
+};
+/** A world's pigments and its nature with this flight's season in them. */
+export function seasoned(pigments, nature, { name, much }) {
+    const { forest = {}, leaves = {}, ...ground } = SEASONS[name];
+    const mix = (a, b, k) => [16, 8, 0].reduce((sum, bits) => sum + (Math.round(((a >> bits) & 255) * (1 - k) + ((b >> bits) & 255) * k) << bits), 0);
+    const lean = (own, to, k) => (Array.isArray(own) ? own.map((c, i) => mix(c, to[i % to.length], k)) : mix(own, to, k));
+    const made = { ...pigments, leaves: { ...pigments.leaves } };
+    for (const [part, to] of Object.entries(ground)) made[part] = lean(made[part], to, 0.6 * much);
+    for (const [kind, to] of Object.entries(leaves)) made.leaves[kind] = lean(made.leaves[kind], to, 0.8 * much);
+    const own = nature.forest ?? {};
+    return { pigments: made, nature: { ...nature, forest: own.instead ? own : { ...own, ...Object.fromEntries(Object.entries(forest).filter(([part]) => own[part] === undefined).map(([part, k]) => [part, k * much])) } } };
+}
+
 /**
  * What each world's country is made of: its mountains (`tall`; `snowline` in kilometers; `soft`, hills in place of peaks; `mesa`, tops
  * laid flat; `cone`, one great mountain by itself), how wooded (`woods`), how high its valley's sides stand and how far its spurs come down (`wall`, `spur`), how open its

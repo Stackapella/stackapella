@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { Shapes } from '../build.js';
-import { OVER, PAINT, pigment } from '../paint.js';
+import { HAND, OVER, PAINT, pigment } from '../paint.js';
 
 const SILKS = [[0xe4604e, 0xf9ebcf], [0xf1b63f, 0xe4604e], [0x3f8fae, 0xf6efdc], [0xe884a0, 0xfbe6d8], [0x5aa77f, 0xf7e08a], [0x7f74c2, 0xf6c9a2], [0xf0803c, 0xfbe9b8], [0xf6efdf, 0xd8566a]];
 
@@ -22,9 +22,10 @@ export function balloons(scene, U, { phone, roll, keep, lay, course, beat, BEAT,
     const b = [];
     const top = (course.high - course.low) * UNIT;
     for (let i = 0; i < n; i++) {
-        const at = beat + 7 + 33 * ((i + roll() * 0.8) / n);
+        let at = beat + 7 + 33 * ((i + roll() * 0.8) / n);
         const side = i % 2 ? 1 : -1;
         const x = lay.path(at) + side * (9 + roll() ** 1.3 * (phone ? 13 : 34));
+        while (lay.stone(x, at, 6)) at += 1; // out past whatever stands there
         taken(x, at, 2.4);
         const ground = Math.max(lay.height(x, at), lay.water(at) + 0.4);
         const size = 0.72 + roll() * 0.55;
@@ -70,6 +71,7 @@ void main() {
         fragmentShader: /* glsl */ `
 uniform float uBeat; uniform vec3 uRim; varying vec3 vWorld, vNormal, vSilk, vTrim, vAt; varying vec4 vOwn; varying float vDist, vFull;
 ${PAINT}
+${HAND}
 void main() {
     vec3 n = normalize(vNormal); vec3 v = normalize(cameraPosition - vWorld); if (dot(n, v) < 0.0) n = -n;
     float a = atan(vAt.x, vAt.z) / 6.28318 + 0.5; float h = (vAt.y - 1.2) / 5.75;
@@ -77,10 +79,11 @@ void main() {
     float mark = vOwn.w < 0.5 ? step(0.5, fract(a * 6.0)) : vOwn.w < 1.5 ? step(0.5, fract(h * 2.6 + 0.1)) : step(0.5, fract(h * 2.2 + abs(fract(a * 8.0) - 0.5) * 0.7));
     vec3 silk = mix(vSilk, vTrim, mark); bool basket = vAt.y < 1.1;
     if (basket) silk = vec3(0.62, 0.43, 0.3);
-    vec4 m = nz(vWorld.xy * 0.13 + vOwn.z);
+    vec4 m = nz(vAt.xy * 0.13 + vAt.z * 0.07 + vOwn.z), f = nz(vAt.xy * 0.4 + vOwn.z);
     float seam = basket ? 0.0 : smoothstep(0.44, 0.5, abs(fract(a * 12.0) - 0.5)) * 0.14;
     float tone = smoothstep(-0.1, 0.65, dot(n, uLight) + (m.r - 0.5) * 0.3);
-    vec3 c = mix(silk * vec3(0.66, 0.62, 0.78) * uFill * 1.15, silk * uLightColor, tone) * (1.0 - seam) * (0.94 + 0.12 * m.g);
+    vec3 c = laidOn(silk, silk * vec3(0.76, 0.71, 0.9), tone, m.g * 0.6 + f.r * 0.4, smoothstep(0.55, 0.75, m.b)) * (1.0 - seam);
+    c = pooled(touched(c, tone, vec4(m.g, f.g, f.b, m.a)), 0.55 * smoothstep(0.45, 0.15, abs(dot(n, v))) * (1.0 - uNight));
     float back = pow(max(dot(-v, uLight), 0.0), 2.0);
     c += silk * uLightColor * back * 0.35 * (basket ? 0.0 : 1.0); // the light comes through
     c += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.4;
@@ -182,11 +185,12 @@ void main() {
             fragmentShader: /* glsl */ `
 uniform float uMirror, uLevel; uniform vec3 uRim; varying vec3 vWorld, vNormal, vColor; varying float vDist, vSail, vDown;
 ${PAINT}
+${HAND}
 void main() {
     vec3 n = normalize(vNormal), v = normalize(cameraPosition - vWorld); if (dot(n, v) < 0.0) n = -n;
     vec4 m = nz(vWorld.xy * 0.12 + vWorld.z * 0.05);
     float d = dot(n, uLight) + (m.r - 0.5) * 0.3; float tone = smoothstep(0.0, 0.55, d);
-    vec3 c = mix(vColor * vec3(0.6, 0.57, 0.74) * uFill * 1.12, vColor * uLightColor, tone) * (0.92 + 0.14 * m.g);
+    vec3 c = touched(laidOn(vColor, vColor * vec3(0.67, 0.64, 0.83), tone, m.g, smoothstep(0.55, 0.75, m.b)), tone, m.grba);
     if (vSail > 0.5) {
         // Evening light standing in her canvas.
         float back = pow(max(dot(-v, uLight), 0.0), 1.5);

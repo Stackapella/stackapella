@@ -43,6 +43,7 @@ use Illuminate\Support\Str;
  * @property int|null $stored_bytes
  * @property list<float>|null $peaks
  * @property list<array{name: string, color: string, peaks: string, kind?: string}> $tracks
+ * @property array{v: int, land: int, octave: int, shift: int, part: string, fork: string|null, from: float|int, line: string, rings: string, forks: string|null}|null $flight a flight of Fly the Song (App\Support\Sharing\Flight)
  * @property list<int>|null $singer_ids
  * @property list<int>|null $take_ids
  * @property list<string>|null $open_parts
@@ -135,6 +136,7 @@ final class Harmony extends Model
             'stored_bytes' => 'integer',
             'peaks' => 'array',
             'tracks' => 'array',
+            'flight' => 'array',
             'singer_ids' => 'array',
             'take_ids' => 'array',
             'open_parts' => 'array',

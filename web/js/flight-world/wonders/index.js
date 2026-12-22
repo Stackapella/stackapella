@@ -12,18 +12,21 @@ import { bisonOf, dolphinOf } from './herds.js';
 import { fireworks, meteors } from './lights.js';
 import { balloons, tallShip } from './made.js';
 import { wondersFor } from './when.js';
+import { BURSTS } from './farewell.js';
 
-/** `uIce` the water is frozen; `uStarry` the stars lie in it; `uSeaGlow` it lights where it breaks; `uRafts` petals on it; `uLupin` how far the blue has run, where from, and how much; `uRain` a shower far off, `uBow` its rainbow and `uFlicker` the lightning in it; `uHearth` how many of the castle's windows are lit; `uFlash` light thrown on the sky low down; `uMoonDisc` the moon's size. */
+/** `uIce` the water is frozen; `uStarry` the stars lie in it; `uSeaGlow` it lights where it breaks; `uRafts` petals on it; `uLupin` how far the blue has run, where from, and how much; `uRain` a shower far off, `uBow` its rainbow and `uFlicker` the lightning in it; `uHearth` how many of the castle's windows are lit; `uFlash` light thrown on the sky low down; `uBurst` the brightest fireworks now, for the water: where (x, z) and how bright, `uBurstInk` their colors; `uMoonDisc` the moon's size. */
 export function wonderUniforms(U, { ice = false } = {}) {
     for (const name of ['uStarry', 'uSeaGlow', 'uRafts', 'uRain', 'uBow', 'uFlicker', 'uHearth']) U[name] ??= { value: 0 };
     U.uIce = { value: ice ? 1 : 0 };
     U.uMoonDisc = { value: 1 };
     U.uLupin = { value: new THREE.Vector4(-1, 0, 0, 0) };
     U.uFlash = { value: new THREE.Color(0, 0, 0) };
+    U.uBurst = { value: Array.from({ length: BURSTS }, () => new THREE.Vector4()) };
+    U.uBurstInk = { value: Array.from({ length: BURSTS }, () => new THREE.Color(0, 0, 0)) };
     U.uRainAt = { value: 0.3 };
 }
 
-export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, air }) {
+export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, air, rare = null }) {
     const spb = course.secondsPerBeat;
     const pace = BEAT / spb; // units a second the flight goes
     const high = (course.high - course.low) * UNIT;
@@ -125,6 +128,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
             };
         },
         castle: (beat) => ({ run(t) { U.uHearth.value = still ? 1 : clamp(t / Math.max(4, (course.beats - beat) * spb)); } }), // build.js raises it
+        halo: () => ({ early: 60, run(t) { U.uHalo.value = Math.max(U.uHalo.value, (still ? 0.7 : 0.8 * ease((t + 9) / 7) * (1 - ease((t - 9) / 8))) * (1 - U.uDusk.value) * (1 - U.uNight.value)); } }),
         tide: (beat) => ({ beat, run() {} }), // index.js pours it, with the rest of the low cloud
         rainbow: () => ({
             early: 60,
@@ -141,7 +145,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                 U.uRainAt.value = -sunSide * (0.17 + 0.0045 * t);
                 U.uBow.value = ease(t / 3.2) * (1 - ease((t - 8.5) / 4)); // gone before the herd comes
                 // By night it's still out there, far off, lit from inside now and then, too far for any sound.
-                const night = U.uNight.value * (1 - ease((U.uDawn.value - 0.1) / 0.3));
+                const night = world === 'prairie' ? U.uNight.value * (1 - ease((U.uDawn.value - 0.1) / 0.3)) : 0;
                 U.uFlicker.value = 0;
                 if (night < 0.05) return;
                 U.uRain.value = 0.62 * night;
@@ -209,7 +213,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                         const k = u - Math.floor(u);
                         const up = k / 0.62; // of each round it's out of the water so long
                         const b = now + d.lead;
-                        const x = lay.path(b) + d.side * d.out;
+                        const [x] = lay.through(lay.path(b) + d.side * d.out, 0, b, 1);
                         const level = lay.water(b);
                         const flying = up < 1;
                         const y = level - 0.5 + (flying ? 4 * up * (1 - up) * 2.5 : -1.6);
@@ -257,7 +261,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                     // Out on one side of the way, slanting over it far ahead and away; we come up with the last of them.
                     const head = beat + 20 + (now - beat) * speed;
                     if (head < now - 4 || now < beat - 26) return herd.commit(0);
-                    const at = (b, across) => { const k = ease((b - beat - 8) / 26); return lay.path(b) + side * (17 - 31 * k) + across * (6 + 3.5 * Math.sin(b * 0.2)) + 1.4 * Math.sin(b * 0.31); };
+                    const at = (b, across) => { const k = ease((b - beat - 8) / 26); return lay.through(lay.path(b) + side * (17 - 31 * k) + across * (6 + 3.5 * Math.sin(b * 0.2)) + 1.4 * Math.sin(b * 0.31), 0, b, 1.4)[0]; };
                     band.forEach((one, i) => {
                         const b = still ? beat + 14 + one.back * 0.8 : head - one.back + 0.25 * Math.sin(now * 0.4 + one.own);
                         const x = at(b, one.across);
@@ -284,7 +288,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
         },
     };
 
-    for (const { name, beat } of wondersFor(world, course)) {
+    for (const { name, beat } of wondersFor(world, course, rare)) {
         const made = MAKE[name](beat);
         if (made) list.push({ name, beat, early: 0, ...made, t: null });
     }

@@ -3,7 +3,7 @@
 // rest, so nothing is moved by hand from frame to frame.
 
 import * as THREE from 'three';
-import { OVER, PAINT } from '../paint.js';
+import { BENT, OVER, PAINT } from '../paint.js';
 import { LISTEN } from './listen.js';
 
 export const DROP = 0;
@@ -29,6 +29,7 @@ export function spray(scene, U, { phone, pixels, keep }) {
         vertexShader: /* glsl */ `
 ${PAINT}
 ${LISTEN}
+${BENT}
 attribute vec4 aFrom, aGo, aLook; uniform float uPixels; varying float vLife, vKind, vDist, vSeed, vWarm; varying vec3 vWorld;
 void main() {
     float age = uTime - aFrom.w; vKind = floor(aLook.w); vSeed = fract(aFrom.w * 7.31 + aFrom.x * 0.37); vWarm = fract(aLook.w);
@@ -41,7 +42,7 @@ void main() {
         p.x += sin(age * 1.1 + vSeed * 20.0) * 0.12 * age;
     } else p += aGo.xyz * age - vec3(0.0, aLook.z * age * age * 0.5, 0.0);
     float size = mix(aLook.x, aLook.y, vKind > 0.5 ? sqrt(clamp(vLife, 0.0, 1.0)) : clamp(vLife, 0.0, 1.0));
-    vWorld = p; vec4 mv = viewMatrix * vec4(p, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vWorld = p; vec4 mv = viewMatrix * vec4(p, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
     gl_PointSize = age >= 0.0 && vLife < 1.0 ? min(size * uPixels / max(vDist, 1.0), 380.0) : 0.0;
     if (gl_PointSize <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -63,8 +64,11 @@ void main() {
         // Lit on its sun side, blue in its belly; the engine's glow under it, young.
         float side = dot(normalize(vec3(q.x, -q.y, 0.35)), normalize(vec3(uLight.x, uLight.y + 0.25, 0.3)));
         c = mix(uCloudShade * 0.86, mix(uCloudLit, vec3(1.0), 0.3), smoothstep(-0.25, 0.6, side + (n.g - 0.5) * 0.7));
+        // One of a ring (life/train.js): thin all through, so the light comes round it, or each dab's own belly makes a dark crescent of it.
+        float ring = step(0.9, vWarm), warm = ring > 0.5 ? 0.25 : vWarm;
+        c = mix(c, mix(uCloudLit, vec3(1.0), 0.45), ring * 0.8);
         c = mix(c, uGlow, 0.25 * uDusk * (1.0 - uNight));
-        c += vec3(1.0, 0.55, 0.22) * vWarm * (1.0 - smoothstep(0.0, 0.16, vLife)) * (0.15 + 0.85 * uNight + 0.3 * uDusk);
+        c += vec3(1.0, 0.55, 0.22) * warm * ((1.0 - smoothstep(0.0, 0.16, vLife)) + 0.45 * (1.0 - smoothstep(0.1, 0.42, vLife)) * smoothstep(-0.1, 0.4, q.y + (n.b - 0.5) * 0.3)) * (0.15 + 0.85 * uNight + 0.3 * uDusk);
     } else {
         // A torn dab, stretched as it flies, never a bead.
         float turn = vSeed * 6.3; q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * q * vec2(1.0, 1.7);

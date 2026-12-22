@@ -4,7 +4,7 @@
 // (two bones, as a leg is), so a foot that is down stays down and the weight goes over it.
 
 import * as THREE from 'three';
-import { PAINT } from '../paint.js';
+import { BENT, HAND, PAINT } from '../paint.js';
 import { LISTEN } from './listen.js';
 
 export const TAU = Math.PI * 2;
@@ -101,7 +101,7 @@ vec3 posed(sampler2D t, float id, float clip, float phase) {
  * `herd(count)`: a mesh of that many, each set by `put(i, { x, y, z, heading, size, pitch, roll, clip, phase, other, over, coat, points })`
  * (`other` a second clip and `over` how far eased into it), then `commit(n)`.
  */
-export function bake(U, clips, { keep, glow = 0 }) {
+export function bake(U, clips, { keep, glow = 0, pale = 0 }) {
     const first = clips[0](0);
     const points = first.paint.length;
     const rows = clips.length * FRAMES;
@@ -144,17 +144,18 @@ export function bake(U, clips, { keep, glow = 0 }) {
     const baked = { uPose: table(at), uFace: table(face), uBake: { value: new THREE.Vector4(points, rows, FRAMES, 0) } };
     const material = keep(new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        uniforms: { ...U, ...baked, uOwn: { value: glow } },
+        uniforms: { ...U, ...baked, uOwn: { value: glow }, uPale: { value: pale } },
         vertexShader: /* glsl */ `
 ${PAINT}
 ${HERD}
+${BENT}
 attribute float aId, aPaint; attribute vec4 aSpot, aClip; attribute vec4 aTurn; attribute vec3 aCoat, aPoints;
-varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec2 vOwn;
+varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec3 vOwn;
 void main() {
     vec3 p = posed(uPose, aId, aClip.x, aClip.y);
     vec3 n = posed(uFace, aId, aClip.x, aClip.y);
     if (aClip.w > 0.002) { p = mix(p, posed(uPose, aId, aClip.z, aClip.y), aClip.w); n = mix(n, posed(uFace, aId, aClip.z, aClip.y), aClip.w); }
-    vLow = p.y; vPaint = aPaint; vOwn = vec2(p.x, p.z);
+    vLow = p.y; vPaint = aPaint; vOwn = position + aCoat * 3.0; // its own place on the animal, standing: the paint goes with it
     float cr = cos(aTurn.y), sr = sin(aTurn.y), cp = cos(aTurn.x), sp = sin(aTurn.x), ch = cos(aSpot.w), sh = sin(aSpot.w);
     mat3 roll = mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
     mat3 pitch = mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp);
@@ -163,32 +164,36 @@ void main() {
     vec3 w = aSpot.xyz + all * (p * aTurn.z);
     vNormal = all * n; vWorld = w;
     vCoat = aPaint < 1.0 ? mix(aCoat, aPoints, aPaint) : mix(aPoints, vec3(0.97, 0.94, 0.88), aPaint - 1.0);
-    vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
 }`,
         fragmentShader: /* glsl */ `
-varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec2 vOwn; uniform vec3 uRim; uniform float uOwn;
+varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec3 vOwn; uniform vec3 uRim; uniform float uOwn, uPale;
 ${PAINT}
+${HAND}
 void main() {
     vec3 n = normalize(vNormal);
     vec3 v = normalize(cameraPosition - vWorld);
     if (dot(n, v) < 0.0) n = -n;
-    vec4 m = nz(vOwn * 0.35 + vLow * 0.3);
+    vec4 m = nz(vOwn.zy * 0.22 + vOwn.x * 0.13), f = nz(vOwn.zy * 0.9 + vOwn.x * 0.4);
     float l = dot(n, uLight) + (m.r - 0.5) * 0.62; // a coat's light is broken and soft, never a polish
-    float tone = smoothstep(-0.16, 0.66, l);
+    // Pale wool or feathers hold what light there is: in the evening's shade they stay pale, never a dark lump.
+    float pale = smoothstep(0.55, 0.8, dot(vCoat, vec3(0.3, 0.5, 0.2))) * (1.0 - 0.55 * uNight);
+    float tone = max(smoothstep(-0.3, 0.8, l), pale * uPale * (0.34 + 0.2 * smoothstep(-0.5, 0.5, n.y)));
     vec3 lit = vCoat * vec3(1.1, 1.07, 1.0) + 0.03;
     vec3 shade = vCoat * vec3(0.66, 0.58, 0.64) + vec3(0.0, 0.0, 0.01);
-    vec3 c = mix(shade * uFill * 1.1, lit * uLightColor, tone);
-    c *= 0.88 + 0.24 * m.g;
-    c *= 1.0 - 0.16 * smoothstep(0.2, -0.7, n.y) * (1.0 - uNight); // under its belly
+    vec3 c = laidOn(lit, shade, tone * (1.0 - 0.45 * smoothstep(0.1, -0.7, n.y)), m.g * 0.6 + f.r * 0.4, smoothstep(0.55, 0.75, m.b));
+    c = touched(c, tone * smoothstep(0.1, 0.75, n.y), vec4(m.r, f.g, f.b, m.a));
+    c = pooled(c, 0.6 * smoothstep(0.42, 0.16, abs(dot(n, v))) * (1.0 - uNight)); // it dried darkest along its outline
     // Sky on its back, and the low sun round its edges.
     c += uHigh * 0.035 * smoothstep(0.3, 1.0, n.y) * (1.0 - uNight);
-    float edge = pow(1.0 - max(dot(n, v), 0.0), 2.5);
+    float edge = pow(1.0 - max(dot(n, v), 0.0), 2.5) * (1.0 + 0.9 * pale * uPale);
     c += (uGlow * uDusk * (1.0 - uNight) * 0.55 + vec3(0.4, 0.5, 0.75) * uNight * 0.22) * edge * (0.4 + 0.6 * smoothstep(-0.2, 0.6, n.y));
+    c = mix(c, vCoat * mix(uFill, uLightColor, 0.35) * 1.15, 0.5 * pale * uPale * clamp(uNight + 0.6 * uDusk, 0.0, 1.0)); // and by the moon
     c = mix(c, vCoat * mix(vec3(1.0), uLightColor, 0.5), uOwn);
     gl_FragColor = vec4(inAir(c, vWorld, vDist), 1.0);
 }`,
     }));
-    const position = new THREE.BufferAttribute(new Float32Array(points * 3), 3);
+    const position = new THREE.BufferAttribute(new Float32Array(first.position), 3); // as it stands: where its paint is fixed to it
     const ids = new THREE.BufferAttribute(Float32Array.from({ length: points }, (_, i) => i), 1);
     const paint = new THREE.BufferAttribute(new Float32Array(first.paint), 1);
 
@@ -196,12 +201,12 @@ void main() {
     const blot = keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     const shade = keep(new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: U,
-        vertexShader: /* glsl */ `attribute vec4 aSpot, aClip, aTurn; attribute vec2 aFoot; uniform vec3 uLight; varying vec2 vUv; varying float vDist, vOn; varying vec3 vWorld;
+        vertexShader: /* glsl */ `${BENT} attribute vec4 aSpot, aClip, aTurn; attribute vec2 aFoot; uniform vec3 uLight; varying vec2 vUv; varying float vDist, vOn; varying vec3 vWorld;
 void main() { vUv = uv * 2.0 - 1.0; float fallen = min(2.4, length(uLight.xz) / max(uLight.y, 0.08)) * 0.5; vec2 away = -normalize(uLight.xz);
     float ch = cos(aSpot.w), sh = sin(aSpot.w); vec2 q = position.xz * vec2(0.62, 1.35) * aTurn.z; q = vec2(q.x * ch + q.y * sh, -q.x * sh + q.y * ch);
     q += away * (dot(normalize(q + 0.0001), away) * 0.5 + 0.5) * fallen * aTurn.z * 0.8;
     float up = aSpot.y - aFoot.x; vOn = aFoot.y * (1.0 - smoothstep(0.3, 5.0, up));
-    vec3 w = vec3(aSpot.x + q.x, aFoot.x + 0.12, aSpot.z + q.y); vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    vec3 w = vec3(aSpot.x + q.x, aFoot.x + 0.12, aSpot.z + q.y); vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); }`,
         fragmentShader: /* glsl */ `varying vec2 vUv; varying float vDist, vOn; varying vec3 vWorld;
 ${PAINT}
 void main() { float a = (1.0 - smoothstep(0.35, 1.0, length(vUv))) * 0.44 * vOn * (1.0 - 0.5 * uNight); if (a < 0.01) discard; gl_FragColor = vec4(inAir(uFill * vec3(0.36, 0.4, 0.58), vWorld, vDist), a); }`,

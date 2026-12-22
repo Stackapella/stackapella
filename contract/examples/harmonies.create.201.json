@@ -27,7 +27,8 @@
         "openParts": [],
         "openPartsGuide": true,
         "parent": null,
-        "featuredFill": null
+        "featuredFill": null,
+        "hasFlight": false
     },
     "upload": {
         "url": "https://stackapella-private.nyc3.digitaloceanspaces.com/uploads/harmonies/z1x2c3.wav?X-Amz-Signature=abc",

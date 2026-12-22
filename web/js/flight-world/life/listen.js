@@ -11,16 +11,18 @@ const SECONDS = 2.8; // for a stretch to wake right out to the hills
 
 /** Put after PAINT in any shader of the world. `wokeAt` 0 to 1; `frontAt` the bright edge of the waking as it passes. */
 export const LISTEN = /* glsl */ `
-uniform sampler2D uSung; uniform vec4 uSungAt; uniform vec3 uWind; uniform float uHeld;
+uniform sampler2D uSung; uniform vec4 uSungAt; uniform vec3 uWind; uniform float uHeld; uniform vec4 uPuff;
 vec2 sung_(vec3 w) { return textureLod(uSung, vec2((-w.z / uSungAt.z - uSungAt.x) * uSungAt.y, 0.5), 0.0).rg; }
 float wokeAt(vec3 w) { float r = sung_(w).r; float late = min(abs(w.x) * 0.011, 0.66); return smoothstep(late, late + 0.3, r); }
 float frontAt(vec3 w) { vec2 r = sung_(w); float late = min(abs(w.x) * 0.011, 0.66); float k = (r.x - late - 0.16) * 6.0; return exp(-k * k) * smoothstep(0.3, 0.9, r.y); }
+// The air the plane pushes off from as it leaves: one ring of it, running out over the grass and the water.
+float puffAt(vec2 p) { if (uPuff.w < 0.01) return 0.0; float d = (distance(p, uPuff.xy) - uPuff.z) * 0.42; return uPuff.w * exp(-d * d); }
 // The wind over the land: long gusts that travel, small ones riding on them. 0 still air, 1 the crest of a gust.
 float gustAt(vec2 p) {
     vec2 q = p - uWind.xy * uWind.z;
     float big = textureLod(uNoise, q * 0.0105, 0.0).r;
     float small = textureLod(uNoise, q * vec2(0.037, 0.031) + 0.37, 0.0).g;
-    return clamp(smoothstep(0.28, 0.8, big * 0.68 + small * 0.32) * (0.85 + 0.35 * uHeld), 0.0, 1.0);
+    return clamp(smoothstep(0.28, 0.8, big * 0.68 + small * 0.32) * (0.85 + 0.35 * uHeld) + puffAt(p), 0.0, 1.0);
 }
 `;
 
@@ -40,6 +42,7 @@ export function listening(U, { course, BEAT, before, after, still, keep }) {
     U.uSungAt = { value: new THREE.Vector4(from, 1 / long, BEAT, 0) };
     U.uWind = { value: new THREE.Vector3(0.82, 0.57, 0) };
     U.uHeld = { value: 0 };
+    U.uPuff = { value: new THREE.Vector4() }; // where it left from (x, z), how far out the ring is, how strong
     const cell = (beat) => Math.max(0, Math.min(CELLS, Math.round(((beat - from) / long) * CELLS)));
     const notes = course.notes;
     const wake = (a, b, at, pace = 0.05) => {

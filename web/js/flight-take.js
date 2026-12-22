@@ -9,7 +9,7 @@ import { account } from './stores/account.js';
 import { submitScore } from './components/boards.js';
 import * as db from './db.js';
 import { ears } from './flight-ears.js';
-import { ownCopy } from './group-songs.js';
+import { ownCopies, ownCopy } from './group-songs.js';
 import { hasTake } from './practice.js';
 import { trackInWorker } from './pitchtrack.js';
 import { bleedCheck } from './quality.js';
@@ -81,25 +81,60 @@ export async function openFlight(template, partKey, shift) {
     return { project: session.project, slot, shift: session.project.transpose ?? 0 };
 }
 
+/**
+ * A project for singing freely with a shared flight (flight-friend.js), opened: the singer's own copy of the song when it's in that flight's
+ * key and tempo, else a new one in them. The take is a part of its own there, no part of the song's.
+ */
+export async function openFreeFlight(template, { partKey, shift }) {
+    if (!projects.loaded) await loadProjects();
+    const fits = ownCopies(template.id).find((project) => (project.transpose ?? 0) === shift && (project.bpm ?? template.tempo) === template.tempo);
+    const project = fits ?? (await startFromTemplate(template, { focusKey: partKey, transpose: shift, renderGuides: false, keyChosen: true }));
+    await openSession(project.id);
+    return session.project;
+}
+
+/** That take, kept: named for what it is, never scored. */
+export function keepFree(part, name) {
+    updatePart(part, { name, scoring: null });
+}
+
+/** The flight kept with its take on this device, to be opened again (flight-share.js, flightData). It's never synced. */
+export function keepFlight(part, data) {
+    updatePart(part, { flight: { ...data, takeId: part.takeId } });
+}
+
+/** The flight of the take now on `partId`, its song open: `{ project, slot, flight }`, or null when there's none any more. */
+export async function openKeptFlight(partId) {
+    const kept = await db.get('parts', partId);
+    if (!kept?.flight || kept.flight.takeId !== kept.takeId) return null;
+    if (!projects.loaded) await loadProjects();
+    await openSession(kept.projectId);
+    const slot = session.parts.find((part) => part.id === partId);
+    return slot && takeOf(slot) ? { project: session.project, slot, flight: kept.flight } : null;
+}
+
 let before = null; // what's heard on this song, put back after the flight
 
 /**
  * Starts the flight's take: from the song's start with a bar's count-in, the part's slot recording. With headphones the
  * only sound is the song's chords as a drone (every guide off); on a speaker, Sing's rule: the count-in and the starting
- * note, then nothing while they sing.
+ * note, then nothing while they sing. No `slot`: a new part; `chords` false when a friend's own sound has them.
  */
-export async function startFlight(slot, { speaker }) {
+export async function startFlight(slot, { speaker, chords = true }) {
     if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
     before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, drone: session.practice?.drone ?? 'off' };
     session.hearing.off = session.parts.map((part) => part.id);
     session.hearing.recordGuide = false;
-    if (!speaker) await setDrone('chord');
-    session.rerecordId = slot.id;
+    if (!speaker) await setDrone(chords ? 'chord' : 'off');
+    session.rerecordId = slot?.id ?? null;
     await startRecording({ fromStart: true, quiet: !!speaker, countIn: true });
 }
 
 /** The song's position being heard (seconds, negative in the count-in), or null when it isn't playing. */
 export const flightPosition = () => engine.positionSeconds();
+
+/** The moment on the audio clock the song starts, or null when it isn't playing. */
+export const songStart = () => (engine.playing ? engine.playing.startTime - engine.playing.fromSeconds : null);
 
 /** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. */
 export async function endFlight({ interrupted = false } = {}) {

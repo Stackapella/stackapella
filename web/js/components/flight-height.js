@@ -1,5 +1,9 @@
-// Fly the Song from the side (docs/kite-game-plan.md, "Reading the height"): the world is seen from behind the plane, where a
-// ring's distance and its height look alike, so a slim paper strip shows the same flight in profile. The notes ahead are
+// The way to the note, by the plane (docs/kite-game-plan.md, "Reading the height"): held off the note, a word says which way it is.
+// The picture itself shows the notes to come (flight-notes.js). Only while there's no picture (the phone took it away in mid-song, or
+// can't draw it) does a slim paper strip show the flight from the side, so a singer can go on: Hillel, 2026-12-22, "i dont like the
+// overlay, makes it hard to follow everything".
+//
+// The strip: The notes ahead are
 // bars at their heights, as in Sing's Notes view, as tall as the wind's reach and as long as they're held, coming to the
 // plane at its own height. The next one is outlined with the way to it; caught, it fills and gets its tick; gone by, it fades
 // at once. Held off the note, a word by the plane says which way (in place of "a little high", which said what was wrong).
@@ -9,7 +13,7 @@
 // kite-game.js's (marksAt, wayTo). `scene.project(beat, midi)`, where the scene has it, puts the word at the plane.
 
 import { tk } from '../i18n.js';
-import { marksAt, wayTo } from '../kite-game.js';
+import { everyNote, marksAt, wayTo } from '../kite-game.js';
 
 const NOW_AT = 0.2; // the plane's nose, across the strip
 const PER_SECOND = 62; // px a second of song, so a quick note is still a bar
@@ -30,8 +34,8 @@ export function drawHeight(g, w, h, { course, state, position }, { ink, accent }
     const beatPx = Math.max(PER_SECOND, w / 7.5) * course.secondsPerBeat;
     const x = (beat) => now + (beat - position) * beatPx;
     const barH = Math.max(9, 2 * course.tolerance * row);
-    const marks = marksAt(state, course, position).filter(({ note }) => x(note.beat) < w && x(note.beat + note.length) > 0);
-    const next = marks.find((m) => m.kind === 'next');
+    const marks = marksAt(state, course, position).flatMap((mark) => everyNote([mark.note]).map((note) => ({ ...mark, note }))).filter(({ note }) => x(note.beat) < w && x(note.beat + note.length) > 0);
+    const next = marks.findLast((m) => m.kind === 'next' && m.note.beat <= position) ?? marks.find((m) => m.kind === 'next');
 
     g.clearRect(0, 0, w, h);
     g.lineCap = 'round';
@@ -130,7 +134,7 @@ export function drawHeight(g, w, h, { course, state, position }, { ink, accent }
 }
 
 export const FlightHeight = {
-    props: { dress: { type: Object, required: true } },
+    props: { dress: { type: Object, required: true }, strip: { type: Boolean, default: false }, told: { type: Boolean, default: true } }, // `strip`: there's no picture to follow; `told` off: a flight watched again, where a word would help nobody
     setup: () => ({ WAY_WORDS }),
     data: () => ({ way: null, steps: 0 }),
     computed: {
@@ -140,13 +144,25 @@ export const FlightHeight = {
         },
     },
     created() {
-        this.told = null; // the note the word was last about, and when (nothing drawn from it)
+        this.said = null; // the note the word was last about, and when (nothing drawn from it)
     },
     methods: {
         /** One frame. `position` is the beat heard now; `scene` may not know where the plane is on the screen. */
         draw({ course, state, scene, position }) {
-            const canvas = this.$refs.strip;
-            if (!canvas) return;
+            if (this.$refs.strip) this.profile(this.$refs.strip, { course, state, position });
+            if (!this.told) return;
+            const to = wayTo(state, course, position);
+            // A breathy voice drops a reading now and then: the word stays through it, on the same note and still off it.
+            if (to?.way) this.said = { note: to.note, at: position };
+            const kept = !to?.way && this.way && to?.note === this.said?.note && Math.abs(to.semitones) > course.tolerance && (position - this.said.at) * course.secondsPerBeat < KEEP_SECONDS;
+            if (!kept) this.way = to?.way ?? null;
+            if (this.way) {
+                this.steps = to.steps;
+                this.place(scene?.project?.(position, state.y, state.lane), scene?.notesTo?.() ?? 0);
+            }
+        },
+        /** The flight from the side, on the strip's canvas. */
+        profile(canvas, flown) {
             const w = canvas.clientWidth;
             const h = canvas.clientHeight;
             if (!w || !h) return;
@@ -157,31 +173,23 @@ export const FlightHeight = {
             }
             const g = canvas.getContext('2d');
             g.setTransform(ratio, 0, 0, ratio, 0, 0);
-            drawHeight(g, w, h, { course, state, position }, { ink: this.dress.words, accent: this.dress.now });
-            const to = wayTo(state, course, position);
-            // A breathy voice drops a reading now and then: the word stays through it, on the same note and still off it.
-            if (to?.way) this.told = { note: to.note, at: position };
-            const kept = !to?.way && this.way && to?.note === this.told?.note && Math.abs(to.semitones) > course.tolerance && (position - this.told.at) * course.secondsPerBeat < KEEP_SECONDS;
-            if (!kept) this.way = to?.way ?? null;
-            if (this.way) {
-                this.steps = to.steps;
-                this.place(scene?.project?.(position, state.y, state.lane), canvas);
-            }
+            drawHeight(g, w, h, flown, { ink: this.dress.words, accent: this.dress.now });
         },
-        /** The word on the side the note is, by the plane; without the plane's place, the middle of the screen. */
-        place(at, canvas) {
+        /** The word on the side the note is, by the plane and clear of the notes at the left (they end at `from`); without the plane's place, the middle of the screen. */
+        place(at, from = 0) {
             const side = this.way === 'higher' ? -1 : 1;
             const wide = window.innerWidth;
             const tall = window.innerHeight;
-            const under = canvas.getBoundingClientRect().bottom + 34; // never over the strip, nor the words at the foot
-            const x = Math.max(80, Math.min(wide - 80, (at?.x ?? 0.5) * wide));
+            const under = (this.$refs.strip?.getBoundingClientRect().bottom ?? 56) + 34; // never over Back or the strip, nor the words at the foot
+            const half = (this.$refs.way.offsetWidth || 128) / 2;
+            const x = Math.max(80, from + 8 + half, Math.min(wide - 80, (at?.x ?? 0.5) * wide));
             const y = Math.max(under, Math.min(tall - 108, (at?.y ?? 0.62) * tall + side * 58));
             this.$refs.way.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
         },
     },
     template: `
         <div class="pointer-events-none absolute inset-0" :data-flight-way="way">
-            <canvas ref="strip" class="absolute" role="img" :aria-label="t('kite.height.label')" style="top: max(12px, env(safe-area-inset-top)); left: max(calc(56px + max(16px, env(safe-area-inset-left))), calc(50% - 310px)); width: min(620px, calc(100vw - 68px - max(16px, env(safe-area-inset-left)) - env(safe-area-inset-right)), 84vh); height: clamp(84px, 15vh, 128px); background: ${GROUND}; border-radius: 16px; border: 1px solid rgba(59, 44, 42, 0.4); box-shadow: 0 2px 14px rgba(40, 28, 45, 0.28);" data-flight-height></canvas>
+            <canvas v-if="strip" ref="strip" class="absolute" role="img" :aria-label="t('kite.height.label')" style="top: max(12px, env(safe-area-inset-top)); left: max(calc(56px + max(16px, env(safe-area-inset-left))), calc(50% - 310px)); width: min(620px, calc(100vw - 68px - max(16px, env(safe-area-inset-left)) - env(safe-area-inset-right)), 84vh); height: clamp(84px, 15vh, 128px); background: ${GROUND}; border-radius: 16px; border: 1px solid rgba(59, 44, 42, 0.4); box-shadow: 0 2px 14px rgba(40, 28, 45, 0.28);" data-flight-height></canvas>
             <p aria-live="polite">
                 <span v-show="way" ref="way" class="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap px-4 text-lg font-bold" style="min-height: 44px; border-radius: 999px; background: rgba(35, 24, 38, 0.82); border: 1.5px solid rgba(255, 250, 240, 0.7);" :style="{ color: dress.hud, fontFamily: dress.font }" data-kite-hint>
                     <svg v-if="way" width="22" :height="steps * 6 + 6" :viewBox="'0 0 22 ' + (steps * 6 + 6)" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :style="{ transform: way === 'lower' ? 'scaleY(-1)' : null }" :data-flight-steps="steps"><path :d="chevrons" /></svg>

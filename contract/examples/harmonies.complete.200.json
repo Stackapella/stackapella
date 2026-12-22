@@ -27,6 +27,7 @@
         "openParts": [],
         "openPartsGuide": true,
         "parent": null,
-        "featuredFill": null
+        "featuredFill": null,
+        "hasFlight": false
     }
 }

@@ -105,7 +105,11 @@ precision highp float;
 uniform sampler2D uNoise;
 uniform vec3 uTop, uHigh, uMid, uLow, uEdge, uGlow, uSunColor, uSun, uMoon, uLight, uLightColor, uFill, uAirCool, uAirWarm, uCloudLit, uCloudShade;
 uniform float uNight, uDusk, uDawn, uTime, uStill, uHaze, uAirFar, uMist, uMistY, uSunUp, uStars, uCloudShadow;
+uniform vec4 uShade; // the first picture's near edge lies in shade: where the painter stands (x, z), how far it reaches, how deep (opening.js)
+uniform vec3 uGorge; // where a canyon begins and ends (z), and how deep its shade is
 uniform vec4 uSea; // the sea of clouds (grand/clouds.js): its level, how whole it is (0 gone, 1 unbroken), its swell, its drift
+// Nothing of what you fly through is in the first picture: how much nearer it has yet to come before it's painted in, as you set out (canyon.js).
+float notYet() { return 26.0 * (1.0 - smoothstep(0.0, 24.0, -cameraPosition.z)); }
 vec4 nz(vec2 p) { return texture2D(uNoise, p); }
 float hash1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // Light on a surface: its lit wash and its shaded one, the edge between them ragged as a brush leaves it. A low sun still
@@ -115,21 +119,51 @@ float toneOf(vec3 n, float rag) {
     return smoothstep(0.3, 0.74, l + (rag - 0.5) * 0.5);
 }
 vec3 washOf(vec3 lit, vec3 shade, float tone) { return mix(shade * uFill, lit * uLightColor, tone); }
+// The low sun finds its way between the hills: over a bank in the shade, two or three broad pools of gold, as deep as the evening.
+float goldOver(vec2 p) {
+    if (uDusk < 0.02) return 0.0;
+    float pool = textureLod(uNoise, p * vec2(0.031, 0.043) + vec2(0.35, 0.1), 0.0).r * 0.68 + textureLod(uNoise, p * vec2(0.11, 0.15) + 0.2, 0.0).g * 0.32;
+    return smoothstep(0.55, 0.66, pool) * smoothstep(0.0, 0.2, uDusk) * (1.0 - uNight);
+}
 // The air: far things take the sky's own color, warm toward the sun and cool away from it, and mist lies in the low ground.
 vec3 airAt(vec2 way) {
     float s = max(dot(normalize(way), normalize(uSun.xz)), 0.0);
     return mix(uAirCool, uAirWarm, pow(s, 5.0));
 }
-// The shadows of clouds, crossing the land with the wind: 1 in the open, less under one.
+float skyOver(vec2 xz);
+// What light there is on the ground: 1 in the open, less under a cloud, and less on a canyon's floor, with a few shafts of sun across it.
 float cloudsOver(vec2 xz) {
+    float open = skyOver(xz);
+    if (uGorge.z < 0.01) return open;
+    float in_ = (1.0 - smoothstep(uGorge.x - 14.0, uGorge.x + 2.0, xz.y)) * smoothstep(uGorge.y - 2.0, uGorge.y + 12.0, xz.y);
+    float shaft = smoothstep(0.6, 0.68, nz(vec2(xz.y * 0.021 + xz.x * 0.012, 0.37)).r);
+    return open * (1.0 - uGorge.z * in_ * (1.0 - 0.7 * shaft));
+}
+// The shadows of clouds, crossing the land with the wind.
+float skyOver(vec2 xz) {
+    if (uShade.w > 0.01) {
+        float off = distance(xz, uShade.xy) + (nz(xz * 0.017 + 0.2).r - 0.5) * 9.0 + (nz(xz * 0.07).g - 0.5) * 3.0;
+        float over = 1.0 - uShade.w * (1.0 - smoothstep(uShade.z - 0.7, uShade.z + 0.7, off));
+        return min(over, 1.0 - uCloudShadow * uShade.w * smoothstep(0.52, 0.6, nz(xz * 0.009 + 0.55).r) * smoothstep(uShade.z + 9.0, uShade.z + 22.0, off));
+    }
     if (uCloudShadow < 0.01) return 1.0;
     vec2 q = xz * 0.0021 + (uStill > 0.5 ? vec2(0.0) : vec2(uTime * 0.0034, uTime * 0.0021));
-    return 1.0 - uCloudShadow * smoothstep(12.0, 80.0, distance(xz, cameraPosition.xz)) * smoothstep(0.47, 0.6, nz(q).r * 0.7 + nz(q * 2.7 + 0.31).g * 0.3);
+    return 1.0 - uCloudShadow * smoothstep(6.0, 34.0, distance(xz, cameraPosition.xz)) * smoothstep(0.47, 0.6, nz(q).r * 0.7 + nz(q * 2.7 + 0.31).g * 0.3);
 }
-// The sea of clouds in the valleys: how much of it lies here, and what color. Where it parts, it parts in rounded holes.
+// Low light across the land: the long shadows of trees and shoulders out of the picture lie over the way, and you rush across them.
+float barsOver(vec2 p, float dist) {
+    if (uShade.w > 0.05) return 1.0;
+    float bar = textureLod(uNoise, vec2(p.x * 0.006 + p.y * 0.004, p.y * 0.026 + p.x * 0.005), 0.0).r * 0.75 + textureLod(uNoise, vec2(p.x * 0.03, p.y * 0.09) + 0.6, 0.0).g * 0.25;
+    return 1.0 - 0.62 * smoothstep(0.47, 0.6, bar) * (1.0 - smoothstep(60.0, 130.0, dist)) * (1.0 - uNight) * (1.0 - 0.4 * uDusk);
+}
+// The clouds in the valleys: how much lies here, and what color. They lie in banks drawn out across the way, with the land between them:
+// each bank has its own hour to go (seaBank, low where the cloud's thickest), so they thin and lift one after another.
+float seaBank(vec2 xz) {
+    return nz(xz * vec2(0.0046, 0.0122) + uSea.w).r * 0.6 + nz(xz * vec2(0.0104, 0.0235) - uSea.w).g * 0.4;
+}
 float seaWhole(vec2 xz) {
-    float n = nz(xz * 0.0031 + uSea.w).r * 0.65 + nz(xz * 0.0093 - uSea.w).g * 0.35;
-    return smoothstep(n - 0.14, n + 0.16, uSea.y * 1.4 - 0.2);
+    float n = seaBank(xz);
+    return smoothstep(n - 0.1, n + 0.2, uSea.y * 1.4 - 0.2);
 }
 vec3 seaColor(vec2 way) {
     vec3 lit = mix(uCloudLit, uLightColor, 0.3);
@@ -141,7 +175,9 @@ vec3 veiled(vec3 c, vec3 world, float dist) {
     float top = uSea.x + (nz(world.xz * 0.011 + uSea.w).r - 0.5) * uSea.z * 2.4;
     float deep = smoothstep(top + 5.0, top - 8.0, world.y);
     if (deep < 0.01) return c;
-    return mix(c, seaColor(world.xz - cameraPosition.xz), deep * seaWhole(world.xz) * 0.97);
+    // Under a bank the land goes soft and blue-gray, more in one place than the next; only a whole sheet of cloud hides it.
+    vec3 mist = seaColor(world.xz - cameraPosition.xz) * mix(vec3(1.0), mix(uCloudShade, vec3(1.0), 0.35), smoothstep(0.36, 0.62, nz(world.xz * vec2(0.0055, 0.014) + 0.31).g) * 0.8);
+    return mix(c, mist, deep * seaWhole(world.xz) * mix(0.64, 0.97, smoothstep(0.7, 1.0, uSea.y)));
 }
 vec3 inAir(vec3 c, vec3 world, float dist) {
     vec2 way = world.xz - cameraPosition.xz;
@@ -151,8 +187,45 @@ vec3 inAir(vec3 c, vec3 world, float dist) {
 }
 `;
 
+/**
+ * One hand over everything (fragment shaders, after PAINT): whatever a thing is, its light is laid on it as flat washes. `laid` is
+ * `washOf` in three values: each wash ends in a ragged line where its pigment pooled as it dried, in its own color. `rag` is noise that's
+ * fixed to the thing itself (its own place, never the screen's), so the paint holds still on what moves. `touched` is what the brush and the paper do
+ * inside a wash: more water here and less there, grain settled in the hollows, and where the light's full and the brush ran dry, bare paper.
+ */
+export const HAND = /* glsl */ `
+vec3 pooled(vec3 c, float much) { return mix(c, c * (c * 0.5 + 0.42), much); }
+vec3 laidOn(vec3 lit, vec3 shade, float t, float rag, float lost) {
+    float a = t + (rag - 0.5) * 0.26;
+    // Most edges are found; some are lost, where the next wash went on before this one was dry.
+    float w = max(mix(0.026, 0.2, lost), fwidth(a) * 0.75);
+    float k = 0.5 * smoothstep(0.3 - w, 0.3 + w, a) + 0.5 * smoothstep(0.68 - w, 0.68 + w, a);
+    vec3 c = washOf(lit, shade, mix(t, k, 0.86));
+    float e1 = (a - 0.262) / 0.05, e2 = (a - 0.642) / 0.05;
+    float sharp = (1.0 - 0.85 * lost) * (1.0 - smoothstep(0.03, 0.16, fwidth(a))); // far off, or on something small, there's no line to see
+    return pooled(c, (exp(-e1 * e1) * 0.6 + exp(-e2 * e2) * 0.45) * sharp * (1.0 - 0.6 * uNight));
+}
+// On what stands still, where the edges are lost goes by the place; what moves says its own.
+vec3 laid(vec3 lit, vec3 shade, float t, float rag) { return laidOn(lit, shade, t, rag, smoothstep(0.56, 0.8, nz(vWorld.xz * 0.013 + vWorld.y * 0.021).g)); }
+vec3 touched(vec3 c, float t, vec4 n) {
+    c *= 0.9 + 0.2 * n.r;
+    c = pooled(c, smoothstep(0.1, 0.0, abs(n.g - 0.56) - 0.012) * 0.16); // a bloom's edge
+    c *= 1.0 + (n.b - 0.5) * 0.1;
+    return mix(c, vec3(0.995, 0.98, 0.94) * mix(vec3(1.0), uLightColor, 0.6), smoothstep(0.66, 0.95, t) * smoothstep(0.62, 0.8, n.b * 0.5 + n.r * 0.5) * 0.4 * (1.0 - uNight));
+}
+`;
+
 /** The standard vertex work for a solid in the world: where it is, which way it faces, how far off. */
+/**
+ * A canyon bends (vertex shaders, for all that stands on the land): past the next two rings everything goes off to one side, so there's a wall behind them
+ * and not the open valley, and as you come to it the bend straightens. `uBend`: how far to the side, and from how far off (index.js; 0 anywhere else).
+ */
+export const BENT = /* glsl */ `
+uniform vec2 uBend;
+vec4 bent(vec4 mv) { float d = max(0.0, -mv.z - uBend.y) / 15.0; mv.x += uBend.x * (1.0 - exp(-d * d)); return mv; }
+`;
 export const SURFACE = /* glsl */ `
+${BENT}
 varying vec3 vWorld; varying vec3 vNormal; varying float vDist;
-void surface(vec4 w, vec3 n) { vWorld = w.xyz; vNormal = n; vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * mv; }
+void surface(vec4 w, vec3 n) { vWorld = w.xyz; vNormal = n; vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); }
 `;

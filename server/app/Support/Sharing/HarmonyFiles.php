@@ -10,7 +10,6 @@ use App\Jobs\PurgeCdn;
 use App\Models\Harmony;
 use App\Models\ShareVideo;
 use App\Models\TemplateGuide;
-use App\Services\Sharing\ShareCard;
 use App\Services\Social\SocialPoster;
 use App\Support\Gallery\Bell;
 use App\Support\Gallery\Gallery;
@@ -30,7 +29,7 @@ final class HarmonyFiles
 {
     private const CACHE = 'public, max-age=31536000, immutable';
 
-    public function __construct(private readonly ShareCard $card, private readonly HarmonyFacts $facts) {}
+    public function __construct(private readonly CardPicture $card) {}
 
     /**
      * Make the public copies match whether the page is live.
@@ -125,7 +124,7 @@ final class HarmonyFiles
 
             $old = $locked->card_key;
             $key = 'harmonies/'.Str::lower(Str::random(32)).'.jpg';
-            Storage::disk('private')->put($key, $this->card->render($this->facts->title($locked), $this->facts->singersLine($locked), $this->facts->songLine($locked), $locked->tracks));
+            Storage::disk('private')->put($key, $this->card->of($locked));
             $locked->forceFill(['card_key' => $key])->save();
             Storage::disk('private')->delete($old);
 
@@ -171,7 +170,9 @@ final class HarmonyFiles
         Storage::disk('private')->delete(array_values(array_filter([$harmony->audio_key, $harmony->card_key, $harmony->upload_key, ...$videos])));
         ShareVideo::query()->where('harmony_id', $harmony->id)->delete();
 
-        $harmony->forceFill(['audio_key' => null, 'card_key' => null])->save();
+        // Each part's pitch is the singer's voice too, and so is a flight's: they go with the sound (the row itself stays, for its reports).
+        $tracks = array_map(static fn (array $track): array => array_diff_key($track, ['contour' => true]), $harmony->tracks);
+        $harmony->forceFill(['audio_key' => null, 'card_key' => null, 'tracks' => $tracks, 'flight' => null])->save();
         app(GalleryGuides::class)->removeFor($harmony, null, 'deleted');
         app(OpenParts::class)->close($harmony);
         $this->closeFills($harmony);

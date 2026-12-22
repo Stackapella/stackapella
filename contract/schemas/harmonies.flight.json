@@ -1,0 +1,186 @@
+{
+    "$id": "harmonies.flight.json",
+    "title": "harmonies.flight",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "title",
+                "template",
+                "song",
+                "land",
+                "shift",
+                "beatZeroSeconds",
+                "audio",
+                "flights",
+                "addsOpen"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "template": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "id",
+                        "version"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "string"
+                        },
+                        "version": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "song": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "id",
+                        "tempo",
+                        "timeSignature",
+                        "sections",
+                        "parts"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "string"
+                        },
+                        "tempo": {
+                            "type": "number"
+                        },
+                        "timeSignature": {
+                            "type": "string"
+                        },
+                        "genre": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "chords": {
+                            "type": "array"
+                        },
+                        "sections": {
+                            "type": "array"
+                        },
+                        "parts": {
+                            "type": "array"
+                        }
+                    },
+                    "description": "The song as the game's rules read it, at the version it was flown in, and nothing else of its template."
+                },
+                "land": {
+                    "type": "integer"
+                },
+                "shift": {
+                    "type": "integer"
+                },
+                "beatZeroSeconds": {
+                    "type": "number",
+                    "description": "Where the song starts in the audio."
+                },
+                "audio": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "url",
+                        "type",
+                        "sampleRate",
+                        "frames"
+                    ],
+                    "properties": {
+                        "url": {
+                            "type": "string"
+                        },
+                        "type": {
+                            "type": "string"
+                        },
+                        "sampleRate": {
+                            "type": "integer"
+                        },
+                        "frames": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "flights": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "name",
+                            "v",
+                            "part",
+                            "fork",
+                            "octave",
+                            "from",
+                            "line",
+                            "rings",
+                            "forks"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Whose voice it is, as the page shows it; null when it can't be named."
+                            },
+                            "v": {
+                                "type": "integer"
+                            },
+                            "part": {
+                                "type": "string",
+                                "description": "The key of the part they sang: taken."
+                            },
+                            "fork": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "octave": {
+                                "type": "integer"
+                            },
+                            "from": {
+                                "type": "number"
+                            },
+                            "line": {
+                                "type": "string"
+                            },
+                            "rings": {
+                                "type": "string"
+                            },
+                            "forks": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        }
+                    },
+                    "description": "One for each voice in the audio."
+                },
+                "addsOpen": {
+                    "type": "boolean",
+                    "description": "Whether a friend's voice can be sent back; false until step 7."
+                }
+            }
+        }
+    }
+}

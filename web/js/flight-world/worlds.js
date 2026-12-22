@@ -97,10 +97,15 @@ export const SUNSET_AT = 0.64; // how far through the song the sunset is at its 
 /**
  * The song's phrases gathered into legs, each a place: `[{ start, stop, place, side, seed }]` in beats. A leg is eight
  * seconds or more (a long song's up to sixteen), so the scenery changes with the music and never hurries. The leg at the
- * sunset's height gets the world's sunset place, the last its night, and no place follows itself.
+ * sunset's height gets the world's sunset place, the last its night, and no place follows itself. `farther`: more places for a
+ * flight with a land of its own (wander.js).
  */
-export function journeyFor(world, course, seed) {
-    const { first, then, places, sunset, night } = WORLDS[world] ?? WORLDS[DEFAULT_WORLD];
+export function journeyFor(world, course, seed, farther = null) {
+    const own = WORLDS[world] ?? WORLDS[DEFAULT_WORLD];
+    const { first } = own;
+    const then = farther ? null : own.then;
+    // A flight with a land of its own goes farther afield (wander.js, FARTHER), its world's own places the likelier for its sunset and night.
+    const [places, sunset, night] = farther ? [[...new Set([...own.places, ...farther.places])], [...own.sunset, ...own.sunset, ...farther.sunset], [...own.night, ...own.night, ...farther.night]] : [own.places, own.sunset, own.night];
     const roll = dice(seed);
     const pick = (list) => list[Math.floor(roll() * list.length)];
     const total = course.beats * course.secondsPerBeat;

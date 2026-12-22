@@ -6,9 +6,8 @@ namespace App\Jobs;
 
 use App\Models\Harmony;
 use App\Services\Audio\Ffmpeg;
-use App\Services\Sharing\ShareCard;
 use App\Support\Audio\Peaks;
-use App\Support\Sharing\HarmonyFacts;
+use App\Support\Sharing\CardPicture;
 use App\Support\Sharing\HarmonyFiles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -66,7 +65,7 @@ final class ProcessHarmony implements ShouldQueue
             $share->forceFill([
                 ...$media,
                 // As values, not raw columns: a JSON column copied raw would be encoded twice.
-                ...collect(['tracks', 'guide_ids', 'ai_parts', 'own_voice_parts', 'own_voice_friends', 'real_voice', 'sample_rate', 'channels', 'frames', 'take_ids', 'singer_ids', 'beat_zero_ms', 'template_version_id', 'words_part_key', 'bpm', 'part_id', 'part_name', 'sha256', 'upload_bytes'])->mapWithKeys(static fn (string $key): array => [$key => $still->getAttributeValue($key)])->all(),
+                ...collect(['tracks', 'flight', 'guide_ids', 'ai_parts', 'own_voice_parts', 'own_voice_friends', 'real_voice', 'sample_rate', 'channels', 'frames', 'take_ids', 'singer_ids', 'beat_zero_ms', 'template_version_id', 'words_part_key', 'bpm', 'part_id', 'part_name', 'sha256', 'upload_bytes'])->mapWithKeys(static fn (string $key): array => [$key => $still->getAttributeValue($key)])->all(),
                 ...(($still->title ?? '') !== '' ? ['title' => $still->title, 'title_held_at' => $still->title_held_at] : []),
                 'ready_at' => now(),
             ])->save();
@@ -87,7 +86,7 @@ final class ProcessHarmony implements ShouldQueue
         $files->republish($old['share']);
     }
 
-    public function handle(Ffmpeg $ffmpeg, ShareCard $card, HarmonyFacts $facts, HarmonyFiles $files): void
+    public function handle(Ffmpeg $ffmpeg, CardPicture $card, HarmonyFiles $files): void
     {
         $harmony = Harmony::query()->with('user', 'templateVersion.template')->find($this->harmonyId);
 
@@ -134,7 +133,7 @@ final class ProcessHarmony implements ShouldQueue
 
             try {
                 Storage::disk('private')->put("{$base}.m4a", (string) file_get_contents($aac));
-                Storage::disk('private')->put("{$base}.jpg", $card->render($facts->title($harmony), $facts->singersLine($harmony), $facts->songLine($harmony), $harmony->tracks));
+                Storage::disk('private')->put("{$base}.jpg", $card->of($harmony));
             } catch (Throwable $e) {
                 // A failed try leaves nothing behind; the next starts again.
                 Storage::disk('private')->delete($made);

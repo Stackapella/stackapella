@@ -31,7 +31,8 @@
         "openParts",
         "openPartsGuide",
         "parent",
-        "featuredFill"
+        "featuredFill",
+        "hasFlight"
     ],
     "properties": {
         "id": {
@@ -309,6 +310,10 @@
                 }
             },
             "description": "The fill its owner features."
+        },
+        "hasFlight": {
+            "type": "boolean",
+            "description": "It was shared with a flight of Fly the Song (harmonies.create's `flight`), so its page can fly it. The flight itself is only on the page."
         }
     }
 }

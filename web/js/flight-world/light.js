@@ -82,7 +82,7 @@ const ease = (t) => t * t * (3 - 2 * t);
  * The hour's light, written into the scene's uniforms: `hour(p, dawn, brink)` with the song's progress `p` (0 to 1), the dawn after
  * it (0 to 1) and the height of the hills where the sun meets them; `morning` (mornings.js) says where it goes down and comes up, and in what colors. Returns the day it made (`{ night, dusk, height, sun, ... }`, the same object each time).
  */
-export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {} } = {}) {
+export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {}, air = null } = {}) {
     const lean = SKIES[sky];
     const keysOf = (list, dawn) => list.map((key) => {
         const made = { ...key };
@@ -98,6 +98,14 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {} 
         made.air *= lean?.air ?? 1;
         made.mist = Math.min(1, key.mist + (lean?.mist ?? 0));
         made.clouds += lean?.clouds ?? 0;
+        if (air && !dawn) {
+            // This flight's own weather (wander.js), the day's: it gives way to the sunset. A morning's mist has lifted by noon.
+            const much = (1 - key.night) * (1 - 0.75 * key.dusk);
+            const early = air.mist ? Math.max(0, 1 - key.at / 0.52) : 1;
+            made.clouds += air.clouds * much;
+            made.mist = Math.min(1, made.mist + air.mist * early * much);
+            made.air *= 1 + (air.far - 1) * early * much;
+        }
         if (dawn) {
             made.mist = Math.min(1, made.mist + (morning.mist ?? 0) * (1 - key.night));
             made.clouds += (morning.clouds ?? 0) * (1 - key.night);
@@ -159,7 +167,10 @@ export function lightUniforms(U) {
     for (const name of ['uTop', 'uHigh', 'uMid', 'uLow', 'uEdge', 'uGlow', 'uSunColor', 'uCloudLit', 'uCloudShade', 'uLightColor', 'uFill', 'uAirCool', 'uAirWarm', 'uRim']) U[name] ??= { value: new THREE.Color() };
     for (const name of ['uSun', 'uMoon', 'uLight']) U[name] ??= { value: new THREE.Vector3() };
     for (const name of ['uNight', 'uDusk', 'uDawn', 'uStars', 'uClouds', 'uMist', 'uMistY', 'uSunUp', 'uRays', 'uBloom', 'uTime', 'uStill', 'uAurora', 'uClear', 'uHalo', 'uCloudShadow', 'uGrade']) U[name] ??= { value: 0 };
-    for (const name of ['uAirFar', 'uHaze', 'uDisc']) U[name] ??= { value: 1 };
+    for (const name of ['uAirFar', 'uHaze', 'uDisc', 'uStreaks']) U[name] ??= { value: 1 };
+    U.uShade ??= { value: new THREE.Vector4() };
+    U.uBend ??= { value: new THREE.Vector2(0, 1000) }; // a canyon's bend (canyon.js)
+    U.uGorge ??= { value: new THREE.Vector3(0, 0, 0) };
     U.uSea ??= { value: new THREE.Vector4(-100, 0, 1, 0) };
     return U;
 }

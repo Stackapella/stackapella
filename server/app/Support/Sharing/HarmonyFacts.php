@@ -29,7 +29,7 @@ final class HarmonyFacts
     /** Where the Plus badge goes in the credit line, just after the sharer's name: split out before anything is shown. */
     private const BADGE_AT = "\x1F";
 
-    public function __construct(private readonly Plans $plans) {}
+    public function __construct(private readonly Plans $plans, private readonly Flight $flights) {}
 
     public function title(Harmony $harmony): string
     {
@@ -72,6 +72,12 @@ final class HarmonyFacts
             'name' => $singer['name'] ?? ($singer['named'] && Gallery::hidden($singer['user']) ? __('sharing.anonymous') : __('sharing.a_singer')),
             'avatarUrl' => $singer['named'] && $singer['user']->avatar_key !== null && ! Gallery::hidden($singer['user']) ? Storage::disk('media')->url($singer['user']->avatar_key) : null,
         ], $this->people($harmony)));
+    }
+
+    /** The sharer's name where a page may show it, else null (a hidden profile, one that's never drawn, the choir gallery). */
+    public function sharerName(Harmony $harmony): ?string
+    {
+        return ChoirGallery::lists($harmony->id) ? null : ($this->people($harmony)[$harmony->user_id]['name'] ?? null);
     }
 
     /**
@@ -435,6 +441,8 @@ final class HarmonyFacts
             'cardUrl' => $media->url((string) $harmony->media_card_key),
             'pageUrl' => Hosts::public('h/'.$harmony->public_id),
             'createdAt' => $harmony->created_at?->utc()->toIso8601ZuluString(),
+            // Its flight of Fly the Song, for a page that flies it.
+            'flight' => $this->flights->page($harmony),
         ];
     }
 

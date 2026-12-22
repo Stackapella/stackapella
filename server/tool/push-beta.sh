@@ -84,7 +84,13 @@ sh server/tool/open-source/public-ci.sh check "$H" "$SCRATCH/public-commit" \
     || { echo "The public CI gate failed for $H (above); not pushing." >&2; exit 1; }
 P=$(cat "$SCRATCH/public-commit")
 echo "CI passed for $H"
-git push -q origin "$H:main"
+# The connection can drop for a minute (2026-12-22): tried for five before giving up what CI has passed.
+n=0
+until git push -q origin "$H:main"; do
+    n=$((n + 1))
+    [ "$n" -lt 10 ] || { echo "GitHub couldn't be reached to push $H (CI passed; run this again)." >&2; exit 1; }
+    sleep 30
+done
 echo "Pushed $H"
 sh server/tool/open-source/public-ci.sh publish "$P" || echo "The public repo's main stays where it was; the deploy is unaffected." >&2
 # Every agent's branch is backed up too (backup/agent/*, overwritten each time), so unlanded work is

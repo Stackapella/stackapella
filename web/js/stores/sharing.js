@@ -32,14 +32,14 @@ async function inAccount(projectId) {
 }
 
 /**
- * Shares the open project's mix: `{ title, visibility, partId, room }`. `onStep(step)` hears
- * 'saving', 'mixing', 'sending', 'processing'. Resolves with the harmony once it's ready.
+ * Shares the open project's mix: `{ title, visibility, partId, room }`; for a flight of Fly the Song, `flight` makes the mix
+ * and says how it was flown (`{ mix(), data }`, flight-share.js). `onStep(step)` hears 'saving', 'mixing', 'sending', 'processing'. Resolves with the harmony once it's ready.
  */
 // The last share's change id, by what was asked: a retry of the same choices answers the same
 // harmony on the server, never a second one.
 let last = null;
 
-export async function shareProject({ title, visibility = 'unlisted', partId = null, room = 'small', replaces = null }, onStep = () => {}) {
+export async function shareProject({ title, visibility = 'unlisted', partId = null, room = 'small', replaces = null, flight = null }, onStep = () => {}) {
     const projectId = session.project.id;
     onStep('saving');
     // Sharing sends the mix: offline it says so, not that the song isn't saved (it may well be).
@@ -51,7 +51,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
         throw Object.assign(new Error('The project is not in the account'), { code: 'project_missing' });
     }
     onStep('mixing');
-    const mix = await shareMix({ room, partId, pitchOf: sectionOf });
+    const mix = flight ? await flight.mix() : await shareMix({ room, partId, pitchOf: sectionOf });
     // A mix an AI voice sings in is marked inside the file (EU AI Act Article 50; auth.config's wording, js/ai-mark.js), as
     // the export marks it; a mix of real voices only carries nothing.
     const wav = encodeWav(mix.channels, mix.sampleRate, { aiMark: mix.ai ? aiMark() : null });
@@ -77,6 +77,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
         // Their own whole-song take as the lead (You + choir): the server takes the share down if the take is deleted.
         ...(session.project.choir?.lead ? { realVoice: ['take'] } : {}),
         tracks: mix.tracks,
+        ...(flight ? { flight: flight.data } : {}),
         // Update that link (Hillel's bug, 2026-11-22: a link used again kept its old mix): the same share, the mix as heard now.
         ...(replaces ? { replaces } : {}),
     };

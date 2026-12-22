@@ -1658,6 +1658,7 @@
                     "choir_friends": "AI choir with friends",
                     "mix_download": "Mix download",
                     "video_mark": "Video mark",
+                    "video_flight": "Flight video",
                     "pack": "Learning track pack",
                     "away": "Practice away",
                     "track": "Learning track",
@@ -1850,6 +1851,7 @@
             "set_links": "Set links and handouts",
             "practice_set": "Practice the set",
             "next_part": "The next part of your song",
+            "flight_shares": "Shared flights",
             "play_along": "Play along",
             "chord_pages": "Chord pages",
             "part_welcome_back": "Welcome back on part pages",
@@ -1918,6 +1920,7 @@
             "set_links": "Directors make a short link and a handout for a set of open songs and parts; nothing about the choir is kept. Off: the set pages and their API answer not found.",
             "practice_set": "A choir group's songs as one set to practice, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
+            "flight_shares": "Fly the Song: Share sends the flight itself, flown again on its link's page. Staff only until the privacy notice says so.",
             "play_along": "Guitar and ukulele players see chord shapes over the words in Sing (Settings, I play). Staff always have it. Off: no I play setting, no Play along on the song sheet, and ?play= links do nothing.",
             "chord_pages": "Each song's chords for guitar and ukulele at /songs/<song>/chords, linked from its song and part pages (English). Waits for the lawyer's look at chord display synced to playback. Off: those pages are not found and nothing links to them.",
             "part_welcome_back": "A part page opened again on a later day says \"Welcome back: carry on with <song>, <part>.\" once that day, linking into the app at that part. The page keeps only its address and the day, on the device. Off: no line.",
@@ -7761,7 +7764,8 @@
             "track": "Your first song's learning tracks were free. Every other song's come with Plus.",
             "courseEnd": "Take the songs you've learned with you.",
             "videoHd": "With Plus, your grid videos are in 1080p, up to a minute long, with no mark in the corner.",
-            "videoMark": "With Plus, your grid videos can end without our card."
+            "videoMark": "With Plus, your grid videos can end without our card.",
+            "videoFlight": "With Plus, your flight is a video too, to post anywhere. The link is free."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -7927,7 +7931,8 @@
             "choirDownload": "Download your AI choir",
             "mixDownload": "Keep every mix",
             "videoHd": "Your grid video in HD",
-            "videoMark": "Your videos, your way"
+            "videoMark": "Your videos, your way",
+            "videoFlight": "Your flight as a video"
         },
         "high": {
             "choirFirst": {
@@ -10310,7 +10315,6 @@
             "timing": "Scores count after a timing check on this device.",
             "bluetooth": "Scores don't count over Bluetooth headphones: their delay changes as you sing.",
             "take": "This take couldn't be scored.",
-            "paths": "Scores count for one part all the way: this flight took a harmony path.",
             "other": "This take didn't count toward the boards."
         },
         "challenge": {
@@ -11981,8 +11985,6 @@
     },
     "kite": {
         "title": "Fly the Song",
-        "intro": "The plane flies on your voice. Humming works. Sing {song} and fly through every ring.",
-        "how": "Higher notes fly higher. Rest, and it glides down. Hold a note steady and its streamer glows.",
         "start": "Sing to fly",
         "refused": "The plane needs your mic to fly. Allow the mic, then try again.",
         "noDrawing": "This browser can't draw the game.",
@@ -11992,15 +11994,18 @@
         "songs": {
             "title": "Choose a song",
             "change": "Change",
-            "part": "Part to fly",
-            "tune": "Tune",
             "search": "Search songs",
             "none": "No song by that name.",
             "failed": "That song didn't open. Try again, or choose another.",
             "opening": "Opening"
         },
+        "route": {
+            "ask": "Headphones or a speaker?",
+            "why": "On a speaker the music stops while you sing, so the mic hears only you."
+        },
         "tone": {
             "ask": "Sing any comfortable note",
+            "how": "Humming works. Higher notes fly higher.",
             "hum": "Humming close to the phone works."
         },
         "height": {
@@ -12008,42 +12013,50 @@
             "higher": "Higher",
             "lower": "Lower"
         },
-        "wind": {
-            "label": "Wind",
-            "breezy": "Breezy",
-            "steady": "Steady",
-            "still": "Still air"
-        },
-        "paper": {
-            "label": "Paper",
-            "cream": "Cream paper",
-            "sky": "Sky paper",
-            "rose": "Rose paper",
-            "meadow": "Meadow paper",
-            "night": "Night paper",
-            "locked": "{name}: fly {stars} stars in all to open it"
-        },
         "end": {
             "sang": "You just sang {song}.",
             "sangPart": "You just sang the {part} of {song}.",
             "stars": "{stars} of {rings} stars",
-            "score": "Score {score}",
             "newBest": "New best",
-            "ask": "Want to learn a harmony to it?",
             "learn": "Learn a harmony",
-            "harmonyAsk": "You flew some of the {part} too.",
-            "harmonyLearn": "Learn the {part} you just flew",
-            "share": "Share your stars",
+            "harmonyLearn": "Learn the {part}",
+            "share": "Share",
             "shared": "Shared",
-            "hearTake": "Hear your take",
             "again": "Fly again",
-            "harmonyTry": "Try the harmony paths",
-            "flyPart": "Fly the {part} all the way",
-            "another": "Choose another song"
+            "flyPart": "Fly the {part}",
+            "another": "Another song",
+            "watch": "Watch and listen"
+        },
+        "watch": {
+            "again": "Start over"
         },
         "share": {
             "title": "I sang {song}",
-            "text": "I sang {song}: {stars} of {rings} stars."
+            "text": "I sang {song}: {stars} of {rings} stars.",
+            "anyone": "Anyone with the link can hear you sing, watch your plane and see your stars. It isn't listed or searchable, and you can stop sharing at any time.",
+            "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
+        },
+        "video": {
+            "layout": "Flight",
+            "hint": "Your whole flight as a vertical video, for TikTok, Reels and Shorts. It's made on this device, and takes as long as the video: about {time}.",
+            "making": "Making your video. Keep this page open.",
+            "seconds": "{seconds} seconds",
+            "minutes": "{time} minutes",
+            "failed": "The video stopped before it was finished, so it wasn't saved. Your flight and its link are fine."
+        },
+        "with": {
+            "friend": "your friend",
+            "who": "with {name}",
+            "how": "Sing the tune or whatever sounds good. When your voices meet, the sky answers.",
+            "start": "Fly with {name}",
+            "alone": "Fly it yourself",
+            "listen": "With headphones you hear {name} while you sing. On a speaker, you hear both voices at the end.",
+            "gone": "That flight isn't here anymore, but you can fly this one.",
+            "part": "Harmony",
+            "end": "You sang {song} with {name}",
+            "stars": "Stars from your two voices: {count}",
+            "hear": "Hear you both",
+            "stays": "Your recording is in your songs. Nothing was sent to {name}."
         }
     }
 }

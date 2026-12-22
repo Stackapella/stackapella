@@ -95,6 +95,28 @@ final class AppShell
         return $this->load()['hashes'];
     }
 
+    /** The app's import map as it is, for a page of the server's that draws with three.js (a shared flight's); allowed by drawingSources(). */
+    public function importMap(): string
+    {
+        return preg_match('#<script type="importmap">.*?</script>#s', $this->load()['html'], $found) === 1 ? $found[0] : throw new RuntimeException("The app's index.html has no import map.");
+    }
+
+    /**
+     * What a page that draws with three.js needs in script-src, and nothing else the app loads: three's own pinned package and the
+     * import map that names it, by its hash.
+     *
+     * @return list<string>
+     */
+    public function drawingSources(): array
+    {
+        $map = (string) preg_replace('#^<script[^>]*>|</script>$#', '', $this->importMap());
+
+        return [
+            ...array_values(array_filter($this->cdnSources(), static fn (string $source): bool => str_contains($source, '/npm/three@'))),
+            "'sha256-".base64_encode(hash('sha256', $map, true))."'",
+        ];
+    }
+
     /**
      * The pinned CDN packages the shell loads, as CSP sources (https://cdn.jsdelivr.net/npm/vue@3.5.44/),
      * so the policy allows those packages and nothing else on the CDN's host.

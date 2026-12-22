@@ -76,7 +76,7 @@ function skyMaterial(U) {
         vertexShader: /* glsl */ `varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }`,
         fragmentShader: /* glsl */ `
 varying vec3 vWay;
-uniform float uClouds, uClear, uDisc, uHalo, uMoonDisc, uRain, uRainAt, uBow, uFlicker;
+uniform float uStreaks, uClouds, uClear, uDisc, uHalo, uMoonDisc, uRain, uRainAt, uBow, uFlicker;
 ${PAINT}
 ${SKY}
 float cloudAt(vec2 q) { return nz(q * 0.085).r * 0.62 + nz(q * 0.23 + 0.4).g * 0.38; }
@@ -125,7 +125,7 @@ void main() {
         v -= uClear * 0.22 * (1.0 - smoothstep(0.1, 0.5, uDawn));
         v -= (pow(s, 28.0) * 0.17 + pow(s, 420.0) * 0.3) * uSunUp;
         v -= (pow(m, 60.0) * 0.12 + pow(m, 900.0) * 0.3) * uNight;
-        float body = smoothstep(cover, cover + 0.13, v + (rag - 0.5) * 0.07) * smoothstep(0.005, 0.07, d.y) * (1.0 - 0.6 * smoothstep(0.45, 0.85, d.y));
+        float body = smoothstep(cover, cover + 0.13, v + (rag - 0.5) * 0.07) * smoothstep(0.005, 0.07, d.y) * (1.0 - 0.96 * smoothstep(0.2, 0.33, d.y));
         float lit = smoothstep(-0.07, 0.11, open + (rag - 0.5) * 0.05);
         // Gold beside the sun, then coral, then rose as it gets further from it.
         vec3 bright = mix(mix(uCloudLit, uMid, (1.0 - smoothstep(0.72, 0.97, s)) * uDusk * 0.55), uGlow, clamp(pow(s, 9.0) * 0.8, 0.0, 1.0));
@@ -138,7 +138,7 @@ void main() {
         c = mix(c, cc, body * 0.92);
         // High streaks, dragged with a dry brush.
         float streak = nz(vec2(q.x * 0.03 + q.y * 0.012, q.y * 0.16 + 0.1)).r * nz(vec2(q.x * 0.1, q.y * 0.3)).g;
-        c = mix(c, mix(uCloudLit, uGlow, pow(s, 6.0) * 0.6), smoothstep(0.34, 0.62, streak) * 0.42 * smoothstep(0.1, 0.3, d.y) * (1.0 - body));
+        c = mix(c, mix(uCloudLit, uGlow, pow(s, 6.0) * 0.6), clamp(smoothstep(0.34 - 0.06 * max(uStreaks - 1.0, 0.0), 0.62, streak) * 0.42 * uStreaks, 0.0, 0.8) * smoothstep(0.1, 0.3, d.y) * (1.0 - smoothstep(0.17, 0.29, d.y)) * (1.0 - body));
     }
     if (uRain > 0.01 || uBow > 0.01) {
         // A shower walking over the plain: a slate cloud, and the rain let down from it in slanting veils.

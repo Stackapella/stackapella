@@ -16,7 +16,8 @@ import { session } from '../stores/session.js';
 import { lastShared, makeVideo, sectionOf, sharedFrom, shareProject } from '../stores/sharing.js';
 import { badgeOffered, isPlus, setBadge } from '../stores/plan.js';
 import { blueskyIntent, xIntent } from '../share.js';
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent, markRaw } from 'vue';
+import { count } from '../usage.js';
 import { Switch } from './controls.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
@@ -35,6 +36,7 @@ const PlusMoment = defineAsyncComponent(() => import('./plus-moment.js').then((m
 const VIDEO_PLUS = {
     video_hd: { title: tk('plus.sheet.videoHd'), text: tk('plus.moment.videoHd') },
     video_mark: { title: tk('plus.sheet.videoMark'), text: tk('plus.moment.videoMark') },
+    video_flight: { title: tk('plus.sheet.videoFlight'), text: tk('plus.moment.videoFlight') },
 };
 
 const STEPS = { saving: tk('share.step.saving'), mixing: tk('share.step.mixing'), sending: tk('share.step.sending'), processing: tk('share.step.processing') };
@@ -44,6 +46,7 @@ const REFUSED = {
     project_missing: tk('share.refused.notSaved'),
     no_takes: tk('share.refused.noTakes'),
     mix_mismatch: tk('share.refused.mismatch'),
+    flight_mismatch: tk('share.refused.mismatch'),
     paused: tk('share.refused.paused'),
     rate_limited: tk('share.refused.limit'),
     harmony_failed: tk('share.refused.failed'),
@@ -64,16 +67,17 @@ function limitWords(error) {
 
 export const ShareSheet = {
     components: { GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
-    props: { title: { type: String, default: '' }, parts: { type: Array, required: true } }, // parts: [{ id, name, color }] with a take
+    // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, film }, flight-share.js; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long).
+    props: { title: { type: String, default: '' }, parts: { type: Array, required: true }, flight: { type: Object, default: null } },
     emits: ['close'],
     data() {
-        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, giftOpen: giftIntended(session.project?.template?.id) };
+        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, layout: this.flight?.film ? 'flight' : 'strip', hd: false, endCard: true, videoPlus: null, giftOpen: giftIntended(session.project?.template?.id) };
     },
     setup: () => ({ badgeOffered, account, session, STEPS, VIDEO_PLUS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
         <!-- A grid video in HD, or without our card, is Plus's: its sheet in this one's place, back to it on Not now. -->
         <PlusMoment v-if="videoPlus" :title="t(VIDEO_PLUS[videoPlus].title)" :text="t(VIDEO_PLUS[videoPlus].text)" :from="videoPlus" :next="here" price @close="videoPlus = null" />
-        <Modal v-else :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working'" @close="$emit('close')">
+        <Modal v-else :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working' && videoState !== 'filming'" @close="$emit('close')">
             <!-- A guest: the way on is a real button, and sign-up keeps the reason (onboarding review 2, 9). -->
             <div v-if="!account.me" class="space-y-4" data-share-guest>
                 <p class="text-cream">{{ t('share.signIn') }}</p>
@@ -100,10 +104,10 @@ export const ShareSheet = {
                         <button v-for="p in parts" :key="p.id" type="button" role="radio" :aria-checked="partId === p.id ? 'true' : 'false'" class="filter-chip gap-2" @click="partId = p.id"><span class="size-2.5 rounded-full ring-1 ring-current/30" :style="{ background: p.color }" aria-hidden="true"></span><span translate="no">{{ p.name }}</span></button>
                     </div>
                 </fieldset>
-                <Switch :on="polish" :label="t('polish.name')" :hint="t('share.polishedHint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" @change="polish = $event" />
+                <Switch v-if="!flight" :on="polish" :label="t('polish.name')" :hint="t('share.polishedHint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" @change="polish = $event" />
                 <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): the account's own choice, as in Settings, saved at once. -->
                 <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('badge.hint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" data-share-badge @change="setPlusBadge" />
-                <p data-ui="facts" class="flex gap-2.5 text-sm text-muted"><Icon name="info" :size="18" class="mt-0.5 shrink-0" />{{ t('share.anyone') }}</p>
+                <p data-ui="facts" class="flex gap-2.5 text-sm text-muted"><Icon name="info" :size="18" class="mt-0.5 shrink-0" />{{ flight ? t('kite.share.anyone') : t('share.anyone') }}</p>
                 <p v-if="realVoice" class="text-sm text-cream" data-share-real-voice>{{ t('ownChoir.share.realVoice') }}</p>
                 <div v-if="before" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-cream" data-shared-before>
                     <span>{{ t('share.sharedBefore', { when: timeAgo(before.createdAt) }) }}</span>
@@ -155,15 +159,15 @@ export const ShareSheet = {
                 <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
                 <section class="space-y-3 border-t border-line pt-4" aria-labelledby="video-heading">
                     <h3 id="video-heading" class="font-semibold text-cream">{{ t('share.video.title') }}</h3>
-                    <p class="text-sm text-muted">{{ t('share.video.hint') }}</p>
+                    <p class="text-sm text-muted">{{ layout === 'flight' ? t('kite.video.hint', { time: filmTime }) : t('share.video.hint') }}</p>
                     <template v-if="!videoState">
                         <div class="flex flex-col items-center gap-5 sm:flex-row-reverse sm:items-start sm:justify-between">
-                            <VideoPreview v-if="sharedParts" :tracks="sharedParts" :start="videoStart" :layout="layout" :look="look" :words="words && !!session.project?.template" :corner="layout === 'grid' && !hd && endCard" :title="harmony.title" />
+                            <VideoPreview v-if="sharedParts && layout !== 'flight'" :tracks="sharedParts" :start="videoStart" :layout="layout" :look="look" :words="words && !!session.project?.template" :corner="layout === 'grid' && !hd && endCard" :title="harmony.title" />
                             <div class="w-full min-w-0 space-y-3 sm:flex-1">
                                 <div class="seg" role="radiogroup" :aria-label="t('share.video.layout')" data-video-layout>
-                                    <label v-for="l in ['strip', 'grid']" :key="l" class="seg-option"><input v-model="layout" type="radio" name="share-layout" :value="l" class="sr-only" />{{ l === 'grid' ? t('share.video.grid') : t('share.video.strip') }}</label>
+                                    <label v-for="l in layouts" :key="l" class="seg-option gap-2"><input v-model="layout" type="radio" name="share-layout" :value="l" class="sr-only" />{{ l === 'flight' ? t('kite.video.layout') : l === 'grid' ? t('share.video.grid') : t('share.video.strip') }}</label>
                                 </div>
-                                <div class="seg" role="radiogroup" :aria-label="t('share.video.look')">
+                                <div v-if="layout !== 'flight'" class="seg" role="radiogroup" :aria-label="t('share.video.look')">
                                     <label v-for="l in ['dark', 'light']" :key="l" class="seg-option"><input v-model="look" type="radio" name="share-look" :value="l" class="sr-only" />{{ l === 'dark' ? t('share.video.dark') : t('share.video.light') }}</label>
                                 </div>
                                 <!-- The grid's size and its end card (Plus's HD and no card): picking one without Plus opens the sheet and changes nothing. -->
@@ -176,18 +180,29 @@ export const ShareSheet = {
                                 <label class="check-row"><input v-model="words" type="checkbox" class="checkbox" /> {{ t('share.video.words') }}</label>
                                 <label v-if="layout === 'grid'" class="check-row" data-end-card><input :checked="endCard" type="checkbox" class="checkbox" @change="endCardChanged" /><span>{{ t('share.video.endCard') }}<span v-if="!plus" class="chip-accent ms-2">{{ t('home.plus') }}</span><span class="block text-xs text-muted">{{ t('share.video.endCardHint') }}</span></span></label>
                                 <p v-if="harmony.visibility === 'private'" class="text-sm text-muted">{{ t('share.video.private') }}</p>
-                                <button type="button" class="btn-secondary btn-sm" data-make-video @click="makeTheVideo">{{ t('share.video.make') }}</button>
+                                <button type="button" class="btn-secondary btn-sm gap-2" data-make-video @click="makeTheVideo">{{ t('share.video.make') }}<span v-if="layout === 'flight' && !plus" class="chip-accent">{{ t('home.plus') }}</span></button>
                             </div>
                         </div>
                     </template>
+                    <!-- A flight's video, flown again as it's recorded on this device. -->
+                    <div v-else-if="videoState === 'filming'" class="flex flex-col items-center gap-4" data-flight-filming>
+                        <div ref="film" class="w-40 overflow-hidden rounded-2xl border border-line" style="aspect-ratio: 9 / 16;" aria-hidden="true"></div>
+                        <p class="text-center text-sm text-cream" role="status">{{ t('kite.video.making') }}</p>
+                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="filmed" :aria-label="t('share.video.title')"><div class="h-full rounded-full bg-part-4" :style="{ width: filmed + '%' }"></div></div>
+                        <button type="button" class="btn-secondary btn-sm" data-flight-film-stop @click="filming.stop()">{{ t('common.cancel') }}</button>
+                    </div>
                     <div v-else-if="videoState === 'working'" class="space-y-2" role="status">
                         <p class="text-sm text-cream">{{ t('share.video.working') }}</p>
                         <div class="h-1.5 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-part-4 transition-[width]" :style="{ width: Math.round((video?.progress ?? 0) * 100) + '%' }"></div></div>
                     </div>
                     <div v-else-if="videoState === 'ready'" class="flex flex-wrap gap-3">
                         <button v-if="canShare" type="button" class="btn-primary btn-sm" @click="shareVideo">{{ t('share.video.share') }}</button>
-                        <a :href="video.url" class="btn-secondary btn-sm" download>{{ t('share.video.download') }}</a>
+                        <a :href="video.url" class="btn-secondary btn-sm" :download="video.blob ? fileName : ''">{{ t('share.video.download') }}</a>
                         <button type="button" class="btn-ghost btn-sm" data-another-video @click="videoState = null">{{ t('share.video.another') }}</button>
+                    </div>
+                    <div v-else-if="videoState === 'failed' && layout === 'flight'" class="space-y-3" data-flight-film-failed>
+                        <Notice tone="bad">{{ t('kite.video.failed') }}</Notice>
+                        <div class="flex flex-wrap gap-3"><button type="button" class="btn-primary btn-sm" data-flight-film-retry @click="makeFilm">{{ t('common.tryAgain') }}</button><button type="button" class="btn-ghost btn-sm" @click="videoState = null">{{ t('common.back') }}</button></div>
                     </div>
                     <Notice v-else-if="videoState === 'failed'" tone="bad">{{ t('share.video.failed') }}</Notice>
                 </section>
@@ -212,6 +227,21 @@ export const ShareSheet = {
         sizeNote() {
             if (this.hd) return t('share.video.hdNote');
             return this.plus ? (this.endCard ? t('share.video.standardNote') : t('share.video.plainNote')) : t('share.video.freeNote');
+        },
+        /** How long a flight's video is, and takes: "48 seconds", "3:20 minutes". */
+        filmTime() {
+            const seconds = Math.round(this.flight?.filmSeconds ?? 0);
+            return seconds < 90 ? t('kite.video.seconds', { seconds }) : t('kite.video.minutes', { time: formatTime(seconds) });
+        },
+        /** How much of a flight's video is made, 0 to 100. */
+        filmed() {
+            return Math.round((this.filming?.progress ?? 0) * 100);
+        },
+        layouts() {
+            return this.flight?.film ? ['flight', 'strip', 'grid'] : ['strip', 'grid'];
+        },
+        fileName() {
+            return `${(this.harmony.title || 'harmony').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'harmony'}.mp4`;
         },
         canShare: () => typeof navigator.share === 'function',
         /** The choir song this whole, unlisted link is of (ownChoir's), when it is one: the gallery takes that link. */
@@ -238,6 +268,7 @@ export const ShareSheet = {
         },
         /** "Four-part harmony · 0:37 · polished". */
         previewLine() {
+            if (this.flight) return [t('kite.end.stars', { stars: this.flight.stars, rings: this.flight.rings }), formatTime(this.flight.seconds)].join(' · ');
             const kind = this.what === 'part' ? this.parts.find((p) => p.id === this.partId)?.name ?? '' : t('share.kind', { count: this.parts.length });
             return [kind, formatTime(session.contentLength || 0), this.polish ? t('share.polishedTag') : null].filter(Boolean).join(' · ');
         },
@@ -255,8 +286,12 @@ export const ShareSheet = {
         mailLink() {
             return `mailto:?subject=${encodeURIComponent(this.harmony?.title || t('project.untitled'))}&body=${encodeURIComponent(this.postWords)}`;
         },
+        postLine() {
+            const title = this.harmony?.title || t('project.untitled');
+            return this.flight ? t('kite.share.post', { title }) : t('share.postText', { title });
+        },
         postWords() {
-            return `${t('share.postText', { title: this.harmony?.title || t('project.untitled') })} ${this.harmony?.pageUrl ?? ''}`;
+            return `${this.postLine} ${this.harmony?.pageUrl ?? ''}`;
         },
         xLink() {
             return xIntent(this.postWords);
@@ -264,6 +299,16 @@ export const ShareSheet = {
         blueskyLink() {
             return blueskyIntent(this.postWords);
         },
+    },
+    watch: {
+        /** The browser's own trial answers while the link is made: then Flight is there, first. */
+        'flight.film'(film) {
+            if (film && this.stage !== 'done') this.layout = 'flight';
+        },
+    },
+    beforeUnmount() {
+        this.filming?.stop();
+        this.letVideoGo();
     },
     async created() {
         if (!account.me) return;
@@ -282,8 +327,10 @@ export const ShareSheet = {
             this.stage = 'working';
             this.error = null;
             try {
-                prefs.polish = this.polish;
-                this.harmony = await shareProject({ title: earlier ? earlier.title : this.name, visibility: 'unlisted', partId: this.what === 'part' ? this.partId : null, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null }, (step) => (this.step = step));
+                if (!this.flight) prefs.polish = this.polish;
+                // A flight is one part's take: only that part's singers are in it, whatever else the song has.
+                const partId = this.flight || this.what === 'part' ? this.partId : null;
+                this.harmony = await shareProject({ title: earlier ? earlier.title : this.name, visibility: 'unlisted', partId, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null, flight: this.flight }, (step) => (this.step = step));
                 this.stage = 'done';
             } catch (error) {
                 const code = error?.code;
@@ -322,7 +369,7 @@ export const ShareSheet = {
             }
         },
         nativeShare() {
-            navigator.share({ title: this.harmony.title || t('project.untitled'), text: t('share.postText', { title: this.harmony.title || t('project.untitled') }), url: this.harmony.pageUrl }).catch((error) => console.info('Not shared', error?.name));
+            navigator.share({ title: this.harmony.title || t('project.untitled'), text: this.postLine, url: this.harmony.pageUrl }).catch((error) => console.info('Not shared', error?.name));
         },
         /** The grid's size: HD without Plus opens the sheet, and Standard stays picked. */
         sizeChanged(hd, event) {
@@ -342,7 +389,34 @@ export const ShareSheet = {
             event.target.checked = true;
             this.videoPlus = 'video_mark';
         },
+        /** The Flight layout: Plus's, and made here; nothing awaited before it, as its sound begins in the tap. */
+        async makeFilm() {
+            if (!this.plus) {
+                this.videoPlus = 'video_flight';
+                return;
+            }
+            const film = this.flight.film({ words: this.words, title: this.harmony.title || t('project.untitled'), onProgress: (progress) => this.filming && (this.filming.progress = progress) });
+            this.filming = { progress: 0, stop: film.stop };
+            this.videoState = 'filming';
+            this.$nextTick(() => this.$refs.film?.append(Object.assign(film.canvas, { className: 'block h-full w-full' })));
+            try {
+                const blob = markRaw(await film.done);
+                this.letVideoGo();
+                this.video = { url: URL.createObjectURL(blob), blob };
+                this.videoState = 'ready';
+                count('flight_video');
+            } catch (error) {
+                if (error?.name !== 'AbortError') console.error('The flight\'s video was not made', error);
+                this.videoState = error?.name === 'AbortError' ? null : 'failed';
+            } finally {
+                this.filming = null;
+            }
+        },
+        letVideoGo() {
+            if (this.video?.blob) URL.revokeObjectURL(this.video.url);
+        },
         async makeTheVideo() {
+            if (this.layout === 'flight') return this.makeFilm();
             this.videoState = 'working';
             this.video = null;
             try {
@@ -366,11 +440,12 @@ export const ShareSheet = {
         },
         async shareVideo() {
             try {
-                const blob = await (await fetch(this.video.url)).blob();
-                const file = new File([blob], `${this.harmony.title || 'harmony'}.mp4`, { type: 'video/mp4' });
+                const blob = this.video.blob ?? (await (await fetch(this.video.url)).blob());
+                const file = new File([blob], this.fileName, { type: 'video/mp4' });
                 if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: this.harmony.title });
                 else window.open(this.video.url, '_blank', 'noopener');
-            } catch {
+            } catch (error) {
+                if (error?.name === 'AbortError') return; // they closed the share menu
                 window.open(this.video.url, '_blank', 'noopener');
             }
         },
@@ -385,7 +460,7 @@ export const ShareSheet = {
             }
         },
         signIn() {
-            navigate(`/signin?mode=signup&for=share&next=${encodeURIComponent(location.pathname)}`);
+            navigate(`/signin?mode=signup&for=share&next=${encodeURIComponent(this.flight?.back ?? location.pathname)}`);
         },
         /** Update that link: the same link and page, now with the mix as it sounds here (never the old one as it was). */
         useBefore() {

@@ -85,6 +85,19 @@ void main() {
     });
 }
 
+/** A butterfly seen from above, in `q` (-1 to 1): `vWing` how open it is. Its shape, then (given `wing`, its color, and `vTone`) its paint. */
+export const WINGED = /* glsl */ `    float x = abs(q.x) / max(vWing, 0.14);
+    // A fore wing and a hind wing either side of a thin dark body.
+    float fore = length((vec2(x, q.y) - vec2(0.5, 0.3)) * vec2(1.0, 1.25));
+    float hind = length((vec2(x, q.y) - vec2(0.36, -0.36)) * vec2(1.2, 1.15));
+    float d = min(fore - 0.47, hind - 0.36);
+    float body = max(abs(q.x) - 0.05, abs(q.y) - 0.42);
+`;
+export const HEMMED = /* glsl */ `    vec3 c = wing * mix(uFill * 1.15, uLightColor, 0.45 + 0.55 * vTone);
+    c = mix(c, wing * vec3(0.34, 0.24, 0.3), smoothstep(-0.13, -0.03, d) * 0.85); // its dark hem
+    c = mix(c, vec3(0.2, 0.15, 0.18), 1.0 - smoothstep(-0.01, 0.03, body));
+`;
+
 /** Butterflies: they lie closed among the flowers, and at the note get up all round the plane and go with it a while. */
 export function butterflies(scene, U, { phone, pixels, roll, keep, lay, beat, BEAT }) {
     const own = many(phone ? 420 : 900, () => {
@@ -130,19 +143,10 @@ uniform vec3 uWing[5]; varying float vWing, vSeed, vTone, vDist; varying vec3 vW
 void main() {
     vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y;
     float lean = (vSeed - 0.5) * 1.6; q = mat2(cos(lean), -sin(lean), sin(lean), cos(lean)) * q;
-    float x = abs(q.x) / max(vWing, 0.14);
-    // A fore wing and a hind wing either side of a thin dark body.
-    float fore = length((vec2(x, q.y) - vec2(0.5, 0.3)) * vec2(1.0, 1.25));
-    float hind = length((vec2(x, q.y) - vec2(0.36, -0.36)) * vec2(1.2, 1.15));
-    float d = min(fore - 0.47, hind - 0.36);
-    float body = max(abs(q.x) - 0.05, abs(q.y) - 0.42);
-    float a = 1.0 - smoothstep(-0.02, 0.06, min(d, body));
+${WINGED}    float a = 1.0 - smoothstep(-0.02, 0.06, min(d, body));
     if (a < 0.05) discard;
     int k = int(floor(vSeed * 4.99)); vec3 wing = k == 0 ? uWing[0] : k == 1 ? uWing[1] : k == 2 ? uWing[2] : k == 3 ? uWing[3] : uWing[4];
-    vec3 c = wing * mix(uFill * 1.15, uLightColor, 0.45 + 0.55 * vTone);
-    c = mix(c, wing * vec3(0.34, 0.24, 0.3), smoothstep(-0.13, -0.03, d) * 0.85); // its dark hem
-    c = mix(c, vec3(0.2, 0.15, 0.18), 1.0 - smoothstep(-0.01, 0.03, body));
-    gl_FragColor = vec4(inAir(c, vWorld, vDist * 0.7), a);
+${HEMMED}    gl_FragColor = vec4(inAir(c, vWorld, vDist * 0.7), a);
 }`,
     });
 }

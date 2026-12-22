@@ -4,10 +4,11 @@
 
 import * as THREE from 'three';
 
+const STEPS = 96;
 const WIDE = 104; // units across it knows, 52 either side
 
 /** Bakes the map: R height, G the shore (over 0 is land), B flowers, A 1 a patchwork of fields, 2 rows, by how much. */
-export function landMap(U, { lay, course, BEAT, before, after, phone, keep }) {
+export function landMap(U, { lay, course, BEAT, before, after, phone, keep, opening = null }) {
     const across = phone ? 64 : 104;
     const ROW = phone ? 3 : 2.2; // units between its rows
     const start = -before * BEAT;
@@ -23,9 +24,23 @@ export function landMap(U, { lay, course, BEAT, before, after, phone, keep }) {
             data[k + 2] = half(sea > 0.5 ? 0 : flowers);
             data[k + 3] = half(planted > 0.5 ? 1 + planted : fields);
             data[k] = half(lay.height(x, beat));
-            data[k + 1] = half(Math.max(-30, Math.min(30, lay.shore(x, beat))));
+            data[k + 1] = half(lay.walls(x, beat) > 0.8 ? 0.4 : Math.max(-30, Math.min(30, lay.shore(x, beat)))); // no grass on a gorge's walls: from far off they aren't there yet
         }
     }
+    // The first picture's stream is narrower than the map can hold: its middle and half its width at each step along it.
+    const from = opening && !opening.sea ? Math.ceil(opening.eye.z / BEAT + 1) : 0; // beats before the first note
+    const till = opening && !opening.sea ? opening.until - 1.5 : 0;
+    const line = new Uint16Array(STEPS * 4);
+    for (let i = 0; i < STEPS; i++) {
+        const beat = -from + ((i + 0.5) / STEPS) * (from + till);
+        const [mid, wide] = from ? lay.stream(beat) : [0, 0];
+        line.set([half(mid), half(wide), 0, half(1)], i * 4);
+    }
+    const brook = keep(new THREE.DataTexture(line, STEPS, 1, THREE.RGBAFormat, THREE.HalfFloatType));
+    brook.magFilter = brook.minFilter = THREE.LinearFilter;
+    brook.needsUpdate = true;
+    U.uBrook = { value: brook };
+    U.uBrookAt = { value: new THREE.Vector4(from * BEAT, till * BEAT, from ? 1 / ((from + till) * BEAT) : 0, from ? 1 : 0) };
     const texture = keep(new THREE.DataTexture(data, across, rows, THREE.RGBAFormat, THREE.HalfFloatType));
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
@@ -33,9 +48,20 @@ export function landMap(U, { lay, course, BEAT, before, after, phone, keep }) {
     U.uLandAt = { value: new THREE.Vector4(1 / WIDE, 1 / (rows * ROW), start, 0) };
 }
 
+/** The first picture's own stream, truer than any map: how far a place is from its water (`shore` elsewhere, and on a brink's `face`). */
+export const BROOK = /* glsl */ `
+uniform sampler2D uBrook; uniform vec4 uBrookAt; // from (z), to (-z), one over its length, whether there is one
+float brookAt(vec2 p, float shore, float face) {
+    if (uBrookAt.w < 0.5 || p.y > uBrookAt.x || p.y < -uBrookAt.y) return shore;
+    vec4 b = textureLod(uBrook, vec2((uBrookAt.x - p.y) * uBrookAt.z, 0.5), 0.0);
+    return mix(abs(p.x - b.r) - b.g, shore, smoothstep(0.02, 0.2, face));
+}
+`;
+
 export const LAND = /* glsl */ `
+${BROOK}
 uniform sampler2D uLand; uniform vec4 uLandAt;
-vec4 landAt(vec2 p) { return textureLod(uLand, vec2(p.x * uLandAt.x + 0.5, (-p.y - uLandAt.z) * uLandAt.y), 0.0); }
+vec4 landAt(vec2 p) { vec4 l = textureLod(uLand, vec2(p.x * uLandAt.x + 0.5, (-p.y - uLandAt.z) * uLandAt.y), 0.0); l.g = brookAt(p, l.g, 0.0); return l; }
 // The patchwork the ground paints (land.js): which field this is, and how far its hedge.
 vec3 fieldAt(vec2 p) {
     vec2 f = mat2(0.94, 0.34, -0.34, 0.94) * p + 3.0 * sin(p.yx * vec2(0.05, 0.06));

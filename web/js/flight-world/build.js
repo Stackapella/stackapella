@@ -4,16 +4,22 @@
 
 import * as THREE from 'three';
 import { LISTEN } from './life/listen.js';
-import { OVER, PAINT, pigment, SURFACE } from './paint.js';
+import { alongside } from './close.js';
+import { HAND, OVER, PAINT, pigment, SURFACE } from './paint.js';
+import { AFLOAT, PASSAGES, ROCK, STONE } from './passages.js';
+import { beside } from './passes.js';
+import { SAME } from './wander.js';
+import { everyNote } from '../kite-game.js';
+import { dice } from './worlds.js';
 
 const WALLS = [0xf6ecd9, 0xf0dcbc, 0xe9cba8, 0xf4f1e8, 0xe3bfa2, 0xdfe0dc];
 const ROOFS = [0xc4705a, 0xb0604f, 0x86849a, 0x9a7565, 0xc38458];
 const SILKS = [[0xe98a78, 0xf7e6c8], [0xf0c063, 0xf8f0dc], [0x86b6a4, 0xf4ecd6], [0x8fa6d4, 0xf3e4dc], [0xd98aa6, 0xf8ead8]];
 const PLAIN = 0;
 const WINDOWS = 1; // a wall with windows, lit at night
-const AFLOAT = 2; // it bobs on the water
 const ALOFT = 3; // a balloon, drifting, aglow in the dark
 const LAMP = 4; // a light
+const ARRIVES = [6.4, 9.2]; // seconds before you're under a bridge or an arch when it's whole, and when there's nothing of it yet
 
 /** Triangles gathered: `at(x, y, z, turn)` sets where the next shapes stand. */
 export class Shapes {
@@ -73,8 +79,9 @@ export class Shapes {
         return Object.assign(this, { kind });
     }
 
-    /** A turned shape: `profile` its radius and height, point by point; `tint(i)` a color for each of its `n` sides. */
-    turned(profile, n, tint = null) {
+    /** A turned shape: `profile` its radius and height, point by point; `tint(i)` a color for each of its `n` sides; `rough` how far from round it is. */
+    turned(profile, n, tint = null, rough = 0) {
+        const out = (t) => 1 + rough * (0.6 * Math.sin(2 * t + this.seed * 9) + 0.4 * Math.sin(3 * t + this.seed * 23));
         for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2;
             const b = ((i + 1) / n) * Math.PI * 2;
@@ -85,11 +92,31 @@ export class Shapes {
                 const slope = Math.hypot(r1 - r0, y1 - y0) || 1;
                 const ny = -(r1 - r0) / slope;
                 const nr = (y1 - y0) / slope;
-                const corner = (r, y, t) => this.point([Math.sin(t) * r, y, Math.cos(t) * r], [Math.sin(t) * nr, ny, Math.cos(t) * nr], t, y);
+                const corner = (r, y, t) => this.point([Math.sin(t) * r * out(t), y, Math.cos(t) * r * out(t)], [Math.sin(t) * nr, ny, Math.cos(t) * nr], t, y);
                 corner(r0, y0, a); corner(r0, y0, b); corner(r1, y1, b);
                 corner(r0, y0, a); corner(r1, y1, b); corner(r1, y1, a);
             }
         }
+        return this;
+    }
+
+    /** A lily leaf floating at `r` across: round, notched, its rim turned up a little, its veins two greens; `bloom` a flower on it, in that color. */
+    pad(r, tilt, bloom = null) {
+        const [own, n, y] = [this.paint.clone(), 14, 0.03];
+        const at = (i) => { const a = 0.22 + (i / n) * (Math.PI * 2 - 0.44); const k = r * (0.96 + 0.06 * Math.sin(i * 2.1 + tilt * 9)); return [Math.sin(a) * k, y + 0.025 * r * Math.sin(a + tilt * 6) + 0.03 * r, Math.cos(a) * k]; };
+        for (let i = 0; i < n; i++) {
+            this.paint = own.clone().multiplyScalar(i % 2 ? 1 : 0.93);
+            this.face([[0, y, 0], at(i), at(i + 1)]);
+        }
+        if (bloom === null) return this;
+        for (const [many, long, up, k] of [[8, 0.42, 0.16, 0.94], [6, 0.28, 0.3, 1]]) for (let i = 0; i < many; i++) {
+            const a = ((i + k) / many) * Math.PI * 2;
+            const [s, c] = [Math.sin(a) * r, Math.cos(a) * r];
+            this.paint = pigment(bloom).multiplyScalar(k);
+            this.face([[0, y + 0.03, 0], [s * long * 0.6 + c * 0.1, y + r * up * 0.6, c * long * 0.6 - s * 0.1], [s * long, y + r * up, c * long], [s * long * 0.6 - c * 0.1, y + r * up * 0.6, c * long * 0.6 + s * 0.1]]);
+        }
+        this.paint = pigment(0xf2bf4a);
+        this.face([[-0.07 * r, y + 0.2 * r, 0.05 * r], [0.07 * r, y + 0.2 * r, 0.05 * r], [0, y + 0.24 * r, -0.08 * r]]);
         return this;
     }
 
@@ -104,12 +131,12 @@ export class Shapes {
 }
 
 /** `mirror`, the level of the water it's upside down in. */
-function builtMaterial(U, snow, mirror = null) {
+function builtMaterial(U, snow, arrive, mirror = null) {
     return new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
         ...(mirror === null ? {} : { ...OVER, depthTest: false }),
         defines: mirror === null ? {} : { MIRROR: mirror.toFixed(3) },
-        uniforms: { ...U, uSnow: { value: snow } },
+        uniforms: { ...U, uSnow: { value: snow }, uArrive: { value: arrive } },
         vertexShader: /* glsl */ `
 ${PAINT}
 ${LISTEN}
@@ -128,8 +155,9 @@ void main() {
     surface(w, normalize(mat3(modelMatrix) * normal));
 }`,
         fragmentShader: /* glsl */ `
-uniform float uSnow; uniform vec3 uRim; varying float vWoke; varying vec3 vColor; varying vec4 vExtra; varying vec3 vWorld; varying vec3 vNormal; varying float vDist;
+uniform float uSnow; uniform vec2 uArrive, uBend; uniform vec3 uRim; varying float vWoke; varying vec3 vColor; varying vec4 vExtra; varying vec3 vWorld; varying vec3 vNormal; varying float vDist;
 ${PAINT}
+${HAND}
 void main() {
     vec3 n = normalize(vNormal);
     #ifdef MIRROR
@@ -140,14 +168,51 @@ void main() {
     vec4 m = nz(vWorld.xy * 0.11 + vWorld.zz * vec2(0.09, 0.05));
     float kind = vExtra.z;
     vec3 lit = vColor, shade = vColor * vec3(0.76, 0.76, 0.84);
-    if (uSnow > 0.5 && kind < 1.5) {
+    if (uSnow > 0.5 && (kind < 1.5 || kind > 4.5)) {
         float lies = smoothstep(0.35, 0.55, n.y + (m.b - 0.5) * 0.2);
         lit = mix(lit, vec3(0.99, 0.98, 0.965), lies);
         shade = mix(shade, vec3(0.74, 0.8, 0.92), lies);
     }
-    float tone = toneOf(n, m.r);
-    vec3 c = washOf(lit, shade, tone) * (0.9 + 0.2 * m.g);
-    c += uRim * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 3.0) * 0.4;
+    float wet = 0.0;
+    if (kind > ${(ROCK - 0.5).toFixed(1)}) {
+        // What you fly through isn't in the first picture. It's painted in as you come to it, from its feet up, so no piece of it ever hangs in the sky:
+        // thin as the air to begin with, the wash filling out. And a bridge past a canyon's bend comes only as that straightens, so you're never seen flying at its pier.
+        float laidIn = (1.0 - smoothstep(uArrive.x, uArrive.y, cameraPosition.z - (vWorld.z - (kind > 5.5 ? vExtra.x : 0.0)) + notYet() + (vExtra.w > 0.85 ? 0.0 : abs(uBend.x) * 11.0))) * 3.3 - 0.1 - clamp(vExtra.y * 0.075, 0.0, 2.1) - (vExtra.w > 0.85 ? nz(vWorld.zy * vec2(0.02, 0.03)).g * 0.5 : (nz(vWorld.xy * 0.03 + vWorld.zz * 0.01).g * 0.36 + nz(vWorld.xy * 0.11).r * 0.18) * (kind > 5.5 ? 0.05 : 1.0)); // (a bridge's edge is a full brush's, never torn)
+        if (laidIn < 0.0) discard;
+        // Its front is thin: the paper's grain takes the paint a speck at a time, and what's behind shows between. (In the sky's own color alone, it was a pale block before a hill or the sea.)
+        float thin = smoothstep(0.0, kind > 5.5 ? 0.42 : 0.5, laidIn);
+        if (thin < 0.99 && 0.02 + 0.65 * hash1(floor(gl_FragCoord.xy) * 0.137 + 3.1) + 0.33 * nz(gl_FragCoord.xy * 0.011).b > thin) discard;
+        wet = 1.0 - smoothstep(0.0, 0.5, laidIn);
+        if (kind > 5.5) wet = max(wet, 1.25 * (1.0 - smoothstep(0.0, 0.22, laidIn))); // its front is so thin the sky's all there is to it
+    }
+    if (kind > ${(STONE - 0.5).toFixed(1)}) {
+        // Courses of stone, each block its own wash, the joints only here and there.
+        float row = vWorld.y / 0.82;
+        vec2 block = vec2((vWorld.x + vWorld.z) / 1.7 + 0.5 * mod(floor(row), 2.0), row);
+        float near = 1.0 - smoothstep(26.0, 80.0, vDist);
+        lit *= 1.0 + (hash1(floor(block)) - 0.5) * 0.22 * near + (m.b - 0.5) * 0.2;
+        vec2 joint = abs(fract(block) - 0.5);
+        float cut = max(smoothstep(0.4, 0.49, joint.x), smoothstep(0.36, 0.48, joint.y)) * near * smoothstep(0.35, 0.65, m.g);
+        lit *= 1.0 - 0.2 * cut;
+        shade = lit * vec3(0.84, 0.84, 0.92); // pale stone, gray-blue in its shade
+    } else if (kind > ${(ROCK - 0.5).toFixed(1)}) {
+        // Rock in its beds, cracked down, as the land's own cliffs are.
+        float side = vWorld.x * 0.8 + vWorld.z;
+        float face = nz(vec2(side * 0.05, vWorld.y * 0.03)).r, crack = nz(vec2(side * 0.12, vWorld.y * 0.035 + 0.4)).g, bed = nz(vec2(side * 0.012, vWorld.y * 0.05)).r;
+        lit *= (0.72 + 0.44 * smoothstep(0.25, 0.75, face)) * (0.86 + 0.28 * bed) * mix(0.72, 1.0, smoothstep(0.2, 0.36, crack));
+        shade = lit * (vExtra.w > 0.85 ? vec3(0.86, 0.93, 1.16) : vec3(0.7, 0.71, 0.84));
+    }
+    float tone = toneOf(n, kind > 5.5 ? 0.5 + (m.r - 0.5) * 0.3 : m.r); // a wall's face takes the light whole
+    // You come at it with the sun beyond, so its near face would never be lit: by day the sky and the ground's own light are on it.
+    if (kind > 4.5) tone = mix(tone, 1.0, (kind > 5.5 ? 0.62 : vExtra.w > 0.85 ? 0.34 : 0.4) * (1.0 - uDusk * 0.75) * (1.0 - uNight));
+    // Each face a wash of its own, let run a little: more water at its top, its pigment settled toward its foot.
+    vec4 f = nz(vWorld.xy * 0.41 + vWorld.zz * vec2(0.37, 0.21));
+    float big = kind > 4.5 ? 0.35 : 1.0; // on something this size the washes are broad: no speckle
+    float lost = kind > 4.5 ? 1.0 : smoothstep(0.56, 0.8, nz(vWorld.xz * 0.013 + vWorld.y * 0.021).g); // and as the light goes round, the shade comes over it whole
+    vec3 c = laidOn(lit, shade, clamp(tone + (m.b - 0.5) * 0.34 * big, 0.0, 1.0), mix(0.5, m.g * 0.55 + f.r * 0.45, big), lost);
+    c = touched(c, tone, mix(vec4(0.5), vec4(m.g, f.g, f.b, m.a), big));
+    c *= 0.94 + 0.12 * smoothstep(0.3, 0.7, nz(vec2(vWorld.x + vWorld.z, vWorld.y * 2.2) * 0.07).r);
+    c += uRim * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 3.0) * (kind > 4.5 ? 0.12 : 0.4);
     c += vColor * vec3(0.1, 0.12, 0.2) * uNight; // the sky's own light: no wall is ever black
     float dark = clamp(uNight * 1.15 + uDusk * 0.3, 0.0, 1.0);
     vec3 warmth = vec3(1.0, 0.8, 0.46);
@@ -172,13 +237,15 @@ void main() {
         c = mix(c, vColor * uLightColor, 0.4);
         glow = vColor * vec3(1.0, 0.72, 0.42) * (0.75 - 0.5 * smoothstep(1.0, 5.4, vExtra.y)) * dark * (0.8 + 0.2 * sin(uTime * 0.6 + vExtra.w * 20.0));
         c += glow;
-    } else if (kind > 3.5) c = mix(c, warmth * 1.15, dark);
+    } else if (kind > 3.5 && kind < 4.5) c = mix(c, warmth * 1.15, dark);
     float a = 1.0;
     #ifdef MIRROR
     a = 0.62 * smoothstep(0.3, 0.56, nz(vec2(vWorld.x * 0.05, vWorld.y * 0.3 + uTime * 0.03)).g + 0.14) * step(vWorld.y, MIRROR);
     c *= 0.86;
     #endif
-    gl_FragColor = vec4(inAir(c, vWorld, vDist * (1.0 - 0.35 * dark)), a);
+    c = inAir(c, vWorld, vDist * (1.0 - 0.35 * dark));
+    c = mix(c, airAt(vWorld.xz - cameraPosition.xz), wet * 0.8);
+    gl_FragColor = vec4(c, a);
 }`,
     });
 }
@@ -220,7 +287,8 @@ const LANDMARKS = {
     },
     village(w) {
         const { leg, lay, roll, course } = w;
-        w.arches(Math.min(leg.start + 8.5, course.beats - 3.5)); // crossed before the last note's done, or its deck would cut across the sunrise
+        const on = w.today.own ? roll() : 0; // a flight of its own finds the viaduct here only half the time, and nearer or further on
+        if (on < 0.5) w.arches(Math.min(leg.start + 8.5 - 9 * on, course.beats - 3.5)); // crossed before the last note's done, or its deck would cut across the sunrise
         const count = Math.min(50, Math.round((leg.stop - leg.start) * 1.9) + 18);
         for (let i = 0, tries = 0; i < count && tries < count * 9; tries++) {
             const side = roll() < 0.5 ? -1 : 1;
@@ -362,9 +430,12 @@ const LANDMARKS = {
             const x = lay.path(beat) + (i % 2 ? -1 : 1) * leg.side * (10 + roll() * 17);
             const y = Math.max(lay.now(beat).floor + 7, (0.15 + roll() * 0.95) * top) + (i % 3 === 0 ? 5 : 0);
             const size = 0.72 + roll() * 0.35;
+            const adrift = lay.stone(x, beat, 6); // it would hang in the rock: this one isn't up today
             const silk = SILKS[Math.floor(roll() * SILKS.length)];
             const seed = roll();
-            const s = w.shapes.at(x, y, -beat * w.BEAT, roll() * 3).dress(silk[0], ALOFT, seed);
+            const turn = roll() * 3;
+            if (adrift) continue;
+            const s = w.shapes.at(x, y, -beat * w.BEAT, turn).dress(silk[0], ALOFT, seed);
             s.turned([[0.5, 1.2], [1.25, 2.1], [2.05, 3.3], [2.35, 4.5], [2.05, 5.7], [1.2, 6.6], [0, 6.95]].map(([r, h]) => [r * size, h * size]), 12, (k) => silk[k % 2]);
             s.dress(0xa8764f, ALOFT, seed).box(0.62 * size, 0.5 * size, 0.62 * size);
             w.lamp(x, y + 2 * size, -beat * w.BEAT, 5 * size, 0.35 + seed * 0.3);
@@ -376,19 +447,25 @@ const LANDMARKS = {
  * Everything built: `raise(leg)` puts up a place's landmark (before the land is cut, so islands rise with it), `finish()` makes the
  * meshes. Returned pieces: `{ mesh, from, to }`; `move(time)` turns the sails and the lighthouse's beam.
  */
-export function building(scene, U, { wild = false, castle = false, morning, lay, course, BEAT, UNIT, pigments, keep, taken, clear, grow }) {
+export function building(scene, U, { wild = false, castle = false, morning, today = SAME, lay, course, BEAT, UNIT, pigments, phone = false, keep, taken, clear, grow }) {
     const lots = []; // each leg's shapes
     const lamps = [];
     const spills = []; // each lit house's light, on the ground before it and in the water
     const sails = [];
     const beams = [];
     const waiting = [];
+    const tracks = []; // and the railways that run beside the way
     const spans = []; // the viaducts, for the water to mirror and the train to cross
+    const arrive = new THREE.Vector2(...ARRIVES.map((s) => 15 + (Math.min(14, Math.max(7, s / course.secondsPerBeat)) + (s > 7 ? 2 : 0)) * BEAT)); // that far off the lens
     const chimneys = []; // where smoke may rise: x, y, z, beat, and a number of its own
     let shapes = null;
+    const within = (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r); // nothing else stands where the land comes round the way
 
     const w = {
-        lay, course, BEAT, UNIT, taken, clear, wild, castle, morning, winter: pigments.snow > 0.5,
+        tree: (x, beat, tall, roll) => grow.add(pigments.snow > 0.5 ? 'pine' : 'poplar', x, beat, tall, () => 0.5, null, false, roll, pigments.snow <= 0.5),
+        spread: pigments.snow > 0.5 ? 0.3 : 0.2, // how far such a tree's crown reaches, of its height
+        rockColor: pigment(pigments.rock).toArray(), grassColor: pigment(pigments.lit).toArray(),
+        lay, course, BEAT, UNIT, taken, clear, grow, wild, castle, morning, today, winter: pigments.snow > 0.5, sea: lay.sea,
         /** Where a landmark stands: so many beats ahead of the plane as the place's phrase begins, in full view. */
         stage: (leg, ahead) => leg.start + Math.min(ahead, (leg.stop - leg.start) * 0.75 + 3),
         later: (work) => waiting.push([shapes, work]),
@@ -401,6 +478,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
         beam: (x, y, z) => beams.push([x, y, z]),
         house(x, beat, { w: wide, d, h, pitch, wall, tile, turn, chimney = false, windows = true }) {
             const seed = w.roll();
+            if (within(x, beat, wide)) return;
             const y = lay.height(x, beat);
             taken(x, beat, Math.max(wide, d) * 0.75);
             const s = shapes.at(x, y - 1, -beat * BEAT, turn);
@@ -416,6 +494,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             }
         },
         windmill(x, beat) {
+            if (within(x, beat, 4)) return;
             const y = lay.height(x, beat) - 0.4;
             const z = -beat * BEAT;
             taken(x, beat, 4);
@@ -427,6 +506,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
         },
         boat(beat, { sail, near, far, big = 1, side = w.roll() < 0.5 ? -1 : 1, x = lay.path(beat) + side * (near + w.roll() * (far - near)), turn = w.roll() * 6.3 }) {
             const spot = [x, beat, turn, w.roll()];
+            if (within(x, beat, 3)) return;
             taken(x, beat, 2.5 * big);
             w.later(() => {
                 if (lay.shore(spot[0], spot[1]) > (sail ? -2 : -0.8)) return;
@@ -447,7 +527,10 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
         },
         rock: (x, beat, r, h) => lay.knoll({ x, beat, r, h, cliff: true }),
         island(beat, side, away, r, h, cliff = w.roll() < 0.5) {
-            const x = lay.path(beat) + side * (away + r * 0.4);
+            r *= today.isles;
+            if (lay.passes.some((pass) => beat > pass.from - 2 - r / BEAT && beat < pass.to + 2 + r / BEAT)) return;
+            h *= 0.5 + 0.5 * today.isles;
+            const x = lay.path(beat) + side * Math.max(away + r * 0.4, today.own ? 12 + r * 1.35 : 0); // never reaching the way
             lay.knoll({ x, beat, r, h, cliff });
             const n = Math.round(r * 0.9);
             const { roll } = w;
@@ -462,10 +545,16 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             });
         },
         /** A stone viaduct from one side of the valley to the other, well under the lowest ring near it. */
-        arches(at) {
+        arches(wanted) {
+            // Where the tune is well up, near where it's wanted: the deck and the train on it pass far under you. Never so near the end that it cuts across the sunrise.
+            const gap = (beat) => Math.min(...[-1, -0.5, 0, 0.5, 1].map((d) => lay.needed.low(beat + d) - lay.now(beat).floor));
+            let at = wanted;
+            for (let d = 0; d <= 9; d += 0.5) for (const beat of [wanted - d, wanted + d]) if (beat > 14 && beat < course.beats - 6.5 && gap(beat) > (gap(at) + (at === wanted ? 0 : 0.6))) at = beat;
+            const room = gap(at);
+            if (room < 5.4 || at > course.beats - 6) return w.beside(wanted);
+            if (lay.passes.some((pass) => at > pass.from - 9 && at < pass.to + 9)) return; // one bridge at a time
             const n = { ...lay.now(at) };
-            const lowest = Math.min(course.high, ...course.notes.filter((note) => note.beat + note.length > at - 5 && note.beat < at + 5).map((note) => note.midi));
-            const deck = n.floor + Math.min(6, ((lowest - course.low) * UNIT - n.floor) * 0.42);
+            const deck = n.floor + Math.min(6, room - 3.8); // a train stands 2.6 over it
             const z = -at * BEAT;
             const span = 9;
             const pier = 1.7;
@@ -500,11 +589,59 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             w.taken(middle, at, 6);
             for (let i = -9; i <= 9; i++) w.taken(middle + i * span, at, 5);
         },
+        /** Where no note is high enough to cross under: a railway on low arches that runs along the bank beside you, its train at your own height. */
+        beside(wanted) {
+            if (tracks.length) return;
+            const LONG = 15; // beats
+            let best = null;
+            for (let a = 13; a + LONG <= course.beats - 0.5; a += 0.5) {
+                if (lay.passes.some((pass) => pass.to + 3.5 > a && pass.from - 3 < a + LONG)) continue;
+                for (const side of [-1, 1]) {
+                    const [xa, xb] = [lay.path(a), lay.path(a + LONG)];
+                    const line = (beat) => xa + ((xb - xa) * (beat - a)) / LONG;
+                    let out = 0;
+                    for (let beat = a; beat <= a + LONG; beat += 0.5) { const { left, right } = lay.needed.sides(beat); out = Math.max(out, side > 0 ? right - line(beat) : line(beat) - left); }
+                    out += 2.5; // half its width, and air
+                    const cost = out + Math.abs(a + LONG - Math.min(wanted, course.beats)) * 0.35;
+                    if (out < 11 && (!best || cost < best.cost)) best = { a, side, out, cost, line };
+                }
+            }
+            if (!best) return;
+            const { a, side, out, line } = best;
+            const [x0, x1, z0, z1] = [line(a) + side * out, line(a + LONG) + side * out, -a * BEAT, -(a + LONG) * BEAT];
+            const long = Math.hypot(x1 - x0, z1 - z0);
+            const [dx, dz] = [(x1 - x0) / long, (z1 - z0) / long];
+            const level = lay.water(a + LONG / 2);
+            const deck = level + 2.5;
+            lay.cut({ x: x0, z: z0, dx, dz, long, deck });
+            // It comes off one point of land and runs onto another.
+            for (const u of [-6, long + 6]) lay.knoll({ x: x0 + dx * u + side * 3, beat: -(z0 + dz * u) / BEAT, r: 12, h: 5.4 });
+            const s = shapes.at(x0, 0, z0, Math.atan2(-dz, dx));
+            const [stone, shade] = [0xe0d0b2, 0xb9a48c];
+            const [span, pier, half] = [long / Math.round(long / 4.4), 0.9, 1.35];
+            const r = (span - pier) / 2;
+            const spring = deck - 0.45 - r * 0.8;
+            for (let u = 0; u < long - 0.1; u += span) {
+                s.dress(stone, PLAIN, 0.3).box(pier, deck - level + 1.4, half * 2, { x: u, y: level - 1.4, top: false });
+                for (let k = 0; k < 6; k++) {
+                    const [p0, p1] = [k, k + 1].map((i) => { const t = Math.PI * (1 - i / 6); return [u + span / 2 + Math.cos(t) * r, spring + Math.sin(t) * r * 0.8]; });
+                    for (const f of [1, -1]) s.dress(stone, PLAIN, 0.3).face([[p0[0], p0[1], f * half], [p1[0], p1[1], f * half], [p1[0], deck, f * half], [p0[0], deck, f * half]]);
+                    s.dress(shade, PLAIN, 0.3).face([[p0[0], p0[1], -half], [p1[0], p1[1], -half], [p1[0], p1[1], half], [p0[0], p0[1], half]]);
+                }
+            }
+            s.dress(0xead9ba, PLAIN, 0.4).box(long + 2, 0.4, half * 2 + 0.3, { x: long / 2, y: deck });
+            s.dress(0xd6c4a4, PLAIN, 0.4).box(long + 2, 0.3, 0.2, { x: long / 2, y: deck + 0.4, z: half + 0.02 }).box(long + 2, 0.3, 0.2, { x: long / 2, y: deck + 0.4, z: -half - 0.02 });
+            for (let u = -6; u <= long + 6; u += 3) taken(x0 + dx * u, -(z0 + dz * u) / BEAT, 3);
+            tracks.push({ x: x0, z: z0, dx, dz, long, deck: deck + 0.4, side, from: a, to: a + LONG });
+        },
         /** A little humped bridge over the river. */
         footbridge(beat) {
+            if (within(lay.riverAt(beat), beat, 4)) return;
             const n = lay.now(beat);
             if (n.river < 1 || n.river > 9) return;
             const x = lay.riverAt(beat);
+            // Never right behind a ring you're about to fly through at a bridge or in a gorge, and never where there's no room for it under the plane.
+            if (Math.abs(x - lay.path(beat)) < n.river + 5 && (lay.passes.some((pass) => beat > pass.from - 13 && beat < pass.to + 13) || lay.needed.low(beat) - lay.water(beat) < 4.2)) return;
             const half = n.river + 3;
             const s = shapes.at(x, lay.water(beat), -beat * BEAT);
             taken(x, beat, half + 1);
@@ -521,12 +658,45 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
         },
     };
 
+    /** What stands off to the side of a place on this flight (wander.js): little groups of houses under the hills, and humped bridges. */
+    function outlying(leg) {
+        for (const { at, side, away, many, seed } of today.hamlets) {
+            const middle = 14 + at * (course.beats - 20);
+            if (middle < leg.start || middle >= leg.stop) continue;
+            const roll = dice(seed);
+            w.roll = roll;
+            for (let i = 0, tries = 0; i < many && tries < 40; tries++) {
+                const beat = middle + (roll() - 0.5) * 6;
+                const x = lay.path(beat) + side * (away + (roll() - 0.5) * 24);
+                const steep = Math.abs(lay.height(x + 3, beat) - lay.height(x - 3, beat)) + Math.abs(lay.height(x, beat + 0.9) - lay.height(x, beat - 0.9));
+                if (steep > 3.4 || lay.shore(x, beat) < 4 || clear(x, beat, 4.6)) continue;
+                const wide = 3.8 + roll() * 1.6;
+                w.house(x, beat, { w: wide, d: 4.6 + roll() * 2.4, h: 2.1 + roll() * 1.2, pitch: wide * (0.52 + roll() * 0.16), wall: WALLS[Math.floor(roll() * WALLS.length)], tile: ROOFS[Math.floor(roll() * ROOFS.length)], turn: side * -0.35 + (roll() - 0.5) * 1.1 + (roll() < 0.35 ? Math.PI / 2 : 0), chimney: roll() < 0.6 });
+                i += 1;
+            }
+        }
+        for (let i = 0; i < today.bridges; i++) {
+            const beat = 17 + ((i + 0.5) / today.bridges) * (course.beats - 26);
+            const n = lay.now(beat);
+            if (beat >= leg.start && beat < leg.stop && n.sea < 0.5 && Math.abs(lay.riverAt(beat) - lay.path(beat)) < n.wide && !clear(lay.riverAt(beat), beat, 6)) w.footbridge(beat);
+        }
+    }
+
     function raise(leg, roll, build) {
         shapes = new Shapes();
         const lot = { shapes, leg };
         lots.push(lot);
         Object.assign(w, { leg, roll, shapes, lot });
         LANDMARKS[build]?.(w);
+        if (leg.phrase && leg.place !== 'dawn' && !wild) outlying(leg);
+        if (leg.phrase) w.later(() => alongside(Object.assign(w, { leg }), { sparse: phone, pigments }));
+        for (const pass of lay.passes) {
+            if (pass.beat < leg.start || pass.beat >= leg.stop) continue;
+            if (pass.kind === 'gorge') for (let b = pass.from - 1; b < pass.to + 2; b += 1.5) for (const dx of [-17, -10, 10, 17]) taken(lay.path(b) + dx, b, 4); // no one grazes on its walls
+            if (!PASSAGES[pass.kind]) continue;
+            if (pass.half) for (let dx = -44; dx <= 44; dx += 4) taken(pass.x + dx, pass.beat, 3.4);
+            w.later(() => PASSAGES[pass.kind](w, pass));
+        }
     }
 
     function finish({ pixels }) {
@@ -536,7 +706,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             work();
         }
         const pieces = [];
-        const material = keep(builtMaterial(U, pigments.snow));
+        const material = keep(builtMaterial(U, pigments.snow, arrive));
         for (const lot of lots) {
             if (!lot.shapes.position.length) continue;
             const mesh = new THREE.Mesh(keep(lot.shapes.geometry()), material);
@@ -545,7 +715,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             scene.add(mesh);
             pieces.push({ mesh, from: lot.leg.start - 4, to: lot.leg.stop + 40 });
             if (lot.mirror === undefined) continue;
-            const image = new THREE.Mesh(mesh.geometry, keep(builtMaterial(U, pigments.snow, lot.mirror)));
+            const image = new THREE.Mesh(mesh.geometry, keep(builtMaterial(U, pigments.snow, arrive, lot.mirror)));
             image.renderOrder = -4.9; // on the water, before anything that stands in front of it
             image.frustumCulled = false;
             scene.add(image);
@@ -579,6 +749,7 @@ export function building(scene, U, { wild = false, castle = false, morning, lay,
             pieces,
             lights: [lights, spilt].filter(Boolean),
             spans,
+            tracks,
             chimneys,
             move(time) {
                 for (const { mesh, turn } of turning) mesh.rotation.z = turn - time * 0.55;
@@ -653,7 +824,7 @@ void main() {
         vec2 at = aAt.xz + to * (far * t);
         w = vec3(at.x, aAt.w + 0.05, at.y) + vec3(-to.y, 0.0, to.x) * position.x * 2.0 + vec3(to.x, 0.0, to.y) * position.y * (3.0 + far * 0.1);
     }
-    vOn *= smoothstep(4.0, 12.0, far) * (1.0 - smoothstep(110.0, 200.0, far));
+    vOn *= smoothstep(4.0, 12.0, far) * (1.0 - smoothstep(110.0, 200.0, far)) * mix(0.1, 1.0, smoothstep(0.32, 0.85, dark)); // before dark only a warm tint, or on snow it would be a white patch
     vWorld = w; gl_Position = vOn > 0.0 ? projectionMatrix * viewMatrix * vec4(w, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
             fragmentShader: /* glsl */ `varying vec2 vAt; varying float vOn, vWater, vSeed; varying vec3 vWorld;

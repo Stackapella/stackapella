@@ -376,6 +376,16 @@
     "/js/public/voices.js",
     "/js/public/demo-player.js"
   ],
+  "/js/public/flight-page.js": [
+    "/js/public/flight-page.js",
+    "/js/flight-line.js",
+    "/js/kite-game.js",
+    "/js/public/flight-follow.js",
+    "/js/flight-ears.js",
+    "/js/dsp.js",
+    "/js/theory.js",
+    "/js/pitchtrack.js"
+  ],
   "/js/public/folk-and-early-music.js": [
     "/js/public/folk-and-early-music.js",
     "/js/public/voices.js",

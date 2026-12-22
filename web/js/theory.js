@@ -9,6 +9,11 @@ const tk = (key) => key; // marks a word key for the i18n check (this module imp
 
 const pc = (n) => ((n % 12) + 12) % 12;
 
+/** The song's length in beats: to the end of its last note. */
+export function lengthBeats(template) {
+    return template.parts.reduce((end, part) => Math.max(end, ...part.guide.notes.map((n) => n.beat + n.length)), 0);
+}
+
 /** Compound time (6/8, 12/8): a beat is a dotted quarter, three eighths. */
 export const compound = (timeSignature) => String(timeSignature ?? '').endsWith('/8');
 

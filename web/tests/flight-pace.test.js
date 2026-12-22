@@ -77,7 +77,7 @@ test('flight ears: a song flown at 60 frames a second, at 20, and with half-seco
         return result(state);
     };
     const steady = fly(() => 1 / 60);
-    assert(steady.stars === 35, `at 60: ${JSON.stringify(steady)}`);
+    assert(steady.stars === 28, `at 60: ${JSON.stringify(steady)}`);
     for (const [name, gap] of [['20 a second', () => 1 / 20], ['120', () => 1 / 120], ['half-second pauses', (i) => (i % 40 === 39 ? 0.5 : 1 / 60)]]) {
         const other = fly(gap);
         assert(other.stars === steady.stars && Math.abs(other.score - steady.score) <= 3, `${name}: ${JSON.stringify(other)} for ${JSON.stringify(steady)}`);

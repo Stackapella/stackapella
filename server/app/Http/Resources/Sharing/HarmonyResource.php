@@ -45,6 +45,8 @@ final class HarmonyResource extends JsonResource
             'openPartsGuide' => (bool) ($harmony->getAttributes()['open_parts_guide'] ?? true),
             'parent' => OpenParts::parentOf($harmony),
             'featuredFill' => app(OpenParts::class)->featuredFillOf($harmony),
+            // Shared with a flight of Fly the Song: the flight itself is only on the page.
+            'hasFlight' => $harmony->flight !== null,
             'status' => $harmony->status,
             'failure' => $harmony->failure,
             'sampleRate' => $harmony->sample_rate,

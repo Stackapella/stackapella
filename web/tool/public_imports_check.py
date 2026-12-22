@@ -13,6 +13,9 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1]
 IMPORT = re.compile(r"""(?:^\s*import\s+(?:[^'";]*?\s+from\s+)?|^\s*export\s+[^'";]*?\s+from\s+|\bimport\s*\(\s*)['"]([^'"]+)['"]""", re.M)
+# A page with the app's own import map on it, and what it may take from it: a shared flight's draws with three.js
+# (server/resources/views/public/flight.blade.php).
+MAPPED = {"js/public/flight-page.js": {"three"}}
 COMMENT = re.compile(r"/\*.*?\*/|(?<![:'\"])//[^\n]*", re.S)
 
 
@@ -45,6 +48,8 @@ def main():
     # The free tools' modules too (js/public/tools: page.js loads each by a name it builds, so the walk can't follow it).
     for entry in sorted([*(WEB / "js" / "public").glob("*.js"), *(WEB / "js" / "public" / "tools").glob("*.js"), *(WEB / "js" / "embed").glob("*.js")]):
         for spec, chain in walk(entry):
+            if spec in MAPPED.get(str(entry.relative_to(WEB)), ()):
+                continue
             problems.append(f"{entry.relative_to(WEB)} reaches '{spec}': " + " -> ".join(str(p.relative_to(WEB)) for p in chain))
     for problem in problems:
         print(problem)

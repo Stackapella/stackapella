@@ -51,6 +51,7 @@ const FROM = {
     // The grid video (docs/plus-value-plan.md, feature 4): HD, and ending without our card.
     video_hd: { line: tk('plus.moment.videoHd'), point: 'video' },
     video_mark: { line: tk('plus.moment.videoMark'), point: 'video' },
+    video_flight: { line: tk('plus.moment.videoFlight'), point: 'video' },
     stems: { line: tk('plus.moment.stems'), point: 'stems' },
     private_template: { line: tk('plus.moment.privateTemplate'), point: 'private' },
     // Shared private arrangements need everyone's own Plus (plus_private, Hillel 2026-11-17).

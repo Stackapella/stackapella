@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Stackapella tests: Fly the Song</title>
+    <script type="importmap">{ "imports": { "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js", "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" } }</script>
+    <style>body { font: 14px ui-monospace, monospace; background: #17120f; color: #f4eee6; padding: 1rem; } li { margin: 0.25rem 0; }</style>
+</head>
+<body>
+<h1>Stackapella tests: Fly the Song</h1>
+<ul id="results"></ul>
+<script type="module">
+import { run } from './harness.js';
+import { useAutomated, useHuman } from '/js/automated.js';
+// The tests run in headless Chrome (navigator.webdriver): the counts' own tests send on purpose, as a person's browser
+// who has interacted (js/automated.js holds counts until then).
+useAutomated(() => false);
+useHuman(true);
+import { loadLanguage } from '/js/i18n.js';
+import './kite-game.test.js';
+import './flight-worlds.test.js';
+import './flight-lay.test.js';
+import './flight-opening.test.js';
+import './flight-life.test.js';
+import './flight-footing.test.js';
+import './flight-pace.test.js';
+import './flight-replay.test.js';
+import './flight-together.test.js';
+import './flight-film.test.js';
+import './flight-follow.test.js';
+import './flight-share.test.js';
+import './flight-wonders.test.js';
+import './flight-farewell.test.js';
+import './flight-frame.test.js';
+import './flight-camera.test.js';
+import './flight-air.test.js';
+import './flight-ribbon.test.js';
+import './flight-victory.test.js';
+import './flight-notes.test.js';
+import './flight-songs.test.js';
+import './flight-wander.test.js';
+import './flight-passes.test.js';
+import './flight-plane.test.js';
+await loadLanguage(['en']);
+run();
+</script>
+</body>
+</html>

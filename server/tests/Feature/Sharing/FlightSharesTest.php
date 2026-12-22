@@ -1,0 +1,503 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Sharing;
+
+use App\Actions\Sharing\ModerateHarmony;
+use App\Actions\Templates\SyncOfficialTemplates;
+use App\Actions\Users\DeleteAccount;
+use App\Jobs\BuildExport;
+use App\Models\DataExport;
+use App\Models\Flag;
+use App\Models\FlagUser;
+use App\Models\Harmony;
+use App\Models\TemplateVersion;
+use App\Models\User;
+use App\Services\Sharing\FlightCard;
+use App\Support\Flags;
+use App\Support\Sharing\Flight;
+use App\Support\Sharing\HarmonyFacts;
+use App\Support\Sharing\HarmonyFiles;
+use App\Support\Web\AppShell;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Sharing;
+use Tests\Support\Wav;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * A flight of Fly the Song shared as a harmony (docs/fly-replay-plan.md, step 2): what's kept, what's refused, and who sees it.
+ */
+final class FlightSharesTest extends TestCase
+{
+    use RefreshDatabase;
+    use Sharing;
+
+    /**
+     * The alto's (the test project's one part), two seconds of A4, a ring caught, one missed.
+     *
+     * @param  array<string, mixed>  $with
+     * @return array<string, mixed>
+     */
+    private static function flight(array $with = []): array
+    {
+        return ['v' => 1, 'land' => 4_000_000_000, 'octave' => -12, 'shift' => 3, 'part' => 'alto', 'fork' => null, 'from' => -1.6, 'line' => self::line(120), 'rings' => 'cm', 'forks' => null, ...$with];
+    }
+
+    private static function line(int $steps, int $reading = 69 * Flight::PER_SEMITONE): string
+    {
+        return base64_encode(str_repeat(pack('v', $reading), $steps));
+    }
+
+    private function flyer(): User
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $user = $this->owner();
+        FlagUser::query()->forceCreate(['flag' => Flight::FLAG, 'user_id' => $user->id]);
+
+        return $user;
+    }
+
+    /** @return array<string, mixed>|null what the page is given to fly */
+    private function onThePage(Harmony $harmony): ?array
+    {
+        // A page is another visit: the switches are read once a request.
+        $this->app->forgetInstance(Flags::class);
+        $this->app->forgetInstance(Flight::class);
+
+        return app(HarmonyFacts::class)->page($harmony->fresh() ?? $harmony)['flight'];
+    }
+
+    public function test_a_flight_is_shared_with_its_mix_and_its_page_flies_it(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $flight = self::flight();
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => $flight]);
+
+        // Kept as sent (a JSON column keeps no order), and never in the API's answer: only that there is one.
+        $this->assertEquals($flight, $harmony->flight);
+        $shown = $this->getJson('/api/harmonies/'.$harmony->public_id);
+        $this->assertMatchesContract($shown, 'harmonies.show', 200);
+        $shown->assertJsonPath('data.hasFlight', true)->assertJsonMissingPath('data.flight');
+
+        $page = $this->onThePage($harmony);
+        $this->assertSame($flight['line'], $page['line'] ?? null);
+        $this->assertSame('cm', $page['rings'] ?? null);
+        $this->assertSame(['id' => 'amazing-grace', 'version' => self::amazingGraceVersion()], $page['template'] ?? null);
+        // The song as the rules read it, and no more of its template.
+        $this->assertSame('amazing-grace', $page['song']['id'] ?? null);
+        $this->assertEqualsCanonicalizing(['key', 'name', 'range', 'melody', 'guide'], array_keys((array) ($page['song']['parts'][0] ?? [])));
+        $this->assertNotEmpty($page['song']['parts'][0]['guide']['notes'] ?? []);
+        $this->assertArrayNotHasKey('licence', (array) ($page['song'] ?? []));
+        // Where the song starts in the mix, as sent.
+        $this->assertSame(($harmony->beat_zero_ms ?? 0) / 1000, $page['beatZeroSeconds'] ?? null);
+
+        // Its page: one of its two rings caught, the app's own import map, and three.js allowed there and on no other share's page.
+        $shown = $this->get('/h/'.$harmony->public_id)->assertOk();
+        $shown->assertSee('data-flight', false)->assertSee('1 of 2 stars')->assertSee(app(AppShell::class)->importMap(), false)->assertSee('data-report-open', false);
+        $scripts = static fn (TestResponse $page): string => (string) collect(explode('; ', (string) $page->headers->get('Content-Security-Policy')))->first(static fn (string $rule): bool => str_starts_with($rule, 'script-src'));
+        // Beside what every page may run: three.js and the import map that names it, never Vue nor the app's other scripts.
+        $this->assertCount(1, preg_grep('#/npm/three@#', app(AppShell::class)->drawingSources()) ?: []);
+        $this->assertCount(2, app(AppShell::class)->drawingSources());
+        $this->assertContains(app(AppShell::class)->drawingSources()[1], app(AppShell::class)->scriptHashes(), 'the map as the app has it');
+        foreach (app(AppShell::class)->drawingSources() as $source) {
+            $this->assertStringContainsString($source, $scripts($shown));
+        }
+        $this->assertStringNotContainsString('/npm/vue@', $scripts($shown));
+        $this->assertStringNotContainsString('unsafe', $scripts($shown));
+
+        FlagUser::query()->where('flag', Flight::FLAG)->delete();
+        $this->app->forgetInstance(Flags::class);
+        $this->app->forgetInstance(Flight::class);
+        $plain = $this->get('/h/'.$harmony->public_id)->assertOk()->assertDontSee('data-flight', false)->assertSee('data-player', false);
+        $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false);
+        $this->assertSame((string) $this->get('/h/'.$this->plainHarmony()->public_id)->assertOk()->headers->get('Content-Security-Policy'), (string) $plain->headers->get('Content-Security-Policy'));
+        $this->assertSame(str_replace(' '.implode(' ', app(AppShell::class)->drawingSources()), '', $scripts($shown)), $scripts($plain), 'nothing else differs');
+    }
+
+    /** Another share, with no flight: a harmony's page as it has always been. */
+    private function plainHarmony(): Harmony
+    {
+        $harmony = Harmony::factory()->create(['project_id' => null]);
+        Storage::disk('private')->put((string) $harmony->audio_key, 'aac');
+        Storage::disk('private')->put((string) $harmony->card_key, 'jpg');
+        app(HarmonyFiles::class)->sync($harmony);
+
+        return $harmony->refresh();
+    }
+
+    public function test_its_stars_are_at_the_heights_they_were_sung(): void
+    {
+        $version = new TemplateVersion;
+        $version->data = ['parts' => [['key' => 'alto', 'guide' => ['notes' => [['pitch' => 60], ['pitch' => 67], ['pitch' => 72]]]]]];
+
+        $this->assertEquals([
+            ['x' => 0.0, 'y' => 0.0, 'caught' => true],
+            ['x' => 0.5, 'y' => 7 / 12, 'caught' => false],
+            ['x' => 1.0, 'y' => 1.0, 'caught' => true],
+        ], Flight::stars(self::flight(['rings' => 'cmc']), $version));
+        $this->assertSame([], Flight::stars(self::flight(), null));
+    }
+
+    public function test_its_card_is_a_picture_of_the_flight(): void
+    {
+        foreach ([[], [['x' => 0.0, 'y' => 0.5, 'caught' => true]], array_fill(0, 400, ['x' => 0.3, 'y' => 1.0, 'caught' => true])] as $stars) {
+            $card = app(FlightCard::class)->render(str_repeat('A long title ', 9), 'Sung by Dana', 'Amazing Grace', $stars, null);
+            $size = getimagesizefromstring($card);
+            $this->assertIsArray($size);
+            $this->assertSame([1200, 630, 'image/jpeg'], [$size[0], $size[1], $size['mime']]);
+            $this->assertLessThan(300_000, strlen($card));
+        }
+    }
+
+    public function test_the_app_is_told_whether_this_account_may_share_one(): void
+    {
+        $this->getJson('/api/auth/config')->assertOk()->assertJsonPath('data.flightShares', false);
+        $this->flyer();
+        $told = $this->getJson('/api/auth/config');
+        $this->assertMatchesContract($told, 'auth.config', 200);
+        $told->assertJsonPath('data.flightShares', true);
+    }
+
+    public function test_a_share_that_isnt_a_flight_says_so(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+
+        $harmony = $this->shareHarmony($project);
+
+        $this->assertNull($harmony->flight);
+        $this->getJson('/api/harmonies/'.$harmony->public_id)->assertJsonPath('data.hasFlight', false);
+        $this->assertNull($this->onThePage($harmony));
+    }
+
+    public function test_without_the_switch_the_mix_is_shared_and_the_flight_isnt_kept(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $this->owner();
+        [$project] = $this->recordedProject();
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $this->assertNull($harmony->flight);
+        $this->getJson('/api/harmonies/'.$harmony->public_id)->assertJsonPath('data.status', 'ready')->assertJsonPath('data.hasFlight', false);
+    }
+
+    public function test_a_page_follows_its_sharers_switch_not_the_visitors(): void
+    {
+        $sharer = $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        // Anyone with the link sees it fly while only staff may make one.
+        $this->actingAs(User::factory()->create());
+        $this->assertNotNull($this->onThePage($harmony));
+
+        // Turned off for the sharer: the harmony's page as it always was, and nothing lost when it comes back.
+        FlagUser::query()->where('user_id', $sharer->id)->delete();
+        $this->assertNull($this->onThePage($harmony));
+        $this->get('/h/'.$harmony->public_id)->assertOk();
+
+        Flag::query()->updateOrCreate(['name' => Flight::FLAG], ['value' => 'on']);
+        $this->assertNotNull($this->onThePage($harmony));
+    }
+
+    public function test_the_page_leads_into_the_game_only_once_its_open_to_everyone(): void
+    {
+        $user = $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $page = function () use ($harmony): TestResponse {
+            $this->app->forgetInstance(Flags::class);
+            $this->app->forgetInstance(Flight::class);
+            $this->app->forgetInstance(HarmonyFacts::class);
+
+            return $this->get('/h/'.$harmony->public_id)->assertOk();
+        };
+        $page()->assertDontSee('data-sing', false)->assertDontSee('data-fly>', false)->assertSee('data-learn', false);
+
+        Flag::query()->updateOrCreate(['name' => Flight::FLAG], ['value' => 'on']);
+        $page()->assertSee('/fly-the-song?with='.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
+            ->assertSee(__('sharing.page.flight.sing', ['name' => $user->name]))->assertDontSee('data-learn', false);
+
+        // Whoever isn't named on pages isn't named on the button.
+        $user->forceFill(['hide_profile' => true])->save();
+        $page()->assertSee(__('sharing.page.flight.sing_this'))->assertDontSee(__('sharing.page.flight.sing', ['name' => $user->name]));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function malformed(): array
+    {
+        return [
+            'a version no page plays' => [['v' => 2], 'flight.v'],
+            'a land past 32 bits' => [['land' => 4_294_967_296], 'flight.land'],
+            'half an octave' => [['octave' => 6], 'flight.octave'],
+            'a key too far' => [['shift' => 25], 'flight.shift'],
+            'no part' => [['part' => null], 'flight.part'],
+            'a start far from the song' => [['from' => -31], 'flight.from'],
+            'not base64' => [['line' => 'not a line!'], 'flight.line'],
+            'an empty line' => [['line' => ''], 'flight.line'],
+            'half a reading' => [['line' => base64_encode('abc')], 'flight.line'],
+            'lower than any voice' => [['line' => self::line(10, Flight::LOWEST - 1)], 'flight.line'],
+            'higher than any voice' => [['line' => self::line(10, Flight::HIGHEST + 1)], 'flight.line'],
+            'a letter that is no ring' => [['rings' => 'cx'], 'flight.rings'],
+            'a line past ten and a half minutes' => [['line' => str_repeat('A', Flight::MOST_LINE + 4)], 'flight.line'],
+            'more rings than any song' => [['rings' => str_repeat('c', Flight::MOST_RINGS + 1)], 'flight.rings'],
+            'more forks than any song' => [['fork' => 'tenor', 'forks' => str_repeat('c', Flight::MOST_RINGS + 1)], 'flight.forks'],
+            'no rings' => [['rings' => ''], 'flight.rings'],
+            'a field nobody asked for' => [['picture' => 'https://example.com/a.jpg'], 'flight'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $with
+     */
+    #[DataProvider('malformed')]
+    public function test_a_malformed_flight_is_refused(array $with, string $field): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+
+        $this->startHarmony($project, Wav::stereo(2.0), ['flight' => self::flight($with)])->assertUnprocessable()->assertJsonValidationErrors($field);
+
+        $this->assertSame(0, Harmony::query()->count());
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function misfits(): array
+    {
+        return [
+            'a part the song hasnt got' => [['part' => 'kazoo']],
+            'a fork to a part it hasnt got' => [['fork' => 'kazoo', 'forks' => 'c']],
+            'a fork to itself' => [['fork' => 'alto', 'forks' => 'c']],
+            'forks with no part to fork to' => [['forks' => 'c']],
+            'more forks than rings' => [['fork' => 'tenor', 'forks' => 'ccc']],
+            'more rings than notes' => [['rings' => str_repeat('c', 500)]],
+            // The mix is 2 seconds, and a line may run 30 past it.
+            'a line longer than the mix' => [['line' => self::line(33 * Flight::PER_SECOND)]],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $with
+     */
+    #[DataProvider('misfits')]
+    public function test_a_flight_that_couldnt_be_of_this_song_is_a_mismatch(array $with): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+
+        $refused = $this->startHarmony($project, Wav::stereo(2.0), ['flight' => self::flight($with)]);
+
+        $this->assertMatchesContract($refused, 'harmonies.create', 409);
+        $refused->assertJsonPath('code', 'flight_mismatch');
+        $this->assertSame(0, Harmony::query()->count());
+    }
+
+    public function test_the_flight_goes_with_the_share_the_account_and_a_take_down(): void
+    {
+        Mail::fake();
+        $owner = $this->flyer();
+        [$project] = $this->recordedProject();
+        $kept = static fn (Harmony $harmony): mixed => DB::table('harmonies')->where('id', $harmony->id)->value('flight');
+
+        // Deleted by its singer: the row stays for a while, the voice in it doesn't.
+        $deleted = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $this->assertNotNull($kept($deleted));
+        $this->deleteJson('/api/harmonies/'.$deleted->public_id)->assertSuccessful();
+        $this->assertNull($kept($deleted));
+        $this->assertNothingOfTheFlight('/h/'.$deleted->public_id);
+
+        // Taken down for good by us.
+        $removed = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        app(ModerateHarmony::class)->remove($removed, User::factory()->create(), Harmony::HIDDEN_DMCA, 'A test.', '203.0.113.1');
+        $this->assertNull($kept($removed));
+        $this->assertNothingOfTheFlight('/h/'.$removed->public_id, 410);
+
+        // The account gone: nothing of it at all.
+        $last = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        app(DeleteAccount::class)->handle($owner->fresh() ?? $owner, '203.0.113.1');
+        $this->assertSame(0, Harmony::query()->whereKey([$deleted->id, $removed->id, $last->id])->count());
+    }
+
+    public function test_a_private_or_hidden_flight_has_no_page(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $page = '/h/'.$harmony->public_id;
+        $this->get($page)->assertOk()->assertSee(self::line(120), false);
+
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['visibility' => 'private'])->assertOk();
+        $this->assertNothingOfTheFlight($page);
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['visibility' => 'unlisted'])->assertOk();
+        $this->get($page)->assertOk();
+
+        $harmony->refresh()->forceFill(['hidden_at' => now(), 'hidden_reason' => Harmony::HIDDEN_REPORTS])->save();
+        $this->assertNothingOfTheFlight($page);
+    }
+
+    /** Gone or hidden, its address says so, with no pitch, no song and no script of the flight's. */
+    private function assertNothingOfTheFlight(string $page, int $status = 404): void
+    {
+        $shown = $this->get($page)->assertStatus($status);
+
+        foreach ([self::line(120), 'data-flight', 'data-flown', 'importmap', 'flight-page.js'] as $piece) {
+            $shown->assertDontSee($piece, false);
+        }
+        $this->assertStringNotContainsString('jsdelivr.net/npm/three', (string) preg_replace('/connect-src[^;]*/', '', (string) $shown->headers->get('Content-Security-Policy')));
+    }
+
+    public function test_a_friend_is_given_the_flight_to_sing_with_and_nothing_more(): void
+    {
+        $user = $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $this->app['auth']->forgetGuards();
+        $path = '/api/harmonies/'.$harmony->public_id.'/flight';
+        $again = function () use ($path): TestResponse {
+            // Another visit: the switches are read once a request.
+            $this->app->forgetInstance(Flags::class);
+            $this->app->forgetInstance(Flight::class);
+            $this->app->forgetInstance(HarmonyFacts::class);
+
+            return $this->getJson($path);
+        };
+
+        $given = $again();
+        $this->assertMatchesContract($given, 'harmonies.flight', 200);
+        $given->assertJsonPath('data.flights.0.part', 'alto')->assertJsonPath('data.flights.0.line', self::flight()['line'])
+            ->assertJsonPath('data.flights.0.name', $user->name)->assertJsonPath('data.shift', 3)->assertJsonPath('data.addsOpen', false)
+            ->assertJsonPath('data.audio.url', Storage::disk('media')->url((string) $harmony->fresh()?->media_audio_key))
+            ->assertJsonMissingPath('data.email')->assertJsonMissingPath('data.song.licence');
+
+        // A hidden profile is never named.
+        $user->forceFill(['hide_profile' => true])->save();
+        $again()->assertOk()->assertJsonPath('data.flights.0.name', null);
+
+        // As its page: gone without the sharer's switch, and once it's private.
+        FlagUser::query()->where('flag', Flight::FLAG)->delete();
+        $this->assertMatchesContract($again(), 'harmonies.flight', 404);
+        FlagUser::query()->forceCreate(['flag' => Flight::FLAG, 'user_id' => $user->id]);
+        $again()->assertOk();
+        $harmony->forceFill(['visibility' => 'private'])->save();
+        $again()->assertNotFound();
+    }
+
+    public function test_a_share_with_no_flight_has_none_to_sing_with(): void
+    {
+        $this->getJson('/api/harmonies/'.$this->plainHarmony()->public_id.'/flight')->assertNotFound()->assertJsonPath('code', 'not_found');
+        $this->getJson('/api/harmonies/nosuchshare1/flight')->assertNotFound();
+    }
+
+    public function test_an_error_never_holds_the_line(): void
+    {
+        $harmony = Harmony::factory()->create(['project_id' => null, 'flight' => self::flight()]);
+
+        try {
+            $harmony->forceFill(['user_id' => 0, 'flight' => self::flight(['rings' => 'cc'])])->save();
+            $this->fail('Nobody owns it, so it could not be saved.');
+        } catch (QueryException $e) {
+            // JSON keeps a slash as \/, so a stretch without one is looked for.
+            $this->assertStringNotContainsString(substr(self::line(120), 0, 8), $e->getMessage());
+            $this->assertStringContainsString('update', $e->getMessage());
+        }
+    }
+
+    public function test_the_pages_flight_cant_leave_its_script_block(): void
+    {
+        $sharer = $this->flyer();
+        $version = TemplateVersion::query()->whereHas('template', static fn ($query) => $query->where('slug', 'amazing-grace'))->firstOrFail();
+        // A part's name can't be this (it must be the song's), so it's put there by hand.
+        $harmony = Harmony::factory()->create(['project_id' => null, 'user_id' => $sharer->id, 'template_version_id' => $version->id, 'flight' => self::flight(['part' => '</script><script>alert(1)</script>'])]);
+        Storage::disk('private')->put((string) $harmony->audio_key, 'aac');
+        Storage::disk('private')->put((string) $harmony->card_key, 'jpg');
+        app(HarmonyFiles::class)->sync($harmony);
+
+        $page = $this->get('/h/'.$harmony->public_id)->assertOk();
+
+        $page->assertSee('data-flight', false)->assertDontSee('<script>alert(1)', false);
+    }
+
+    public function test_a_flight_needs_a_song_of_ours(): void
+    {
+        $this->flyer();
+        [$project, $part] = [(string) Str::uuid(), (string) Str::uuid()];
+        $this->saveProject($project, with: ['template' => null])->assertOk();
+        $this->savePart($part, $project, with: ['templatePartKey' => null])->assertOk();
+        $this->savePart($part, $project, 1, ['templatePartKey' => null, 'currentTakeId' => $this->recordTake($part, seconds: 2.0)->uuid])->assertOk();
+
+        $this->startHarmony($project, Wav::stereo(2.0), ['flight' => self::flight()])->assertConflict()->assertJsonPath('code', 'flight_mismatch');
+    }
+
+    public function test_update_that_link_gives_the_page_the_new_flight_or_none(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $send = function (array $with) use ($project, $harmony): void {
+            $wav = Wav::stereo(1.5, hz: 330);
+            $this->startHarmony($project, $wav, ['replaces' => $harmony->public_id, ...$with])->assertCreated();
+            $pending = Harmony::query()->where('replaces_id', $harmony->id)->sole();
+            Storage::disk('private')->put($pending->upload_key, $wav);
+            $this->postJson('/api/harmonies/'.$harmony->public_id.'/complete')->assertOk();
+            $harmony->refresh();
+        };
+
+        // The voice and the plane are one flight: a new mix never plays under the old line.
+        $send(['flight' => self::flight(['rings' => 'cc'])]);
+        $this->assertSame('cc', $harmony->flight['rings'] ?? null);
+        $send([]);
+        $this->assertNull($harmony->flight);
+    }
+
+    public function test_the_export_holds_the_flight(): void
+    {
+        Mail::fake();
+        $owner = $this->flyer();
+        [$project] = $this->recordedProject();
+        $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $this->postJson('/api/account/export')->assertStatus(202);
+        (new BuildExport((int) DataExport::query()->where('user_id', $owner->id)->value('id')))->handle();
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'export');
+        file_put_contents($path, (string) Storage::disk('private')->get((string) DataExport::query()->value('file_key')));
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $shared = json_decode((string) $zip->getFromName('shared-harmonies.json'), true);
+        $zip->close();
+        @unlink($path);
+
+        $this->assertEquals(self::flight(), $shared[0]['flight'] ?? null);
+    }
+
+    public function test_a_flight_kept_with_an_older_song_plays_that_songs_version(): void
+    {
+        $this->flyer();
+        $version = TemplateVersion::query()->whereHas('template', static fn ($query) => $query->where('slug', 'amazing-grace'))->firstOrFail();
+        $sharer = User::factory()->create();
+        FlagUser::query()->forceCreate(['flag' => Flight::FLAG, 'user_id' => $sharer->id]);
+        $old = $version->replicate()->forceFill(['version' => 1000]);
+        $old->save();
+
+        $harmony = Harmony::factory()->create(['project_id' => null, 'user_id' => $sharer->id, 'template_version_id' => $old->id, 'flight' => self::flight()]);
+
+        $this->assertSame(1000, $this->onThePage($harmony)['template']['version'] ?? null);
+    }
+}

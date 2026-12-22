@@ -59,6 +59,7 @@
                 "practiceSet",
                 "songPieces",
                 "nextPart",
+                "flightShares",
                 "playAlong",
                 "classLicense"
             ],
@@ -513,6 +514,10 @@
                 "practiceSet": {
                     "type": "boolean",
                     "description": "Practise the set (the practice_set switch): everyone once it's on, staff before."
+                },
+                "flightShares": {
+                    "type": "boolean",
+                    "description": "A flight of Fly the Song shared as it was sung (the flight_shares switch), for this account: harmonies.create keeps `flight` only then."
                 },
                 "nextPart": {
                     "type": "boolean",

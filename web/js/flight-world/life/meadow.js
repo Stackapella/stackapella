@@ -15,6 +15,9 @@ vec2 placed(out float seed) {
     seed = fract(aCell.z * 13.7 + dot(step2, vec2(0.371, 0.617)));
     return aCell.xy + step2 * uBox.xy + (vec2(hash1(step2 + aCell.zw), hash1(step2.yx + aCell.wz)) - 0.5) * uBox.zw;
 }
+uniform vec3 uPlane;
+// Nothing grows up through the plane where it waits.
+float clearOf(vec2 p) { return 1.0 - smoothstep(0.0, 0.3, uShade.w) * (1.0 - smoothstep(1.5, 2.3, distance(p, uPlane.xz))); }
 // How much of itself it shows by where it is in the patch: it grows up out of the ground at the patch's far edge.
 float edgeOf(vec2 p) { vec2 e = (p - uCentre) / (uBox.xy * 0.5); return (1.0 - smoothstep(0.8, 0.99, abs(e.x))) * smoothstep(-0.98, -0.72, e.y) * (1.0 - smoothstep(0.96, 0.995, e.y)); }
 `;
@@ -100,9 +103,12 @@ void main() {
     float rows2 = step(1.01, land.a);
     float bank = smoothstep(0.6, 1.6, land.g) * (1.0 - smoothstep(3.0, 8.0, land.g));
     float tall = mix(0.3 + 0.55 * smoothstep(0.35, 0.75, m.g) + 0.4 * bank, 1.25, wheat);
-    tall *= step(0.7, land.g) * smoothstep(0.72, 0.9, n.y) * (1.0 - plowed) * (1.0 - rows2);
-    tall *= mix(step(0.24, seed + 0.55 * smoothstep(0.3, 0.6, m.g)), 1.0, wheat);
+    tall *= step(0.7, land.g) * smoothstep(0.2, 0.32, n.y) * (1.0 - plowed) * (1.0 - rows2);
+    float stand = smoothstep(0.44, 0.62, m.g + 0.2 * bank + 0.16 * smoothstep(0.96, 0.75, n.y)); // it stands in masses, open turf between, least of it on a slope or by the water
+    stand = max(stand, 0.95 * smoothstep(0.93, 0.8, n.y)); // a bank that faces us is never bare: it fills too much of the picture
+    tall *= mix(step(0.5, seed * 0.6 + 0.62 * stand) * (0.8 + 0.5 * stand), 1.0, wheat);
     tall *= mix(1.0, step(0.84, seed) * 0.8, uSnow);
+    tall *= clearOf(p);
     float grown = edgeOf(p) * tall * (0.75 + 0.5 * seed);
     float t = position.y;
     float g = uStill > 0.5 ? 0.3 : gustAt(p);
@@ -116,12 +122,13 @@ void main() {
     float ear = wheat * smoothstep(0.5, 0.74, t) * (1.0 - step(0.99, t));
     vec3 w = vec3(p.x + foot.x + lean.x * h, land.r - 0.06 + h * t * (1.0 - 0.36 * bow * t), p.y + foot.y + lean.y * h);
     w += right * aBlade.x * (0.045 + 0.035 * ear + 0.02 * wheat) * step(0.001, h) * (1.0 + 0.012 * distance(cameraPosition.xz, p));
-    vUp = t; vTone = toneOf(n, m.r * 0.7 + big.r * 0.3); vWheat = wheat; vPale = smoothstep(0.5, 1.0, g) * t;
+    vUp = t; vTone = toneOf(n, m.r * 0.7 + big.r * 0.3) * barsOver(p, distance(cameraPosition.xz, p)); vTone = max(vTone, 0.9 * goldOver(p)); vWheat = wheat; vPale = smoothstep(0.5, 1.0, g) * t;
     vec3 lit = mix(uGrass, uDry, smoothstep(0.42, 0.72, big.g) * 0.8);
     lit = mix(lit, uDry * vec3(0.86, 0.78, 0.66), uSnow);
     float woke = wokeAt(vec3(p.x, 0.0, p.y));
     lit = mix(lit * vec3(0.93, 0.98, 0.86), lit * vec3(0.88, 1.02, 0.7), woke * 0.7 * (1.0 - uSnow) * (1.0 - uGold));
     vLit = mix(lit, uWheat * mix(vec3(1.0, 1.0, 0.94), vec3(1.03, 0.97, 0.78), 0.3 + 0.5 * woke), wheat);
+    vLit = mix(vLit, vec3(dot(vLit, vec3(0.3, 0.5, 0.2))), 0.12 * (1.0 - uSnow)) * mix(vec3(0.94, 0.965, 0.95), vec3(1.0), uSnow) * (0.86 + 0.26 * fract(seed * 31.0)); // as the ground is, no two alike
     vShade = mix(uGrassShade, uWheat * vec3(0.8, 0.72, 0.62), wheat);
     vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
     if (grown < 0.03) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -131,7 +138,9 @@ varying vec3 vWorld, vLit, vShade; varying float vUp, vDist, vTone, vWheat, vPal
 ${PAINT}
 void main() {
     // Dark at the foot, light at the tip, the light of the ground it stands on.
-    vec3 c = washOf(vLit * (0.9 + 0.24 * vUp), vShade, clamp(vTone * (0.35 + 0.8 * vUp), 0.0, 1.0));
+    // In the shade its tips still have a little of the sky, or it would be lost on ground of its own color.
+    float tips = (0.42 + 0.4 * uDusk) * smoothstep(0.35 - 0.15 * uDusk, 1.0, vUp) * (1.0 - 0.7 * uNight); // and in the evening the low sun, which passes over the ground, catches them
+    vec3 c = washOf(vLit * (0.9 + 0.24 * vUp), vShade, clamp(max(vTone * (0.52 + 0.55 * vUp), tips), 0.0, 1.0));
     c = mix(c, c * 1.12 + uLightColor * 0.05, vPale);
     c += uGlow * uDusk * (1.0 - uNight) * pow(vUp, 3.0) * 0.16 * pow(max(dot(normalize(vWorld - cameraPosition), uLight), 0.0), 2.0);
     gl_FragColor = vec4(inAir(c, vWorld, vDist), 1.0);
@@ -175,19 +184,20 @@ void main() {
     float much = max(land.b, 0.42) * mix(1.0, max(edge, step(0.72, field.x)), step(0.4, fields)) * (1.0 - step(1.01, land.a));
     float bank = smoothstep(1.0, 2.2, land.g) * (1.0 - smoothstep(4.0, 10.0, land.g));
     float drift = smoothstep(0.44, 0.66, big.g * 0.4 + m.g * 0.6 + 0.12 * bank + 0.13 * uDawn) * much; // the last morning has the most of them
-    float here = step(seed, (drift * 0.95 + 0.06 * much) * (1.0 - 0.55 * uSnow)) * step(0.9, land.g) * (1.0 - smoothstep(0.5, 0.85, abs(landAt(p + vec2(1.5, 0.0)).r - land.r))); // and not on a bank stood up in front of us
+    float faces = smoothstep(0.35, 0.8, abs(landAt(p + vec2(1.5, 0.0)).r - land.r)); // how much of a bank it is: there they stand thin, a few and never none
+    float here = step(seed, (max(drift * mix(0.95, 0.35, faces), 0.11 * faces) + 0.06 * much) * (1.0 - 0.55 * uSnow)) * step(0.9, land.g);
     float open = smoothstep(seed * 0.55, seed * 0.55 + 0.4, woke);
     vOpen = open;
     // It opens past its size and settles, as a thing does that has been waiting.
-    float size = mix(0.13, 0.5 + 0.26 * fract(seed * 7.3), open) * (1.0 + 0.8 * sin(3.14159 * open)) * (1.0 + 0.4 * uDawn) * here * edgeOf(p);
+    float size = mix(0.13, 0.24 + 0.42 * pow(fract(seed * 7.3), 1.7), open) * (1.0 + 0.8 * sin(3.14159 * open)) * (1.0 + 0.4 * uDawn) * here * edgeOf(p) * clearOf(p);
     size *= 1.0 + 0.006 * distance(cameraPosition.xz, p);
     float g = uStill > 0.5 ? 0.3 : gustAt(p);
     float stem = mix(0.3, 0.62, open) * (0.7 + 0.6 * fract(seed * 3.1));
     float sway = 0.12 + 0.6 * g * g + (uStill > 0.5 ? 0.0 : 0.08 * sin(uTime * 5.0 + seed * 40.0));
     at += vec3(uWind.x * sway * stem, stem * (1.0 - 0.2 * sway), uWind.y * sway * stem);
-    float pick = textureLod(uNoise, p * 0.019 + 0.6, 0.0).r + (fract(seed * 11.0) - 0.5) * 0.16;
-    vPetal = pick < 0.4 ? uFlower[0] : (pick < 0.62 ? uFlower[1] : uFlower[2]);
-    vKind = pick < 0.4 ? 0.0 : (pick < 0.62 ? 1.0 : 2.0);
+    float pick = textureLod(uNoise, p * 0.019 + 0.6, 0.0).r + (fract(seed * 11.0) - 0.5) * 0.3;
+    vPetal = pick < 0.5 ? uFlower[0] : (pick < 0.76 ? uFlower[1] : uFlower[2]);
+    vKind = pick < 0.5 ? 0.0 : (pick < 0.76 ? 1.0 : 2.0);
     vPetal = mix(vPetal, vPetal * vec3(1.02, 0.86, 0.9), fract(seed * 5.7) * 0.5);
     vTone = smoothstep(0.35, 0.6, big.r * 0.5 + m.r * 0.5 + 0.12);
     vSeed = seed;
@@ -195,6 +205,7 @@ void main() {
     vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
     vec3 up = normalize(vec3(-right.z * 0.75, 0.75, right.x * 0.75) + vec3(uWind.x, 0.0, uWind.y) * sway * 0.4);
     float a = seed * 6.283; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy;
+    q.y *= 0.62 + 0.38 * fract(seed * 17.0); q.x += q.y * (fract(seed * 23.0) - 0.5) * 0.6; // no two turned the same way to us
     vec3 w = at + (right * q.x + up * q.y) * size;
     vUv = position.xy; vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
     if (size < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -218,12 +229,14 @@ void main() {
     // Petals, a touch of the brush each: five, or many fine ones, or a cup.
     float n = vKind < 0.5 ? 9.0 : (vKind < 1.5 ? 5.0 : 4.0);
     float petal = mix(0.62, 0.98, pow(abs(cos(a * n * 0.5)), vKind < 0.5 ? 0.7 : 0.45));
-    petal *= 0.94 + 0.12 * nz(vUv * 0.6 + vSeed).r;
+    vec4 wash = nz(vUv * 0.22 + vSeed * 9.0);
+    petal *= 0.72 + 0.42 * wash.r;
     if (r > petal) discard;
     c = vPetal * (0.86 + 0.2 * smoothstep(0.1, 0.9, r));
     vec3 heart = vKind < 0.5 ? vec3(0.95, 0.74, 0.3) : (vKind < 1.5 ? vPetal * vec3(0.8, 0.6, 0.42) : vec3(0.36, 0.25, 0.3));
-    c = mix(heart, c, smoothstep(0.2, 0.34, r));
-    c *= 1.0 - 0.14 * smoothstep(petal - 0.2, petal, r); // pigment pooled at its edge
+    c = mix(heart, c, smoothstep(0.16, 0.3, r + (wash.g - 0.5) * 0.2));
+    c *= mix(vec3(0.76, 0.8, 0.9), vec3(1.0), smoothstep(0.36, 0.5, 0.5 + vUv.y * 0.7 + (wash.g - 0.5) * 0.4)); // its lower petals in their own shade
+    c = mix(c, c * (c * 0.5 + 0.42), 0.5 * smoothstep(petal - 0.22, petal, r)); // pigment pooled at its edge
     c = mix(vec3(0.5, 0.62, 0.36), c, 0.25 + 0.75 * vOpen);
     c *= mix(uFill * 1.12, uLightColor, 0.4 + 0.6 * vTone);
     // By night an open flower keeps a little light of its own.
@@ -268,8 +281,8 @@ void main() {
                 here = Math.abs(share - here) < 0.02 ? share : here + (share - here) * 0.05;
                 sown();
             }
-            // The patch lies from the picture's foot out: how far off that is depends on how high the camera is over the land.
-            const foot = Math.max(3, (camera.position.y - floor) * (camera.aspect < 1 ? 1.25 : 1.75));
+            // The patch lies from the picture's foot out: how far off that is depends on how high the camera is over the land. (Any further and the near bank lies bare on a tall screen.)
+            const foot = Math.max(3, (camera.position.y - floor) * (camera.aspect < 1 ? 0.8 : 1.4));
             shared.uCentre.value.set(camera.position.x * 0.7, camera.position.z - foot - meshes.deep * 0.5);
         },
     };

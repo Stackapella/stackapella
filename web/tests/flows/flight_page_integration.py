@@ -1,0 +1,132 @@
+"""A shared flight's page (docs/fly-replay-plan.md, step 2), against the real server (API=http://127.0.0.1:8000 tool/flows.sh
+flight_page_integration): a painting and one button, then the voice with the plane flown to it, kept together; held, on again, started over, to
+the stars it was shared with and the way on. The drawing runs only while something moves: not before Play, not while it's held, not long after the
+end. The page without its picture still sings, and without its script the browser's own player does. A version 1 flight, kept for good
+(tests/fixtures/flight-v1.json): it always plays, with its own rings. The share is made in the database, its sound a plain tone.
+
+It writes to a database, so it only ever uses the server of the checkout it's in (SERVER below): no FLOW_SERVER, no default to another
+worktree's. Borrowing one (accounts_integration's LOG, share_page_integration's SERVER) puts test accounts in someone else's database.
+"""
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+
+SERVER = Path(__file__).resolve().parents[3] / "server"  # this checkout's own, whatever else runs: never another's database
+FLIGHT = SERVER.parent / "web/tests/fixtures/flight-v1.json"
+PHASE = "document.querySelector('[data-flight]')?.dataset.flight"
+AT = "document.querySelector('[data-audio]').currentTime"
+SHOWN = "(name) => { const el = document.querySelector(`[data-${name}]`); return !!el && getComputedStyle(el).display !== 'none'; }"
+# How many frames the page asks for: what draws when nothing moves would drain a phone.
+COUNTED = "(() => { const ask = window.requestAnimationFrame.bind(window); window.drawn = 0; window.requestAnimationFrame = (then) => ask((time) => { window.drawn += 1; then(time); }); })()"
+
+
+def tinker(code):
+    done = subprocess.run(["php", "artisan", "tinker", "--execute", code], cwd=SERVER, check=True, capture_output=True, text=True)
+    return done.stdout.strip().splitlines()[-1].strip()
+
+
+def switch(value):
+    """The switch for everyone, put to `value`; answers what it was."""
+    return tinker(f"$was = App\\Models\\Flag::query()->where('name', 'flight_shares')->value('value') ?? 'off'; App\\Models\\Flag::query()->updateOrCreate(['name' => 'flight_shares'], ['value' => '{value}']); echo $was;")
+
+
+def frames(f, seconds=1.0):
+    return f.js(f"(async () => {{ const from = window.drawn; await new Promise((r) => setTimeout(r, {seconds * 1000})); return window.drawn - from; }})()")
+
+
+def share(f, email):
+    with tempfile.TemporaryDirectory() as folder:
+        sound = Path(folder) / "voice.m4a"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=39", "-ac", "1", "-c:a", "aac", "-b:a", "48k", str(sound)], check=True)
+        return tinker(f"""
+            $u = App\\Models\\User::factory()->create(['email' => '{email}', 'name' => 'Ana Ruiz', 'adult_confirmed_at' => now(), 'birth_month' => 5, 'birth_year' => 1990]);
+            App\\Models\\FlagUser::query()->forceCreate(['flag' => 'flight_shares', 'user_id' => $u->id]);
+            $v = App\\Models\\TemplateVersion::query()->whereHas('template', fn ($q) => $q->where('slug', 'amazing-grace'))->latest('version')->firstOrFail();
+            $h = App\\Models\\Harmony::factory()->create(['project_id' => null, 'user_id' => $u->id, 'title' => 'Amazing Grace', 'template_version_id' => $v->id, 'part_name' => 'Soprano', 'channels' => 1, 'frames' => 48000 * 39,
+                'beat_zero_ms' => 1660, 'flight' => json_decode(file_get_contents({json.dumps(str(FLIGHT))}), true), 'tracks' => [['name' => 'Soprano', 'color' => '#e4a94b', 'peaks' => base64_encode(str_repeat(chr(180), 600))]]]);
+            Illuminate\\Support\\Facades\\Storage::disk('private')->put($h->audio_key, file_get_contents({json.dumps(str(sound))}));
+            Illuminate\\Support\\Facades\\Storage::disk('private')->put($h->card_key, 'jpg');
+            app(App\\Support\\Sharing\\HarmonyFiles::class)->sync($h);
+            echo $h->public_id;""")
+
+
+def journey(f):
+    email = f"flight-page-{f.size}-{int(time.time())}@example.com"
+    page = f"/h/{share(f, email)}"
+    rings = json.loads(FLIGHT.read_text())["rings"]
+    try:
+        counted = f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": COUNTED})["identifier"]
+        f.go(page, f"{PHASE} === 'ready' && ({SHOWN})('play')")
+        assert f.js("document.querySelector('h1').textContent.trim()") == "Amazing Grace"
+        assert "Ana Ruiz" in f.js("document.querySelector('[data-cover]').innerText")
+        assert not f.js(f"({SHOWN})('audio')"), "the browser's own player is still there beside ours"
+        f.no_sideways("the flight's page")
+        f.shot("cover")
+        f.wait("document.querySelector('[data-flight]').hasAttribute('data-drawn')", timeout=60, what="its country, painted while the page is read")
+        f.shot("cover-painted")
+        assert frames(f) == 0, "it draws while nothing moves"
+
+        f.run("document.querySelector('[data-play]').click()")
+        f.wait(f"{PHASE} === 'playing' && {AT} > 0.2", what="the voice")
+        f.wait(f"{AT} > 7", timeout=20, what="a phrase of it")
+        assert f.js(f"({SHOWN})('words')")
+        f.shot("flying")
+        f.run("document.querySelector('[data-toggle]').click()")
+        f.wait(f"{PHASE} === 'paused'", what="held")
+        held = f.js(AT)
+        assert frames(f) == 0 and f.js(AT) == held, "held, and nothing drawn"
+        small = f.js("[...document.querySelectorAll('[data-controls] button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || !b.getAttribute('aria-label'); }).length")
+        assert small == 0, f"{small} buttons too small, or with no name"
+        f.run("document.querySelector('[data-toggle]').click()")
+        f.wait(f"{PHASE} === 'playing' && {AT} > {held} + 0.5", what="on it goes")
+        f.run("document.querySelector('[data-controls] [data-again]').click()")
+        f.wait(f"{PHASE} === 'playing' && {AT} < 2", timeout=60, what="started over")
+        # To its end: what the share says was caught.
+        f.wait(f"{PHASE} === 'done'", timeout=60, what="the end")
+        assert f.js("document.querySelector('[data-stars]').textContent.trim()") == f"{rings.count('c')} of {len(rings)} stars"
+        assert f.js("document.activeElement.hasAttribute('data-again')"), "focus goes with what opened"
+        f.run("await new Promise((r) => setTimeout(r, 4500))")
+        f.no_sideways("its end")
+        f.shot("its-stars")
+        f.run("await new Promise((r) => setTimeout(r, 9500))")
+        assert frames(f) == 0, "still drawing long after the end"
+
+        # A phone that takes the picture away: heard on, over the painting.
+        f.run("document.querySelector('[data-end] [data-again]').click()")
+        f.wait(f"{PHASE} === 'playing' && {AT} > 1", timeout=60, what="watched again")
+        f.run("const c = document.querySelector('[data-sky]'); (c.getContext('webgl2') ?? c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()")
+        f.wait(f"document.querySelector('[data-sky]').style.opacity === '0' && {AT} > 3", what="heard with no picture")
+        f.shot("no-picture")
+
+        # Into the game with them: only once it's open to everyone, on the cover and after the stars, under their name.
+        assert not f.js("!!document.querySelector('[data-sing], [data-fly]')"), "a way into a game a friend can't open"
+        opened = switch("on")
+        try:
+            f.go(page + "?open=1", f"{PHASE} === 'ready' && ({SHOWN})('play')")
+            ways = f.js("[...document.querySelectorAll('[data-sing], [data-fly]')].map((a) => [a.textContent.trim(), new URL(a.href).pathname + new URL(a.href).search])")
+            sing = ["Sing harmony with Ana Ruiz", "/fly-the-song?with=" + page.removeprefix("/h/")]
+            assert ways == [sing, sing, ["Fly it yourself", "/fly-the-song?song=amazing-grace&part=soprano"]] and not f.js("!!document.querySelector('[data-learn]')"), ways
+            f.no_sideways("the way into the game")
+            f.shot("sing")
+        finally:
+            switch(opened)
+
+        # No script: the browser's own player, and everything to read.
+        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": counted})
+        f.chrome.send("Emulation.setScriptExecutionDisabled", {"value": True})
+        f.chrome.send("Page.navigate", {"url": f.base + page + "?plain=1"})
+        time.sleep(1.5)
+        f.shot("no-script")
+        f.chrome.send("Emulation.setScriptExecutionDisabled", {"value": False})
+    finally:
+        tinker(f"App\\Models\\User::query()->where('email', '{email}')->first()?->delete(); echo 'gone';")
+
+
+if __name__ == "__main__":
+    run("flight_page_integration", journey)

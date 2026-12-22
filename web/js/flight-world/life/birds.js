@@ -35,7 +35,13 @@ function bird(spec, ph, { beat = 1, fold = 0, swim = 0 }) {
     shape.tube(necks, 6);
     const nose = mix(-0.02, -0.12, swim);
     shape.tube([[f - 0.05, y, 0.03, 0.03], [f, y + 0.012, spec.head, spec.head * 0.88], [f + 0.06, y + 0.006 + nose * 0.06, spec.head * 0.72, spec.head * 0.6, 0, 0.1], [f + 0.075, y + nose * 0.08, 0.028, 0.026, 0, 1.35], [f + 0.075 + spec.bill, y - 0.012 + nose * (0.08 + spec.bill), 0.008, 0.012, 0, 1.35]], 6);
-    shape.sheet([[[-0.42, 0.06 + lift(-0.42), -0.05, 0.1], [-0.42, 0.06 + lift(-0.42), 0.05, 0.1]], [[-0.66, 0.05 + lift(-0.6), -0.15 * (1 - 0.5 * fold), 0.25], [-0.66, 0.05 + lift(-0.6), 0.15 * (1 - 0.5 * fold), 0.25]]]);
+    // Its tail, a fan with a round edge.
+    const fan = [-1, -0.62, 0, 0.62, 1];
+    shape.sheet([
+        fan.map((u) => [-0.4, 0.06 + lift(-0.42), u * 0.05, 0.1]),
+        fan.map((u) => [-0.55 + 0.02 * u * u, 0.056 + lift(-0.5), u * 0.115 * (1 - 0.5 * fold), 0.16]),
+        fan.map((u) => [-0.7 + 0.13 * u * u, 0.05 + lift(-0.6), u * 0.13 * (1 - 0.5 * fold), 0.25]),
+    ]);
     shape.sheet([[[-0.36, -0.05, -0.02, 1.2], [-0.36, -0.05, 0.02, 1.2]], [[-0.36 - spec.legs - 0.04, -0.02 - 0.03 * spec.legs, -0.025, 1.2], [-0.36 - spec.legs - 0.04, -0.02 - 0.03 * spec.legs, 0.025, 1.2]]]);
     // Each wing: five stations from the shoulder to the tip.
     for (const side of [-1, 1]) {

@@ -57,6 +57,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // An error or a log never holds a query's values (they can be personal, a singer's pitch line for one).
+            'mask_bindings_in_exception_messages' => true,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: DatabaseCa::path(env('DB_CA_CERT')),
             ]) : [],

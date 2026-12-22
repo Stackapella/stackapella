@@ -224,6 +224,22 @@ final class GridVideosTest extends TestCase
         $this->assertSame([1, 0, 0], array_map(static fn (string $kind): int => (int) DB::table('usage_counts')->where('kind', $kind)->sum('count'), ['grid_video_made:free', 'video_hd', 'video_mark_off']));
     }
 
+    public function test_a_deleted_shares_pitch_goes_with_its_sound(): void
+    {
+        $this->owner();
+        [$project, $part] = $this->recordedProject(3.0);
+        $line = base64_encode(str_repeat(chr(200), 60));
+        $harmony = $this->shareHarmony($project, Wav::stereo(3.0), ['tracks' => [['name' => 'Alto', 'color' => '#e4a94b', 'peaks' => $line, 'contour' => $line, 'partId' => $part]]]);
+        $this->assertArrayHasKey('contour', $harmony->tracks[0]);
+
+        $this->deleteJson('/api/harmonies/'.$harmony->public_id)->assertSuccessful();
+
+        $harmony->refresh();
+        $this->assertNull($harmony->audio_key);
+        $this->assertArrayNotHasKey('contour', $harmony->tracks[0]);
+        $this->assertSame('Alto', $harmony->tracks[0]['name']);
+    }
+
     public function test_tiles_carry_initials_only_for_singers_the_page_may_name(): void
     {
         $owner = $this->owner();

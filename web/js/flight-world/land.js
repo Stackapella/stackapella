@@ -3,16 +3,20 @@
 // shadows of clouds cross it all. One sheet cut in pieces, fine where you pass close and coarse where you never will.
 
 import * as THREE from 'three';
-import { PAINT, pigment, SURFACE } from './paint.js';
+import { HAND, PAINT, pigment, SURFACE } from './paint.js';
 import { SKY } from './sky.js';
 import { BEFORE, REACH } from './lay.js';
+import { BROOK } from './life/landmap.js';
 import { LIVING } from './life/landmap.js';
 import { LISTEN } from './life/listen.js';
+import { BURSTS } from './wonders/farewell.js';
 import { MIRROR, RANGE, RANGE_HEAD } from './range.js';
 
 const SEEN = 610; // units the sheet is drawn to, before it sinks away
 /** How far the land has gone down over the edge of sight at `z`, and everything on it. */
-export const SUNK = `float sunk(float z) { float gone = smoothstep(${(SEEN - 110).toFixed(1)}, ${SEEN.toFixed(1)}, cameraPosition.z - z); return gone * gone * 70.0; }`;
+export const SUNK = `float sunk(float z) { float gone = smoothstep(${(SEEN - 110).toFixed(1)}, ${SEEN.toFixed(1)}, cameraPosition.z - z); return gone * gone * 70.0; }
+// A gorge's walls lie low in the valley from far off, and come up out of the haze as you come to them: how much of them isn't there yet.
+float unrisen(float z) { return smoothstep(44.0, 90.0, cameraPosition.z - z + 26.0 * (1.0 - smoothstep(0.0, 24.0, -cameraPosition.z))); } // and notYet (paint.js)`;
 
 /** Whether a field's edge runs through here (the same patchwork the ground's paint draws), for its hedge. */
 export function hedgeAt(x, z) {
@@ -32,23 +36,28 @@ function material(U, pigments) {
             uCanopy: colors(pigments.leaves.round, 4), uCanopyDark: colors(pigments.leaves.pine, 3), uSnow: { value: pigments.snow }, uPetal: color(pigments.leaves.blossom[1]),
         },
         vertexShader: /* glsl */ `
-attribute vec4 aGrows; attribute vec4 aShore; varying vec4 vGrows; varying vec4 vShore;
+attribute vec4 aGrows; attribute vec4 aShore; attribute float aWalls; varying vec4 vGrows; varying vec4 vShore; varying vec2 vWalls; varying float vPour;
 ${SURFACE}
 ${SUNK}
-void main() { vGrows = aGrows; vShore = aShore; vec3 p = position; p.y -= sunk(p.z); surface(modelMatrix * vec4(p, 1.0), normal); }`,
+void main() { vGrows = aGrows; vShore = aShore; vPour = max(-aWalls, 0.0); vec3 p = position; float un = smoothstep(0.5, 4.0, aWalls) * unrisen(p.z); vWalls = vec2(smoothstep(1.0, 6.0, aWalls), un); vShore.w *= 1.0 - un;
+    p.y -= sunk(p.z) + max(aWalls, 0.0) * unrisen(p.z); surface(modelMatrix * vec4(p, 1.0), normalize(mix(normal, vec3(0.0, 1.0, 0.0), un))); }`,
         fragmentShader: /* glsl */ `
 uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
-uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts; uniform vec4 uWall, uSpan, uLupin; uniform vec3 uPetal;
-varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore;
+uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts; uniform vec4 uWall, uSpan, uLupin, uGate; uniform vec3 uPetal; uniform vec4 uBurst[${BURSTS}]; uniform vec3 uBurstInk[${BURSTS}];
+varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore; varying vec2 vWalls; varying float vPour;
 ${PAINT}
+${HAND}
 ${LISTEN}
 ${LIVING}
 ${SKY}
+${BROOK}
 ${RANGE_HEAD}
 ${RANGE}
 ${MIRROR}
 float still() { return uStill > 0.5 ? 0.0 : uTime; }
 // Ice: the sky lies deep in it, cracks run through it like threads of light, and the wind has drawn the snow across in long tails.
+// Snow's shade is a gray with some blue in it, not a blue.
+vec3 inSnow(vec3 c) { return mix(c, vec3(dot(c, vec3(0.3, 0.45, 0.25))) * vec3(0.95, 0.98, 1.08), 0.62); }
 vec3 iceAt(vec3 c, vec3 sky, vec4 n, float shore, float shadow, float facing) {
     vec2 p = vWorld.xz;
     vec3 light = mix(uFill, uLightColor, 0.55);
@@ -61,7 +70,7 @@ vec3 iceAt(vec3 c, vec3 sky, vec4 n, float shore, float shadow, float facing) {
     c = mix(c, vec3(0.93, 0.98, 1.0) * mix(uFill, uLightColor, 0.7), crack * 0.62 * (1.0 - smoothstep(60.0, 200.0, vDist)));
     float drift = nz(vec2(p.x * 0.013 + p.y * 0.004, p.y * 0.034)).r * 0.6 + nz(vec2(p.x * 0.04, p.y * 0.11) + 0.3).g * 0.4;
     drift = smoothstep(0.6, 0.67, drift + 0.26 * smoothstep(-2.6, -0.1, shore));
-    vec3 snow = mix(uGrassShade * uFill, uGrass * uLightColor, 0.35 + 0.65 * smoothstep(0.35, 0.65, n.g) * shadow);
+    vec3 snow = mix(inSnow(uGrassShade * uFill), uGrass * uLightColor, 0.35 + 0.65 * smoothstep(0.35, 0.65, n.g) * shadow);
     c = mix(c, snow, drift * 0.9);
     vec2 way = normalize(p - cameraPosition.xz);
     float path = pow(max(dot(way, normalize(uSun.xz)), 0.0), 60.0) * uSunUp;
@@ -78,7 +87,7 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float b = nz(vec2(p.x * 0.05 - t * 0.008, p.y * 0.2 - t * 0.03)).g - 0.5;
     float breath = smoothstep(0.5, 0.72, nz(p * vec2(0.004, 0.011) + vec2(t * 0.0022, 0.0)).g);
     float rough = mix(1.0, 0.3, far) * (0.45 + 0.9 * breath) * (1.0 - 0.9 * uStarry) * (1.0 - 0.72 * uIce);
-    vec3 r = reflect(v, normalize(vec3((a + b) * 0.035 * rough, 1.0, (a * 0.11 + b * 0.09) * rough)));
+    vec3 r = reflect(v, normalize(vec3((a + b) * 0.022 * rough, 1.0, (a * 0.11 + b * 0.09) * rough)));
     r.y = abs(r.y) + 0.003;
     r = normalize(r);
     vec3 sky = skyWash(r);
@@ -89,9 +98,9 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     // The valley's own sides and the wall at its head, upside down, wooded and dark, with the fall a stroke of light in it.
     float woodsy = nz(vec2(p.x * 0.05 + p.y * 0.03, 0.4)).r;
     vec3 bankside = mix(uCanopyDark[0], uCanopy[1], 0.3 + 0.4 * woodsy) * mix(uFill, uLightColor, 0.3);
-    float reachX = (sign(r.x) * (92.0 + 16.0 * woodsy) - (vWorld.x - uWall.x * 0.5)) / (abs(r.x) < 0.001 ? 0.001 : r.x);
+    float reachX = abs(r.x) < 0.001 ? 1e5 : (sign(r.x) * (92.0 + 16.0 * woodsy) - (vWorld.x - uWall.x * 0.5)) / r.x;
     float upX = r.y * reachX;
-    float topX = uSides * (0.75 + 1.0 * (nz(vec2((p.y + r.z * reachX) * 0.007, 0.77)).r - 0.3));
+    float topX = uSides * (0.75 + 1.0 * (textureLod(uNoise, vec2((p.y + r.z * reachX) * 0.007, 0.77), 0.0).r - 0.3));
     sky = mix(sky, mix(bankside, airAt(r.xz), 0.3 + 0.35 * far), 0.85 * smoothstep(topX + 3.0, topX - 5.0, upX) * step(0.5, uSides));
     if (uWall.w > 0.5 && r.z < -0.01) {
         float reachZ = (uWall.y + 8.0 - vWorld.z) / r.z;
@@ -110,8 +119,8 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
         float up = r.y * t2;
         float along2 = mod(vWorld.x + r.x * t2 - uSpan.x, 9.0) - 4.5;
         float arch = abs(along2) < 3.65 ? uSpan.w + sqrt(max(3.65 * 3.65 - along2 * along2, 0.0)) : 0.0;
-        float stone2 = step(0.0, t2) * step(arch, up) * (1.0 - smoothstep(uSpan.z, uSpan.z + 0.5, up));
-        sky = mix(sky, vec3(0.66, 0.6, 0.58) * uFill, stone2 * 0.8);
+        float stone2 = step(0.0, t2) * smoothstep(-0.7, 0.9, up - arch) * (1.0 - smoothstep(uSpan.z - 0.8, uSpan.z + 1.0, up)); // wet in wet: no hard edge to it
+        sky = mix(sky, vec3(0.66, 0.6, 0.58) * uFill, stone2 * 0.5);
     }
     float facing = max(-v.y, 0.0);
     vec3 own = uDeep * mix(uFill, uLightColor, 0.5) * (0.85 + 0.2 * n.r);
@@ -140,6 +149,12 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     c = mix(c, uGlow, clamp(path, 0.0, 1.0) * 0.3 * uSunUp * low);
     float moonPath = pow(max(dot(way, toMoon), 0.0), 170.0);
     c += vec3(0.62, 0.7, 0.92) * smoothstep(0.66 - 0.22 * moonPath, 0.8, dab) * moonPath * 0.8 * uNight;
+    // And each firework's, in its own color: a lane of dabs under it, and a breath of it on all the water round.
+    for (int i = 0; i < ${BURSTS}; i++) if (uBurst[i].z > 0.005) {
+        float d = max(dot(way, normalize(uBurst[i].xy - cameraPosition.xz)), 0.0);
+        float lane = pow(d, 150.0);
+        c += uBurstInk[i] * uBurst[i].z * (lane * (0.18 + 0.95 * smoothstep(0.6 - 0.22 * lane, 0.8, dab)) + 0.13 * pow(d, 14.0));
+    }
     c = mix(c, vec3(1.0), smoothstep(0.8, 0.92, dab) * 0.35 * (1.0 - far) * (1.0 - uNight) * (1.0 - uDusk) * shadow);
     if (uRafts > 0.01) {
         // Fallen blossom, drawn out along the current and gathered under the banks.
@@ -164,12 +179,46 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
         c += (vec3(0.08, 0.6, 0.78) * crest * 0.72 + vec3(0.2, 0.85, 0.92) * wake * 0.75 + vec3(0.7, 1.0, 1.0) * spark) * uSeaGlow * uNight * (1.0 - 0.7 * smoothstep(120.0, 300.0, vDist));
     }
     c = livingWater(c, vWorld, vDist, dab);
-    // The plane, mirrored, when it skims.
-    vec3 image = vec3(uPlane.x, 2.0 * vWorld.y - uPlane.y, uPlane.z);
+    // Close to, the brush lays the ripples one by one, a light stroke and a dark, so the water goes by under you.
+    float close2 = (1.0 - smoothstep(16.0, 44.0, vDist)) * (1.0 - uIce);
+    if (close2 > 0.01) for (int i = 0; i < 2; i++) {
+        vec2 q3 = (p + vec2(a * 2.0, -t * 0.35)) * (i == 0 ? vec2(0.42, 1.15) : vec2(0.8, 2.1)) + float(i) * 5.3;
+        vec2 id3 = floor(q3), o3 = fract(q3) - 0.5;
+        float r3 = hash1(id3 + 3.1), r4 = hash1(id3 + 8.4);
+        o3 += vec2((r3 - 0.5) * 0.4, (r4 - 0.5) * 0.5 + 0.1 * sin(o3.x * 5.0 + r3 * 6.0));
+        float reach3 = 1.0 - pow(min(1.0, abs(o3.x) * 2.5), 2.0);
+        float soft3 = max(0.05, fwidth(o3.y));
+        float dash = (1.0 - smoothstep(0.1 * reach3 - soft3, 0.1 * reach3 + soft3, abs(o3.y))) * step(0.02, reach3) * step(0.52, r3);
+        c = mix(c, r4 < 0.55 ? mix(c, vec3(1.0, 0.99, 0.95) * mix(uFill * 1.1, uLightColor, 0.6), 0.55) : c * vec3(0.72, 0.8, 0.86), dash * close2 * (i == 0 ? 0.6 : 0.4));
+    }
+    // Where the river goes over a fall it breaks white: torn foam before the lip and at the foot, and long threads between, going down.
+    float falls = max(smoothstep(0.05, 0.3, 1.0 - normalize(vNormal).y) * (1.0 - 0.6 * uNight), smoothstep(0.35, 0.9, vPour)) * (1.0 - uIce);
+    if (max(falls, vPour) > 0.01) {
+        float thread = nz(vec2(p.x * 0.34, p.y * 0.03 + t * 0.16)).r * 0.55 + nz(vec2(p.x * 0.9, p.y * 0.07 + t * 0.3)).g * 0.45;
+        float torn = nz(vec2(p.x * 0.21 + a, p.y * 0.26 + t * 0.12)).g * 0.6 + nz(vec2(p.x * 0.6, p.y * 0.5 + t * 0.2)).r * 0.4;
+        vec3 foam = vec3(1.0, 0.99, 0.96) * mix(uFill * 1.1, uLightColor, 0.65) * (1.0 - 0.45 * uNight);
+        c = mix(c, foam, falls * smoothstep(0.4, 0.6, thread) * 0.88);
+        c = mix(c, foam, smoothstep(0.66 - 0.36 * vPour, 0.78 - 0.3 * vPour, torn) * smoothstep(0.02, 0.4, vPour) * (1.0 - uIce) * 0.85);
+    }
+    // The plane in the water: two soft ripples trailing from it when it skims, and its picture, that meets it as it comes down and slides away, smaller, as it climbs.
+    float high = uPlane.y - vWorld.y;
+    float skims = (1.0 - smoothstep(2.5, 6.0, high)) * (1.0 - uIce);
+    if (skims > 0.01) {
+        vec2 w2 = p - uPlane.xz; float astern = max(w2.y, 0.0);
+        float off = abs(w2.x + a * 0.6 + 0.18 * sin(w2.y * 1.3 - t * 2.0)) - 0.55 - astern * 0.05;
+        float trail = exp(-off * off * 14.0) * exp(-astern * 0.16) * smoothstep(-0.4, 1.2, w2.y) * smoothstep(0.36, 0.7, dab + 0.12 * b);
+        c = mix(c, vec3(1.0, 0.99, 0.95) * mix(uFill * 1.1, uLightColor, 0.6), trail * skims * 0.4);
+    }
+    c *= mix(1.0, 0.72 + 0.28 * shadow, 1.0 - smoothstep(16.0, 26.0, high));
+    vec3 image = vec3(uPlane.x, vWorld.y - high * 0.22, uPlane.z - 0.9 - high * 0.78); // laid ahead of it, or the picture's foot would cut it off
     float along = dot(image - cameraPosition, v);
     vec3 q = cameraPosition + v * along - image + vec3((a + b) * 0.25, 0.0, 0.0);
-    float wing = (1.0 - smoothstep(0.6, 0.85, abs(q.x))) * (1.0 - smoothstep(0.05, 0.13, abs(q.y + abs(q.x) * 0.16)));
-    c = mix(c, vec3(0.98, 0.95, 0.88) * mix(uFill, uLightColor, 0.7), wing * 0.6 * step(1.0, along));
+    q /= 1.0 - 0.022 * clamp(high, 0.0, 18.0);
+    q.x += 0.16 * sin(q.y * 9.0 + t * 2.2);
+    float body = 1.0 - smoothstep(0.5, 1.0, length(q.xy * vec2(1.05, 2.1)) + (dab - 0.5) * 0.7);
+    float broken = 0.45 + 0.55 * smoothstep(-0.35, 0.35, sin(q.y * 17.0 + a * 5.0 + t * 2.6));
+    vec3 paper = mix(vec3(0.98, 0.93, 0.8), vec3(0.93, 0.5, 0.36), smoothstep(0.45, 0.8, abs(q.x)));
+    c = mix(c, paper * mix(uFill, uLightColor, 0.65), body * broken * 0.62 * step(1.0, along) * (1.0 - smoothstep(12.0, 22.0, high)) * (1.0 - 0.45 * uNight));
     float lip = smoothstep(-0.8, -0.2, shore) * (0.4 + 0.6 * smoothstep(0.35, 0.7, dab));
     return mix(c, vec3(1.0, 0.99, 0.96) * mix(uFill, uLightColor, 0.7), lip * 0.45 * (1.0 - 0.6 * uNight));
 }
@@ -178,9 +227,29 @@ void main() {
     vec4 n = nz(p * 0.0083);
     vec4 m = nz(p * vec2(0.047, 0.039) + 0.3);
     float fine = nz(p * vec2(0.21, 0.13)).b;
-    float shore = vShore.x + (m.r - 0.5) * 2.4 * smoothstep(0.0, 1.5, abs(vShore.y));
+    float shore = brookAt(p, vShore.x, vShore.w) + (m.r - 0.5) * 2.4 * mix(smoothstep(0.0, 1.5, abs(vShore.y)), 0.22, uBrookAt.w * step(-uBrookAt.y, p.y));
     vec3 v = normalize(vWorld - cameraPosition);
     float shadow = cloudsOver(p);
+    // The plane's own shadow runs along the ground under it, sharper the nearer it is.
+    float high = uPlane.y - vWorld.y;
+    if (high > 0.0 && high < 26.0 && uShade.w < 0.05) {
+        // Laid a little ahead of it as well as under it, or the picture's foot would cut it off; far below it's small, and lost at its edges.
+        vec2 q = p - uPlane.xz + vec2(uLight.x * high * 0.2, high * 0.75);
+        float soft = 0.08 + 0.035 * high;
+        float nose = q.y + 0.75, wide = clamp(nose * 0.62, 0.0, 0.95);
+        float dart = (1.0 - smoothstep(wide - soft, wide + soft, abs(q.x))) * smoothstep(-soft, soft, nose) * (1.0 - smoothstep(1.5 - soft, 1.5 + soft, nose));
+        shadow *= 1.0 - dart * mix(0.85, 0.5, smoothstep(5.0, 18.0, high)) * (1.0 - smoothstep(20.0, 26.0, high)) * (1.0 - 0.7 * uNight);
+    }
+    if (shore > 0.0 && uShade.w < 0.05) {
+        // On a steep hill they'd run up it in long bright streaks: there they're only its half light.
+        shadow *= mix(barsOver(p, vDist), 0.72, smoothstep(0.1, 0.28, 1.0 - normalize(vNormal).y));
+    }
+    if (uGate.w > 0.01) {
+        // Under a bridge or an arch, the shadow it lays across the land, broken where the light comes through beneath it.
+        float across = abs(p.y - uGate.y - 1.5 + (m.g - 0.5) * 2.0);
+        float piers = 0.55 + 0.45 * smoothstep(uGate.z * 0.5, uGate.z * 1.1, abs(p.x - uGate.x));
+        shadow *= 1.0 - 0.62 * uGate.w * piers * (1.0 - smoothstep(2.2, 4.6, across)) * (1.0 - smoothstep(uGate.z + 18.0, uGate.z + 30.0, abs(p.x - uGate.x)));
+    }
     vec3 c;
     if (shore < 0.0) c = waterAt(v, m, shore, shadow);
     else {
@@ -191,11 +260,12 @@ void main() {
         float steepness = 1.0 - normalize(vNormal).y;
         // A brink's face turns the light in broad planes, not in the sheet's own facets.
         vec3 lie = mix(vNormal, normalize(vec3(vNormal.x * 0.4, 0.34, 0.8)), smoothstep(0.1, 0.5, vShore.w)  );
-        vec3 nn = normalize(lie + vec3(h0 - hx, 0.0, h0 - hz) * (1.1 + 2.2 * steepness));
+        vec3 nn = normalize(lie + vec3(h0 - hx, 0.0, h0 - hz) * (1.1 + 2.2 * steepness * (1.0 - 0.8 * wood)));
         float close = 1.0 - smoothstep(25.0, 110.0, vDist);
         // Meadow: sun-warmed and dry on the rises, lush in the hollows.
         vec3 lit = mix(uGrass, uDry, smoothstep(0.4, 0.75, n.g * 0.75 + m.g * 0.25) * 0.75);
         lit = mix(lit, uGrass * vec3(0.82, 0.96, 0.8), smoothstep(0.55, 0.3, n.r) * 0.6);
+        lit = mix(lit, vec3(dot(lit, vec3(0.3, 0.5, 0.2))), 0.12 * (1.0 - uSnow)) * mix(vec3(0.94, 0.965, 0.95), vec3(1.0), uSnow); // never lemon
         vec3 shade = uGrassShade;
         float quilt = vGrows.x * (1.0 - wood);
         float hedge = 0.0;
@@ -244,12 +314,17 @@ void main() {
         }
         // Forest: crowns seen from above, each rounded to the light, deciduous low and dark firs high.
         float crowns = nz(p * 0.031 + 0.1).a;
+        // A wooded hillside is seen nearly edge on: any patchwork on it is squeezed into dark streaks, so between its trees the paint is quiet.
+        float leans = smoothstep(0.1, 0.24, steepness) * smoothstep(0.1, 0.35, wood);
+        crowns = mix(crowns, 0.5, leans);
         float woody = smoothstep(0.4, 0.68, wood + (crowns - 0.5) * 0.35 + (m.r - 0.5) * 0.3);
+        woody = mix(woody, 1.0, leans);
         if (woody > 0.01) {
             float firs = smoothstep(0.35, 0.65, n.g * 0.6 + m.r * 0.4 + vShore.w * 0.5);
             float pick = hash1(floor(p * 0.13 + (m.rg - 0.5) * 3.0));
             vec3 leaf = pick < 0.3 ? uCanopy[0] : (pick < 0.55 ? uCanopy[1] : (pick < 0.8 ? uCanopy[2] : uCanopy[3]));
             leaf = mix(leaf, pick < 0.5 ? uCanopyDark[0] : uCanopyDark[1], firs) * (0.8 + 0.35 * crowns);
+            leaf = mix(leaf, mix(uCanopy[0], uCanopyDark[0], 0.45), leans * 0.9);
             woody *= 0.5 + 0.5 * smoothstep(40.0, 110.0, vDist);
             lit = mix(lit, leaf * 0.92, woody);
             shade = mix(shade, leaf * vec3(0.42, 0.52, 0.62), woody);
@@ -257,6 +332,7 @@ void main() {
         // Bare rock where it's too steep for grass, in beds; gravel along the water.
         float steep = 1.0 - smoothstep(0.4, 0.5, normalize(vNormal).y + (m.r - 0.5) * 0.16 + (fine - 0.5) * 0.1);
         steep = max(steep, smoothstep(0.12, 0.4, vShore.w + (m.r - 0.5) * 0.3));
+        steep *= 1.0 - 0.8 * (1.0 - smoothstep(uPlane.y + 2.0, uPlane.y + 8.0, vWorld.y)) * (1.0 - smoothstep(0.02, 0.12, vShore.w)) * (1.0 - smoothstep(60.0, 120.0, vDist)) * (1.0 - uSnow * 0.5) * (1.0 - vWalls.x); // the banks you fly between are grass, not crag
         float beach = (1.0 - smoothstep(0.6, 3.0, shore + (m.g - 0.5) * 3.0)) * 0.85 * (1.0 - wood * 0.6);
         float face = nz(vec2((p.x + p.y) * 0.03, vWorld.y * 0.02)).r;
         float crack = nz(vec2((p.x - p.y * 0.6) * 0.085, vWorld.y * 0.03 + 0.4)).g;
@@ -267,13 +343,15 @@ void main() {
         float ledge = smoothstep(0.6, 0.74, nz(vec2((p.x + p.y) * 0.013, vWorld.y * 0.11)).r);
         steep *= 1.0 - 0.75 * ledge * (1.0 - smoothstep(0.3, 0.8, vShore.w));
         lit = mix(lit, rock, steep);
-        shade = mix(shade, rock * vec3(0.5, 0.53, 0.7), steep);
+        float wall = vWalls.x * (1.0 - vWalls.y) * (1.0 - uDusk * 0.75) * (1.0 - uNight); // flown between, by day: the sky's own light is on them
+        shade = mix(shade, rock * mix(vec3(0.5, 0.53, 0.7), vec3(0.74, 0.75, 0.86), wall), steep);
         vec3 gravel = mix(uDry, vec3(0.93, 0.9, 0.85), 0.55) * (0.9 + 0.16 * fine);
         lit = mix(lit, gravel, beach);
         shade = mix(shade, gravel * vec3(0.66, 0.7, 0.84), beach);
         // Light: the lie of the land, then the crowns' own roundness, then the clouds between it and the sun.
         float rag = m.r * 0.62 + n.r * 0.26 + fine * 0.12;
         float tone = toneOf(nn, rag);
+        tone = mix(tone, 1.0, wall * 0.3);
         tone = mix(tone, clamp(tone * 0.62 + (crowns - 0.34) * mix(0.3, 1.1, smoothstep(70.0, 170.0, vDist)), 0.0, 1.0) * (0.35 + 0.65 * tone), woody * (1.0 - steep));
         if (uSnow > 0.5) {
             float lies = (1.0 - steep * 0.8) * (1.0 - woody * 0.4);
@@ -286,17 +364,37 @@ void main() {
             shade = mix(shade, uGrassShade * 0.7, hedge * 0.6);
         }
         tone *= shadow * (1.0 - 0.5 * steep * uNight);
-        c = washOf(lit, shade, tone);
+        tone = mix(tone, 0.3 * toneOf(normalize(vNormal), 0.5) + 0.12, leans * 0.9);
+        tone = max(tone, 0.72 * goldOver(p) * (1.0 - steep) * (1.0 - smoothstep(45.0, 80.0, vDist)) * (1.0 - woody) * (1.0 - uSnow * 0.5));
+        // Shade has its own colors, in two or three wide soft washes: a cool hollow, a warm rise where the sky gets in. Never small: a speckle is worse than flat.
+        float wide = smoothstep(0.32, 0.68, nz(p * vec2(0.013, 0.019) + 0.21).g);
+        shade *= mix(vec3(0.9, 0.98, 1.0), vec3(1.14, 1.14, 0.9), wide);
+        shade = mix(shade, inSnow(shade * uFill) / uFill, uSnow);
+        lit *= mix(vec3(1.0), vec3(0.98, 1.0, 1.13), uSnow); // and its light bare paper, not cream
+        c = laid(lit, shade, tone, m.g * 0.62 + n.b * 0.14 + fine * 0.24 * (1.0 - 0.6 * beach));
         float day = 1.0 - uNight;
         c *= 0.9 + 0.2 * n.r;
         c = mix(c, vec3(0.995, 0.98, 0.94) * mix(vec3(1.0), uLightColor, 0.6), tone * smoothstep(0.62, 0.9, m.r) * 0.22 * (1.0 - woody) * (1.0 - vGrows.y * 0.7) * day);
-        float blades = nz(p * vec2(0.34, 0.09)).b;
-        c *= 1.0 - 0.12 * close * smoothstep(0.5, 0.8, blades) * (1.0 - uSnow * 0.75);
+        // Close to, the brush goes over it again: short strokes of a deeper green in drifts, a few dragged nearly dry.
+        float nearby = (1.0 - smoothstep(20.0, 46.0, vDist)) * (1.0 - uSnow) * (1.0 - beach) * (1.0 - steep);
+        if (nearby > 0.01) {
+            for (int i = 0; i < 2; i++) {
+                vec2 q = p * (i == 0 ? vec2(1.5, 0.5) : vec2(3.1, 0.95)) + vec2((n.r - 0.5) * 4.0, float(i) * 3.7);
+                vec2 id = floor(q), o = fract(q) - 0.5;
+                float r = hash1(id + 2.2), r2 = hash1(id + 7.1);
+                o -= vec2((r - 0.5) * 0.5, (r2 - 0.5) * 0.3); o.x += (r2 - 0.5) * o.y * 0.7;
+                float reach = 1.0 - pow(min(1.0, abs(o.y) * 2.7), 2.0);
+                float soft = max(0.04, fwidth(o.x));
+                float mark = (1.0 - smoothstep(0.11 * reach - soft, 0.11 * reach + soft, abs(o.x))) * step(0.02, reach) * step(1.0 - 0.62 * smoothstep(0.42, 0.7, m.g), r);
+                vec3 ink = r2 < 0.78 ? c * mix(vec3(0.66, 0.8, 0.62), vec3(0.8, 0.88, 0.72), r2) : mix(c, vec3(0.98, 0.97, 0.86) * uLightColor, 0.5);
+                c = mix(c, ink, mark * nearby * (i == 0 ? 0.62 : 0.42) * (1.0 - 0.5 * float(i) * smoothstep(12.0, 24.0, vDist)));
+            }
+        }
         if (vGrows.z > 0.02 && uSnow < 0.5) {
             // Flowers: sheets of them, each kind keeping to its own drift.
-            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55 + 0.1 * uDawn) * vGrows.z * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt);
+            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55 + 0.1 * uDawn) * vGrows.z * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt) * (1.0 - vWalls.x);
             float kindly = nz(p * 0.017 + 0.6).r;
-            vec3 most = kindly < 0.42 ? uFlower[0] : (kindly < 0.62 ? uFlower[1] : uFlower[2]);
+            vec3 most = kindly < 0.5 ? uFlower[0] : (kindly < 0.76 ? uFlower[1] : uFlower[2]);
             vec2 cell = p * 1.25;
             vec2 id = floor(cell);
             float r = hash1(id + 4.2);
@@ -304,7 +402,7 @@ void main() {
             vec2 away = (fract(cell) - at2) * vec2(1.0, 0.8);
             float dabbed = (1.0 - smoothstep(0.13, 0.26, length(away) + (fine - 0.5) * 0.08)) * step(0.3, r) * smoothstep(11.0, 24.0, vDist) * (1.0 - smoothstep(30.0, 70.0, vDist));
             vec3 petal = r < 0.74 ? most : (r < 0.88 ? uFlower[1] : uFlower[0]);
-            c = mix(c, petal * mix(uFill, uLightColor, 0.4 + 0.6 * tone), max(dabbed * drift, drift * 0.34 * smoothstep(24.0, 70.0, vDist)));
+            c = mix(c, petal * mix(uFill, uLightColor, 0.4 + 0.6 * tone), max(dabbed * drift, drift * mix(0.22, 0.46, smoothstep(14.0, 50.0, vDist)) * smoothstep(8.0, 20.0, vDist)));
         }
         if (uLupin.z > 0.01) {
             // Lupins: the hills go blue, one after another, as far as the song has run.
@@ -322,9 +420,11 @@ void main() {
         if (uSnow > 0.5) c += auroraAt(normalize(vec3(0.1, 0.24, -1.0))) * 0.1 * smoothstep(0.5, 1.0, nn.y) + vec3(0.03, 0.16, 0.12) * uAurora * uNight;
         c *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.4, shore)) * smoothstep(0.35, 0.65, m.r);
         c += uRim * 0.12 * tone;
+        c += uFlash * 0.4 * (0.25 + 0.9 * max(nn.y, 0.0)) * (0.4 + lit); // a firework's color, on the hills for a moment
         c = livingGround(c, vWorld, vDist, tone, uSnow);
     }
     c = inAir(c, vWorld, vDist);
+    c = mix(c, airAt(p - cameraPosition.xz), 2.6 * vWalls.x * vWalls.y * (1.0 - vWalls.y)); // coming up, they're only haze to begin with
     // Where the sheet ends it's already air.
     c = mix(c, airAt(p - cameraPosition.xz), 0.5 * smoothstep(420.0, 590.0, vDist));
     gl_FragColor = vec4(c, 1.0);
@@ -333,26 +433,37 @@ void main() {
 }
 
 /** The sheet, a piece for each stretch: `[{ mesh, from, to, seen }]` in beats, `seen` how many ahead it's drawn from. */
-export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep }) {
+export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening = null }) {
     const paint = keep(material(U, pigments));
     const first = -BEFORE * BEAT;
     const last = (course.beats + REACH) * BEAT;
     const ACROSS = phone ? 62 : 92;
     const columns = ACROSS + 1;
-    const xs = Array.from({ length: columns }, (_, i) => {
+    // Finest down the middle while the plane waits in the grass, where the first picture's stream winds, and even from there on.
+    const fine = (beat) => {
+        const t = opening ? Math.min(1, Math.max(0, (opening.until - 1 - beat) / 5)) : 0;
+        return t * t * (3 - 2 * t);
+    };
+    const across = (i, k) => {
         const u = (i / ACROSS) * 2 - 1;
-        return 48 * u + 382 * Math.sign(u) * Math.abs(u) ** 2.35;
-    });
+        const wide = 48 * u + 382 * Math.sign(u) * Math.abs(u) ** 2.35;
+        return k > 0 ? wide + (13 * u + 417 * Math.sign(u) * Math.abs(u) ** 3.1 - wide) * k : wide;
+    };
     // Close rows on the high ground and at each brink; wide ones down where you only ever look from far above.
     const rows = [first];
     while (rows.at(-1) < last) {
         const beat = rows.at(-1) / BEAT;
-        const brink = lay.lips.some((lip) => beat > lip.beat - (lip.up ? 13 : 5) && beat < lip.beat + 6);
+        const brink = lay.lips.some((lip) => beat > lip.beat - (lip.up ? 13 : 3) && beat < lip.beat + (lip.up ? 6 : 3));
         const near = beat < course.beats + 14;
-        rows.push(rows.at(-1) + (brink ? 1.9 : near ? 2.6 : 3.6 + Math.max(0, beat - course.beats - 40) * 0.05) * (phone ? 1.55 : 1));
+        const step = opening && beat < (opening.sea ? 2 : opening.until) && beat > -opening.eye.z / BEAT ? (opening.sea ? 0.8 : 0.6) : 1;
+        rows.push(rows.at(-1) + step * (brink ? 1.3 : near ? 2.6 : 3.6 + Math.max(0, beat - course.beats - 40) * 0.05) * (phone ? 1.55 : 1));
     }
     const heights = new Float32Array(rows.length * columns);
-    rows.forEach((s, r) => xs.forEach((x, i) => (heights[r * columns + i] = lay.height(x, s / BEAT))));
+    const xs = new Float32Array(rows.length * columns);
+    rows.forEach((s, r) => {
+        const k = fine(s / BEAT);
+        for (let i = 0; i < columns; i++) heights[r * columns + i] = lay.height((xs[r * columns + i] = across(i, k)), s / BEAT);
+    });
     const pieces = [];
     const long = 26;
     for (let start = 0; start < rows.length - 1; start += long) {
@@ -361,25 +472,34 @@ export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep }) {
         const position = new Float32Array(count * 3);
         const normal = new Float32Array(count * 3);
         const grows = new Float32Array(count * 4);
+        const walls = new Float32Array(count);
         const shore = new Float32Array(count * 4);
         const index = [];
         let k = 0;
         for (let r = start; r <= stop; r++) {
             const beat = rows[r] / BEAT;
             const now = { ...lay.now(beat) };
+            const wild = 1 - lay.wild(beat);
             for (let i = 0; i < columns; i++, k++) {
-                const x = xs[i];
+                const x = xs[r * columns + i];
                 position.set([x, heights[r * columns + i], -rows[r]], k * 3);
                 const l = Math.max(0, i - 1);
                 const e = Math.min(columns - 1, i + 1);
                 const n = Math.max(0, r - 1);
                 const f = Math.min(rows.length - 1, r + 1);
-                const gx = (heights[r * columns + e] - heights[r * columns + l]) / (xs[e] - xs[l]);
-                const gz = -(heights[f * columns + i] - heights[n * columns + i]) / (rows[f] - rows[n]);
+                const gx = (heights[r * columns + e] - heights[r * columns + l]) / (xs[r * columns + e] - xs[r * columns + l]);
+                const lean = (xs[f * columns + i] - xs[n * columns + i]) / (rows[f] - rows[n]); // the column itself, where they draw together
+                const gz = -((heights[f * columns + i] - heights[n * columns + i]) / (rows[f] - rows[n]) - gx * lean);
                 const size = Math.hypot(gx, 1, gz);
                 normal.set([-gx / size, 1 / size, -gz / size], k * 3);
-                grows.set([now.fields, now.rows, now.flowers, now.heath], k * 4);
+                walls[k] = lay.walls(x, beat);
+                grows.set([now.fields * wild, now.rows * wild, now.flowers, now.heath], k * 4);
                 const d = lay.shore(x, beat, now);
+                if (d < 0 && walls[k] === 0 && beat < course.beats - 3) { // how near a fall's lip or foot this water is
+                    const drop = (j) => (r + j < 1 || r + j >= rows.length ? 0 : (heights[(r + j - 1) * columns + i] - heights[(r + j) * columns + i]) / (rows[r + j] - rows[r + j - 1]));
+                    const steepest = Math.max(drop(0), drop(1), 0.7 * drop(2), 0.35 * drop(3), 0.6 * drop(-1), 0.3 * drop(-2));
+                    if (steepest > 0.12) walls[k] = -Math.min(1, steepest * 2.2);
+                }
                 shore.set([Math.max(-30, Math.min(30, d)), Math.min(3, Math.abs(d)), d > 1 ? lay.wood(x, beat, now) : 0, lay.face(x, beat)], k * 4);
                 if (r > start && i) index.push(k - columns - 1, k - columns, k - 1, k - 1, k - columns, k);
             }
@@ -388,6 +508,7 @@ export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep }) {
         geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
         geometry.setAttribute('aGrows', new THREE.BufferAttribute(grows, 4));
+        geometry.setAttribute('aWalls', new THREE.BufferAttribute(walls, 1));
         geometry.setAttribute('aShore', new THREE.BufferAttribute(shore, 4));
         geometry.setIndex(index);
         const mesh = new THREE.Mesh(geometry, paint);

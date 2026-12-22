@@ -138,14 +138,14 @@ void main() {
 }
 
 /** The towers: great cumulus standing along the horizon behind the mountains, drifting slower than you'd notice. */
-export function towers(scene, U, { sheet, roll, keep, many = 9 }) {
+export function towers(scene, U, { sheet, roll, keep, many = 9, big = 1 }) {
     const at = [];
     const size = [];
     for (let i = 0; i < many; i++) {
         const a = -1.02 + (2.04 * (i + 0.5 + (roll() - 0.5) * 0.7)) / many;
         const beside = Math.min(1, Math.abs(a + 0.12) / 0.5); // lowest where the sun goes down
         const cell = beside < 0.45 ? 2 : [0, 3, 1][i % 3];
-        const wide = (0.3 + roll() * 0.24) * (cell === 2 ? 1.3 : 1);
+        const wide = (0.3 + roll() * 0.24) * (cell === 2 ? 1.3 : 1) * big;
         at.push(a, 0.016 + 0.03 * roll(), i / many);
         size.push(wide, wide * (0.72 + 0.2 * roll()) * (0.55 + 0.45 * beside), cell, roll() < 0.5 ? -1 : 1);
     }
@@ -221,13 +221,16 @@ void main() {
 
 /** The sea of clouds: a slow swell with heads boiling up in it, drawn round the camera where uSea says it lies. */
 export function cloudSea(scene, U, { bake, phone, keep }) {
+    U.uSeaShown = { value: 1 }; // the sheet of it itself: while the first picture is looked at, there's only mist
     U.uSeaTop = { value: pressSea(bake, phone) };
     const across = phone ? 46 : 96;
     const out = phone ? 42 : 84;
     const position = [];
     const index = [];
+    // From the far end to the near, as a painter lays them: each bank goes over what's behind it, and none needs to write its depth
+    // (which the paper would ink an edge along).
     for (let j = 0; j <= out; j++) {
-        const r = 14 * (640 / 14) ** (j / out);
+        const r = 640 * (14 / 640) ** (j / out);
         for (let i = 0; i <= across; i++) {
             const a = (i / across - 0.5) * 2.2;
             position.push(Math.sin(a) * r, 0, -Math.cos(a) * r);
@@ -248,47 +251,70 @@ vec4 topAt(vec2 p) {
 }
 float broadAt(vec2 p) { return (textureLod(uNoise, p * 0.0034 + uSea.w, 3.0).r - 0.5) * 2.6; }`;
     const mesh = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
-        ...OVER, depthWrite: true, side: THREE.DoubleSide,
+        ...OVER, side: THREE.DoubleSide,
         uniforms: U,
         vertexShader: /* glsl */ `#define SOFT 0.0
 #define TEX(s, p, b) texture2D(s, p)
-varying vec3 vWorld; varying float vDist;
+varying vec3 vWorld; varying float vDist, vTurned;
 ${PAINT}
 ${TOP}
-void main() { vec3 w = position + vec3(cameraPosition.x, 0.0, cameraPosition.z); vec4 t = topAt(w.xz); w.y = uSea.x + uSea.z * (broadAt(w.xz) + t.b * 2.1 - 1.2); vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+// A bank is thickest at its heart and slopes away to nothing.
+float highAt(vec2 p) { return uSea.x + uSea.z * (broadAt(p) + topAt(p).b * 2.1 - 1.2 - 1.1 * (1.0 - seaWhole(p))); }
+void main() {
+    vec3 w = position + vec3(cameraPosition.x, 0.0, cameraPosition.z);
+    w.y = highAt(w.xz);
+    // How far it faces us, against how level cloud would: 1 on the flat, 0 along the line where a bank goes out of sight behind itself.
+    float e = 1.6 + 0.02 * length(position.xz);
+    vec3 look = cameraPosition - w;
+    vec3 up = normalize(vec3(w.y - highAt(w.xz + vec2(e, 0.0)), e, w.y - highAt(w.xz + vec2(0.0, e))));
+    vTurned = dot(up, look) / max(look.y, 1.0);
+    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+}`,
         fragmentShader: /* glsl */ `#define SOFT 1.3
 #define TEX(s, p, b) texture2D(s, p, b)
-varying vec3 vWorld; varying float vDist;
+varying vec3 vWorld; varying float vDist, vTurned; uniform float uSeaShown;
 ${PAINT}
 ${TOP}
 void main() {
     vec2 p = vWorld.xz;
     vec4 t = topAt(p);
-    // Its thin places are the hollows, so it opens there first and the heads stand a while alone.
-    float whole = smoothstep(0.0, 1.0, seaWhole(p) * 1.5 - 0.5 * t.a) * smoothstep(8.0, 19.0, vDist);
-    float a = smoothstep(0.0, 0.8, whole);
+    vec4 rag = nz(p * vec2(0.021, 0.043));
+    // How thick the paint lies: nothing between the banks, wet and thin at their edges, full at the heart. Its hollows open first.
+    float bank = seaBank(p);
+    float whole = uSea.y * 1.4 - 0.2 - bank + (0.5 - t.a) * 0.13 + (rag.g - 0.5) * 0.16;
+    float a = smoothstep(-0.06, 0.2, whole) * uSeaShown * smoothstep(8.0, 19.0, vDist);
+    // Where a bank turns away from us its edge is lost in the air behind it.
+    a *= smoothstep(0.0, 0.7, vTurned + (rag.g - 0.5) * 0.24);
     if (a < 0.02) discard;
-    vec3 n = normalize(vec3(t.x, 0.62, t.y));
+    float heart = smoothstep(0.0, 0.34, whole);
     vec2 way = normalize(p - cameraPosition.xz);
     vec2 sun = normalize(uSun.xz);
     float s = max(dot(way, sun), 0.0);
-    // The light rakes across it from the sun's side (or the moon's), so every head has its bright shoulder and its blue hollow.
+    // The light comes across from the sun's side (or the moon's): each bank has a bright shoulder toward it and a blue-gray one away,
+    // and each head in it the same, more quietly.
     vec3 l = normalize(vec3(sun.x * 0.6 - 0.62, 0.5 + max(uSun.y, 0.0), sun.y * (0.62 - 0.45 * (1.0 - s))));
     l = normalize(mix(l, normalize(vec3(uMoon.x * 0.6 + 0.45, 0.5, uMoon.z * 0.6)), uNight));
-    float w = nz(p * 0.03).r - 0.5;
-    float d = dot(n, l);
-    float crease = t.a;
-    float tone = smoothstep(0.18, 0.86, d + (0.5 - crease) * mix(0.42, 0.22, uNight) + w * 0.14);
-    vec3 lit = mix(uCloudLit, uLightColor, 0.2);
-    vec3 shade = mix(uCloudShade, uFill, 0.35);
-    vec3 half2 = mix(shade, lit, 0.5) * mix(vec3(1.0), uMid, 0.1);
-    vec3 c = tone < 0.5 ? mix(shade, half2, tone * 2.0) : mix(half2, lit, tone * 2.0 - 1.0);
-    c *= 1.0 - 0.16 * smoothstep(0.5, 0.85, crease);
+    float shoulder = clamp((seaBank(p + normalize(l.xz) * 9.0) - bank) * 2.4, -0.5, 0.5);
+    float d = dot(normalize(vec3(t.x * 0.8, 0.62, t.y * 0.8)), l);
+    float tone = d * 0.62 + shoulder * 0.7 + (heart - 0.5) * 0.3 + (0.5 - t.a) * mix(0.34, 0.2, uNight) + (rag.r - 0.5) * 0.24;
+    // Three washes, the edges between them found in one place and lost in the next.
+    float soft = mix(0.03, 0.16, smoothstep(0.4, 0.7, rag.b)) + fwidth(tone);
+    float k = 0.5 * smoothstep(0.4 - soft, 0.4 + soft, tone) + 0.5 * smoothstep(0.66 - soft, 0.66 + soft, tone);
+    float day = 1.0 - uNight;
+    vec3 lit = mix(uCloudLit, uLightColor, 0.3) * mix(vec3(1.0), vec3(1.02, 0.985, 0.92), day);
+    vec3 shade = mix(uCloudShade, uFill, 0.3) * mix(1.0, 0.8, day * (1.0 - uDusk));
+    vec3 half2 = mix(shade, lit, 0.52) * mix(vec3(1.0), uMid, 0.12);
+    vec3 c = k < 0.5 ? mix(shade, half2, k * 2.0) : mix(half2, lit, k * 2.0 - 1.0);
+    c *= 0.95 + 0.1 * rag.a;
+    // Its pigment ran to the edge while it was wet, and dried there.
+    float rim = (a - 0.42) / 0.24;
+    c = mix(c, c * mix(vec3(1.0), shade, 0.75), exp(-rim * rim) * 0.42 * (1.0 - 0.5 * uNight));
     // Down the sun's own way it glows from inside, most at the heads' thin tops.
-    c = mix(c, uGlow, clamp(pow(s, 7.0) * 0.34 + pow(s, 50.0) * 0.4, 0.0, 1.0) * (0.35 + 0.65 * tone) * uSunUp);
-    c += vec3(0.42, 0.5, 0.74) * pow(max(dot(way, normalize(uMoon.xz)), 0.0), 22.0) * tone * 0.34 * uNight;
+    c = mix(c, uGlow, clamp(pow(s, 7.0) * 0.34 + pow(s, 50.0) * 0.4, 0.0, 1.0) * (0.35 + 0.65 * k) * uSunUp);
+    c += vec3(0.42, 0.5, 0.74) * pow(max(dot(way, normalize(uMoon.xz)), 0.0), 22.0) * k * 0.34 * uNight;
     float far = 1.0 - exp(-pow(vDist / (uAirFar * 0.95), 1.6));
     c = mix(c, airAt(way), far * 0.8);
+    a *= mix(0.72, 0.97, heart);
     gl_FragColor = vec4(c, a);
 }`,
     })));

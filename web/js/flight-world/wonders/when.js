@@ -21,10 +21,15 @@ export const WONDERS = {
     town: [['fireworks', 0.8]], // over the roofs, on the beat
 };
 
-/** When a world's wonders come in this song: `[{ name, beat }]`. */
-export function wondersFor(world, course) {
+/** The hour of one that turns up in a world not its own, once in a while (wander.js, RARE). `halo`: ice in the air of a winter's day, a ring round the sun. */
+const RARELY = { starlings: 0.54, butterflies: 0.3, meteors: 0.78, rainbow: 0.17, fireflies: 0.78, halo: 0.22 };
+
+/** When a world's wonders come in this song: `[{ name, beat }]`; `rare`, one from elsewhere that this flight meets too. */
+export function wondersFor(world, course, rare = null) {
     let before = -Infinity;
-    return (WONDERS[world] ?? []).map(([name, hour]) => {
+    const all = [...(WONDERS[world] ?? [])];
+    if (rare && !all.some(([name]) => name === rare)) all.push([rare, RARELY[rare]]);
+    return all.sort((a, b) => a[1] - b[1]).map(([name, hour]) => {
         const near = 0.13 * course.beats;
         const at = hour * course.beats;
         const peak = course.peak?.beat;
@@ -38,4 +43,4 @@ export function wondersFor(world, course) {
 }
 
 /** How high the tide of cloud stands in the mountains at `beat`, `k` how far it has come in: under the lowest ground near, so its heads (3 units over it) never reach a ring. */
-export const tideLevel = (lay, beat, k) => Math.min(...[-1, 3, 7, 11, 16].map((ahead) => lay.now(beat + ahead).floor)) - 7 + 6.6 * k;
+export const tideLevel = (lay, beat, k) => Math.min(...[-1, 3, 7, 11, 16].map((ahead) => lay.now(beat + ahead).floor)) - 7 + 4.4 * k;

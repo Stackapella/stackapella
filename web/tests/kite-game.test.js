@@ -2,7 +2,7 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { chimePitch, countInBeats, courseFrom, DRIFT, flight, GONE_SECONDS, inBreath, keyFromNote, marksAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS, wordsAt } from '/js/kite-game.js';
+import { chimePitch, countInBeats, countNow, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS, wordsAt } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
@@ -22,7 +22,7 @@ function fly(course, sing) {
 /** The melody (or a line) at `beat`, its notes held to the next, `lag` beats late, as a singer a moment behind the beat. */
 const tune = (notes, { shift = 0, lag = 0.08, end = 48 } = {}) => (beat) => {
     const at = beat - lag;
-    const note = [...notes].reverse().find((n) => at >= n.beat);
+    const note = everyNote(notes).findLast((n) => at >= n.beat);
     return note && at < end ? note.midi + shift : null;
 };
 
@@ -38,13 +38,13 @@ test('flight: the key comes from the singer\'s own note, 40% up the tune, kept i
     assert(74 + nervous <= 64, `a nervous high note far from the range: the range wins (${nervous})`);
 });
 
-test('flight: the tune sung on its beats catches all 35 rings; silence sinks the plane, but never in a breath', async () => {
+test('flight: the tune sung on its beats catches all 28 rings; silence sinks the plane, but never in a breath', async () => {
     const course = courseFrom(await grace());
-    assert(course.notes.length === 35 && course.tolerance === WINDS.breezy, 'a first flight is breezy');
+    assert(course.notes.length === 28 && course.tolerance === WINDS.breezy, 'a first flight is breezy');
     assert(ringBeat(course.notes[0]) === 0.5, 'a ring hangs inside its note');
     const sung = fly(course, tune(course.notes));
     const done = result(sung);
-    assert(done.stars === 35 && done.rings === 35 && done.best === MAX_STREAMERS, JSON.stringify(done));
+    assert(done.stars === 28 && done.rings === 28 && done.best === MAX_STREAMERS, JSON.stringify(done));
     assert(sung.streamers === MAX_STREAMERS, 'streamers top out at eight');
 
     const silent = fly(course, () => null);
@@ -59,6 +59,28 @@ test('flight: the tune sung on its beats catches all 35 rings; silence sinks the
     const y = state.y;
     step(state, course, { beat: from + 0.1, midi: null, dt: 0.5 });
     assert(state.y === y, 'in a breath the wind holds it');
+});
+
+test('flight: a word that slides through quick notes is one ring, judged along its slide; a held note and a long run keep theirs', async () => {
+    const template = await grace();
+    const course = courseFrom(template);
+    const once = course.notes.find((n) => n.lyric === 'once');
+    const was = course.notes[course.notes.indexOf(once) + 1];
+    assert(once.slide.map((n) => n.midi).join(' ') === '74 71' && once.length === 2, `once: ${JSON.stringify(once)}`);
+    assert(was.slide.map((n) => n.midi).join(' ') === '74 71' && was.midi === 74, `was: ${JSON.stringify(was)}`);
+    assert(course.notes[course.notes.indexOf(was) + 1].lyric === 'lost,', 'then lost');
+    assert(everyNote(course.notes).length === 35, 'no note is lost');
+    assert(midiAt(once, 25) === 74 && midiAt(once, 26.6) === 71, 'the pitch asked for follows the slide');
+    // Its first note held on through the slide: off the note there, and told which way.
+    const state = flight(course);
+    for (let beat = 25; beat < 26.4; beat += 1 / 45) step(state, course, { beat, midi: 74, dt: 1 / 60 });
+    assert(state.rings[course.notes.indexOf(once)].state === 'through', 'caught on its first note');
+    // Every song: nothing sung is lost, each ring's notes follow on, and never more than four to one.
+    const run = (lyrics, length, up = 1) => courseFrom({ ...template, parts: [{ ...template.parts[0], melody: true, guide: { notes: lyrics.map((lyric, i) => ({ beat: i * length, length, pitch: 60 + (i % 5) * up, ...(lyric ? { lyric } : {}) })) } }] });
+    assert(run(['Glo-', ...Array(9).fill(null)], 0.5).notes.map((n) => n.slide?.length ?? 1).join(' ') === '4 4 2', 'a long run: a ring every four notes');
+    assert(run(['oh', null, null], 2).notes.length === 3, 'held notes on one word are a ring each');
+    assert(run(['dm', null, null], 0.5, 0).notes.length === 3, 'the same note again is not a slide');
+    assert(run(['a', 'b', 'c'], 0.5).notes.length === 3, 'quick syllables are a ring each');
 });
 
 test('flight: a miss loses one streamer, a near miss none; held steady but high, it says so', async () => {
@@ -84,12 +106,12 @@ test('flight: harmony forks after a first flight; flying the alto catches its ri
     const harmony = (beat) => {
         const at = beat - 0.08;
         const fork = course.forks.find((f) => at >= f.beat && at < f.beat + f.length);
-        return fork ? fork.midi : tune(course.notes)(beat);
+        return fork ? midiAt(fork, at) : tune(course.notes)(beat);
     };
     const flown = fly(course, harmony);
     const done = result(flown);
     // Every fork flown (a fork can go to the tune when the alto's note starts where the tune already was).
-    assert(done.harmony >= Math.max(1, course.forks.length - 2) && done.stars === 35, `${JSON.stringify(done)} of ${course.forks.length} forks`);
+    assert(done.harmony >= Math.max(1, course.forks.length - 2) && done.stars === 28, `${JSON.stringify(done)} of ${course.forks.length} forks`);
     assert(!flown.rings.some((r) => r.state === 'missed'), 'the tune\'s rings where you sang the alto aren\'t missed');
     const plain = result(fly(course, tune(course.notes)));
     assert(done.score > plain.score, 'harmony rings count more');
@@ -102,9 +124,12 @@ test('flight: the chime is a chord tone, never the note sung or the next; the wo
             const pitch = chimePitch(course, beat, s);
             if (pitch === null) continue;
             const at = course.notes.findIndex((n) => beat < n.beat + n.length);
-            const avoid = [course.notes[at], course.notes[at + 1]].filter(Boolean).map((n) => n.midi % 12);
+            const avoid = everyNote([course.notes[at], course.notes[at + 1]].filter(Boolean)).map((n) => n.midi % 12);
             assert(!avoid.includes(pitch % 12) && pitch > course.high, `beat ${beat}, ${s}: ${pitch}`);
         }
+    }
+    for (let beat = 0.2; beat < course.beats; beat += 0.5) {
+        for (let s = 0; s <= MAX_STREAMERS; s++) assert((chimePitch(course, beat, s) ?? 0) <= course.high + 28, `beat ${beat}, ${s} streamers: too high to hear`);
     }
     const words = wordsAt(course, 1.2);
     assert(words.map((w) => w.text).join(' ') === 'Amazing grace, how sweet the sound', words.map((w) => w.text).join(' '));
@@ -138,7 +163,7 @@ test('flight: a part flown as the main path has its own rings and key, no forks,
     assert(done.stars === course.notes.length, JSON.stringify(done));
     const middle = Math.round(alto.range.low + 0.4 * (alto.range.high - alto.range.low));
     assert(keyFromNote(template, middle, { part: 'alto' }) === 0, "the key comes from the alto's own span");
-    assert(courseFrom(template, { line: 'no-such-part' }).notes.length === 35, 'a part the song has not: the tune');
+    assert(courseFrom(template, { line: 'no-such-part' }).notes.length === 28, 'a part the song has not: the tune');
 });
 
 test('flight: the tune can be any part, and never forks into itself', () => {
@@ -156,6 +181,13 @@ test('flight: the wind holds the plane in every rest, and before a part that com
     for (let beat = 0; beat < 8; beat += 0.1) step(state, course, { beat, midi: null, dt: 0.1 });
     assert(state.y === 48, `waiting for its entry it holds: ${state.y}`);
     assert(inBreath(course, 11) && !inBreath(course, 9), 'a rest inside the phrase, and not a note');
+});
+
+test('flight: the count-in counts up with its clicks, never down', () => {
+    const shown = (countIn) => { const seen = []; for (let beat = -countIn - 1; beat < 1; beat += 0.05) { const n = countNow({ countIn }, beat); if (n !== seen.at(-1)) seen.push(n); } return seen.filter(Boolean).join(' '); };
+    assert(shown(3) === '1 2 3', shown(3));
+    assert(shown(4) === '1 2 3 4', shown(4));
+    assert(countNow({ countIn: 4 }, -4) === 1 && countNow({ countIn: 4 }, -0.01) === 4 && countNow({ countIn: 4 }, 0) === null && countNow({ countIn: 4 }, -4.3) === null, 'on the clicks');
 });
 
 test('flight: the count-in is a bar of the meter, and a kept key sets only the octave', () => {

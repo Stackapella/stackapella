@@ -17,7 +17,7 @@ final class ShareCard
 
     public const HEIGHT = 630;
 
-    private const MAX_BYTES = 300_000;
+    public const MAX_BYTES = 300_000;
 
     /**
      * @param  list<array{name: string, color: string, peaks: string}>  $tracks

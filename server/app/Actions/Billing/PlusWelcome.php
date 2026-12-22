@@ -64,7 +64,7 @@ final class PlusWelcome
     private const LEADS = [
         'parts' => ['part_limit'],
         'tracks' => ['track', 'pack', 'away', 'part_page', 'guide'],
-        'mixes' => ['mp3', 'mix_download', 'video_mark'],
+        'mixes' => ['mp3', 'mix_download', 'video_mark', 'video_flight'],
         'stems' => ['stems'],
         'private' => ['private_template', 'private_shared'],
         'together_seats' => ['invite_friend', 'group_start'],

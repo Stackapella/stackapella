@@ -207,6 +207,8 @@ final class BuildExport implements ShouldQueue
             'sharedAt' => $harmony->created_at?->utc()->toIso8601ZuluString(),
             'signUps' => $harmony->sign_ups,
             'moderation' => $harmony->hidden_reason,
+            // A flight of Fly the Song: their pitch line and how it went.
+            'flight' => $harmony->flight,
             'mix' => $harmony->audio_key !== null ? Storage::disk('private')->temporaryUrl($harmony->audio_key, $linksUntil) : null,
         ])->all();
         $zip->addFromString('shared-harmonies.json', (string) json_encode($harmonies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));

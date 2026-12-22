@@ -28,7 +28,8 @@
             "openParts": [],
             "openPartsGuide": true,
             "parent": null,
-            "featuredFill": null
+            "featuredFill": null,
+            "hasFlight": false
         },
         {
             "id": "Pq7Rt2vN4sHd",
@@ -58,7 +59,8 @@
             "openParts": [],
             "openPartsGuide": true,
             "parent": null,
-            "featuredFill": null
+            "featuredFill": null,
+            "hasFlight": false
         }
     ],
     "meta": {
