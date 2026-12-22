@@ -65,3 +65,27 @@ test('flight share: the mix starts with the run-up, and says where the song\'s f
     assert(mix.channels[0].every((x) => Math.abs(x) <= 0.98), 'never over full scale');
     assert(mix.tracks[0].color === '#e4a94b' && !('partId' in mix.tracks[0]) && mix.tracks[0].peaks.length > 10, JSON.stringify(mix.tracks[0]).slice(0, 80));
 });
+
+test('flight share: with their AI choir behind them the mix says so, is marked, and never clips', async () => {
+    if (typeof OfflineAudioContext === 'undefined') return;
+    const sampleRate = 48000;
+    const voice = (hz) => Float32Array.from({ length: 2 * sampleRate }, (_, i) => 0.2 * Math.sin((2 * Math.PI * hz * i) / sampleRate));
+    const choir = [220, 277, 330].map((hz) => ({ samples: voice(hz), sampleRate, at: 0, choir: true }));
+    const asked = { part: { id: 'x', name: 'Soprano', color: '#E4A94B' }, line: { from: -RUN_UP, heard: [0] }, sampleRate };
+    const alone = await flightMix({ voices: [{ samples: voice(440), sampleRate, at: 0 }], ...asked });
+    const mix = await flightMix({ voices: [{ samples: voice(440), sampleRate, at: 0 }, ...choir], choirParts: ['a', 'b', 'c'], ...asked });
+    assert(!alone.ai && !alone.choirParts.length && mix.ai && mix.choirParts.length === 3, 'said only when it sings');
+    const peak = mix.channels[0].reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    assert(peak < 0.98 && peak > alone.channels[0].reduce((most, x) => Math.max(most, Math.abs(x)), 0), `peak ${peak}`);
+    // The one who flew stays in front of each of them.
+    const level = (hz) => {
+        const from = 3 * sampleRate;
+        let [re, im] = [0, 0];
+        for (let i = 0; i < sampleRate / 2; i++) {
+            re += mix.channels[0][from + i] * Math.cos((2 * Math.PI * hz * i) / sampleRate);
+            im += mix.channels[0][from + i] * Math.sin((2 * Math.PI * hz * i) / sampleRate);
+        }
+        return Math.hypot(re, im);
+    };
+    for (const hz of [220, 277, 330]) assert(level(440) > 1.2 * level(hz), `${level(440)} over ${level(hz)} at ${hz}`);
+});

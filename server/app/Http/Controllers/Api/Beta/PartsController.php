@@ -29,6 +29,8 @@ final class PartsController extends Controller
             ->orderByDesc('id')
             ->get()
             ->each(static fn (BetaAssignment $a) => $a->setRelation('singer', $singer))
+            // Only what's needed now: not an old request whose part was since asked for in another key.
+            ->pipe(static fn (Collection $all): Collection => $all->reject(static fn (BetaAssignment $a): bool => $a->replacedBy($all)))
             // Clips first, as they're best recorded: each session in its own order (the beginner course's first), however
             // they were asked for, then any in no session; then the songs' parts, newest first.
             ->pipe(static function (Collection $all): Collection {
@@ -46,7 +48,8 @@ final class PartsController extends Controller
             ->groupBy('template_version_id');
 
         return response()->json([
-            'data' => $assignments->map(fn (BetaAssignment $assignment): array => (new BetaPartResource($assignment, $guides->get((int) $assignment->template?->recordingVersion()?->id, collect())))->toArray($request))->values(),
+            // A song's real voices sing in its own key: a part asked for in another has none to sing with.
+            'data' => $assignments->map(fn (BetaAssignment $assignment): array => (new BetaPartResource($assignment, $assignment->inSongKey() ? $guides->get((int) $assignment->template?->recordingVersion()?->id, collect()) : collect()))->toArray($request))->values(),
         ]);
     }
 }

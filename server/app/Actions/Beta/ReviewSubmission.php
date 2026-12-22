@@ -61,20 +61,26 @@ final class ReviewSubmission
         $assignment = $submission->assignment;
         $alreadyPayable = BetaSubmission::query()->where('beta_assignment_id', $assignment->id)->whereKeyNot($submission->id)->where('payable_cents', '>', 0)->exists();
         $submission->forceFill([
-            'publish_status' => 'pending',
+            // Sung in another key than the song's: kept, paid and there to download, and never published.
+            'publish_status' => $assignment->inSongKey() ? 'pending' : 'none',
             'payable_cents' => $alreadyPayable ? 0 : (int) round(($assignment->minutes ?? 0) / 60 * ($assignment->singer->hourly_rate_cents ?? 0)),
         ])->save();
+
+        // It becomes nobody's voice, so no other take of the part is passed over for it.
+        if (! $assignment->inSongKey()) {
+            return $submission;
+        }
 
         PublishGuide::dispatch($submission->id, $makeDefault);
 
         // Open takes (docs/open-guide-voices-plan.md): published as the part's voice, every other take of this part still
         // waiting is kept, marked not chosen, with Hillel's note for them; each counted, anonymously. A course clip's are the
-        // other takes of that clip (it has no song or part, as no other clip has).
+        // other takes of that clip (it has no song or part, as no other clip has). One asked for in another key waits on.
         if ($makeDefault) {
             $others = BetaSubmission::query()->whereKeyNot($submission->id)
                 ->when($assignment->course_clip_id !== null,
                     fn ($query) => $query->whereHas('assignment', fn ($its) => $its->where('course_clip_id', $assignment->course_clip_id)),
-                    fn ($query) => $query->where('template_version_id', $submission->template_version_id)->where('part_key', $submission->part_key))
+                    fn ($query) => $query->where('template_version_id', $submission->template_version_id)->where('part_key', $submission->part_key)->whereHas('assignment', fn ($its) => $its->where('transpose', 0)))
                 ->whereIn('status', [SubmissionStatus::Submitted->value, SubmissionStatus::InReview->value, SubmissionStatus::Held->value])->pluck('id');
             if ($others->isNotEmpty()) {
                 $note = $notChosenNote !== null && trim($notChosenNote) !== '' ? trim($notChosenNote) : null;
@@ -91,7 +97,7 @@ final class ReviewSubmission
      */
     public function publish(BetaSubmission $submission, User $actor, ?string $ip = null): BetaSubmission
     {
-        if ($submission->status !== SubmissionStatus::Accepted) {
+        if ($submission->status !== SubmissionStatus::Accepted || ! $submission->assignment->inSongKey()) {
             throw new Refusal(409, 'not_publishable');
         }
 

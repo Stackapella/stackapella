@@ -290,8 +290,10 @@ return [
         // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), a staff-only prototype: a flight started, one flown to
         // the end, and the song page opened from its end. Staff's plays only while it's a prototype, never users'.
         'kite_start', 'kite_end', 'kite_song',
-        // Its stars shared (the end's card), and a flight that flew a harmony fork's ring (after a first flight).
+        // Its rings shared (the end's card), and a flight that flew a harmony fork's ring (after a first flight).
         'kite_share', 'kite_harmony', 'flight_video',
+        // The AI choir behind a flight watched again: heard, asked for, the flight lent as its recording, begun on the choir's page.
+        'flight_choir_on', 'flight_choir_asked', 'flight_choir_lent', 'flight_choir_start',
         // Hear yourself as a choir (track B): a song in your own voice heard, gone on into Sing, shared, and a real part
         // recorded that replaced an AI one in it.
         'own_choir_heard', 'own_choir_sing', 'own_choir_shared', 'own_choir_replaced', 'own_choir_download',

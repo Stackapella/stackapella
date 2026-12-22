@@ -28,6 +28,8 @@
                     "templateId": "amazing-grace",
                     "templateTitle": "Amazing Grace",
                     "partKey": "alto",
+                    "key": null,
+                    "transpose": 0,
                     "minutes": 25,
                     "chosen": false,
                     "status": "retake",

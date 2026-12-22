@@ -2,7 +2,7 @@
 `flight_shares` on, Share opens the share sheet every song has, and the link carries the flight (its line, its rings) with one part's sound.
 Below it, once the browser's own trial has shown it can, the video offers Flight: without Plus it opens Plus's sheet and makes nothing. With Plus it's flown again as it's recorded, can be
 stopped, says so when the recorder has stopped and tries again, and is an MP4 as tall as a phone (made to the end on one size, FLOW_FILM, the phone's unless asked: it takes as long as the song). With the switch off, Share is the
-picture of the stars, as before.
+picture of the fireworks, as before.
 """
 import json
 import os

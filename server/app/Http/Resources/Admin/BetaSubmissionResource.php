@@ -54,6 +54,8 @@ final class BetaSubmissionResource extends JsonResource
                 'key' => $submission->music_key,
             ],
             'partKey' => $submission->part_key,
+            // Half steps from the song's own key (template.key is the one sung): not 0, and it's kept, never published.
+            'transpose' => $submission->assignment->transpose,
             // A course clip's brief, for the review sheet.
             'clip' => $submission->assignment->clip !== null ? CourseClips::brief($submission->assignment->clip) : null,
             'status' => $submission->status->value,

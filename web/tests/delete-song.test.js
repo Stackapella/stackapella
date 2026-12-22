@@ -1,5 +1,6 @@
 // Deleting a song from Your songs (components/confirm.js deleteSong): one with nothing recorded yet goes at once, with
 // no question, and keeps the toast's Undo (Hillel, 2026-11-15); one with takes, or whose count isn't known, still asks.
+import { isReactive, reactive } from 'vue';
 import { useTransport } from '/js/api.js';
 import { mockFetch } from '/js/api-mock.js';
 import { ConfirmHost, deleteSong } from '/js/components/confirm.js';
@@ -63,3 +64,16 @@ for (const [what, recordedCount] of [['with takes', 2], ['whose count is unknown
         }
     });
 }
+
+test('new song: a field holding something Vue watches, however deep, still starts it, and is stored plain', async () => {
+    try {
+        await freshDatabase('stackapella-test-watched-song');
+        const screen = reactive({ choir: { parts: [{ partKey: 'alto', credit: { name: 'Sarah K.' } }] } });
+        const made = await createProject({ title: 'Watched', choir: { ...screen.choir }, course: screen.choir });
+        const kept = await db.get('projects', made.id);
+        assert(kept?.choir.parts[0].credit.name === 'Sarah K.' && kept.course.parts.length === 1, `stored: ${JSON.stringify(kept)}`);
+        assert(!isReactive(made.choir.parts), 'what it hands back is plain too');
+    } finally {
+        db.useDatabase('stackapella-test');
+    }
+});

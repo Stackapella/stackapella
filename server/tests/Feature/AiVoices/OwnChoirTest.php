@@ -688,6 +688,30 @@ final class OwnChoirTest extends TestCase
         $this->assertNull($song->refresh()->lead_key);
     }
 
+    public function test_a_song_from_the_saved_voice_is_made_in_the_key_asked_for(): void
+    {
+        $user = $this->singer();
+        $user->forceFill(['store_plus_until' => now()->addDays(10)])->save();
+        OwnChoirConsent::factory()->create(['user_id' => $user->id]);
+        OwnChoirVoice::factory()->create(['user_id' => $user->id]);
+
+        $this->postJson('/api/own-choir/requests', ['templateId' => 'silent-night', 'transpose' => 13])->assertStatus(422);
+        $made = $this->postJson('/api/own-choir/requests', ['templateId' => 'silent-night', 'transpose' => 3]);
+        $this->assertMatchesContract($made, 'ownChoir.requests.create', 201);
+        $made->assertJsonPath('data.keyShift', 3)->assertJsonPath('upload', null);
+
+        $song = OwnChoirRequest::query()->sole();
+        $job = (new ChoirJobResource($song->fresh()))->resolve();
+        $written = collect((array) $song->templateVersion?->data['parts'])->firstWhere('key', 'bass')['guide']['notes'][0]['pitch'];
+        $this->assertSame($written + 3, collect((array) $job['data']->parts)->firstWhere('key', 'bass')['guide']['notes'][0]['pitch']);
+
+        // As written unless they ask, and a clip with no lead takes the key too.
+        $song->forceFill(['status' => OwnChoirStatus::Ready])->save();
+        $this->postJson('/api/own-choir/requests', ['templateId' => 'silent-night'])->assertCreated()->assertJsonPath('data.keyShift', 0);
+        OwnChoirRequest::query()->update(['status' => OwnChoirStatus::Ready]);
+        $this->postJson('/api/own-choir/requests', ['transpose' => -4, 'clipTranspose' => -4, 'guide' => false] + $this->clip(Wav::tone(8.0), 'silent-night'))->assertCreated()->assertJsonPath('data.keyShift', -4);
+    }
+
     public function test_happy_birthdays_lead_is_the_capture_clips_first_section(): void
     {
         $user = $this->singer();

@@ -23,9 +23,10 @@ export const lineTrack = (line) => ({ rate: 60, hz: line.heard.map((reading) => 
 
 /**
  * The mix: `voices` as soundtrack() plays them, from the run-up on, in mono, with the track the share's page and video draw. `part` is the
- * take's own ({ id, name, color }), `line` its flight's. Answers what stores/session.js's shareMix does.
+ * take's own ({ id, name, color }), `line` its flight's, `choirParts` the ids of the AI parts among the voices (stores/sharing.js: the page
+ * credits them, and the file is marked). Answers what stores/session.js's shareMix does.
  */
-export async function flightMix({ voices, part, line, sampleRate }) {
+export async function flightMix({ voices, part, line, sampleRate, choirParts = [] }) {
     const rate = Math.min(48000, sampleRate);
     const lead = SOON + RUN_UP;
     const end = Math.max(...voices.map((voice) => (voice.at ?? 0) + voice.samples.length / voice.sampleRate));
@@ -45,5 +46,5 @@ export async function flightMix({ voices, part, line, sampleRate }) {
         peaks: trackPeaks(take.samples, take.sampleRate, { offsetSeconds: lead + (take.at ?? 0), volume: levels[0] * turn, mixSeconds }),
         contour: trackContour(lineTrack(line), { offsetSeconds: lead + line.from, mixSeconds }),
     };
-    return { channels: [samples], sampleRate: rate, ai: false, tracks: [track], guides: [], choirParts: [], beatZeroSeconds: lead };
+    return { channels: [samples], sampleRate: rate, ai: choirParts.length > 0, tracks: [track], guides: [], choirParts, beatZeroSeconds: lead };
 }

@@ -72,6 +72,10 @@ We use these to run your account, keep it secure and contact you about it.
   scores.
 - Your practice: course progress, XP, badges, your weekly goal, and your league and its weekly XP.
 - Templates you make, and harmonies you share (their mix, share card and share video).
+- When you share a flight from Fly the Song, we also keep how you flew it: the pitch you sang, moment
+  by moment, the key, and which stars you caught and missed. It's what flies the plane on your link's
+  page. Anyone with the link can watch it, and hear your recording. It's deleted when you stop sharing
+  the flight or delete your account.
 - A song you make from sheet music you bring: when you confirmed you have the right to use the
   music and which wording you confirmed, kept with the song, and any copyright takedowns of your
   imports (three that stand stop new imports).

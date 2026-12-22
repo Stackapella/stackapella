@@ -65,9 +65,15 @@ final class SubmissionsController extends Controller
         // No master once it's been pruned (key emptied), or before it ever arrived.
         $master = $submission->master_key === '' || (in_array($submission->status, [SubmissionStatus::Uploading, SubmissionStatus::Failed], true) && ! Storage::disk('private')->exists($submission->master_key))
             ? null
-            : ['url' => Storage::disk('private')->temporaryUrl($submission->master_key, $expiresAt), 'expiresAt' => $expiresAt->utc()->toIso8601ZuluString()];
+            : [
+                'url' => Storage::disk('private')->temporaryUrl($submission->master_key, $expiresAt),
+                // The same WAV, saved as a file (a take kept in another key has no other way out).
+                'downloadUrl' => Storage::disk('private')->temporaryUrl($submission->master_key, $expiresAt, ['ResponseContentDisposition' => 'attachment; filename="'.self::fileName($submission).'"']),
+                'expiresAt' => $expiresAt->utc()->toIso8601ZuluString(),
+            ];
 
-        $others = TemplateGuide::query()
+        // The other parts' voices sing in the song's own key, so never beside a take in another.
+        $others = ! $submission->assignment->inSongKey() ? collect() : TemplateGuide::query()
             ->with(['submission.assignment.singer.user', 'creditUser'])
             ->where('template_version_id', $submission->template_version_id)
             ->where('part_key', '!=', $submission->part_key)
@@ -117,6 +123,16 @@ final class SubmissionsController extends Controller
     public function publish(Request $request, BetaSubmission $submission, ReviewSubmission $review, #[CurrentUser] User $admin): JsonResponse
     {
         return $this->respond($review->publish($submission, $admin, $request->ip()));
+    }
+
+    /** "amazing-grace-alto-E.wav": the song, the part and the key sung (a sharp spelled out), never the singer. */
+    private static function fileName(BetaSubmission $submission): string
+    {
+        $name = $submission->assignment->template === null
+            ? (string) $submission->assignment->clip?->slot
+            : implode('-', [$submission->assignment->template->slug, $submission->part_key, str_replace('#', 'sharp', $submission->music_key)]);
+
+        return preg_replace('/[^A-Za-z0-9._-]+/', '-', $name).'.wav';
     }
 
     private function respond(BetaSubmission $submission): JsonResponse

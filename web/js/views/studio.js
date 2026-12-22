@@ -18,7 +18,7 @@ import { goBack, navigate } from '../router.js';
 import * as sessionStore from '../stores/session.js';
 import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js';
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
-import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS } from '../theme.js';
+import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS, transposeKey } from '../theme.js';
 import { barAt, barLines } from '../theory.js';
 import { encodeWav } from '../wav.js';
 import { ExportDialog, HeadphonesDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
@@ -109,7 +109,7 @@ export const StudioView = {
         trackFrom: 'track', // the track sheet's surface: one learning track, or every part's (the pack)
         exportStart: null, // the export's opening choice, from Take it with you
         box: { left: 0, width: 0 }, // where the timeline sits in the scrolling area, for the playhead
-        hearing: false, // the beta take playing in the mix, as learners will hear it
+        hearingMix: false, // the beta take playing in the mix, as learners will hear it (`hearing` is the session's What you hear)
         previousTake: null, // a beta take's Undo: the take before it, to send that one instead
         sending: false,
         openRow: null, // the part whose row is open (its level, timing, trim and more)
@@ -177,7 +177,7 @@ export const StudioView = {
                     {{ project.shared.removed ? t('together.noLonger') : t('together.banner', { owner: project.shared.owner?.name ?? '' }) }}
                     <button v-if="!project.shared.removed" type="button" class="link ms-1" @click="dialog = 'together'">{{ t('together.who') }}</button>
                 </p>
-                <BetaBanner v-if="project.beta && betaPart" :part-name="nameOf(betaPart)" :song="shownTitle(project)" :note="project.beta.note" :phrase="notePhrase" :looping="loopedPhrase !== null && loopedPhrase === notePhrase" :bar="betaBar" :can-send="hasTake(betaPart) && !recording" :recording="recording"
+                <BetaBanner v-if="project.beta && betaPart" :part-name="nameOf(betaPart)" :song="shownTitle(project)" :song-key="betaKey" :note="project.beta.note" :phrase="notePhrase" :looping="loopedPhrase !== null && loopedPhrase === notePhrase" :bar="betaBar" :can-send="hasTake(betaPart) && !recording" :recording="recording"
                     @parts="leave" @send="openReport" @loop="loopPhrase" @tell="dialog = 'tell'" />
                 <!-- A phrase looping (from the banner or the report): said, with the way out (Escape too). -->
                 <p v-if="loopedPhrase !== null" data-ui="facts" class="mx-3 mt-1 flex flex-wrap items-center gap-3 rounded-2xl bg-raised px-4 py-2.5 text-sm text-cream md:mx-5" role="status" data-loop-on>
@@ -229,7 +229,7 @@ export const StudioView = {
                                 <p v-if="pickHint" class="t-hint flex items-center gap-2 px-1" data-pick-hint><span class="grid size-4 shrink-0 place-items-center rounded-full border-2 border-record" aria-hidden="true"><span class="size-1.5 rounded-full bg-record"></span></span>{{ t('studio.pickHint') }}</p>
                                 <div v-if="parts.length" class="relative flex flex-col gap-2 md:flex-1" data-tracks>
                                 <template v-for="part in parts" :key="part.id">
-                                    <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part)"
+                                    <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part) && guideVoices[part.id]?.kind !== 'own'"
                                         :solo="part.solo" :muted="part.muted" :audible="isAudible(part)" :open="openRow === part.id" :recording="recording && rerecordId === part.id"
                                         :position="position" :length-seconds="length" :volume="part.volume" :pan="part.pan" :tall="rowFocus === part.id || (recording && rerecordId === part.id && !pageScroll)"
                                         :pickable="!project.beta && !recording && sessionStore.mine(part)" :picked="(project.beta ? betaPart?.id === part.id : picked?.id === part.id) && !recording" :data-next-track="picked?.id === part.id && !recording ? '' : null" :data-recording-row="recording && rerecordId === part.id ? '' : null" :data-beta-row="betaPart?.id === part.id ? '' : null" :class="openRow === part.id ? 'md:flex-none' : 'md:max-h-[150px] md:min-h-[88px] md:flex-1'"
@@ -389,8 +389,8 @@ export const StudioView = {
             <HeadphonesDialog v-if="dialog === 'headphones'" @close="dialog = null" @ok="headphones = true; headphonesOn($event)" />
             <TimingDialog v-if="dialog === 'timing' || dialog === 'timing-record'" :before-recording="dialog === 'timing-record'" :required="!!project?.beta" @close="dialog = null" @done="timingDone" @skip="timingSkipped" />
             <SoundCheck v-if="dialog === 'soundcheck'" @close="dialog = null" @done="soundCheckDone" />
-            <BetaReport v-if="dialog === 'betaReport' && betaPart" :samples="betaTake" :sample-rate="betaPart.sampleRate" :notes="templatePart(betaPart).guide.notes" :beat-seconds="beatSeconds"
-                :start-seconds="0" :phrases="phraseList.map((p) => [p.startBeat, p.endBeat])" :syllables="betaSyllables" :timing="betaPart.recordedWith?.estimated ?? audio.latencyEstimated ? 'estimated' : 'measured'" :hearing="hearing" :busy="sending" :can-use-previous="!!previousTake" :bar="betaBar" :assignment-id="project.beta.assignmentId" @previous="usePreviousTake" @tell="dialog = 'tell'" @course="navigate('/learn')"
+            <BetaReport v-if="dialog === 'betaReport' && betaPart" :samples="betaTake" :sample-rate="betaPart.sampleRate" :notes="betaNotes" :other-key="!!project.beta.transpose" :beat-seconds="beatSeconds"
+                :start-seconds="0" :phrases="phraseList.map((p) => [p.startBeat, p.endBeat])" :syllables="betaSyllables" :timing="betaPart.recordedWith?.estimated ?? audio.latencyEstimated ? 'estimated' : 'measured'" :hearing="hearingMix" :busy="sending" :can-use-previous="!!previousTake" :bar="betaBar" :assignment-id="project.beta.assignmentId" @previous="usePreviousTake" @tell="dialog = 'tell'" @course="navigate('/learn')"
                 @close="closeReport" @again="recordAgain" @loop="loopFromReport" @hear="hearAsLearners" @send="sendTake" />
             <TellUs v-if="dialog === 'tell'" :context="tellContext" @close="dialog = null" />
             <MicDialog v-if="dialog === 'mic'" @close="dialog = null" @timing="openAudioDialog('timing')" />
@@ -726,6 +726,15 @@ export const StudioView = {
             if (!part) return [];
             return lyricLines(part, this.project.template.parts.filter((p) => p !== part)).flatMap((line) => line.syllables);
         },
+        /** The key it was asked for in, when it isn't the song's own (the banner says it). */
+        betaKey() {
+            return this.project.beta.transpose ? keyLabel(this.project.beta.key ?? this.project.key) : null;
+        },
+        /** The beta part's notes in the key it's sung in: what the check scores against. */
+        betaNotes() {
+            const shift = this.project.transpose || 0;
+            return templatePart(this.betaPart).guide.notes.map((n) => ({ ...n, pitch: n.pitch + shift }));
+        },
         betaTake() {
             const part = this.betaPart;
             if (!part?.peaks) return null;
@@ -843,7 +852,7 @@ export const StudioView = {
             this.announceVoices();
         },
         playing(now) {
-            if (!now && this.hearing) this.stopHearing(); // played to the end
+            if (!now && this.hearingMix) this.stopHearing(); // played to the end
         },
         /**
          * Hillel: "the first track should set the length of the song. when recording future tracks
@@ -974,6 +983,7 @@ export const StudioView = {
                 const state = this.picked?.id !== part.id ? t('studio.status.notRecorded') : this.nextByRange && this.nextToRecord?.id === part.id ? t('studio.status.upNextFit') : t('studio.status.upNext');
                 // An AI voice: its tag leads the line (js/ai-voices.js AiVoiceLabel), never a singer's name.
                 if (!friend && this.guideVoices[part.id]?.kind === 'real' && this.guideVoices[part.id].ai) return { text: state, tone: 'guide', ai: true };
+                if (this.guideVoices[part.id]?.kind === 'own') return { text: this.badge(part), tone: 'take' };
                 return { text: `${friend ?? this.badge(part)} · ${state}`, tone: 'guide' };
             }
             // Refused at sync for the parts limit (Plus lapsed while offline, say): kept here, and said so (part_limit).
@@ -1100,6 +1110,7 @@ export const StudioView = {
         badge(part) {
             if (hasTake(part)) return t('studio.badge.recorded');
             const voice = this.guideVoices[part.id];
+            if (voice?.kind === 'own') return t('studio.badge.yourTake'); // a beta singer's earlier take, heard as this part's guide
             if (voice?.why === 'key') return t('studio.badge.practiceInKey');
             if (voice?.kind !== 'real') return t('studio.badge.guide');
             if (voice.ai) return t('aiVoice.tag');
@@ -1409,22 +1420,22 @@ export const StudioView = {
         },
         async closeReport() {
             this.dialog = null;
-            if (this.hearing) await this.stopHearing();
+            if (this.hearingMix) await this.stopHearing();
         },
         async stopHearing() {
-            this.hearing = false;
+            this.hearingMix = false;
             if (this.playing) await sessionStore.stopPlayback();
             if (this.betaPart) this.practise(this.betaPart); // a beta take: back to practising its part (a song's own focus stays)
         },
         /** The take in the mix with the other parts, at the levels learners hear a guide at. */
         async hearAsLearners() {
-            if (this.hearing) {
+            if (this.hearingMix) {
                 await this.stopHearing();
                 return;
             }
             sessionStore.practise(null);
             this.position = 0;
-            this.hearing = true;
+            this.hearingMix = true;
             await togglePlay();
             if (!this.stillHere()) return;
             // As a learner hears it: levelled as it will be published, with every other part's
@@ -1472,7 +1483,7 @@ export const StudioView = {
         async sendTake({ note, scores }) {
             this.sending = true;
             try {
-                if (this.hearing) await this.stopHearing();
+                if (this.hearingMix) await this.stopHearing();
                 if (!this.stillHere()) return;
                 const template = this.project.template;
                 await enqueue({
@@ -1480,7 +1491,7 @@ export const StudioView = {
                     templateId: template.id,
                     partKey: this.project.beta.partKey,
                     templateVersion: this.project.beta.templateVersion,
-                    key: template.key,
+                    key: this.project.beta.key ?? transposeKey(template.key, this.project.transpose || 0), // the key it was asked for in
                     samples: this.betaTake,
                     sampleRate: this.betaPart.sampleRate,
                     // As it was when the take was recorded, not now (a reload, another mic).

@@ -1,26 +1,25 @@
 // "Prefer the real key" (Hillel, 2026-11-02): a real voice plays only in the song's own key (recorded-guides.js
-// recordingApplies), so when a part has one, the song opens in its own key whenever the singer's range covers the
-// part within REAL_KEY_SLACK semitones, said in one line ("Real voices sing this key: Alto fits your range.").
-// Otherwise the key moves to fit as before, and the synth sings. A key chosen from the header still wins (its
-// callers ask only before a key is chosen).
+// recordingApplies), so when a part has one and the singer's range covers all of it, the song opens in its own key,
+// said in one line ("Real voices sing this key: Alto fits your range."). Otherwise the key moves to fit, and the synth
+// sings: easy to sing comes before a real voice (Hillel, 2026-12-22: "best we make it easy for people to sing"; until
+// then a part up to two semitones past the range kept its key). A key chosen from the header still wins (its callers ask
+// only before a key is chosen).
 
 import { recordingApplies } from './recorded-guides.js';
 import { catalogueStore } from './lazy-stores.js';
 
-export const REAL_KEY_SLACK = 2;
-
-/** Whether `part` (a template part) sits in `range` ({ low, high } MIDI) within REAL_KEY_SLACK at the song's key. */
-export function coversWithin(range, part) {
-    return !!range && !!part?.range && part.range.low >= range.low - REAL_KEY_SLACK && part.range.high <= range.high + REAL_KEY_SLACK;
+/** Whether all of `part` (a template part) sits in `range` ({ low, high } MIDI) at the song's own key. */
+export function covers(range, part) {
+    return !!range && !!part?.range && part.range.low >= range.low && part.range.high <= range.high;
 }
 
 /**
  * The fit for `partKey` of `template` when its real voice decides the key: `{ transpose: 0, octave: 0, fits: true,
- * real: true }`, or null (no real voice for this version of the song, no range known, or the part too far from it).
+ * real: true }`, or null (no real voice for this version of the song, no range known, or a note of the part outside it).
  */
 export async function realKeyFit(template, partKey, range) {
     const part = template?.parts?.find((p) => p.key === partKey);
-    if (!coversWithin(range, part)) return null;
+    if (!covers(range, part)) return null;
     const { loadCatalogue, versionsFor } = await catalogueStore();
     await loadCatalogue();
     const found = versionsFor(template.id, partKey);

@@ -898,7 +898,7 @@ export const api = {
                 offerAiLicence: (id) => call('admin.beta.singers.aiLicence.offer', { params: { id } }),
             },
             assignments: {
-                create: (singerId, { templateId, partKey, clipId, minutes }) => call('admin.beta.assignments.create', { params: { id: singerId }, body: clipId ? { clipId, minutes } : { templateId, partKey, minutes } }),
+                create: (singerId, { templateId, partKey, transpose = 0, clipId, minutes }) => call('admin.beta.assignments.create', { params: { id: singerId }, body: clipId ? { clipId, minutes } : { templateId, partKey, transpose, minutes } }),
                 delete: (id) => call('admin.beta.assignments.delete', { params: { id } }),
                 again: (id, { note } = {}) => call('admin.beta.assignments.again', { params: { id }, body: note ? { note } : {} }),
             },

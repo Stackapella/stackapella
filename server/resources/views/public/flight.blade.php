@@ -1,5 +1,5 @@
 {{-- A flight of Fly the Song at /h/<id> (docs/fly-replay-plan.md, step 2; contract/api.md, `flight`): a painting and one button; then the
-     singer's voice, their plane flown to it as they flew it, and their stars (js/public/flight-page.js). The page's own look is the
+     singer's voice, their plane flown to it as they flew it, and a firework for each ring (js/public/flight-page.js). The page's own look is the
      game's paper cards over the sky, set here (js/views/kite.js has the same). It plays without the script too, by the browser's own player.
      Unlisted: never indexed. --}}
 @extends('public.layout', ['title' => $meta['title']])

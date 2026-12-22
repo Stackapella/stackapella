@@ -11,7 +11,9 @@
         "status",
         "kind",
         "clipId",
-        "chosen"
+        "chosen",
+        "key",
+        "transpose"
     ],
     "properties": {
         "id": {
@@ -43,6 +45,17 @@
                 "baritone",
                 null
             ]
+        },
+        "key": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "The key it's asked for in, when that isn't the song's own; else null."
+        },
+        "transpose": {
+            "type": "integer",
+            "description": "Half steps from the song's own key, -7 to 7 (0: the song's own)."
         },
         "minutes": {
             "type": [

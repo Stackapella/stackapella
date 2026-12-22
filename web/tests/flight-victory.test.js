@@ -1,4 +1,4 @@
-// The sound at the end of a flight (js/flight-victory.js): the stars ring the tune's shape as they light, its last line comes back in bells
+// The sound at the end of a flight (js/flight-victory.js): the rings chime the tune's shape as they go up, its last line comes back in bells
 // over its own chords, and lands home on the great firework; fuller the more was caught, soft for a quiet song, nothing for no rings.
 import { FIRST_LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
 import { programme } from '/js/flight-world/wonders/farewell.js';
@@ -12,7 +12,7 @@ const pitch = (midi) => ((midi % 12) + 12) % 12;
 /** A song made up: `midis` a beat each, over `chords`. */
 const made = (midis, chords, beats = midis.length) => ({ notes: midis.map((midi, beat) => ({ beat, length: 1, midi })), forks: [], chords, phrases: [[0, beats]], beats, shift: 0, song: {} });
 
-test('victory: every ring rings as its star lights, quicker and quicker, climbing to the home note', async () => {
+test('victory: every ring chimes as its firework opens, quicker and quicker, climbing to the home note', async () => {
     const course = await song();
     const rings = course.notes.length;
     const score = victoryOf(course, flown(course));
@@ -75,9 +75,9 @@ test('victory: a minor song stays minor, a part of one note still comes home, a 
         }
     }
     const forked = { ...minor, forks: [{ beat: 2, length: 1, midi: 65 }] };
-    const stars = caughtOn(forked, { rings: minor.notes.map((_, i) => ({ state: i === 2 ? 'missed' : 'through' })), forks: [{ state: 'through' }] }, [{ x: -0.9 }]);
-    assert(stars.length === 7 && stars[2].midi === 65 && stars[0].x === -0.9 && Math.abs(stars[3].x - (6 / 7 - 1)) < 1e-9, JSON.stringify(stars));
-    assert(victory({ stars, rings: 7, line: [], home: null }).length === 0, 'a song with no chords has no sound');
+    const caught = caughtOn(forked, { rings: minor.notes.map((_, i) => ({ state: i === 2 ? 'missed' : 'through' })), forks: [{ state: 'through' }] }, [{ x: -0.9 }]);
+    assert(caught.length === 7 && caught[2].midi === 65 && caught[0].x === -0.9 && Math.abs(caught[3].x - (6 / 7 - 1)) < 1e-9, JSON.stringify(caught));
+    assert(victory({ caught, rings: 7, line: [], home: null }).length === 0, 'a song with no chords has no sound');
 });
 
 test('victory: made a piece at a time, played it never clips, home is the top of it, and it leaves the sunrise its quiet', async () => {

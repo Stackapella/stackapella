@@ -113,7 +113,8 @@ export function choirOf(request, { lead = false } = {}) {
     // `lead`: their whole-song take sings the tune (You + choir; shared as their real voice, `realVoice: ["take"]`).
     const take = lead ? request.leadTake : null;
     const parts = request.parts.map((p) => (take && p.partKey === take.partKey ? { ...take } : { ...p }));
-    return { requestId: request.id, templateId: request.templateId, version: request.version, parts, ...(take ? { lead: true } : {}) };
+    // `keyShift`: the key its parts are sung in, so its project opens in it (stores/session.js voiceChoice).
+    return { requestId: request.id, templateId: request.templateId, version: request.version, parts, ...(request.keyShift ? { keyShift: request.keyShift } : {}), ...(take ? { lead: true } : {}) };
 }
 
 /**

@@ -15,6 +15,7 @@
             "key": "G"
         },
         "partKey": "alto",
+        "transpose": 0,
         "status": "submitted",
         "failure": null,
         "sampleRate": 48000,
@@ -57,6 +58,7 @@
     },
     "master": {
         "url": "https://stackapella-private.nyc3.digitaloceanspaces.com/beta/masters/2b8f1c6e9d3a4f7b0c5e2a8d1f6b9c3e.wav?X-Amz-Expires=900&X-Amz-Signature=def",
+        "downloadUrl": "https://stackapella-private.nyc3.digitaloceanspaces.com/beta/masters/2b8f1c6e9d3a4f7b0c5e2a8d1f6b9c3e.wav?X-Amz-Expires=900&X-Amz-Signature=def&response-content-disposition=attachment",
         "expiresAt": "2026-10-26T15:45:00Z"
     },
     "peaks": [

@@ -14,10 +14,11 @@
 // - Held steady on the note (its centre over the last 0.3 s, so a real vibrato counts), the streamers glow and steadiness
 //   counts; held 0.6 s on a long note, the boost (the speed is faked: the rings keep the song's time). Held steady but
 //   off, the plane says which way.
-// - After a first finished flight, harmony forks: where the alto (or tenor) is three or more semitones from the tune, a
+// - Asked for (`?paths`, never by itself), harmony forks: where the alto (or tenor) is three or more semitones from the tune, a
 //   second ring offers it, and the plane follows whichever line you hold. Caught rings become stars at the end.
 
 import { octaveFit } from './dsp.js';
+import { nowNext } from './flight-next.js';
 import { beatsPerBar, lengthBeats } from './theory.js';
 
 export const WINDS = { breezy: 1.1, steady: 0.8, still: 0.5 }; // a ring's reach either side of its note, in semitones
@@ -77,8 +78,8 @@ export function keyFromRange(template, range, part = null) {
     return fit ? fit.octave + fit.transpose : 0;
 }
 
-/** The harmony to fork into: the alto, or the tenor when the alto won't fit the singer's range; never the tune itself. */
-function harmonyPart(template, shift, range) {
+/** The harmony to fly or fork into: the alto, or the tenor when the alto won't fit the singer's range; never the tune itself. */
+export function harmonyPart(template, shift, range) {
     const tune = tuneOf(template);
     const alto = template.parts.find((part) => part.key === 'alto' && part !== tune);
     const tenor = template.parts.find((part) => part.key === 'tenor' && part !== tune);
@@ -408,22 +409,24 @@ export function wayTo(state, course, beat) {
 }
 
 /**
- * The course seen from the side at `beat`, as `[{ note, kind, fork, alpha }]`: the 'next' note to catch, the 'later' ones,
- * one 'caught' and still held, and those 'gone' by, which fade over GONE_SECONDS. A note stays 'next' to its end if it isn't
+ * The course seen from the side at `beat`, as `[{ note, kind, fork, alpha }]`: the 'next' note to catch, the 'later' ones
+ * the picture shows too (flight-next.js, three to sing at most), one 'caught' and still held, and those 'gone' by, which fade over GONE_SECONDS. A note stays 'next' to its end if it isn't
  * caught, though its ring may already be behind the plane; the grace after its end is still judged, but the eye moves on.
  */
 export function marksAt(state, course, beat) {
     const end = (note) => note.beat + note.length;
     const next = course.notes.findIndex((note, i) => state.rings[i].state === 'ahead' && beat < end(note));
+    const shown = new Set(nowNext(course).at(beat).map(({ index }) => index));
     const marks = [];
-    const add = (note, ring, fork, isNext) => {
+    const add = (note, ring, fork, isNext, index) => {
         const alpha = Math.min(1, 1 - ((beat - end(note)) * course.secondsPerBeat) / GONE_SECONDS);
         if (alpha <= 0) return;
         const kind = isNext ? 'next' : ring.state === 'through' ? 'caught' : ring.state === 'ahead' && beat < end(note) ? 'later' : 'gone';
+        if (kind === 'later' && !shown.has(index)) return;
         marks.push({ note, kind, fork, alpha });
     };
-    course.forks.forEach((note, i) => add(note, state.forks[i], true, false));
-    course.notes.forEach((note, i) => add(note, state.rings[i], false, i === next));
+    course.forks.forEach((note, i) => add(note, state.forks[i], true, false, note.pair));
+    course.notes.forEach((note, i) => add(note, state.rings[i], false, i === next, i));
     return marks;
 }
 

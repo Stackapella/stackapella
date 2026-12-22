@@ -1,7 +1,8 @@
 // The notes to come, at the picture's left edge (docs/kite-game-plan.md, "Reading the height"; Hillel, 2026-12-22: "show the
 // upcoming notes kind of pending on the side, and then it comes in a little bit, and then it vanishes"). Each is a dab of the
 // rings' own paint at the height the plane has to be at to sing it, so there's nothing to translate: level with the plane is right,
-// over it is higher. The very next one is the biggest and the furthest in; the two after it are smaller, nearer the edge. A long note
+// over it is higher. The same notes as the rings, never more than three (flight-next.js): the one to sing is the biggest and the furthest
+// in, the next and the one after smaller, nearer the edge. A long note
 // is a long dab, the same note again another dab behind, a rest a wait at the edge. Always level, a bar at one pitch: a syllable that
 // slides on through quick notes (`note.slide`) is a bar at the note it starts on, like its ring (Hillel, 2026-12-22: "i dont think they
 // should be angled, just show note bars so people know what pitch to sing next"). Caught, a dab floods with light and washes out; missed,
@@ -16,12 +17,12 @@
 
 import * as THREE from 'three';
 import { OVER } from './flight-world/paint.js';
+import { byRank, nowNext } from './flight-next.js';
 import { chordAt, everyNote, midiAt } from './kite-game.js';
 
-export const MOST = 3; // notes shown: the next, and two to show where the tune goes
 const PACE = 2.2; // seconds off, a note has come less than half the way in
-const WAITS = 0.52; // the next one waits at least this far in, so it's always whole and plain
-const SIZE = [1, 0.62, 0.46]; // by its place in the line
+const WAITS = [0.52, 0.52, 0]; // the one to sing and the next wait at least this far in, so they're always whole and plain
+const SIZE = [1, 0.62, 0.46]; // the one to sing, the next, the one after
 const OTHER = 0.66; // the way not taken, of a harmony fork's two
 const STRENGTH = [1, 0.85, 0.6];
 const HALF = 12; // half the next one's height, px on a phone
@@ -45,15 +46,8 @@ const levelFor = (note, course) => longFor(ownLength(note) * course.secondsPerBe
 /** How far in from the edge a sung note's dab reaches, px: clear of the plane and its rings on a phone, near enough to the plane to be seen from it on a wide screen. */
 export const reachFor = (width, height, left = 0) => Math.max((width - left) * 0.26, Math.min((width - left) * 0.32, width / 2 - left - height * 0.36));
 
-/** The notes still to sing at `beat`, the next first: `[{ index, wait }]`, `wait` in seconds (0 while it's sounding). A note not caught is the next to its own pitch's end: once a slide has moved on, that isn't what to sing. */
-export function toCome(state, course, beat, most = MOST) {
-    const list = [];
-    for (let i = 0; i < course.notes.length && list.length < most; i++) {
-        const note = course.notes[i];
-        if (state.rings[i].state === 'ahead' && beat < note.beat + ownLength(note)) list.push({ index: i, wait: Math.max(0, note.beat - beat) * course.secondsPerBeat });
-    }
-    return list;
-}
+/** The notes shown at `beat`, the first to sing first: the rings' own (flight-next.js). A slide not caught goes with its first pitch: once it has moved on, that isn't what to sing. */
+export const toCome = (state, course, beat) => nowNext(course).toSing(state, beat).filter(({ index }) => beat < course.notes[index].beat + ownLength(course.notes[index]));
 
 /**
  * Where their dabs want to be: `[{ index, head, long, size }]`, px from the edge, `unit` px to a phone's. In the order they're sung,
@@ -61,16 +55,17 @@ export function toCome(state, course, beat, most = MOST) {
  */
 export function inLine(coming, course, { reach, unit = 1, still = false }) {
     let before = null;
-    return coming.map(({ index, wait }, place) => {
+    return coming.map(({ index, wait, rank }) => {
         const note = course.notes[index];
-        const long = levelFor(note, course) * SIZE[place] * unit;
-        let head = reach * (still ? [0.9, 0.6, 0.35][place] : Math.max(place ? 0 : WAITS, comesIn(wait)));
+        const size = byRank(SIZE, rank);
+        const long = levelFor(note, course) * size * unit;
+        let head = reach * (still ? byRank([0.9, 0.6, 0.35], rank) : Math.max(byRank(WAITS, rank), comesIn(wait)));
         if (before) {
             const touches = Math.abs(before.midi - note.midi) < 1.5;
             head = Math.min(head, before.head - STEP * unit, touches ? before.head - before.long - GAP * unit : Infinity);
         }
         before = { head, long, midi: note.midi };
-        return { index, head, long, size: SIZE[place] };
+        return { index, head, long, size, rank };
     });
 }
 
@@ -200,7 +195,7 @@ void main() {
                 const ease = Math.min(1, dt * 9);
                 dab.head += (want.head - dab.head) * (still ? 1 : ease);
                 dab.size += (want.size - dab.size) * (still ? 1 : ease);
-                dab.strength += (STRENGTH[place] - dab.strength) * ease;
+                dab.strength += (byRank(STRENGTH, want.rank) - dab.strength) * ease;
                 const near = place === 0 && level((onFork && forks.get(want.index)) || course.notes[want.index]);
                 dab.light += ((near ? 0.35 : 0) - dab.light) * Math.min(1, dt * 10); // level with it: it warms, as the ring fills
             });

@@ -69,7 +69,7 @@ final class OwnChoirRequests
      * A song in their voice: from a new clip (the voice prepared from it replaces their kept one), or with `templateId`
      * alone from their kept voice (queued at once: a singer back for more).
      *
-     * @param  array{templateId: string, clipTemplateId?: string|null, clipTranspose?: int|null, guide?: bool|null, octave?: int|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null, turnstileToken?: string|null, guided?: array{notes?: list<int>}|null}  $clip
+     * @param  array{templateId: string, clipTemplateId?: string|null, clipTranspose?: int|null, transpose?: int|null, guide?: bool|null, octave?: int|null, partKey?: string|null, offsetFrames?: int|null, sampleRate?: int|null, frames?: int|null, bytes?: int|null, sha256?: string|null, turnstileToken?: string|null, guided?: array{notes?: list<int>}|null}  $clip
      * @return array{request: OwnChoirRequest, put: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null, leadPut: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null}
      */
     public function start(User $user, array $clip, ?string $ip = null, bool $staffTest = false): array
@@ -157,7 +157,8 @@ final class OwnChoirRequests
         // The lead (2026-11-23): the whole song sung (a clip of its own tune), or a clip tune whose first section is
         // this whole song (Happy Birthday from voice-capture). Either way the song is rendered in the key they sang.
         $lead = $withClip && $tune !== null ? self::lead($clip, $tune, $template, $version) : null;
-        $keyShift = $lead === null ? 0 : (int) $lead['keyShift'] + (int) ($clip['clipTranspose'] ?? 0);
+        // Without one, the key they asked for (a flight's), as written unless they did.
+        $keyShift = $lead === null ? (int) ($clip['transpose'] ?? 0) : (int) $lead['keyShift'] + (int) ($clip['clipTranspose'] ?? 0);
 
         // The low-voice version (2026-11-23): their range (measured, else the tune they just sang in the octave the app
         // heard, else their saved voice's) suits the song's tune an octave down better than as written.
@@ -165,6 +166,9 @@ final class OwnChoirRequests
         $transpose = $withClip ? (int) ($clip['clipTranspose'] ?? 0) : 0;
         $range = $tune !== null ? ChoirTogether::range($user, ClipTune::melody($tune), ChoirTogether::versionNotes($tune), $octave + $transpose) : ChoirTogether::range($user, null, [], 0);
         $melody = ChoirTogether::versionNotes($version)[self::melody((array) $version->data) ?? ''] ?? [];
+        // In a key they asked for, the voice is weighed against the tune as it will be sung.
+        $sung = $lead === null && $keyShift !== 0 ? ['parts' => [['guide' => ['notes' => $melody]]]] : null;
+        $melody = $sung === null ? $melody : VoicingTransform::transpose($sung, $keyShift)['parts'][0]['guide']['notes'];
         $voicing = $range !== null && $melody !== [] && VoicingTransform::isLow($melody, $range) ? 'low' : 'written';
 
         return DB::transaction(function () use ($user, $clip, $version, $withClip, $cost, $tune, $octave, $transpose, $voicing, $lead, $keyShift, $guided): array {
@@ -186,7 +190,7 @@ final class OwnChoirRequests
                 }
 
                 $request = new OwnChoirRequest;
-                $request->forceFill(['user_id' => $user->id, 'template_version_id' => $version->id, 'own_choir_voice_id' => $voice->id, 'from_voice' => true, 'status' => OwnChoirStatus::Queued, 'voicing' => $voicing, ...$cost])->save();
+                $request->forceFill(['user_id' => $user->id, 'template_version_id' => $version->id, 'own_choir_voice_id' => $voice->id, 'from_voice' => true, 'status' => OwnChoirStatus::Queued, 'voicing' => $voicing, 'key_shift' => $keyShift, ...$cost])->save();
                 $this->ensureFree($user, $request);
                 $this->countFriendOwn($user, $request->id);
                 app(RecordCounts::class)->server('own_choir_requested', true, null);

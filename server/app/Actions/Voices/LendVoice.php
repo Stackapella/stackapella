@@ -330,11 +330,13 @@ final class LendVoice
     }
 
     /**
+     * In the song's own key, as a wanted voice is: asked for in another, a part is still open to them here.
+     *
      * @return Builder<BetaAssignment>
      */
     private static function forSong(int $templateId, string $part): Builder
     {
-        return BetaAssignment::query()->where('template_id', $templateId)->where('part_key', $part);
+        return BetaAssignment::query()->where('template_id', $templateId)->where('part_key', $part)->where('transpose', 0);
     }
 
     /**

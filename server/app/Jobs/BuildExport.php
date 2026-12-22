@@ -289,6 +289,7 @@ final class BuildExport implements ShouldQueue
                 'parts' => $singer->assignments->map(static fn (BetaAssignment $a): array => [
                     'song' => $a->template?->title,
                     'part' => $a->part_key,
+                    'halfStepsFromSongKey' => $a->transpose,
                     'courseClip' => $a->clip?->slot,
                     'minutes' => $a->minutes,
                     'claimedAt' => $a->claimed_at?->utc()->toIso8601ZuluString(),

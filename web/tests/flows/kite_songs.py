@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off, quiet_moment  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SENT, SING, lift_off, quiet_moment  # noqa: E402
 
 LIBRARY = Path(__file__).resolve().parents[3] / "server/database/templates"  # server/tool/content.sh link puts them there
 SHANTY = "leave-her-johnny"
@@ -109,6 +109,8 @@ def journey(f):
     fly(f, notes_of(library[JIG], "alto"), "jig-alto")
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "a part's flight has no harmony paths"
     assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith(f"/songs/{JIG}/alto")
+    f.run("const a = document.querySelector('[data-kite-song]'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click()")
+    assert "kite_song" in f.js(SENT), "the way to the song's page is counted"
     assert taken(f, JIG, "alto"), "the take is the alto's"
 
     # A link to a part the song hasn't: its tune. Never an error.

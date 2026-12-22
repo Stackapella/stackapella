@@ -1408,7 +1408,12 @@ singer's own comfortable note as `{ step }` or `{ low, high }`, `seconds`, `styl
 or `key`; there's no pitch or timing bar for a clip, but `scores.verdict` must be `ready`, or `anyway` with `scores.misses`:
 one or more of `quiet`, `clipping` and `short`, what the device's check found; a silent one isn't sent). A clip's newer
 take sets aside the singer's earlier ones still waiting.
-A take's `url` is their own recording to hear again, signed for 15 minutes, once it's processed.
+A take's `url` is their own recording to hear again, signed for 15 minutes, once it's processed; the studio plays it beside
+the next part of the same song, version and key when the take isn't on that device any more. Only their own takes are here.
+`key` is the key to sing it in and `transpose` its half steps from the song's own (since 2026-12-22; 0 unless Hillel asked
+for it in another key, when `guides` is empty: real voices sing in the song's own key).
+An old request gives way to a newer one (since 2026-12-22): a part whose take wasn't used is left out once the same part of
+the song has been asked for in another key after that decision, unless it's asked for again later. Admin lists every one.
 There's no email: a part whose song isn't reviewed yet shows that here, and opens for recording when
 it is (docs/beta-singers-plan.md, "No automatic email"). **Request:** none.
 
@@ -1441,7 +1446,7 @@ whose `pitchPercent` is missing or under `bar.pitchPercent`, or whose `timingPer
 - `403 not_recordable`: the template isn't reviewed yet;
 - `409 template_changed`: `templateVersion` isn't the current one, so the notes changed; reload My parts;
 - `422`: the numbers don't add up (`bytes` must be a 16-bit mono WAV of `frames`, at most 10 minutes;
-  `key` must be the template's original key);
+  `key` must be the part's `key` in `beta.parts.list`: the song's own, or the one it was asked for in);
 - limited (`take-uploads`) and pausable (`423 paused`, by the uploads switch).
 
 | Status | Code | Schema | Example |
@@ -1511,9 +1516,9 @@ Invite a singer. The app sends nothing: `link` is shown once, for Hillel to copy
 It works once and, unless `expiresAt` says otherwise, for 14 days.
 **Request:** `{ "name": "Sarah Kim", "email": null, "note": null, "expiresAt": null,
 "hourlyRateCents": 3000, "currency": "USD", "parts": [{ "templateId": "amazing-grace", "partKey":
-"alto", "minutes": 25 }], "clips": [{ "clipId": "vibrato.natural", "minutes": 5 }] }`: `name` required (up to 120); every
+"alto", "transpose": 0, "minutes": 25 }], "clips": [{ "clipId": "vibrato.natural", "minutes": 5 }] }`: `name` required (up to 120); every
 part must exist in the template. `clips` (since 2026-12-07, optional) are course clips, a whole session's in its order;
-`parts` may then be empty. A spoken clip is a `422` on `clips` until the singers' agreement covers speech.
+`parts` may then be empty. `parts[].transpose` (optional, since 2026-12-22) as in `admin.beta.assignments.create`. A spoken clip is a `422` on `clips` until the singers' agreement covers speech.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -1584,7 +1589,9 @@ dates only). It can't be undone. Deleting the account does the same. A forgotten
 Ask the singer to record another part. **Request:** `{ "templateId": "silent-night", "partKey":
 "tenor", "minutes": 30 }`, or a course clip in place of the part: `{ "clipId": "vibrato.natural",
 "minutes": 10 }` (a clip not in clips.json any more, already theirs, or spoken before the singers' agreement covers speech,
-is a `422` on `clipId`). Anyone can be asked, and several people for the same clip: a take accepted later replaces the one
+is a `422` on `clipId`). `transpose` (optional, -7 to 7, since 2026-12-22) asks for a song's part in another key, that many
+half steps from the song's own; the same part may be asked for once in each key. **A take in another key is never the
+song's voice:** accepted, it's kept to download (`master.downloadUrl`) and never published. Anyone can be asked, and several people for the same clip: a take accepted later replaces the one
 before, with no gap for learners. A volunteer accepts the singers' agreement before recording what they were asked for.
 
 | Status | Code | Schema | Example |
@@ -1633,7 +1640,8 @@ notes, from the Singers screen), `?cursor=`, all optional.
 #### `admin.beta.submissions.show`
 
 One take with what the review needs: the master WAV for 15 minutes, the outline, and the
-template's other real voices for the mix. `paidAt` is the admin's only: null for the editor.
+template's other real voices for the mix (none beside a take in another key). `master.downloadUrl` saves the same WAV as a
+file. `paidAt` is the admin's only: null for the editor.
 **Request:** none.
 
 | Status | Code | Schema | Example |
@@ -1670,7 +1678,8 @@ while it's waiting for review, or once accepted (then publish it again with
 Accept it as the guide: the server publishes it (trims, 10 ms fades, gain, levelled to about -20
 dBFS, the offset applied, an AAC with its edit list on the CDN) and, unless `makeDefault` is
 `false`, makes it the part's default voice for everyone. `guide` fills in once published (moments
-later). Only a take that's `submitted` or `in_review` can be decided: `409 not_reviewable`
+later). A take asked for in another key (`transpose` not 0) is kept instead: accepted and owed as agreed, `publish` stays
+`none`, no guide is made, and no other take is passed over for it. Only a take that's `submitted` or `in_review` can be decided: `409 not_reviewable`
 otherwise. **Request:** `{ "makeDefault": true }`.
 
 | Status | Code | Schema | Example |
@@ -1704,7 +1713,7 @@ accept.
 
 Publish an accepted take again, with its current adjustments: its guide is replaced (keeping its
 place as the part's default voice if it had it). For a take whose `publish` is `failed`, or to
-change the trims of a guide. **Request:** none.
+change the trims of a guide. A take in another key than the song's is `409 not_publishable`. **Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -8681,7 +8690,10 @@ are still rendered, the tune too, so the AI lead and theirs can be compared (Hil
 compare both mixes"). Optional `guide`: `false` when the singer chose no headphones, so nothing played while they sang and they kept the tempo
 by eye after a visual count-in (Hillel, 2026-11-23; absent is `true`); `offsetFrames` is still the tune's beat 0. Optional `clipTranspose` (−12 to 12): the semitones
 the app moved the tune to the singer's comfortable first note before they sang it (Hillel, 2026-11-23; kept with the
-request, and the worker gets the tune transposed). Optional `octave` (−12, 0 or 12): the octave the app measured the
+request, and the worker gets the tune transposed). Optional `transpose` (−12 to 12, 2026-12-22): the key the
+song is made in, in semitones from the written one (a flight of Fly the Song's), from their saved voice or a clip; when
+the song has a lead, the key it was sung in is the song's instead. Each song says its key as `keyShift` in
+`ownChoir.show`. Optional `octave` (−12, 0 or 12): the octave the app measured the
 clip sung in, against the tune as played. **Guided capture** (since 2026-11-28, the `guided_capture` switch,
 auth.config's `guidedCapture`; Hillel: "rework the voice capture"): in place of a tune, the clip may be six held notes,
 `clipTemplateId: "voice-capture-guided"` with `guided: { "version": 1, "notes": [six rising MIDI pitches] }` (36 to 84,

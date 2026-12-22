@@ -118,6 +118,7 @@
             "reason": null
         },
         "voicing": "written",
+        "keyShift": 0,
         "settings": {
             "sound": {
                 "room": "chapel",

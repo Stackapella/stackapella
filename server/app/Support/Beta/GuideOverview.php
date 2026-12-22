@@ -75,7 +75,8 @@ final class GuideOverview
                         $template,
                         $part['key'],
                         $guides->filter(static fn (TemplateGuide $g): bool => ! $g->isAi() && $g->templateVersion->template_id === $template->id && $g->part_key === $part['key']),
-                        $assignments->where('template_id', $template->id)->where('part_key', $part['key']),
+                        // Asked for in the song's own key: in another, it's never the part's voice (its takes still wait for review).
+                        $assignments->where('template_id', $template->id)->where('part_key', $part['key'])->where('transpose', 0),
                         $takes->filter(static fn (BetaSubmission $t): bool => $t->assignment->template_id === $template->id && $t->part_key === $part['key']),
                     ),
                 ], $parts),
@@ -132,7 +133,7 @@ final class GuideOverview
         $voiced = $guides->contains(static fn (TemplateGuide $g): bool => $g->template_version_id === $currentId && $g->is_default);
         // A real voice (published, or accepted and waiting) left on an older version: the part changed there.
         $older = $guides->where('template_version_id', '!=', $currentId);
-        $olderTakes = $takes->filter(static fn (BetaSubmission $t): bool => $t->status === SubmissionStatus::Accepted && $t->template_version_id !== $currentId);
+        $olderTakes = $takes->filter(static fn (BetaSubmission $t): bool => $t->status === SubmissionStatus::Accepted && $t->template_version_id !== $currentId && $t->assignment->inSongKey());
         $previous = $older->map(static fn (TemplateGuide $g): ?int => $g->submission?->assignment->beta_singer_id)
             ->merge($olderTakes->map(static fn (BetaSubmission $t): int => $t->assignment->beta_singer_id))->filter()->unique()->values()->all();
 

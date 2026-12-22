@@ -1,16 +1,16 @@
-// The sound of having made it (docs/kite-game-plan.md, "The end"). The stars ARE the tune, so they ring it: each caught ring chimes as its
-// star lights, following the tune's own shape across the sky while it climbs; then the song's last line comes back quick, in bells over its
+// The sound of having made it (docs/kite-game-plan.md, "The end"). Each caught ring goes up as a firework, and chimes as it
+// opens, following the tune's own shape across the sky while it climbs; then the song's last line comes back quick, in bells over its
 // own last chords, and lands home as the great fireworks open. The farther you flew, the fuller it is; every ring caught has a rising call
 // of its own on the last three fireworks. A song that asks for a quiet sky (farewell.js) is a music box: slower, lower, nothing struck hard.
 //
-// The scene (kite-watercolor.js) lights each star by `arrives` and opens its fireworks from FIRST_LIGHT, so ear and eye agree. `victory` and
+// The scene (kite-watercolor.js) opens each ring's own by `arrives` and the great fireworks from FIRST_LIGHT, so ear and eye agree. `victory` and
 // what it's made from are pure (tests/flight-victory.test.js). The bells, the bang, the crackle and the room are worked out here a piece a
 // frame while the song is flown (`bellsFor`), so the end only plays them. Everything's on the audio clock.
 
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
 import { chordAt, everyNote } from './kite-game.js';
 
-export const RISE = 3.4; // seconds from the end of the song until the stars are all up
+export const RISE = 3.4; // seconds from the end of the song until the rings have all gone up
 export const READ = 4.6; // then the tune is left to be read
 export const FIRST_LIGHT = 2.6; // when the first of the farewell opens: the melody nearly written
 /** When ring `i` of `n` reaches its star, as a share of RISE: the first few apart, then quicker and quicker. */
@@ -27,7 +27,7 @@ const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
 /** The first `pc` at or above `low`. */
 const above = (pc, low) => low + mod(pc - low, 12);
 
-/** The rings caught, in the order they were sung: `[{ midi, x }]`, `x` -1 to 1 across the sky (`placed`: the scene's stars, which know it). */
+/** The rings caught, in the order they were sung: `[{ midi, x }]`, `x` -1 to 1 across the sky (`placed`: the scene's fireworks, which know it). */
 export function caughtOn(course, state, placed = []) {
     const through = (rings, states) => rings.filter((_, i) => states[i].state === 'through');
     return [...through(course.notes, state.rings), ...through(course.forks, state.forks)]
@@ -57,22 +57,22 @@ export function lastLine(course) {
 }
 
 /** The tune's own shape on the home key's five notes, lifted as it goes, so it climbs; the last is always home. */
-function climb(stars, scale, { most, from, lift, end }) {
-    const n = stars.length;
+function climb(caught, scale, { most, from, lift, end }) {
+    const n = caught.length;
     const count = Math.min(most, n);
     const ladder = Array.from({ length: 40 }, (_, i) => 67 + i).filter((midi) => midi <= end && scale.includes(midi % 12));
-    const middle = mean(stars.map((star) => star.midi));
+    const middle = mean(caught.map((ring) => ring.midi));
     const last = [-1, -1];
     return Array.from({ length: count }, (_, j) => {
         const i = count === n ? j : Math.round((j * (n - 1)) / (count - 1));
         const up = count === 1 ? 1 : j / (count - 1);
-        const wanted = from + (stars[i].midi - middle) * 0.6 + lift * up;
+        const wanted = from + (caught[i].midi - middle) * 0.6 + lift * up;
         // The nearest that hasn't just rung: a tune that stays on a note or rocks between two would only pile up.
         const far = (k) => Math.abs(ladder[k] - wanted) + (last.includes(k) ? 99 : 0);
         const at = ladder.reduce((best, _, k) => (far(k) < far(best) ? k : best), 0);
         last.shift();
         last.push(at);
-        return { at: RISE * arrives(i, n), midi: j === count - 1 ? end : ladder[at], up, pan: stars[i].x * 0.75 };
+        return { at: RISE * arrives(i, n), midi: j === count - 1 ? end : ladder[at], up, pan: caught[i].x * 0.75 };
     });
 }
 
@@ -85,22 +85,22 @@ function voiced(tones, next) {
 }
 
 /**
- * What sounds, in seconds from the song's end: `[{ kind, at, ... }]`. `stars` from caughtOn, `rings` the song's, `line` from lastLine,
+ * What sounds, in seconds from the song's end: `[{ kind, at, ... }]`. `caught` from caughtOn, `rings` the song's, `line` from lastLine,
  * `home` its last chord as pitch classes, the root first (chordAt), `share` of all there was to catch, `quiet` for a song with falling
  * stars, `still` for a picture that doesn't move. The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
  * `strings` (one for it all), `drum` (`midi`), `bang` and `crackle` (a firework's) and `air`.
  */
-export function victory({ stars, rings, line, home, share = stars.length / rings, quiet = false, still = false }) {
-    if (!stars.length || !home?.length) return [];
+export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false }) {
+    if (!caught.length || !home?.length) return [];
     const root = home[0];
     const minor = home.includes(mod(root + 3, 12));
     const scale = (minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map((step) => mod(root + step, 12));
-    const won = !quiet && stars.length >= rings / 2;
-    const every = !quiet && stars.length >= rings;
+    const won = !quiet && caught.length >= rings / 2;
+    const every = !quiet && caught.length >= rings;
     const score = [];
 
     const top = above(root, quiet ? 79 : 86);
-    const chimes = climb(stars, scale, { most: quiet ? FEW : MOST, end: top, from: quiet ? 76 : 75, lift: quiet ? 5 : top - 77 });
+    const chimes = climb(caught, scale, { most: quiet ? FEW : MOST, end: top, from: quiet ? 76 : 75, lift: quiet ? 5 : top - 77 });
     const crowd = Math.max(1, chimes.length / 12) ** -0.35; // many together are no louder than a few
     const lit = chimes.at(-1).at;
     for (const { at, midi, up, pan } of chimes) score.push({ kind: 'chime', at, midi, pan, level: (quiet ? 0.52 + 0.1 * up : 0.5 + 0.4 * up) * crowd, long: quiet ? 0.9 : Math.max(0.12, Math.min(0.45, lit + 0.12 - at)) }); // damped as the line begins
@@ -128,7 +128,7 @@ export function victory({ stars, rings, line, home, share = stars.length / rings
         if (under) score.push({ kind: 'chime', at: at + 0.008, midi: under, level: level * 0.55, pan: -pan, long });
     });
 
-    // Strings: the home chord comes up under the stars, then moves as the song's own chords do.
+    // Strings: the home chord comes up under them, then moves as the song's own chords do.
     const homeVoices = voiced(home, null);
     let next = homeVoices;
     const steps = [{ at: lands, tones: home, voices: homeVoices }];
@@ -143,7 +143,7 @@ export function victory({ stars, rings, line, home, share = stars.length / rings
         fade: 0.42,
     });
 
-    const low = above(root, 62); // the home bells: two octaves up is where the stars got to
+    const low = above(root, 62); // the home bells: two octaves up is where the chimes got to
     const third = low + (minor ? 3 : 4);
     if (quiet) {
         [low, low + 7, third + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.08 * i, midi, level: 0.62, pan: 0.3 * (i - 1) }));
@@ -176,11 +176,11 @@ export function victory({ stars, rings, line, home, share = stars.length / rings
     return score;
 }
 
-/** The end of this flight. `placed`: the stars as the scene placed them. */
+/** The end of this flight. `placed`: the rings' fireworks as the scene placed them. */
 export function victoryOf(course, state, { placed, quiet, still } = {}) {
-    const stars = caughtOn(course, state, placed);
-    const share = stars.length / Math.max(1, course.notes.length + course.forks.length); // as the scene counts it, for the fireworks
-    return victory({ stars, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still });
+    const caught = caughtOn(course, state, placed);
+    const share = caught.length / Math.max(1, course.notes.length + course.forks.length); // as the scene counts it, for the fireworks
+    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still });
 }
 
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);

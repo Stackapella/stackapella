@@ -203,6 +203,8 @@ def journey(f):
     f.run("const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js'); await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 30 * 86400000 }, 'progress');")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-home-courses]')")
     # Past the first week Home has one pick: with no challenge today it's the workout, and its band shows.
+    # Once it has come: taken away while it's on its way, it would arrive after and be the pick again.
+    f.wait("import('/js/daily-pick.js').then(({ dailyPick }) => dailyPick.asked && !dailyPick.loading)", what="today's challenge asked for")
     f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = null;")
     # Today's workout says how many steps and why each (the UX review, item 5d).
     f.wait("document.querySelector('[data-workout-why]')?.textContent.trim()", what="the workout's why")
@@ -271,6 +273,9 @@ def journey(f):
     # Home v2: Explore in groups (Practice, Sing and share, Lead or Also try), each column whole; a phone's one row.
     tiles = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].filter((li) => li.getClientRects().length).map((li) => li.dataset.exploreTile)")
     assert "warmups" in tiles and "tools" in tiles and len(tiles) == len(set(tiles)), f"Explore's tiles: {tiles}"
+    # Every tile goes somewhere of its own: a phone's row led Home from every one of them for three weeks (2026-12-02 to 22).
+    ways = f.js("[...document.querySelectorAll('[data-home-explore] [data-explore-tile]')].filter((li) => li.getClientRects().length).map((li) => li.querySelector('a').getAttribute('href'))")
+    assert len(ways) == len(tiles) and "/" not in [way for tile, way in zip(tiles, ways) if tile != "gift"], f"Explore's tiles lead to: {dict(zip(tiles, ways))}"
     if f.size == "desktop":
         groups = f.js("[...document.querySelectorAll('[data-explore-group]')].filter((g) => g.getClientRects().length).map((g) => g.dataset.exploreGroup)")
         assert groups[:2] == ["practice", "share"] or not groups, f"Explore's groups: {groups}"

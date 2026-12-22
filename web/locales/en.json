@@ -2041,6 +2041,7 @@
             "retake": "Another take asked",
             "guide": "The guide",
             "accepted": "Alternate",
+            "kept": "Accepted",
             "rejected": "Not used"
         },
         "statusMessage": {
@@ -2049,6 +2050,7 @@
             "retake": "Hi {name}, I listened to your {part} for {song}. I've left you a note in My recordings asking for one more take.",
             "guide": "{name}, your {part} for {song} is now the guide everyone learns from. Thank you!",
             "accepted": "{name}, your {part} for {song} is kept as an alternate voice. Thank you!",
+            "kept": "{name}, your {part} for {song} is just what I needed. Thank you!",
             "rejected": "Thank you for your {part} for {song}, {name}. I won't use this one, and my note is in My recordings."
         },
         "singers": {
@@ -2128,6 +2130,13 @@
             "parts": "Parts to sing",
             "song": "Song",
             "part": "Part",
+            "key": "Key",
+            "keyHelp": "Another key than the song's own is for you alone: the take is kept to download, and learners never hear it.",
+            "ownKey": "{key}, the song's own",
+            "lowerKey": "{key}, {count, plural, one {1 half step} other {# half steps}} lower",
+            "higherKey": "{key}, {count, plural, one {1 half step} other {# half steps}} higher",
+            "inKey": "{name}, in {key}",
+            "songInKey": "{song} in {key}",
             "minutes": "Minutes paid",
             "minutesHelp": "The time you pay for each part, learning included.",
             "draft": "not checked yet",
@@ -2222,6 +2231,7 @@
             "group": {
                 "hear": "Hear it",
                 "noVoice": "No voice yet: the synth",
+                "otherKey": "In {key}, not the song's own key: kept for you, never published",
                 "voiceNow": "Voice now: {name}",
                 "version": "v{version}"
             },
@@ -2332,6 +2342,7 @@
             "accept": "Accept",
             "acceptTitle": "Accept this take?",
             "acceptBody": "It's published with your fixes, leveled with the other guides, in a moment.",
+            "acceptKeptBody": "It's in {key}, not the song's own key, so it's kept for you to download and never published. Learners won't hear it.",
             "makeDefault": "Make it the voice learners hear",
             "makeDefaultHelp": "Otherwise it is kept as an alternate.",
             "accepted": "Accepted. Publishing it now.",
@@ -2355,6 +2366,9 @@
             "rejectNoteHelp": "They see it in My recordings.",
             "rejected": "Marked as not used",
             "isGuide": "Published: learners hear it now.",
+            "kept": "Accepted, in {key}. It's kept for you to download, and learners never hear it.",
+            "acceptedKept": "Accepted. You can download it now.",
+            "download": "Download the WAV",
             "publishFailed": "Publishing failed. Try again; if it fails twice, the take's file may be damaged.",
             "publishing": "Publishing it now. This takes a moment.",
             "publishAgain": "Publish again",
@@ -5099,6 +5113,8 @@
             "comingUpHint": "Nothing to do yet.",
             "library": "Live in the library",
             "libraryHint": "Learners are singing along with you. Thank you!",
+            "kept": "All done",
+            "keptHint": "We have these takes. Thank you!",
             "notUsed": "Not used this time",
             "noteFrom": "Stackapella · {when}",
             "newTakeWelcome": "A new take is welcome. Your take stays live until we accept the new one.",
@@ -5108,8 +5124,10 @@
             "waiting": "We listen to every take. What we decide shows here.",
             "guideLine": "Yours is the {part} that learners hear first.",
             "alternateLine": "Another singer is the guide. Learners can choose your take under Guide voice.",
+            "keptLine": "We've accepted your take. It isn't in the song library, as it's in another key.",
             "tryForGuide": "Try for guide",
             "readyToRecord": "Learn it with the guide, then record your take.",
+            "withYours": "You'll hear your own take as you sing: {parts}.",
             "creditTitle": "Your credit",
             "creditShown": "Your name is shown on every part you sing, such as \"{part} sung by {name}\".",
             "creditShownAnonymous": "Your parts show without a name, as you chose.",
@@ -5132,6 +5150,7 @@
             "retake": "Another take, please",
             "guide": "Guide voice",
             "accepted": "Alternate voice",
+            "kept": "Accepted",
             "rejected": "Not used this time",
             "notOpen": "Not open yet"
         },
@@ -5152,6 +5171,7 @@
         "serverError": "Something went wrong on our side. Try again in a moment.",
         "studio": {
             "recordingFor": "You're recording the {part} of {song}.",
+            "recordingForKey": "You're recording the {part} of {song}, in {key}.",
             "checkAndSend": "Check and send",
             "loopPhrase": "Loop phrase {number}",
             "recorded": "{name} recorded. Listen back, then Check and send when you're happy with it."
@@ -5196,6 +5216,7 @@
             "title": "Check before sending",
             "checking": "Listening to your take",
             "hear": "Hear it as learners will",
+            "hearTogether": "Hear it with the other parts",
             "note": "A note for us",
             "noteHelp": "Anything he should know about this take.",
             "again": "Sing again",
@@ -12016,7 +12037,7 @@
         "end": {
             "sang": "You just sang {song}.",
             "sangPart": "You just sang the {part} of {song}.",
-            "stars": "{stars} of {rings} stars",
+            "stars": "{stars} of {rings} rings",
             "newBest": "New best",
             "learn": "Learn a harmony",
             "harmonyLearn": "Learn the {part}",
@@ -12032,8 +12053,8 @@
         },
         "share": {
             "title": "I sang {song}",
-            "text": "I sang {song}: {stars} of {rings} stars.",
-            "anyone": "Anyone with the link can hear you sing, watch your plane and see your stars. It isn't listed or searchable, and you can stop sharing at any time.",
+            "text": "I sang {song}: {stars} of {rings} rings.",
+            "anyone": "Anyone with the link can hear you sing, watch your plane and see your fireworks. It isn't listed or searchable, and you can stop sharing at any time.",
             "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
         },
         "video": {
@@ -12054,9 +12075,22 @@
             "gone": "That flight isn't here anymore, but you can fly this one.",
             "part": "Harmony",
             "end": "You sang {song} with {name}",
-            "stars": "Stars from your two voices: {count}",
+            "stars": "{count, plural, one {Your voices met once} other {Your voices met # times}}",
             "hear": "Hear you both",
             "stays": "Your recording is in your songs. Nothing was sent to {name}."
+        },
+        "choir": {
+            "name": "AI choir",
+            "with": "With your AI choir",
+            "about": "The other parts, sung by AI in a voice like yours, behind your own.",
+            "wait": "It takes a few minutes, and you can keep flying.",
+            "make": "Make my AI choir",
+            "lend": "It needs to hear you sing first, and this flight will do. Nothing is sent until you say so.",
+            "lendIt": "Use this flight",
+            "sing": "It needs to hear you sing first, for about 30 seconds.",
+            "next": "Continue",
+            "making": "Your AI choir is being made: {n} of {count} parts ready. Keep flying, and we'll say when it's done.",
+            "busy": "Your {song} AI choir is being made. This one can come after it."
         }
     }
 }

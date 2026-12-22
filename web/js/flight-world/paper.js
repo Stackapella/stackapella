@@ -1,23 +1,68 @@
 // The paper the whole flight is painted on (docs/fly-worlds-plan.md): one pass over the finished picture, in place of the scene's
-// first one. Edges take pigment in their own color, never a black line; light bleeds into the wet paper beside it; the sun
-// throws rays past the hills; and the paper's grain shows wherever there's paint. Before the song it's a sheet you can see the edges of
+// first one, so everything's painted by the same hand: sky, land, water, bridge, train, plane and fireworks (Hillel, 2026-12-22: "improve the
+// water color effect throughout"). What real paint does, it does here: pigment gathers dark at the edge of a wash, thins in its middle and
+// settles in the paper's hollows; water runs back into it in blooms; far edges are lost, wet in wet, and near ones found; the brightest
+// light is bare paper, dry-brushed at its rim. How much paint lies anywhere is noise that stays on the thing itself (`onIt`), so nothing swims
+// or crawls as you fly; only the paper's own grain is the sheet's. The sun throws rays past the hills. Before the song it's a sheet you can see the edges of
 // (`uSheet`): bare at its margins, the drawing under the paint showing there in pencil, till the singer's note floods it.
 
 import * as THREE from 'three';
 import { PAINT } from './paint.js';
 
-export function paperPass(U, target, camera) {
+const SHEET = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/**
+ * Two smaller sheets, made from the picture before the paper pass. `wash` (half its size each way): every small thing gathered into the wash it
+ * belongs to, as a loaded brush would lay it: of the four sides of a place, the evenest wins, so what's inside a shape runs flat and its edge
+ * stays. `wet` (an eighth): that again, soft, for what the paint round an edge is.
+ */
+export function washPass(target) {
+    return new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false,
+        uniforms: { tColor: { value: target.texture }, uStep: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: SHEET,
+        fragmentShader: /* glsl */ `precision highp float; uniform sampler2D tColor; uniform vec2 uStep; varying vec2 vUv;
+void main() {
+    vec3 sum = vec3(0.0); float all = 0.0;
+    for (int i = 0; i < 4; i++) {
+        // Four corners of the brush, held at a slant: square to the page, its dabs were little squares.
+        vec2 s = i == 0 ? vec2(0.91, 0.41) : i == 1 ? vec2(-0.41, 0.91) : i == 2 ? vec2(-0.91, -0.41) : vec2(0.41, -0.91), q = vec2(-s.y, s.x);
+        vec3 a = texture2D(tColor, vUv + (s * 0.5 + q * 0.5) * uStep).rgb, b = texture2D(tColor, vUv + (s * 2.3 + q * 0.6) * uStep).rgb, c = texture2D(tColor, vUv + (s * 0.6 + q * 2.3) * uStep).rgb, d = texture2D(tColor, vUv + (s * 1.75 + q * 1.75) * uStep).rgb;
+        vec3 m = (a + b + c + d) * 0.25;
+        vec3 v = (a * a + b * b + c * c + d * d) * 0.25 - m * m;
+        float w = 1.0 / (0.00002 + pow(max(v.r + v.g + v.b, 0.0), 1.6));
+        sum += m * w; all += w;
+    }
+    gl_FragColor = vec4(sum / all, 1.0);
+}`,
+    });
+}
+export function wetPass(wash) {
+    return new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false,
+        uniforms: { tColor: { value: wash.texture }, uStep: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: SHEET,
+        fragmentShader: /* glsl */ `precision highp float; uniform sampler2D tColor; uniform vec2 uStep; varying vec2 vUv;
+void main() {
+    vec3 c = texture2D(tColor, vUv).rgb * 0.16;
+    for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996; c += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * uStep * sqrt((float(i) + 0.7) / 12.0)).rgb * 0.07; }
+    gl_FragColor = vec4(c, 1.0);
+}`,
+    });
+}
+
+export function paperPass(U, target, camera, wash, wet) {
     return new THREE.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
         uniforms: {
             ...U,
-            tColor: { value: target.texture }, tDepth: { value: target.depthTexture }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: camera.near }, uFar: { value: camera.far }, uScale: { value: 1 }, uAspect: { value: 1 },
+            tColor: { value: target.texture }, tWash: { value: wash.texture }, tWet: { value: wet.texture }, uOut: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, tDepth: { value: target.depthTexture }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: camera.near }, uFar: { value: camera.far }, uScale: { value: 1 }, uAspect: { value: 1 },
             uSunScreen: { value: new THREE.Vector2(0.5, 0.5) }, uSunFacing: { value: 0 }, uSheet: { value: new THREE.Vector4(1, 0, 0, 0) },
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth; uniform vec2 uRes, uSunScreen; uniform float uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
 float raw(vec2 at) { return texture2D(tDepth, at).x; }
@@ -48,6 +93,12 @@ vec2 sheetAt(vec2 uv) {
     }
     return vec2(d - (f.r - 0.5) * 0.012, deckle);
 }
+// Noise that lies on whatever is at a place, about as big on the sheet however far off that is: the world's own place, in steps of twice the size,
+// each fading into the next as you come nearer. Up the sheet it's how high a thing is and how far away, so ground, wall and tree all hold it square.
+vec2 onIt(vec3 p, float size) { return vec2(p.x + p.z * 0.03, p.y - p.z * min(1.0, 6.5 / size)) / (0.62 * size); }
+float inkOf(vec3 c) { return dot(c, vec3(0.3, 0.52, 0.18)); }
+// More paint or less (1 as it was mixed): paper stays paper, and black black, and every color between goes deeper in its own hue.
+vec3 laidBy(vec3 c, float much) { return c - (c - c * c) * (much - 1.0); }
 void main() {
     vec2 px = uScale / uRes;
     vec2 fc = vUv * uRes / uScale;
@@ -56,19 +107,64 @@ void main() {
     vec2 o = px * 1.7;
     float l = deep(raw(vUv - vec2(o.x, 0.0))), r = deep(raw(vUv + vec2(o.x, 0.0))), b = deep(raw(vUv - vec2(0.0, o.y))), t = deep(raw(vUv + vec2(0.0, o.y)));
     float edge = smoothstep(0.06, 0.5, (abs(l + r - 2.0 * d) + abs(t + b - 2.0 * d)) / max(d, 1.0)) * (1.0 - smoothstep(20.0, 95.0, d));
-    vec4 n = nz(fc / 420.0);
-    vec4 m = nz(fc / 150.0 + 0.37);
-    // The brush's edge wanders, more where one thing meets another.
-    vec2 wander = (vec2(m.r, m.g) - 0.5) * 2.6 * px * (0.5 + 1.5 * edge);
+
+    vec4 at4 = uOut * vec4(vUv * 2.0 - 1.0, here * 2.0 - 1.0, 1.0);
+    vec3 at3 = at4.xyz / at4.w;
+    float skyward = step(0.99999, here);
+    float held = 1.0 - smoothstep(1.5, 2.1, length((at3 - uPlane) * vec3(1.0, 1.4, 1.0))); // the plane's own paint goes with it
+    at3 -= uPlane * step(0.01, held);
+    float two = log2(clamp(d, 2.0, 700.0)), whole2 = floor(two), part = two - whole2;
+    vec2 u1, u2;
+    if (skyward > 0.5) { vec3 way = normalize(at3 - uEye); u1 = u2 = vec2(atan(way.x, -way.z), way.y) * 1.25; }
+    else { u1 = onIt(at3, exp2(whole2)) + 0.37 * whole2; u2 = onIt(at3, exp2(whole2 + 1.0)) + 0.37 * (whole2 + 1.0); }
+    float turn = smoothstep(0.0, 1.0, part), full = 1.0 / sqrt(turn * turn + (1.0 - turn) * (1.0 - turn));
+    vec4 m = clamp((mix(textureLod(uNoise, u1, 0.0), textureLod(uNoise, u2, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
+    vec4 n = clamp((mix(textureLod(uNoise, u1 * 0.31 + 0.2, 0.0), textureLod(uNoise, u2 * 0.31 + 0.2, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
+
+    // The brush's edge wanders, more where one thing meets another: no straight line is ever quite straight.
+    vec2 wander = (m.rg - 0.5) * px * (2.2 + 4.2 * edge) * (1.0 - 0.6 * held);
     vec4 under = texture2D(tColor, vUv + wander);
     vec3 c = under.rgb;
     edge *= under.a; // what's painted over an edge (a cloud, a ring) covers it
+    float own = smoothstep(0.35, 0.95, under.a) * (1.0 - held); // a ring, a note or the plane is always found, and as bright as it was
+    vec3 wet = texture2D(tWet, vUv + wander).rgb;
+
+    // Small things gathered into their washes, a little less close to, where the brush was finer.
+    float away2 = smoothstep(26.0, 150.0, d);
+    vec3 wash = texture2D(tWash, vUv + wander).rgb;
+    // (A star, a lamp, a glint on the water is a speck of bare paper: it stays.)
+    c = mix(c, wash + max(c - wash - 0.02, 0.0) * mix(0.15, 1.0, max(uNight, 0.6 * uDusk)), own * mix(0.86, 0.95, away2));
+    // Wet in wet: far things run into each other in places, where the next wash went on before this one was dry; near ones are found.
+    float day = (1.0 - uNight) * (1.0 - 0.6 * uDusk);
+    float lost = smoothstep(0.42 - 0.08 * day, 0.7, n.g * 0.7 + m.r * 0.3) * mix(0.22 + 0.2 * day, 0.7 + 0.22 * day, away2) * (1.0 - skyward) * own;
+    float before = inkOf(c), round = inkOf(wet);
+    float rim = (round - before) / (round + 0.1);
+    c = mix(c, wet, lost);
     // Light bleeds into wet paint beside it.
-    vec2 w = px * (3.0 + 4.0 * n.g);
-    vec3 beside = max(texture2D(tColor, vUv + w * vec2(0.8, 0.6)).rgb, texture2D(tColor, vUv + w * vec2(-0.7, 0.7)).rgb);
-    c += max(beside - c, 0.0) * (0.12 + 0.16 * n.r);
-    // Pigment pooled along an edge, in its own color.
-    c = mix(c, c * (c * 0.55 + 0.32), edge * 0.5 * (0.35 + 0.8 * m.r) * (1.0 - uNight * 0.35));
+    c += max(wet - c, 0.0) * (0.06 + 0.1 * n.r) * own;
+
+    // How much paint lies here. At the edge of every wash, against whatever is lighter, it gathered as it dried; just outside, a hair of dry paper was left.
+    float quiet = mix(0.25, 1.0, own);
+    float found = (1.0 - lost) * (0.3 + 1.0 * smoothstep(0.25, 0.7, m.g));
+    float much = 1.0 + smoothstep(0.02, 0.26, rim) * 0.95 * found * quiet * (1.0 - 0.9 * uNight * max(skyward, 0.5)) + edge * 0.55 * (0.3 + 0.9 * m.r);
+    // A broad wash is never even: more water here, more pigment there.
+    much += ((n.r - 0.5) * mix(0.8, 1.15, skyward) + (m.r - 0.5) * 0.34) * quiet;
+    // And a bloom, where water ran back into it: crisp where it stopped, its pigment pushed out before it, pale and soft behind.
+    float ran = (skyward > 0.5 ? textureLod(uNoise, u1 * 0.8 + 0.13, 2.4).g : textureLod(uNoise, u1 * 0.42 + 0.63, 2.6).g * (1.0 - turn) + textureLod(uNoise, u2 * 0.42 + 0.63, 2.6).g * turn) - 0.6 + (m.r - 0.5) * 0.035;
+    much += (exp(-max(-ran, 0.0) * 34.0) * smoothstep(0.02, -0.012, ran) * mix(0.34, 0.16, uNight) - smoothstep(-0.012, 0.02, ran) * exp(-max(ran, 0.0) * 9.0) * mix(0.3, 0.2, uNight)) * quiet * mix(0.4, 0.85, max(skyward, away2)) * smoothstep(0.3, 0.62, n.r * 0.5 + m.g * 0.5) * (1.0 - smoothstep(0.6, 0.88, before));
+    // The paper's tooth: pigment settles in its hollows, most of all in the deep washes; by night there's so much of it that they fill.
+    float grain = nz(fc / 251.0).b * 0.55 + nz(fc / vec2(700.0, 233.0) + 0.5).b * 0.45;
+    float deepness = 1.0 - inkOf(c);
+    much += (grain - 0.5) * (0.16 + 0.62 * deepness * (1.0 - max(0.62 * uNight, 0.45 * uDusk))) * mix(0.5, 1.0, own);
+    // By day even the deepest wash is a thin one: what's dark already takes no more.
+    much = 1.0 + (much - 1.0) * (1.0 - step(1.0, much) * day * own * 0.75 * smoothstep(0.45, 0.8, deepness));
+    // Two pigments in every shadow, that part as they dry: a warm one and a cool.
+    float parts = smoothstep(0.32, 0.8, m.g * 0.4 + n.r * 0.6);
+    c *= mix(vec3(1.0), mix(mix(vec3(1.1, 1.0, 0.9), vec3(1.2, 0.93, 1.06), uNight), mix(vec3(0.94, 0.99, 1.09), vec3(0.86, 1.03, 1.06), uNight), parts), (0.3 + 0.7 * deepness) * quiet * (1.0 - smoothstep(0.55, 0.85, before)));
+    c = clamp(laidBy(c, clamp(much, 0.3, 2.2)), 0.0, 1.0);
+    // The brightest light is the paper itself, the brush skipping over its tooth.
+    float dry = smoothstep(0.5, 0.86, grain * 0.62 + m.r * 0.38 + smoothstep(0.03, 0.22, -rim) * 0.22);
+    c = mix(c, vec3(0.995, 0.982, 0.945) * mix(vec3(1.0), uLightColor, 0.35 + 0.4 * uDusk), dry * smoothstep(0.46, 0.8, before) * (1.0 - max(skyward * 0.6, away2 * 0.8)) * (1.0 - uNight) * own * mix(0.42, 0.68, day));
 
     // The sun: its warmth bled across the sheet, and rays where the hills and trees let them through.
     vec2 to = (uSunScreen - vUv) * vec2(uAspect, 1.0);
@@ -91,14 +187,11 @@ void main() {
         float lum = dot(c, vec3(0.3, 0.55, 0.15));
         vec3 g = mix(vec3(lum), c, 1.0 + 0.16 * uGrade);
         g = clamp(g * (1.0 + 0.05 * uGrade), 0.0, 1.0);
-        c = mix(g, g * g * (3.0 - 2.0 * g), 0.34 * uGrade);
+        c = mix(g, g * g * (3.0 - 2.0 * g), (0.34 - 0.2 * day * own) * uGrade);
     }
-    // Grain: pigment settles in the paper's valleys, so it shows in the paint and hardly on bare paper.
-    float grain = nz(fc / 251.0).b * 0.55 + nz(fc / vec2(700.0, 233.0) + 0.5).b * 0.45;
-    float paint = 1.0 - dot(c, vec3(0.3, 0.5, 0.2));
-    c *= 1.0 + (grain - 0.52) * (0.045 + 0.17 * paint);
-    // A wash dries paler in its middle and pools at its rim.
-    c *= 0.985 + 0.03 * nz(fc / 900.0 + 0.2).a;
+    // And light through every shadow: a dark of the day is a color, never black.
+    float ink = inkOf(c), least = 0.36 * day * own * (1.0 - skyward);
+    if (ink < least) { float k = 1.0 - ink / least; c = c * (1.0 + 0.7 * k) + (vec3(0.03, 0.075, 0.085) + wet * 0.13) * k; }
     float v = length((vUv - 0.5) * vec2(1.0, 0.94)) * 1.4;
     c *= 1.0 - 0.13 * smoothstep(0.55, 1.05, v);
     vec3 whole = c;

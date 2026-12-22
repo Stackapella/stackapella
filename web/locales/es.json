@@ -1246,6 +1246,8 @@
             "comingUpHint": "Nada que hacer aún.",
             "library": "Ya en la biblioteca",
             "libraryHint": "Quienes aprenden ya cantan contigo. ¡Gracias!",
+            "kept": "Terminadas",
+            "keptHint": "Ya tenemos estas tomas. ¡Gracias!",
             "notUsed": "No se usó esta vez",
             "noteFrom": "Stackapella · {when}",
             "newTakeWelcome": "Puedes enviar una toma nueva. Tu toma sigue publicada hasta que aceptemos la nueva.",
@@ -1255,8 +1257,10 @@
             "waiting": "Escuchamos cada toma. Lo que decidamos aparecerá aquí.",
             "guideLine": "La tuya es la voz de {part} que quienes aprenden oyen primero.",
             "alternateLine": "Otra persona canta la guía. Quienes aprenden pueden elegir tu toma en Voz guía.",
+            "keptLine": "Aceptamos tu toma. No está en la biblioteca de canciones porque está en otra tonalidad.",
             "tryForGuide": "Intentar ser guía",
             "readyToRecord": "Apréndela con la guía y luego graba tu toma.",
+            "withYours": "Oirás tu propia toma mientras cantas: {parts}.",
             "creditTitle": "Tu crédito",
             "creditShown": "Tu nombre aparece en cada voz que cantas, por ejemplo: \"{part}: la canta {name}\".",
             "creditShownAnonymous": "Tus voces aparecen sin nombre, como elegiste.",
@@ -1279,6 +1283,7 @@
             "retake": "Otra toma, por favor",
             "guide": "Voz guía",
             "accepted": "Voz alternativa",
+            "kept": "Aceptada",
             "rejected": "No se usó esta vez",
             "notOpen": "Aún no abierta"
         },
@@ -1299,6 +1304,7 @@
         "serverError": "Algo falló por nuestra parte. Vuelve a intentarlo en un momento.",
         "studio": {
             "recordingFor": "Estás grabando la voz de {part} de {song}.",
+            "recordingForKey": "Estás grabando la voz de {part} de {song}, en {key}.",
             "checkAndSend": "Comprobar y enviar",
             "loopPhrase": "Frase {number} en bucle",
             "recorded": "Toma de {name} grabada. Escúchala y toca Comprobar y enviar cuando te guste."
@@ -1343,6 +1349,7 @@
             "title": "Comprueba antes de enviar",
             "checking": "Escuchando tu toma",
             "hear": "Escucharla como la oirán",
+            "hearTogether": "Escucharla con las otras voces",
             "note": "Un mensaje para nosotros",
             "noteHelp": "Lo que deba saber sobre esta toma.",
             "again": "Canta otra vez",
@@ -8185,7 +8192,7 @@
         "end": {
             "sang": "Acabas de cantar {song}.",
             "sangPart": "Acabas de cantar la voz de {part} de {song}.",
-            "stars": "{stars} de {rings} estrellas",
+            "stars": "{stars} de {rings} aros",
             "newBest": "Nuevo récord",
             "learn": "Aprende una armonía",
             "harmonyLearn": "Aprende la voz de {part}",
@@ -8201,8 +8208,8 @@
         },
         "share": {
             "title": "Canté {song}",
-            "text": "Canté {song}: {stars} de {rings} estrellas.",
-            "anyone": "Cualquiera con el enlace puede oírte cantar, ver tu avión y ver tus estrellas. No aparece en listas ni en buscadores, y puedes dejar de compartirlo cuando quieras.",
+            "text": "Canté {song}: {stars} de {rings} aros.",
+            "anyone": "Cualquiera con el enlace puede oírte cantar, ver tu avión y tus fuegos artificiales. No aparece en listas ni en buscadores, y puedes dejar de compartirlo cuando quieras.",
             "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:"
         },
         "video": {
@@ -8223,9 +8230,22 @@
             "gone": "Ese vuelo ya no está, pero puedes volar este.",
             "part": "Armonía",
             "end": "Cantaste {song} con {name}",
-            "stars": "Estrellas de las dos voces: {count}",
+            "stars": "{count, plural, one {Las dos voces se encontraron una vez} other {Las dos voces se encontraron # veces}}",
             "hear": "Oír las dos voces",
             "stays": "Tu grabación está en tus canciones. No se envió nada a {name}."
+        },
+        "choir": {
+            "name": "Coro con IA",
+            "with": "Con tu coro con IA",
+            "about": "Las otras voces, cantadas por IA con una voz como la tuya, detrás de la tuya.",
+            "wait": "Tarda unos minutos, y puedes seguir volando.",
+            "make": "Hacer mi coro con IA",
+            "lend": "Primero necesita oírte cantar, y este vuelo sirve. No se envía nada hasta que tú lo digas.",
+            "lendIt": "Usar este vuelo",
+            "sing": "Primero necesita oírte cantar, unos 30 segundos.",
+            "next": "Continuar",
+            "making": "Haciendo tu coro con IA: {n} de {count} voces listas. Sigue volando y te avisaremos cuando esté listo.",
+            "busy": "Haciendo tu coro con IA de {song}. Este puede venir después."
         }
     }
 }

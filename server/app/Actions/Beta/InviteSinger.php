@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 final class InviteSinger
 {
     /**
-     * @param  list<array{template_id: int, part_key: string, minutes: int|null}>  $parts
+     * @param  list<array{template_id: int, part_key: string, transpose: int, minutes: int|null}>  $parts
      * @param  list<array{clip: CourseClip, minutes: int|null}>  $clips  course clips, in the order to record them
      * @return array{singer: BetaSinger, token: string}
      */

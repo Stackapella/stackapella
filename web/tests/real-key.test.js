@@ -1,14 +1,12 @@
-// "Prefer the real key" (js/real-key.js): a part with a real voice keeps the song's own key when the singer's range
-// covers it within two semitones.
-import { coversWithin, REAL_KEY_SLACK } from '/js/real-key.js';
+// A part with a real voice keeps the song's own key only when the singer's range covers all of it (js/real-key.js):
+// easy to sing comes before a real voice (Hillel, 2026-12-22).
+import { covers } from '/js/real-key.js';
 import { assert, test } from './harness.js';
 
-test('real key: a range covering the part within two semitones keeps the song\'s key', () => {
+test('real key: only a range covering the whole part keeps the song\'s key', () => {
     const part = { range: { low: 59, high: 71 } };
-    assert(REAL_KEY_SLACK === 2, 'two semitones');
-    assert(coversWithin({ low: 59, high: 71 }, part), 'exactly');
-    assert(coversWithin({ low: 61, high: 73 }, part) && coversWithin({ low: 57, high: 69 }, part), 'two either way');
-    assert(!coversWithin({ low: 62, high: 74 }, part) && !coversWithin({ low: 56, high: 68 }, part), 'three is too far');
-    assert(coversWithin({ low: 61, high: 69 }, part), 'two short at each end: still covered');
-    assert(!coversWithin(null, part) && !coversWithin({ low: 59, high: 71 }, {}), 'nothing known: no');
+    assert(covers({ low: 59, high: 71 }, part) && covers({ low: 55, high: 76 }, part), 'exactly, or with room to spare');
+    assert(!covers({ low: 57, high: 70 }, part), 'its top note a semitone too high: the key moves');
+    assert(!covers({ low: 60, high: 73 }, part), 'its lowest a semitone too low: the key moves');
+    assert(!covers(null, part) && !covers({ low: 59, high: 71 }, {}), 'nothing known: no');
 });

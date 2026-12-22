@@ -56,9 +56,10 @@ def journey(f):
     numbers = f.js(f"[...{plan}.querySelectorAll('[data-plan-step] [data-plan-mark]')].map((m) => m.textContent.trim()).filter((n) => /^\\d$/.test(n))")
     assert numbers == sorted(numbers), f"steps out of order in the page: {numbers}"
     # The length is what's shown (bug 3): the lesson's "about N min", plus the workout's in its card when it's a step.
-    shown = f.js(f"""[...{plan}.querySelectorAll('[data-plan-step=lesson] [data-lesson-line]')].reduce((sum, el) => sum + (Number((el.textContent.match(/(\\d+) min/) ?? [])[1]) || 0), 0) + (document.querySelector('[data-plan-step=pick] [data-today=workout], [data-plan-step=pick] [data-today=gap]') ? Number((document.querySelector('#band-workout')?.closest('section')?.textContent.match(/(\\d+) min/) ?? [])[1]) || 0 : 0)""")
-    said = int(__import__("re").search(r"(\d+)", meta).group(1)) if __import__("re").search(r"(\d+)", meta) else 0
-    assert said == shown, f"the plan says {meta}, the steps show {shown} min"
+    # Read together, once they agree: today's song can come in between two reads, and the step and the length change with it.
+    shown = f"""[...{plan}.querySelectorAll('[data-plan-step=lesson] [data-lesson-line]')].reduce((sum, el) => sum + (Number((el.textContent.match(/(\\d+) min/) ?? [])[1]) || 0), 0) + (document.querySelector('[data-plan-step=pick] [data-today=workout], [data-plan-step=pick] [data-today=gap]') ? Number((document.querySelector('#band-workout')?.closest('section')?.textContent.match(/(\\d+) min/) ?? [])[1]) || 0 : 0)"""
+    said = f"Number(({plan}.querySelector('[data-plan-meta]').textContent.match(/\\d+/) ?? [0])[0])"
+    f.wait(f"({said}) === ({shown})", what="the plan's length, the same as its steps show")
     # The eyebrow never breaks inside a name (Hillel, 2026-12-03: "it breaks oddly"): "Unit 2 · Steady notes", each part
     # whole, a break only after a dot; one line from 900 px.
     parts = "document.querySelector('[data-eyebrow-parts]')"

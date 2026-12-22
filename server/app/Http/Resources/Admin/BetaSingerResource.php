@@ -47,6 +47,7 @@ final class BetaSingerResource extends JsonResource
      */
     public static function fields(BetaSinger $singer): array
     {
+        BetaAssignmentResource::loadKeys($singer->assignments);
         [$owed, $paid] = self::money($singer);
         // A volunteer Hillel asked shows the singers' agreement, which their asked work waits for.
         $asked = $singer->volunteer && $singer->assignments->contains(static fn (BetaAssignment $a): bool => $a->asked_at !== null);

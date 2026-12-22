@@ -3,6 +3,7 @@
 // heard while it's made. It takes as long as the song. Only MP4, the one file every app takes, and only where the browser has shown it can
 // (filmWorks): some say so and never finish.
 
+import { mp4Mark } from './ai-mark.js';
 import { fly, LEAD, RUN_UP } from './flight-line.js';
 import { soundtrack } from './flight-replay.js';
 import { bellsFor, playVictory, victoryOf } from './flight-victory.js';
@@ -15,7 +16,7 @@ const FACE = "'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-seri
 const PAPER = 'rgba(247, 240, 225, 0.95)';
 const INK = '#3b2c2a';
 const NOW = '#b4472e';
-const END_SECONDS = 9; // the stars drawn and read, and the bells
+const END_SECONDS = 9; // the fireworks, and the bells
 const STILL_SECONDS = 0.6; // the first picture held while the encoder wakes: it drops what moves then
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
 const WORDS_AT = 1400; // the words' middle: over what TikTok and Reels lay along the foot
@@ -124,11 +125,11 @@ export function linesOf(words, width, measure) {
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
- * song, `game` the line under it at the start, `credit` at the end (its stars), `label` what must be said all through ("AI choir"). Answers `canvas`, to be shown
+ * song, `game` the line under it at the start, `credit` at the end (its rings), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made; `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
  * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', words = true, quiet = false, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
@@ -252,7 +253,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         await Promise.race([flownAll, stopped]);
         recorder.stop();
         await Promise.race([filed, stopped]);
-        return new Blob(pieces, { type: 'video/mp4' });
+        return new Blob([...pieces, ...(mark ? [mp4Mark(mark)] : [])], { type: 'video/mp4' });
     }
 
     const made = make().finally(() => {

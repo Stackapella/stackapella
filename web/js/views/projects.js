@@ -52,7 +52,7 @@ import { game } from '../skin.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { InstallCard } from '../components/install.js';
 import { signUpFor } from '../components/account-wall.js';
-import { BETA_STATUS } from '../beta-status.js';
+import { betaStatus } from '../beta-status.js';
 import { Notice, StatusChip } from '../components/form.js';
 import { Modal } from '../components/ui.js';
 import { ThemeSwitch } from '../components/theme-switch.js';
@@ -130,7 +130,7 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 
 export const ProjectsView = {
     components: { WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, BETA_STATUS, siteHomeUrl, locale, effect, dailyState }),
+    setup: () => ({ homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale, effect, dailyState }),
     data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="min-h-dvh">
@@ -260,7 +260,7 @@ export const ProjectsView = {
                                     <a href="/record" class="flex items-center gap-3 py-3" @click.prevent="navigate('/record')">
                                         <span class="size-2.5 shrink-0 rounded-full" :style="{ background: paint(BAND_COLORS.beta) }" aria-hidden="true"></span>
                                         <span class="min-w-0 flex-1 truncate font-semibold text-cream"><template v-if="part.clip"><span translate="no">{{ part.clip.courseTitle }}</span></template><template v-else><span translate="no">{{ part.template.title }}</span>: {{ partName(part) }}</template></span>
-                                        <StatusChip :tone="BETA_STATUS[part.status]?.tone ?? 'muted'" :label="BETA_STATUS[part.status] ? t(BETA_STATUS[part.status].label) : part.status" />
+                                        <StatusChip :tone="betaStatus(part)?.tone ?? 'muted'" :label="betaStatus(part) ? t(betaStatus(part).label) : part.status" />
                                     </a>
                                 </li>
                             </ul>
@@ -1556,7 +1556,7 @@ export const ProjectsView = {
                 const linked = this.linkedPart?.song === this.openTemplate.id ? this.linkedPart.part : null; // the song part page's part
                 // My voice, made: Sing it sings over their own AI choir, as the choir page's Sing along does (choirOf).
                 const made = this.myVoice && !this.taste ? madeChoirFor(this.openTemplate) : null;
-                const project = await startFromTemplate(this.openTemplate, { singers: this.singers, renderGuides: false, taste: this.taste, ...(made ? { choir: choirOf(made), keyChosen: true } : {}), ...(range ? { transpose: range.transpose, focusKey: range.partId, keyChosen: true } : linked ? { focusKey: linked } : {}) });
+                const project = await startFromTemplate(this.openTemplate, { singers: this.singers, renderGuides: false, taste: this.taste, ...(made ? { choir: choirOf(made), transpose: made.keyShift ?? 0, keyChosen: true } : {}), ...(range ? { transpose: range.transpose, focusKey: range.partId, keyChosen: true } : linked ? { focusKey: linked } : {}) });
                 navigate(`/p/${project.id}/sing`); // a new template project starts by asking how to sing
             } catch (error) {
                 console.error('Starting a template failed', error);

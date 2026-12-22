@@ -2003,8 +2003,7 @@ export const LearnView = {
             const focusKey = step.part === 'all' ? partsFor(template, step.singers)[0].key : [step.part].flat()[0];
             // Hillel, 2026-11-02: the song opens in the singer's key (docs/song-keys-plan.md), the same rule as
             // song courses; kept as chosen so Sing doesn't fit it again, and Lower and Higher still move it.
-            // A part with a real voice keeps the song's own key when the singer's range covers it within two
-            // semitones (real-key.js, Hillel: "Prefer the real key").
+            // A part with a real voice keeps the song's own key when the singer's range covers all of it (real-key.js).
             const fit = (await realKeyFit(template, focusKey, knownRange())) ?? songFit(template, focusKey, knownRange(), learning.progress.home ?? null);
             return startFromTemplate(template, { singers: step.singers, focusKey, transpose: fit?.transpose ?? 0, keyChosen: true, course: { lessonId: this.id, fit } });
         },

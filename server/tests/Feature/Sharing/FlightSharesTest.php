@@ -104,7 +104,7 @@ final class FlightSharesTest extends TestCase
 
         // Its page: one of its two rings caught, the app's own import map, and three.js allowed there and on no other share's page.
         $shown = $this->get('/h/'.$harmony->public_id)->assertOk();
-        $shown->assertSee('data-flight', false)->assertSee('1 of 2 stars')->assertSee(app(AppShell::class)->importMap(), false)->assertSee('data-report-open', false);
+        $shown->assertSee('data-flight', false)->assertSee('1 of 2 rings')->assertSee(app(AppShell::class)->importMap(), false)->assertSee('data-report-open', false);
         $scripts = static fn (TestResponse $page): string => (string) collect(explode('; ', (string) $page->headers->get('Content-Security-Policy')))->first(static fn (string $rule): bool => str_starts_with($rule, 'script-src'));
         // Beside what every page may run: three.js and the import map that names it, never Vue nor the app's other scripts.
         $this->assertCount(1, preg_grep('#/npm/three@#', app(AppShell::class)->drawingSources()) ?: []);

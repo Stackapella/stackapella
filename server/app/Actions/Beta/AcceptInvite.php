@@ -81,7 +81,7 @@ final class AcceptInvite
         }
 
         foreach ($invite->assignments()->get() as $asked) {
-            $has = $theirs->assignments()->where('template_id', $asked->template_id)->where('part_key', $asked->part_key)->where('course_clip_id', $asked->course_clip_id)->first();
+            $has = $theirs->assignments()->where('template_id', $asked->template_id)->where('part_key', $asked->part_key)->where('transpose', $asked->transpose)->where('course_clip_id', $asked->course_clip_id)->first();
 
             if ($has === null) {
                 $asked->forceFill(['beta_singer_id' => $theirs->id])->save();

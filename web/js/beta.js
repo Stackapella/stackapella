@@ -1,12 +1,13 @@
 // A beta singer's part to learn and record (docs/beta-singers-plan.md, "Record a part"). Each
 // assignment gets a project of its own, made from the bundled template at the version Hillel asked
 // for, marked `beta` so it stays apart from the singer's own projects and the free limit. The
-// studio opens it in its beta mode: the part in focus, the song's own key, and Check and send.
+// studio opens it in its beta mode: the part in focus, the key it was asked for in, and Check and send.
 
 import { reactive } from 'vue';
 import { api } from './api.js';
 import { navigate } from './router.js';
 import * as db from './db.js';
+import { earlierParts } from './earlier-takes.js';
 import { DEFAULT_BAR } from './quality.js';
 import { local } from './storage.js';
 import { loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
@@ -14,13 +15,16 @@ import { loadTemplate, singerOptions, validateTemplate } from './templates.js';
 
 export class TemplateChanged extends Error {}
 
-/** Opens (making it the first time) the beta project for `part` (beta.parts.list's item). */
-export async function startBetaRecording(part, { loop = false } = {}) {
+/** Opens (making it the first time) the beta project for `part` (beta.parts.list's item; `parts`: the whole list). */
+export async function startBetaRecording(part, { loop = false, parts = [] } = {}) {
     await loadProjects();
     const existing = projects.all.find((p) => p.beta?.assignmentId === part.id && p.template?.version === part.template.version);
     const note = { note: part.latestSubmission?.status === 'retake' ? part.latestSubmission.adminNote : null, noteBeat: part.latestSubmission?.status === 'retake' ? part.latestSubmission.adminNoteBeat : null };
     // The song's real voices so far, for learning against: on a Plus song the catalogue has none.
     note.guides = (part.guides ?? []).map(({ mine, ...recording }) => recording);
+    // The key it's asked for in, and the singer's other parts in that key, heard as they sing this one (js/earlier-takes.js).
+    const transpose = part.transpose ?? 0;
+    Object.assign(note, { transpose, key: part.key ?? null, earlier: earlierParts(part, parts) });
     // Practise phrase N (My parts): the studio opens with Hillel's noted phrase looped.
     note.loopOnOpen = loop;
     if (existing) {
@@ -43,6 +47,7 @@ export async function startBetaRecording(part, { loop = false } = {}) {
     const project = await startFromTemplate(template, {
         singers: Math.max(...singerOptions(template)),
         focusKey: part.partKey,
+        transpose,
         beta: { assignmentId: part.id, partKey: part.partKey, templateVersion: template.version, ...note },
     });
     navigate(`/p/${project.id}`);

@@ -1309,10 +1309,10 @@ export const OwnChoirView = {
         async choirProject(focusKey = null, { lead = false } = {}) {
             let project = this.project?.choir?.requestId === this.request.id ? this.project : null;
             if (project) {
-                await saveProject({ ...JSON.parse(JSON.stringify(project)), choir: choirOf(this.request, { lead }) });
+                await saveProject({ ...JSON.parse(JSON.stringify(project)), choir: { ...choirOf(this.request, { lead }), keyShift: project.choir.keyShift ?? 0 } }); // in the key it was opened in
                 return project;
             }
-            return startFromTemplate(this.template, { keyChosen: true, focusKey, choir: choirOf(this.request, { lead }) });
+            return startFromTemplate(this.template, { transpose: this.request.keyShift ?? 0, keyChosen: true, focusKey, choir: choirOf(this.request, { lead }) });
         },
         /** The ready song's parts, decoded once (kept on the device after the first time). */
         voices() {

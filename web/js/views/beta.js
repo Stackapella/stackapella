@@ -14,10 +14,11 @@ import { navigate } from '../router.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadTemplate, phrases, templatePartName } from '../templates.js';
 import { EmptyState, Field, Notice, StatusChip } from '../components/form.js';
-import { BETA_STATUS as STATUS } from '../components/beta.js';
+import { betaStatus } from '../components/beta.js';
 import { Icon, Logo } from '../components/icon.js';
 import { Modal, toast } from '../components/ui.js';
 import { Switch } from '../components/controls.js';
+import { earlierParts } from '../earlier-takes.js';
 import { betaBar, keepBar, startBetaRecording, TemplateChanged } from '../beta.js';
 import { loadDrafts } from '../beta-drafts.js';
 import { discard, loadOutbox, outbox, sendAll } from '../beta-outbox.js';
@@ -138,7 +139,7 @@ export const BetaView = {
         consentGeneral: null, // a consent refusal that isn't about one field
         retryMessage: '',
     }),
-    setup: () => ({ STATUS, STYLE_WORDS, LINK_ENDED, REFUSED, catalogue, account, templatePartName, formatDate, formatList, keyLabel, outbox, discard, betaBar, timeAgo, navigate, toast }),
+    setup: () => ({ STYLE_WORDS, LINK_ENDED, REFUSED, catalogue, account, templatePartName, formatDate, formatList, keyLabel, outbox, discard, betaBar, timeAgo, navigate, toast }),
     template: `
         <div data-ui="screen" class="min-h-dvh bg-ink">
             <header class="border-b border-line">
@@ -308,7 +309,7 @@ export const BetaView = {
                                     <div class="flex flex-wrap items-start justify-between gap-3">
                                         <div class="min-w-0">
                                             <h3 class="font-bold text-cream" translate="no">{{ part.template.title }}</h3>
-                                            <p class="text-xs text-muted">{{ partName(part) }} · {{ t('beta.parts.detailsKey', { key: keyLabel(part.template.key) }) }}</p>
+                                            <p class="text-xs text-muted">{{ partName(part) }} · {{ t('beta.parts.detailsKey', { key: keyLabel(part.key ?? part.template.key) }) }}</p>
                                         </div>
                                         <!-- Not open yet: tapping it says why (the same words as the card's line). -->
                                         <button v-if="!part.recordable" type="button" class="tap-44 -my-2 inline-flex items-center" data-not-open @click="toast(t('beta.parts.notOpen'))"><StatusChip :tone="chipOf(part).tone" :label="t(chipOf(part).label)" /></button>
@@ -327,12 +328,14 @@ export const BetaView = {
                                     <p v-if="part.status === 'rejected' && part.latestSubmission?.adminNote" class="text-sm text-muted" translate="no">{{ part.latestSubmission.adminNote }}</p>
                                     <p v-if="part.chosen && !me.volunteer" class="text-sm text-muted" data-chosen>{{ t('beta.choose.yours') }}</p>
                                     <p v-if="part.status === 'to_record' && part.recordable" class="text-sm text-muted">{{ t('beta.parts.readyToRecord') }}</p>
+                                    <!-- Their earlier parts of this song are heard as they sing this one (js/earlier-takes.js). -->
+                                    <p v-if="sungBefore(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-yours>{{ t('beta.parts.withYours', { parts: formatList(sungBefore(part).map(partName)) }) }}</p>
                                     <!-- How to sing it (the part's style, docs/vibrato-plan.md), while it's still to sing -->
                                     <p v-if="STYLE_WORDS[part.style] && ['to_record', 'retake'].includes(part.status)" class="text-sm text-cream">{{ t(STYLE_WORDS[part.style]) }}</p>
                                     <p v-if="!part.recordable" class="text-sm text-muted">{{ t('beta.parts.notOpen') }}</p>
                                     <p v-if="['submitted', 'in_review'].includes(part.status) && !processing(part)" class="text-sm text-muted">{{ t('beta.parts.waiting') }}</p>
                                     <p v-if="part.status === 'guide'" class="text-sm text-muted">{{ t('beta.parts.guideLine', { part: partName(part) }) }}</p>
-                                    <p v-if="part.status === 'accepted'" class="text-sm text-muted">{{ t('beta.parts.alternateLine') }}</p>
+                                    <p v-if="part.status === 'accepted'" class="text-sm text-muted">{{ part.transpose ? t('beta.parts.keptLine') : t('beta.parts.alternateLine') }}</p>
                                     <p v-if="part.status === 'guide' && me.credit.mode === 'name'" class="text-xs text-muted">{{ t('beta.parts.learnersSee', { part: partName(part), name: me.credit.name }) }}</p>
                                     <p v-if="processing(part)" class="text-sm text-muted">{{ t('beta.parts.processing') }}</p>
                                     <Notice v-if="part.latestSubmission?.status === 'failed'" tone="warn">{{ t('beta.parts.failed') }}</Notice>
@@ -341,7 +344,7 @@ export const BetaView = {
                                         <button v-if="part.status === 'retake' && canRecordPart(part) && phraseOf[part.id]" type="button" class="btn-secondary btn-sm" :disabled="!!holding" @click="record(part, { loop: true })">{{ t('beta.parts.practisePhrase', { number: phraseOf[part.id] }) }}</button>
                                         <button v-if="part.status === 'retake' && part.latestSubmission?.url" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === part.latestSubmission.url" :disabled="!!holding" @click="play({ url: part.latestSubmission.url })"><Icon :name="playing?.url === part.latestSubmission.url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === part.latestSubmission.url ? t('studio.stop') : t('beta.parts.hearLastTake') }}</button>
                                         <button v-if="ownGuide(part)" type="button" class="btn-secondary btn-sm" :aria-pressed="playing?.url === ownGuide(part).url" :disabled="!!holding" @click="play(ownGuide(part))"><Icon :name="playing?.url === ownGuide(part).url ? 'stop' : 'play'" :size="14" /> {{ playing?.url === ownGuide(part).url ? t('studio.stop') : t('beta.parts.hearYourVoice') }}</button>
-                                        <button v-if="part.status === 'accepted' && canRecordPart(part)" type="button" class="btn-secondary btn-sm" :disabled="!!holding" @click="record(part)">{{ t('beta.parts.tryForGuide') }}</button>
+                                        <button v-if="part.status === 'accepted' && canRecordPart(part)" type="button" class="btn-secondary btn-sm" :disabled="!!holding" @click="record(part)">{{ part.transpose ? t('beta.parts.recordAgain') : t('beta.parts.tryForGuide') }}</button>
                                     </div>
                                 </li>
                             </ul>
@@ -470,12 +473,15 @@ export const BetaView = {
             // Open or not is the server's one rule (`recordable`: a reviewed arrangement, or a song's staged next version,
             // which is never reviewed by design and is exactly what's there to re-record).
             const coming = (p) => !p.recordable || ['submitted', 'in_review'].includes(p.status);
-            const library = (p) => ['guide', 'accepted'].includes(p.status);
+            // Accepted in another key than the song's: kept for us, so it's done, and never in the library.
+            const kept = (p) => p.status === 'accepted' && !!p.transpose;
+            const library = (p) => ['guide', 'accepted'].includes(p.status) && !kept(p);
             return {
                 retakes: parts.filter((p) => p.status === 'retake' && !coming(p)).length,
-                needs: parts.filter((p) => !coming(p) && !library(p) && p.status !== 'rejected'),
+                needs: parts.filter((p) => !coming(p) && !library(p) && !kept(p) && p.status !== 'rejected'),
                 coming: parts.filter(coming),
                 library: parts.filter((p) => library(p) && !coming(p)),
+                kept: parts.filter((p) => kept(p) && !coming(p)),
                 notUsed: parts.filter((p) => p.status === 'rejected' && !coming(p)),
             };
         },
@@ -488,6 +494,7 @@ export const BetaView = {
                 ...(this.toSing.length ? [clips] : []),
                 { key: 'coming', title: tk('beta.parts.comingUp'), hint: tk('beta.parts.comingUpHint'), tone: 'text-muted', parts: g.coming },
                 { key: 'library', title: tk('beta.parts.library'), hint: tk('beta.parts.libraryHint'), tone: 'text-good', parts: g.library },
+                { key: 'kept', title: tk('beta.parts.kept'), hint: tk('beta.parts.keptHint'), tone: 'text-good', parts: g.kept },
                 { key: 'notUsed', title: tk('beta.parts.notUsed'), hint: null, tone: 'text-muted', parts: g.notUsed },
                 ...(this.toSing.length ? [] : [clips]),
             ].filter((group) => group.parts.length);
@@ -551,10 +558,15 @@ export const BetaView = {
         /** Which chip a card wears: a part not open yet says so, whatever else it is. */
         chipOf(part) {
             if (!part.recordable) return { label: tk('beta.status.notOpen'), tone: 'muted' };
-            return STATUS[part.status] ?? { label: tk('beta.status.to_record'), tone: 'muted' };
+            return betaStatus(part) ?? { label: tk('beta.status.to_record'), tone: 'muted' };
         },
         canRecordPart(part) {
             return part.recordable && this.canRecord && part.status !== 'guide' && !['submitted', 'in_review'].includes(part.status);
+        },
+        /** Their other parts of the same song, version and key with a take sent, or waiting here to be. */
+        sungBefore(part) {
+            const ids = new Set(earlierParts(part, this.parts).map((e) => e.assignmentId));
+            return this.parts.filter((p) => ids.has(p.id) && ((p.latestSubmission && p.latestSubmission.status !== 'failed' && p.latestSubmission.templateVersion === part.template.version) || outbox.takes.some((take) => take.assignmentId === p.id)));
         },
         processing(part) {
             return ['processing', 'uploading'].includes(part.latestSubmission?.status);
@@ -918,7 +930,7 @@ export const BetaView = {
         },
         async record(part, { loop = false } = {}) {
             try {
-                await startBetaRecording(part, { loop });
+                await startBetaRecording(part, { loop, parts: this.parts });
             } catch (error) {
                 console.error('The part could not open', error);
                 toast(t(error instanceof TemplateChanged ? tk('beta.parts.templateChanged') : tk('beta.parts.openFailed')), { tone: 'error', seconds: 12 });

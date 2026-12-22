@@ -42,6 +42,7 @@ final class AssignmentsController extends Controller
             $minutes === null ? null : (int) $minutes,
             $admin,
             $request->ip(),
+            (int) $request->validated('transpose'),
         );
 
         return response()->json(['data' => BetaAssignmentResource::fields($assignment)], 201);

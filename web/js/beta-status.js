@@ -13,3 +13,10 @@ export const BETA_STATUS = {
     accepted: { label: tk('beta.status.accepted'), tone: 'good' },
     rejected: { label: tk('beta.status.rejected'), tone: 'muted' },
 };
+
+const KEPT = { label: tk('beta.status.kept'), tone: 'good' };
+
+/** One part's status (beta.parts.list's item): accepted in another key than the song's, it's nobody's alternate voice. */
+export function betaStatus(part) {
+    return part.status === 'accepted' && part.transpose ? KEPT : BETA_STATUS[part.status];
+}

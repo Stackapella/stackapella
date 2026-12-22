@@ -570,6 +570,8 @@ final class OwnChoir
             'galleryCan' => $viewer->id === $request->user_id && $request->parent_request_id === null && ChoirGallery::on($viewer) ? ChoirGallery::cannot($request, $viewer) : null,
             // "Arranged for a low voice" (2026-11-23).
             'voicing' => $request->voicing,
+            // The key it's sung in, in semitones from the written one (2026-12-22).
+            'keyShift' => $request->key_shift,
             // Plus's choir settings (2026-11-23): the mix, how it's sung, what a remake would use, and one on its way.
             'settings' => ['sound' => ChoirSettings::sound($request), 'soundSaved' => ChoirSettings::soundSaved($request), 'sung' => ChoirSettings::sung($request)],
             'remakeMinutes' => [

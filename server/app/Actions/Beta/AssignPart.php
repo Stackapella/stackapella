@@ -45,13 +45,13 @@ final class AssignPart
         return $assignment->setRelation('clip', $clip)->setRelation('template', null)->setRelation('latestSubmission', null)->setRelation('submissions', collect());
     }
 
-    public function add(BetaSinger $singer, Template $template, string $partKey, ?int $minutes, User $actor, ?string $ip = null): BetaAssignment
+    public function add(BetaSinger $singer, Template $template, string $partKey, ?int $minutes, User $actor, ?string $ip = null, int $transpose = 0): BetaAssignment
     {
-        $theirs = BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $partKey)->whereNotNull('chosen_at')->first();
-        $assignment = ($theirs ?? new BetaAssignment)->fill(['template_id' => $template->id, 'part_key' => $partKey, 'minutes' => $minutes]);
+        $theirs = BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $partKey)->where('transpose', $transpose)->whereNotNull('chosen_at')->first();
+        $assignment = ($theirs ?? new BetaAssignment)->fill(['template_id' => $template->id, 'part_key' => $partKey, 'transpose' => $transpose, 'minutes' => $minutes]);
         $assignment->forceFill([...self::ASKED, 'asked_at' => now()]);
         $singer->assignments()->save($assignment);
-        AuditLog::record('beta.assigned', $assignment, $actor, after: ['template' => $template->slug, 'part' => $partKey], ip: $ip);
+        AuditLog::record('beta.assigned', $assignment, $actor, after: ['template' => $template->slug, 'part' => $partKey, ...($transpose !== 0 ? ['transpose' => $transpose] : [])], ip: $ip);
 
         return $assignment->setRelation('template', $template)->setRelation('latestSubmission', null)->setRelation('submissions', collect());
     }

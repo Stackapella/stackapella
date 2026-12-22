@@ -201,6 +201,8 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, roll = Math.
         const count = light ? LINKS / 2 : LINKS;
         const every = (LINKS - 1) / (count - 1); // a friend's links are further apart, so theirs hangs as long
         const links = Array.from({ length: count }, () => ({ p: new THREE.Vector3(), out: 0 }));
+        const woven = links.map(() => new THREE.Vector3()); // where a braid draws them
+        const before = new THREE.Vector3();
         const ribbonGeometry = keep(new THREE.BufferGeometry());
         const positions = new Float32Array(count * 2 * 3);
         ribbonGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -293,8 +295,22 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, roll = Math.
                 else towed.step({ foot, wings, eye, side, pull, whip: drawn.roll.v, time: U.uTime.value, dt });
                 // Its width lies across its way as it's seen, or on a curve it would be seen edge on; carried from link to link, so it never twists.
                 let [ax, ay] = [1, 0];
-                links.forEach((link, i) => {
-                    const [a, b] = [links[Math.max(0, i - 1)].p, links[Math.min(count - 1, i + 1)].p];
+                if (weave) {
+                    links.forEach((link, i) => woven[i].copy(weave(i / (count - 1), link.p)));
+                    // Round each other in curves: a turn between two links would be a corner in a stroke this slim.
+                    for (let pass = 0; pass < count / 3; pass++) {
+                        before.copy(woven[0]);
+                        for (let i = 1; i < count - 1; i++) {
+                            const [x, y] = [woven[i].x, woven[i].y];
+                            woven[i].x = x * 0.5 + (before.x + woven[i + 1].x) * 0.25;
+                            woven[i].y = y * 0.5 + (before.y + woven[i + 1].y) * 0.25;
+                            before.set(x, y, 0);
+                        }
+                    }
+                }
+                const at = (i) => (weave ? woven[i] : links[i].p);
+                links.forEach((_, i) => {
+                    const [a, b] = [at(Math.max(0, i - 1)), at(Math.min(count - 1, i + 1))];
                     const [x, y] = [(b.x - a.x) / (SEGMENT * every * 2), (b.y - a.y) / (SEGMENT * every * 2)];
                     const long = Math.hypot(x, y);
                     const way = y * ax - x * ay < 0 ? -1 : 1;
@@ -303,7 +319,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, roll = Math.
                     const one = Math.hypot(ax, ay) || 1;
                     [ax, ay] = [ax / one, ay / one];
                     const width = (0.085 + 0.02 * full) * (1 - ((i * every) / LINKS) * 0.55);
-                    const p = weave ? weave(i / (count - 1), link.p) : link.p;
+                    const p = at(i);
                     positions.set([p.x - ax * width, p.y - ay * width, p.z, p.x + ax * width, p.y + ay * width, p.z], i * 6);
                 });
                 ribbonGeometry.attributes.position.needsUpdate = true;

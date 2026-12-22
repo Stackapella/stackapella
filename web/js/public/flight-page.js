@@ -8,7 +8,7 @@ import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { courseFrom, flight, wordsAt } from '../kite-game.js';
 import { asKept, follow } from './flight-follow.js';
 
-const END_SECONDS = 12; // the stars drawn and read, and the sun up, before the drawing stops
+const END_SECONDS = 12; // the fireworks, and the sun up, before the drawing stops
 
 const root = document.querySelector('[data-flight]');
 if (root) setUp(root);
@@ -71,7 +71,7 @@ function setUp(root) {
                 scene.join(state);
                 scene.update(state, Math.min(position() / course.secondsPerBeat, course.beats + 1), 0);
             } else if (phase === 'done') {
-                // The voice had flown it alone: straight to its stars.
+                // The voice had flown it alone: straight to its fireworks.
                 scene.join(state);
                 scene.finish(state);
                 endedAt = performance.now();
@@ -125,7 +125,7 @@ function setUp(root) {
         raf = requestAnimationFrame(frame);
     };
 
-    /** The song's end: the stars as they were kept, and the ways on. The sound's own last second plays out. */
+    /** The song's end: its fireworks, and the ways on. The sound's own last second plays out. */
     function finish(time) {
         phase = 'done';
         root.dataset.flight = phase;
@@ -214,7 +214,7 @@ function setUp(root) {
         root.dataset.flight = phase;
         cancelAnimationFrame(raf);
     });
-    // A file that ends before the rules do: the stars all the same.
+    // A file that ends before the rules do: the fireworks all the same.
     audio.addEventListener('ended', () => {
         if (phase === 'playing') finish(performance.now());
     });

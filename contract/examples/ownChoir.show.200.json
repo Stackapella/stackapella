@@ -153,6 +153,7 @@
                     "reason": null
                 },
                 "voicing": "written",
+                "keyShift": 0,
                 "settings": {
                     "sound": {
                         "room": "hall",
@@ -238,6 +239,7 @@
                 "left": [],
                 "invite": null,
                 "voicing": "written",
+                "keyShift": 0,
                 "settings": {
                     "sound": {
                         "room": "hall",

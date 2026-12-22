@@ -20,6 +20,7 @@
             "additionalProperties": false,
             "required": [
                 "url",
+                "downloadUrl",
                 "expiresAt"
             ],
             "properties": {
@@ -27,6 +28,11 @@
                     "type": "string",
                     "format": "uri",
                     "description": "The WAV master, for 15 minutes (a temporary URL)."
+                },
+                "downloadUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The same WAV, saved as a file named for the song, the part and the key."
                 },
                 "expiresAt": {
                     "type": "string",

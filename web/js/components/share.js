@@ -67,7 +67,7 @@ function limitWords(error) {
 
 export const ShareSheet = {
     components: { GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
-    // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, film }, flight-share.js; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long).
+    // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, choir, film }, flight-share.js; `choir`: their AI choir is behind them; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long).
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true }, flight: { type: Object, default: null } },
     emits: ['close'],
     data() {
@@ -268,7 +268,7 @@ export const ShareSheet = {
         },
         /** "Four-part harmony · 0:37 · polished". */
         previewLine() {
-            if (this.flight) return [t('kite.end.stars', { stars: this.flight.stars, rings: this.flight.rings }), formatTime(this.flight.seconds)].join(' · ');
+            if (this.flight) return [t('kite.end.stars', { stars: this.flight.stars, rings: this.flight.rings }), formatTime(this.flight.seconds), this.flight.choir ? t('kite.choir.with') : null].filter(Boolean).join(' · ');
             const kind = this.what === 'part' ? this.parts.find((p) => p.id === this.partId)?.name ?? '' : t('share.kind', { count: this.parts.length });
             return [kind, formatTime(session.contentLength || 0), this.polish ? t('share.polishedTag') : null].filter(Boolean).join(' · ');
         },

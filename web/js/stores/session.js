@@ -79,7 +79,7 @@ export const session = reactive({
     guidesVersion: 0,
     busy: false,
     starting: false, // a Play or a recording getting audio and the guides ready (ready())
-    // Per slot id, what its guide is: { kind: 'real' | 'synth', credit, offered } (offered: a real
+    // Per slot id, what its guide is: { kind: 'real' | 'synth' | 'own' (a beta singer's earlier take), credit, offered } (offered: a real
     // voice exists but the synth plays, for `why`: 'key', 'speed', 'version', 'chosen' or 'failed').
     guideVoices: {},
 });
@@ -99,6 +99,8 @@ const kept = {
     drone: null, // the drone's samples (docs/tune-chord-plan.md), at the guides' rate and speed
     droneMode: null, // the kind they are ('key' or 'chord')
     guideOffsets: new Map(), // slot id -> where its guide starts, in seconds (a real voice can start late)
+    earlier: new Map(), // a beta project's: part key -> the singer's own earlier take of it, played as its guide (js/earlier-takes.js)
+    earlierComing: null, // those still on their way from the server
     failedVoices: new Set(), // real voices' URLs that didn't load this time (offline): retried when online
     rendering: 0, // renders in flight (an open-time one and a Play-time one can overlap)
     frame: 0,
@@ -188,6 +190,11 @@ export async function openSession(id, { refresh = true } = {}) {
     // render): the first render keeps it, for Home's thumbnail.
     unoutlined = new Set(opened.parts.filter((part) => part.templatePartKey && !part.guidePeaks).map((part) => part.id));
     kept.samples = opened.samples;
+    if (session.project.beta) {
+        holdBetaKey(session.project);
+        await loadEarlier(id);
+        if (session.openedId !== id) return;
+    }
     if (session.project.template) {
         // withOthers and compare were once saved by the review's listening: they follow the way you sing now.
         session.project.practice = { ...PRACTICE_DEFAULTS, ...session.project.practice, withOthers: false, compare: false };
@@ -199,6 +206,45 @@ export async function openSession(id, { refresh = true } = {}) {
         if (session.openedId !== id) return;
         prepareGuides(engine.unlocked ? engine.sampleRate : GUIDE_PEAKS_RATE);
     }
+}
+
+/** A part a singer was asked for is sung in the key it was asked for in: nothing else in the app moves it. */
+function holdBetaKey(project) {
+    project.transpose = project.beta.transpose ?? 0;
+    if (project.template) project.key = transposeKey(project.template.key, project.transpose);
+}
+
+const EARLIER_WAIT_MS = 8000; // the longest a Play waits for an earlier take still on its way
+
+/** A beta project's earlier takes: this device's at once, and the ones sent from elsewhere as they come. */
+async function loadEarlier(id) {
+    const earlier = session.project.beta.earlier ?? [];
+    if (!earlier.length) return;
+    try {
+        const { takesHere, takesSent } = await import('../earlier-takes.js');
+        const here = await takesHere(session.project);
+        if (!stillOpen(id)) return;
+        kept.earlier = here;
+        const elsewhere = earlier.filter((e) => !here.has(e.partKey));
+        if (!elsewhere.length) return;
+        const coming = takesSent(session.project, elsewhere).then((sent) => {
+            if (!stillOpen(id) || !sent.size) return;
+            kept.earlier = new Map([...here, ...sent]);
+            // Drawn and named now; the engine takes them at the next Play (ready()).
+            if (!session.recording) return prepareGuides(engine.unlocked ? engine.sampleRate : GUIDE_PEAKS_RATE);
+        }).catch((error) => console.warn('The earlier takes did not load: their guides play', error)).finally(() => {
+            if (kept.earlierComing === coming) kept.earlierComing = null;
+        });
+        kept.earlierComing = coming;
+    } catch (error) {
+        console.warn('The earlier takes were not read: their guides play', error);
+    }
+}
+
+/** The singer's own earlier take in a slot, in place of its guide: at full speed only, as it was sung. */
+function earlierTake(slot, speed = session.practice?.speed ?? 1) {
+    if (!session.project.beta || speed !== 1 || slot.templatePartKey === session.project.beta.partKey) return null;
+    return kept.earlier.get(slot.templatePartKey) ?? null;
 }
 
 /**
@@ -234,6 +280,8 @@ export function closeSession() {
     kept.rung = null;
     kept.guidesReady = null;
     kept.guideOffsets = new Map();
+    kept.earlier = new Map();
+    kept.earlierComing = null;
     kept.failedVoices = new Set();
     session.guideVoices = {};
     return Promise.all(saves);
@@ -375,6 +423,8 @@ async function readyNow() {
     const id = session.openedId;
     await unlock();
     if (session.isTemplate) {
+        // An earlier take of the singer's own, still on its way: waited for, a while, so this part is sung against it.
+        if (kept.earlierComing) await Promise.race([kept.earlierComing, new Promise((resolve) => setTimeout(resolve, EARLIER_WAIT_MS))]);
         // The newest render: one that gave way to a newer (the catalogue arrived mid-render and changed the key) ends early with
         // only your part kept, and loading then played a saved solo's part as silence until the next Play (studio_solo, 2026-11-23).
         let waited;
@@ -426,6 +476,8 @@ export function prepareGuides(sampleRate) {
 /** What the guides are rendered for: the project, the rate, the key, the speed, the voices and the chords. */
 function guidesKey(sampleRate) {
     const voices = session.parts.filter((p) => p.templatePartKey).map((p) => {
+        const own = earlierTake(p);
+        if (own) return `${p.templatePartKey}=own:${own.id}`;
         const urls = voiceChoice(p).recordings.map((r) => (kept.failedVoices.has(r.url) ? `${r.url}:failed` : r.url));
         return `${p.templatePartKey}=${urls.length ? urls.join('+') : 'synth'}`;
     }).join(',');
@@ -461,7 +513,7 @@ function voiceChoice(slot, speed = session.practice?.speed ?? 1) {
     // Ids no longer published drop out; with none left, the default.
     let picked = chosen.map((id) => found.versions.find((v) => v.id === id)).filter(Boolean);
     if (!picked.length) picked = [found.versions.find((v) => v.default) ?? found.versions[0]];
-    const applies = picked.every((recording) => recordingApplies({ recording, version: found.version, template, transpose, speed, voice: synth ? 'synth' : 'real' }));
+    const applies = picked.every((recording) => recordingApplies({ recording, version: found.version, template, transpose: transpose - (recording.choir ? session.project.choir?.keyShift ?? 0 : 0), speed, voice: synth ? 'synth' : 'real' }));
     const why = applies ? null : synth ? 'chosen' : found.version !== template.version ? 'version' : transpose !== 0 ? 'key' : 'speed';
     // `ai`: the voice picked is an AI one (js/ai-voices.js), so wherever it's credited it says so, never a singer's name.
     return { recordings: applies ? picked : [], why, credit: picked[0].credit, credits: picked.map((r) => r.credit), ai: isAi(picked[0]), aiBasedOn: picked[0].aiBasedOn ?? null, choir: !!picked[0].choir, versions: found.versions, chosen: synth ? ['synth'] : picked.map((r) => r.id) };
@@ -530,6 +582,7 @@ function keepGuide(part, rendered, sampleRate) {
 
 /** Whether a slot's guide will be a real voice (one that hasn't failed to load here). */
 function realComing(part) {
+    if (earlierTake(part)) return false; // here already
     const choice = voiceChoice(part, session.practice?.speed ?? 1);
     return choice.recordings.length > 0 && choice.recordings.every((r) => !kept.failedVoices.has(r.url));
 }
@@ -569,6 +622,12 @@ async function realVoicesAfter(parts, { key, template, transpose, sampleRate, vo
 
 /** One slot's guide: its real voice when it applies and loads, otherwise the synth. */
 async function renderOne(part, { template, transpose, sampleRate, voices, speed = session.practice?.speed ?? 1 }) {
+    const own = earlierTake(part, speed);
+    if (own) {
+        voices[part.id] = { kind: 'own', credit: null, credits: [], ai: false, aiBasedOn: null, choir: false, versions: [], chosen: [], why: null, url: null, offsetSeconds: own.offsetSeconds };
+        const { atRate } = await import('../earlier-takes.js');
+        return atRate(own, sampleRate);
+    }
     const choice = voiceChoice(part, speed);
     const about = { credit: choice.credit, credits: choice.credits ?? [], ai: choice.ai, aiBasedOn: choice.aiBasedOn, choir: choice.choir, versions: choice.versions, chosen: choice.chosen };
     if (choice.recordings.length && choice.recordings.every((r) => !kept.failedVoices.has(r.url))) {
@@ -945,6 +1004,7 @@ export async function addMySlot(partKey) {
 /** New key: re-render the guides. Recorded takes stay in the key they were sung in. */
 export async function changeKey() {
     const id = session.openedId;
+    if (session.project.beta) holdBetaKey(session.project);
     if (session.playing) await stopPlayback();
     session.project.key = transposeKey(session.project.template.key, session.project.transpose || 0);
     await persist(async () => {});

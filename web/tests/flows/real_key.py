@@ -1,8 +1,8 @@
 """Real voices decide the key and say the speed (Hillel, 2026-11-02): "Prefer the real key" and "Full speed only, said
-plainly". The mock gives Amazing Grace's alto (B3 to B4, 59 to 71) a real voice. A singer whose range covers the
-alto within two semitones (61 to 73: the old rule moved the key up 2) opens it in the song's own key, hears the real
-voice, and is told "Real voices sing this key: Alto fits your range."; a range further off (66 to 78) moves the key
-as before and hears the synth. Session settings says "Real voices play at full speed.", and slowing down plays the
+plainly". The mock gives Amazing Grace's alto (B3 to B4, 59 to 71) a real voice. A singer whose range covers
+all of the alto (57 to 73) opens it in the song's own key, hears the real voice, and is told "Real voices sing this key:
+Alto fits your range."; one who can't reach its top two semitones (55 to 69) gets the song two lower and hears the synth:
+easy to sing comes first (Hillel, 2026-12-22). Session settings says "Real voices play at full speed.", and slowing down plays the
 synth.
 """
 import sys
@@ -28,9 +28,8 @@ def alto_song(f, low, high):
     f.wait("document.querySelector('[data-way=whole]')", what="the ways")
     f.run("document.querySelector('[data-way=whole]').click()")
     # Game mode's part select comes next (the alto already picked): its Sing starts it.
-    f.wait("!document.querySelector('[data-way]') || document.querySelector('[data-select-sing]')", what="past the ways")
-    if f.js("!!document.querySelector('[data-select-sing]')"):
-        f.run("document.querySelector('[data-select-sing]').click()")
+    # It may come a moment after the ways have gone, so its Sing is pressed whenever it's there, until the part has its key.
+    f.wait(f"(document.querySelector('[data-select-sing]')?.click(), !document.querySelector('[data-way]') && !!{SESSION}.session.practice?.sing?.keyChosen)", what="past the ways, the part's key chosen")
     return song
 
 
@@ -38,8 +37,8 @@ def journey(f):
     f.go("/?api=mock&scenario=", "document.querySelector('#app header')")
     f.run(f"{AUDIO}.unlock()")
 
-    # Within two semitones: the song's own key, the real voice, and the line saying why.
-    alto_song(f, 61, 73)
+    # All of it in range: the song's own key, the real voice, and the line saying why.
+    alto_song(f, 57, 73)
     line = t(f, "sing.realKey", {"part": "Alto"})
     f.wait(f"document.body.textContent.includes({line!r})", what="the real key's line")
     f.wait(f"{SESSION}.session.guidesVersion > 0 && !{SESSION}.session.preparing && {VOICE}?.kind", timeout=30, what="the alto's guide ready")
@@ -58,9 +57,9 @@ def journey(f):
     f.wait(f"{VOICE}?.kind === 'synth' && {VOICE}?.why === 'speed'", timeout=30, what="slowed: the synth")
     f.run(f"await (await import('/js/stores/session.js')).setSpeed(1)")
 
-    # Further off: the key moves as before, the synth sings, and the real line isn't said.
-    alto_song(f, 66, 78)
-    f.wait(f"({SESSION}.session.project.transpose || 0) !== 0", timeout=20, what="the key moved to fit")
+    # Its top two semitones too high: the song comes down two, the synth sings, and the real line isn't said.
+    alto_song(f, 55, 69)
+    f.wait(f"({SESSION}.session.project.transpose || 0) === -2", timeout=20, what="the key two lower, to fit")
     try:
         f.wait(f"{SESSION}.session.guidesVersion > 0 && !{SESSION}.session.preparing && {VOICE}?.why === 'key'", timeout=60, what="the synth, in the moved key")
     except AssertionError:  # said with what Sing had instead, so a failure says why

@@ -71,7 +71,7 @@ export const HomeExplore = {
             <!-- A phone: one row across, each tile with its group's name over it (Home v2). -->
             <ul class="mt-3 -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:hidden">
                 <li v-for="item in phoneRow" :key="item.key" class="w-64 shrink-0 snap-start" data-course-card="explore" :data-explore-tile="item.key">
-                    <a :href="href(key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, key)">
+                    <a :href="href(item.key)" class="flex h-full flex-col gap-1.5 rounded-[var(--radius-card)] p-4 [background:var(--fill-2)] hover:brightness-110" @click="open($event, item.key)">
                         <span v-if="item.group" class="t-section">{{ t(GROUPS[item.group]) }}</span>
                         <span class="flex items-start justify-between gap-2 font-bold text-cream"><span>{{ t(WORDS[item.key].name) }}</span><span class="go-corner" aria-hidden="true"></span></span>
                         <span class="text-sm text-muted">{{ line(item.key) }}</span>

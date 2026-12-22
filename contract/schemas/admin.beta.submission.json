@@ -28,7 +28,8 @@
         "createdAt",
         "publish",
         "kind",
-        "clip"
+        "clip",
+        "transpose"
     ],
     "properties": {
         "id": {
@@ -105,6 +106,10 @@
                 "baritone",
                 null
             ]
+        },
+        "transpose": {
+            "type": "integer",
+            "description": "Half steps from the song's own key to the one it was sung in (`template.key`), -7 to 7. Not 0: once accepted it's kept to download, and never published (`publish` stays none, `guide` null)."
         },
         "status": {
             "type": "string",

@@ -39,6 +39,8 @@
                             "version",
                             "partKey",
                             "partName",
+                            "key",
+                            "transpose",
                             "guide",
                             "takes"
                         ],
@@ -57,6 +59,14 @@
                             },
                             "partName": {
                                 "type": "string"
+                            },
+                            "key": {
+                                "type": "string",
+                                "description": "The key these takes are sung in."
+                            },
+                            "transpose": {
+                                "type": "integer",
+                                "description": "Half steps from the song's own key, -7 to 7. Takes in another key are a group of their own, with no guide."
                             },
                             "guide": {
                                 "type": [

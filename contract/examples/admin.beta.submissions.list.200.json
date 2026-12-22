@@ -16,6 +16,7 @@
                 "key": "G"
             },
             "partKey": "alto",
+            "transpose": 0,
             "status": "submitted",
             "failure": null,
             "sampleRate": 48000,

@@ -1,6 +1,7 @@
 // The AI marking inside exported files (EU AI Act Article 50; auth.config's `aiMark`): a WAV holding an AI voice carries
 // it as LIST/INFO ICMT and ISFT and as a bext Description; an MP3 as an ID3 COMM and TXXX AI_GENERATED / AI_GENERATOR;
 // a file without one is never marked.
+import { mp4Mark } from '/js/ai-mark.js';
 import { encodeWav } from '/js/wav.js';
 import { id3Tag } from '/js/mp3.js';
 import { assert, test } from './harness.js';
@@ -76,4 +77,11 @@ test('ai mark: an MP3 holding an AI voice carries ID3 COMM and TXXX AI_GENERATED
         return [utf(body.slice(0, end)), utf(body.slice(end + 2))];
     });
     assert(JSON.stringify(txxx) === JSON.stringify([['AI_GENERATED', 'true'], ['AI_GENERATOR', MARK.generator], ['DIGITAL_SOURCE_TYPE', MARK.digitalSourceType]]), JSON.stringify(txxx));
+});
+
+test('ai mark: an MP4 made here ends with a box of XMP that says so, and names its own length', () => {
+    const box = mp4Mark(MARK);
+    const words = new TextDecoder().decode(box);
+    assert(new DataView(box.buffer).getUint32(0) === box.length && new TextDecoder().decode(box.slice(4, 8)) === 'uuid', 'one whole box');
+    assert(words.includes(`${MARK.text}</rdf:li>`) && words.includes(`Iptc4xmpExt:DigitalSourceType="${MARK.digitalSourceType}"`), words.slice(24));
 });

@@ -383,6 +383,7 @@
     "/js/public/flight-follow.js",
     "/js/flight-ears.js",
     "/js/dsp.js",
+    "/js/flight-next.js",
     "/js/theory.js",
     "/js/pitchtrack.js"
   ],

@@ -35,7 +35,8 @@ export function voiceNote(useRange) {
     const voices = Object.values(session.guideVoices);
     // Only AI voices behind the reason (js/ai-voices.js): said as AI voices, never "a real singer".
     const onlyAi = (why) => voices.filter((v) => v.why === why).every((v) => v.ai);
-    if (voices.some((v) => v.why === 'key')) {
+    // A part a singer was asked for in another key stays in it (js/beta.js): there's no way back to offer.
+    if (voices.some((v) => v.why === 'key') && !project.beta) {
         const original = keyLabel(template.key);
         const ai = onlyAi('key');
         return {

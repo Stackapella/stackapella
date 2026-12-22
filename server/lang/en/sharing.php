@@ -85,7 +85,7 @@ return [
             'play' => 'Watch and listen',
             'over' => 'Start over',
             'again' => 'Watch again',
-            'stars' => ':stars of :rings stars',
+            'stars' => ':stars of :rings rings',
             'learn' => 'Learn this song',
             'sing' => 'Sing harmony with :name',
             'sing_this' => 'Sing harmony with this',

@@ -41,7 +41,7 @@ const VERDICT = {
 
 /** Whether this device and mic have had their sound check. */
 /** A beta part's status, as My parts and the home show it. */
-export { BETA_STATUS } from '../beta-status.js';
+export { betaStatus } from '../beta-status.js';
 
 export function soundChecked() {
     return !!audio.mic && local.get('stackapella.beta.soundCheck') === audio.mic.label;
@@ -50,12 +50,13 @@ export function soundChecked() {
 /** What's being recorded for Hillel, his note on the phrase he pinned it to, and Check and send. */
 export const BetaBanner = {
     components: { Icon },
-    props: { partName: String, song: String, note: String, phrase: Number, looping: Boolean, canSend: Boolean, bar: { type: Object, default: () => DEFAULT_BAR }, recording: Boolean },
+    // songKey: the key it was asked for in, when it isn't the song's own.
+    props: { partName: String, song: String, songKey: { type: String, default: null }, note: String, phrase: Number, looping: Boolean, canSend: Boolean, bar: { type: Object, default: () => DEFAULT_BAR }, recording: Boolean },
     emits: ['loop', 'send', 'parts', 'tell'],
     template: `
         <div class="border-b border-line bg-part-4/10 px-4 py-2.5 text-sm text-cream">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span>{{ t('beta.studio.recordingFor', { part: partName, song }) }}</span>
+                <span data-recording-for>{{ songKey ? t('beta.studio.recordingForKey', { part: partName, song, key: songKey }) : t('beta.studio.recordingFor', { part: partName, song }) }}</span>
                 <a v-if="!recording" href="/record" class="btn-go" @click.prevent="$emit('parts')">{{ t('beta.parts.title') }}</a>
                 <button type="button" class="btn-ghost btn-sm" @click="$emit('tell')">{{ t('beta.tell.button') }}</button>
                 <button v-if="canSend" type="button" class="btn-primary btn-sm ms-auto" @click="$emit('send')">{{ t('beta.studio.checkAndSend') }}</button>
@@ -189,6 +190,7 @@ export const BetaReport = {
         hearing: Boolean, // the take is playing in the mix
         busy: Boolean,
         canUsePrevious: Boolean, // the take before this one can come back
+        otherKey: Boolean, // asked for in another key than the song's: learners never hear it
     },
     emits: ['close', 'send', 'again', 'loop', 'hear', 'previous', 'tell', 'course'],
     data: () => ({ result: null, note: '', tries: null }),
@@ -239,7 +241,7 @@ export const BetaReport = {
                         <button type="button" class="btn-secondary btn-sm" @click="$emit('course')">{{ t('beta.report.course') }}</button>
                     </div>
                 </Notice>
-                <button type="button" class="btn-secondary" :aria-pressed="hearing" @click="$emit('hear')"><Icon :name="hearing ? 'stop' : 'play'" :size="16" /> {{ hearing ? t('studio.stop') : t('beta.report.hear') }}</button>
+                <button type="button" class="btn-secondary" :aria-pressed="hearing" @click="$emit('hear')"><Icon :name="hearing ? 'stop' : 'play'" :size="16" /> {{ hearing ? t('studio.stop') : otherKey ? t('beta.report.hearTogether') : t('beta.report.hear') }}</button>
                 <Field v-if="ready" :label="t('beta.report.note')" :help="t('beta.report.noteHelp')" v-slot="f">
                     <textarea :id="f.id" v-model="note" rows="2" maxlength="1000" class="input" :aria-describedby="f.describedby"></textarea>
                 </Field>

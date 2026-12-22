@@ -8,6 +8,7 @@ import { audio, chooseRoute, closeMic, engine, openMic, unlock, useEstimate } fr
 import { account } from './stores/account.js';
 import { submitScore } from './components/boards.js';
 import * as db from './db.js';
+import { waitingTake } from './choir-take-state.js';
 import { ears } from './flight-ears.js';
 import { ownCopies, ownCopy } from './group-songs.js';
 import { hasTake } from './practice.js';
@@ -16,7 +17,7 @@ import { bleedCheck } from './quality.js';
 import { scoreSummary } from './report.js';
 import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
-import { loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
+import { loadProjects, projects, savePart, saveProject, startFromTemplate } from './stores/projects.js';
 import { addMySlot, closeSession, finishRecording, openSession, session, setDrone, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
 
 /** The app's mic, opened (a tap's work): resolves to whether it opened. */
@@ -101,6 +102,23 @@ export function keepFree(part, name) {
 /** The flight kept with its take on this device, to be opened again (flight-share.js, flightData). It's never synced. */
 export function keepFlight(part, data) {
     updatePart(part, { flight: { ...data, takeId: part.takeId } });
+}
+
+/**
+ * A flight of a song's tune as the recording an AI choir's voice is made from ("Hear yourself as an AI choir" takes it from there: its terms, its
+ * check, Make my choir): a project only for that, with a copy of the take. `silent` when it was sung with nothing playing. One already waiting for
+ * this song stays as it is.
+ */
+export async function lendToChoir(template, partId, { shift, silent }) {
+    if (!projects.loaded) await loadProjects();
+    if (waitingTake(projects.all, template.id)) return;
+    const [part, samples] = await Promise.all([db.get('parts', partId), db.getAudio(partId)]);
+    if (!part || !samples) throw new Error('The flight has no take any more');
+    const project = await startFromTemplate(template, { transpose: shift, renderGuides: false, keyChosen: true, focusKey: part.templatePartKey, choir: { requestId: null, forTemplateId: template.id, noHeadphones: silent, whole: !silent, flown: partId } });
+    const slot = (await db.allBy('parts', 'projectId', project.id)).find(({ templatePartKey }) => templatePartKey === part.templatePartKey);
+    const { frames, sampleRate, framesPerPeak, peaks, offsetSeconds, nudgeSeconds, recordedAt } = part;
+    await savePart({ ...slot, frames, sampleRate, framesPerPeak, peaks, offsetSeconds, nudgeSeconds, recordedAt }, samples);
+    await loadProjects();
 }
 
 /** The flight of the take now on `partId`, its song open: `{ project, slot, flight }`, or null when there's none any more. */

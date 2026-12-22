@@ -1,6 +1,7 @@
 """You + choir (js/you-choir-on.js; Hillel, 2026-12-08), off until it's heard and previewed with ?youchoir=1: with headphones on
 Amazing Grace the whole song is offered, on; the take's screen says so and how long; and on the result the full choir is still
-first and the one that plays, with the singer in it one tap away, free. Without the preview, none of it.
+first and the one that plays, with the singer in it one tap away, free. Without the preview, none of it. The whole take is sung to its end
+and Make my choir pressed: the clip and the whole take beside it both go.
 """
 import sys
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import clear_projects, t  # noqa: E402
-from own_choir_take import FLAGS  # noqa: E402
+from own_choir_take import FLAGS, loopback, singing  # noqa: E402
 
 WHOLE = "document.querySelector('[data-you-choir-whole]')"
 PLAYING = "(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing ? p.choirPlaying.heard.join() : ''; })()"
@@ -21,6 +22,14 @@ def start(f, preview):
     f.go(f"/t/amazing-grace/choir?api=mock&scenario=&as=member{'&youchoir=1' if preview else ''}", "document.querySelector('[data-choir-agree], [data-choir-start]')")
     f.run("document.querySelector('[data-choir-agree]')?.click()")
     f.wait("document.querySelector('[data-choir-start]')", what="Start singing")
+
+
+def sing_it(f):
+    """From the choir's page to the take's screen."""
+    f.run("document.querySelector('[data-choir-start]').click()")
+    f.wait("document.querySelector('[data-first-note-usual]')", what="the first-note step")
+    f.run("document.querySelector('[data-first-note-usual]').click()")
+    f.wait("document.querySelector('[data-choir-ready]')", what="the take's screen")
 
 
 def journey(f):
@@ -36,10 +45,7 @@ def journey(f):
     f.wait(f"!{WHOLE}", what="no whole song without headphones")
     f.run("document.querySelector('[data-headphones-pick] [role=radio]:nth-child(1)').click()")
     f.wait(f"{WHOLE}", what="offered again")
-    f.run("document.querySelector('[data-choir-start]').click()")
-    f.wait("document.querySelector('[data-first-note-usual]')", what="the first-note step")
-    f.run("document.querySelector('[data-first-note-usual]').click()")
-    f.wait("document.querySelector('[data-choir-ready]')", what="the take's screen")
+    sing_it(f)
     assert f.js("(await import('/js/stores/session.js')).session.project.choir.whole") is True, "not the whole song"
     assert f.js("document.querySelectorAll('[data-choir-word-line]').length") == 4, "not all of its lines"
     # The result: a choir with a whole take of theirs.
@@ -58,7 +64,23 @@ def journey(f):
     assert f.js("document.querySelector('[data-choir-lane-key=you]').getAttribute('aria-pressed')") == "true", "their lane isn't on"
     f.no_sideways("You + choir")
     f.shot("you-choir")
-    f.run("sessionStorage.removeItem('stackapella.mockChoirLead'); sessionStorage.removeItem('stackapella.youChoir');")
+    f.run("sessionStorage.removeItem('stackapella.mockChoirLead');")
+
+    # Sung to its end (it stops by itself), and made into a choir: the 30 seconds' clip, with the whole take beside it, go out.
+    start(f, preview=True)
+    f.wait(f"{WHOLE}", what="the whole song offered once more")
+    sing_it(f)
+    f.mic_checked()
+    loopback(f)
+    f.run("document.querySelector('[data-choir-record]').click()")
+    singing(f)
+    f.wait("document.querySelector('[data-choir-make], [data-choir-force]')", timeout=75, what="the review, once the song has ended")
+    assert f.js("globalThis.mockChoirClip ?? null") is None, "sent before they said so"
+    f.run("document.querySelector('[data-choir-make], [data-choir-force]').click()")
+    f.wait("document.querySelector('[data-choir-wait]')", timeout=30, what="the choir being made from the whole take")
+    clip, lead = f.js("[mockChoirClip, mockChoirLead]")
+    assert clip["clipTemplateId"] == "amazing-grace" and lead and lead["frames"] > clip["frames"] > 0, (clip, lead)
+    f.run("sessionStorage.removeItem('stackapella.youChoir'); sessionStorage.removeItem('stackapella.mockChoirMaking'); sessionStorage.removeItem('stackapella.mockChoir');")
     clear_projects(f)
 
 

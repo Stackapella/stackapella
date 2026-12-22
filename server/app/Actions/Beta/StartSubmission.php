@@ -83,7 +83,8 @@ final class StartSubmission
             // Below the bar: not sent (the app offers Send only above it; this is the server's check).
             TakeBar::ensureCleared($take['scores'] ?? null);
 
-            $key = (string) ($version->data['key'] ?? '');
+            // The key it was asked for in: the song's own, or the one Hillel chose for this singer.
+            $key = $assignment->sungKey((string) ($version->data['key'] ?? ''));
 
             if (($take['key'] ?? null) !== $key) {
                 throw ValidationException::withMessages(['key' => __('validation.take_key', ['key' => $key])]);

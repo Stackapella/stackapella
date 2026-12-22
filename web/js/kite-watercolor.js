@@ -1,10 +1,10 @@
 // Evening Kite in watercolor (docs/kite-game-plan.md; Hillel picked it, 2026-12-21: "I like watercolor best but i want it
 // more beautiful ... make it breathtaking", then "lets use one look for both and make it great"). The song is a day: a
 // bright afternoon at its first note, golden hour, a blazing sunset, and the first stars at its last phrase, tied to the
-// song's own position so the last ring and the stars land under them. Painted clouds at several depths (they keep to the
-// side), fireflies at dusk, a bloom of colour at each phrase's end, and the
-// tune painted as light across the night. Everything behind the flight, from the land and the light to the paper it's all
-// painted on and the sunrise after the stars, is the song's own world (flight-world/index.js; docs/fly-worlds-plan.md).
+// song's own position so the last ring lands under them. Painted clouds at several depths (they keep to the
+// side), fireflies at dusk, a bloom of colour at each phrase's end, and every
+// ring caught going up into the night as a firework. Everything behind the flight, from the land and the light to the paper it's all
+// painted on and the sunrise after them, is the song's own world (flight-world/index.js; docs/fly-worlds-plan.md).
 // How it moves (the animation review, 2026-12-22): the picture holds and the plane moves in it, one long lens at one
 // distance framed by the song itself; what's past dissolves; nothing pops in, out, or between the lens and the plane.
 // Our own shaders on three.js, no art files. A phone that can't keep up drops the shadows, the mist and the
@@ -14,13 +14,14 @@ import * as THREE from 'three';
 import { flightFeel } from './flight-camera.js';
 import { distanceOf, frameOf, heightIn, shiftOf, unitOf, viewOf } from './flight-frame.js';
 import { pace, startingTier } from './flight-pace.js';
+import { byRank, nowNext } from './flight-next.js';
 import { flightNotes, reachFor } from './flight-notes.js';
-import { flightPlanes, NOISE, spring, strokeMaterial } from './flight-plane.js';
+import { flightPlanes, NOISE, spring } from './flight-plane.js';
 import { arrives, FIRST_LIGHT, READ, RISE } from './flight-victory.js';
 import { nearCloud } from './flight-world/clouds.js';
 import { DAWN_SECONDS, flightWorldSteps } from './flight-world/index.js';
 import { LENS } from './flight-world/passes.js';
-import { farewellFor } from './flight-world/wonders/farewell.js';
+import { farewellFor, sendOff } from './flight-world/wonders/farewell.js';
 import { finale } from './flight-world/wonders/finale.js';
 import { dice, seedOf } from './flight-world/worlds.js';
 import { everyNote, inBreath, pathX, ringBeat } from './kite-game.js';
@@ -40,8 +41,8 @@ const OVER = { transparent: true, blending: THREE.CustomBlending, blendSrc: THRE
 
 /**
  * A ring as a loose brush stroke, its reach the wind's tolerance. Those to come own the picture: warm paint in an ink line
- * (gold by dusk, so they never sink into the sunset), the very next one the clearest (`uNext`), two more behind it, the
- * rest faint dots (`uEmph`); the next fills with light while the sight line runs through it (`uFillAmount`). Caught, it
+ * (gold by dusk, so they never sink into the sunset), the very next one the clearest (`uNext`), at most two more behind it
+ * (`uEmph`; flight-next.js) and nothing past them; the next fills with light while the sight line runs through it (`uFillAmount`). Caught, it
  * flashes with light (`uLitAmount`), then its paint washes out into the paper (`uWash`). Missed, it never lights: it dries
  * to a broken pencil line and is gone (`uDry`). A harmony fork's ring is teal (`uFork`), and nothing else is. `uDraw`
  * draws it round (the liftoff ring).
@@ -113,21 +114,6 @@ const FORK_X = 2.6; // a harmony fork's rings sit this far to the side, like a r
 const FLECKS = 18; // paper flecks in a catch's burst
 const BURSTS = 16; // bursts kept at once
 
-/** The stars at the end, as big as `size` pixels. */
-const starMaterial = (U, size) => new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { ...U, uIn: { value: 0 }, uPale: { value: 0 }, uRatio: { value: size } },
-    vertexShader: /* glsl */ `attribute float aHarmony, aSeed; uniform float uIn, uRatio, uTime, uStill; varying float vHarmony; varying float vOn;
-        void main() { vHarmony = aHarmony; vOn = smoothstep(aSeed, aSeed + 0.1, uIn); float tw = uStill > 0.5 ? 1.0 : 0.85 + 0.15 * sin(uTime * 2.0 + aSeed * 90.0);
-        vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uRatio * vOn * (1.0 + 0.6 * vOn * (1.0 - vOn)) * tw; }`,
-    fragmentShader: /* glsl */ `uniform float uPale; varying float vHarmony; varying float vOn; void main() { vec2 q = gl_PointCoord - 0.5; float r = length(q);
-        float rays = max(0.0, 1.0 - abs(q.x) * 14.0) * max(0.0, 1.0 - abs(q.y) * 2.2) + max(0.0, 1.0 - abs(q.y) * 14.0) * max(0.0, 1.0 - abs(q.x) * 2.2);
-        float a = (1.0 - smoothstep(0.0, 0.18, r)) + rays * 0.7 + (1.0 - smoothstep(0.0, 0.5, r)) * 0.25; if (a * vOn < 0.01) discard;
-        vec3 c = mix(vec3(1.0, 0.86, 0.5), vec3(0.55, 0.95, 0.88), vHarmony); gl_FragColor = vec4(mix(c, vec3(1.0), 1.0 - smoothstep(0.0, 0.12, r)), a * vOn * (1.0 - 0.8 * uPale)); }`,
-});
-
 // One renderer to a canvas, kept from flight to flight with its brushes: a material for each compiled program, held back when a
 // scene is let go, so the next one (Fly again, another song) finds them ready instead of having a phone compile forty shaders again.
 const easels = new WeakMap();
@@ -157,12 +143,12 @@ export function putAway(canvas) {
 
 /**
  * The paper flight's scene: `update(state, beat, dt)` through the count-in and the flight, `rest(dt, { progress, voiced })`
- * while the plane waits on the grass for the singer's note, `finish(state)` for the constellation ending (it returns the
- * stars, `{ u, v, harmony }` from 0 to 1, for the share card), `project(beat, midi)` for where a pitch is on the screen,
+ * while the plane waits on the grass for the singer's note, `finish(state)` for the ending, each ring caught a firework (it returns
+ * them, `{ x, y, size, paints, met }`, for the chimes and the share card), `project(beat, midi)` for where a pitch is on the screen,
  * `join(state)` when it takes over a flight already under way, and `render`, `resize`, `dispose`. `lite` starts without the reflection, the particles and the paper pass. `phone` is a small
  * screen's lighter world, `touch` a phone or tablet's fewer pixels; `tier` how much to draw to begin with and `screen` the
- * screen's own frame in seconds (flight-pace.js). `sunrise` lets the ending's camera sink back to the hills once the stars
- * have been read and the sun come up. `world` names a world outright (flight-world/worlds.js), else the course's song has
+ * screen's own frame in seconds (flight-pace.js). `sunrise` lets the ending's camera sink back to the hills once the fireworks
+ * are out and the sun come up. `world` names a world outright (flight-world/worlds.js), else the course's song has
  * its own. `feel` is how much the camera goes with the plane (flight-camera.js: 1 as it is, 0 not at all). `flight`, an unsigned
  * 32-bit number, new each time, makes this flight's own land; left out, it's the song's (the same one every time, for a film or a
  * test). `friends`, `[{ tint, side }]`: planes beside this one, `side` -1 or 1, whose states are `update`'s last argument (flight-together.js); a
@@ -292,7 +278,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         mesh.renderOrder = 5;
         mesh.visible = !course.free;
         scene.add(mesh);
-        return { mesh, material, home: mesh.position.clone(), turn: i * 1.3, midi: note.midi, beat: note.beat, over: beat, until: note.beat + note.length, fork, gap: 0, wash: 0, litAt: null, washAt: null, dryAt: null, brush: false };
+        return { mesh, material, home: mesh.position.clone(), turn: i * 1.3, midi: note.midi, beat: note.beat, over: beat, until: note.beat + note.length, fork, gap: 0, wash: 0, grown: 0, litAt: null, washAt: null, dryAt: null, brush: false };
     };
     const rings = course.notes.map((note, i) => makeRing(note, i, false));
     const forks = course.forks.map((note, i) => makeRing(note, i, true));
@@ -409,7 +395,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const notesAhead = flightNotes(U, course, { keep, still, ...grid });
     scene.add(notesAhead.mesh);
 
-    // The night's farewell, once the singer's stars are up: fireworks, or for a quiet song falling stars.
+    // The night's farewell: the rings' own fireworks and the great ones, or for a quiet song soft lights and falling stars.
     const farewell = finale(scene, U, { kind: farewellFor(course.song), phone, still, keep, roll: dice((flight ?? seedOf(course.song?.id)) ^ 0xf17e) });
 
     // Fireflies at dusk and night along the valley (none with reduced motion: they'd flicker).
@@ -450,9 +436,16 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     depthTexture.format = THREE.DepthStencilFormat;
     depthTexture.type = THREE.UnsignedInt248Type;
     const target = keep(new THREE.WebGLRenderTarget(1, 1, { depthTexture, stencilBuffer: true }));
-    const paperMat = world.paper(target, camera);
+    const wash = keep(new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }));
+    const wet = keep(new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }));
+    const washMat = world.wash(target);
+    const wetMat = world.wet(wash);
+    const paperMat = world.paper(target, camera, wash, wet);
     const paperScene = new THREE.Scene();
-    paperScene.add(new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), paperMat));
+    const sheetShape = keep(new THREE.PlaneGeometry(2, 2));
+    paperScene.add(new THREE.Mesh(sheetShape, paperMat));
+    /** What's painted before it, each on its own smaller sheet: [the sheet, what paints it, how many times smaller]. */
+    const before = [[wash, washMat, 2], [wet, wetMat, 8]].map(([on, material, by]) => ({ on, by, material, scene: new THREE.Scene().add(new THREE.Mesh(sheetShape, material)) }));
     const paperCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
     // Four tiers (docs/fly-worlds-plan.md): everything; half the grass, no shadows and fewer pixels; no grass or mist, and fewer still; and
@@ -485,7 +478,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const takeoff = { beat: null, from: null, start: null, k: 1 }; // from the grass into the song's own time, with no cut
     let baseFov = 60;
     let lens = 54; // the first picture's own, that it was composed for
-    let finished = null;
+    let finished = false;
     let sway = 0;
     let climb = 0;
     let flownTo = 0;
@@ -539,6 +532,10 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             renderer.setSize(w, h, false);
         }
         target.setSize(Math.round(w * ratio), Math.round(h * ratio));
+        before.forEach(({ on, by }) => on.setSize(Math.max(1, Math.round((w * ratio) / by)), Math.max(1, Math.round((h * ratio) / by))));
+        const brush = Math.max(1, ratio) / ratio; // CSS px of a stroke, in the picture's own
+        washMat.uniforms.uStep.value.set((1.15 * brush) / w, (1.15 * brush) / h);
+        wetMat.uniforms.uStep.value.set((7 * brush) / w, (7 * brush) / h);
         paperMat.uniforms.uRes.value.set(w * ratio, h * ratio);
         paperMat.uniforms.uScale.value = Math.max(1, ratio);
         paperMat.uniforms.uAspect.value = w / h;
@@ -706,6 +703,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const WASH = 0.45; // seconds a caught ring takes to wash out, less where the notes run quicker
     const DRY = 0.4; // and a missed one to dry up
     const WAIT = 2.1; // how far ahead of the plane a ring waits while its note can still be caught
+    const GROW = 0.45; // and a new one to grow in
+    const EMPHASIS = [1, 0.68, 0.45]; // the one to sing, the next, the one after
     const MEET = 0.16; // seconds a caught ring takes to come to the plane
     [rings, forks].forEach((line) => line.forEach((shown, i) => {
         const until = line[i + 1] ? (line[i + 1].over - shown.over) * course.secondsPerBeat : 1;
@@ -717,7 +716,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
      * comes to the plane, then washes out round it. Its note over, uncaught: it dries to a broken line, sinks a little and
      * is gone. Never colour alone: one swells and blooms, the other sags and breaks up. With reduced motion both only fade.
      */
-    function showRing(shown, ring, beat, dt, emph, isNext, soon) {
+    function showRing(shown, ring, beat, dt, rank, first) {
         if (course.free) return;
         const { material, mesh } = shown;
         const u = material.uniforms;
@@ -764,11 +763,19 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             return;
         }
         const ahead = (shown.over - beat) * BEAT;
-        mesh.visible = soon && ahead < 118; // further off it's a dot lost in the haze, and a long song has hundreds
+        mesh.visible = rank !== undefined && ahead < 118; // further off it's lost in the haze
+        if (!mesh.visible) {
+            shown.grown = 0;
+            return;
+        }
+        // A new one grows out of the paper as a caught one goes back into it, never there all at once.
+        if (!shown.grown) u.uEmph.value = byRank(EMPHASIS, rank);
+        shown.grown = Math.min(1, shown.grown + dt / GROW);
+        u.uWash.value = 1 - smooth(shown.grown);
         if (ahead < WAIT + 3) place(WAIT + 0.3 * Math.log1p(Math.exp((ahead - WAIT) / 0.3))); // eased into the wait, never a stop
-        u.uEmph.value += (emph - u.uEmph.value) * Math.min(1, dt * 6);
-        u.uNext.value += ((isNext ? 1 : 0) - u.uNext.value) * Math.min(1, dt * 7);
-        const filled = isNext && Math.abs(plane.position.y - shown.home.y) <= course.tolerance * UNIT ? 1 : 0;
+        u.uEmph.value += (byRank(EMPHASIS, rank) - u.uEmph.value) * Math.min(1, dt * 6);
+        u.uNext.value += (Math.max(0, 1 - rank) - u.uNext.value) * Math.min(1, dt * 7);
+        const filled = first && Math.abs(plane.position.y - shown.home.y) <= course.tolerance * UNIT ? 1 : 0;
         u.uFillAmount.value += (filled - u.uFillAmount.value) * Math.min(1, dt * 10);
     }
 
@@ -840,17 +847,12 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             boost.streakMesh.instanceMatrix.needsUpdate = true;
         }
 
-        // The rings still to come: the next the clearest (one waiting for its note is still the next), two more behind it, the
-        // rest faint dots.
-        const ahead = [];
-        state.rings.forEach((ring, i) => {
-            if (ring.state === 'ahead' && beat < rings[i].until) ahead.push(i);
-        });
-        const emphasis = (i) => [1, 0.68, 0.45][ahead.indexOf(i)] ?? 0.12;
-        const next = ahead[0];
-        const lastSoon = ahead[15] ?? Infinity; // past the sixteenth to come they'd be dots on dots
-        rings.forEach((shown, i) => showRing(shown, state.rings[i], beat, dt, emphasis(i), i === next, i <= lastSoon));
-        forks.forEach((shown, i) => showRing(shown, state.forks[i], beat, dt, emphasis(course.forks[i].pair), course.forks[i].pair === next, course.forks[i].pair <= lastSoon));
+        // The rings still to come: the one to sing, the next, and one after for a quick leap. Nothing past them.
+        const toSing = nowNext(course).toSing(state, beat);
+        const first = toSing[0]?.index;
+        const rankOf = new Map(toSing.map(({ index, rank }) => [index, rank]));
+        rings.forEach((shown, i) => showRing(shown, state.rings[i], beat, dt, rankOf.get(i), i === first));
+        forks.forEach((shown, i) => showRing(shown, state.forks[i], beat, dt, rankOf.get(course.forks[i].pair), course.forks[i].pair === first));
         for (const event of state.events) {
             if (event.type === 'harmony') {
                 burst(beside[0] ? spot.lerpVectors(plane.position, beside[0].made.mesh.position, event.kind === 'light' ? 0 : 0.5) : spot.copy(plane.position));
@@ -894,60 +896,53 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         return { x: spot.x * 0.5 + 0.5, y: 0.5 - spot.y * 0.5 };
     }
 
-    // The ending: night has come. The rings you caught rise and become stars, placed by the beat they were sung on and how
-    // high, so the stars are the melody you sang; a stroke of light joins them. Missed rings leave no star.
-    let stars = null;
-    // The ending's time, in seconds: the rings rise into stars, the tune is left to be read, then (with `sunrise`, for a sky
-    // that has one: `dawn` goes 0 to 1) the camera sinks back until the hills hold the lower third and the stars pale.
+    // The ending: night has come. The rings you caught draw themselves again over the valley and go up, in the order you sang them, and each
+    // opens as a firework on its own note of the winning sound (flight-victory.js); then the great ones. A missed ring has none.
+    let ending = null;
+    // Its time, in seconds: the rings go up, the great ones and the dark after them, then (with `sunrise`, for a sky that has one: `dawn` goes
+    // 0 to 1) the camera sinks back until the hills hold the lower third, the sun comes up and the plane flies home.
     const ENDING = { rise: RISE, read: READ, dawn: DAWN_SECONDS };
     let dawn = 0;
+    /** `sung`, when two sang: `{ stars, line }`, the harmonies they held together and the line sung beside the rings (flight-together.js). */
     function finish(state, { sung = null } = {}) {
+        const phraseAt = (beat) => Math.max(0, phrases.findLastIndex(({ start }) => beat >= start - 0.01));
         const caught = [
-            ...(sung?.stars ?? []).map(({ beat, midi }) => ({ ring: { state: 'through' }, shown: { beat, midi }, harmony: true, met: true })), // no ring to rise: they only light
             ...state.rings.map((ring, i) => ({ ring, shown: rings[i], harmony: false })),
             ...state.forks.map((ring, i) => ({ ring, shown: forks[i], harmony: true })),
         ].filter((c) => c.ring.state === 'through').sort((a, b) => a.shown.beat - b.shown.beat);
-        [...rings, ...forks].forEach((shown) => {
-            if (!caught.some((c) => c.shown === shown)) shown.mesh.visible = false;
-        });
+        [...rings, ...forks].forEach((shown) => (shown.mesh.visible = false));
+        const flownAt = (beat) => clamp(beat / course.beats, 0, 1);
+        const goesUp = [
+            ...caught.map((c, i) => ({ shown: c.shown, beat: c.shown.beat, harmony: c.harmony, voice: sung ? 'theirs' : null, at: arrives(i, caught.length) })),
+            // Sung with a friend's flight: a firework every couple of beats of one's own line too, and a great one wherever the two held a harmony.
+            ...(sung?.line ?? []).flatMap((run) => run.filter((point, i) => !i || Math.floor((point.beat - run[0].beat) / 2.25) > Math.floor((run[i - 1].beat - run[0].beat) / 2.25))).map(({ beat }) => ({ beat, voice: 'mine' })),
+            ...(sung?.stars ?? []).map(({ beat }) => ({ beat, voice: 'met' })),
+        ].map((one) => ({ ...one, u: flownAt(one.beat), phrase: phraseAt(one.beat), at: one.at ?? 0.36 + 0.44 * flownAt(one.beat) ** 0.8 }));
         const portrait = camera.aspect < 1;
-        const endBeat = course.beats + 1;
         const from = camera.position.clone();
         const fromLook = look.clone();
-        // The camera only tilts up from where it is and drifts back a little: the land sinks away and the sky fills the frame.
+        // The camera only tilts up from where it is and drifts back a little: the sky fills the frame, and the water under it holds what's in it.
         const half = Math.tan((baseFov * Math.PI) / 360);
         const eye = from.clone().add(new THREE.Vector3(0, 2.5, 3));
-        const tilt = Math.atan(half * 0.72);
+        const tilt = Math.atan(half * 0.54);
         const toward = new THREE.Vector3(0, Math.sin(tilt), -Math.cos(tilt));
         const FAR = 140;
         const centre = eye.clone().addScaledVector(toward, FAR);
         const right = new THREE.Vector3(1, 0, 0);
         const up = new THREE.Vector3().crossVectors(right, toward).normalize();
         const tall = FAR * half; // half the picture's height out there
-        const W = tall * 2 * camera.aspect * (portrait ? 0.8 : 0.6);
-        // A long tune is written in rows, as staves are, or its stars would crowd into one bright block.
-        const rows = clamp(Math.round(caught.length / (portrait ? 45 : 70)), 1, 5);
-        const H = tall * 2 * (portrait ? 0.22 : 0.3) * (rows > 1 ? 1.25 : 1);
-        const lifted = tall * 0.42; // clear of the end's words
-        const smaller = Math.min(1, 32 / Math.max(1, caught.length)); // a long song's stars
-        const lanterns = Math.ceil(caught.length / 40); // about forty rings rise; in a long song the other stars just light
-        /** Where a note is in the sky: along by its beat, up by its pitch, in its row. */
-        const inSky = (beat, midi) => {
-            const u = clamp(beat / course.beats, 0, 1);
-            const v = (midi - course.low) / (course.high - course.low);
-            const row = Math.min(rows - 1, Math.floor(u * rows));
-            const high = rows === 1 ? v - 0.5 : 0.5 - (row + 0.5) / rows + ((v - 0.5) * 0.8) / rows;
-            return { u, v, row, to: centre.clone().addScaledVector(right, (u * rows - row - 0.5) * W).addScaledVector(up, lifted + high * H) };
-        };
-        const slots = caught.map((c, i) => {
-            const { u, v, row, to } = inSky(c.shown.beat, c.shown.midi);
-            // Each ring comes back where the valley meets the sky, under its own star, in the order it was sung.
-            const from2 = new THREE.Vector3(eye.x + (u - 0.5) * 22 * Math.min(1, camera.aspect), framing.middle - 5 + bump(i, 31) * 0.8, zOf(endBeat) - 16 + bump(i, 33) * 5);
-            return { ...c, u, v, x: 2 * (u * rows - row) - 1, row, to, from: from2, rises: !c.met && i % lanterns === 0 };
-        });
-        for (const slot of slots) {
-            if (slot.met) continue;
-            const uniforms = slot.shown.material.uniforms;
+        const [wide, low, high, reach] = portrait ? [0.9 * camera.aspect, 0.08, 0.84, 0.2] : [0.92 * camera.aspect, 0.1, 0.8, 0.27];
+        // One clock for them all, and each voice's own turns of high and low.
+        const voices = [...new Set(goesUp.map((one) => one.voice))].map((voice) => goesUp.filter((one) => one.voice === voice));
+        const opens = voices.flatMap((some) => sendOff(some, portrait ? 7 : 10, still || farewellFor(course.song) === 'stars').map((burst) => ({ ...some[burst.ring], ...burst, px: burst.x * wide, py: low + (high - low) * burst.y, r: reach * burst.size, at: ENDING.rise * some[burst.ring].at }))).sort((a, b) => a.at - b.at);
+        const slots = opens.filter((one) => one.shown).map((one, i) => ({
+            shown: one.shown, end: one.at / ENDING.rise,
+            to: centre.clone().addScaledVector(right, one.px * tall).addScaledVector(up, one.py * tall),
+            // Each comes back over the water, under where it's going.
+            from: new THREE.Vector3(eye.x + (one.px * 0.8 + bump(i, 37) * 0.7 * camera.aspect) * half * 34, framing.middle - 5 + bump(i, 31) * 0.8, eye.z - 34 + bump(i, 33) * 5),
+        }));
+        for (const { shown } of slots) {
+            const uniforms = shown.material.uniforms;
             uniforms.uWash.value = 0;
             uniforms.uDry.value = 0;
             uniforms.uEmph.value = 1;
@@ -955,64 +950,24 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             uniforms.uFillAmount.value = 0;
             uniforms.uLitAmount.value = 0.75;
             uniforms.uDraw.value = 0;
-            slot.shown.mesh.visible = false;
         }
-        // The stars, and the stroke of light through them.
-        const geometry = keep(new THREE.BufferGeometry());
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(slots.flatMap((s) => [s.to.x, s.to.y, s.to.z]), 3));
-        geometry.setAttribute('aHarmony', new THREE.Float32BufferAttribute(slots.map((s) => (sung ? !s.met : s.harmony) ? 1 : 0), 1));
-        geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(slots.map((s, i) => arrives(i, slots.length)), 1));
-        const material = keep(starMaterial(U, Math.min(renderer.domElement.width, renderer.domElement.height) * (0.028 + 0.042 * smaller)));
-        const points = new THREE.Points(geometry, material);
-        points.frustumCulled = false;
-        points.renderOrder = 10;
-        scene.add(points);
-        /** A stroke of light through `runs` of places in the sky, drawn left to right; none ever joins two rows, or two runs. */
-        const strokeThrough = (runs, color, wide) => {
-            const samples = runs.filter((run) => run.length > 1).flatMap((run, n) => new THREE.CatmullRomCurve3(run, false, 'centripetal').getPoints(run.length * 8).map((pt) => Object.assign(pt, { n }))); // on a tight curve, so a leap never loops
-            if (!samples.length) return null;
-            const together = (a, b) => (samples[a] && samples[b] && samples[a].n === samples[b].n ? a : b);
-            const positions = [];
-            const uvs = [];
-            const index = [];
-            const side = new THREE.Vector3();
-            samples.forEach((pt, i) => {
-                const k = i / (samples.length - 1);
-                const w = ((tall * 0.011) / rows ** 0.4) * wide; // as wide on a steep climb as on a level
-                side.subVectors(samples[together(i + 1, i)], samples[together(i - 1, i)]).cross(toward).normalize().multiplyScalar(w);
-                positions.push(pt.x - side.x, pt.y - side.y, pt.z - side.z, pt.x + side.x, pt.y + side.y, pt.z + side.z);
-                uvs.push(k, 0, k, 1);
-                if (i && samples[i - 1].n === pt.n) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
-            });
-            const lineGeometry = keep(new THREE.BufferGeometry());
-            lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            lineGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-            lineGeometry.setIndex(index);
-            const line = new THREE.Mesh(lineGeometry, keep(strokeMaterial(U, color, { light: true })));
-            line.material.uniforms.uReveal.value = 0;
-            line.material.uniforms.uGlow.value = sung ? 0.8 : 0;
-            line.renderOrder = 9;
-            line.frustumCulled = false;
-            scene.add(line);
-            return line;
-        };
-        const inRows = (list) => Array.from({ length: rows }, (_, row) => list.filter((s) => s.row === row).map((s) => s.to));
-        const lines = [strokeThrough(inRows(slots.filter((s) => !s.met)), sung ? 0x5fdccb : 0xffe6a0, 1)];
-        // Sung with a friend's flight: theirs in their plane's color, and the line sung beside it, breaths and all, in one's own.
-        if (sung) lines.push(strokeThrough(sung.line.flatMap((run) => inRows(run.map(({ beat, midi }) => inSky(beat, midi)))), 0xffa552, 0.6));
-        stars = { fov: camera.fov, slots, material, lines: lines.filter(Boolean), beside: beside.map(({ made }) => made.mesh.position.clone().sub(plane.position)), at: 0, seconds: 0, from, fromLook, eye, centre, glide: plane.position.clone(), speed: new THREE.Vector3((pathX(endBeat) - pathX(endBeat - 0.2)) * 5, 0, -BEAT).divideScalar(course.secondsPerBeat) };
+        ending = { size: plane.scale.x, fov: camera.fov, slots, beside: beside.map(({ made }) => made.mesh.position.clone().sub(plane.position)), at: 0, seconds: 0, from, fromLook, eye, centre, glide: plane.position.clone(), speed: new THREE.Vector3((pathX(course.beats + 1) - pathX(course.beats + 0.8)) * 5, 0, -BEAT).divideScalar(course.secondsPerBeat) };
         notesAhead.rest();
-        farewell.begin({ share: slots.length / Math.max(1, course.notes.length + course.forks.length), seconds: ENDING.rise + ENDING.read - FIRST_LIGHT, center: centre, right, up, tall, aspect: camera.aspect });
+        farewell.begin({ rings: opens.map((one) => ({ ...one, at: one.at - FIRST_LIGHT })), share: caught.length / Math.max(1, course.notes.length + course.forks.length), seconds: ENDING.rise + ENDING.read - FIRST_LIGHT, center: centre, right, up, tall, aspect: camera.aspect });
         aura.visible = false;
         if (boost.streakMesh) boost.streakMesh.visible = false;
         blots.forEach((b) => (b.mesh.visible = false));
         finished = true;
         lighting(1, course.beats + 1);
-        return slots.map((s) => ({ u: s.u, v: s.v, x: s.x, harmony: s.harmony, met: !!s.met })); // `x` -1 to 1 across the sky, for its chime
+        // For the chimes (`x`, -1 to 1 across the sky, first one for each ring caught) and for the share card, which paints those with `paints`.
+        const shownAs = ({ u, x = 2 * u - 1, y = 0.5, size = 0, paints = null, voice }) => ({ x, y, size, paints, met: voice === 'met' });
+        const pictured = voices.flatMap((some) => sendOff(some, portrait ? 7 : 10, true).map((burst) => ({ ...some[burst.ring], ...burst })));
+        const opened = new Map(pictured.map((one) => [one.shown, one]));
+        return [...goesUp.slice(0, caught.length).map((one) => shownAs({ ...one, ...opened.get(one.shown) })), ...pictured.filter((one) => !one.shown).map(shownAs)];
     }
 
     function finishing(dt) {
-        const s = stars;
+        const s = ending;
         s.seconds += dt;
         s.at = still ? 1 : Math.min(1, s.seconds / ENDING.rise);
         dawn = sunrise ? clamp((s.seconds - (still ? 0 : ENDING.rise) - ENDING.read) / ENDING.dawn, 0, 1) : 0;
@@ -1024,28 +979,17 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         world.frame(camera, dawn);
         U.uClear.value = smooth(s.at / 0.6);
         farewell.update(s.seconds - (still ? 0 : FIRST_LIGHT));
-        // The caught rings draw themselves back over the valley, one after another, and float up like lanterns to their stars.
-        s.slots.forEach((slot, i) => {
-            const end = arrives(i, s.slots.length) + 0.03;
-            const k = clamp((s.at - (end - 0.34)) / 0.34, 0, 1);
-            if (slot.met) return;
-            const { mesh, material } = slot.shown;
-            mesh.visible = slot.rises && k > 0 && k < 1;
-            if (!mesh.visible) return;
+        for (const { shown: { mesh, material }, from, to, end } of s.slots) {
+            const k = clamp((s.at - (end - 0.18)) / 0.18, 0, 1);
+            mesh.visible = k > 0 && k < 1;
+            if (!mesh.visible) continue;
             const way = k * k * (3 - 2 * k);
-            mesh.position.lerpVectors(slot.from, slot.to, way ** 2.2); // even on the screen: far off, a unit is small
+            mesh.position.lerpVectors(from, to, way ** 2.2); // even on the screen: far off, a unit is small
             mesh.position.y += Math.sin(way * Math.PI) * 1.2;
-            // Its size on the screen eases down to its star's.
-            const depth = mesh.position.distanceTo(camera.position);
-            mesh.scale.setScalar((0.55 - 0.43 * way) * (depth / cam.distance));
+            // Its size on the screen eases down to the firework's heart.
+            mesh.scale.setScalar((0.55 - 0.4 * way) * (mesh.position.distanceTo(camera.position) / cam.distance));
             material.uniforms.uDraw.value = Math.min(1, k * 4);
             mesh.quaternion.copy(camera.quaternion);
-        });
-        s.material.uniforms.uIn.value = still ? 1 : s.at;
-        s.material.uniforms.uPale.value = smooth(dawn / 0.5);
-        for (const line of s.lines) {
-            line.material.uniforms.uPale.value = smooth(dawn / 0.5);
-            line.material.uniforms.uReveal.value = clamp((s.at - 0.42) / 0.55, 0, 1) * 1.02;
         }
         // The plane keeps the speed it had, noses up and climbs away into the night.
         s.speed.y += dt * 8;
@@ -1055,13 +999,18 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         plane.rotation.x = own.pitch.x;
         own.show(s.at < 0.95);
         streamerFrom(flownTo, dt, plane.visible ? 8 * (1 - smooth(s.at / 0.7)) : 0, true);
+        const settled = dawn ? world.homeward(plane, camera, dawn) : 0;
         beside.forEach(({ made }, i) => {
-            made.mesh.position.copy(plane.position).add(s.beside[i]);
+            // They fly home wing to wing, and come down side by side.
+            made.mesh.position.copy(plane.position).addScaledVector(s.beside[i], ((1 - settled) * plane.scale.x) / s.size); // as they grow, coming home, so does the air between them
+            made.mesh.position.x -= 2.7 * settled * (i + 1);
+            made.mesh.position.z += 3.2 * settled * (i + 1); // the nearer of the two, so neither hides the other
+            made.mesh.position.y = Math.max(made.mesh.position.y - 0.4 * settled, dawn ? world.height(made.mesh.position.x, -made.mesh.position.z / BEAT) + 0.34 + 0.46 * settled : -1e3);
+            if (dawn) made.mesh.scale.copy(plane.scale);
             made.mesh.rotation.copy(plane.rotation);
             made.show(plane.visible);
             made.trail({ beat: flownTo, dt, count: 3 * (1 - smooth(s.at / 0.7)), camera });
         });
-        if (dawn) world.homeward(plane, camera, dawn);
         lighting(1, course.beats + 1, dt, { morning: dawn });
     }
 
@@ -1078,28 +1027,24 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         }
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
+        for (const { on, scene: small } of before) {
+            renderer.setRenderTarget(on);
+            renderer.render(small, paperCamera);
+        }
         renderer.setRenderTarget(null);
         renderer.render(paperScene, paperCamera);
     }
 
     const page = paperScene.children[0];
+    const pages = [...before.map(({ scene: small }) => small.children[0]), page];
     /** The brushes `what` is painted with, compiled for the sheet they paint on: three.js makes another for another sheet's colors. */
     function compile(what) {
-        renderer.setRenderTarget(paper && what !== page ? target : null);
+        const sheetFor = pages.indexOf(what);
+        renderer.setRenderTarget(!paper || what === page ? null : before[sheetFor]?.on ?? target);
         renderer.compile(what, camera, scene);
         renderer.setRenderTarget(null);
     }
 
-    /** What the ending paints with, made with the rest: the stars and the light through them, a point and a sliver of each. */
-    const encore = new THREE.Group();
-    {
-        const point = keep(new THREE.BufferGeometry());
-        point.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -5], 3));
-        for (const name of ['aHarmony', 'aSeed']) point.setAttribute(name, new THREE.Float32BufferAttribute([0], 1));
-        encore.add(new THREE.Points(point, keep(starMaterial(U, 1))), new THREE.Mesh(own.ribbon.geometry, keep(strokeMaterial(U, 0xffe6a0, { light: true }))));
-        encore.visible = false;
-        scene.add(encore);
-    }
     /** Everything in the scene that's drawn, now or later. */
     const parts = () => {
         const all = [];
@@ -1124,11 +1069,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     async function warm(breathe) {
         rest(0, {});
         const things = parts();
-        for (const thing of [...things, page]) {
+        for (const thing of [...things, ...pages]) {
             compile(thing);
             await breathe();
         }
-        const programs = new Set([...things, page].map((thing) => renderer.properties.get(thing.material).currentProgram).filter(Boolean));
+        const programs = new Set([...things, ...pages].map((thing) => renderer.properties.get(thing.material).currentProgram).filter(Boolean));
         for (let i = 0; i < 400 && !lost() && [...programs].some((program) => !program.isReady()); i++) await breathe(true);
         easel.brushes.splice(0).forEach((material) => material.dispose()); // the last scene's, now this one has its own hold on them
 
@@ -1218,7 +1163,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         /** All of them at once. */
         compile() {
             compile(scene);
-            compile(page);
+            pages.forEach(compile);
         },
         warm,
         join,
@@ -1235,7 +1180,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             // One material for each program is held back for the next scene on this canvas (easelFor).
             const held = new Set();
             const programs = new Set();
-            for (const { material } of [...parts(), page]) {
+            for (const { material } of [...parts(), ...pages]) {
                 const program = renderer.properties.get(material).currentProgram;
                 if (!program || programs.has(program)) continue;
                 programs.add(program);

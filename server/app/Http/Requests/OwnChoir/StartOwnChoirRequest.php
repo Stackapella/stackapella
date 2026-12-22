@@ -35,6 +35,9 @@ final class StartOwnChoirRequest extends FormRequest
             ...GuidedClip::rules(),
             // The tune transposed to the singer's comfortable first note (2026-11-23).
             'clipTranspose' => ['sometimes', 'nullable', 'integer', 'between:-12,12'],
+            // The key the song is made in, in semitones from the written one (a flight of Fly the Song, 2026-12-22); with a
+            // lead, the key it was sung in is the song's.
+            'transpose' => ['sometimes', 'nullable', 'integer', 'between:-12,12'],
             // false: sung with no headphones, nothing playing (2026-11-23).
             'guide' => ['sometimes', 'nullable', 'boolean'],
             // The whole song sung, as the lead (2026-11-23): with a clip of the song's own tune, never with no headphones.

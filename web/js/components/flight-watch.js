@@ -1,5 +1,5 @@
 // A flight being watched again (views/kite.js, watchFlight; docs/fly-replay-plan.md): close at one side, start over and pause at the other,
-// and nothing over the picture. `state` is 'opening' while its country is painted, then 'playing' or 'paused'.
+// and nothing over the picture (its slot, beside them, is for the choir's switch). `state` is 'opening' while its country is painted, then 'playing' or 'paused'.
 
 import { Icon } from './icon.js';
 
@@ -17,9 +17,11 @@ export const FlightWatch = {
             <div class="pointer-events-auto absolute inset-x-0 top-0 flex items-center gap-2" style="padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));">
                 <button type="button" class="grid size-11 place-items-center rounded-full" :style="disc" :aria-label="t('common.close')" data-flight-watch-close @click="$emit('close')"><Icon name="close" :size="20" /></button>
                 <span class="flex-1"></span>
+                <slot v-if="state !== 'opening'"></slot>
                 <button v-if="state !== 'opening'" type="button" class="grid size-11 place-items-center rounded-full" :style="disc" :aria-label="t('kite.watch.again')" data-flight-watch-over @click="$emit('again')"><Icon name="again" :size="20" /></button>
                 <button v-if="state !== 'opening'" type="button" class="grid size-11 place-items-center rounded-full" :style="disc" :aria-label="state === 'paused' ? t('studio.play') : t('studio.pause')" data-flight-watch-toggle @click="$emit('toggle')"><Icon :name="state === 'paused' ? 'play' : 'pause'" :size="20" /></button>
             </div>
+            <div class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));" data-flight-watch-foot></div>
             <p v-if="state === 'opening'" class="absolute inset-x-0 text-center" style="top: 45%;" role="status"><span class="inline-block px-5 py-3 text-lg font-semibold" :style="dress.card">{{ t('kite.painting') }}</span></p>
         </div>`,
 };

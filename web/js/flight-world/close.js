@@ -93,53 +93,26 @@ export function alongside(w, { sparse = false, pigments }) {
         }
     }
 
-    // A fence along the bank, or in the water a mooring line or a boardwalk: one straight run of posts, evenly spaced, so they tick by.
+    // A fence along the bank: one straight run of posts, evenly spaced, so they tick by.
     const fenced = !w.wild && (leg.numbers.fields > 0.3 || leg.numbers.rows > 0.3 || leg.numbers.flowers > 0.5);
-    const moored = !w.wild && !sea && leg.numbers.river > 4;
-    const runs = [fenced && 'fence', moored && 'moor'].filter(Boolean);
-    for (let start = from + 1 + roll() * 3; runs.length && start < to - 4; start += 9 + roll() * 7) {
-        const kind = runs[Math.floor(roll() * runs.length)];
-        const [side, count, pitch] = [roll() < 0.5 ? -1 : 1, 7 + Math.floor(roll() * 5), kind === 'fence' ? 2.4 : 2.7];
-        const walk = kind === 'moor' && roll() < 0.6 && !winter; // under snow its planks are only bars
+    const paint = 0xe9dcc4;
+    for (let start = from + 1 + roll() * 3; fenced && start < to - 4; start += 9 + roll() * 7) {
+        const [side, count, pitch] = [roll() < 0.5 ? -1 : 1, 7 + Math.floor(roll() * 5), 2.4];
         const [x0, x1] = [start, start + (count * pitch) / BEAT].map((beat) => lay.path(beat) + side * (3.1 + roll() * 0.7));
-        const paint = kind === 'fence' ? 0xe9dcc4 : 0xb09a8a;
         let last = null;
         for (let i = 0; i <= count; i++) {
             const beat = start + (i * pitch) / BEAT;
             const x = x0 + ((x1 - x0) * i) / count;
-            const wet = kind === 'moor';
-            const ground = wet ? lay.water(beat) : lay.height(x, beat);
-            const top = ground + (wet ? (walk ? 0.75 : 1.15) : 1.05);
-            if (beat > to || !free(x, beat, 0.4) || (wet ? lay.shore(x, beat) > -0.6 : lay.shore(x, beat) < 0.5) || top > cap(beat) + 0.4) { last = null; continue; }
+            const ground = lay.height(x, beat);
+            const top = ground + 1.05;
+            if (beat > to || !free(x, beat, 0.4) || lay.shore(x, beat) < 0.5 || top > cap(beat) + 0.4) { last = null; continue; }
             const z = -beat * BEAT;
-            const thick = wet ? 0.24 : 0.2;
-            const rows = walk ? [0, side * 1.1] : [0];
-            for (const dx of rows) {
-                if (wet) {
-                    reflected(x + dx, z, thick, top - ground, ground, dark(paint, 0.5));
-                    shapes.at(0, 0, 0).dress(dark(paint, 0.5), 0, 0.4).box(thick, 0.62, thick, { x: x + dx, y: ground - 0.4, z, top: false });
-                    shapes.dress(paint, 0, 0.4).box(thick, top - ground - 0.22, thick, { x: x + dx, y: ground + 0.22, z });
-                } else shapes.at(0, 0, 0).dress(paint, 0, 0.4).box(thick, 1.55, thick, { x, y: ground - 0.5, z });
-            }
-            const now = { x, z, top, ground };
-            if (last && walk) {
-                // Planks, a gap of light between each.
-                shapes.at(0, 0, 0).dress(0xd8c3a4, 0, 0.3);
-                for (let k = 0; k < 4; k++) {
-                    const [a, b] = [(k + 0.06) / 4, (k + 0.94) / 4].map((t) => [last.x + (x - last.x) * t, last.top + (top - last.top) * t, last.z + (z - last.z) * t]);
-                    const [l, r] = side > 0 ? [-0.15, 1.25] : [-1.25, 0.15];
-                    shapes.face([[a[0] + l, a[1], a[2]], [a[0] + r, a[1], a[2]], [b[0] + r, b[1], b[2]], [b[0] + l, b[1], b[2]]]).face([[a[0] + l, a[1] - 0.1, a[2]], [a[0] + r, a[1] - 0.1, a[2]], [a[0] + r, a[1], a[2]], [a[0] + l, a[1], a[2]]]);
-                }
-            } else if (last) {
-                // Rails, or a rope that hangs between.
-                const sag = wet ? 0.4 : 0;
-                for (const up of wet ? [last.top - last.ground - 0.12] : [0.42, 0.86]) for (let k = 0; k < (wet ? 4 : 1); k++) {
-                    const parts = wet ? 4 : 1;
-                    const [a, b] = [k / parts, (k + 1) / parts].map((t) => [last.x + (x - last.x) * t, last.ground + (ground - last.ground) * t + up - sag * 4 * t * (1 - t), last.z + (z - last.z) * t]);
-                    const h = wet ? 0.07 : 0.13;
-                    const [c, d] = [[b[0], b[1] + h, b[2]], [a[0], a[1] + h, a[2]]];
-                    shapes.at(0, 0, 0).dress(paint, 0, 0.4).face([a, b, c, d]).face([d, c, b, a]).face([[d[0] + 0.1, d[1], d[2]], [c[0] + 0.1, c[1], c[2]], c, d]);
-                }
+            shapes.at(0, 0, 0).dress(paint, 0, 0.4).box(0.2, 1.55, 0.2, { x, y: ground - 0.5, z });
+            const now = { x, z, ground };
+            if (last) for (const up of [0.42, 0.86]) {
+                const [a, b] = [last, now].map((post) => [post.x, post.ground + up, post.z]);
+                const [c, d] = [[b[0], b[1] + 0.13, b[2]], [a[0], a[1] + 0.13, a[2]]];
+                shapes.face([a, b, c, d]).face([d, c, b, a]).face([[d[0] + 0.1, d[1], d[2]], [c[0] + 0.1, c[1], c[2]], c, d]);
             }
             last = now;
         }

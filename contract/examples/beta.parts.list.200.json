@@ -5,6 +5,8 @@
             "kind": "clip",
             "template": null,
             "partKey": null,
+            "key": null,
+            "transpose": 0,
             "chosen": false,
             "style": "free",
             "status": "to_record",
@@ -41,6 +43,8 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "key": "D",
+            "transpose": 0,
             "chosen": false,
             "style": "straight",
             "status": "guide",
@@ -88,6 +92,8 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "key": "G",
+            "transpose": 0,
             "chosen": false,
             "style": "straight",
             "status": "retake",
@@ -135,6 +141,8 @@
                 "reviewed": false
             },
             "partKey": "alto",
+            "key": "Bb",
+            "transpose": 0,
             "chosen": false,
             "style": "straight",
             "status": "to_record",
@@ -156,6 +164,8 @@
                 "reviewed": true
             },
             "partKey": "alto",
+            "key": "G",
+            "transpose": 0,
             "chosen": false,
             "style": "straight",
             "status": "accepted",

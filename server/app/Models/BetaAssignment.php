@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\SubmissionStatus;
 use App\Models\Concerns\HasSqid;
+use App\Support\Templates\SongKey;
 use Database\Factories\BetaAssignmentFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * A part Hillel asked a singer to record: one template's part (in its current version).
@@ -22,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $beta_singer_id
  * @property int|null $template_id
  * @property string|null $part_key
+ * @property int $transpose half steps from the song's own key it's asked for in (0: the song's own), set once
  * @property int|null $course_clip_id
  * @property int|null $minutes
  * @property Carbon|null $claimed_at Lend your voice: a volunteer took it themselves
@@ -45,15 +48,22 @@ final class BetaAssignment extends Model
 
     use HasSqid;
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'transpose' => 0,
+    ];
+
     protected $fillable = [
         'template_id',
         'part_key',
+        'transpose',
         'minutes',
     ];
 
     protected function casts(): array
     {
         return [
+            'transpose' => 'integer',
             'minutes' => 'integer',
             'claimed_at' => 'datetime',
             'asked_at' => 'datetime',
@@ -107,9 +117,22 @@ final class BetaAssignment extends Model
     }
 
     /**
-     * Is a take of this part the default real voice on the template's current version?
-     * Needs submissions.guide and template loaded.
+     * Asked for in the song's own key. Only then can a take of it be the song's voice: in any other key it's kept for
+     * Hillel (a film, say), and never published, counted as the part's voice, or credited (Hillel, 2026-12-22).
      */
+    public function inSongKey(): bool
+    {
+        return $this->transpose === 0;
+    }
+
+    /**
+     * The key it's sung in, from the song's own ("G", three half steps lower, is "E").
+     */
+    public function sungKey(string $songKey): string
+    {
+        return SongKey::moved($songKey, $this->transpose);
+    }
+
     /**
      * Asked to record this part again, with no take sent since: My parts shows it as a retake.
      */
@@ -120,6 +143,43 @@ final class BetaAssignment extends Model
         return $this->asked_again_at !== null && ($latest === null || $latest->created_at === null || $latest->created_at->lte($this->asked_again_at));
     }
 
+    /**
+     * Was this answered and closed, and the same part of the song then asked for in another key? The newer one is what's
+     * needed now, so the singer's own list leaves this out (Hillel, 2026-12-22); Admin still shows it, and nothing is deleted.
+     *
+     * Closed is a take not used before the newer one was asked for: that's what tells an old request from one song asked
+     * for in several keys together, which all wait for a take. Asked for again since, it comes back.
+     *
+     * @param  Collection<int, self>  $theirs  the same singer's assignments, their singer and latest take loaded
+     */
+    public function replacedBy(Collection $theirs): bool
+    {
+        $latest = $this->latestSubmission;
+
+        if ($this->template_id === null || $latest?->status !== SubmissionStatus::Rejected) {
+            return false;
+        }
+
+        $closed = $latest->reviewed_at ?? $latest->created_at;
+
+        return $theirs->contains(function (self $other) use ($closed): bool {
+            $asked = $other->asked_at ?? $other->created_at;
+
+            return $other->template_id === $this->template_id
+                && $other->part_key === $this->part_key
+                && $other->transpose !== $this->transpose
+                && ! $other->singer->chose($other)
+                && $asked !== null
+                && $closed?->lt($asked) === true
+                && ($this->asked_at ?? $this->created_at)?->lt($asked) === true
+                && ! $this->asked_again_at?->gte($asked);
+        });
+    }
+
+    /**
+     * Is a take of this part the default real voice on the template's current version?
+     * Needs submissions.guide and template loaded.
+     */
     public function isTheVoice(): bool
     {
         foreach ($this->submissions as $submission) {

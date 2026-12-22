@@ -63,7 +63,8 @@ def lift_off(f, label=None):
     """Start, then the first moment: the plane on the grass until the singer's note (G4) is held; it lifts, a ring draws
     round it, and the song is placed in that note's key (Amazing Grace's own). The note stops as the count-in begins."""
     f.run("document.querySelector('[data-kite-start-button]').click()")
-    f.wait(f"{PHASE} === 'tone'", what="the first moment: sing any note")
+    # A minute: the first page the offline worker looks after fetches three.js from the CDN once more, 21 s once on a busy line.
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first moment: sing any note")
     assert f.js("document.querySelector('[data-kite-tone]').textContent").strip().startswith("Sing any comfortable note")
     if label:
         f.shot(label)
@@ -132,8 +133,8 @@ def journey(f):
     f.run("""window.counted = []; const look = () => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n);
         if (n || !counted.length) requestAnimationFrame(look); else window.countOver = true; }; look();""")
     lift_off(f, "sing-any-note")
+    # Measured first and shot later (below): a shot stops the page, and on a busy machine a beat of the count went by inside it.
     f.wait("window.counted.length === 2", what="the count-in's second beat")
-    f.shot("count-in")
     # Over the way, where the first words to sing by were: it never hides the plane, its first ring or the words.
     count, words = f.js("['[data-kite-count] > span', '[data-kite-words]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.top / innerHeight, r.bottom / innerHeight] : null; })")
     assert count[1] <= 0.36 and (not words or count[1] <= words[0]), f"the count's place: {count}, the words {words}"
@@ -168,6 +169,9 @@ def journey(f):
     # Sung: every ring flown through, over a country of its own.
     open_kite(f)
     lands = {f.js(f"{ROOT}.dataset.kiteLand")}
+    lift_off(f)
+    f.wait("document.querySelector('[data-kite-count]')", what="the count-in")
+    f.shot("count-in")
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
     open_kite(f)
@@ -183,15 +187,16 @@ def journey(f):
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "28", f"sung on its beats, every ring should be flown through: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
-    assert result.startswith("28 of 28 stars"), result
+    assert result.startswith("28 of 28 rings"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
-    assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith("/songs/amazing-grace")
+    # One line of rings, the tune's; its harmony is offered at the end, to fly all the way (Hillel, 2026-12-22: "turn the green rings off by default").
+    assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
+    assert f.js("document.querySelector('[data-kite-fly-part]')?.textContent.trim()") == "Fly the Alto", "the harmony to fly next"
     f.run("await new Promise((r) => setTimeout(r, 3200))")
     f.no_sideways("the end")
     f.shot("end-trail")
-    f.run("const a = document.querySelector('[data-kite-song]'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click()")
     sent = f.js(SENT)
-    for kind in ("kite_start", "kite_end", "kite_song"):
+    for kind in ("kite_start", "kite_end"):
         assert kind in sent, f"{kind} wasn't counted: {sent}"
     assert sent.count("kite_end") == 1, sent
     assert f.js("document.querySelector('[data-kite-again]')") is not None, "Fly again"

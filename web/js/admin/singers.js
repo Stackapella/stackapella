@@ -12,6 +12,7 @@ import { Modal, toast } from '../components/ui.js';
 import { ChangeSheet, errorsFrom, LoadFailed, loadInto, refused, when } from './common.js';
 import { navigate } from '../router.js';
 import { Segmented } from '../components/controls.js';
+import { keyLabel, transposeKey } from '../theme.js';
 
 const LINK = {
     active: { tone: 'good', label: tk('admin.singers.link.active') },
@@ -29,6 +30,7 @@ export const ASSIGNMENT = {
     accepted: { tone: 'good', label: tk('admin.assignment.accepted') },
     rejected: { tone: 'muted', label: tk('admin.assignment.rejected') },
 };
+const KEPT = { tone: 'good', label: tk('admin.assignment.kept') };
 /** What Hillel can send a singer about a part, since the app sends nothing itself. */
 const STATUS_MESSAGE = {
     to_record: tk('admin.statusMessage.to_record'),
@@ -114,10 +116,29 @@ async function askForClips(singerId, asks) {
     return added;
 }
 
-/** An assignment's name: the song and part, or a course clip's slot. */
+/** An assignment's name: the song and part (and its key, when it isn't the song's own), or a course clip's slot. */
 function assignmentTitle(a) {
-    return a.kind === 'clip' ? t('admin.review.clipTitle', { slot: a.clipId }) : `${a.templateTitle ?? ''}, ${templatePartName({ key: a.partKey })}`;
+    if (a.kind === 'clip') return t('admin.review.clipTitle', { slot: a.clipId });
+    const name = `${a.templateTitle ?? ''}, ${templatePartName({ key: a.partKey })}`;
+    return a.transpose ? t('admin.singers.inKey', { name, key: keyLabel(a.key) }) : name;
 }
+
+const MOST_STEPS = 7; // as far as the server, and Sing's Lower and Higher, go
+
+/** The keys a part may be asked for in: the song's own first, then lower and higher, each by its name and how far it is. */
+export function keyChoices(songKey) {
+    if (!songKey) return [];
+    const named = (steps) => keyLabel(transposeKey(songKey, steps));
+    const steps = Array.from({ length: MOST_STEPS }, (_, i) => i + 1);
+    return [
+        { value: 0, label: t('admin.singers.ownKey', { key: named(0) }) },
+        ...steps.map((count) => ({ value: -count, label: t('admin.singers.lowerKey', { key: named(-count), count }) })),
+        ...steps.map((count) => ({ value: count, label: t('admin.singers.higherKey', { key: named(count), count }) })),
+    ];
+}
+
+/** An assignment's status: accepted in another key than the song's, it's kept, not an alternate voice. */
+const assignmentStatus = (a) => (a.status === 'accepted' && a.transpose ? KEPT : ASSIGNMENT[a.status] ?? ASSIGNMENT.to_record);
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD'];
 
@@ -214,7 +235,7 @@ export const SingerForm = {
                 rate: s ? (s.hourlyRateCents === null ? '' : String(s.hourlyRateCents / 100)) : '30',
                 currency: s?.currency ?? 'USD',
             },
-            parts: s ? [] : [{ templateId: this.templates[0]?.id ?? '', partKey: this.templates[0]?.parts[0]?.key ?? '', minutes: 30 }],
+            parts: s ? [] : [{ templateId: this.templates[0]?.id ?? '', partKey: this.templates[0]?.parts[0]?.key ?? '', transpose: 0, minutes: 30 }],
             busy: false,
             errors: null,
         };
@@ -263,26 +284,33 @@ export const SingerForm = {
                 </Field>
                 <fieldset v-if="!singer && kind === 'part'" class="space-y-3">
                     <legend class="label">{{ t('admin.singers.parts') }}</legend>
-                    <div v-for="(part, i) in parts" :key="i" class="grid grid-cols-[1fr_1fr_5rem_auto] items-end gap-2">
-                        <div>
+                    <div v-for="(part, i) in parts" :key="i" class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2" data-invite-part>
+                        <!-- Every name shows whole: the song and part, then the key, the minutes and the way out (a phone stacks them). -->
+                        <div class="max-sm:col-span-3">
                             <label class="sr-only" :for="'song-' + i">{{ t('admin.singers.song') }}</label>
-                            <select :id="'song-' + i" v-model="part.templateId" class="input" @change="part.partKey = partsOf(part.templateId)[0]?.key ?? ''">
+                            <select :id="'song-' + i" v-model="part.templateId" class="input" @change="part.partKey = partsOf(part.templateId)[0]?.key ?? ''; part.transpose = 0">
                                 <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id" translate="no">{{ tpl.title }}{{ tpl.reviewed ? '' : ' (' + t('admin.singers.draft') + ')' }}</option>
                             </select>
                         </div>
-                        <div>
+                        <div class="col-span-2 max-sm:col-span-3">
                             <label class="sr-only" :for="'part-' + i">{{ t('admin.singers.part') }}</label>
                             <select :id="'part-' + i" v-model="part.partKey" class="input">
                                 <option v-for="p in partsOf(part.templateId)" :key="p.key" :value="p.key">{{ templatePartName(p) }}</option>
                             </select>
                         </div>
-                        <div>
+                        <div class="max-sm:col-span-3">
+                            <label class="sr-only" :for="'key-' + i">{{ t('admin.singers.key') }}</label>
+                            <select :id="'key-' + i" v-model="part.transpose" class="input" data-part-key>
+                                <option v-for="k in keysOf(part.templateId)" :key="k.value" :value="k.value">{{ k.label }}</option>
+                            </select>
+                        </div>
+                        <div class="max-sm:col-span-2">
                             <label class="sr-only" :for="'minutes-' + i">{{ t('admin.singers.minutes') }}</label>
                             <input :id="'minutes-' + i" v-model.number="part.minutes" type="number" min="5" max="600" class="input" :title="t('admin.singers.minutes')" />
                         </div>
                         <button type="button" class="btn-ghost btn-sm" :disabled="parts.length === 1" :aria-label="t('admin.singers.removePartRow')" @click="parts.splice(i, 1)"><Icon name="trash" :size="16" /></button>
                     </div>
-                    <p class="help">{{ t('admin.singers.minutesHelp') }}</p>
+                    <p class="help">{{ t('admin.singers.minutesHelp') }}<template v-if="parts.some((p) => p.transpose)"> {{ t('admin.singers.keyHelp') }}</template></p>
                     <button type="button" class="btn-secondary btn-sm" @click="addRow"><Icon name="plus" :size="14" /> {{ t('admin.singers.addPartRow') }}</button>
                 </fieldset>
                 <Notice v-if="otherErrors.length" tone="bad">{{ otherErrors.join(' ') }}</Notice>
@@ -310,7 +338,7 @@ export const SingerForm = {
         /** The first job, as admin.beta.singers.create takes it. */
         job() {
             if (this.ask) return { parts: [], clips: this.ask.clips };
-            if (this.kind === 'part') return { parts: this.parts.map((p) => ({ templateId: p.templateId, partKey: p.partKey, minutes: Number(p.minutes) || 30 })) };
+            if (this.kind === 'part') return { parts: this.parts.map((p) => ({ templateId: p.templateId, partKey: p.partKey, transpose: p.transpose, minutes: Number(p.minutes) || 30 })) };
             if (this.kind === 'clip') return { parts: [], clips: [{ clipId: this.clipId, minutes: 10 }] };
             const sn = this.sessions.find((x) => x.id === this.session);
             const ids = this.idsOf(sn);
@@ -319,10 +347,13 @@ export const SingerForm = {
         partsOf(templateId) {
             return this.templates.find((tpl) => tpl.id === templateId)?.parts ?? [];
         },
+        keysOf(templateId) {
+            return keyChoices(this.templates.find((tpl) => tpl.id === templateId)?.key);
+        },
         addRow() {
             const last = this.parts[this.parts.length - 1];
             const templateId = last?.templateId ?? this.templates[0]?.id ?? '';
-            this.parts.push({ templateId, partKey: this.partsOf(templateId)[0]?.key ?? '', minutes: last?.minutes ?? 30 });
+            this.parts.push({ templateId, partKey: this.partsOf(templateId)[0]?.key ?? '', transpose: last?.transpose ?? 0, minutes: last?.minutes ?? 30 });
         },
         fields() {
             const f = this.form;
@@ -591,7 +622,7 @@ const PartSheet = {
     props: { singer: { type: Object, required: true }, templates: { type: Array, required: true }, clips: { type: Array, default: () => [] }, sessions: { type: Array, default: () => [] } },
     emits: ['close', 'saved'],
     data() {
-        return { kind: 'part', templateId: this.templates[0]?.id ?? '', partKey: this.templates[0]?.parts[0]?.key ?? '', clipId: '', session: null, minutes: 30, busy: false, errors: null };
+        return { kind: 'part', templateId: this.templates[0]?.id ?? '', partKey: this.templates[0]?.parts[0]?.key ?? '', transpose: 0, clipId: '', session: null, minutes: 30, busy: false, errors: null };
     },
     setup: () => ({ templatePartName, formatNumber }),
     template: `
@@ -603,12 +634,15 @@ const PartSheet = {
                 </div>
                 <template v-if="kind === 'part'">
                     <Field :label="t('admin.singers.song')" :error="errors?.templateId" required v-slot="f">
-                        <select :id="f.id" v-model="templateId" class="input" @change="partKey = parts[0]?.key ?? ''">
+                        <select :id="f.id" v-model="templateId" class="input" @change="partKey = parts[0]?.key ?? ''; transpose = 0">
                             <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id" translate="no">{{ tpl.title }}{{ tpl.reviewed ? '' : ' (' + t('admin.singers.draft') + ')' }}</option>
                         </select>
                     </Field>
                     <Field :label="t('admin.singers.part')" :error="errors?.partKey" required v-slot="f">
                         <select :id="f.id" v-model="partKey" class="input"><option v-for="p in parts" :key="p.key" :value="p.key">{{ templatePartName(p) }}</option></select>
+                    </Field>
+                    <Field :label="t('admin.singers.key')" :help="transpose ? t('admin.singers.keyHelp') : null" :error="errors?.transpose" required v-slot="f">
+                        <select :id="f.id" v-model="transpose" class="input" :aria-describedby="f.describedby" data-part-key><option v-for="k in keys" :key="k.value" :value="k.value">{{ k.label }}</option></select>
                     </Field>
                 </template>
                 <template v-else-if="kind === 'clip'">
@@ -640,6 +674,9 @@ const PartSheet = {
     computed: {
         parts() {
             return this.templates.find((tpl) => tpl.id === this.templateId)?.parts ?? [];
+        },
+        keys() {
+            return keyChoices(this.templates.find((tpl) => tpl.id === this.templateId)?.key);
         },
         singerName: (vm) => singerName(vm.singer),
         kinds: () => jobKinds(),
@@ -680,7 +717,7 @@ const PartSheet = {
                     else this.$emit('saved', null);
                     return;
                 }
-                const ask = this.kind === 'clip' ? { clipId: this.clipId } : { templateId: this.templateId, partKey: this.partKey };
+                const ask = this.kind === 'clip' ? { clipId: this.clipId } : { templateId: this.templateId, partKey: this.partKey, transpose: this.transpose };
                 const { data } = await api.admin.beta.assignments.create(this.singer.id, { ...ask, minutes: Number(this.minutes) || 30 });
                 this.$emit('saved', data);
             } catch (error) {
@@ -708,7 +745,7 @@ const SingerCard = {
     components: { StatusChip, Icon },
     props: { singer: { type: Object, required: true }, clips: { type: Object, default: () => ({}) } },
     emits: ['act'],
-    setup: () => ({ LINK, ASSIGNMENT, money, when, templatePartName, assignmentTitle, singerName, formatDate, formatNumber, navigate }),
+    setup: () => ({ LINK, assignmentStatus, money, when, templatePartName, assignmentTitle, singerName, formatDate, formatNumber, navigate }),
     computed: {
         /** The AI voice licence (phase 1b): offered when, accepted which version and how credited, or withdrawn. */
         aiLicenceLine() {
@@ -752,7 +789,7 @@ const SingerCard = {
             <ul class="mt-4 divide-y divide-line rounded-2xl border border-line">
                 <li v-for="a in singer.assignments" :key="a.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm">
                     <span class="min-w-0 flex-1 text-cream"><span translate="no">{{ assignmentTitle(a) }}</span> <span class="text-muted">{{ a.chosen ? t('admin.singers.choseIt') : t('admin.singers.aboutMinutes', { minutes: a.minutes }) }}</span><span v-if="a.kind === 'clip' && clips[a.clipId]" class="block text-[0.8125rem] text-muted" data-clip-brief>{{ clips[a.clipId].sing }}</span></span>
-                    <StatusChip :tone="ASSIGNMENT[a.status]?.tone ?? 'muted'" :label="t((ASSIGNMENT[a.status] ?? ASSIGNMENT.to_record).label)" />
+                    <StatusChip :tone="assignmentStatus(a).tone" :label="t(assignmentStatus(a).label)" />
                     <button type="button" class="btn-ghost btn-sm" @click="$emit('act', 'message', a)">{{ t('admin.singers.copyMessage') }}</button>
                     <button v-if="a.status === 'to_record'" type="button" class="btn-ghost btn-sm" @click="$emit('act', 'removePart', a)">{{ t('admin.singers.removePart') }}</button>
                 </li>
@@ -951,7 +988,7 @@ export const SingersSection = {
                 const first = (singer.credit.name || singer.name).split(' ')[0];
                 const words = assignment.kind === 'clip'
                     ? t(CLIP_MESSAGE[assignment.status], { name: first, clip: this.clipsById[assignment.clipId]?.sing ?? assignment.clipId })
-                    : t(STATUS_MESSAGE[assignment.status], { name: first, part: templatePartName({ key: assignment.partKey }), song: assignment.templateTitle });
+                    : t(assignment.status === 'accepted' && assignment.transpose ? tk('admin.statusMessage.kept') : STATUS_MESSAGE[assignment.status], { name: first, part: templatePartName({ key: assignment.partKey }), song: assignment.transpose ? t('admin.singers.songInKey', { song: assignment.templateTitle, key: keyLabel(assignment.key) }) : assignment.templateTitle });
                 copyText(words, t('admin.singers.messageCopied'));
                 return;
             }

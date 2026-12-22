@@ -887,7 +887,7 @@ async function stateful(operation, params, body, cases, query = {}) {
             if (unverified && !choir.quota.plus && choir.quota.freeLeft > 0) return respond(403, { message: 'email_unverified', code: 'email_unverified' });
             if (choir.checkNeeded && !body?.turnstileToken) return respond(403, { message: 'turnstile_required', code: 'turnstile_required' });
             const listed = (await example('templates.catalogue.200.json')).data.find((song) => song.id === body.templateId);
-            const request = { id: `Rq${choir.requests.length + 7}x`, templateId: body.templateId, title: listed?.title ?? body.templateId, version: listed?.version ?? 1, status: 'uploading', progress: [], failure: null, createdAt: now, readyAt: null, seen: false, canDownload: as === 'plus', startsAfter: choir.busyToday ? new Date(Date.now() + 864e5).toISOString().replace(/\.\d+Z$/, 'Z') : null, parts: [] };
+            const request = { id: `Rq${choir.requests.length + 7}x`, templateId: body.templateId, title: listed?.title ?? body.templateId, version: listed?.version ?? 1, status: 'uploading', keyShift: body.transpose ?? 0, progress: [], failure: null, createdAt: now, readyAt: null, seen: false, canDownload: as === 'plus', startsAfter: choir.busyToday ? new Date(Date.now() + 864e5).toISOString().replace(/\.\d+Z$/, 'Z') : null, parts: [] };
             choir.requests.unshift(request);
             globalThis.mockChoirClip = body; // what was sent, for the flows
             // Started by the app itself (`auto`): it waits 10 s before the renderer may take it (the choir wait).

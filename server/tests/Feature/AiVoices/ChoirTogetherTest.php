@@ -203,6 +203,18 @@ final class ChoirTogetherTest extends TestCase
         $this->assertMatchesContract($this->deleteJson("/api/own-choir/members/{$member->sqid()}"), 'ownChoir.members.delete', 404);
     }
 
+    public function test_a_friends_parts_are_made_in_the_songs_own_key(): void
+    {
+        $this->song->forceFill(['key_shift' => -2])->save();
+        $token = $this->invite();
+        $this->as($this->ben);
+        $this->join($token, ['showName' => false, 'useSavedVoice' => true])->assertCreated();
+
+        $claim = $this->worker('POST', '/api/worker/choir/claim')->assertOk();
+        $written = collect((array) $this->song->templateVersion?->data['parts'])->firstWhere('key', 'soprano')['guide']['notes'][0]['pitch'];
+        $this->assertSame($written - 2, collect((array) $claim->json('data.data.parts'))->firstWhere('key', 'soprano')['guide']['notes'][0]['pitch']);
+    }
+
     public function test_a_friends_new_clip_is_uploaded_checked_and_queued(): void
     {
         $token = $this->invite();

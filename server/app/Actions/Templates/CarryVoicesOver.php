@@ -98,9 +98,11 @@ final class CarryVoicesOver
                     $carried[] = "guide {$guide->id} {$guide->part_key} (a breath)";
                 }
 
-                // Takes not published yet: accepted ones, and those waiting for review.
+                // Takes not published yet: accepted ones, and those waiting for review. One in another key is never the
+                // part's voice: it stays as it was sung.
                 $waiting = BetaSubmission::query()->whereIn('template_version_id', array_keys($older))
-                    ->whereIn('status', [SubmissionStatus::Accepted, SubmissionStatus::Submitted, SubmissionStatus::InReview])->whereDoesntHave('guide')->lockForUpdate()->get();
+                    ->whereIn('status', [SubmissionStatus::Accepted, SubmissionStatus::Submitted, SubmissionStatus::InReview])->whereDoesntHave('guide')
+                    ->whereHas('assignment', fn ($query) => $query->where('transpose', 0))->lockForUpdate()->get();
 
                 foreach ($waiting as $submission) {
                     $old = $older[(int) $submission->template_version_id] ?? [];

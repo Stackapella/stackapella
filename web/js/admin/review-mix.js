@@ -32,9 +32,9 @@ export async function loadMaster(submission, url, fetchImpl = fetch) {
 
 /**
  * The other voices: each part's accepted default (`otherParts`) where there is one, and the synth
- * for every part (this one's too, for the A/B). `{ real: Map, synth: Map, failed: [partKey] }`.
+ * for every part (this one's too, for the A/B), in the key the take was sung in. `{ real: Map, synth: Map, failed: [partKey] }`.
  */
-export async function loadVoices({ template, otherParts, version }) {
+export async function loadVoices({ template, otherParts, version, transpose = 0 }) {
     const real = new Map();
     const failed = [];
     await Promise.all(
@@ -52,7 +52,7 @@ export async function loadVoices({ template, otherParts, version }) {
     const synth = new Map();
     await Promise.all(
         template.parts.map(async (part) => {
-            synth.set(part.key, { samples: await renderGuide({ templateId: template.id, templateVersion: template.version, part, tempo: template.tempo, sampleRate }), sampleRate, offsetSeconds: 0 });
+            synth.set(part.key, { samples: await renderGuide({ templateId: template.id, templateVersion: template.version, part, tempo: template.tempo, transpose, sampleRate }), sampleRate, offsetSeconds: 0 });
         }),
     );
     return { real, synth, failed };

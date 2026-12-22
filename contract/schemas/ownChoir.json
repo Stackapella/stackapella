@@ -302,6 +302,7 @@
                 "invite",
                 "left",
                 "voicing",
+                "keyShift",
                 "settings",
                 "remakeMinutes",
                 "remake",
@@ -498,6 +499,9 @@
                         "full"
                     ],
                     "description": "low: arranged for a low voice, the treble parts an octave down (\"Arranged for a low voice\")."
+                },
+                "keyShift": {
+                    "type": "integer"
                 },
                 "settings": {
                     "type": "object",

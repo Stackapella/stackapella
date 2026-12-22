@@ -16,7 +16,12 @@ import { loadTemplate, phrases as phraseList, templatePartName } from '../templa
 
 /** A take's name: the song and part, or for a course clip (no song) its slot. */
 function takeTitle(item) {
-    return item.kind === 'clip' ? t('admin.review.clipTitle', { slot: item.clip?.id ?? '' }) : `${item.template?.title ?? ''}, ${templatePartName({ key: item.partKey })}`;
+    return item.kind === 'clip' ? t('admin.review.clipTitle', { slot: item.clip?.id ?? '' }) : inKey(`${item.template?.title ?? ''}, ${templatePartName({ key: item.partKey })}`, item);
+}
+
+/** A take in another key than the song's says so: `item`'s transpose and the key sung. */
+function inKey(name, item) {
+    return item.transpose ? t('admin.singers.inKey', { name, key: keyLabel(item.template.key) }) : name;
 }
 import { EmptyState, Field, Notice, StatusChip } from '../components/form.js';
 import { Icon } from '../components/icon.js';
@@ -25,6 +30,7 @@ import { ChangeSheet, errorsFrom, LoadFailed, loadInto, refused, when } from './
 import { PitchChart } from '../components/pitch-chart.js';
 import * as mix from './review-mix.js';
 import { singerName } from './singers.js';
+import { keyLabel } from '../theme.js';
 
 export const STATUS = {
     uploading: { tone: 'muted', label: tk('admin.review.status.uploading') },
@@ -91,7 +97,7 @@ const queue = { ids: [], query: '' };
 export function mergeGroups(had = [], more = []) {
     const out = had.map((g) => ({ ...g, takes: [...g.takes] }));
     for (const g of more) {
-        const same = out.find((o) => o.templateId === g.templateId && o.partKey === g.partKey && o.version === g.version);
+        const same = out.find((o) => o.templateId === g.templateId && o.partKey === g.partKey && o.version === g.version && (o.transpose ?? 0) === (g.transpose ?? 0));
         if (same) same.takes.push(...g.takes.filter((id) => !same.takes.includes(id)));
         else out.push({ ...g, takes: [...g.takes] });
     }
@@ -106,7 +112,7 @@ const QueueList = {
         const q = new URLSearchParams(location.search);
         return { groups: null, items: null, failed: false, cursor: null, loadingMore: false, status: q.get('status') ?? 'waiting', template: q.get('template') ?? '', part: q.get('part') ?? '', singer: q.get('singer') ?? '' };
     },
-    setup: () => ({ FILTERS, PARTS, STATUS, statusOf, when, templatePartName, takeTitle, singerName, sentAnyway, shortcuts, setShortcuts }),
+    setup: () => ({ FILTERS, PARTS, STATUS, statusOf, when, keyLabel, templatePartName, takeTitle, singerName, sentAnyway, shortcuts, setShortcuts }),
     template: `
         <div class="space-y-6">
             <div class="flex flex-wrap items-end justify-between gap-3">
@@ -136,11 +142,11 @@ const QueueList = {
             <!-- The waiting takes by song part (open takes: several singers may record one part): the part's voice now beside
                  them, one tap to hear it and compare, the part with the oldest waiting take first. -->
             <div v-else-if="grouped.length" class="space-y-4" data-review-groups>
-                <section v-for="g in grouped" :key="g.templateId + ':' + g.partKey + ':' + g.version" class="card overflow-hidden" :aria-label="g.title + ', ' + g.partName" :data-review-group="g.partKey">
+                <section v-for="g in grouped" :key="g.templateId + ':' + g.partKey + ':' + g.version + ':' + g.transpose" class="card overflow-hidden" :aria-label="g.title + ', ' + g.partName" :data-review-group="g.partKey">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-3">
                         <h2 class="font-bold text-cream"><span translate="no">{{ g.title }}</span> · {{ g.partName }} <span class="text-sm font-normal text-muted">{{ t('admin.review.group.version', { version: g.version }) }}</span></h2>
                         <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted" data-group-voice>
-                            <span>{{ g.guide ? t('admin.review.group.voiceNow', { name: g.guide.singer.name }) : t('admin.review.group.noVoice') }}</span>
+                            <span>{{ g.guide ? t('admin.review.group.voiceNow', { name: g.guide.singer.name }) : g.transpose ? t('admin.review.group.otherKey', { key: keyLabel(g.key) }) : t('admin.review.group.noVoice') }}</span>
                             <a v-if="g.guide?.submission" :href="'/admin/review/' + g.guide.submission" class="link tap-44 inline-flex min-h-6 items-center" data-group-hear @click.prevent="openId(g.guide.submission)">{{ t('admin.review.group.hear') }}</a>
                         </p>
                     </div>
@@ -251,13 +257,15 @@ const RetakeSheet = {
 const DecideSheet = {
     components: { Modal, Field },
     // waiting: how many other takes of this part are still waiting (told they weren't chosen when this becomes its voice).
-    props: { kind: { type: String, required: true }, busy: Boolean, waiting: { type: Number, default: 0 } },
+    // songKey: the key sung, when it isn't the song's own (kept, never published: nothing to choose about learners).
+    props: { kind: { type: String, required: true }, busy: Boolean, waiting: { type: Number, default: 0 }, songKey: { type: String, default: null } },
     emits: ['close', 'confirm'],
     data: () => ({ makeDefault: true, note: '', abuse: false, notChosen: '' }),
     template: `
         <Modal :title="kind === 'accept' ? t('admin.review.acceptTitle') : t('admin.review.rejectTitle')" :dismissable="!busy" @close="$emit('close')">
-            <form class="space-y-5" @submit.prevent="$emit('confirm', kind === 'accept' ? { makeDefault, notChosenNote: makeDefault && waiting ? notChosen.trim() || null : null } : { note: note.trim() || null, abuse })">
-                <template v-if="kind === 'accept'">
+            <form class="space-y-5" @submit.prevent="$emit('confirm', kind === 'accept' ? songKey ? {} : { makeDefault, notChosenNote: makeDefault && waiting ? notChosen.trim() || null : null } : { note: note.trim() || null, abuse })">
+                <p v-if="kind === 'accept' && songKey" class="text-cream" data-accept-kept>{{ t('admin.review.acceptKeptBody', { key: songKey }) }}</p>
+                <template v-else-if="kind === 'accept'">
                     <p class="text-cream">{{ t('admin.review.acceptBody') }}</p>
                     <label class="check-row"><input v-model="makeDefault" type="checkbox" class="checkbox" /> <span>{{ t('admin.review.makeDefault') }}<span class="block text-sm text-muted">{{ t('admin.review.makeDefaultHelp') }}</span></span></label>
                     <!-- Open takes: the part's other waiting takes are told they weren't chosen, with one note for all of them. -->
@@ -358,7 +366,7 @@ const ReviewTake = {
                     <p v-if="voices && voices.real.size" class="text-sm text-muted">{{ t('admin.review.realVoices', { parts: realParts }) }}</p>
                     <Notice v-if="voices?.failed.length" tone="warn">{{ t('admin.review.voiceFailed') }}</Notice>
  <Notice v-if="template && !notesMatch" tone="info">{{ t('admin.review.notesChanged') }}</Notice>
-                    <PitchChart v-if="part && notesMatch" :notes="part.guide.notes" :track="track" :beat-seconds="beatSeconds" :offset-seconds="(adjust?.offsetMs ?? 0) / 1000" :phrases="phrases" :picked="picked" :position="playing ? position : null" :label="t('admin.review.chartLabel')" @pick="pickPhrase" />
+                    <PitchChart v-if="part && notesMatch" :notes="sungNotes" :track="track" :beat-seconds="beatSeconds" :offset-seconds="(adjust?.offsetMs ?? 0) / 1000" :phrases="phrases" :picked="picked" :position="playing ? position : null" :label="t('admin.review.chartLabel')" @pick="pickPhrase" />
                     <p v-if="template && !part" class="text-sm text-muted">{{ t('admin.review.noNotes') }}</p>
                     <p v-if="part && notesMatch" class="help">{{ t('admin.review.chartHelp') }}</p>
                 </section>
@@ -385,7 +393,8 @@ const ReviewTake = {
                             <dt class="text-muted">{{ t('admin.review.timing') }}</dt><dd class="text-cream">{{ t('admin.review.latency', { ms: formatNumber((item.latencyFrames / item.sampleRate) * 1000, { maximumFractionDigits: 1 }) }) }}</dd>
                         </dl>
                     </div>
-                    <form class="card space-y-4 p-5" @submit.prevent="saveAdjust">
+                    <!-- The fixes are for the published guide: a take in another key is kept as it was sung. -->
+                    <form v-if="!otherKey" class="card space-y-4 p-5" @submit.prevent="saveAdjust">
                         <h2 class="font-bold text-cream">{{ t('admin.review.fix') }}</h2>
                         <p class="text-sm text-muted">{{ t('admin.review.fixHelp') }}</p>
                         <Field v-for="a in ADJUST" :key="a.field" :label="t('admin.review.adjust.labelValue', { label: t(a.label), value: t(a.unit, { value: formatNumber(adjust[a.field]), ms: formatNumber(adjust[a.field]) }) })" :help="a.help ? t(a.help) : null" :error="errors?.[a.field]" required v-slot="f">
@@ -403,6 +412,12 @@ const ReviewTake = {
                         <button v-if="isAdmin" type="button" class="btn-primary max-sm:hidden" :disabled="busy" @click="ask('accept')"><Icon name="check" :size="16" /> {{ t('admin.review.accept') }}</button>
                         <button type="button" class="btn-secondary max-sm:hidden" :disabled="busy" @click="ask('retake')">{{ t('admin.review.askRetake') }}</button>
                         <button v-if="isAdmin" type="button" class="btn-ghost" :disabled="busy" @click="ask('reject')">{{ t('admin.review.reject') }}</button>
+                    </template>
+                    <!-- Sung in another key: kept for Hillel, and never published. -->
+                    <template v-else-if="item.status === 'accepted' && otherKey">
+                        <p class="flex-1 text-sm text-cream max-sm:basis-full" data-kept>{{ t('admin.review.kept', { key: otherKey }) }}</p>
+                        <button v-if="master" type="button" class="btn-primary" :disabled="busy" data-download-take @click="download"><Icon name="download" :size="16" /> {{ t('admin.review.download') }}</button>
+                        <button v-if="isAdmin" type="button" class="btn-secondary" :disabled="busy" data-review-new-take @click="askNewTake">{{ t('admin.newTake.button') }}</button>
                     </template>
                     <template v-else-if="item.status === 'accepted'">
                         <p class="flex-1 text-sm text-cream">{{ item.publish === 'published' ? t('admin.review.isGuide') : item.publish === 'failed' ? t('admin.review.publishFailed') : t('admin.review.publishing') }}</p>
@@ -438,7 +453,7 @@ const ReviewTake = {
                 </div>
             </div>
             <RetakeSheet v-if="sheet === 'retake'" :phrases="phrases" :picked="picked" :busy="busy" :errors="errors" @close="sheet = null" @send="retake" />
-            <DecideSheet v-if="sheet === 'accept' || sheet === 'reject'" :kind="sheet" :busy="busy" :waiting="waitingOthers" @close="sheet = null" @confirm="decide" />
+            <DecideSheet v-if="sheet === 'accept' || sheet === 'reject'" :kind="sheet" :busy="busy" :waiting="waitingOthers" :song-key="otherKey" @close="sheet = null" @confirm="decide" />
             <ChangeSheet v-if="sheet === 'newTake'" :title="t('admin.newTake.title', { name: singerName(item.singer), part: item.kind === 'clip' ? item.clip?.id ?? '' : templatePartName({ key: item.partKey }) })" :me="me" :busy="busy" :errors="errors" :reasoned="false" :needs-sudo="false" @close="sheet = null" @confirm="newTake">
                 <p class="text-cream">{{ item.kind === 'clip' ? t('admin.newTake.clipBody', { name: singerName(item.singer) }) : t('admin.newTake.body', { name: singerName(item.singer) }) }}</p>
                 <label class="block space-y-1.5"><span class="label">{{ t('admin.needs.noteLabel', { name: singerName(item.singer) }) }}</span><textarea v-model="newTakeNote" class="input min-h-16 w-full" maxlength="500" rows="2" data-new-take-note></textarea></label>
@@ -454,6 +469,9 @@ const ReviewTake = {
         dirty: (vm) => !!vm.adjust && ADJUST.some((a) => vm.adjust[a.field] !== vm.item.adjust[a.field]),
         ready: (vm) => !!vm.master && !!vm.voices,
         part: (vm) => vm.template?.parts.find((p) => p.key === vm.item.partKey) ?? null,
+        /** The key it was sung in, when it isn't the song's own: kept for Hillel, never published. */
+        otherKey: (vm) => (vm.item?.transpose ? keyLabel(vm.item.template.key) : null),
+        sungNotes: (vm) => vm.part.guide.notes.map((n) => ({ ...n, pitch: n.pitch + (vm.item.transpose ?? 0) })),
         /** The app's notes are the ones the take was sung to (not a newer version's). */
         notesMatch: (vm) => !!vm.template && vm.template.version === vm.item?.template?.version,
         peak: (vm) => (vm.master ? mix.peakDbfs(vm.master.samples) : null),
@@ -531,7 +549,7 @@ const ReviewTake = {
             try {
                 const [master, voices] = await Promise.all([
                     mix.loadMaster(detail.data, detail.master.url),
-                    this.template ? mix.loadVoices({ template: this.template, otherParts: detail.otherParts ?? [], version: detail.data.template.version }) : { real: new Map(), synth: new Map(), failed: [] },
+                    this.template ? mix.loadVoices({ template: this.template, otherParts: detail.otherParts ?? [], version: detail.data.template.version, transpose: detail.data.transpose ?? 0 }) : { real: new Map(), synth: new Map(), failed: [] },
                 ]);
                 if (id !== this.id) return;
                 this.master = master;
@@ -652,7 +670,7 @@ const ReviewTake = {
         async countWaiting() {
             this.waitingOthers = 0;
             const it = this.item;
-            if (!it?.template?.id || !it.partKey) return;
+            if (!it?.template?.id || !it.partKey || it.transpose) return; // in another key it's never published: nobody is passed over
             try {
                 const page = await api.admin.beta.submissions.list({ status: 'waiting', template: it.template.id, part: it.partKey, groupBy: 'part' });
                 const group = (page.meta?.groups ?? []).find((g) => g.takes.includes(it.id));
@@ -740,13 +758,26 @@ const ReviewTake = {
         async decide(choice) {
             if (this.sheet === 'accept') {
                 if (!(await this.saveAdjust())) return;
-                await this.run(() => api.admin.beta.submissions.accept(this.item.id, choice), t('admin.review.accepted'));
+                await this.run(() => api.admin.beta.submissions.accept(this.item.id, choice), this.otherKey ? t('admin.review.acceptedKept') : t('admin.review.accepted'));
             } else {
                 await this.run(() => api.admin.beta.submissions.reject(this.item.id, choice), t('admin.review.rejected'));
             }
         },
         async retake({ note, beat }) {
             await this.run(() => api.admin.beta.submissions.retake(this.item.id, { note, beat }), t('admin.review.retakeSent'));
+        },
+        /** The WAV as it was sent, saved as a file: its link lasts 15 minutes, so it's asked for at the press. */
+        async download() {
+            this.busy = true;
+            try {
+                const { master } = await api.admin.beta.submissions.show(this.item.id);
+                if (master) location.assign(master.downloadUrl);
+                else this.audioFailed = true;
+            } catch (error) {
+                this.refusal(error);
+            } finally {
+                this.busy = false;
+            }
         },
         async publish() {
             if (!(await this.saveAdjust())) return;

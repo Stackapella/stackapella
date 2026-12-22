@@ -4,6 +4,8 @@
         "templateId": "silent-night",
         "templateTitle": "Silent Night",
         "partKey": "tenor",
+        "key": null,
+        "transpose": 0,
         "minutes": 30,
         "chosen": false,
         "status": "to_record",

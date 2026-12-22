@@ -19,7 +19,7 @@ import { whaleClips } from './whale.js';
 
 const COATS = [[0xeee7da, 0xb9b2ae], [0x9c5a34, 0x33241f], [0xb87a45, 0xe8d6b4], [0x6b4432, 0x251b1b], [0x8d8b92, 0x4b4a55], [0xc99a63, 0xf1e4c8]];
 
-export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese', today = SAME }) {
+export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese', homely = false, today = SAME }) {
     const roll = dice(seed ^ 0x3b7a);
     const air = spray(scene, U, { phone, pixels, keep });
     const baked = {};
@@ -557,13 +557,13 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         });
     }
 
-    /** At the end, a few come down to drink, and are there when the sun finds them. */
+    /** At the end, a few come down to drink, and are there when the sun finds them: over the water from the little house, if there is one. */
     function morning() {
         const last = lay.dawn;
         if (last.numbers.sea > 0.5) return;
         const kind = WILD.includes(world) || world === 'mountains' || world === 'highlands' ? 'deer' : 'horse';
         const b = course.beats + 11.5;
-        const side = [1, -1].find((s) => Math.abs(lay.riverAt(b) + s * last.numbers.river - lay.path(b)) < 26) ?? 1;
+        const side = (homely ? [-1, 1] : [1, -1]).find((s) => Math.abs(lay.riverAt(b) + s * last.numbers.river - lay.path(b)) < 26) ?? 1;
         const bank = bankOf(side, b - 5, b + 6);
         const three = [[0, 1.1, 1.2], [1.1, 2.1, 0.75], [-1, 2.9, 2.3]].map(([db, off, turn], i) => ({ b: b + db, x: bank(b + db) + side * off, heading: side * turn, size: (kind === 'deer' ? 1.55 : 1.85) * [1, 0.95, 0.72][i], phase: roll() })).filter((a) => {
             a.x = upFrom(a.x, a.b, side);

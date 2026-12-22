@@ -90,14 +90,15 @@ export async function createProject(fields) {
         await loadProjects();
     }
     const now = Date.now();
-    const project = {
+    // Plain: a screen's own fields (a choir's parts, a lesson's place) can hold something Vue watches, which can't be stored.
+    const project = plainCopy({
         id: crypto.randomUUID(),
         title: '', // named later, in the studio; lists show a placeholder until then
         ...lastSettings(),
         createdAt: now,
         updatedAt: now,
         ...fields,
-    };
+    });
     await db.put('projects', project);
     await changed('project', project);
     ownSong.at ??= project.createdAt;

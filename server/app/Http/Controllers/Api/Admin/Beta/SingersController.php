@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Beta\RenewLinkRequest;
 use App\Http\Requests\Admin\Beta\StoreSingerRequest;
 use App\Http\Requests\Admin\Beta\UpdateSingerRequest;
+use App\Http\Resources\Admin\BetaAssignmentResource;
 use App\Http\Resources\Admin\BetaSingerResource;
 use App\Models\BetaSinger;
 use App\Models\CourseClip;
@@ -34,13 +35,14 @@ final class SingersController extends Controller
     public function index(Request $request): JsonResponse
     {
         $singers = BetaSinger::query()->with(BetaSingerResource::relationsForList())->orderByDesc('id')->get();
+        BetaAssignmentResource::loadKeys($singers->pluck('assignments')->flatten());
 
         return response()->json(['data' => $singers->map(static fn (BetaSinger $singer): array => BetaSingerResource::fields($singer))->values()]);
     }
 
     public function store(StoreSingerRequest $request, InviteSinger $invite, #[CurrentUser] User $admin): JsonResponse
     {
-        /** @var list<array{templateId: string, partKey: string, minutes?: int|null}> $parts */
+        /** @var list<array{templateId: string, partKey: string, transpose?: int|null, minutes?: int|null}> $parts */
         $parts = (array) $request->validated('parts');
         $templates = Template::query()->official()->whereIn('slug', array_column($parts, 'templateId'))->pluck('id', 'slug');
         /** @var list<array{clipId: string, minutes?: int|null}> $clips */
@@ -55,7 +57,7 @@ final class SingersController extends Controller
             is_string($expiresAt) ? Carbon::parse($expiresAt)->utc() : null,
             $request->validated('hourlyRateCents'),
             $request->validated('currency'),
-            array_map(static fn (array $part): array => ['template_id' => (int) $templates[$part['templateId']], 'part_key' => $part['partKey'], 'minutes' => $part['minutes'] ?? null], $parts),
+            array_map(static fn (array $part): array => ['template_id' => (int) $templates[$part['templateId']], 'part_key' => $part['partKey'], 'transpose' => (int) ($part['transpose'] ?? 0), 'minutes' => $part['minutes'] ?? null], $parts),
             $admin,
             $request->ip(),
             array_map(static fn (array $clip): array => ['clip' => $slots->get($clip['clipId']) ?? throw new LogicException('Validated: the clip exists.'), 'minutes' => $clip['minutes'] ?? null], $clips),

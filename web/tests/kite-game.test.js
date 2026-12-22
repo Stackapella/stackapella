@@ -97,7 +97,7 @@ test('flight: a miss loses one streamer, a near miss none; held steady but high,
     assert(state.hint === 'high', `held steady 0.9 over G: ${state.hint}`);
 });
 
-test('flight: harmony forks after a first flight; flying the alto catches its rings as stars worth more', async () => {
+test('flight: harmony forks when asked for; flying the alto catches its rings as stars worth more', async () => {
     const template = await grace();
     const course = courseFrom(template, { harmony: true });
     assert(course.part === 'alto' && course.forks.length > 0, `${course.part}, ${course.forks.length} forks`);
@@ -200,7 +200,7 @@ test('flight: from the side, one note is next until it is caught or gone, a caug
     const course = courseFrom(await grace());
     const kinds = (state, beat) => marksAt(state, course, beat).map((m) => m.kind);
     const state = flight(course);
-    assert(kinds(state, -2).join(' ') === ['next', ...Array(course.notes.length - 1).fill('later')].join(' '), 'before the song: the first note next, the rest after it');
+    assert(kinds(state, -2).join(' ') === 'next later', 'before the song: the first note next, the one after it, and no more');
     const held = course.notes[1]; // "-maz-", two beats: its ring hangs half a beat in
     const sing = (from, to, midi) => {
         for (let beat = from; beat < to; beat += 1 / FPS / course.secondsPerBeat) step(state, course, { beat, midi, dt: 1 / FPS });

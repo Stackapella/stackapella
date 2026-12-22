@@ -10,9 +10,10 @@
 //                                  land can listen for each ring caught (life/listen.js)
 //   world.frame(camera, dawn)      after the last note, once the stars have been read: turns the camera from the sky down to the
 //                                  sunrise as `dawn` goes from 0 to 1, over DAWN_SECONDS. The view must keep drawing till then.
-//   world.homeward(plane, camera, dawn)   the plane's last flight, down the water toward the sun
+//   world.homeward(plane, camera, dawn)   the plane's last flight, home to the little house by the water; gives 1 once it has settled there
 //   world.height(x, beat), world.floor(beat)      the ground, and the level of the land under the flight
-//   world.paper(target, camera)    the material for the paper pass (its uRes, uScale and uAspect are the scene's to set)
+//   world.paper(target, camera, wash, wet)    the material for the paper pass (its uRes, uScale and uAspect are the scene's to set), and
+//   world.wash(target), world.wet(wash)       the two that paint its smaller sheets before it (paper.js)
 //   world.flood(k)                 how far the paint has run over the first picture's sheet (paper.js), 0 to 1
 //   world.pixels.value = height / (2 tan(fov / 2))   set when the picture's size changes
 //   world.tier(n)                  how much is drawn: 0 everything, 1 half the grass and no shadows, spray or motes, 2 no grass or mist either;
@@ -40,7 +41,7 @@ import { nearEdge } from './near.js';
 import { lightRig, lightUniforms } from './light.js';
 import { mixNoise, noiseTexture } from './paint.js';
 import { beside } from './passes.js';
-import { paperPass } from './paper.js';
+import { paperPass, washPass, wetPass } from './paper.js';
 import { LANDS, NATURE, seasoned } from './places.js';
 import { openingFor } from './opening.js';
 import { greatRange } from './range.js';
@@ -114,13 +115,14 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const clear = (x, beat, r) => (spots.get(Math.floor((beat * BEAT) / 16)) ?? []).some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r);
     const grow = growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest: nature.forest });
     yield;
-    const works = building(scene, U, { wild: !!kind.wild, castle: !!nature.castle, morning, today, lay, course, BEAT, UNIT, pigments, phone, keep, taken, clear, grow });
+    const works = building(scene, U, { wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', aspect, morning, today, lay, course, BEAT, UNIT, pigments, phone, keep, taken, clear, grow });
     lay.all.forEach((leg) => {
         const [start, stop] = leg.phrase && leg.place !== 'dawn' ? leg.phrase : [leg.start, leg.stop];
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     });
+    const home = works.settle();
     yield;
-    const alive = life(scene, U, { lay, journey, opening, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: morning.cross, today });
+    const alive = life(scene, U, { lay, journey, opening, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home ? null : morning.cross, homely: !!home, today }); // one thing comes home at a time
     yield;
     const wonder = wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, air: alive.air, rare: today.rare });
     yield;
@@ -130,6 +132,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     alive.settle(built);
     yield;
     landMap(U, { lay, course, BEAT, before: BEFORE, after: MORNING, phone, keep, opening });
+    for (const { uniforms } of built.mirrors) Object.assign(uniforms, { uLand: U.uLand, uLandAt: U.uLandAt, uBrook: U.uBrook, uBrookAt: U.uBrookAt });
     yield;
     const grass = meadow(scene, U, { pigments, world, phone, still, keep });
     for (const leg of lay.all) {
@@ -284,6 +287,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         for (const mesh of built.lights) mesh.visible = tier < 2 && U.uNight.value + U.uDusk.value > 0.05;
         if (!paper) return;
         camera.updateMatrixWorld();
+        paper.uniforms.uOut.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+        paper.uniforms.uEye.value.copy(camera.position);
         sunAt.copy(U.uSun.value).multiplyScalar(500).add(camera.position).project(camera);
         camera.getWorldDirection(way);
         paper.uniforms.uSunScreen.value.set(sunAt.x * 0.5 + 0.5, sunAt.y * 0.5 + 0.5);
@@ -304,17 +309,33 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         }
     }
 
-    // The paper plane comes home with the light: in over the singer's shoulder, down along the water and away to the sun.
+    // The paper plane comes home with the light: in over the singer's shoulder, round over the water and down to the grass by its own little
+    // house (home.js), where it settles. With no house it comes to the bank; over the sea there's only the light to fly to.
     const flown = new THREE.Vector3();
     const ahead = new THREE.Vector3();
+    const rests = new THREE.Vector3();
     let homeAt = 0;
+    let comes = null;
+    function landing(camera) {
+        if (lay.sea) return null;
+        if (home) return rests.set(home.x, home.y + 0.8, home.z);
+        // Dry ground to the right of the view, and within it.
+        for (const far of [46, 40, 54, 62, 72]) for (let across = 0.06; across < (camera.aspect > 1.2 ? 0.5 : 0.37 * camera.aspect); across += 0.015) {
+            const [x, z] = [camera.position.x + Math.tan(across + morning.az * 0.47) * far, camera.position.z - far];
+            if (lay.shore(x, -z / BEAT) > 1.8) return rests.set(x, lay.height(x, -z / BEAT) + 0.34, z);
+        }
+        return null;
+    }
+    /** Gives how far it has settled, 0 in the air to 1 at rest. */
     function homeward(plane, camera, dawn) {
-        // And on past the end, slower and slower, for as long as it's watched: it never hangs there.
+        // Over the sea, on past the end, slower and slower, for as long as it's watched: it never hangs there.
         if (dawn < 1) homeAt = U.uTime.value;
+        comes ??= { to: landing(camera), size: plane.scale.x };
+        if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - 0.3) / 0.56);
         const past = still ? 0 : 0.5 * (1 - Math.exp(-(U.uTime.value - homeAt) * 0.16));
         const k = still ? 0.72 : (dawn - 0.4) / 0.6 + past;
         plane.visible = dawn > 0 && k > 0;
-        if (!plane.visible) return;
+        if (!plane.visible) return 0;
         const hand = morning.az < 0 ? 1 : -1; // in from the side away from the sun
         const along = (t, into) => {
             const e = 1 - (1 - t) ** 2;
@@ -326,6 +347,38 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         along(k + 0.02, ahead).sub(flown).normalize();
         // Tipped a little toward us, so the light falls across its wings.
         plane.rotation.set(-0.5, Math.atan2(-ahead.x, -ahead.z) * 0.8, 0.75 * Math.max(0, 1 - k) + (still ? 0 : Math.sin(k * 21) * 0.06), 'YXZ');
+        return 0;
+    }
+    /** In from the left, low over the lake with the sun on it, a turn toward the door, a flare, and a last little slide on the grass. */
+    function glideTo(to, plane, camera, k) {
+        plane.visible = k > 0;
+        if (!plane.visible) return 0;
+        const eye = camera.position;
+        const far = eye.z - to.z;
+        const yaw = morning.az * 0.47;
+        const point = (t, into) => {
+            // A curve through four places: past your shoulder, out over the water, round, and down at the door.
+            const u = Math.min(1, t);
+            const v = 1 - u;
+            const [a, b, c, d] = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+            const [ax, bx, cx] = [eye.x + (yaw - 0.36) * 9, eye.x + (yaw - 0.24) * far * 0.42, to.x - 0.2 * far];
+            const high = eye.y - to.y;
+            return into.set(a * ax + b * bx + c * cx + d * to.x, to.y + a * high * 1.02 + b * high * 0.86 + c * high * 0.4, eye.z - (a * 9 + b * far * 0.3 + c * far * 0.86 + d * far));
+        };
+        // It comes on at an even pace and spends its speed at the last.
+        const pace = (t) => (t < 0.7 ? 1.12 * t : 0.784 + 0.216 * (1 - Math.max(0, 1 - (t - 0.7) / 0.3) ** 2.3));
+        const now = Math.min(1, Math.max(0, k));
+        plane.position.copy(point(pace(now), flown));
+        point(Math.min(1, pace(now) + 0.02), ahead).sub(flown);
+        const landed = ease((now - 0.86) / 0.14);
+        plane.scale.setScalar(comes.size * (1 + 1.8 * ease(now))); // far off it would be a speck: it's what you came to see
+        if (ahead.lengthSq() > 1e-6) comes.turn = Math.atan2(-ahead.x, -ahead.z);
+        const heading = (comes.turn ?? 0) * (1 - landed) + 0.12 * landed;
+        const flare = Math.sin(Math.min(1, Math.max(0, (now - 0.72) / 0.26)) * Math.PI);
+        plane.position.y += flare * 0.35 + (still ? 0 : Math.sin(now * 17) * 0.12 * (1 - landed));
+        const bank = 0.5 * Math.sin(Math.min(1, now * 1.25) * Math.PI * 1.5) * (1 - landed);
+        plane.rotation.set(0.5 + 0.2 * flare - 0.02 * landed, heading, bank + (still ? 0 : 0.05 * Math.sin(now * 23) * (1 - landed)), 'YXZ');
+        return landed;
     }
 
     return {
@@ -339,11 +392,13 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         passes: lay.passes,
         keel: lay.keel,
         beside: (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r),
-        paper(target, camera) {
-            paper = keep(paperPass(U, target, camera));
+        paper(target, camera, wash, wet) {
+            paper = keep(paperPass(U, target, camera, wash, wet));
             paper.uniforms.uSheet.value.set(0, opening.sheet.seed, opening.sheet.style, still ? 1 : 0);
             return paper;
         },
+        wash: (target) => keep(washPass(target)),
+        wet: (wash) => keep(wetPass(wash)),
         /** How much of the first picture's sheet the paint has flooded, 0 to 1. */
         flood(k) {
             if (paper) paper.uniforms.uSheet.value.x = k;

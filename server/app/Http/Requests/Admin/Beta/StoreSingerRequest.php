@@ -6,6 +6,7 @@ namespace App\Http\Requests\Admin\Beta;
 
 use App\Models\CourseClip;
 use App\Rules\TemplatePart;
+use App\Support\Templates\SongKey;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -41,6 +42,8 @@ final class StoreSingerRequest extends FormRequest
             'currency' => ['nullable', 'string', 'size:3', 'alpha'],
             'parts' => ['present', 'array', 'max:100'],
             'parts.*.templateId' => ['required', 'string', 'exists:templates,slug'],
+            // Half steps from the song's own key (0, or left out: the song's own).
+            'parts.*.transpose' => ['nullable', 'integer', 'between:-'.SongKey::MOST.','.SongKey::MOST],
             'parts.*.minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             // Course clips by slot (a whole session's, in its order), in place of a song's part or beside one.
             'clips' => ['sometimes', 'array', 'max:'.self::MOST_CLIPS],
@@ -56,7 +59,7 @@ final class StoreSingerRequest extends FormRequest
     }
 
     /**
-     * The same part of the same song twice is one part.
+     * The same part of the same song twice, in the same key, is one part.
      *
      * @return list<callable(Validator): void>
      */
@@ -67,7 +70,7 @@ final class StoreSingerRequest extends FormRequest
                 $seen = [];
 
                 foreach ((array) $this->input('parts') as $i => $part) {
-                    $pair = (is_array($part) ? ($part['templateId'] ?? '') : '').':'.(is_array($part) ? ($part['partKey'] ?? '') : '');
+                    $pair = (is_array($part) ? ($part['templateId'] ?? '') : '').':'.(is_array($part) ? ($part['partKey'] ?? '') : '').':'.(int) (is_array($part) ? ($part['transpose'] ?? 0) : 0);
 
                     if (isset($seen[$pair])) {
                         $validator->errors()->add("parts.{$i}.partKey", __('validation.part_twice'));

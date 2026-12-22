@@ -649,7 +649,7 @@ const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).pa
  * Sends a take as a song's clip: the request, the upload, then complete. Resolves the request (queued); refusals are the
  * contract's ApiErrors (consent_required, quota_reached with `which`, request_open, account_required).
  */
-export async function sendClip({ templateId, clipTemplateId = null, clipTranspose = 0, guide = true, octave = null, partKey, samples, sampleRate, startSeconds, hum = false, turnstileToken = null, clipSeconds = MAX_SECONDS, whole = false }) {
+export async function sendClip({ templateId, clipTemplateId = null, clipTranspose = 0, transpose = 0, guide = true, octave = null, partKey, samples, sampleRate, startSeconds, hum = false, turnstileToken = null, clipSeconds = MAX_SECONDS, whole = false }) {
     // A whole-song take (Hillel: compare you as the lead): its first stretch, to the tune's stop, is the voice's clip; the
     // whole take goes beside it as the lead (owner-only, deleted with the voice), its beat 0 where the clip's is.
     const clip = clipFrom(samples, sampleRate, startSeconds, clipSeconds);
@@ -660,7 +660,7 @@ export async function sendClip({ templateId, clipTemplateId = null, clipTranspos
     if (hum) clip.offsetFrames = null; // a hum sets its own tempo: where the song's beat 0 falls in it isn't known
     const bytes = await clip.wav.arrayBuffer();
     const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
-    const { data: request, upload, leadUpload } = await api.ownChoir.requests.create({ templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
+    const { data: request, upload, leadUpload } = await api.ownChoir.requests.create({ templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(transpose ? { transpose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
     aiUse('choir_start'); // AI optional's measure: a choir song asked for, once a day (ai-choice.js)
     // The upload and complete, once more if the first try fails (the contract: send it again after a mismatch); if it still
     // fails, the request goes, so it never sits "on its way" and a new try isn't refused as one song at a time.
@@ -715,9 +715,9 @@ export function termsNeeded() {
 }
 
 
-/** A song from the saved voice: one tap, no recording (the request comes back queued). */
-export async function makeFromVoice(templateId, { turnstileToken = null } = {}) {
-    const { data: queued } = await api.ownChoir.requests.create({ templateId, ...(turnstileToken ? { turnstileToken } : {}) });
+/** A song from the saved voice: one tap, no recording (the request comes back queued), `transpose` semitones from the written key. */
+export async function makeFromVoice(templateId, { turnstileToken = null, transpose = 0 } = {}) {
+    const { data: queued } = await api.ownChoir.requests.create({ templateId, ...(transpose ? { transpose } : {}), ...(turnstileToken ? { turnstileToken } : {}) });
     aiUse('choir_start');
     await loadOwnChoir();
     return queued;
@@ -784,7 +784,7 @@ export async function markSeen(request) {
 export function recordingFits(request, voice = ownChoir.data?.voice) {
     const clip = voice?.clipListen;
     if (!clip?.url || !request || clip.templateId !== request.templateId) return false;
-    if (request.leadTake || request.canUseRecordingAsLead || clip.clipTranspose) return false;
+    if (request.leadTake || request.canUseRecordingAsLead || request.keyShift || clip.clipTranspose) return false;
     return !!request.readyAt && Date.parse(voice.savedAt) <= Date.parse(request.readyAt);
 }
 

@@ -48,6 +48,9 @@ def journey(f):
     # Your voice: chosen by you; Change it to a bass range.
     f.go("/voice", "document.querySelector('[data-range-source]')")
     assert f.js("document.querySelector('[data-range-source]').textContent.trim()") == t(f, "voice.chosenByYou")
+    # A beginner's range waits under All your measures (voice.js), so the fold is opened first, as a singer would.
+    f.run("document.querySelector('details[data-all-measures]:not([open]) > summary')?.click()")
+    f.wait("!document.querySelector('details[data-all-measures]:not([open])')", what="All your measures open")
     f.click_t("voice.change.open")
     f.wait("document.querySelector('[data-change-range]')", what="Change it")
     f.run("document.querySelectorAll('[data-change-range] [role=radio]')[3].click()")

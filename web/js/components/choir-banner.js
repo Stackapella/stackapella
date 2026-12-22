@@ -9,6 +9,7 @@
 
 import { account } from '../stores/account.js';
 import { waitingTake } from '../choir-take-state.js';
+import { flightOfChoir } from '../flight-choir.js';
 import { projects } from '../stores/projects.js';
 import { aiOn } from '../ai-choice.js';
 import { bannerRequest, bannerState, loadOwnChoir, ownChoir, ownChoirOn } from '../own-choir-state.js';
@@ -86,7 +87,7 @@ export const ChoirBanner = {
                 return;
             }
             count(`choir_banner_tap_${this.state}`);
-            navigate(`/t/${encodeURIComponent(this.request.templateId)}/choir`);
+            navigate((this.state === 'ready' && flightOfChoir(this.request)) || `/t/${encodeURIComponent(this.request.templateId)}/choir`);
         },
         close() {
             count('choir_banner_closed');

@@ -384,10 +384,10 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
             // Its side is a bank, not a ditch's: it wanders, and only ever further off.
             if (y > cap) y = cap + (y - cap) * smooth((Math.max(x - right, left - x) - 0.7 * (1 + noise(s * 0.085, hand + 23)) - 0.25 * (1 + noise(s * 0.31, hand + 29))) / (3.4 + 1.4 * noise(s * 0.05, hand + 37)));
         }
-        for (const { x: x0, z: z0, dx: ax, dz: az, long, deck } of cuts) {
+        for (const { x: x0, z: z0, dx: ax, dz: az, long, deck, into = Infinity } of cuts) {
             const [px, pz] = [x - x0, -s - z0];
             const [u, v] = [px * ax + pz * az, Math.abs(px * az - pz * ax)];
-            if (u > -9 && u < long + 9 && v < 12) y = Math.min(y, deck - 0.7 + Math.max(0, v - 2.3) * 0.9 + Math.max(0, -u, u - long) * 0.7);
+            if (u > -9 && u < Math.min(into, long + 9) && v < 12) y = Math.min(y, deck - 0.7 + Math.max(0, v - 2.3) * 0.9 + Math.max(0, -u, u - long) * 0.7);
         }
         // What stands over the way stands on level ground, not in the slope of a bank; before an arch's legs it runs on toward you, so you see them to their feet.
         if (leveled) for (const { x: px, beat: at, wide, long, before, soft, level: flat } of pads()) {

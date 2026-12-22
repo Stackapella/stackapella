@@ -45,16 +45,19 @@ function cars() {
 export function train(scene, U, { span = [], line = null, deck = line?.deck, side, listen, lay, air, roll, seconds, still, snow, BEAT, keep }) {
     const [middle, , , , at] = span;
     const { engine, carriage } = cars();
+    // Past its tunnel's mouth there's nothing of it to see: which way the line runs, and how far along that is.
+    const gate = { value: line ? new THREE.Vector3(line.dx, line.dz, line.x * line.dx + line.z * line.dz + line.gate) : new THREE.Vector3(0, 0, 1) };
     const material = keep(new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        uniforms: { ...U, uSnow: { value: snow ? 1 : 0 } },
+        uniforms: { ...U, uSnow: { value: snow ? 1 : 0 }, uGate: gate },
         vertexShader: /* glsl */ `attribute vec3 aColor; attribute vec4 aExtra; varying vec3 vColor; varying vec4 vExtra; varying vec2 vAt;
 ${SURFACE}
 void main() { vColor = aColor; vExtra = aExtra; vAt = position.xy; surface(modelMatrix * vec4(position, 1.0), normalize(mat3(modelMatrix) * normal)); }`,
-        fragmentShader: /* glsl */ `varying vec3 vColor; varying vec4 vExtra; varying vec2 vAt; varying vec3 vWorld, vNormal; varying float vDist; uniform float uSnow;
+        fragmentShader: /* glsl */ `varying vec3 vColor; varying vec4 vExtra; varying vec2 vAt; varying vec3 vWorld, vNormal; varying float vDist; uniform float uSnow; uniform vec3 uGate;
 ${PAINT}
 ${HAND}
 void main() {
+    if (dot(vWorld.xz, uGate.xy) > uGate.z) discard;
     vec3 n = normalize(vNormal); vec3 v = normalize(cameraPosition - vWorld); if (dot(n, v) < 0.0) n = -n;
     vec4 m = nz(vAt * 0.12);
     vec3 lit = vColor, shade = vColor * vec3(0.62, 0.62, 0.74);
@@ -91,11 +94,11 @@ void main() {
     // Wheels: spoked, all in one draw, and the rod that joins the drivers.
     const wheel = keep(new THREE.CircleGeometry(1, 16));
     const spokes = keep(new THREE.ShaderMaterial({
-        side: THREE.DoubleSide, uniforms: U,
+        side: THREE.DoubleSide, uniforms: { ...U, uGate: gate },
         vertexShader: /* glsl */ `${BENT} varying vec2 vUv; varying vec3 vWorld; varying float vDist; void main() { vUv = position.xy; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vWorld = w.xyz; vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); }`,
-        fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vWorld; varying float vDist;
+        fragmentShader: /* glsl */ `varying vec2 vUv; varying vec3 vWorld; varying float vDist; uniform vec3 uGate;
 ${PAINT}
-void main() { float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke = smoothstep(0.72, 0.9, abs(cos(a * 4.0))); if (r > 0.3 && r < 0.78 && spoke < 0.5) discard;
+void main() { if (dot(vWorld.xz, uGate.xy) > uGate.z) discard; float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke = smoothstep(0.72, 0.9, abs(cos(a * 4.0))); if (r > 0.3 && r < 0.78 && spoke < 0.5) discard;
     vec3 c = mix(vec3(0.62, 0.24, 0.2), vec3(0.24, 0.23, 0.28), step(0.8, r)) * mix(uFill, uLightColor, 0.6); gl_FragColor = vec4(inAir(c, vWorld, vDist), 1.0); }`,
     }));
     const wheels = [];
@@ -112,7 +115,7 @@ void main() { float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke =
     scene.add(whole);
     // The near side is the one that faces the flight.
     const near = line ? -side : go > 0 ? 1 : -1;
-    const speed = line ? 1.5 : 5.6; // units a beat; beside you it's slower than you, so you come up along it, carriage by carriage
+    const speed = 5.6; // units a beat
     const over = at - 8; // its engine is under the way as you come up to it
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -123,13 +126,12 @@ void main() { float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke =
     let blown = -99; // the beat it last blew one: one at a time, with clear air round it
     let caught = null; // how many rings had been flown through when it last looked
     return {
-        from: line ? line.from - 22 : at - 24, to: line ? line.to : at + 3,
+        from: line ? line.from - 22 : at - 24, to: line ? line.to + 6 : at + 3,
         update(beat) {
-            // Beside you it stands on its line with steam up, draws away as you come near, and in the night slows and lets you by: it's behind you before the end.
-            const since = line ? beat - line.from + 5 : 0;
-            const gone = since > 3 ? since - 1.5 : Math.max(0, since) ** 2 / 6;
-            const x = line ? 20 + (still ? 8 : speed * (gone > 11 ? 11 + 1.5 * (1 - Math.exp((11 - gone) / 1.5)) : gone)) : still ? 6 : (beat - over) * speed;
-            whole.visible = line ? x < line.long + 2 : Math.abs(x) < 78;
+            // Beside you it stands on its line with steam up, draws away as you come near, and keeps just as far ahead till it's in its tunnel:
+            // any nearer and its carriages would lie behind the notes to be sung next.
+            const x = line ? 20 + (still ? 8 : 2.5 * Math.log(1 + Math.exp(Math.min(40, (20 + BEAT * (beat - line.from)) / 2.5)))) : still ? 6 : (beat - over) * speed;
+            whole.visible = line ? x < line.gate + 19 : Math.abs(x) < 78;
             whole.position.x = line ? line.x + line.dx * x : middle + go * x;
             if (line) whole.position.z = line.z + line.dz * x;
             whole.position.y = deck + 0.62 + (still ? 0 : Math.sin(beat * Math.PI * 4) * 0.012);
@@ -140,10 +142,12 @@ void main() { float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke =
             });
             turning.instanceMatrix.needsUpdate = true;
             const a = -x / 0.72;
+            rod.visible = !line || x + 1.6 < line.gate;
+            const inside = line && x + 2.4 > line.gate; // its steam stays in the tunnel with it
             rod.position.set(-0.1 + Math.cos(a) * 0.38, 0.74 + Math.sin(a) * 0.38, near * 1.05);
             // It has seen you: for a ring caught beside it, a ring of its own, blown up out of its smoke.
             const rings = listen?.caught() ?? 0;
-            if (caught !== null && rings > caught && whole.visible && !still && beat - blown > 5) {
+            if (caught !== null && rings > caught && whole.visible && !inside && !still && beat - blown > 5) {
                 blown = beat;
                 const nose = [whole.position.x + (line ? line.dx : go) * 2.38, whole.position.y + 3.5, whole.position.z + (line ? line.dz * 2.38 : 0)];
                 for (let i = 0; i < 32; i++) {
@@ -154,7 +158,7 @@ void main() { float r = length(vUv); float a = atan(vUv.y, vUv.x); float spoke =
             }
             caught = rings;
             const now = Math.floor(beat * 2);
-            if (still || now === chuff || !whole.visible) return;
+            if (still || now === chuff || !whole.visible || inside) return;
             chuff = now;
             if (beat - blown < 1.6) return; // and it holds its breath a moment, so the ring is seen
             const px = whole.position.x + (line ? line.dx : go) * 2.38;

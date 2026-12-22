@@ -89,7 +89,7 @@ def journey(f):
         f.wait(f"{PHASE} === 'playing' && {AT} < 2", timeout=60, what="started over")
         # To its end: what the share says was caught.
         f.wait(f"{PHASE} === 'done'", timeout=60, what="the end")
-        assert f.js("document.querySelector('[data-stars]').textContent.trim()") == f"{rings.count('c')} of {len(rings)} stars"
+        assert f.js("document.querySelector('[data-stars]').textContent.trim()") == f"{rings.count('c')} of {len(rings)} rings"
         assert f.js("document.activeElement.hasAttribute('data-again')"), "focus goes with what opened"
         f.run("await new Promise((r) => setTimeout(r, 4500))")
         f.no_sideways("its end")

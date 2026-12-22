@@ -60,12 +60,17 @@ def journey(f):
     pair = f.js("['watch', 'share'].map((k) => { const r = document.querySelector(`[data-kite-${k}]`).getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round); })")
     assert pair[0] == pair[1] and pair[0][2] >= 60, f"two equal main buttons: {pair}"
     assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 5, "two buttons and three links"
-    # A second flight: the harmony forks open (the alto's rings, teal, to the side).
+    # Flown again: still one line of rings, never the harmony's beside it (Hillel, 2026-12-22: "turn the green rings off by default").
     f.run("document.querySelector('[data-kite-again]').click()")
     f.wait(f"{PHASE} === 'tone'", what="the second flight's first moment")
     f.run(TONE)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the second flight")
-    assert int(f.js(f"{ROOT}.dataset.kiteForks")) > 0, "harmony forks after a first flight"
+    assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
+    # Asked for by the link, the harmony's paths (the alto's rings, teal, to the side).
+    f.go("/fly-the-song?paths", f"{PHASE} === 'ready'")
+    f.run(HEADPHONES)
+    lift_off(f)
+    assert int(f.js(f"{ROOT}.dataset.kiteForks")) > 0, "the harmony's paths, asked for"
     assert f.js(SING) == 35
     f.wait(f"{BEAT} >= 1.2", timeout=20, what="the first fork")
     f.shot("harmony-forks")

@@ -21,6 +21,7 @@ import * as sessionStore from '../stores/session.js';
 import { account, loadAuthConfig } from '../stores/account.js';
 import { claimInvitation, countVoice, later, needsVoice, saidLater, usableTake, voiceAskOpen } from '../be-the-voice.js';
 import { aiCredit, aiCtaOpen } from '../ai-voices.js';
+import { choirAskedFrom, choirKey } from '../flight-choir.js';
 import { checkKey, choirRefusal, CLIP_TEMPLATE, clipPick, clipSecondsFor, clipSongs, clipTemplate, joinFor, keepJoinClip, loadClipTitles, loadOwnChoir, ownChoir, ownChoirOn, partMinutes, sendClip, takeChecks, tunePart } from '../own-choir.js';
 import { isChoirTake, keptTake } from '../choir-take-state.js';
 import { stepShown } from '../choir-steps.js';
@@ -1512,8 +1513,9 @@ export const SingView = {
                 // The voice-capture take for another song's choir (`forTemplateId`): the clip names its template; the
                 // project was only for the take, so it goes once sent (the server keeps only the voice made from it).
                 const forId = this.project.choir?.forTemplateId ?? null;
-                const request = await sendClip({ templateId: forId ?? this.project.template.id, clipTemplateId: forId ? this.project.template.id : null, clipTranspose: forId ? clipTranspose : 0, guide: !this.project.choir?.noHeadphones, octave: forId ? octave : null, ...this.wholeTake(), partKey: part.templatePartKey, samples, sampleRate: part.sampleRate, startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0) - late, turnstileToken });
+                const request = await sendClip({ templateId: forId ?? this.project.template.id, clipTemplateId: forId ? this.project.template.id : null, clipTranspose: forId ? clipTranspose : 0, transpose: this.project.choir?.flown ? choirKey(clipTranspose) : 0, guide: !this.project.choir?.noHeadphones, octave: forId ? octave : null, ...this.wholeTake(), partKey: part.templatePartKey, samples, sampleRate: part.sampleRate, startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0) - late, turnstileToken });
                 if (forId) count('choir_take_sent');
+                if (this.project.choir?.flown) choirAskedFrom(request.id, this.project.choir.flown); // a flight of Fly the Song: its notice goes back there
                 tabStorage.remove(CHOIR_FIX); // sent: the fix was for this take
                 tabStorage.remove('stackapella.choirFromSite');
                 if (forId) {
@@ -1731,8 +1733,8 @@ export const SingView = {
             const range = learning.progress.range;
             const part = sessionStore.templatePart(slot)?.range;
             if (!range || !part || range.high - range.low < FIT_SPAN) return false;
-            // A part with a real voice keeps the song's own key when the range covers it within two semitones
-            // (real-key.js, Hillel: "Prefer the real key"); true, so the line says so.
+            // A part with a real voice keeps the song's own key when the range covers all of it (real-key.js);
+            // true, so the line says so.
             if (await realKeyFit(this.project.template, slot.templatePartKey, range)) {
                 if ((this.project.transpose || 0) !== 0) {
                     this.project.transpose = 0;

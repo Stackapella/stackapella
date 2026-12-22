@@ -77,8 +77,8 @@ final class ShareVoice
         try {
             $sent = DB::transaction(function () use ($user, $input, $take, $template, $version, $master): BetaSubmission {
                 $singer = LendVoice::mayLend(BetaSinger::query()->where('user_id', $user->id)->lockForUpdate()->first());
-                $assignment = $singer === null ? null : BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $input['partKey'])->first();
-                // Hillel asked them for this part: it goes the way he asked, under the singers' agreement, and once.
+                $assignment = $singer === null ? null : BetaAssignment::query()->where('beta_singer_id', $singer->id)->where('template_id', $template->id)->where('part_key', $input['partKey'])->where('transpose', 0)->first();
+                // Hillel asked them for this part (in the song's key, as a shared take is): it goes the way he asked, under the singers' agreement, and once.
                 if ($singer !== null && $assignment !== null && ! $singer->chose($assignment)) {
                     throw new Refusal(409, 'asked_for');
                 }

@@ -54,6 +54,12 @@ final class PublishGuide implements ShouldQueue
             return;
         }
 
+        // Sung in another key than the song's: never its voice, however it came here (a song's real voices play in its own
+        // key only). Every way to a guide passes through this job.
+        if (! $submission->assignment->inSongKey()) {
+            return;
+        }
+
         // A course clip, not a song's part: published to its slot instead.
         if ($submission->assignment->course_clip_id !== null) {
             $this->publishClip($ffmpeg, $submission);
