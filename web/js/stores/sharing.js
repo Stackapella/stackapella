@@ -12,10 +12,17 @@ import { session, shareMix } from './session.js';
 import { cloud, syncNow } from './cloud.js';
 import { count, tried } from '../usage.js';
 import { first } from '../funnel.js';
+import { videoSection } from '../share.js';
 
 const POLL_MS = 2000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** The part of the open song its video is made of (the chorus, or the start), for a mix this long. */
+export const sectionOf = (mixSeconds) => videoSection({ mixSeconds, sections: session.project.template?.sections ?? [], beatSeconds: session.project.template ? 60 / session.project.bpm : 0 });
+
+/** What the last share's mix held ({ harmonyId, tracks }), for the grid video's preview: this page's memory only. */
+export let lastShared = null;
 
 /** The project as the account has it (its outbox sent first); false when it isn't there (offline, or past the plan). */
 async function inAccount(projectId) {
@@ -44,7 +51,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
         throw Object.assign(new Error('The project is not in the account'), { code: 'project_missing' });
     }
     onStep('mixing');
-    const mix = await shareMix({ room, partId });
+    const mix = await shareMix({ room, partId, pitchOf: sectionOf });
     // A mix an AI voice sings in is marked inside the file (EU AI Act Article 50; auth.config's wording, js/ai-mark.js), as
     // the export marks it; a mix of real voices only carries nothing.
     const wav = encodeWav(mix.channels, mix.sampleRate, { aiMark: mix.ai ? aiMark() : null });
@@ -109,6 +116,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
     }
     if (harmony.status === 'failed') throw Object.assign(new Error('The mix could not be processed'), { code: 'harmony_failed', failure: harmony.failure });
     last = null; // done: the next share is a new one
+    lastShared = { harmonyId: harmony.id, tracks: mix.tracks };
     return harmony; // still 'processing' after three minutes: the sheet says it's on its way
 }
 
@@ -118,7 +126,7 @@ export async function sharedFrom(projectId) {
 }
 
 /**
- * Share as a video: `{ startSeconds, endSeconds, look, words }`. A private harmony is made unlisted
+ * Share as a video: `{ startSeconds, endSeconds, look, words, layout }`, and a grid's `quality` and `mark`. A private harmony is made unlisted
  * first when `makeUnlisted` (the person agreed). Resolves with the ready video (its `url`).
  */
 export async function makeVideo(harmony, choices, { makeUnlisted = false, onProgress = () => {} } = {}) {

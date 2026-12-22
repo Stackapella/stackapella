@@ -1,4 +1,17 @@
 {
+    "badge": {
+        "title": "Mostrar mi insignia Plus",
+        "hint": "Un pequeño Plus junto a tu nombre en la página de cada canción que compartes"
+    },
+    "earlyAccess": {
+        "title": "Probar novedades antes",
+        "hint": "Novedades antes que nadie, mientras las terminamos. Pueden cambiar.",
+        "none": "Ahora no hay nada en acceso anticipado. Cuando haya algo, lo tendrás activado.",
+        "mark": "Acceso anticipado",
+        "tell": "Cuéntanos qué te parece",
+        "now": "Ahora en acceso anticipado",
+        "plus": "Con Plus, pruebas las novedades antes que nadie."
+    },
     "voiceClip": {
         "title": "Voz de cantante",
         "play": "Reproducir: {name}",
@@ -3896,7 +3909,9 @@
             "choirSettings": "Con Plus, dale forma a tu coro con IA: la sala, el equilibrio, cómo se canta.",
             "mixDownload": "Ya usaste tus 3 mezclas gratis. La mezcla de cada canción nueva viene con Plus.",
             "track": "Las pistas de estudio de tu primera canción fueron gratis. Las de todas las demás vienen con Plus.",
-            "courseEnd": "Llévate contigo las canciones que has aprendido."
+            "courseEnd": "Llévate contigo las canciones que has aprendido.",
+            "videoHd": "Con Plus, tus videos en cuadrícula son en 1080p, de hasta un minuto y sin marca en la esquina.",
+            "videoMark": "Con Plus, tus videos en cuadrícula pueden terminar sin nuestra tarjeta."
         },
         "yours": "Tu plan",
         "manage": "Gestionar tu plan",
@@ -3932,7 +3947,8 @@
             "stems": "Tomas originales, desde Descargar mis datos",
             "templates": "1",
             "tracks": "Primera canción",
-            "mixes": "3 canciones"
+            "mixes": "3 canciones",
+            "video": "720p, con nuestra marca"
         },
         "plus": {
             "choirSongs": "Unas 15 al mes",
@@ -3942,7 +3958,8 @@
             "report": "Sí, con tu historial",
             "storage": "50 GB",
             "tracks": "Todas las canciones",
-            "mixes": "Todas las canciones"
+            "mixes": "Todas las canciones",
+            "video": "HD, sin marca"
         },
         "yes": "Sí",
         "everyCourse": "Todos los cursos, todas las lecciones",
@@ -3951,6 +3968,8 @@
         "asFit": "Las que quepan en tu almacenamiento",
         "unlimited": "Sin límite",
         "row": {
+            "badge": "Una insignia Plus en las canciones que compartes",
+            "early": "Novedades antes que nadie",
             "parts": "Voces en cada canción tuya",
             "choirSongs": "Canciones cantadas por IA con una voz como la tuya",
             "choirDownload": "Descargar canciones de tu coro con IA",
@@ -3970,7 +3989,8 @@
             "stemsNote": "Un archivo por voz, en un ZIP",
             "wavNote": "{polished} o tal como se grabó",
             "tracks": "Pistas de estudio",
-            "mixes": "Descargar tus mezclas"
+            "mixes": "Descargar tus mezclas",
+            "video": "Videos en cuadrícula, con todas las voces en pantalla"
         },
         "notLoaded": "No se pudieron cargar los precios ahora. Vuelve a intentarlo en un momento.",
         "verifyFirst": "Primero confirma tu correo: el enlace está en tu bandeja de entrada.",
@@ -3998,6 +4018,12 @@
         "footnote": "Los grupos de coro y Enviar a mi docente son para mayores de 18 años. Los coaches tienen Plus gratis mientras estén activos.",
         "included": "Todo lo que añade Plus está incluido aquí: este Stackapella funciona en su propio servidor, así que todas las cuentas lo tienen todo. No hay nada que comprar.",
         "page": {
+            "badgeLabel": "Insignia Plus",
+            "badge": "Un pequeño Plus junto a tu nombre",
+            "badgeFact": "En la página de cada canción que compartes. Quítala cuando quieras.",
+            "earlyLabel": "Acceso anticipado",
+            "early": "Novedades antes que nadie",
+            "earlyFact": "Actívalo en Ajustes y cuéntanos qué te parece.",
             "partsLabel": "Voces ilimitadas",
             "parts": "Suma todas las armonías en tus propias canciones",
             "partsFact": "Dos son gratis en cada canción tuya. Las canciones de la biblioteca y las lecciones nunca tienen límite.",
@@ -4031,12 +4057,17 @@
             "stemsFact": "Todas en un ZIP.",
             "privateLabel": "Arreglos privados",
             "private": "Todos los que quieras",
-            "privateFact": "Compartidos por enlace o con tu coro."
+            "privateFact": "Compartidos por enlace o con tu coro.",
+            "videoLabel": "Videos en cuadrícula",
+            "video": "Todas las voces en pantalla, en HD",
+            "videoFact": "Un recuadro para cada voz, que se ilumina al cantar, sin marca. Gratis en 720p con nuestra pequeña marca."
         },
         "sheet": {
             "stems": "Cada voz por separado",
             "choirDownload": "Descarga tu coro con IA",
-            "mixDownload": "Guarda todas tus mezclas"
+            "mixDownload": "Guarda todas tus mezclas",
+            "videoHd": "Tu video en cuadrícula, en HD",
+            "videoMark": "Tus videos, a tu manera"
         },
         "high": {
             "choirFirst": {
@@ -4170,7 +4201,21 @@
             "share": "Compartir el video",
             "download": "Descargar",
             "failed": "Ahora no se pudo crear el video. Vuelve a intentarlo dentro de un rato.",
-            "look": "Los colores del video"
+            "look": "Los colores del video",
+            "preview": "Una imagen del video",
+            "layout": "El diseño del video",
+            "strip": "Formas de onda",
+            "grid": "Cuadrícula",
+            "size": "El tamaño del video",
+            "standard": "Estándar",
+            "hd": "HD",
+            "freeNote": "Cada voz en su propio recuadro. 720p y hasta 30 segundos, con una pequeña marca de Stackapella en la esquina.",
+            "standardNote": "Cada voz en su propio recuadro. 720p, con una pequeña marca de Stackapella en la esquina.",
+            "plainNote": "Cada voz en su propio recuadro. 720p, sin marca en la esquina.",
+            "hdNote": "Cada voz en su propio recuadro. 1080p, sin marca en la esquina.",
+            "endCard": "Terminar con nuestra tarjeta",
+            "endCardHint": "\"Hecho con Stackapella\" y el enlace de tu canción, al final.",
+            "another": "Crear otro"
         },
         "refused": {
             "unverified": "Primero confirma tu correo: el enlace está en tu bandeja de entrada.",

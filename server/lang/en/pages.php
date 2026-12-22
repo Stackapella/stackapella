@@ -1007,7 +1007,7 @@ return [
         'headline' => 'Learning is free. Plus is for what you make.',
         'free' => 'Free',
         'plus' => 'Plus',
-        'plus_story' => 'For working with what you make: unlimited parts on your own songs, every mix to download, more storage, stems, and unlimited private arrangements.',
+        'plus_story' => 'For working with what you make: unlimited parts on your own songs, grid videos in HD, every mix to download, more storage, stems, and unlimited private arrangements.',
         'free_price' => 'Free forever',
         'per_month' => ':amount a month',
         'per_year' => ':amount a year',
@@ -1040,6 +1040,11 @@ return [
             'wav' => ['Download your mixes, MP3 or WAV', 'Your first 3 songs', 'Every song'],
             'stems' => ['Export each part on its own', 'Raw takes via Download my data', 'Yes'],
             'share' => ['Share links and share videos', 'Yes', 'Yes'],
+            // The grid video (docs/plus-value-plan.md, feature 4).
+            'video' => ['Grid videos, every part on screen', '720p, with our mark', 'HD, with no mark'],
+            'badge' => ['A Plus badge by your name on the songs you share', 'No', 'Yes'],
+            // Only while a feature is in early access (InfoPagesController adds it to Make and keep).
+            'early' => ['New features before everyone', 'No', 'Yes'],
             'templates' => ['Private or unlisted arrangements of your own', ':free', ':plus'],
             'guides' => ['Your own voice as a song\'s guide', 'Yes', 'Yes'],
             'groups' => ['Choir groups (18 and over)', 'Yes', 'Yes'],
@@ -1899,6 +1904,7 @@ return [
                             'Invite friends to sing on your songs, and start choir groups.',
                             // After the lines tracks.php, teams.php and seats.php replace by place (0 to 4): kept fifth.
                             'Unlimited parts on your own songs.',
+                            'A small Plus badge by your name on the page of each song you share, while you have Plus. Turn it off with **Show my Plus badge**, in Settings under Profile or when you share. It never shows for anyone under 18.',
                             'Plus is :price_month a month, or :price_year a year.',
                         ],
                     ],
@@ -2215,9 +2221,11 @@ return [
                         'Share a video',
                         [
                             'After you share, "Share as a video" makes a vertical video of the best part, with the waveforms and the words, for TikTok, Reels and Shorts.',
+                            'Choose "Waveforms", every part in one scrolling picture, or "Grid", a tile for each part with its waveform and its pitch line, lit while it sings. A small picture shows how it will look.',
                             'Choose Dark or Light, and whether to "Show the words", then tap "Make the video". It takes a minute or two.',
+                            'A grid video shows your song\'s first 9 parts. Free, it\'s 720p and up to 30 seconds, with a small Stackapella mark in a corner. With Plus it can be HD (1080p) with no mark, up to a minute long, and you can turn off "End on our card". A part sung by an AI voice always says so.',
                             'Then tap "Share the video", or Download.',
-                            'A video ends with the link, so anyone who sees the video can find the harmony.',
+                            'A video ends with a short link, so anyone who sees the video can find the harmony.',
                         ],
                     ],
                     [

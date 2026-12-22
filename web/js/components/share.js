@@ -13,8 +13,9 @@ import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { prefs } from '../stores/prefs.js';
 import { session } from '../stores/session.js';
-import { makeVideo, sharedFrom, shareProject } from '../stores/sharing.js';
-import { blueskyIntent, videoSection, xIntent } from '../share.js';
+import { lastShared, makeVideo, sectionOf, sharedFrom, shareProject } from '../stores/sharing.js';
+import { badgeOffered, isPlus, setBadge } from '../stores/plan.js';
+import { blueskyIntent, xIntent } from '../share.js';
 import { defineAsyncComponent } from 'vue';
 import { Switch } from './controls.js';
 import { Icon } from './icon.js';
@@ -26,6 +27,15 @@ import { galleryConfig } from '../choir-gallery.js';
 import { loadOwnChoir, ownChoir } from '../own-choir-state.js';
 import { firstLine, giftIntended, giftKind, GiftSection } from './gift-card.js';
 import { songTitle } from '../song-titles.js';
+import { VideoPreview } from './video-preview.js';
+
+// The Plus sheet's prices and plan load when it's first shown.
+const PlusMoment = defineAsyncComponent(() => import('./plus-moment.js').then((m) => m.PlusMoment));
+// What a grid video asks Plus for, by videos.create's refusal reason: the sheet's title and its line.
+const VIDEO_PLUS = {
+    video_hd: { title: tk('plus.sheet.videoHd'), text: tk('plus.moment.videoHd') },
+    video_mark: { title: tk('plus.sheet.videoMark'), text: tk('plus.moment.videoMark') },
+};
 
 const STEPS = { saving: tk('share.step.saving'), mixing: tk('share.step.mixing'), sending: tk('share.step.sending'), processing: tk('share.step.processing') };
 const REFUSED = {
@@ -53,15 +63,17 @@ function limitWords(error) {
 }
 
 export const ShareSheet = {
-    components: { GiftSection, Modal, Icon, Notice, Switch, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
+    components: { GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true } }, // parts: [{ id, name, color }] with a take
     emits: ['close'],
     data() {
-        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, giftOpen: giftIntended(session.project?.template?.id) };
+        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, giftOpen: giftIntended(session.project?.template?.id) };
     },
-    setup: () => ({ account, STEPS, navigate, timeAgo, aiOn, galleryConfig }),
+    setup: () => ({ badgeOffered, account, session, STEPS, VIDEO_PLUS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
-        <Modal :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working'" @close="$emit('close')">
+        <!-- A grid video in HD, or without our card, is Plus's: its sheet in this one's place, back to it on Not now. -->
+        <PlusMoment v-if="videoPlus" :title="t(VIDEO_PLUS[videoPlus].title)" :text="t(VIDEO_PLUS[videoPlus].text)" :from="videoPlus" :next="here" price @close="videoPlus = null" />
+        <Modal v-else :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working'" @close="$emit('close')">
             <!-- A guest: the way on is a real button, and sign-up keeps the reason (onboarding review 2, 9). -->
             <div v-if="!account.me" class="space-y-4" data-share-guest>
                 <p class="text-cream">{{ t('share.signIn') }}</p>
@@ -89,6 +101,8 @@ export const ShareSheet = {
                     </div>
                 </fieldset>
                 <Switch :on="polish" :label="t('polish.name')" :hint="t('share.polishedHint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" @change="polish = $event" />
+                <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): the account's own choice, as in Settings, saved at once. -->
+                <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('badge.hint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" data-share-badge @change="setPlusBadge" />
                 <p data-ui="facts" class="flex gap-2.5 text-sm text-muted"><Icon name="info" :size="18" class="mt-0.5 shrink-0" />{{ t('share.anyone') }}</p>
                 <p v-if="realVoice" class="text-sm text-cream" data-share-real-voice>{{ t('ownChoir.share.realVoice') }}</p>
                 <div v-if="before" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-cream" data-shared-before>
@@ -143,12 +157,28 @@ export const ShareSheet = {
                     <h3 id="video-heading" class="font-semibold text-cream">{{ t('share.video.title') }}</h3>
                     <p class="text-sm text-muted">{{ t('share.video.hint') }}</p>
                     <template v-if="!videoState">
-                        <div class="seg" role="radiogroup" :aria-label="t('share.video.look')">
-                            <label v-for="l in ['dark', 'light']" :key="l" class="seg-option"><input v-model="look" type="radio" name="share-look" :value="l" class="sr-only" />{{ l === 'dark' ? t('share.video.dark') : t('share.video.light') }}</label>
+                        <div class="flex flex-col items-center gap-5 sm:flex-row-reverse sm:items-start sm:justify-between">
+                            <VideoPreview v-if="sharedParts" :tracks="sharedParts" :start="videoStart" :layout="layout" :look="look" :words="words && !!session.project?.template" :corner="layout === 'grid' && !hd && endCard" :title="harmony.title" />
+                            <div class="w-full min-w-0 space-y-3 sm:flex-1">
+                                <div class="seg" role="radiogroup" :aria-label="t('share.video.layout')" data-video-layout>
+                                    <label v-for="l in ['strip', 'grid']" :key="l" class="seg-option"><input v-model="layout" type="radio" name="share-layout" :value="l" class="sr-only" />{{ l === 'grid' ? t('share.video.grid') : t('share.video.strip') }}</label>
+                                </div>
+                                <div class="seg" role="radiogroup" :aria-label="t('share.video.look')">
+                                    <label v-for="l in ['dark', 'light']" :key="l" class="seg-option"><input v-model="look" type="radio" name="share-look" :value="l" class="sr-only" />{{ l === 'dark' ? t('share.video.dark') : t('share.video.light') }}</label>
+                                </div>
+                                <!-- The grid's size and its end card (Plus's HD and no card): picking one without Plus opens the sheet and changes nothing. -->
+                                <template v-if="layout === 'grid'">
+                                    <div class="seg" role="radiogroup" :aria-label="t('share.video.size')" data-video-size>
+                                        <label v-for="big in [false, true]" :key="String(big)" class="seg-option gap-2"><input :checked="hd === big" type="radio" name="share-size" :value="big ? 'hd' : 'standard'" class="sr-only" @change="sizeChanged(big, $event)" />{{ big ? t('share.video.hd') : t('share.video.standard') }}<span v-if="big && !plus" class="chip-accent">{{ t('home.plus') }}</span></label>
+                                    </div>
+                                    <p class="text-sm text-muted" data-video-size-note>{{ sizeNote }}</p>
+                                </template>
+                                <label class="check-row"><input v-model="words" type="checkbox" class="checkbox" /> {{ t('share.video.words') }}</label>
+                                <label v-if="layout === 'grid'" class="check-row" data-end-card><input :checked="endCard" type="checkbox" class="checkbox" @change="endCardChanged" /><span>{{ t('share.video.endCard') }}<span v-if="!plus" class="chip-accent ms-2">{{ t('home.plus') }}</span><span class="block text-xs text-muted">{{ t('share.video.endCardHint') }}</span></span></label>
+                                <p v-if="harmony.visibility === 'private'" class="text-sm text-muted">{{ t('share.video.private') }}</p>
+                                <button type="button" class="btn-secondary btn-sm" data-make-video @click="makeTheVideo">{{ t('share.video.make') }}</button>
+                            </div>
                         </div>
-                        <label class="check-row"><input v-model="words" type="checkbox" class="checkbox" /> {{ t('share.video.words') }}</label>
-                        <p v-if="harmony.visibility === 'private'" class="text-sm text-muted">{{ t('share.video.private') }}</p>
-                        <button type="button" class="btn-secondary btn-sm" @click="makeTheVideo">{{ t('share.video.make') }}</button>
                     </template>
                     <div v-else-if="videoState === 'working'" class="space-y-2" role="status">
                         <p class="text-sm text-cream">{{ t('share.video.working') }}</p>
@@ -157,6 +187,7 @@ export const ShareSheet = {
                     <div v-else-if="videoState === 'ready'" class="flex flex-wrap gap-3">
                         <button v-if="canShare" type="button" class="btn-primary btn-sm" @click="shareVideo">{{ t('share.video.share') }}</button>
                         <a :href="video.url" class="btn-secondary btn-sm" download>{{ t('share.video.download') }}</a>
+                        <button type="button" class="btn-ghost btn-sm" data-another-video @click="videoState = null">{{ t('share.video.another') }}</button>
                     </div>
                     <Notice v-else-if="videoState === 'failed'" tone="bad">{{ t('share.video.failed') }}</Notice>
                 </section>
@@ -167,6 +198,21 @@ export const ShareSheet = {
             </div>
         </Modal>`,
     computed: {
+        plus: () => isPlus(),
+        /** Where Plus brings them back: this page. */
+        here: () => location.pathname + location.search,
+        /** This share's parts as they were sent, for the video's preview; null for a link made earlier. */
+        sharedParts() {
+            return this.harmony && lastShared?.harmonyId === this.harmony.id ? lastShared.tracks : null;
+        },
+        videoStart() {
+            return sectionOf(this.harmony.durationSeconds).startSeconds;
+        },
+        /** What the grid's size gives, in a line. */
+        sizeNote() {
+            if (this.hd) return t('share.video.hdNote');
+            return this.plus ? (this.endCard ? t('share.video.standardNote') : t('share.video.plainNote')) : t('share.video.freeNote');
+        },
         canShare: () => typeof navigator.share === 'function',
         /** The choir song this whole, unlisted link is of (ownChoir's), when it is one: the gallery takes that link. */
         galleryRequest() {
@@ -254,6 +300,15 @@ export const ShareSheet = {
                 this.stage = 'error';
             }
         },
+        /** The badge beside their name, on every song they share: put back, and said, if it wasn't saved. */
+        async setPlusBadge(on) {
+            try {
+                await setBadge(on);
+            } catch (error) {
+                console.warn('The Plus badge was not saved', error);
+                toast(error?.code === 'offline' ? t('common.offline') : t('settings.failed'), { tone: 'error' });
+            }
+        },
         /** The gallery's item: the link just made. */
         galleryShare() {
             return Promise.resolve(this.harmony.id);
@@ -269,14 +324,41 @@ export const ShareSheet = {
         nativeShare() {
             navigator.share({ title: this.harmony.title || t('project.untitled'), text: t('share.postText', { title: this.harmony.title || t('project.untitled') }), url: this.harmony.pageUrl }).catch((error) => console.info('Not shared', error?.name));
         },
+        /** The grid's size: HD without Plus opens the sheet, and Standard stays picked. */
+        sizeChanged(hd, event) {
+            if (!hd || this.plus) {
+                this.hd = hd;
+                return;
+            }
+            event.target.checked = false;
+            this.videoPlus = 'video_hd';
+        },
+        /** End on our card: with Plus it may go; without, it stays on and the sheet opens. */
+        endCardChanged(event) {
+            if (event.target.checked || this.plus) {
+                this.endCard = event.target.checked;
+                return;
+            }
+            event.target.checked = true;
+            this.videoPlus = 'video_mark';
+        },
         async makeTheVideo() {
             this.videoState = 'working';
+            this.video = null;
             try {
-                const section = videoSection({ mixSeconds: this.harmony.durationSeconds, sections: session.project.template?.sections ?? [], beatSeconds: session.project.template ? 60 / session.project.bpm : 0 });
-                this.video = await makeVideo(this.harmony, { ...section, look: this.look, words: this.words }, { makeUnlisted: true, onProgress: (v) => (this.video = v) });
+                const grid = this.layout === 'grid' ? { layout: 'grid', quality: this.hd ? 'hd' : 'standard', mark: this.endCard } : {};
+                this.video = await makeVideo(this.harmony, { ...sectionOf(this.harmony.durationSeconds), look: this.look, words: this.words, ...grid }, { makeUnlisted: true, onProgress: (v) => (this.video = v) });
                 if (this.harmony.visibility === 'private') this.harmony = { ...this.harmony, visibility: 'unlisted' };
                 this.videoState = 'ready';
             } catch (error) {
+                // Plus ended since the sheet opened: back to the free choices, and the Plus sheet says why.
+                if (error instanceof ApiError && error.code === 'plus_required' && VIDEO_PLUS[error.body?.reason]) {
+                    this.hd = false;
+                    this.endCard = true;
+                    this.videoState = null;
+                    this.videoPlus = error.body.reason;
+                    return;
+                }
                 console.error('The video was not made', error);
                 this.videoState = error instanceof ApiError && error.code === 'rate_limited' ? null : 'failed';
                 if (error instanceof ApiError && error.code === 'rate_limited') toast(limitWords(error));

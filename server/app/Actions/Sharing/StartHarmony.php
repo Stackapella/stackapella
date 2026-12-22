@@ -48,7 +48,7 @@ final class StartHarmony
     public function __construct(private readonly TrustLevel $trust, private readonly Uploads $uploads, private readonly ShareGate $gate, private readonly Plans $plans, private readonly UploadBytes $uploadBytes) {}
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      * @return array{harmony: Harmony, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: DateTimeInterface}|null}
      */
     public function handle(User $user, array $data, string $ip): array
@@ -73,7 +73,7 @@ final class StartHarmony
     }
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      */
     private function start(User $user, array $data, string $ip): Harmony
     {
@@ -188,8 +188,7 @@ final class StartHarmony
             'status' => Harmony::UPLOADING,
             // Random and immutable, never guessable from the person or the song.
             'upload_key' => 'uploads/harmonies/'.Str::lower(Str::random(32)).'.wav',
-            // Each track's kind (a voice unless the app says it's an instrument) words the credits.
-            'tracks' => array_map(static fn (array $track): array => ['name' => $track['name'], 'color' => strtolower($track['color']), 'peaks' => $track['peaks'], 'kind' => ($track['kind'] ?? 'voice') === 'instrument' ? 'instrument' : 'voice'], $data['tracks']),
+            'tracks' => $this->tracks($project, $data['tracks']),
             'guide_ids' => $guideIds = $this->guideIds($data['guides'] ?? [], $version, $user),
             // Its AI parts kept on the share itself: a real take or a withdrawal can retire the guide later, while the
             // mix still holds the AI singing, and its page must still say so.
@@ -211,6 +210,33 @@ final class StartHarmony
         }
 
         return $harmony;
+    }
+
+    /**
+     * The mix's parts as they're kept: each one's kind (a voice unless the app says it's an instrument) words the credits;
+     * its pitch and which of the project's parts it is (our ids, never the singer's) draw the grid video, when the app sent
+     * them.
+     *
+     * @param  list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>  $tracks
+     * @return list<array{name: string, color: string, peaks: string, kind: string, contour?: string, part?: int, key?: string|null}>
+     */
+    private function tracks(Project $project, array $tracks): array
+    {
+        $parts = Part::query()->where('project_id', $project->id)->whereIn('uuid', array_filter(array_column($tracks, 'partId')))->get(['id', 'uuid', 'template_part_key'])->keyBy('uuid');
+
+        return array_map(static function (array $track) use ($parts): array {
+            $part = $parts->get((string) ($track['partId'] ?? ''));
+            $contour = $track['contour'] ?? '';
+
+            return [
+                'name' => $track['name'],
+                'color' => strtolower($track['color']),
+                'peaks' => $track['peaks'],
+                'kind' => ($track['kind'] ?? 'voice') === 'instrument' ? 'instrument' : 'voice',
+                ...($contour !== '' ? ['contour' => $contour] : []),
+                ...($part !== null ? ['part' => $part->id, 'key' => $part->template_part_key] : []),
+            ];
+        }, $tracks);
     }
 
     /**

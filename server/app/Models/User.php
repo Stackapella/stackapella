@@ -53,6 +53,8 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property string|null $ai_features_source card, settings, ai-singing or existing
  * @property string|null $age_band the band kept from the first birth date given (Age::BANDS)
  * @property bool $choir_email email me when my choir is ready (on by default)
+ * @property bool $show_plus_badge the Plus badge beside their name on a shared song's page (on by default)
+ * @property bool $early_access features in early access appear for them, while they have Plus (Flags::onFor)
  * @property list<string>|null $emails_off the emails turned off (MailKinds::OFFABLE; choir and ideas are their columns)
  * @property string|null $country the latest country signed in from (Country)
  * @property Carbon|null $board_global_at when they chose to show on the global part leaderboards (18+)
@@ -265,6 +267,8 @@ final class User extends Authenticatable implements PasskeyUser
             'hide_profile' => 'boolean',
             'idea_emails' => 'boolean',
             'choir_email' => 'boolean',
+            'show_plus_badge' => 'boolean',
+            'early_access' => 'boolean',
             'emails_off' => 'array',
             'apple_refresh_token' => 'encrypted',
             'apple_web_refresh_token' => 'encrypted',

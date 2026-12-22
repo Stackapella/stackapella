@@ -119,6 +119,10 @@ return [
         'away_play',
         // Parts on your own songs (docs/plus-value-plan.md, feature 1): the Plus sheet at the third part, shown and tapped.
         'plus_sheet_shown:part_limit', 'plus_sheet_tap:part_limit',
+        // Trying new features early (Settings; feature 11), shown only while a feature is in early access.
+        'plus_sheet_shown:early_access', 'plus_sheet_tap:early_access',
+        // The grid video (docs/plus-value-plan.md, feature 4): the Plus sheet at HD, and at ending without our card.
+        'plus_sheet_shown:video_hd', 'plus_sheet_tap:video_hd', 'plus_sheet_shown:video_mark', 'plus_sheet_tap:video_mark',
         'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
         // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
@@ -409,6 +413,11 @@ return [
         // Parts on your own songs (docs/plus-value-plan.md, feature 1; takes.create): a new part refused past the free two,
         // and each new part started on an own song, by its owner's plan.
         'part_limit_reached', 'own_part_new:free', 'own_part_new:plus',
+        // The Plus badge on shared songs turned off, and early access turned on (docs/plus-value-plan.md, feature 11).
+        'plus_badge_off', 'early_access_on',
+        // The grid video (docs/plus-value-plan.md, feature 4; RenderShareVideo): each one made, by its owner's plan, and those
+        // made in HD or ending without our card.
+        'grid_video_made:free', 'grid_video_made:plus', 'video_hd', 'video_mark_off',
         // A director's set link: made, opened (sets.show or the site's /set page), and its handout shown (/set/<code>/print,
         // counted apart since 2026-11-29, director path fix 12). No song, no choir.
         'set_made', 'set_opened', 'set_print',
@@ -484,6 +493,8 @@ return [
         'handout', 'set',
         // Send it to someone: the card's link to the harmony.
         'gift',
+        // A share video's end card: its short link, /v/<id> (docs/plus-value-plan.md, feature 4).
+        'share-video',
         // The day 7 share's link (docs/next-features-2026-11-29.md item 6).
         'week',
         // The choir trial's two emails to the director (docs/director-path-v2.md fix 9).

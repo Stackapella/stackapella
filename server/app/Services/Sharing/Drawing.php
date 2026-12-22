@@ -126,4 +126,67 @@ final class Drawing
             imagefilledrectangle($image, $x, $centre - $height, $x + $barWidth - 1, $centre + $height, $color);
         }
     }
+
+    /**
+     * Two colours mixed: $much of the second (0 to 1), as a #rrggbb.
+     */
+    public static function mix(string $hex, string $with, float $much): string
+    {
+        $channels = static fn (string $colour): array => array_map(static fn (int $at): int => (int) hexdec(substr(ltrim($colour, '#'), $at, 2)), [0, 2, 4]);
+        [$a, $b] = [$channels($hex), $channels($with)];
+
+        return sprintf('#%02x%02x%02x', ...array_map(static fn (int $i): int => (int) round($a[$i] + ($b[$i] - $a[$i]) * $much), [0, 1, 2]));
+    }
+
+    /**
+     * The picture's corners rounded off in $hex, with soft edges.
+     */
+    public static function roundCorners(GdImage $image, int $radius, string $hex): void
+    {
+        [$w, $h] = [imagesx($image), imagesy($image)];
+
+        for ($y = 0; $y < $radius; $y++) {
+            for ($x = 0; $x < $radius; $x++) {
+                $out = hypot($radius - $x - 0.5, $radius - $y - 0.5) - $radius + 0.5;
+
+                if ($out > 0) {
+                    $color = self::color($image, $hex, (int) round(127 * (1 - min(1.0, $out))));
+                    foreach ([[$x, $y], [$w - 1 - $x, $y], [$x, $h - 1 - $y], [$w - 1 - $x, $h - 1 - $y]] as [$px, $py]) {
+                        imagesetpixel($image, $px, $py, $color);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A rounded edge of $thick pixels in $hex over a faint wash of it, clear outside.
+     */
+    public static function ring(int $width, int $height, int $radius, int $thick, string $hex): GdImage
+    {
+        $image = self::canvas($width, $height);
+        imagealphablending($image, false);
+        imagefilledrectangle($image, 0, 0, $width, $height, self::color($image, $hex, 116));
+        $edge = self::color($image, $hex);
+        imagefilledrectangle($image, 0, 0, $width, $thick - 1, $edge);
+        imagefilledrectangle($image, 0, $height - $thick, $width, $height, $edge);
+        imagefilledrectangle($image, 0, 0, $thick - 1, $height, $edge);
+        imagefilledrectangle($image, $width - $thick, 0, $width, $height, $edge);
+
+        for ($y = 0; $y < $radius; $y++) {
+            for ($x = 0; $x < $radius; $x++) {
+                $far = hypot($radius - $x - 0.5, $radius - $y - 0.5);
+                $cover = max(0.0, min(1.0, $radius + 0.5 - $far)) * max(0.0, min(1.0, $far - ($radius - $thick) + 0.5));
+                $alpha = $far > $radius + 0.5 ? 127 : min($far < $radius ? 116 : 127, (int) round(127 * (1 - $cover)));
+                $color = self::color($image, $hex, $alpha);
+                foreach ([[$x, $y], [$width - 1 - $x, $y], [$x, $height - 1 - $y], [$width - 1 - $x, $height - 1 - $y]] as [$px, $py]) {
+                    imagesetpixel($image, $px, $py, $color);
+                }
+            }
+        }
+
+        imagealphablending($image, true);
+
+        return $image;
+    }
 }

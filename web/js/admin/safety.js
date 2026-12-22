@@ -154,7 +154,7 @@ const FLAG_HINTS = {
 export const EMERGENCY = ['shield_mode', 'pause_signups', 'pause_sharing', 'pause_videos', 'pause_uploads', 'pause_checkout', 'pause_comments', 'pause_follows', 'pause_requests', 'pause_messages', 'read_only'];
 const FLAGS_INTRO = { emergency: tk('admin.switches.intro'), features: tk('admin.switches.featuresIntro') };
 const BLOCK_HELP = { email: tk('admin.blockHelp.email'), email_domain: tk('admin.blockHelp.email_domain'), ip: tk('admin.blockHelp.ip'), ip_range: tk('admin.blockHelp.ip_range'), card_fingerprint: tk('admin.blockHelp.card_fingerprint') };
-const FLAG_VALUES = { off: tk('admin.flagValue.off'), on: tk('admin.flagValue.on'), password: tk('admin.flagValue.password'), all: tk('admin.flagValue.all') };
+const FLAG_VALUES = { off: tk('admin.flagValue.off'), on: tk('admin.flagValue.on'), password: tk('admin.flagValue.password'), all: tk('admin.flagValue.all'), plus: tk('admin.flagValue.plus') };
 const BLOCK_TYPES = { email: tk('admin.blockType.email'), email_domain: tk('admin.blockType.email_domain'), ip: tk('admin.blockType.ip'), ip_range: tk('admin.blockType.ip_range'), card_fingerprint: tk('admin.blockType.card_fingerprint') };
 export const EVENTS = {
     admin_sign_in: tk('admin.event.admin_sign_in'),

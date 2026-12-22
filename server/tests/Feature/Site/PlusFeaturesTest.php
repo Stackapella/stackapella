@@ -25,9 +25,9 @@ final class PlusFeaturesTest extends TestCase
 
     public function test_unlimited_parts_lead_while_the_parts_limit_is_on(): void
     {
-        $this->assertSame(['parts', 'mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
+        $this->assertSame(['parts', 'video', 'mixes', 'storage', 'stems', 'private', 'badge'], PlusFeatures::keys());
         $this->assertSame(['Unlimited parts.', 'Stack every harmony on your own songs. Two are free on each song of your own. Library songs and lessons are never limited.'], PlusFeatures::items()[0]);
-        $this->assertSame('Plus adds unlimited parts on your own songs, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame('Plus adds unlimited parts on your own songs, grid videos in HD, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
 
         $pricing = html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
         $this->assertStringContainsString('Parts on each song of your own', $pricing);
@@ -41,9 +41,9 @@ final class PlusFeaturesTest extends TestCase
     public function test_with_nothing_switched_on_plus_is_storage_stems_and_private_arrangements(): void
     {
         $this->partsOff();
-        $this->assertSame(['mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
-        $this->assertSame(['Storage.', '50 GB for all your takes. Your recordings, saved to your account.'], PlusFeatures::items()[1]);
+        $this->assertSame(['video', 'mixes', 'storage', 'stems', 'private', 'badge'], PlusFeatures::keys());
+        $this->assertSame('Plus adds grid videos in HD, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame(['Storage.', '50 GB for all your takes. Your recordings, saved to your account.'], PlusFeatures::items()[2]);
     }
 
     public function test_the_choir_and_singing_together_join_with_their_switches_in_order(): void
@@ -53,14 +53,14 @@ final class PlusFeaturesTest extends TestCase
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
         config(['own_choir.plus_minutes' => 60]);
 
-        $this->assertSame(['choir', 'together', 'mixes', 'storage', 'stems', 'private'], PlusFeatures::keys());
-        $this->assertSame('Plus adds about 15 songs a month in a voice like yours, singing together, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
-        $this->assertSame('Every part, in a voice like yours. 60 minutes a month, about 15 songs, yours to download.', PlusFeatures::items()[0][1]);
+        $this->assertSame(['video', 'choir', 'together', 'mixes', 'storage', 'stems', 'private', 'badge'], PlusFeatures::keys());
+        $this->assertSame('Plus adds grid videos in HD, about 15 songs a month in a voice like yours, singing together, every mix to download, more storage, each part as its own file and private arrangements.', PlusFeatures::sentence());
+        $this->assertSame('Every part, in a voice like yours. 60 minutes a month, about 15 songs, yours to download.', PlusFeatures::items()[1][1]);
 
         // With choir seats on, a group starts free: Plus leads with a singer's own work and singing together comes last.
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
-        $this->assertSame(['choir', 'mixes', 'storage', 'stems', 'private', 'together'], PlusFeatures::keys());
-        $last = PlusFeatures::items()[5];
+        $this->assertSame(['video', 'choir', 'mixes', 'storage', 'stems', 'private', 'together', 'badge'], PlusFeatures::keys());
+        $last = PlusFeatures::items()[6];
         $this->assertSame('Friends.', $last[0]);
         $this->assertSame('Sing together, free for them. Invite friends to sing on your songs.', $last[1]);
         $this->assertStringNotContainsString(e('give each singer in a group a part'), (string) $this->get('/pricing')->assertOk()->getContent());
@@ -78,7 +78,7 @@ final class PlusFeaturesTest extends TestCase
     /** The app's tiles say the site's words, in both languages: its plus.page in web/locales, {name} for :name. */
     public function test_the_apps_plus_tiles_say_the_sites_words(): void
     {
-        $tiles = ['parts' => 'parts', 'tracks' => 'tracks', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private'];
+        $tiles = ['parts' => 'parts', 'tracks' => 'tracks', 'video' => 'video', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private', 'badge' => 'badge', 'early' => 'early'];
         foreach (['en', 'es'] as $locale) {
             app()->setLocale($locale);
             $app = json_decode((string) file_get_contents(dirname(base_path())."/web/locales/{$locale}.json"), true, flags: JSON_THROW_ON_ERROR)['plus']['page'];
@@ -96,7 +96,7 @@ final class PlusFeaturesTest extends TestCase
         $this->partsOff();
         app()->setLocale('es');
 
-        $this->assertSame('Plus añade todas las mezclas para descargar, más almacenamiento, cada voz en su propio archivo y arreglos privados.', PlusFeatures::sentence());
+        $this->assertSame('Plus añade videos en cuadrícula en HD, todas las mezclas para descargar, más almacenamiento, cada voz en su propio archivo y arreglos privados.', PlusFeatures::sentence());
     }
 
     public function test_the_plan_cards_read_the_one_list(): void
@@ -116,7 +116,7 @@ final class PlusFeaturesTest extends TestCase
     {
         $this->partsOff();
         $this->assertSame(
-            ['Plus adds every mix to download, more storage, each part as its own file and private arrangements.', 'every mix to download, more storage, each part as its own file and private arrangements', '15', '60'],
+            ['Plus adds grid videos in HD, every mix to download, more storage, each part as its own file and private arrangements.', 'grid videos in HD, every mix to download, more storage, each part as its own file and private arrangements', '15', '60'],
             array_values(PlusFeatures::replacements()),
         );
     }

@@ -8,6 +8,7 @@ use App\Actions\Counts\Funnel;
 use App\Actions\Counts\RecordCounts;
 use App\Http\Controllers\Controller;
 use App\Support\Admin\StaffDevice;
+use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Languages\SiteLanguages;
 use App\Support\Pages\Landing;
@@ -94,7 +95,7 @@ final class InfoPagesController extends Controller
     private const PRICING_GROUPS = [
         'learn' => ['songs', 'preview', 'course', 'workout', 'report', 'guides'],
         'make' => ['projects', 'storage', 'singers', 'templates'],
-        'share' => ['share', 'wav', 'stems'],
+        'share' => ['share', 'video', 'wav', 'stems', 'badge'],
         'others' => ['groups', 'coaching'],
     ];
 
@@ -166,6 +167,10 @@ final class InfoPagesController extends Controller
         $parts = app(PartLimit::class)->on();
         if ($parts) {
             $groups['make'] = ['parts', ...$groups['make']];
+        }
+        // Trying new features early, only while one is in early access (docs/plus-value-plan.md, feature 11).
+        if (app(Flags::class)->inEarlyAccess() !== []) {
+            $groups['make'][] = 'early';
         }
         // Shared private arrangements need everyone's own Plus while the plus_private switch is on (Hillel, 2026-11-17).
         $private = app(PrivateSongs::class)->on();

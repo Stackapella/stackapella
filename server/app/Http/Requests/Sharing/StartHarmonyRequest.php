@@ -30,6 +30,16 @@ final class StartHarmonyRequest extends FormRequest
         $rate = is_numeric($this->input('sampleRate')) ? max(1, (int) $this->input('sampleRate')) : 1;
         $frames = is_numeric($this->input('frames')) ? (int) $this->input('frames') : 0;
 
+        // A byte per 50 ms of the mix, as base64: a part's peaks, and its pitch.
+        $outline = function (string $attribute, mixed $value, Closure $fail) use ($frames, $rate): void {
+            $bytes = is_string($value) ? base64_decode($value, true) : false;
+            $most = (int) ceil($frames / $rate * 20) + 40;
+
+            if ($bytes === false || strlen($bytes) > $most) {
+                $fail(__('validation.track_peaks'));
+            }
+        };
+
         return [
             'changeId' => ['required', 'uuid'],
             // "Update that link": the id of their own live share of this project to give this mix (2026-11-23).
@@ -64,19 +74,16 @@ final class StartHarmonyRequest extends FormRequest
             'fillPart' => ['nullable', 'string', 'max:40', 'required_with:parentId'],
             'guides.*' => ['string', 'max:32'],
             'tracks' => ['required', 'array', 'min:1', 'max:12'],
-            'tracks.*' => ['required', 'array:name,color,peaks,kind'],
+            'tracks.*' => ['required', 'array:name,color,peaks,kind,contour,partId'],
             // A voice unless it's an instrument (the credits say "played by").
             'tracks.*.kind' => ['sometimes', 'string', 'in:voice,instrument'],
             'tracks.*.name' => ['required', 'string', 'min:1', 'max:60'],
             'tracks.*.color' => ['required', 'string', 'regex:/^#[0-9a-f]{6}$/'],
-            'tracks.*.peaks' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($frames, $rate): void {
-                $bytes = is_string($value) ? base64_decode($value, true) : false;
-                $most = (int) ceil($frames / $rate * 20) + 40;
-
-                if ($bytes === false || strlen($bytes) > $most) {
-                    $fail(__('validation.track_peaks'));
-                }
-            }],
+            // Which of the project's parts it is, for the grid video's tile (who sang it, "AI voice"); one it doesn't have is ignored.
+            'tracks.*.partId' => ['sometimes', 'nullable', 'uuid'],
+            'tracks.*.peaks' => ['required', 'string', $outline],
+            // Its pitch, a byte per 50 ms too (App\Support\Sharing\Contour), for the grid video.
+            'tracks.*.contour' => ['sometimes', 'nullable', 'string', $outline],
         ];
     }
 }

@@ -213,6 +213,24 @@ export function partLimitReached(project, parts, partId = null, rule = account.c
 }
 
 /**
+ * Whether Show my Plus badge is theirs to set (docs/plus-value-plan.md, feature 11; HarmonyFacts::plusBadge decides on the
+ * server): on Plus, known to be 18 or over, their name shown to others, and not a self-hosted install (all are Plus there).
+ */
+export const badgeOffered = () => isPlus() && account.me?.isAdult === true && !account.me.hideProfile && !selfHosted();
+
+/** The badge beside their name on the page of every song they share, on or off: shown at once, put back if it isn't saved. */
+export async function setBadge(on) {
+    const before = account.me.showPlusBadge;
+    account.me.showPlusBadge = on;
+    try {
+        account.me = (await api.account.update({ showPlusBadge: on })).data;
+    } catch (error) {
+        if (account.me) account.me.showPlusBadge = before;
+        throw error;
+    }
+}
+
+/**
  * Stems are Plus. A song's mix is MP3 or WAV alike, its 3 free downloads mixAccess's (the dialog's own gate). A library
  * song's practice track (your part louder, or without it) is free with an account (brief C, 2026-11-23); with
  * tracks_plus on, it's the first song free with an account, then Plus (trackAccess; the dialog asks for the account

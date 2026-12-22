@@ -59,4 +59,5 @@ def journey(f):
     clear_projects(f)
 
 
-run("share_update", journey)
+if __name__ == "__main__":
+    run("share_update", journey)

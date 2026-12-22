@@ -72,7 +72,8 @@ final class PathPagesTest extends TestCase
             'id="end-h"',
         ]);
         $this->assertSame(1, substr_count($html, 'href="/for/a-cappella"'), 'the a cappella page, once');
-        $this->assertStringContainsString(e(__('plus.items.storage.2')), $html);
+        // Plus's first three cards, for people who record: parts, grid videos, mixes.
+        $this->assertStringContainsString(e(__('plus.items.video.2')), $html);
     }
 
     public function test_in_spanish_the_guides_are_spanish_where_they_are_translated(): void

@@ -64,6 +64,7 @@
             "since": "2026-12-21",
             "choirSongs": []
         },
+        "earlyAccess": [],
         "choirSeats": false,
         "aiMark": {
             "text": "AI-generated voice (Stackapella, SoulX-Singer)",

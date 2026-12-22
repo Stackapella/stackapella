@@ -2502,6 +2502,7 @@ select:disabled {
 .s-faces .s-avatar { width: 36px; height: 36px; font-size: 15px; margin-inline-end: -8px; box-shadow: 0 0 0 2px var(--color-ink); }
 .s-sung > span:last-child { margin-inline-start: 8px; }
 .s-sung b { font-size: 17px; }
+.s-plus-badge { display: inline-block; margin-inline-start: 7px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--s-hl-em) 55%, transparent); color: var(--s-hl-em); font-size: 12px; font-weight: 750; letter-spacing: .04em; line-height: 1.6; vertical-align: 2px; white-space: nowrap; }
 .s-share-player { padding: 16px; }
 .s-share-row { display: flex; align-items: center; gap: 14px; }
 .s-share-wave { height: 64px; flex: 1; min-width: 0; border-radius: 8px; cursor: pointer; }

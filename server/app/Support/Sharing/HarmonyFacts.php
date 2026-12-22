@@ -7,13 +7,16 @@ namespace App\Support\Sharing;
 use App\Models\AiVoice;
 use App\Models\Harmony;
 use App\Models\HarmonyConsent;
+use App\Models\Take;
 use App\Models\TemplateGuide;
 use App\Models\User;
+use App\Support\Accounts\Age;
 use App\Support\Gallery\Gallery;
 use App\Support\Gallery\GalleryViews;
 use App\Support\Http\Hosts;
 use App\Support\Moderation\TextFilter;
 use App\Support\OwnChoir\ChoirGallery;
+use App\Support\Usage\Plans;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -23,6 +26,11 @@ use Illuminate\Support\Facades\Storage;
  */
 final class HarmonyFacts
 {
+    /** Where the Plus badge goes in the credit line, just after the sharer's name: split out before anything is shown. */
+    private const BADGE_AT = "\x1F";
+
+    public function __construct(private readonly Plans $plans) {}
+
     public function title(Harmony $harmony): string
     {
         $title = trim($harmony->title);
@@ -30,33 +38,173 @@ final class HarmonyFacts
         return $title === '' || $harmony->title_held_at !== null ? __('sharing.untitled') : $title;
     }
 
+    /** @var array<int, array{0: list<User>, 1: array<int, int>}> each share's friends and who of them agreed, read once */
+    private array $friends = [];
+
+    /**
+     * The friends who sang on it, and which of them agreed to be named (by id). Asked several times as a page is drawn
+     * (its line, its description, its preview's alt text), so read once for each share.
+     *
+     * @return array{0: list<User>, 1: array<int, int>}
+     */
+    private function friends(Harmony $harmony): array
+    {
+        if (($harmony->singer_ids ?? []) === []) {
+            return [[], []];
+        }
+
+        return $this->friends[$harmony->id] ??= [
+            array_values(User::query()->whereKey($harmony->singer_ids)->orderBy('id')->get(['id', 'name', 'avatar_key', 'hide_profile', 'adult_confirmed_at'])->all()),
+            // A friend is named, with their picture, only once they've agreed for this song (which needs
+            // them 18 or over): the link may be embedded anywhere (security review, 2026-11-01).
+            HarmonyConsent::query()->where('harmony_id', $harmony->id)->where('status', HarmonyConsent::AGREED)->pluck('user_id')->flip()->all(),
+        ];
+    }
+
     /**
      * @return list<array{name: string, avatarUrl: string|null}>
      */
     public function singers(Harmony $harmony): array
     {
-        // The owner first, then the friends who sang on it, in the order they joined Stackapella.
-        $others = ($harmony->singer_ids ?? []) === [] ? [] : User::query()->whereKey($harmony->singer_ids)->orderBy('id')->get(['id', 'name', 'avatar_key', 'hide_profile', 'adult_confirmed_at'])->all();
-        // A friend is named, with their picture, only once they've agreed for this song (which needs
-        // them 18 or over): the link may be embedded anywhere (security review, 2026-11-01).
-        $agreed = $others === [] ? [] : HarmonyConsent::query()->where('harmony_id', $harmony->id)->where('status', HarmonyConsent::AGREED)->pluck('user_id')->flip()->all();
-        $named = static fn (User $singer): bool => $singer->id === $harmony->user_id || (isset($agreed[$singer->id]) && Gallery::adult($singer));
-
-        return array_map(static fn (User $singer): array => [
+        return array_values(array_map(static fn (array $singer): array => [
             // A name is shown on a public page, a card and a video: "Anonymous" for a hidden
             // profile, and one with a link or a word-list match is never drawn there.
-            'name' => ! $named($singer) ? __('sharing.a_singer') : (Gallery::hidden($singer) ? __('sharing.anonymous') : (TextFilter::hasLink($singer->name) || TextFilter::holds($singer->name) ? __('sharing.a_singer') : $singer->name)),
-            'avatarUrl' => $named($singer) && $singer->avatar_key !== null && ! Gallery::hidden($singer) ? Storage::disk('media')->url($singer->avatar_key) : null,
-        ], [$harmony->user, ...$others]);
+            'name' => $singer['name'] ?? ($singer['named'] && Gallery::hidden($singer['user']) ? __('sharing.anonymous') : __('sharing.a_singer')),
+            'avatarUrl' => $singer['named'] && $singer['user']->avatar_key !== null && ! Gallery::hidden($singer['user']) ? Storage::disk('media')->url($singer['user']->avatar_key) : null,
+        ], $this->people($harmony)));
+    }
+
+    /**
+     * Who sang on it, by their id: whether they agreed to be named, and the name that may be shown (null when it can't).
+     *
+     * @return array<int, array{user: User, named: bool, name: string|null}>
+     */
+    private function people(Harmony $harmony): array
+    {
+        // The owner first, then the friends who sang on it, in the order they joined Stackapella.
+        [$others, $agreed] = $this->friends($harmony);
+        $people = [];
+
+        foreach ([$harmony->user, ...$others] as $singer) {
+            $named = $singer->id === $harmony->user_id || (isset($agreed[$singer->id]) && Gallery::adult($singer));
+            $people[$singer->id] = ['user' => $singer, 'named' => $named, 'name' => $named && ! Gallery::hidden($singer) && ! TextFilter::hasLink($singer->name) && ! TextFilter::holds($singer->name) ? $singer->name : null];
+        }
+
+        return $people;
+    }
+
+    /**
+     * The grid video's tiles (docs/plus-value-plan.md, feature 4): the first parts in the song's order, each with its
+     * `note`: "AI voice" on a part an AI voice sings, whatever the plan, else its singer's initials when friends sang on
+     * it, and only those the share page may name. `aiNote` says it for the whole video when a tile can't: an AI part past
+     * the last tile, or an older share that didn't keep which part is which.
+     *
+     * @return array{tracks: list<array{name: string, color: string, peaks: string, contour?: string, note: string}>, aiNote: string}
+     */
+    public function tiles(Harmony $harmony): array
+    {
+        $names = $harmony->template_version_id === null ? [] : $this->partNames($harmony);
+        $keys = array_column(array_filter((array) $harmony->ai_parts, 'is_array'), 'part');
+        // The parts an AI voice sings, by name: the choir's are kept so, the song's own guides by key.
+        $ai = array_flip(array_filter([...(array) $harmony->own_voice_parts, ...array_column(array_filter((array) $harmony->own_voice_friends, 'is_array'), 'part'), ...array_map(static fn (string $key): string => $names[$key] ?? $key, $keys)], 'is_string'));
+        $isAi = static fn (array $track): bool => isset($ai[$track['name']]) || (isset($track['key']) && isset($ai[$names[$track['key']] ?? $track['key']]));
+        $initials = $this->initials($harmony);
+        $most = (int) config('sharing.videos.grid.tiles');
+        $tiles = [];
+        $marked = 0;
+        $unsure = false;
+
+        foreach ($harmony->tracks as $i => $track) {
+            $sungByAi = $isAi($track);
+            $unsure = $unsure || ($i >= $most ? $sungByAi : ! isset($track['part']));
+
+            if ($i < $most) {
+                $marked += $sungByAi ? 1 : 0;
+                $tiles[] = [...$track, 'note' => $sungByAi ? __('sharing.video.ai_part') : ($initials[$track['part'] ?? 0] ?? '')];
+            }
+        }
+
+        return ['tracks' => $tiles, 'aiNote' => $harmony->holdsAi() && ($marked === 0 || ($unsure && $marked < count($ai))) ? __('sharing.video.ai_parts') : ''];
+    }
+
+    /**
+     * Each part's singer as initials, by part, when more than one person sang on it: none for a singer the page can't
+     * name, and none at all in the choir gallery, which never names anyone.
+     *
+     * @return array<int, string>
+     */
+    private function initials(Harmony $harmony): array
+    {
+        if (($harmony->singer_ids ?? []) === [] || ChoirGallery::lists($harmony->id)) {
+            return [];
+        }
+
+        $people = $this->people($harmony);
+        $initials = [];
+
+        foreach (Take::query()->whereKey($harmony->take_ids ?? [])->get(['id', 'part_id', 'recorded_by']) as $take) {
+            $name = $people[$take->recorded_by ?? $harmony->user_id]['name'] ?? null;
+
+            if ($name !== null && $take->part_id !== null) {
+                $initials[$take->part_id] = self::initialsOf($name);
+            }
+        }
+
+        return $initials;
+    }
+
+    /** "Mary Kate Olsen" as "MO": the first and last words' first letters, as the app's circles have them. */
+    private static function initialsOf(string $name): string
+    {
+        $words = array_values(array_filter(preg_split('/[^\p{L}\p{M}\'’]+/u', $name) ?: []));
+        $picked = count($words) > 1 ? [$words[0], $words[count($words) - 1]] : $words;
+
+        return mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $picked)));
     }
 
     public function singersLine(Harmony $harmony): string
+    {
+        return $this->credit($harmony, $this->names($harmony));
+    }
+
+    private function credit(Harmony $harmony, string $names): string
     {
         return __(match ($this->played($harmony)) {
             'instrument' => 'sharing.played_by',
             'both' => 'sharing.sung_and_played_by',
             default => 'sharing.sung_by',
-        }, ['names' => $this->names($harmony)]);
+        }, ['names' => $names]);
+    }
+
+    /**
+     * Whether the page shows the Plus badge beside the sharer's name (docs/plus-value-plan.md, feature 11; Hillel,
+     * 2026-12-21: on by default, never for minors). Worked out on read, never kept on the share, so it goes when Plus does
+     * or when they turn it off. Only beside their own name (never "Anonymous" or "A singer", nor in the choir gallery), and
+     * only for someone who has told us they're 18 or over. A self-hosted install, where every account has Plus, has none.
+     */
+    public function plusBadge(Harmony $harmony): bool
+    {
+        $sharer = $harmony->user;
+
+        return $sharer instanceof User
+            && config('selfhost.enabled') !== true
+            && (bool) ($sharer->getAttributes()['show_plus_badge'] ?? true)
+            && Gallery::adult($sharer) && ! Age::knownUnder($sharer, Age::ADULT)
+            && ! Gallery::hidden($sharer) && ! TextFilter::hasLink($sharer->name) && ! TextFilter::holds($sharer->name)
+            && ! ChoirGallery::lists($harmony->id)
+            && $this->plans->isPlus($sharer);
+    }
+
+    /**
+     * The credit line in two, where the badge goes: up to the end of the sharer's name (the first in it), and the rest.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function creditAroundBadge(Harmony $harmony): array
+    {
+        $parts = explode(self::BADGE_AT, $this->credit($harmony, $this->names($harmony, self::BADGE_AT)), 2);
+
+        return [$parts[0], $parts[1] ?? ''];
     }
 
     /**
@@ -85,14 +233,16 @@ final class HarmonyFacts
         }, ['title' => $this->title($harmony), 'names' => $this->names($harmony)]);
     }
 
-    public function names(Harmony $harmony): string
+    /** The singers' names joined, the sharer's first; `$after` goes right after the sharer's. */
+    public function names(Harmony $harmony, string $after = ''): string
     {
         // In the choir gallery (docs/choir-gallery-plan.md, version 1): never a name, on its page or in its preview.
         if (ChoirGallery::lists($harmony->id)) {
-            return __('sharing.a_singer');
+            return __('sharing.a_singer').$after;
         }
 
         $names = array_column($this->singers($harmony), 'name');
+        $names[0] .= $after;
         $last = array_pop($names);
 
         return $names === [] ? (string) $last : __('sharing.and', ['first' => implode(', ', $names), 'last' => (string) $last]);
@@ -277,6 +427,9 @@ final class HarmonyFacts
             'colors' => array_column($harmony->tracks, 'color'),
             // "Sung by", "Played by" or "Sung and played by", with the names (for the page's credit).
             'creditLine' => $this->singersLine($harmony),
+            // The Plus badge beside the sharer's name, and the same line in two around it (null without one).
+            'plusBadge' => $badge = $this->plusBadge($harmony),
+            'creditParts' => $badge ? $this->creditAroundBadge($harmony) : null,
             // One waveform per part, in the studio's order (the share's own tracks).
             'parts' => array_values(array_map(static fn (array $track, int $i): array => ['index' => $i + 1, 'name' => (string) $track['name'], 'color' => (string) $track['color'], 'kind' => ($track['kind'] ?? 'voice') === 'instrument' ? 'instrument' : 'voice', 'peaks' => self::partPeaks((string) ($track['peaks'] ?? ''))], $harmony->tracks, array_keys($harmony->tracks))),
             'cardUrl' => $media->url((string) $harmony->media_card_key),

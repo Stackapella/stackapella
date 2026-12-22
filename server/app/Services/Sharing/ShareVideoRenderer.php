@@ -20,6 +20,10 @@ use RuntimeException;
  * only moves and encodes them: the strip scrolls past a now line, the words change at each
  * syllable. So the look is the same from every browser, and ffmpeg needs no text support (no
  * libass or drawtext), only overlay and H.264.
+ *
+ * Two layouts share all of it: `strip`, the parts' waveforms side by side in one strip, and `grid`
+ * (docs/plus-value-plan.md, feature 4), a tile a part with its waveform and pitch line (VideoGrid), 720 x 1280 with a
+ * small corner mark, or 1080 x 1920 without it.
  */
 final class ShareVideoRenderer
 {
@@ -39,8 +43,13 @@ final class ShareVideoRenderer
 
     private const WORDS_HEIGHT = 340;
 
+    /** How low the grid goes without words: still above that bottom fifth. */
+    private const GRID_FOOT = 1536;
+
+    public function __construct(private readonly VideoGrid $grid) {}
+
     /**
-     * @param  array{audio: string, ai?: bool, out: string, start: float, end: float, look: string, title: string, singers: string, song: string, link: string, tracks: list<array{name: string, color: string, peaks: string}>, lines: list<list<array{text: string, start: float, end: float, joins: bool}>>}  $job  `lines` already relative to `start`
+     * @param  array{audio: string, ai?: bool, out: string, start: float, end: float, look: string, title: string, singers: string, song: string, link: string, tracks: list<array{name: string, color: string, peaks: string, contour?: string|null, note?: string|null}>, lines: list<list<array{text: string, start: float, end: float, joins: bool}>>, layout?: string, quality?: string, mark?: bool, aiNote?: string}  $job  `lines` already relative to `start`; `layout`, `quality`, `mark` and `aiNote` (its line when no tile can say it) are the grid's
      * @param  Closure(float): void  $progress  called with 0 to 1 as it goes
      */
     public function render(array $job, Closure $progress): void
@@ -49,46 +58,65 @@ final class ShareVideoRenderer
         File::ensureDirectoryExists($dir);
 
         try {
+            $grid = ($job['layout'] ?? 'strip') === 'grid';
+            // A standard grid is drawn at its own size from the start: nothing is ever made big to be made small.
+            $scale = $grid && ($job['quality'] ?? 'standard') !== 'hd' ? 2 / 3 : 1.0;
+            [$width, $height] = [$this->px(self::WIDTH, $scale), $this->px(self::HEIGHT, $scale)];
+            // The grid may end without our card (`mark` false, Plus): the video is the section alone.
+            $card = ! $grid || ($job['mark'] ?? true);
             $section = round($job['end'] - $job['start'], 3);
-            $endCard = (float) config('sharing.videos.end_card_seconds');
-            $total = $section + $endCard;
+            $total = $section + ($card ? (float) config('sharing.videos.end_card_seconds') : 0.0);
             $fps = (int) config('sharing.videos.fps');
             $look = Drawing::LOOKS[$job['look']] ?? Drawing::LOOKS['dark'];
 
-            $this->png($this->background($job, $look), "{$dir}/background.png");
-            $this->png($this->strip($job, $look, $section), "{$dir}/strip.png");
-            $this->png($this->front($look), "{$dir}/front.png");
-            $this->png($this->endCard($job, $look), "{$dir}/end.png");
-            $words = $job['lines'] !== [] ? $this->words($job['lines'], $look, $section, $dir) : null;
-            $progress(0.1);
-
             // Each still read once and repeated in memory (`loop`): an image input looped by the reader is decoded again
             // for every frame, the full-size background most of all.
-            $inputs = ['-i', "{$dir}/background.png", '-i', "{$dir}/strip.png", '-i', "{$dir}/front.png", '-i', "{$dir}/end.png"];
-            $speed = self::PIXELS_PER_SECOND;
-            $filters = [
-                // Each still converted to the video's colour format once, before it's repeated, not on every frame.
-                "[0:v]format=yuv420p,loop=loop=-1:size=1:start=0,setpts=N/{$fps}/TB,trim=duration={$total}[bg]",
-                "[1:v]format=yuva420p,loop=loop=-1:size=1:start=0,setpts=N/{$fps}/TB[strip]",
-                "[2:v]format=yuva420p,loop=loop=-1:size=1:start=0,setpts=N/{$fps}/TB[front]",
-                "[3:v]format=yuva420p,loop=loop=-1:size=1:start=0,setpts=N/{$fps}/TB[end]",
-                "[bg][strip]overlay=x='-t*{$speed}':y=".self::WAVE_TOP.':format=yuv420:shortest=0:eof_action=repeat[a]',
-                '[a][front]overlay=x=0:y='.self::WAVE_TOP.':format=yuv420[b]',
-            ];
-            $last = 'b';
-            $audio = 4;
+            $inputs = [];
+            $count = 0;
+            $still = function (GdImage $image, string $name) use ($dir, &$inputs, &$count): int {
+                $this->png($image, "{$dir}/{$name}.png");
+                array_push($inputs, '-i', "{$dir}/{$name}.png");
 
-            if ($words !== null) {
-                $inputs = [...$inputs, '-f', 'concat', '-safe', '0', '-i', $words];
-                $filters[] = "[4:v]format=yuva420p,fps={$fps}[words]";
-                $filters[] = '[b][words]overlay=x=0:y='.self::WORDS_TOP.":format=yuv420:eof_action=pass:enable='lt(t,{$section})'[c]";
-                $last = 'c';
-                $audio = 5;
+                return $count++;
+            };
+            $repeat = "loop=loop=-1:size=1:start=0,setpts=N/{$fps}/TB";
+            // Each still converted to the video's colour format once, before it's repeated, not on every frame.
+            [$background, $top] = $this->background($job, $look, $scale, $grid, $grid && $card && $scale < 1);
+            $filters = ['['.$still($background, 'background').":v]format=yuv420p,{$repeat},trim=duration={$total}[bg]"];
+
+            if ($grid) {
+                $bottom = $job['lines'] !== [] ? self::WORDS_TOP - 30 : self::GRID_FOOT;
+                array_push($filters, ...$this->grid->filters($job['tracks'], $look, 'bg', $width, $height, $top, $this->px($bottom, $scale), $scale, (float) $job['start'], $section, $still));
+                $last = 'grid';
+            } else {
+                $speed = self::PIXELS_PER_SECOND;
+                array_push(
+                    $filters,
+                    '['.$still($this->strip($job, $look, $section), 'strip').":v]format=yuva420p,{$repeat}[strip]",
+                    '['.$still($this->front($look), 'front').":v]format=yuva420p,{$repeat}[front]",
+                    "[bg][strip]overlay=x='-t*{$speed}':y=".self::WAVE_TOP.':format=yuv420:shortest=0:eof_action=repeat[a]',
+                    '[a][front]overlay=x=0:y='.self::WAVE_TOP.':format=yuv420[b]',
+                );
+                $last = 'b';
             }
 
+            if ($job['lines'] !== []) {
+                array_push($inputs, '-f', 'concat', '-safe', '0', '-i', $this->words($job['lines'], $look, $section, $dir, $scale));
+                $filters[] = '['.$count++.":v]format=yuva420p,fps={$fps}[words]";
+                $filters[] = "[{$last}][words]overlay=x=0:y=".$this->px(self::WORDS_TOP, $scale).":format=yuv420:eof_action=pass:enable='lt(t,{$section})'[c]";
+                $last = 'c';
+            }
+
+            if ($card) {
+                $filters[] = '['.$still($this->endCard($job, $look, $scale), 'end').":v]format=yuva420p,{$repeat}[end]";
+                $filters[] = "[{$last}][end]overlay=x=0:y=0:format=yuv420:enable='gte(t,{$section})'[video]";
+            } else {
+                $filters[] = "[{$last}]null[video]";
+            }
+
+            $progress(0.1);
             $fadeOut = round(max(0, $section - 0.6), 3);
-            $filters[] = "[{$last}][end]overlay=x=0:y=0:format=yuv420:enable='gte(t,{$section})'[video]";
-            $filters[] = "[{$audio}:a]afade=t=in:d=0.05,afade=t=out:st={$fadeOut}:d=0.6,apad=whole_dur={$total}[audio]";
+            $filters[] = "[{$count}:a]afade=t=in:d=0.05,afade=t=out:st={$fadeOut}:d=0.6,apad=whole_dur={$total}[audio]";
 
             // One thread on the one-vCPU worker (config sharing.videos.threads; 0 is ffmpeg's own choice).
             $threads = (int) config('sharing.videos.threads', 1);
@@ -126,30 +154,44 @@ final class ShareVideoRenderer
     }
 
     /**
-     * @param  array{title: string, singers: string, song: string}  $job
+     * The still frame, and where its words end (the grid starts under them; the strip keeps its own place).
+     *
+     * @param  array{title: string, singers: string, song: string, aiNote?: string}  $job
      * @param  array{background: string, text: string, muted: string, line: string}  $look
+     * @return array{0: GdImage, 1: int}
      */
-    private function background(array $job, array $look): GdImage
+    private function background(array $job, array $look, float $scale, bool $grid, bool $corner): array
     {
-        $image = Drawing::canvas(self::WIDTH, self::HEIGHT, $look['background']);
+        $px = fn (float $value): int => $this->px($value, $scale);
+        $image = Drawing::canvas($px(self::WIDTH), $px(self::HEIGHT), $look['background']);
         $bold = Drawing::font('bold');
         $medium = Drawing::font('medium');
+        // The grid's words start where its tiles do.
+        $left = $grid ? VideoGrid::MARGIN : 80;
+        $room = $px(self::WIDTH - 2 * $left);
 
         $y = 250;
-        foreach (Drawing::wrap($job['title'], 66, $bold, self::WIDTH - 160, 2) as $line) {
-            Drawing::text($image, $line, 66, 80, $y, Drawing::color($image, $look['text']), $bold);
+        foreach (Drawing::wrap($job['title'], 66 * $scale, $bold, $room, 2) as $line) {
+            Drawing::text($image, $line, 66 * $scale, $px($left), $px($y), Drawing::color($image, $look['text']), $bold);
             $y += 88;
         }
 
-        Drawing::text($image, Drawing::wrap($job['singers'], 38, $medium, self::WIDTH - 160, 1)[0] ?? '', 38, 80, $y + 10, Drawing::color($image, $look['text']), $medium);
+        Drawing::text($image, Drawing::wrap($job['singers'], 38 * $scale, $medium, $room, 1)[0] ?? '', 38 * $scale, $px($left), $px($y + 10), Drawing::color($image, $look['text']), $medium);
 
-        if ($job['song'] !== '') {
-            Drawing::text($image, Drawing::wrap($job['song'], 32, $medium, self::WIDTH - 160, 1)[0] ?? '', 32, 80, $y + 64, Drawing::color($image, $look['muted']), $medium);
+        foreach (array_filter([$job['song'], $grid ? ($job['aiNote'] ?? '') : '']) as $line) {
+            Drawing::text($image, Drawing::wrap($line, 32 * $scale, $medium, $room, 1)[0] ?? '', 32 * $scale, $px($left), $px($y + 64), Drawing::color($image, $look['muted']), $medium);
+            $y += 48;
         }
 
-        Drawing::text($image, 'Stackapella', 34, 80, self::HEIGHT - 70, Drawing::color($image, $look['muted']), $bold);
+        if (! $grid) {
+            Drawing::text($image, 'Stackapella', 34, 80, self::HEIGHT - 70, Drawing::color($image, $look['muted']), $bold);
+        } elseif ($corner) {
+            // The free grid's mark: small, in the top corner, where no app puts its own buttons over it.
+            $wide = Drawing::width('Stackapella', 28 * $scale, $bold);
+            Drawing::text($image, 'Stackapella', 28 * $scale, $px(self::WIDTH - $left) - $wide, $px(150), Drawing::color($image, $look['muted']), $bold);
+        }
 
-        return $image;
+        return [$image, $px($y + 60)];
     }
 
     /**
@@ -197,15 +239,16 @@ final class ShareVideoRenderer
      * @param  array{title: string, link: string}  $job
      * @param  array{background: string, text: string, muted: string, line: string}  $look
      */
-    private function endCard(array $job, array $look): GdImage
+    private function endCard(array $job, array $look, float $scale): GdImage
     {
-        $image = Drawing::canvas(self::WIDTH, self::HEIGHT, $look['background']);
+        $width = $this->px(self::WIDTH, $scale);
+        $image = Drawing::canvas($width, $this->px(self::HEIGHT, $scale), $look['background']);
         $bold = Drawing::font('bold');
         $medium = Drawing::font('medium');
         $made = __('sharing.video.made_with');
-        Drawing::text($image, $made, 58, intdiv(self::WIDTH - Drawing::width($made, 58, $bold), 2), 880, Drawing::color($image, $look['text']), $bold);
-        $link = Drawing::wrap($job['link'], 40, $medium, self::WIDTH - 120, 1)[0] ?? '';
-        Drawing::text($image, $link, 40, intdiv(self::WIDTH - Drawing::width($link, 40, $medium), 2), 980, Drawing::color($image, $look['muted']), $medium);
+        Drawing::text($image, $made, 58 * $scale, intdiv($width - Drawing::width($made, 58 * $scale, $bold), 2), $this->px(880, $scale), Drawing::color($image, $look['text']), $bold);
+        $link = Drawing::wrap($job['link'], 40 * $scale, $medium, $this->px(self::WIDTH - 120, $scale), 1)[0] ?? '';
+        Drawing::text($image, $link, 40 * $scale, intdiv($width - Drawing::width($link, 40 * $scale, $medium), 2), $this->px(980, $scale), Drawing::color($image, $look['muted']), $medium);
 
         return $image;
     }
@@ -217,7 +260,7 @@ final class ShareVideoRenderer
      * @param  list<list<array{text: string, start: float, end: float, joins: bool}>>  $lines
      * @param  array{background: string, text: string, muted: string, line: string}  $look
      */
-    private function words(array $lines, array $look, float $section, string $dir): string
+    private function words(array $lines, array $look, float $section, string $dir, float $scale): string
     {
         // [when, line, the last syllable sung (-1 before the first)]
         $states = [[0.0, 0, -1]];
@@ -241,7 +284,7 @@ final class ShareVideoRenderer
             }
 
             $file = sprintf('%s/words-%04d.png', $dir, $i);
-            $this->png($this->wordsFrame($lines[$l], $lines[$l + 1] ?? null, $s, $look), $file);
+            $this->png($this->wordsFrame($lines[$l], $lines[$l + 1] ?? null, $s, $look, $scale), $file);
             $list .= "file '".basename($file)."'\nduration {$duration}\n";
         }
 
@@ -257,35 +300,45 @@ final class ShareVideoRenderer
      * @param  list<array{text: string, start: float, end: float, joins: bool}>|null  $next
      * @param  array{background: string, text: string, muted: string, line: string}  $look
      */
-    private function wordsFrame(array $line, ?array $next, int $through, array $look): GdImage
+    private function wordsFrame(array $line, ?array $next, int $through, array $look, float $scale): GdImage
     {
-        $image = Drawing::canvas(self::WIDTH, self::WORDS_HEIGHT);
+        $width = $this->px(self::WIDTH, $scale);
+        $image = Drawing::canvas($width, $this->px(self::WORDS_HEIGHT, $scale));
         $bold = Drawing::font('bold');
         $full = Karaoke::text($line);
         $size = 60.0;
 
-        while ($size > 30 && Drawing::width($full, $size, $bold) > self::WIDTH - 120) {
+        while ($size > 30 && Drawing::width($full, $size * $scale, $bold) > (self::WIDTH - 120) * $scale) {
             $size -= 2;
         }
 
-        $x = intdiv(self::WIDTH - Drawing::width($full, $size, $bold), 2);
+        $size *= $scale;
+        $x = intdiv($width - Drawing::width($full, $size, $bold), 2);
+        $y = $this->px(120, $scale);
         // The line in the muted colour, then what's been sung over it in the text colour.
-        Drawing::text($image, $full, $size, $x, 120, Drawing::color($image, $look['muted']), $bold);
+        Drawing::text($image, $full, $size, $x, $y, Drawing::color($image, $look['muted']), $bold);
 
         if ($through >= 0) {
-            Drawing::text($image, Karaoke::text($line, $through), $size, $x, 120, Drawing::color($image, $look['text']), $bold);
+            Drawing::text($image, Karaoke::text($line, $through), $size, $x, $y, Drawing::color($image, $look['text']), $bold);
         }
 
         if ($next !== null) {
             $upcoming = Karaoke::text($next);
             $small = 40.0;
-            while ($small > 24 && Drawing::width($upcoming, $small, $bold) > self::WIDTH - 160) {
+            while ($small > 24 && Drawing::width($upcoming, $small * $scale, $bold) > (self::WIDTH - 160) * $scale) {
                 $small -= 2;
             }
-            Drawing::text($image, $upcoming, $small, intdiv(self::WIDTH - Drawing::width($upcoming, $small, $bold), 2), 230, Drawing::color($image, $look['muted'], 40), $bold);
+            $small *= $scale;
+            Drawing::text($image, $upcoming, $small, intdiv($width - Drawing::width($upcoming, $small, $bold), 2), $this->px(230, $scale), Drawing::color($image, $look['muted'], 40), $bold);
         }
 
         return $image;
+    }
+
+    /** A measure at 1080 wide, in this video's pixels: even, as its colour is kept at half size. */
+    private function px(float $value, float $scale): int
+    {
+        return $scale === 1.0 ? (int) round($value) : 2 * (int) round($value * $scale / 2);
     }
 
     private function png(GdImage $image, string $path): void

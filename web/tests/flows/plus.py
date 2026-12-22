@@ -32,7 +32,7 @@ def journey(f):
     points = lambda: f.js("[...document.querySelectorAll('[data-plus-point]')].map((li) => li.dataset.plusPoint)")
     assert "together" not in points(), "Sing together isn't sold while the switch is off"
     # Unlimited parts (part_limit) may already lead if auth.config has loaded; the rest keep their order.
-    assert [p for p in points() if p != "parts"][:2] == ["storage", "stems"], points()
+    assert [p for p in points() if p != "parts"][:2] == ["video", "storage"], points()
     f.run("await (await import('/js/stores/account.js')).loadAuthConfig(); (await import('/js/teams.js')).teams.on = true")
     f.wait("document.querySelector('[data-plus-point=together]')", what="Start choir groups, switched on")
     # With auth.config read, the parts limit (on, as in production) puts unlimited parts among the points.

@@ -40,6 +40,9 @@ return [
     'image_alt_both' => ':title, sung and played by :names',
     'video' => [
         'made_with' => 'Made with Stackapella',
+        // The grid video: on the tile of a part an AI voice sings; or once for the video, when no tile can say it.
+        'ai_part' => 'AI voice',
+        'ai_parts' => 'Some parts are AI voices',
     ],
     // The shared page (/h/<id>), its embed, and their Report form.
     'page' => [
@@ -55,6 +58,9 @@ return [
         'make' => 'Make your own harmony',
         'tagline' => 'Stackapella: harmony, made by you.',
         'voices' => 'Guide voices: :names',
+        // The Plus badge beside the sharer's name (docs/plus-value-plan.md, feature 11), and how a screen reader hears it.
+        'plus_badge' => 'Plus',
+        'has_plus' => 'has Plus',
         // Their own real voice in a shared choir song (marketing, 2026-11-23): in place of the AI line, never both.
         'real_lead' => "The lead is :name's own voice; the other parts are AI voices made from their singing.",
         'report' => 'Report',

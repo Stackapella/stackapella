@@ -24,7 +24,8 @@ data. Questions: contact@stackapella.com.
 - **Your recordings stay on your device** until you sign in (then your projects are saved to your
   account, and kept in step across your devices), share them, add them to a choir or an idea, sing
   on a friend's project, send them to a coach or teacher, or submit one as a guide voice. The pitch
-  feedback is worked out on your device; only its results (scores) come to us.
+  feedback is worked out on your device; only its results (scores) come to us, and, when you share a
+  harmony, each part's pitch line, to draw its video.
 - **Your recordings are private.** A shared harmony can be heard only by people with its link, and
   it isn't offered to search engines, unless you put it in the gallery, a choir or an idea (18 and
   over).

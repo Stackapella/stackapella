@@ -10,12 +10,16 @@ use Illuminate\Support\Facades\Lang;
 /**
  * Plus's features, once (Hillel's approved marketing review, 2026-11-22: retyped in ten places, they drifted): the
  * items that apply now, keyed on the switches (unlimited parts while part_limit is on, the choir line while own_choir
- * is on, singing together while plus_teams is on, seats' wording while choir_seats is), their numbers from config, in
+ * is on, singing together while plus_teams is on, early access while a feature is in it, seats' wording while
+ * choir_seats is), their numbers from config, in
  * marketing's order (lang/<locale>/plus).
  * Every surface that lists Plus reads items() or sentence().
  */
 final class PlusFeatures
 {
+    /** The small extras, last in every list and never in the one-line form (docs/plus-value-plan.md, feature 11). */
+    private const EXTRAS = ['badge', 'early'];
+
     /**
      * Without `$ai`, the choir line (songs sung by AI) is left out: the home says nothing of AI (Hillel, 2026-11-23).
      *
@@ -46,7 +50,7 @@ final class PlusFeatures
         if (Teams::seats()) {
             $short['together'] = (string) Lang::get('plus.together_seats_short');
         }
-        $names = array_map(static fn (string $key): string => strtr((string) ($short[$key] ?? $key), self::numbers()), self::keys());
+        $names = array_map(static fn (string $key): string => strtr((string) ($short[$key] ?? $key), self::numbers()), array_values(array_diff(self::keys(), self::EXTRAS)));
         $last = array_pop($names);
 
         return $names === [] ? (string) $last : implode(', ', $names).(string) Lang::get('plus.and').$last;
@@ -77,13 +81,14 @@ final class PlusFeatures
             'tracks' => Teams::tracks(),
             'choir' => $ai && $on('own_choir'),
             'together' => Teams::on(),
+            'early' => $flags->inEarlyAccess() !== [],
             default => true,
         }));
 
         // With choir seats on, groups start free and are paid by the seat: Plus leads with a singer's own work, and
-        // singing with friends comes last.
+        // singing with friends comes last, before the small extras.
         return Teams::seats() && in_array('together', $keys, true)
-            ? [...array_values(array_diff($keys, ['together'])), 'together']
+            ? [...array_values(array_diff($keys, ['together', ...self::EXTRAS])), 'together', ...array_values(array_intersect($keys, self::EXTRAS))]
             : $keys;
     }
 

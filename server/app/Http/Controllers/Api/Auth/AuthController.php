@@ -183,6 +183,9 @@ final class AuthController extends Controller
             // Parts on your own songs (the part_limit switch; docs/plus-value-plan.md, feature 1): the limit (null with Plus), the
             // day it went on and their own arrangements a choir plan covers, for the Plus sheet before a third part; null while off.
             'partLimit' => app(PartLimit::class)->forApp($user instanceof User ? $user : null),
+            // The features in early access now (docs/plus-value-plan.md, feature 11), by their switch's name: Settings offers Try
+            // new features early only while there is one, so it never promises what isn't there.
+            'earlyAccess' => $flags->inEarlyAccess(),
             // Choir seats (the choir_seats switch, docs/choir-seats-plan.md): the app shows the director's seat panel, the
             // seats moment before Start a group and an unseated member's "Ask your director", only while it's on.
             'choirSeats' => $flags->on('choir_seats'),

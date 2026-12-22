@@ -18,6 +18,7 @@ use App\Support\Mail\MailPreferences;
 use App\Support\Push\AppPushes;
 use App\Support\Sharing\HarmonyFiles;
 use App\Support\Trust\Limits;
+use App\Support\Usage\Plans;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,13 +32,18 @@ use Illuminate\Validation\ValidationException;
  */
 final class UpdateProfile
 {
-    private const FIELDS = ['name' => 'name', 'handle' => 'handle', 'bio' => 'bio', 'locale' => 'locale', 'timezone' => 'timezone', 'xHandle' => 'x_handle', 'blueskyHandle' => 'bluesky_handle', 'heardFrom' => 'heard_from', 'ideaEmails' => 'idea_emails', 'choirEmail' => 'choir_email', 'hideProfile' => 'hide_profile', 'initials' => 'initials', 'boardsName' => 'boards_name'];
+    private const FIELDS = ['name' => 'name', 'handle' => 'handle', 'bio' => 'bio', 'locale' => 'locale', 'timezone' => 'timezone', 'xHandle' => 'x_handle', 'blueskyHandle' => 'bluesky_handle', 'heardFrom' => 'heard_from', 'ideaEmails' => 'idea_emails', 'choirEmail' => 'choir_email', 'hideProfile' => 'hide_profile', 'initials' => 'initials', 'boardsName' => 'boards_name', 'showPlusBadge' => 'show_plus_badge', 'earlyAccess' => 'early_access'];
 
     /**
      * @param  array<string, mixed>  $changes  validated, in the contract's names
      */
     public function handle(User $user, array $changes): User
     {
+        // Trying new features early is Plus (docs/plus-value-plan.md, feature 11); turning it off never is.
+        if (($changes['earlyAccess'] ?? null) === true && ! app(Plans::class)->isPlus($user)) {
+            throw new Refusal(403, 'plus_required', ['reason' => 'early_access']);
+        }
+
         $fields = [];
 
         foreach (self::FIELDS as $from => $to) {
@@ -167,6 +173,9 @@ final class UpdateProfile
 
         $before = $user->handle;
         $choirEmailBefore = (bool) $user->choir_email;
+        // (Read from the row as loaded: a user made in memory may not carry the columns yet.)
+        $badgeBefore = (bool) ($user->getAttributes()['show_plus_badge'] ?? true);
+        $earlyBefore = (bool) ($user->getAttributes()['early_access'] ?? false);
 
         try {
             DB::transaction(function () use ($user, $fields, $before): void {
@@ -214,6 +223,15 @@ final class UpdateProfile
         // one-click unsubscribe is: one count however it's done, and only a real change.
         if ($choirEmailBefore && ! $user->choir_email) {
             app(RecordCounts::class)->serverAmount('choir_email_off', 1);
+        }
+
+        // The badge turned off and early access turned on (feature 11's read), only a real change.
+        if ($badgeBefore && ($fields['show_plus_badge'] ?? null) === false) {
+            app(RecordCounts::class)->serverAmount('plus_badge_off', 1);
+        }
+
+        if (! $earlyBefore && ($fields['early_access'] ?? null) === true) {
+            app(RecordCounts::class)->serverAmount('early_access_on', 1);
         }
 
         // Hidden, shown again or renamed: the share cards that name them are drawn again.

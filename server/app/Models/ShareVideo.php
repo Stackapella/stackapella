@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int $end_ms
  * @property string $look
  * @property bool $words
+ * @property string $layout `strip`, every part in one scrolling strip, or `grid`, a tile a part
+ * @property string $quality the grid's size: `standard` (720 x 1280) or `hd` (1080 x 1920, Plus)
+ * @property bool $mark it ends on our card ("Made with Stackapella" and its link); on a grid, Plus may turn it off
  * @property string $status
  * @property string $progress
  * @property string|null $failure
@@ -53,11 +56,22 @@ final class ShareVideo extends Model
 
     public const EXPIRED = 'expired';
 
+    public const STRIP = 'strip';
+
+    public const GRID = 'grid';
+
+    public const STANDARD = 'standard';
+
+    public const HD = 'hd';
+
     protected $fillable = [
         'start_ms',
         'end_ms',
         'look',
         'words',
+        'layout',
+        'quality',
+        'mark',
     ];
 
     protected function casts(): array
@@ -66,6 +80,7 @@ final class ShareVideo extends Model
             'start_ms' => 'integer',
             'end_ms' => 'integer',
             'words' => 'boolean',
+            'mark' => 'boolean',
             'bytes' => 'integer',
             'started_at' => 'datetime',
             'expires_at' => 'datetime',

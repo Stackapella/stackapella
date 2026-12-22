@@ -40,6 +40,13 @@ return [
         // ffmpeg's threads: one. The one-vCPU `long` worker shows ffmpeg 8 cores, and its own choice of 8 threads on one
         // vCPU took about twice the CPU and time of one thread (2026-11-23). 0 leaves it to ffmpeg.
         'threads' => 1,
+        // The grid video (docs/plus-value-plan.md, feature 4): a tile a part. What bounds a render on the one vCPU: its
+        // tiles, and its length by plan. A longer free grid is one number here, if the renders stay cheap.
+        'grid' => [
+            'tiles' => 9,
+            'max_seconds_free' => 30,
+            'max_seconds_plus' => 60,
+        ],
     ],
 
     // Our font, for the share card and the video (resources/fonts, SIL Open Font License).

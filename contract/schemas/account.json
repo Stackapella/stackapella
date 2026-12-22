@@ -45,7 +45,9 @@
         "choirEmail",
         "emails",
         "aiFeaturesSource",
-        "nameAsked"
+        "nameAsked",
+        "showPlusBadge",
+        "earlyAccess"
     ],
     "properties": {
         "id": {
@@ -484,6 +486,14 @@
                 null
             ],
             "description": "The age band kept when the birth date was first given (it doesn't move on a birthday), for the app's own anonymous counts by band; null without a birth date. Never the date."
+        },
+        "showPlusBadge": {
+            "type": "boolean",
+            "description": "Show my Plus badge (docs/plus-value-plan.md, feature 11; on by default): while they have Plus, the page of a song they share (/h/<id>) shows a small Plus badge beside their name. Their choice as kept, on either plan. Never shown for someone who hasn't said they're 18 or over (isAdult), nor while their profile is hidden."
+        },
+        "earlyAccess": {
+            "type": "boolean",
+            "description": "Try new features early (Plus only, off by default): the features auth.config's earlyAccess names are on for them. False without Plus; the choice is kept, so it's back when Plus is."
         },
         "choirEmail": {
             "type": "boolean",

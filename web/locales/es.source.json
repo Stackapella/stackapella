@@ -1,4 +1,17 @@
 {
+    "badge": {
+        "title": "Show my Plus badge",
+        "hint": "A small Plus by your name on the page of every song you share"
+    },
+    "earlyAccess": {
+        "title": "Try new features early",
+        "hint": "New features before everyone else, while we finish them. They may change.",
+        "none": "Nothing is in early access right now. When something is, it's on for you.",
+        "mark": "Early access",
+        "tell": "Tell us what you think",
+        "now": "In early access now",
+        "plus": "With Plus, you try new features before everyone else."
+    },
     "voiceClip": {
         "title": "A singer's voice",
         "play": "Play: {name}",
@@ -3895,7 +3908,9 @@
             "choirSettings": "Shape your AI choir with Plus: the room, the balance, how it's sung.",
             "mixDownload": "Your 3 free mixes are used. Every new song's mix comes with Plus.",
             "track": "Your first song's learning tracks were free. Every other song's come with Plus.",
-            "courseEnd": "Take the songs you've learned with you."
+            "courseEnd": "Take the songs you've learned with you.",
+            "videoHd": "With Plus, your grid videos are in 1080p, up to a minute long, with no mark in the corner.",
+            "videoMark": "With Plus, your grid videos can end without our card."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -3931,7 +3946,8 @@
             "stems": "Raw takes via Download my data",
             "templates": "1",
             "tracks": "First song",
-            "mixes": "3 songs"
+            "mixes": "3 songs",
+            "video": "720p, with our mark"
         },
         "plus": {
             "choirSongs": "About 15 a month",
@@ -3941,7 +3957,8 @@
             "report": "Yes, with your history",
             "storage": "50 GB",
             "tracks": "Every song",
-            "mixes": "Every song"
+            "mixes": "Every song",
+            "video": "HD, with no mark"
         },
         "yes": "Yes",
         "everyCourse": "Every course, every lesson",
@@ -3950,6 +3967,8 @@
         "asFit": "As many as fit your storage",
         "unlimited": "Unlimited",
         "row": {
+            "badge": "A Plus badge on the songs you share",
+            "early": "New features before everyone",
             "parts": "Parts on each song of your own",
             "choirSongs": "Songs sung by AI in a voice like yours",
             "choirDownload": "Download AI choir songs",
@@ -3969,7 +3988,8 @@
             "stemsNote": "One file per part, in a ZIP",
             "wavNote": "{polished} or as recorded",
             "tracks": "Learning tracks",
-            "mixes": "Download your mixes"
+            "mixes": "Download your mixes",
+            "video": "Grid videos, every part on screen"
         },
         "notLoaded": "Couldn't load the prices just now. Try again in a moment.",
         "verifyFirst": "Confirm your email first: the link is in your inbox.",
@@ -3997,6 +4017,12 @@
         "footnote": "Choir groups and Send to my teacher are for ages 18 and over. Coaches get Plus free while they're active.",
         "included": "Everything Plus adds is included here: this Stackapella runs on its own server, so every account has it all. There is nothing to buy.",
         "page": {
+            "badgeLabel": "Plus badge",
+            "badge": "A small Plus by your name",
+            "badgeFact": "On the page of each song you share. Turn it off any time.",
+            "earlyLabel": "Early access",
+            "early": "New features before everyone",
+            "earlyFact": "Turn it on in Settings, and tell us what you think.",
             "partsLabel": "Unlimited parts",
             "parts": "Stack every harmony on your own songs",
             "partsFact": "Two are free on each song of your own. Library songs and lessons are never limited.",
@@ -4030,12 +4056,17 @@
             "stemsFact": "All in one ZIP.",
             "privateLabel": "Private arrangements",
             "private": "As many as you like",
-            "privateFact": "Shared by link or with your choir."
+            "privateFact": "Shared by link or with your choir.",
+            "videoLabel": "Grid videos",
+            "video": "Every part on screen, in HD",
+            "videoFact": "A tile for each part, lit as it sings, with no mark. Free in 720p with our small mark."
         },
         "sheet": {
             "stems": "Each part on its own",
             "choirDownload": "Download your AI choir",
-            "mixDownload": "Keep every mix"
+            "mixDownload": "Keep every mix",
+            "videoHd": "Your grid video in HD",
+            "videoMark": "Your videos, your way"
         },
         "high": {
             "choirFirst": {
@@ -4169,7 +4200,21 @@
             "share": "Share the video",
             "download": "Download",
             "failed": "The video couldn't be made just now. Try again in a little while.",
-            "look": "The video's colors"
+            "look": "The video's colors",
+            "preview": "A picture of the video",
+            "layout": "The video's layout",
+            "strip": "Waveforms",
+            "grid": "Grid",
+            "size": "The video's size",
+            "standard": "Standard",
+            "hd": "HD",
+            "freeNote": "Every part in its own tile. 720p and up to 30 seconds, with a small Stackapella mark in the corner.",
+            "standardNote": "Every part in its own tile. 720p, with a small Stackapella mark in the corner.",
+            "plainNote": "Every part in its own tile. 720p, with no mark in the corner.",
+            "hdNote": "Every part in its own tile. 1080p, with no mark in the corner.",
+            "endCard": "End on our card",
+            "endCardHint": "\"Made with Stackapella\" and your song's link, at the end.",
+            "another": "Make another"
         },
         "refused": {
             "unverified": "Confirm your email first: the link is in your inbox.",

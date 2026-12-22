@@ -37,7 +37,7 @@ import { mayChangePart } from '../sync.js';
 import { FADE_SECONDS, joinPoints, matchGain, soundsDifferent, splice } from '../patch.js';
 import { heardSpan, lineUp, trimmedSamples, trimsOf } from '../trim.js';
 import { softened, softenedCopy } from '../soften-breaths.js';
-import { trackPeaks } from '../share.js';
+import { trackContour, trackPart, trackPeaks } from '../share.js';
 import { compress, DEFAULT_ROOM, impulseResponse, levelGains, limit, polishRender, ROOMS, spread } from '../polish.js';
 import { prefs } from './prefs.js';
 import { local, session as tabStorage } from '../storage.js';
@@ -1903,15 +1903,17 @@ function onlyTake(all, partId) {
 /**
  * A share's mix (contract/api.md harmonies.create): the whole harmony as heard, or `partId`'s take
  * alone, polished in `room` (or dry), with each heard part's peaks every 50 ms (`tracks`) and the
- * published voices heard (`guides`). Beat 0 is the mix's start for a song's project.
+ * published voices heard (`guides`). Beat 0 is the mix's start for a song's project. With `pitchOf` (the mix's seconds to
+ * `{ startSeconds, endSeconds }`), each part's pitch there too, for the grid video.
  */
-export async function shareMix({ room = null, partId = null } = {}) {
+export async function shareMix({ room = null, partId = null, pitchOf = null } = {}) {
     if (session.speed !== 1) throw Object.assign(new Error('Slow practice is on'), { code: 'slow' });
     // At most 48 kHz (the account's limit): an audio interface at 96 kHz renders down.
     const rendered = await renderMix({ room, only: partId, mix: true, sampleRate: Math.min(48000, engine.sampleRate) });
     const all = partId ? onlyTake(mixLevels(), partId) : mixLevels();
     const mixSeconds = rendered.channels[0].length / rendered.sampleRate;
     const tracks = [];
+    const heard = []; // each track's samples, for its pitch
     const guides = [];
     const choirParts = [];
     let ai = false; // an AI voice is heard in the mix (an AI guide, or a part made from the singer's own singing)
@@ -1920,9 +1922,13 @@ export async function shareMix({ room = null, partId = null } = {}) {
         const guide = all.get(guideId(part.id));
         if (take?.audible && kept.samples.get(part.id)) {
             const samples = trimmedSamples(kept.samples.get(part.id), part.sampleRate, trimsOf(part));
-            tracks.push({ name: (part.name || '').slice(0, 60) || '1', color: part.color.toLowerCase(), peaks: trackPeaks(samples, part.sampleRate, { offsetSeconds: voiceMix(part.id, all).offsetSeconds, volume: take.volume, mixSeconds }) });
+            const { offsetSeconds } = voiceMix(part.id, all);
+            tracks.push({ name: (part.name || '').slice(0, 60) || '1', color: part.color.toLowerCase(), ...trackPart(part.id), peaks: trackPeaks(samples, part.sampleRate, { offsetSeconds, volume: take.volume, mixSeconds }) });
+            heard.push({ samples, sampleRate: part.sampleRate, offsetSeconds });
         } else if (guide?.audible && kept.guides.get(part.id)) {
-            tracks.push({ name: (part.name || '').slice(0, 60) || '1', color: part.color.toLowerCase(), peaks: trackPeaks(kept.guides.get(part.id), kept.guideRates.get(part.id) ?? kept.guidesRate ?? engine.sampleRate, { offsetSeconds: kept.guideOffsets.get(part.id) ?? 0, volume: guide.volume, mixSeconds }) });
+            const voiced = { samples: kept.guides.get(part.id), sampleRate: kept.guideRates.get(part.id) ?? kept.guidesRate ?? engine.sampleRate, offsetSeconds: kept.guideOffsets.get(part.id) ?? 0 };
+            tracks.push({ name: (part.name || '').slice(0, 60) || '1', color: part.color.toLowerCase(), ...trackPart(part.id), peaks: trackPeaks(voiced.samples, voiced.sampleRate, { offsetSeconds: voiced.offsetSeconds, volume: guide.volume, mixSeconds }) });
+            heard.push(voiced);
             // A part made from the singer's own singing goes as `choirParts` (its own kind of id), so the share page credits it
             // as AI made from their singing; every other published voice as `guides`.
             const voice = session.guideVoices[part.id];
@@ -1930,7 +1936,34 @@ export async function shareMix({ room = null, partId = null } = {}) {
             if (voice?.kind === 'real' && (voice.ai || voice.choir)) ai = true;
         }
     }
+    if (pitchOf) await addContours(tracks.slice(0, 9), heard, pitchOf(mixSeconds), mixSeconds);
     return { ...rendered, ai, tracks: tracks.slice(0, 12), guides: guides.slice(0, 16), choirParts: choirParts.slice(0, 16), beatZeroSeconds: session.project.template ? 0 : null };
+}
+
+/**
+ * Each track's pitch over the stretch a video is made of, one part at a time in the worker (a phone finds a whole long
+ * song's four parts slow, and the video shows a minute at most). A part that can't be read goes without: its tile shows
+ * the waveform alone, and the share never fails for it. The tracker loads here, so no screen carries it from the start.
+ */
+async function addContours(tracks, heard, { startSeconds, endSeconds }, mixSeconds) {
+    let trackInWorker;
+    try {
+        ({ trackInWorker } = await import('../pitchtrack.js'));
+    } catch (error) {
+        console.warn('The share goes without its pitch lines', error);
+        return;
+    }
+    for (const [i, track] of tracks.entries()) {
+        const { samples, sampleRate, offsetSeconds } = heard[i];
+        const from = Math.max(0, Math.round((startSeconds - offsetSeconds) * sampleRate));
+        const stretch = samples.subarray(from, Math.max(from, Math.round((endSeconds - offsetSeconds) * sampleRate)));
+        if (!stretch.length) continue;
+        try {
+            track.contour = trackContour(await trackInWorker(stretch, sampleRate), { offsetSeconds: offsetSeconds + from / sampleRate, mixSeconds });
+        } catch (error) {
+            console.warn('A part goes without its pitch line', error);
+        }
+    }
 }
 
 /**

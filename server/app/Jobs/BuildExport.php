@@ -126,6 +126,9 @@ final class BuildExport implements ShouldQueue
             'returnCountedOn' => isset($user->getAttributes()['back_on']) ? $user->back_on?->toDateString() : null,
             'ideaEmails' => (bool) ($user->getAttributes()['idea_emails'] ?? true),
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
+            // The Plus badge on their shared songs, and trying new features early (docs/plus-value-plan.md, feature 11).
+            'showPlusBadge' => (bool) ($user->getAttributes()['show_plus_badge'] ?? true),
+            'earlyAccess' => (bool) ($user->getAttributes()['early_access'] ?? false),
             // Which emails come (Settings, and every email's footer link).
             'emails' => MailPreferences::view($user),
             // The first song whose practice tracks they took free (tracks.claim).
@@ -475,7 +478,7 @@ final class BuildExport implements ShouldQueue
             'own-choir-choirs-you-joined' => $lazy(DB::table('own_choir_members')->join('own_choir_requests', 'own_choir_requests.id', '=', 'own_choir_members.own_choir_request_id')->join('template_versions', 'template_versions.id', '=', 'own_choir_requests.template_version_id')->join('templates', 'templates.id', '=', 'template_versions.template_id')->where('own_choir_members.user_id', $id)->orderBy('own_choir_members.id')->select(['templates.slug', 'own_choir_members.parts', 'own_choir_members.show_name', 'own_choir_members.consent_version', 'own_choir_members.joined_at'])),
             'own-choir-voice' => $lazy(DB::table('own_choir_voices')->where('user_id', $id)->where('status', 'ready')->orderBy('id')->select(['saved_at', 'last_used_at'])),
             'own-choir' => $lazy(DB::table('own_choir_requests')->join('template_versions', 'template_versions.id', '=', 'own_choir_requests.template_version_id')->join('templates', 'templates.id', '=', 'template_versions.template_id')->where('own_choir_requests.user_id', $id)->orderBy('own_choir_requests.id')->select(['templates.slug', 'own_choir_requests.part_key', 'own_choir_requests.status', 'own_choir_requests.failure', 'own_choir_requests.failure_detail', 'own_choir_requests.failure_numbers', 'own_choir_requests.created_at', 'own_choir_requests.ready_at'])),
-            'share-videos' => $lazy(DB::table('share_videos')->where('user_id', $id)->orderBy('id')->select(['start_ms', 'end_ms', 'look', 'words', 'status', 'expires_at', 'created_at'])),
+            'share-videos' => $lazy(DB::table('share_videos')->where('user_id', $id)->orderBy('id')->select(['start_ms', 'end_ms', 'look', 'words', 'layout', 'quality', 'mark', 'status', 'expires_at', 'created_at'])),
             'project-invites-you-made' => $lazy(DB::table('project_invites')->where('created_by', $id)->orderBy('id')->select(['part_name', 'expires_at', 'used_at', 'revoked_at', 'created_at'])),
             // The gallery (N1).
             'gallery-likes' => $lazy(DB::table('harmony_likes')->join('harmonies', 'harmonies.id', '=', 'harmony_likes.harmony_id')->where('harmony_likes.user_id', $id)->orderBy('harmony_likes.id')->select(['harmonies.public_id', 'harmony_likes.created_at'])),

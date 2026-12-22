@@ -24,7 +24,7 @@ final class VideosController extends Controller
     {
         $found = Harmony::query()->with('user')->where('public_id', $harmony)->where('user_id', $user->id)->whereNull('deleted_at')->first() ?? throw new Refusal(404, 'not_found');
 
-        /** @var array{startSeconds: float|int, endSeconds: float|int, look?: string|null, words?: bool|null} $data */
+        /** @var array{startSeconds: float|int, endSeconds: float|int, look?: string|null, words?: bool|null, layout?: string|null, quality?: string|null, mark?: bool|null} $data */
         $data = $request->validated();
         $started = $start->handle($found, $data, (string) $request->ip());
 

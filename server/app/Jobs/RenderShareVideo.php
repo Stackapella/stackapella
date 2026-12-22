@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\Counts\RecordCounts;
 use App\Models\Harmony;
 use App\Models\ShareVideo;
 use App\Services\Sharing\ShareVideoRenderer;
@@ -11,6 +12,7 @@ use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\Karaoke;
+use App\Support\Usage\Plans;
 use DateTimeInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Cache\Lock;
@@ -112,6 +114,7 @@ final class RenderShareVideo implements ShouldQueue
             $start = $video->start_ms / 1000;
             $end = $video->end_ms / 1000;
             $lastSaved = 0.0;
+            $grid = $video->layout === ShareVideo::GRID ? $facts->tiles($harmony) : null;
 
             $renderer->render([
                 'audio' => $audio,
@@ -124,9 +127,14 @@ final class RenderShareVideo implements ShouldQueue
                 'title' => $facts->title($harmony),
                 'singers' => $facts->singersLine($harmony),
                 'song' => $facts->songLine($harmony),
-                'link' => preg_replace('#^https?://#', '', Hosts::public('h/'.$harmony->public_id)) ?? '',
-                'tracks' => $harmony->tracks,
+                // The end card's link, short to type from the video: /v/ opens the page counted as the video's.
+                'link' => preg_replace('#^https?://#', '', Hosts::public('v/'.$harmony->public_id)) ?? '',
+                'tracks' => $grid['tracks'] ?? $harmony->tracks,
                 'lines' => $video->words ? $this->lines($harmony, $start, $end) : [],
+                'layout' => $video->layout,
+                'quality' => $video->quality,
+                'mark' => $video->mark,
+                'aiNote' => $grid['aiNote'] ?? '',
             ], static function (float $progress) use ($video, &$lastSaved): void {
                 // Often enough for the bar, without writing on every line ffmpeg prints.
                 if ($progress - $lastSaved >= 0.04) {
@@ -139,6 +147,7 @@ final class RenderShareVideo implements ShouldQueue
             Storage::disk('private')->put($key, (string) file_get_contents($out));
 
             $video->forceFill(['status' => ShareVideo::READY, 'progress' => 1, 'file_key' => $key, 'bytes' => (int) filesize($out), 'expires_at' => now()->addDays((int) config('sharing.videos.keep_days'))])->save();
+            $this->count($video);
         } catch (ProcessTimedOutException $e) {
             // ffmpeg past its time (Sentry PHP-LARAVEL-6, 2026-11-22, before the renders got about 9 times faster): once,
             // it's queued again and tried after a pause (a busy worker, most likely); a second time it fails calmly, as
@@ -159,6 +168,27 @@ final class RenderShareVideo implements ShouldQueue
         } finally {
             @unlink($audio);
             @unlink($out);
+        }
+    }
+
+    /**
+     * A grid made, as numbers only (config counts.server_kinds): by its owner's plan, in HD, and ending without our card.
+     */
+    private function count(ShareVideo $video): void
+    {
+        if ($video->layout !== ShareVideo::GRID) {
+            return;
+        }
+
+        $counts = app(RecordCounts::class);
+        $counts->server('grid_video_made:'.app(Plans::class)->plan($video->harmony->user), true, null);
+
+        if ($video->quality === ShareVideo::HD) {
+            $counts->server('video_hd', true, null);
+        }
+
+        if (! $video->mark) {
+            $counts->server('video_mark_off', true, null);
         }
     }
 

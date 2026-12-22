@@ -36,6 +36,8 @@
         "admin": false,
         "publicProfile": false,
         "hideProfile": false,
+        "showPlusBadge": true,
+        "earlyAccess": false,
         "initials": null,
         "boardsName": "name",
         "ideaEmails": true,

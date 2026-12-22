@@ -40,7 +40,9 @@
                         @endif
                     @endforeach
                 </span>
-                <span><b translate="no">{{ $harmony['creditLine'] }}</b>
+                {{-- The Plus badge right after the sharer's name, the first in the line (HarmonyFacts::plusBadge: their choice, on
+                     while they have Plus, never for minors); a screen reader hears "has Plus" in brackets, not a stray word. --}}
+                <span><b translate="no">@if ($harmony['plusBadge']){{ $harmony['creditParts'][0] }}<span class="s-plus-badge" data-plus-badge><span aria-hidden="true">{{ __('sharing.page.plus_badge') }}</span><span class="sr-only">({{ __('sharing.page.has_plus') }})</span></span>{{ $harmony['creditParts'][1] }}@else{{ $harmony['creditLine'] }}@endif</b>
                     @if ($harmony['song'])
                         <span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>
                     @endif

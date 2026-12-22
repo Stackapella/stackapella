@@ -31,6 +31,7 @@ use App\Http\Controllers\Public\OpenSourcePagesController;
 use App\Http\Controllers\Public\PublicDomainPageController;
 use App\Http\Controllers\Public\ReferencePagesController;
 use App\Http\Controllers\Public\SetPagesController;
+use App\Http\Controllers\Public\ShareVideoLinkController;
 use App\Http\Controllers\Public\SingTogetherPagesController;
 use App\Http\Controllers\Public\SiteCssController;
 use App\Http\Controllers\Public\SitemapController;
@@ -134,6 +135,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // The public pages: no session and no cookies, so a visit leaves nothing behind and the
             // page can be cached (contract/api.md, "Public pages").
             Route::get('/h/{harmony}', HarmonyPageController::class)->middleware('throttle:public-pages')->name('harmony.page');
+            // A share video's end card: a short link to type, counted as the video's when it opens the page.
+            Route::get('/v/{harmony}', ShareVideoLinkController::class)->where('harmony', '[A-Za-z0-9_-]{4,40}')->middleware('throttle:public-pages')->name('share-video.link');
             Route::get('/coaches', CoachesPageController::class)->middleware('throttle:public-pages')->name('coaches.page');
             Route::get('/coach/{handle}', CoachPageController::class)->where('handle', '[a-z][a-z0-9_]{2,19}')->middleware('throttle:public-pages')->name('coach.page');
             // Songs, guides and legal pages for search, and the sitemap (no session; cacheable).

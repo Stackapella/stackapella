@@ -19,6 +19,7 @@ counted = set(re.findall(r"'([a-z_\-]+)'", re.search(r"PLUS_FROMS = \[([^\]]*)\]
 DYNAMIC = {
     "PRIVATE_MOMENT": ("js/components/private-plus.js", r"PRIVATE_MOMENT = '([a-z_]+)'"),
     "PART_LIMIT_MOMENT": ("js/components/part-limit.js", r"PART_LIMIT_MOMENT = '([a-z_]+)'"),
+    "videoPlus": ("js/components/share.js", r"^    (video_[a-z]+): \{ title: tk\("),
     "trackFrom": ("js/views/studio.js", r"trackFrom(?:: | = )(?:\$event\.pack \? )?'([a-z_]+)'(?: : '([a-z_]+)')?"),
     "plusFor": ("js/views/studio.js", r"PLUS_TITLES = \{([^}]*)\}"),
     "surface": ("js/components/plus-high.js", r"^    ([a-z_]+): \{ title: tk\("),

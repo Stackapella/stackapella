@@ -32,6 +32,7 @@ final class AccountResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = $this->resource;
+        $plan = app(Plans::class)->plan($user);
         $pending = EmailToken::query()->where('user_id', $user->id)->where('purpose', EmailToken::EMAIL_CHANGE)->whereNull('used_at')->where('expires_at', '>', now())->value('email');
 
         return [
@@ -87,7 +88,11 @@ final class AccountResource extends JsonResource
             // Which emails come, each a switch in Settings (Hillel, 2026-12-06); what they ask for always comes.
             'emails' => MailPreferences::view($user),
             'heardFrom' => $user->heard_from,
-            'plan' => app(Plans::class)->plan($user),
+            'plan' => $plan,
+            // The Plus badge beside their name on a shared song's page: on unless they turned it off (HarmonyFacts::plusBadge).
+            'showPlusBadge' => (bool) ($user->getAttributes()['show_plus_badge'] ?? true),
+            // Trying new features early: their choice, in force only while they have Plus (kept, so it's back when Plus is).
+            'earlyAccess' => $plan === 'plus' && (bool) ($user->getAttributes()['early_access'] ?? false),
             // A live beta singer: the app shows "Your beta parts" and sends waiting takes.
             // A display hint only (the admin's version badge); nothing is granted by it.
             'staff' => $user->is_admin ? 'admin' : ($user->is_editor ? 'editor' : null),

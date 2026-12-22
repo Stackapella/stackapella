@@ -25,6 +25,9 @@ final class ShareVideoFactory extends Factory
             'end_ms' => 20000,
             'look' => 'dark',
             'words' => true,
+            'layout' => ShareVideo::STRIP,
+            'quality' => ShareVideo::STANDARD,
+            'mark' => true,
             'status' => ShareVideo::QUEUED,
             'progress' => 0,
         ];

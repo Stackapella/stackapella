@@ -14,12 +14,18 @@ return [
         'parts' => ['Unlimited parts', 'Stack every harmony on your own songs', 'Two are free on each song of your own. Library songs and lessons are never limited.'],
         // Only while tracks_plus is on (taking a part away is Plus): first, the plainest reason to pay.
         'tracks' => ['Learning tracks', 'Every song, your way', 'Your part louder, or the song without it, to download as MP3 or WAV.'],
+        // The grid video's HD and no mark (docs/plus-value-plan.md, feature 4); the 720p one is free.
+        'video' => ['Grid videos', 'Every part on screen, in HD', 'A tile for each part, lit as it sings, with no mark. Free in 720p with our small mark.'],
         'choir' => ['AI choir', 'Every part, in a voice like yours', ':minutes minutes a month, about :songs songs, yours to download.'],
         'together' => ['Choir groups', 'Sing together, free for them', 'Invite friends to your songs, and give each singer in a group a part.'],
         'mixes' => ['Mixes', 'Every song you make, to keep', 'Download each one as MP3 or WAV. Your first 3 are free.'],
         'storage' => ['Storage', ':storage for all your takes', 'Your recordings, saved to your account.'],
         'stems' => ['Separate parts', 'Every part as its own file', 'All in one ZIP.'],
         'private' => ['Private arrangements', 'As many as you like', 'Shared by link or with your choir.'],
+        // The small extras, last (docs/plus-value-plan.md, feature 11): in the lists, never in the one-line form (no short
+        // name). `early` shows only while a feature is in early access, so it's never a promise of nothing.
+        'badge' => ['Plus badge', 'A small Plus by your name', 'On the page of each song you share. Turn it off any time.'],
+        'early' => ['Early access', 'New features before everyone', 'Turn it on in Settings, and tell us what you think.'],
     ],
     // With choir_seats on, a choir group runs on its own yearly plan (seats.php's words), so singing together isn't Plus's
     // lead: it comes last, as singing with friends.
@@ -29,6 +35,7 @@ return [
     'short' => [
         'parts' => 'unlimited parts on your own songs',
         'tracks' => 'learning tracks of every song to take with you',
+        'video' => 'grid videos in HD',
         'choir' => 'about :songs songs a month in a voice like yours',
         'together' => 'singing together',
         'mixes' => 'every mix to download',

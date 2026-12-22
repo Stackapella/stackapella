@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Flag;
 use App\Models\FlagUser;
 use App\Models\User;
+use App\Support\Usage\Plans;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -18,6 +19,9 @@ use InvalidArgumentException;
  */
 final class Flags
 {
+    /** The value of a feature in early access. */
+    public const EARLY = 'plus';
+
     /** @var array<string, string>|null */
     private ?array $values = null;
 
@@ -25,7 +29,7 @@ final class Flags
      * Every flag with its definition, value and stored row (null if it was never changed), in the
      * order of config/flags.php, for the admin.
      *
-     * @return list<array{name: string, definition: array{kind: string, values: list<string>, pauses?: string, default?: string}, value: string, row: Flag|null}>
+     * @return list<array{name: string, definition: array{kind: string, values: list<string>, pauses?: string, default?: string, early?: bool}, value: string, row: Flag|null}>
      */
     public function all(): array
     {
@@ -57,13 +61,34 @@ final class Flags
         return $value !== null && in_array($value, $definition['values'], true) ? $value : ($default !== null && in_array($default, $definition['values'], true) ? $default : $definition['values'][0]);
     }
 
+    /** On for everyone: a feature in early access isn't, so a page for anyone never shows it (onFor does, per person). */
     public function on(string $name): bool
     {
-        return $this->value($name) !== $this->definition($name)['values'][0];
+        return $this->value($name) !== $this->definition($name)['values'][0] && ! $this->early($name);
     }
 
     /**
-     * A dark feature: on for everyone, or turned on for this person first.
+     * Whether a feature is in early access now (docs/plus-value-plan.md, feature 11): its switch is at `plus`, for a switch
+     * that says it may be (`early` in config/flags.php). A head start for Plus, never a permanent gate.
+     */
+    public function early(string $name): bool
+    {
+        return ($this->definition($name)['early'] ?? false) && $this->value($name) === self::EARLY;
+    }
+
+    /**
+     * The features in early access now, by name; none is the usual case, and then nothing offers or mentions early access.
+     *
+     * @return list<string>
+     */
+    public function inEarlyAccess(): array
+    {
+        return array_values(array_filter(array_map('strval', array_keys((array) config('flags'))), $this->early(...)));
+    }
+
+    /**
+     * A dark feature: on for everyone, on for a Plus member who tries new features early while it's in early access, or
+     * turned on for this person first.
      */
     public function onFor(string $name, ?User $user): bool
     {
@@ -73,6 +98,10 @@ final class Flags
 
         if ($user === null) {
             return false;
+        }
+
+        if ($this->early($name) && (bool) ($user->getAttributes()['early_access'] ?? false) && app(Plans::class)->isPlus($user)) {
+            return true;
         }
 
         // An account's own switches read once a request, all together (Flags is scoped): a page asks about several.
@@ -95,7 +124,7 @@ final class Flags
      */
     public function pausing(string $feature): ?string
     {
-        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string}> $all */
+        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string, early?: bool}> $all */
         $all = (array) config('flags');
 
         foreach ($all as $name => $definition) {
@@ -136,11 +165,11 @@ final class Flags
     }
 
     /**
-     * @return array{kind: string, values: list<string>, pauses?: string, default?: string}
+     * @return array{kind: string, values: list<string>, pauses?: string, default?: string, early?: bool}
      */
     public function definition(string $name): array
     {
-        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string}> $all */
+        /** @var array<string, array{kind: string, values: list<string>, pauses?: string, default?: string, early?: bool}> $all */
         $all = (array) config('flags');
 
         // Looked up by key, never by config('flags.'.$name): a dotted name would reach inside one.

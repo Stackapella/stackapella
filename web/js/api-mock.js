@@ -451,6 +451,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         // Parts on your own songs (part_limit), on as in production: the free plan's 2 (a guest's too), none with Plus; off
         // for a flow (stackapella.mockPartLimit '0', this tab).
         const partLimit = tabStorage.get('stackapella.mockPartLimit') === '0' ? null : { ...data.partLimit, limit: mockAs === 'plus' ? null : data.partLimit?.limit ?? 2 };
+        // The features in early access (stackapella.mockEarlyAccess, this tab: their switches' names); none, as in production.
+        const earlyAccess = JSON.parse(tabStorage.get('stackapella.mockEarlyAccess') || 'null') ?? data.earlyAccess ?? [];
         // Hold the notes (guided_capture), on for a flow (stackapella.mockGuided, this tab).
         const guidedCapture = tabStorage.get('stackapella.mockGuided') === '1' || !!data.guidedCapture;
         // Send it to someone (gifts), on for a flow (stackapella.mockGifts, this tab), with the songs the server would offer.
@@ -458,7 +460,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;
@@ -479,6 +481,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         data.emails = { ...(data.emails ?? {}), ...JSON.parse(tabStorage.get('stackapella.mockEmails') || '{}') };
         const hidden = tabStorage.get('stackapella.mockHideProfile');
         if (hidden !== null) data.hideProfile = hidden === '1';
+        // The Plus badge (on by default) and trying new features early (Plus only), as this tab last set them.
+        data.showPlusBadge = tabStorage.get('stackapella.mockPlusBadge') !== '0';
+        data.earlyAccess = who === 'plus' && tabStorage.get('stackapella.mockEarlyOn') === '1';
         // Initials on the boards, as this tab last set them; `young` is under 18 (initials only).
         const naming = JSON.parse(tabStorage.get('stackapella.mockInitials') || '{}');
         Object.assign(data, naming);
@@ -575,6 +580,13 @@ async function stateful(operation, params, body, cases, query = {}) {
     }
     if (operation === 'account.update' && typeof body?.hideProfile === 'boolean' && as !== 'signedOut') {
         tabStorage.set('stackapella.mockHideProfile', body.hideProfile ? '1' : '0');
+        return respond(200, await accountAs(as));
+    }
+    // The Plus badge and early access (docs/plus-value-plan.md, feature 11): kept for the tab; early access on needs Plus.
+    if (operation === 'account.update' && (typeof body?.showPlusBadge === 'boolean' || typeof body?.earlyAccess === 'boolean') && as !== 'signedOut') {
+        if (body.earlyAccess === true && as !== 'plus') return respond(403, await example('account.update.plus_required.json'));
+        if (typeof body.showPlusBadge === 'boolean') tabStorage.set('stackapella.mockPlusBadge', body.showPlusBadge ? '1' : '0');
+        if (typeof body.earlyAccess === 'boolean') tabStorage.set('stackapella.mockEarlyOn', body.earlyAccess ? '1' : '0');
         return respond(200, await accountAs(as));
     }
     if (operation === 'account.update' && body?.appearance && as !== 'signedOut') {

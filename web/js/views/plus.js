@@ -19,6 +19,7 @@ import { teams } from '../teams.js';
 import { ownChoirOn } from '../own-choir.js';
 import { checkout, clearStripeLink, guessCurrency, isPlus, loadBilling, loadPrices, plan, portal, stripeLink, tracksSold } from '../stores/plan.js';
 import { PLUS_FROMS, count } from '../usage.js';
+import { earlyFeatures } from '../components/early-access.js';
 import { StripeLink } from '../components/stripe-link.js';
 import { Notice } from '../components/form.js';
 import { Icon } from '../components/icon.js';
@@ -45,6 +46,11 @@ const FROM = {
     mix_download: { line: tk('plus.moment.mixDownload'), point: 'mixes' }, // a song's mix past the free 3 (docs/plus-sales-plan.md 7.4)
     // A third part on a song of their own (part_limit; docs/plus-value-plan.md, feature 1).
     part_limit: { line: tk('plus.moment.partLimit'), point: 'parts' },
+    // Trying new features early (Settings, while a feature is in early access; docs/plus-value-plan.md, feature 11).
+    early_access: { line: tk('earlyAccess.plus'), point: 'early' },
+    // The grid video (docs/plus-value-plan.md, feature 4): HD, and ending without our card.
+    video_hd: { line: tk('plus.moment.videoHd'), point: 'video' },
+    video_mark: { line: tk('plus.moment.videoMark'), point: 'video' },
     stems: { line: tk('plus.moment.stems'), point: 'stems' },
     private_template: { line: tk('plus.moment.privateTemplate'), point: 'private' },
     // Shared private arrangements need everyone's own Plus (plus_private, Hillel 2026-11-17).
@@ -67,7 +73,7 @@ function cameFrom() {
 }
 // The points in the site's order (server/lang/en/plus.php's items, which PlusFeatures reads; PlusFeaturesTest keeps the two
 // the same), four at most.
-const POINT_ORDER = ['parts', 'tracks', 'choir', 'together', 'mixes', 'storage', 'stems', 'private'];
+const POINT_ORDER = ['parts', 'tracks', 'video', 'choir', 'together', 'mixes', 'storage', 'stems', 'private', 'badge', 'early'];
 const MOST_POINTS = 4;
 // Once Plus is on, the way back to what led here (components/plus-moment.js keepNext), by its moment.
 const NEXT_WORDS = { group_start: tk('plus.next.groupStart'), invite_friend: tk('plus.next.inviteFriend'), private_shared: tk('plus.next.inviteFriend'), choir_download: tk('plus.next.choirDownload'), choir_song: tk('plus.next.choirDownload') };
@@ -87,8 +93,12 @@ const GROUPS = [
         { what: tk('plus.row.choirDownload'), free: null, plus: tk('plus.yes'), choir: true },
         { what: tk('plus.row.storage'), free: tk('plus.free.storage'), plus: tk('plus.plus.storage') },
         { what: tk('plus.row.mixes'), free: tk('plus.free.mixes'), plus: tk('plus.plus.mixes') },
+        { what: tk('plus.row.video'), free: tk('plus.free.video'), plus: tk('plus.plus.video') },
         { what: tk('plus.row.stems'), free: tk('plus.free.stems'), plus: tk('plus.yes'), note: tk('plus.row.stemsNote') },
         { what: tk('plus.row.templates'), free: tk('plus.free.templates'), plus: tk('plus.unlimited') },
+        // The small extras (docs/plus-value-plan.md, feature 11); early access only while a feature is in it.
+        { what: tk('plus.row.badge'), free: null, plus: tk('plus.yes') },
+        { what: tk('plus.row.early'), free: null, plus: tk('plus.yes'), early: true },
         // Teaming up (Hillel, 2026-11-12): starting one is Plus; joining one you're invited to is free on either plan. Only
         // while the plus_teams switch is on (`teams`); until then both are free, in the group below (`solo`).
         { what: tk('plus.row.friends'), free: tk('plus.free.joinInvited'), plus: tk('plus.plus.startInvite'), teams: true },
@@ -265,16 +275,18 @@ export const PlusView = {
             const limits = this.limits;
             const seats = !!account.config?.choirSeats;
             const lead = FROM[this.from]?.point;
-            const on = { parts: this.partsLimited, tracks: tracksSold(), choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private') };
+            const on = { parts: this.partsLimited, tracks: tracksSold(), video: true, choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private'), badge: false, early: lead === 'early' && earlyFeatures().length > 0 };
             let keys = POINT_ORDER.filter((key) => on[key]);
             if (seats && on.together) keys = [...keys.filter((key) => key !== 'together'), 'together'];
             if (on[lead]) keys = [lead, ...keys.filter((key) => key !== lead)];
             const folded = keys.length > MOST_POINTS && lead !== 'stems'; // each part's files said with the storage
             keys = keys.filter((key) => !folded || key !== 'stems').slice(0, MOST_POINTS);
+            if (keys.length === MOST_POINTS - 1) keys.push('badge'); // a small extra, only ever to square off the grid
             const gb = limits ? formatNumber(Math.round(limits.storageBytes / 1073741824), { style: 'unit', unit: 'gigabyte' }) : null;
             const points = {
                 parts: () => ({ label: t('plus.page.partsLabel'), title: t('plus.page.parts'), text: t('plus.page.partsFact') }),
                 tracks: () => ({ label: t('plus.page.tracksLabel'), title: t('plus.page.tracks'), text: t('plus.page.tracksFact') }),
+                video: () => ({ label: t('plus.page.videoLabel'), title: t('plus.page.video'), text: t('plus.page.videoFact') }),
                 choir: () => ({ label: t('plus.page.choirLabel'), title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') }),
                 // With choir plans (choir_seats), a choir runs on its director's plan and Plus seats no one: Plus is singing with
                 // friends on your songs (ai-marketing's pricing audit, 2026-11-28).
@@ -283,6 +295,8 @@ export const PlusView = {
                 storage: () => ({ label: t('plus.page.storageLabel'), title: gb ? t('plus.page.storage', { storage: gb }) : t('plus.page.storagePlain'), text: folded ? t('plus.page.storageFiles') : t('plus.page.storageFact') }),
                 stems: () => ({ label: t('plus.page.stemsLabel'), title: t('plus.page.stems'), text: t('plus.page.stemsFact') }),
                 private: () => ({ label: t('plus.page.privateLabel'), title: t('plus.page.private'), text: t('plus.page.privateFact') }),
+                badge: () => ({ label: t('plus.page.badgeLabel'), title: t('plus.page.badge'), text: t('plus.page.badgeFact') }),
+                early: () => ({ label: t('plus.page.earlyLabel'), title: t('plus.page.early'), text: t('plus.page.earlyFact') }),
             };
             return keys.map((key) => ({ key, ...points[key]() }));
         },
@@ -303,7 +317,7 @@ export const PlusView = {
             // With choir plans (choir_seats) the Choir groups row goes: a choir is its director's plan, not Plus, and
             // Friends singing on a song already says what Plus adds (ai-marketing's pricing audit, 2026-11-28).
             const plans = !!account.config?.choirSeats;
-            const shown = (r) => (r.parts ? this.partsLimited : r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
+            const shown = (r) => (r.parts ? this.partsLimited : r.early ? earlyFeatures().length > 0 : r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
             return GROUPS.map((g) => ({ ...g, rows: g.rows.filter(shown).filter((r) => this.everything || r.free !== r.plus) })).filter((g) => g.rows.length); // never a heading over nothing
         },
         /** The parts limit is on (auth.config partLimit): unlimited parts leads, and its row shows. */

@@ -41,6 +41,7 @@
                 "tracks",
                 "mixes",
                 "partLimit",
+                "earlyAccess",
                 "choirSeats",
                 "ownChoirTogether",
                 "aiMark",
@@ -411,6 +412,13 @@
                             "description": "Their own arrangements a choir plan covers, by slug: never limited."
                         }
                     }
+                },
+                "earlyAccess": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "The features in early access now (docs/plus-value-plan.md, feature 11), by their switch's name: at `plus` in Admin, on for a Plus member whose account has earlyAccess, before everyone. Empty while there are none, and then the app offers nothing (Settings' Try new features early shows only while there's one, or to turn it off)."
                 },
                 "choirSeats": {
                     "type": "boolean",

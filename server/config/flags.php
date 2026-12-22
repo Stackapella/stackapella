@@ -18,6 +18,13 @@ declare(strict_types=1);
 | `default` (rare) is the value before anyone sets one: part_limit ships on (Hillel, 2026-12-21: "now"), and
 | saving it off in Admin turns it off.
 |
+| `early` => true, with the values ['off', 'plus', 'on'], lets a feature open to early access first (docs/plus-value-plan.md,
+| feature 11): at `plus` it's on for Plus members who turned on Try new features early in Settings, and off for everyone
+| else. For a feature read per person (Flags::onFor, never on(), which is false at `plus`), signed in, with its name in
+| the app (web/js/components/early-access.js) and the Early access mark on its screen. A head start, never a gate: a
+| learning feature opens to everyone when it's ready, and one in a running A/B test is never in early access. No
+| feature says it yet.
+|
 | `pauses` names what the switch stops: routes use the `paused:<name>` middleware, which answers
 | 503 with the code `paused`.
 |

@@ -41,7 +41,8 @@ import { aiOn, aiOptional } from '../ai-choice.js';
 import { loadOwnChoir, ownChoir, ownChoirOn, savedVoice } from '../own-choir-state.js';
 import { count } from '../usage.js';
 import { contactPath } from '../feedback.js';
-import { loadBilling, plan } from '../stores/plan.js';
+import { badgeOffered, loadBilling, plan, setBadge } from '../stores/plan.js';
+import { EarlyAccessRow, earlyOffered } from '../components/early-access.js';
 
 const AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_SIDE = 3000;
@@ -105,7 +106,7 @@ const SECTIONS = ['learning', 'choir', 'ai', 'sound', 'settings-account'];
 const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), ai: tk('settings.nav.ai'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
 
 export const SettingsView = {
-    components: { RangeDialog, SavedVoiceRow, InstallRow, GameElements, GameModeSwitch, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
+    components: { EarlyAccessRow, RangeDialog, SavedVoiceRow, InstallRow, GameElements, GameModeSwitch, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
     data: () => ({
         checkingRange: false, // the range check, open from Your range
         notices: 0, // statements of reasons about this account (views/notices.js): a row only when there are any
@@ -132,7 +133,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
+    setup: () => ({ badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -322,9 +323,12 @@ export const SettingsView = {
                         <div class="divide-y divide-line rounded-2xl border border-line">
                             <!-- Hide profile (contract: account.update hideProfile): saved at once; it never stops sharing or recording. -->
                             <div class="py-2 pe-2 ps-4" data-hide-profile><Switch :on="!!account.me.hideProfile" :label="t('settings.hide.title')" :hint="t('settings.hide.hint')" :disabled="busy === 'hide'" @change="setHidden" /></div>
+                            <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): on by default, saved at once; only for Plus, 18 and
+                                 over, while their name shows. Share has the same switch. -->
+                            <div v-if="badgeOffered()" class="py-2 pe-2 ps-4" data-plus-badge-row><Switch :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('badge.hint')" :disabled="busy === 'badge'" @change="setPlusBadge" /></div>
                             <div v-if="account.me?.isAdult" class="py-2 pe-2 ps-4" data-boards-global><Switch :on="!!account.me.boardsGlobal" :label="t('boards.settings.title')" :hint="t('boards.settings.hint')" @change="setBoardsGlobal" /></div>
                         </div>
-                        <Notice v-if="notice.hide || notice.boards" tone="bad">{{ notice.hide || notice.boards }}</Notice>
+                        <Notice v-if="notice.hide || notice.badge || notice.boards" tone="bad">{{ notice.hide || notice.badge || notice.boards }}</Notice>
                         <button type="submit" class="btn-primary" :disabled="busy === 'profile'">{{ busy === 'profile' ? t('common.saving') : t('common.save') }}</button>
                     </form>
 
@@ -404,6 +408,8 @@ export const SettingsView = {
                                     <a v-if="config?.schools && account.me.plan !== 'plus' && !selfHosted()" href="/class" class="link mt-1 inline-flex min-h-6 items-center text-sm" data-have-code @click.prevent="navigate('/class')">{{ t('school.settings.haveCode') }}</a></div>
                                 <a v-if="!selfHosted() && !schoolUntil" href="/plus?from=settings" class="btn-sm shrink-0" :class="account.me.plan === 'plus' ? 'btn-secondary' : 'btn-primary'" @click.prevent="navigate('/plus?from=settings')">{{ account.me.plan === 'plus' ? t('plus.manage') : t('settings.plan.seePlus') }}</a>
                             </div>
+                            <!-- Try new features early (docs/plus-value-plan.md, feature 11): only while there's one to try, or to turn it off. -->
+                            <EarlyAccessRow v-if="earlyOffered()" />
                             <!-- What's free (UX review ★5): one compact list of what the free plan has used and left, each row its own
                                  allowance (usage.show's allowances); Plus sheets link here. Storage stays the meter below. -->
                             <div v-if="freeRows.length" class="space-y-2" data-free-plan>
@@ -826,6 +832,10 @@ export const SettingsView = {
         /** Hide profile: everyone else sees "Anonymous", with no handle, picture or profile page. */
         async setHidden(on) {
             if (await this.run('hide', () => api.account.update({ hideProfile: on }))) toast(t('settings.saved'));
+        },
+        /** The Plus badge beside their name on the songs they share. */
+        async setPlusBadge(on) {
+            if (await this.run('badge', () => setBadge(on))) toast(t('settings.saved'));
         },
         /** Whether an email kind comes (account.emails; before it, the choir and ideas switches that came first). */
         emailOn(kind) {

@@ -1918,7 +1918,10 @@ you" line and Settings' choir email row; off, none of the three, so the app neve
 "choirSongs" }`, or null while the switch is off: the parts with a take on each of your own songs (the free plan's 2;
 null with Plus), the day (UTC, `YYYY-MM-DD`) it went on (a part made on a device before it is never limited), and the
 slugs of their own arrangements a choir plan covers (never limited). A guest gets the free plan's. The app asks for Plus
-before a third part's first take, as `takes.create` refuses it. `plusLimits` (since 2026-11-23): Plus's numbers as the site's Plus words give them, `{ "choirMinutes", "choirSongs",
+before a third part's first take, as `takes.create` refuses it. `earlyAccess` (since 2026-12-21, docs/plus-value-plan.md feature 11): the features in
+early access now, by their switch's name (a feature switch at `plus`), an empty list while there are none. Each is on
+for a Plus member whose account has `earlyAccess` (a feature with its own value here, like `singingTest`, answers for that account) and
+off for everyone else, until it opens to all. The app offers Try new features early only while the list isn't empty. `plusLimits` (since 2026-11-23): Plus's numbers as the site's Plus words give them, `{ "choirMinutes", "choirSongs",
 "storageBytes" }`: the AI choir's part-minutes a month, about how many songs that is (minutes over 4, at least 1), and
 the storage, from the server's config, so the app never types them. `aiMark` (since 2026-11-23, EU AI Act Article 50): `{ "text", "generator", "digitalSourceType" }`, the one wording
 of the machine-readable marking every file holding an AI voice carries. The app writes it into its own exports that
@@ -2162,7 +2165,10 @@ the three may be kept before its switch is on, so a draft can be checked), `time
 `birthMonth` and `birthYear` (as `auth.register`'s, once: while the account has none, for a first
 Google or Apple sign-in and for older accounts that ticked "13 or over"; a later answer doesn't
 replace it; under 13 answers `422 too_young`; the old `ageConfirmed` is refused, `422`), `publicProfile` (N1: a public profile in the gallery; a handle and 18
-or over, `403 adult_required`), `initials` (three letters A to Z, upper case, or null: game mode's arcade initials; a blocked
+or over, `403 adult_required`), `showPlusBadge` (since 2026-12-21, `true` by default: the Plus badge beside their
+name on the page of a song they share, `/h/<id>`, while they have Plus; never for someone who hasn't said they're 18 or
+over, whatever it says), `earlyAccess` (since 2026-12-21: `true`, try new features early, needs Plus, `403 plus_required`
+with `reason: early_access`; `false` never does), `initials` (three letters A to Z, upper case, or null: game mode's arcade initials; a blocked
 combination is `422` on `initials`) and `boardsName` (`name` or `initials`: what the boards and
 challenges show; `initials` needs initials set, else `422` on `boardsName`; under 18 it's always
 initials), `hideProfile` (Hide profile: everyone else sees "Anonymous" with no
@@ -2185,6 +2191,7 @@ one: the device's own choice stands until then, and a new device takes the accou
 |---|---|---|---|
 | 200 |  | `account.show.json` | `account.update.200.json` |
 | 403 | `adult_required` | `error.json` | `account.update.adult_required.json` |
+| 403 | `plus_required` | `error.json` | `account.update.plus_required.json` |
 | 422 | `validation_failed` | `error.json` | `account.update.validation_failed.json` |
 | 422 | `too_young` | `error.json` | `account.update.too_young.json` |
 
@@ -3239,7 +3246,7 @@ Start Checkout. **Request:** `{ "interval": "year", "currency": "usd", "trial": 
   (a shared private arrangement, behind `plus_private`), and since 2026-11-21 `choir_download` (Download on a choir song
   made from your voice) and `choir_song` (more choir songs once the free one is had), and since 2026-11-23
   `choir_settings` (Choir settings) and `choir_friends` (a choir with more friends). Later ones: `mix_download`,
-  `video_mark`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial` and `plan_end`, and since
+  `video_mark`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
   2026-12-07 the site's links, `landing`, `pricing` and `pricing-table`, and `direct`, the Plus page opened from nowhere we
   know. The app sends the page's `?from=` as it is: anything else at all, an older app's `plus_song` too, is kept as
   `other`, never a `422`;
@@ -3559,7 +3566,11 @@ Start sharing a mix. `partId` must be one of the project's parts (`409 part_miss
   case `#rrggbb`), `kind` (optional, `voice` or `instrument`: the page, card and posts then say
   "Played by" or "Sung and played by") and `peaks`, base64 of one byte (0 to 255) per 50 ms of the mix from its start,
   the loudest that part gets in it, as heard (after its volume). They draw the video's waveforms
-  and the card's;
+  and the card's. Two optional fields draw the grid video (since 2026-12-22, docs/plus-value-plan.md feature 4; a share
+  without them still makes one, its tiles showing the waveform only): `contour`, the part's pitch as base64 of one byte per
+  50 ms of the mix, 0 for none and 1 to 255 climbing from C1 (MIDI 24) by a third of a semitone (`1 + round((midi - 24) *
+  3)`); and `partId`, which of the project's parts it is, so the tile can say who sang it or that it's an AI voice (one the
+  project doesn't have is ignored). Both are kept with the share only, never shown by the API;
 - the `upload` URL opens its `PUT` for 3 minutes from when it's given (`Content-Type: audio/wav`); then
   `harmonies.complete`. A mix that waits in the outbox (for Wi-Fi, say) calls `harmonies.create`
   again with the same `changeId` just before sending, for a fresh `upload`: that works for a day,
@@ -3675,10 +3686,19 @@ Share as a video (`docs/more-features-plan.md` feature 4): a vertical MP4 (1080 
 AAC, under about 15 MB) of a section of the mix, with the title and singers, each part's
 waveform in its colour, the words karaoke style (from the template, for a template's project
 with `beatZeroSeconds`), and a 2-second end card with the link. **Request:** `{ "startSeconds":
-42.5, "endSeconds": 98.0, "look": "dark", "words": true }`:
+42.5, "endSeconds": 98.0, "look": "dark", "words": true, "layout": "strip" }`:
 - the section is 3 to 60 seconds, inside the mix (the app picks the chorus, or the whole song
   when it's shorter);
 - `look` is `dark` (the part colours on dark, the default) or `light`;
+- `layout` (optional, since 2026-12-22) is `strip`, the video above and the default, or `grid`: a tile for each of the
+  first 9 parts, with its name (its singer's initials when friends sang, "AI voice" on an AI part, whatever the plan), its
+  waveform and its pitch line, lit while it sings. A grid's section is made up to 30 seconds on the free plan and 60 with
+  Plus: a longer one ends there, and the answer's `endSeconds` says so;
+- `quality` and `mark` (optional, a grid's only: `422` with a strip): `standard` (the default) is 720 x 1280 with a small
+  Stackapella mark in a corner, `hd` 1080 x 1920 without it; `mark: false` leaves out the end card (and the corner mark).
+  Both are Plus's, by the harmony's owner: `403 plus_required` with `reason: video_hd` or `video_mark`. The marking of AI
+  voices always stays. Counted once made: `grid_video_made:free|plus`, `video_hd`, `video_mark_off`;
+- the end card's link is `/v/<id>`, short to type, which opens the harmony's page as `?ref=share-video`;
 - the harmony must be `unlisted` (the end card shows its link): a private one answers `409
   harmony_private`, and the app asks first, then makes it unlisted (`harmonies.update`) and tries
   again. It must be `ready` (`409 harmony_not_ready`) and not moderated (`409
@@ -3693,6 +3713,7 @@ with `beatZeroSeconds`), and a 2-second end card with the link. **Request:** `{ 
 | 200 |  | `videos.show.json` | `videos.create.200.json` |
 | 202 |  | `videos.show.json` | `videos.create.202.json` |
 | 403 | `age_unconfirmed` | `error.json` | `videos.create.age_unconfirmed.json` |
+| 403 | `plus_required` | `error.json` | `videos.create.plus_required.json` |
 | 404 | `not_found` | `error.json` | `videos.create.not_found.json` |
 | 409 | `harmony_private` | `error.json` | `videos.create.harmony_private.json` |
 | 409 | `harmony_not_ready` | `error.json` | `videos.create.harmony_not_ready.json` |
@@ -8308,6 +8329,10 @@ $harmony = [
     'peaks' => [0.12, 0.4, ...],                  // up to 600 values, 0 to 1, for the waveform
     'colors' => ['#e4a94b', '#6fa8dc'],           // the parts' colours, in order
     'creditLine' => 'Sung by Ana Ruiz',           // or "Played by ..." or "Sung and played by ...", from the parts' kinds
+    // The Plus badge beside the sharer's name (docs/plus-value-plan.md, feature 11), worked out on read: they have Plus, are
+    // known to be 18 or over, kept `showPlusBadge` on, and the page shows their own name. False on a self-hosted install.
+    'plusBadge' => true,
+    'creditParts' => ['Sung by Ana Ruiz', ' and Sam Lee'], // creditLine in two around the badge; null without it
     'parts' => [['index' => 1, 'name' => 'Alto', 'color' => '#e4a94b', 'kind' => 'voice', 'peaks' => [0.1, 0.5, ...]]], // one waveform per part, in the studio's order: 120 values, 0 to 1 (fewer only for an empty part)
     'cardUrl' => 'https://cdn.../h/abc.jpg',      // 1200 x 630 JPEG
     'pageUrl' => 'https://stackapella.com/h/k3Xb9QmT7wLp',
@@ -8346,7 +8371,7 @@ when it was removed. The same headers, and `$reason` is `missing` (404) or `remo
 The player alone, for other sites to frame (Event Schedule's event pages, through oEmbed): the only
 page any `https` site may frame (`frame-ancestors https:`). The same harmonies as `/h/<id>`, the
 same headers, and the same `$harmony` (its `pageUrl` opens the full page in a new tab); no Report
-form and no OG tags. Anything else is `public.embed-gone` (`404` or `410`, with `$reason`).
+form, no OG tags and no Plus badge. Anything else is `public.embed-gone` (`404` or `410`, with `$reason`).
 
 **oEmbed** (`GET /oembed?url=<a /h/<id> link>&format=json&maxwidth=&maxheight=`, JSON only,
 cached 5 minutes): `{ "type": "rich", "version": "1.0", "title", "author_name",
