@@ -229,7 +229,7 @@ export const StudioView = {
                                 <p v-if="pickHint" class="t-hint flex items-center gap-2 px-1" data-pick-hint><span class="grid size-4 shrink-0 place-items-center rounded-full border-2 border-record" aria-hidden="true"><span class="size-1.5 rounded-full bg-record"></span></span>{{ t('studio.pickHint') }}</p>
                                 <div v-if="parts.length" class="relative flex flex-col gap-2 md:flex-1" data-tracks>
                                 <template v-for="part in parts" :key="part.id">
-                                    <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part) && guideVoices[part.id]?.kind !== 'own'"
+                                    <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part) && !['own', 'other'].includes(guideVoices[part.id]?.kind)"
                                         :solo="part.solo" :muted="part.muted" :audible="isAudible(part)" :open="openRow === part.id" :recording="recording && rerecordId === part.id"
                                         :position="position" :length-seconds="length" :volume="part.volume" :pan="part.pan" :tall="rowFocus === part.id || (recording && rerecordId === part.id && !pageScroll)"
                                         :pickable="!project.beta && !recording && sessionStore.mine(part)" :picked="(project.beta ? betaPart?.id === part.id : picked?.id === part.id) && !recording" :data-next-track="picked?.id === part.id && !recording ? '' : null" :data-recording-row="recording && rerecordId === part.id ? '' : null" :data-beta-row="betaPart?.id === part.id ? '' : null" :class="openRow === part.id ? 'md:flex-none' : 'md:max-h-[150px] md:min-h-[88px] md:flex-1'"
@@ -983,7 +983,7 @@ export const StudioView = {
                 const state = this.picked?.id !== part.id ? t('studio.status.notRecorded') : this.nextByRange && this.nextToRecord?.id === part.id ? t('studio.status.upNextFit') : t('studio.status.upNext');
                 // An AI voice: its tag leads the line (js/ai-voices.js AiVoiceLabel), never a singer's name.
                 if (!friend && this.guideVoices[part.id]?.kind === 'real' && this.guideVoices[part.id].ai) return { text: state, tone: 'guide', ai: true };
-                if (this.guideVoices[part.id]?.kind === 'own') return { text: this.badge(part), tone: 'take' };
+                if (['own', 'other'].includes(this.guideVoices[part.id]?.kind)) return { text: this.badge(part), tone: 'take' };
                 return { text: `${friend ?? this.badge(part)} · ${state}`, tone: 'guide' };
             }
             // Refused at sync for the parts limit (Plus lapsed while offline, say): kept here, and said so (part_limit).
@@ -1111,6 +1111,7 @@ export const StudioView = {
             if (hasTake(part)) return t('studio.badge.recorded');
             const voice = this.guideVoices[part.id];
             if (voice?.kind === 'own') return t('studio.badge.yourTake'); // a beta singer's earlier take, heard as this part's guide
+            if (voice?.kind === 'other') return t('studio.badge.otherTake'); // another singer's, accepted: no name with it
             if (voice?.why === 'key') return t('studio.badge.practiceInKey');
             if (voice?.kind !== 'real') return t('studio.badge.guide');
             if (voice.ai) return t('aiVoice.tag');

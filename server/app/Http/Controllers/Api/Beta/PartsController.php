@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureBetaSinger;
 use App\Http\Resources\Beta\BetaPartResource;
 use App\Models\BetaAssignment;
 use App\Models\TemplateGuide;
+use App\Support\Beta\OthersTakes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -47,9 +48,11 @@ final class PartsController extends Controller
             ->get()
             ->groupBy('template_version_id');
 
+        $others = OthersTakes::for($singer, $assignments);
+
         return response()->json([
             // A song's real voices sing in its own key: a part asked for in another has none to sing with.
-            'data' => $assignments->map(fn (BetaAssignment $assignment): array => (new BetaPartResource($assignment, $assignment->inSongKey() ? $guides->get((int) $assignment->template?->recordingVersion()?->id, collect()) : collect()))->toArray($request))->values(),
+            'data' => $assignments->map(fn (BetaAssignment $assignment): array => (new BetaPartResource($assignment, $assignment->inSongKey() ? $guides->get((int) $assignment->template?->recordingVersion()?->id, collect()) : collect(), $others->with($assignment)))->toArray($request))->values(),
         ]);
     }
 }

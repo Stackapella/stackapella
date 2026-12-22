@@ -504,6 +504,7 @@
             "realVoiceBy": "{name}'s voice",
             "practiceInKey": "Practice voice (in your key)",
             "yourTake": "Your take",
+            "otherTake": "Another singer's take",
             "fromLesson": "From the lesson"
         },
         "muteNamed": "Mute {name}",
@@ -1260,6 +1261,7 @@
             "tryForGuide": "Try for guide",
             "readyToRecord": "Learn it with the guide, then record your take.",
             "withYours": "You'll hear your own take as you sing: {parts}.",
+            "withOthers": "You'll hear another singer's take as you sing: {parts}.",
             "creditTitle": "Your credit",
             "creditShown": "Your name is shown on every part you sing, such as \"{part} sung by {name}\".",
             "creditShownAnonymous": "Your parts show without a name, as you chose.",

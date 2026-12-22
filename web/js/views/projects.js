@@ -19,7 +19,7 @@ import { StorageMeter } from '../components/cloud.js';
 import { formatNumber, locale, t, timeAgo, tk } from '../i18n.js';
 import { siteHomeUrl } from '../hosts.js';
 import { navigate } from '../router.js';
-import { betaWaiting, homeBands, sangThisWeek } from '../home.js';
+import { askedToRecord, betaWaiting, homeBands, saysKey, sangThisWeek } from '../home.js';
 import { aiPartsOf, creditsFor, loadCatalogue, recordingFor } from '../stores/catalogue.js';
 import { AiVoiceLabel } from '../ai-voices.js';
 import { choirOf, loadOwnChoir, madeChoirFor, ownChoirOn } from '../own-choir-state.js';
@@ -130,8 +130,8 @@ const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line 
 
 export const ProjectsView = {
     components: { WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
+    setup: () => ({ saysKey, keyLabel, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale, effect, dailyState }),
+    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -178,6 +178,8 @@ export const ProjectsView = {
                      the same markup), and the course goes to its compact form. Nobody else's Home changes: a brand-new guest's
                      stays as it is (mic2). -->
                 <div id="home-came-for" class="space-y-10 empty:hidden" data-came-for></div>
+                <!-- A hired singer's parts are on their way: where this device last had some, their place is held. -->
+                <section v-if="askedHeld" class="space-y-3" data-your-choir-skel data-asked-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
                 <RehearsalPlans v-if="cameFor === 'rehearsal'" lead />
                 <!-- A director's choir leads Home (the Home redesign, section 3 (d)); their own course follows. -->
                 <YourChoir :groups="groups ?? []" />
@@ -253,18 +255,22 @@ export const ProjectsView = {
                     </HomeBand>
 
                     <template v-for="band in bands" :key="band">
-                        <HomeBand v-if="band === 'beta' && betaParts?.length" id="band-beta" :title="t('projects.betaParts')" :color="paint(BAND_COLORS.beta)">
+                        <!-- What a hired singer was asked to record leads Home, over the course (Hillel, 2026-12-22). -->
+                        <Teleport v-if="band === 'beta' && betaParts?.length" defer to="#home-came-for" :disabled="cameFor !== 'work'">
+                        <HomeBand id="band-beta" :title="t('projects.betaParts')" :color="paint(BAND_COLORS.beta)">
                             <template #aside><a href="/record" class="btn-go" @click.prevent="navigate('/record')">{{ t('home.seeAll') }}</a></template>
-                            <ul class="card divide-y divide-line px-4">
+                            <ul class="card divide-y divide-line px-4" :data-came-for-lead="cameFor === 'work' ? '' : null">
                                 <li v-for="part in betaShown" :key="part.id">
                                     <a href="/record" class="flex items-center gap-3 py-3" @click.prevent="navigate('/record')">
                                         <span class="size-2.5 shrink-0 rounded-full" :style="{ background: paint(BAND_COLORS.beta) }" aria-hidden="true"></span>
-                                        <span class="min-w-0 flex-1 truncate font-semibold text-cream"><template v-if="part.clip"><span translate="no">{{ part.clip.courseTitle }}</span></template><template v-else><span translate="no">{{ part.template.title }}</span>: {{ partName(part) }}</template></span>
+                                        <span class="min-w-0 flex-1"><span class="block font-semibold text-cream" translate="no">{{ part.clip ? part.clip.courseTitle : part.template.title }}</span><span v-if="!part.clip" class="block text-sm text-muted" data-row-part>{{ partName(part) }}<template v-if="saysKey(part, betaParts)"> · {{ t('beta.parts.detailsKey', { key: keyLabel(part.key ?? part.template.key) }) }}</template></span></span>
                                         <StatusChip :tone="betaStatus(part)?.tone ?? 'muted'" :label="betaStatus(part) ? t(betaStatus(part).label) : part.status" />
                                     </a>
                                 </li>
+                                <li v-if="cameFor === 'work'" class="py-3"><button type="button" class="btn-primary w-full sm:w-auto" data-asked-open @click="navigate('/record')">{{ t('beta.parts.title') }}{{ asked.length > betaShown.length ? ' (' + formatNumber(asked.length) + ')' : '' }}</button></li>
                             </ul>
                         </HomeBand>
+                        </Teleport>
 
                         <WorkoutStrip v-else-if="band === 'workout' && workoutShown && learning.loaded && courseStarted" :compact="trimmed" :start="workoutStart" />
                         <HomeBand v-else-if="band === 'workout' && workoutShown" id="band-workout" :title="t('workout.title')" :color="paint(BAND_COLORS.workout)">
@@ -594,7 +600,8 @@ export const ProjectsView = {
             return !this.courseStarted && !this.used;
         },
         /**
-         * What this singer came for, shown first on Home (the whole-app UX review's ★1): `rehearsal` (a rehearsal plan still
+         * What this singer came for, shown first on Home (the whole-app UX review's ★1): `work` (a hired singer asked to
+         * record something, still to do), `rehearsal` (a rehearsal plan still
          * on), `choir` (a part given in a choir group, with no plan yet), `song` (a member who came by a song link and kept that song), or
          * null. A guest is never `song`, so a brand-new guest's Home stays as it is (mic2).
          */
@@ -606,6 +613,7 @@ export const ProjectsView = {
             return this.firstWeek && account.me?.isAdult === true && Array.isArray(this.groups) && !this.groups.length && !this.choirParts.length;
         },
         cameFor() {
+            if (this.asked.length || this.askedHeld) return 'work';
             // A rehearsal plan first: its row says the part, the song and the days left ("Tenor, Amazing Grace · 4 days to
             // rehearsal"), the review's own example; a choir member's group parts make one when the group has a date.
             if (this.hasRehearsalPlan()) return 'rehearsal';
@@ -781,8 +789,17 @@ export const ProjectsView = {
                 ...section.songs.map((tpl) => items.get(tpl)),
             ]);
         },
-        /** Up to three parts, those waiting on the singer first. */
+        /** What a hired singer was asked to record and hasn't yet (js/home.js). */
+        asked() {
+            return askedToRecord(this.betaParts);
+        },
+        /** Their parts are still loading, and this device had some waiting last time. */
+        askedHeld() {
+            return this.askedBefore && this.betaParts === null && !!account.me?.betaSinger;
+        },
+        /** Up to three parts: what they were asked for, else those waiting on the singer first. */
         betaShown() {
+            if (this.asked.length) return this.asked.slice(0, 3);
             const waiting = (part) => (['to_record', 'retake'].includes(part.status) ? 0 : 1);
             return [...(this.betaParts ?? [])].sort((a, b) => waiting(a) - waiting(b)).slice(0, 3);
         },
@@ -1211,7 +1228,9 @@ export const ProjectsView = {
         async loadBetaParts() {
             try {
                 this.betaParts = (await api.beta.parts.list()).data;
+                local.set('stackapella.askedToRecord', this.asked.length ? '1' : '');
             } catch (error) {
+                this.betaParts = []; // no place held for what isn't coming
                 console.warn('Beta parts not loaded', error);
             }
         },

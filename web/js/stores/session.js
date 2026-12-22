@@ -79,7 +79,7 @@ export const session = reactive({
     guidesVersion: 0,
     busy: false,
     starting: false, // a Play or a recording getting audio and the guides ready (ready())
-    // Per slot id, what its guide is: { kind: 'real' | 'synth' | 'own' (a beta singer's earlier take), credit, offered } (offered: a real
+    // Per slot id, what its guide is: { kind: 'real' | 'synth' | 'own' (a beta singer's earlier take) | 'other' (another singer's, accepted), credit, offered } (offered: a real
     // voice exists but the synth plays, for `why`: 'key', 'speed', 'version', 'chosen' or 'failed').
     guideVoices: {},
 });
@@ -216,18 +216,20 @@ function holdBetaKey(project) {
 
 const EARLIER_WAIT_MS = 8000; // the longest a Play waits for an earlier take still on its way
 
-/** A beta project's earlier takes: this device's at once, and the ones sent from elsewhere as they come. */
+/** A beta project's earlier takes: this device's at once, then the ones sent from elsewhere and another singer's, as they come. */
 async function loadEarlier(id) {
     const earlier = session.project.beta.earlier ?? [];
-    if (!earlier.length) return;
+    // Another singer's are only ever for a part in another key than the song's (its own has its real voices).
+    const others = !!session.project.transpose;
+    if (!earlier.length && !others) return;
     try {
         const { takesHere, takesSent } = await import('../earlier-takes.js');
         const here = await takesHere(session.project);
         if (!stillOpen(id)) return;
         kept.earlier = here;
         const elsewhere = earlier.filter((e) => !here.has(e.partKey));
-        if (!elsewhere.length) return;
-        const coming = takesSent(session.project, elsewhere).then((sent) => {
+        if (!elsewhere.length && !others) return;
+        const coming = takesSent(session.project, elsewhere, { here }).then((sent) => {
             if (!stillOpen(id) || !sent.size) return;
             kept.earlier = new Map([...here, ...sent]);
             // Drawn and named now; the engine takes them at the next Play (ready()).
@@ -241,7 +243,7 @@ async function loadEarlier(id) {
     }
 }
 
-/** The singer's own earlier take in a slot, in place of its guide: at full speed only, as it was sung. */
+/** The singer's own earlier take in a slot, or another singer's, in place of its guide: at full speed only, as it was sung. */
 function earlierTake(slot, speed = session.practice?.speed ?? 1) {
     if (!session.project.beta || speed !== 1 || slot.templatePartKey === session.project.beta.partKey) return null;
     return kept.earlier.get(slot.templatePartKey) ?? null;
@@ -624,7 +626,7 @@ async function realVoicesAfter(parts, { key, template, transpose, sampleRate, vo
 async function renderOne(part, { template, transpose, sampleRate, voices, speed = session.practice?.speed ?? 1 }) {
     const own = earlierTake(part, speed);
     if (own) {
-        voices[part.id] = { kind: 'own', credit: null, credits: [], ai: false, aiBasedOn: null, choir: false, versions: [], chosen: [], why: null, url: null, offsetSeconds: own.offsetSeconds };
+        voices[part.id] = { kind: own.kind, credit: null, credits: [], ai: false, aiBasedOn: null, choir: false, versions: [], chosen: [], why: null, url: null, offsetSeconds: own.offsetSeconds };
         const { atRate } = await import('../earlier-takes.js');
         return atRate(own, sampleRate);
     }

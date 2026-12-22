@@ -18,7 +18,7 @@ import { betaStatus } from '../components/beta.js';
 import { Icon, Logo } from '../components/icon.js';
 import { Modal, toast } from '../components/ui.js';
 import { Switch } from '../components/controls.js';
-import { earlierParts } from '../earlier-takes.js';
+import { earlierParts, othersWith } from '../earlier-takes.js';
 import { betaBar, keepBar, startBetaRecording, TemplateChanged } from '../beta.js';
 import { loadDrafts } from '../beta-drafts.js';
 import { discard, loadOutbox, outbox, sendAll } from '../beta-outbox.js';
@@ -330,6 +330,8 @@ export const BetaView = {
                                     <p v-if="part.status === 'to_record' && part.recordable" class="text-sm text-muted">{{ t('beta.parts.readyToRecord') }}</p>
                                     <!-- Their earlier parts of this song are heard as they sing this one (js/earlier-takes.js). -->
                                     <p v-if="sungBefore(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-yours>{{ t('beta.parts.withYours', { parts: formatList(sungBefore(part).map(partName)) }) }}</p>
+                                    <!-- And another singer's accepted take, where they have none of their own. -->
+                                    <p v-if="sungByOthers(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-others>{{ t('beta.parts.withOthers', { parts: formatList(sungByOthers(part).map(partName)) }) }}</p>
                                     <!-- How to sing it (the part's style, docs/vibrato-plan.md), while it's still to sing -->
                                     <p v-if="STYLE_WORDS[part.style] && ['to_record', 'retake'].includes(part.status)" class="text-sm text-cream">{{ t(STYLE_WORDS[part.style]) }}</p>
                                     <p v-if="!part.recordable" class="text-sm text-muted">{{ t('beta.parts.notOpen') }}</p>
@@ -567,6 +569,10 @@ export const BetaView = {
         sungBefore(part) {
             const ids = new Set(earlierParts(part, this.parts).map((e) => e.assignmentId));
             return this.parts.filter((p) => ids.has(p.id) && ((p.latestSubmission && p.latestSubmission.status !== 'failed' && p.latestSubmission.templateVersion === part.template.version) || outbox.takes.some((take) => take.assignmentId === p.id)));
+        },
+        /** Another singer's takes they'll hear with this part. */
+        sungByOthers(part) {
+            return othersWith(part, this.sungBefore(part).map((p) => p.partKey));
         },
         processing(part) {
             return ['processing', 'uploading'].includes(part.latestSubmission?.status);

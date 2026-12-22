@@ -168,6 +168,36 @@ def singer(f):
     send(f, "soprano", 2)
 
 
+# Another singer's part in E, with the first singer's alto and soprano accepted (Hillel, 2026-12-22: "to sing with").
+DUET = f"""
+    const grace = json.data.find((p) => p.template?.id === 'amazing-grace');
+    json.data = [{{ ...structuredClone(grace), id: 'Te7En2', partKey: 'tenor', transpose: {STEPS}, key: 'E', guides: [], status: 'to_record', latestSubmission: null,
+        others: ['soprano', 'alto'].map((partKey) => ({{ partKey, id: 'ot' + partKey, url: location.origin + '/another-singer/' + partKey + '.wav' }})) }}];"""
+
+
+def duet(f):
+    f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
+    f.mic_checked()
+    f.run("""const { encodeWav } = await import('/js/wav.js'); const real = window.fetch;
+        const wav = await encodeWav([Float32Array.from({ length: 44100 * 4 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 330 * i) / 44100))], 44100).arrayBuffer();
+        window.fetch = (input, init) => String(input?.url ?? input).includes('/another-singer/') ? Promise.resolve(new Response(wav.slice(0))) : real.call(window, input, init);""")
+    answers(f, {"beta.parts.list": DUET}, "/record")
+    tenor, both = t(f, "parts.tenor"), f.js(f"{I18N}.formatList([{I18N}.t('parts.soprano'), {I18N}.t('parts.alto')])")
+    f.wait(f"{card(f, tenor)}?.querySelector('[data-with-others]')?.textContent === {json.dumps(t(f, 'beta.parts.withOthers', {'parts': both}))}", what="the card says whose parts they'll hear")
+    f.no_sideways("My recordings with another singer's parts")
+    f.shot("my-parts-with-another")
+    record(f, tenor, "tenor", False)
+    slot = f"{SESSION}.session.parts.find((p) => p.templatePartKey === 'alto')"
+    f.wait(f"{SESSION}.session.guideVoices[{slot}.id]?.kind === 'other'", what="the other singer's alto in the alto's place")
+    row = "[...document.querySelectorAll('[data-tracks] > *')].find((r) => r.innerText.includes('Alto')).innerText"
+    f.wait(f"{row}.includes({json.dumps(t(f, 'studio.badge.otherTake'))})", what="the alto's row says it's another singer's")
+    assert not f.js(f"/\\bGuide\\b/i.test({row})"), "another singer's take is labeled a guide"
+    f.no_sideways("the studio with another singer's parts")
+    f.shot("studio-with-another")
+    take(f, "tenor")
+    send(f, "tenor", 1)
+
+
 def review(f):
     f.go("/admin/sources?api=mock&as=admin", "document.querySelector('h1')")
     ops = {op: REVIEW + ("json.data.forEach(inE);" if op.endswith("list") else "inE(json.data);") for op in ("admin.beta.submissions.list", "admin.beta.submissions.show", "admin.beta.submissions.open", "admin.beta.submissions.accept")}
@@ -187,6 +217,7 @@ def review(f):
 def journey(f):
     admin(f)
     singer(f)
+    duet(f)
     review(f)
 
 

@@ -8,7 +8,7 @@ import { startBetaRecording } from '/js/beta.js';
 import { alignedTake } from '/js/beta-outbox.js';
 import { betaStatus } from '/js/beta-status.js';
 import { useDatabase } from '/js/db.js';
-import { earlierParts } from '/js/earlier-takes.js';
+import { earlierParts, othersWith } from '/js/earlier-takes.js';
 import { loadProjects, projects, deleteProject } from '/js/stores/projects.js';
 import { changeKey, closeSession, openSession, ready, session, setSpeed, storeTake, takeOf } from '/js/stores/session.js';
 import { loadTemplate } from '/js/templates.js';
@@ -146,6 +146,87 @@ test('beta keys: a take sent from another device plays too, and one that fails l
     } finally {
         window.fetch = realFetch;
     }
+}));
+
+/** beta.parts.list answering `parts()` as they are now, and each link its take: `{ url: { samples, rate } }`. */
+async function answering(parts, takes, body) {
+    const files = new Map();
+    for (const [url, { samples, rate }] of Object.entries(takes)) files.set(url, await encodeWav([samples], rate).arrayBuffer());
+    useTransport(async (input, init) => (init?.operation === 'beta.parts.list'
+        ? new Response(JSON.stringify({ data: parts() }), { headers: { 'Content-Type': 'application/json' } })
+        : mockFetch(input, init)));
+    const realFetch = window.fetch;
+    window.fetch = (input, init) => {
+        const file = files.get(String(input?.url ?? input));
+        return file ? Promise.resolve(new Response(file.slice(0))) : realFetch.call(window, input, init);
+    };
+    try {
+        await body();
+    } finally {
+        window.fetch = realFetch;
+    }
+}
+
+const link = (name) => `${location.origin}/tests/${name}.wav`;
+const other = (partKey, name = partKey) => ({ partKey, id: `t-${name}`, url: link(name) });
+const toneAt = (hz, rate) => Float32Array.from({ length: rate * 2 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * hz * i) / rate));
+
+test('beta keys: another singer\'s take is offered only where they have none of their own', () => {
+    const tenor = part('t', 'tenor', -3, { others: [other('soprano'), other('alto')] });
+    assert(othersWith(tenor).map((o) => o.partKey).join() === 'soprano,alto', 'both');
+    assert(othersWith(tenor, ['alto']).map((o) => o.partKey).join() === 'soprano', 'their own alto comes first');
+    assert(othersWith(part('t', 'tenor')).length === 0 && othersWith(undefined).length === 0, 'none said');
+});
+
+test('beta keys: another singer\'s accepted take is heard, at any sample rate, and never in what is sent', () => beta('beta-other', async () => {
+    const tenor = part('t', 'tenor', -3);
+    const takes = { [link('alto')]: { samples: toneAt(330, 44100), rate: 44100 }, [link('soprano')]: { samples: toneAt(494, 48000), rate: 48000 } };
+    await answering(() => [tenor], takes, async () => {
+        const project = await startBetaRecording(tenor, { parts: [tenor] });
+        await openSession(project.id);
+        await ready();
+        assert(!['other', 'own'].includes(kindOf('alto')), 'nothing accepted yet: the guide');
+        await closeSession();
+
+        // Accepted since: there the next time the part is opened, from wherever it's opened.
+        tenor.others = [other('alto'), other('soprano')];
+        await openSession(project.id);
+        await ready();
+        assert(kindOf('alto') === 'other' && kindOf('soprano') === 'other', `${kindOf('alto')}, ${kindOf('soprano')}`);
+        assert(!['other', 'own'].includes(kindOf('tenor')) && kindOf('bass') !== 'other', 'a part nobody sang');
+        assert(session.guideVoices[slot('alto').id].credit === null, 'a name with it');
+        close(hzOf(heardIn('alto').getChannelData(0), heardIn('alto').sampleRate), 330, 2, 'the alto, recorded at 44.1 kHz');
+        close(hzOf(heardIn('soprano').getChannelData(0), heardIn('soprano').sampleRate), 494, 2, 'the soprano, at 48 kHz');
+
+        const mic = tone(220);
+        await storeTake(slot('tenor'), { frames: mic.length, sampleRate: RATE, offsetSeconds: 0, nudgeSeconds: 0, peaks: [], takeId: 'take-t' }, mic);
+        const sent = alignedTake(takeOf(slot('tenor')), slot('tenor'));
+        assert(sent.length === mic.length && sent.every((s, i) => s === mic[i]), 'the take to send is not the mic alone');
+    });
+}));
+
+test('beta keys: their own take of a part is heard before another singer\'s', () => beta('beta-own-first', async () => {
+    const parts = [part('a', 'alto', -3), part('t', 'tenor', -3, { others: [other('alto'), other('soprano')] })];
+    const takes = { [link('alto')]: { samples: toneAt(262, RATE), rate: RATE }, [link('soprano')]: { samples: toneAt(494, RATE), rate: RATE } };
+    await answering(() => parts, takes, async () => {
+        await sung(parts[0], parts, tone(330));
+        const project = await startBetaRecording(parts[1], { parts });
+        await openSession(project.id);
+        await ready();
+        assert(kindOf('alto') === 'own' && kindOf('soprano') === 'other', `${kindOf('alto')}, ${kindOf('soprano')}`);
+        close(hzOf(heardIn('alto').getChannelData(0), heardIn('alto').sampleRate), 330, 2, 'their own alto');
+    });
+}));
+
+test('beta keys: in the song\'s own key no other singer\'s take is asked about', () => beta('beta-own-key', async () => {
+    const tenor = part('t', 'tenor', 0, { others: [other('alto')] });
+    let asked = 0;
+    await answering(() => { asked++; return [tenor]; }, {}, async () => {
+        const project = await startBetaRecording(tenor, { parts: [tenor] });
+        await openSession(project.id);
+        await ready();
+        assert(asked === 0 && kindOf('alto') !== 'other', `asked ${asked} times, the alto is ${kindOf('alto')}`);
+    });
 }));
 
 test('beta keys: Admin offers the song\'s own key first, then 7 half steps either way, by name', () => {

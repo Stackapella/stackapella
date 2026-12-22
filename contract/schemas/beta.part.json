@@ -16,7 +16,8 @@
         "askedAgain",
         "chosen",
         "key",
-        "transpose"
+        "transpose",
+        "others"
     ],
     "properties": {
         "id": {
@@ -83,6 +84,32 @@
         "transpose": {
             "type": "integer",
             "description": "Half steps from the song's own key to `key`, -7 to 7 (0: the song's own). A part asked for in another key has no `guides`, and its take is never published."
+        },
+        "others": {
+            "type": "array",
+            "description": "For a part asked for in another key than the song's: the other parts another hired singer sang in the same version and key and we accepted, one a part, to hear while recording. Empty for a volunteer, a clip, and a part in the song's own key. No name goes with one.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "partKey",
+                    "id",
+                    "url"
+                ],
+                "properties": {
+                    "partKey": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "description": "The take's Sqid."
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "The recording, signed for 15 minutes."
+                    }
+                }
+            }
         },
         "chosen": {
             "type": "boolean",

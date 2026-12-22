@@ -1412,6 +1412,10 @@ A take's `url` is their own recording to hear again, signed for 15 minutes, once
 the next part of the same song, version and key when the take isn't on that device any more. Only their own takes are here.
 `key` is the key to sing it in and `transpose` its half steps from the song's own (since 2026-12-22; 0 unless Hillel asked
 for it in another key, when `guides` is empty: real voices sing in the song's own key).
+`others` (since 2026-12-22) is what another singer we hired sang of the same song's other parts, in the same version and
+key, to hear while recording this one: `{ partKey, id, url }`, the newest accepted take of each part, signed for 15
+minutes. Never a take still waiting or turned down, never to or from a volunteer or an ended singer, and no name with it.
+Empty for a clip and for a part in the song's own key, where an accepted take is one of `guides`.
 An old request gives way to a newer one (since 2026-12-22): a part whose take wasn't used is left out once the same part of
 the song has been asked for in another key after that decision, unless it's asked for again later. Admin lists every one.
 There's no email: a part whose song isn't reviewed yet shows that here, and opens for recording when

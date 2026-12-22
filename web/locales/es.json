@@ -505,6 +505,7 @@
             "realVoiceBy": "Voz de {name}",
             "practiceInKey": "Voz de práctica (en tu tonalidad)",
             "yourTake": "Tu toma",
+            "otherTake": "Toma de otra voz",
             "fromLesson": "De la lección"
         },
         "muteNamed": "Silenciar {name}",
@@ -1261,6 +1262,7 @@
             "tryForGuide": "Intentar ser guía",
             "readyToRecord": "Apréndela con la guía y luego graba tu toma.",
             "withYours": "Oirás tu propia toma mientras cantas: {parts}.",
+            "withOthers": "Oirás la toma de otra voz mientras cantas: {parts}.",
             "creditTitle": "Tu crédito",
             "creditShown": "Tu nombre aparece en cada voz que cantas, por ejemplo: \"{part}: la canta {name}\".",
             "creditShownAnonymous": "Tus voces aparecen sin nombre, como elegiste.",

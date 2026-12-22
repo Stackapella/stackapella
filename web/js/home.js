@@ -32,6 +32,21 @@ export function sangThisWeek(projects, now = Date.now()) {
     return projects.some((p) => !p.course && !p.yourSong && !p.beta && p.recorded && now - p.updatedAt < WEEK);
 }
 
+/**
+ * What a hired singer was asked to record and hasn't: it leads Home (Hillel, 2026-12-22). The ones to sing again first.
+ * Never one they chose themselves (a volunteer's own), nor one that isn't open yet.
+ */
+export function askedToRecord(parts) {
+    const waiting = (parts ?? []).filter((part) => betaWaiting([part]) && !part.chosen);
+    return [...waiting.filter((part) => part.status === 'retake'), ...waiting.filter((part) => part.status !== 'retake')];
+}
+
+/** Whether a part's row says its key: it isn't the song's own, or the same song is asked for in another key too. */
+export function saysKey(part, parts) {
+    if (!part.template) return false;
+    return !!part.transpose || (parts ?? []).some((p) => p.template?.id === part.template.id && !!p.transpose);
+}
+
 /** Parts that wait on a beta singer: still to record, or asked for another take. */
 export function betaWaiting(parts) {
     return (parts ?? []).filter((part) => part.recordable !== false && ['to_record', 'retake'].includes(part.status)).length;

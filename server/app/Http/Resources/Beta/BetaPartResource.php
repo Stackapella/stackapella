@@ -25,8 +25,9 @@ final class BetaPartResource extends JsonResource
 {
     /**
      * @param  Collection<int, TemplateGuide>  $guides  the default real voices of this template version
+     * @param  list<array{partKey: string, id: string, url: string}>  $others  another singer's accepted takes to sing with (OthersTakes)
      */
-    public function __construct(BetaAssignment $assignment, private readonly Collection $guides)
+    public function __construct(BetaAssignment $assignment, private readonly Collection $guides, private readonly array $others = [])
     {
         parent::__construct($assignment);
     }
@@ -50,6 +51,7 @@ final class BetaPartResource extends JsonResource
                 'partKey' => null,
                 'key' => null,
                 'transpose' => 0,
+                'others' => [],
                 'chosen' => $assignment->singer->chose($assignment),
                 'style' => 'free',
                 'status' => PartStatus::of($latest, $clip->published_at !== null && $clip->submission?->beta_assignment_id === $assignment->id, $assignment->askedAgain()),
@@ -84,6 +86,8 @@ final class BetaPartResource extends JsonResource
             // The key they're asked to sing it in, and how far that is from the song's own (template.key).
             'key' => $assignment->sungKey((string) ($data['key'] ?? '')),
             'transpose' => $assignment->transpose,
+            // Sung by another singer we asked, in the same key: heard while this one is recorded (OthersTakes).
+            'others' => $this->others,
             // They chose it themselves (unpaid), rather than being asked.
             'chosen' => $assignment->singer->chose($assignment),
             // How to use vibrato on this part (docs/vibrato-plan.md): the part's own, else the song's.

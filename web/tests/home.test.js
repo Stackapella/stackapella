@@ -1,6 +1,6 @@
 // The home's band order (js/home.js): the course first, then what's waiting on you, songs, your
 // projects; features not built are left out.
-import { betaWaiting, homeBands, sangThisWeek, WEEK } from '/js/home.js';
+import { askedToRecord, betaWaiting, homeBands, sangThisWeek, saysKey, WEEK } from '/js/home.js';
 import { assert, test } from './harness.js';
 
 const order = (state) => homeBands(state).bands.join(' ');
@@ -33,4 +33,19 @@ test('home: this week, and parts waiting', () => {
     assert(!sangThisWeek([{ recorded: true, course: { lessonId: 'x' }, updatedAt: now }], now), 'a lesson\'s own project');
     assert(betaWaiting([{ status: 'to_record' }, { status: 'retake' }, { status: 'submitted' }, { status: 'to_record', recordable: false }]) === 2, 'two wait');
     assert(betaWaiting(null) === 0, 'not loaded');
+});
+
+test('home: what a hired singer was asked for leads, the one to sing again first; never their own choice or a closed part', () => {
+    const part = (id, status, more = {}) => ({ id, status, recordable: true, chosen: false, ...more });
+    const parts = [part('a', 'to_record'), part('b', 'guide'), part('c', 'retake'), part('d', 'to_record', { chosen: true }), part('e', 'to_record', { recordable: false }), part('f', 'submitted')];
+    assert(askedToRecord(parts).map((p) => p.id).join() === 'c,a', askedToRecord(parts).map((p) => p.id).join());
+    assert(askedToRecord(null).length === 0, 'not loaded yet');
+});
+
+test('home: a row says its key when it is not the song\'s own, or the song is asked for in two keys', () => {
+    const own = { template: { id: 'twinkle' }, transpose: 0 };
+    const other = { template: { id: 'twinkle' }, transpose: -3 };
+    assert(!saysKey(own, [own, { template: { id: 'grace' }, transpose: -3 }]), 'one key, the song\'s own');
+    assert(saysKey(other, [other]) && saysKey(own, [own, other]), 'both rows of a song in two keys');
+    assert(!saysKey({ clip: {}, template: null }, [other]), 'a clip has no key');
 });

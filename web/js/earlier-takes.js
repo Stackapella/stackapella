@@ -3,6 +3,9 @@
 // version and key plays in the studio's beta mode in that part's place, as its guide would: from this device when it's
 // here, sent or not, else the one they sent, by the short-lived link My parts gives its own singer. It's only ever played
 // as a guide: what's recorded is the mic's, so it's never in the new take's file or its score. Nothing fetched is kept.
+//
+// Where they have none, another singer we asked for the same song in the same key is heard, once that take is accepted
+// (Hillel, 2026-12-22; the server decides whose: `others` in beta.parts.list). Read each time the part is opened.
 
 import { api } from './api.js';
 import { alignedTake } from './beta-outbox.js';
@@ -18,10 +21,15 @@ export function earlierParts(part, parts) {
         .map((p) => ({ assignmentId: p.id, partKey: p.partKey }));
 }
 
-/** A take from the song's start, at the level a guide plays at: `{ id, samples, sampleRate, offsetSeconds }`. */
-function asVoice(id, samples, sampleRate) {
+/** Another singer's takes to be heard with `part`, less the parts this singer has a take of (`own`: their keys). */
+export function othersWith(part, own = []) {
+    return (part?.others ?? []).filter((o) => o.partKey !== part.partKey && !own.includes(o.partKey));
+}
+
+/** A take from the song's start, at the level a guide plays at: `{ id, kind, samples, sampleRate, offsetSeconds }`. */
+function asVoice(id, samples, sampleRate, kind = 'own') {
     const gain = guideGain(rmsDbfs(samples), 0, peakDbfs(samples));
-    return { id, samples: samples.map((s) => s * gain), sampleRate, offsetSeconds: 0 }; // a copy: the take itself is never changed
+    return { id, kind, samples: samples.map((s) => s * gain), sampleRate, offsetSeconds: 0 }; // a copy: the take itself is never changed
 }
 
 /** Those with a take on this device, by part key. */
@@ -39,22 +47,34 @@ export async function takesHere(project) {
     return found;
 }
 
-/** Of `earlier`, those sent from another device (or cleared from this one), by part key. One that doesn't come is left out. */
-export async function takesSent(project, earlier, fetchImpl = fetch) {
+/** A take from its link, decoded. */
+async function fetched(url, fetchImpl) {
+    const response = await fetchImpl(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    if (!response.ok) throw new Error(`The take answered ${response.status}`);
+    return (await new OfflineAudioContext(1, 1, SENT_RATE).decodeAudioData(await response.arrayBuffer())).getChannelData(0);
+}
+
+/**
+ * By part key: of `earlier`, those sent from another device (or cleared from this one); then, for the parts with no take
+ * of their own (`here`: the ones on this device), another singer's accepted one. One that doesn't come is left out.
+ */
+export async function takesSent(project, earlier, { here = new Map(), fetchImpl = fetch } = {}) {
     const found = new Map();
-    const parts = (await api.beta.parts.list()).data; // read again: a link lasts 15 minutes
-    for (const { assignmentId, partKey } of earlier) {
-        const sent = parts.find((p) => p.id === assignmentId)?.latestSubmission;
-        if (!sent?.url || sent.templateVersion !== project.template.version) continue;
+    const parts = (await api.beta.parts.list()).data; // read again: a link lasts 15 minutes, and one may be accepted since
+    const load = async (partKey, id, url, kind) => {
         try {
-            const response = await fetchImpl(sent.url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
-            if (!response.ok) throw new Error(`The take answered ${response.status}`);
-            const buffer = await new OfflineAudioContext(1, 1, SENT_RATE).decodeAudioData(await response.arrayBuffer());
-            found.set(partKey, asVoice(`sent:${sent.id}`, buffer.getChannelData(0), SENT_RATE));
+            found.set(partKey, asVoice(id, await fetched(url, fetchImpl), SENT_RATE, kind));
         } catch (error) {
             console.warn('An earlier take did not load: its guide plays', partKey, error);
         }
+    };
+    for (const { assignmentId, partKey } of earlier) {
+        const sent = parts.find((p) => p.id === assignmentId)?.latestSubmission;
+        if (sent?.url && sent.templateVersion === project.template.version) await load(partKey, `sent:${sent.id}`, sent.url, 'own');
     }
+    const mine = parts.find((p) => p.id === project.beta.assignmentId);
+    if (mine?.template?.version !== project.template.version || (mine.transpose ?? 0) !== (project.transpose || 0)) return found;
+    for (const other of othersWith(mine, [...here.keys(), ...found.keys()])) await load(other.partKey, `other:${other.id}`, other.url, 'other');
     return found;
 }
 
