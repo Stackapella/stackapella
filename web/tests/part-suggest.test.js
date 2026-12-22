@@ -14,7 +14,7 @@ const LOW_VOICE = { low: 50, high: 64 };
 
 test('melody first: a part moves as the arranger counted it (Amazing Grace)', async () => {
     const parts = Object.fromEntries((await grace()).map((p) => [p.key, motion(p.notes)]));
-    close(parts.soprano, 29 / 31, 1e-9, 'soprano');
+    close(parts.soprano, 31 / 34, 1e-9, 'soprano');
     close(parts.alto, 19 / 26, 1e-9, 'alto');
     close(parts.bass, 9 / 14, 1e-9, 'bass');
     close(parts.tenor, 5 / 26, 1e-9, 'tenor');

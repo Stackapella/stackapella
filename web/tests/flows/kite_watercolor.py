@@ -26,7 +26,7 @@ def journey(f):
     assert "Figtree" in font, f"the kite page is in Figtree in both skins: {font}"
     f.shot("start")
     lift_off(f, "sing-any-note")
-    assert f.js(SING) == 32
+    assert f.js(SING) == 35
     record = os.environ.get("RECORD")
     if record:
         Path(record).mkdir(parents=True, exist_ok=True)
@@ -46,10 +46,20 @@ def journey(f):
             f.shot(label)
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
-    assert through == "32", f"{through} of 32, {f.js(ROOT + '.dataset.kiteRingStates')}"
+    assert through == "35", f"{through} of 35, {f.js(ROOT + '.dataset.kiteRingStates')}"
     f.run("await new Promise((r) => setTimeout(r, 3800))")
     f.no_sideways("the end")
     f.shot("end-stars")
+    # The card stays small, so the stars and the sunrise have the sky; More opens the rest.
+    card = "document.querySelector('[data-kite-end]').getBoundingClientRect().height"
+    assert f.js(card) < 300, f"the end card is {f.js(card)} px tall over the stars"
+    assert not f.js("document.querySelector('[data-kite-share]').offsetHeight"), "the rest waits behind More"
+    f.run("await new Promise((r) => setTimeout(r, 7000))")
+    f.shot("end-sunrise")
+    f.run("document.querySelector('[data-kite-more]').click()")
+    f.wait("document.querySelector('[data-kite-share]').offsetHeight > 40 && !document.querySelector('[data-kite-more]')", what="More opens the rest")
+    f.no_sideways("the end, opened")
+    f.shot("end-more")
     assert "Try the harmony paths" in f.js("document.querySelector('[data-kite-again]').textContent")
     # A second flight: the harmony forks open (the alto's rings, teal, to the side).
     f.run("document.querySelector('[data-kite-again]').click()")
@@ -57,7 +67,7 @@ def journey(f):
     f.run(TONE)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the second flight")
     assert int(f.js(f"{ROOT}.dataset.kiteForks")) > 0, "harmony forks after a first flight"
-    assert f.js(SING) == 32
+    assert f.js(SING) == 35
     f.wait(f"{BEAT} >= 1.2", timeout=20, what="the first fork")
     f.shot("harmony-forks")
 

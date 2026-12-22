@@ -197,7 +197,7 @@
                 "id": "Rq4Ag2",
                 "templateId": "amazing-grace",
                 "title": "Amazing Grace",
-                "version": 4,
+                "version": 6,
                 "status": "failed",
                 "failure": "clip_unusable",
                 "failureDetail": null,

@@ -318,6 +318,8 @@ export const PartBoard = {
                                 <td class="overflow-hidden px-2 py-2">
                                     <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                         <span class="max-w-full shrink-0 truncate font-semibold text-cream" translate="no" :data-initials="byInitials(e) ? '' : null">{{ boardName(e) }}</span>
+                                        <!-- Flown in Fly the Song: a small paper plane, a mark only (ranked as any take is). -->
+                                        <span v-if="e.source === 'flight'" class="inline-flex shrink-0 text-muted" role="img" :aria-label="t('boards.flown')" :title="t('boards.flown')" data-board-flown><Icon name="plane" :size="14" /></span>
                                         <span v-if="e.you" class="ge-board-you-tag">{{ t('boards.youTag') }}</span>
                                     </span>
                                 </td>

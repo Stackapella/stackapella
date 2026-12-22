@@ -23,7 +23,7 @@ final class AppShell
      * follows the person), when there is one: theme-boot reads it, and stays on this host without.
      */
     /**
-     * @param  array{title: string, description: string, image: string, imageAlt: string, url: string}|null  $link  what the page shows when its link is pasted into a chat (AppMeta)
+     * @param  array{title: string, description: string, image: string, imageAlt: string, url: string, pageTitle?: string, canonical?: string, themeColor?: string, robots?: string}|null  $link  what the page shows when its link is pasted into a chat (AppMeta), and for a page with its own (Fly the Song) its <title>, canonical, browser bar color and robots
      */
     public function html(?array $link = null): string
     {
@@ -66,8 +66,22 @@ final class AppShell
                 '<meta name="twitter:description" content="'.$e($link['description']).'">',
                 '<meta name="twitter:image" content="'.$e($link['image']).'">',
                 '<meta name="twitter:image:alt" content="'.$e($link['imageAlt']).'">',
+                ...(isset($link['canonical']) ? ['<link rel="canonical" href="'.$e($link['canonical']).'">'] : []),
+                ...(isset($link['robots']) ? ['<meta name="robots" content="'.$e($link['robots']).'">'] : []),
             ]);
             $html = (string) preg_replace_callback('#<meta name="description"[^>]*>#', static fn (): string => $tags, $html, 1);
+
+            if (isset($link['pageTitle'])) {
+                $title = '<title>'.$e($link['pageTitle']).'</title>';
+                $html = (string) preg_replace_callback('#<title>[^<]*</title>#', static fn (): string => $title, $html, 1);
+            }
+
+            if (isset($link['themeColor'])) {
+                // Named for both modes, so theme-boot.js keeps the page's own ground rather than the theme's.
+                $colour = $e($link['themeColor']);
+                $theme = '<meta name="theme-color" content="'.$colour.'" data-light="'.$colour.'" data-dark="'.$colour.'">';
+                $html = (string) preg_replace_callback('#<meta name="theme-color"[^>]*>#', static fn (): string => $theme, $html, 1);
+            }
         }
 
         return $html;

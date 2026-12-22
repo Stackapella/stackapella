@@ -6358,6 +6358,7 @@
         }
     },
     "boards": {
+        "flown": "Hecho en Vuela la canción",
         "heading": "Clasificación",
         "youTag": "Tú",
         "col": {
@@ -8114,9 +8115,24 @@
         "start": "Canta para volar",
         "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
+        "songs": {
+            "title": "Elige una canción",
+            "change": "Cambiar",
+            "part": "Voz para volar",
+            "tune": "Melodía",
+            "search": "Buscar canciones",
+            "none": "No hay ninguna canción con ese nombre.",
+            "failed": "Esa canción no se abrió. Inténtalo de nuevo o elige otra.",
+            "opening": "Abriendo"
+        },
         "tone": {
             "ask": "Canta cualquier nota cómoda",
             "hum": "Tararear cerca del teléfono también sirve."
+        },
+        "height": {
+            "label": "De lado: las notas que vienen a su altura, y tu avión",
+            "higher": "Más agudo",
+            "lower": "Más grave"
         },
         "wind": {
             "label": "Viento",
@@ -8135,6 +8151,7 @@
         },
         "end": {
             "sang": "Acabas de cantar {song}.",
+            "sangPart": "Acabas de cantar la voz de {part} de {song}.",
             "stars": "{stars} de {rings} estrellas",
             "score": "Puntos {score}",
             "newBest": "Nuevo récord",
@@ -8146,7 +8163,9 @@
             "shared": "Compartido",
             "hearTake": "Escucha tu toma",
             "again": "Volar otra vez",
-            "harmonyTry": "Prueba los caminos de armonía"
+            "harmonyTry": "Prueba los caminos de armonía",
+            "flyPart": "Vuela la voz de {part} de principio a fin",
+            "another": "Elige otra canción"
         },
         "share": {
             "title": "Canté {song}",

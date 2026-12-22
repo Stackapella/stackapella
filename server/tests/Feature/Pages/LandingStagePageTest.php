@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Pages;
 
+use App\Enums\SubmissionStatus;
 use App\Enums\TemplateAccess;
+use App\Models\BetaAssignment;
+use App\Models\BetaSinger;
+use App\Models\BetaSubmission;
 use App\Models\Template;
+use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
 use App\Support\Pages\LandingStage;
 use App\Support\Site\AppWords;
@@ -13,6 +18,7 @@ use App\Support\Site\GamePreload;
 use App\Support\Site\SitemapPaths;
 use App\Support\Site\SiteVisit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -64,6 +70,32 @@ final class LandingStagePageTest extends TestCase
         // How harmony clicks in Spanish (ai-marketing's words): the moment, its chord button and the rail.
         $this->get('/es')->assertSee('Así se entiende la armonía')->assertSee('Óyete dentro de un acorde.')
             ->assertSee('Oír un acorde de Amazing Grace')->assertSee('Después')->assertSee('Aprende una voz de oído.');
+    }
+
+    public function test_a_version_not_rendered_yet_still_says_who_sings_it(): void
+    {
+        $this->amazingGrace();
+        // No recorded voice, and no render of this version: nobody to name.
+        $this->assertNull($this->get('/')->assertOk()->viewData('stage')['credit']);
+
+        $version = (int) Template::query()->where('slug', 'amazing-grace')->value('current_version_id');
+        $singer = BetaSinger::factory()->accepted()->consented()->create();
+        $singer->user?->forceFill(['name' => 'Sarah K.'])->save();
+        $assignment = BetaAssignment::factory()->create(['beta_singer_id' => $singer->id, 'template_id' => Template::query()->where('slug', 'amazing-grace')->value('id')]);
+        foreach (['soprano', 'alto'] as $part) {
+            $take = BetaSubmission::factory()->create(['beta_assignment_id' => $assignment->id, 'template_version_id' => $version, 'part_key' => $part, 'status' => SubmissionStatus::Accepted]);
+            TemplateGuide::factory()->create(['template_version_id' => $version, 'part_key' => $part, 'beta_submission_id' => $take->id]);
+        }
+        // A voice whose singer isn't named sings too: the line doesn't mention it.
+        TemplateGuide::factory()->create(['template_version_id' => $version, 'part_key' => 'bass']);
+        Cache::flush();
+
+        $name = $singer->refresh()->credit();
+        $this->assertNotNull($name);
+        $stage = $this->get('/')->assertOk()->assertSee('Soprano and alto sung by '.rtrim($name, '.'))->viewData('stage');
+        $this->assertSame('Words: John Newton (1779). Tune: "New Britain", American folk hymn (1829). Arrangement: Stackapella.', $stage['song_credit']);
+        $this->assertStringNotContainsString('Bass', (string) $stage['credited']);
+        $this->get('/es')->assertOk()->assertSee('Soprano y contralto');
     }
 
     public function test_joins_follow_the_sung_lines_and_share_the_song_when_there_are_too_few(): void

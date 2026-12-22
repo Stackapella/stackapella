@@ -118,7 +118,7 @@ return [
     ],
     'amazing-grace' => [
         'soprano' => 'Carries the tune, built on just five notes, with a long held note on "me" and on "see", at the end of the second and last lines.',
-        'alto' => 'Sings the words a third or a sixth below the tune on almost every note, a gentle first harmony to learn.',
+        'alto' => 'Sings the words mostly a third or a sixth below the tune, a gentle first harmony to learn.',
         'tenor' => 'Sings the words almost entirely on one note, G, one of the easiest parts to start with.',
         'bass' => 'Holds the bass line on "oo", one long note a bar, mostly G.',
     ],

@@ -2,7 +2,7 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { chimePitch, courseFrom, DRIFT, flight, inBreath, keyFromNote, MAX_STREAMERS, result, ringBeat, step, STEADY, WINDS, wordsAt } from '/js/kite-game.js';
+import { chimePitch, countInBeats, courseFrom, DRIFT, flight, GONE_SECONDS, inBreath, keyFromNote, marksAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS, wordsAt } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
@@ -12,7 +12,7 @@ const FPS = 60;
 function fly(course, sing) {
     const state = flight(course);
     const dt = 1 / FPS;
-    for (let seconds = -course.beatsPerBar * course.secondsPerBeat; !state.done; seconds += dt) {
+    for (let seconds = -course.countIn * course.secondsPerBeat; !state.done; seconds += dt) {
         const beat = seconds / course.secondsPerBeat;
         step(state, course, { beat, midi: sing(beat), dt });
     }
@@ -38,13 +38,13 @@ test('flight: the key comes from the singer\'s own note, 40% up the tune, kept i
     assert(74 + nervous <= 64, `a nervous high note far from the range: the range wins (${nervous})`);
 });
 
-test('flight: the tune sung on its beats catches all 32 rings; silence sinks the plane, but never in a breath', async () => {
+test('flight: the tune sung on its beats catches all 35 rings; silence sinks the plane, but never in a breath', async () => {
     const course = courseFrom(await grace());
-    assert(course.notes.length === 32 && course.tolerance === WINDS.breezy, 'a first flight is breezy');
+    assert(course.notes.length === 35 && course.tolerance === WINDS.breezy, 'a first flight is breezy');
     assert(ringBeat(course.notes[0]) === 0.5, 'a ring hangs inside its note');
     const sung = fly(course, tune(course.notes));
     const done = result(sung);
-    assert(done.stars === 32 && done.rings === 32 && done.best === MAX_STREAMERS, JSON.stringify(done));
+    assert(done.stars === 35 && done.rings === 35 && done.best === MAX_STREAMERS, JSON.stringify(done));
     assert(sung.streamers === MAX_STREAMERS, 'streamers top out at eight');
 
     const silent = fly(course, () => null);
@@ -89,7 +89,7 @@ test('flight: harmony forks after a first flight; flying the alto catches its ri
     const flown = fly(course, harmony);
     const done = result(flown);
     // Every fork flown (a fork can go to the tune when the alto's note starts where the tune already was).
-    assert(done.harmony >= Math.max(1, course.forks.length - 2) && done.stars === 32, `${JSON.stringify(done)} of ${course.forks.length} forks`);
+    assert(done.harmony >= Math.max(1, course.forks.length - 2) && done.stars === 35, `${JSON.stringify(done)} of ${course.forks.length} forks`);
     assert(!flown.rings.some((r) => r.state === 'missed'), 'the tune\'s rings where you sang the alto aren\'t missed');
     const plain = result(fly(course, tune(course.notes)));
     assert(done.score > plain.score, 'harmony rings count more');
@@ -126,4 +126,84 @@ test('flight: a real vibrato is steady (its centre is judged); the boost comes o
     const drifting = flight(course);
     for (let t = 0; t < 1.5; t += dt) step(drifting, course, { beat: 19.1 + t / course.secondsPerBeat, midi: 74 - t * 0.8, dt });
     assert(drifting.boost === null, 'a drifting note never boosts');
+});
+
+test('flight: a part flown as the main path has its own rings and key, no forks, and every one is caught when it is sung', async () => {
+    const template = await grace();
+    const alto = template.parts.find((p) => p.key === 'alto');
+    const course = courseFrom(template, { line: 'alto', harmony: true });
+    assert(course.notes.length === alto.guide.notes.length && course.notes[0].midi === alto.guide.notes[0].pitch, `${course.notes.length} rings`);
+    assert(course.forks.length === 0 && course.part === null, 'the part all the way: no harmony paths');
+    const done = result(fly(course, tune(course.notes)));
+    assert(done.stars === course.notes.length, JSON.stringify(done));
+    const middle = Math.round(alto.range.low + 0.4 * (alto.range.high - alto.range.low));
+    assert(keyFromNote(template, middle, { part: 'alto' }) === 0, "the key comes from the alto's own span");
+    assert(courseFrom(template, { line: 'no-such-part' }).notes.length === 35, 'a part the song has not: the tune');
+});
+
+test('flight: the tune can be any part, and never forks into itself', () => {
+    const part = (key, pitch, melody = false) => ({ key, name: key, melody, range: { low: pitch, high: pitch + 4 }, guide: { notes: [0, 1, 2, 3].map((beat) => ({ beat, length: 1, pitch: pitch + beat })) } });
+    const template = { timeSignature: '4/4', tempo: 100, sections: [], parts: [part('soprano', 72), part('alto', 64, true), part('tenor', 55)] };
+    assert(tuneOf(template).key === 'alto', 'the alto carries the tune (Deep River)');
+    const course = courseFrom(template, { harmony: true });
+    assert(course.notes[0].midi === 64 && course.part === 'tenor' && course.forks.length > 0, `forks into ${course.part}`);
+});
+
+test('flight: the wind holds the plane in every rest, and before a part that comes in late', () => {
+    const template = { timeSignature: '4/4', tempo: 60, sections: [], parts: [{ key: 'bass', name: 'Bass', melody: true, range: { low: 48, high: 50 }, guide: { notes: [{ beat: 8, length: 2, pitch: 48 }, { beat: 12, length: 2, pitch: 50 }] } }] };
+    const course = courseFrom(template);
+    const state = flight(course);
+    for (let beat = 0; beat < 8; beat += 0.1) step(state, course, { beat, midi: null, dt: 0.1 });
+    assert(state.y === 48, `waiting for its entry it holds: ${state.y}`);
+    assert(inBreath(course, 11) && !inBreath(course, 9), 'a rest inside the phrase, and not a note');
+});
+
+test('flight: the count-in is a bar of the meter, and a kept key sets only the octave', () => {
+    assert([['3/4', 3], ['4/4', 4], ['6/8', 4], ['2/4', 4], ['12/8', 4]].every(([meter, beats]) => countInBeats(meter) === beats), 'as Sing counts in');
+    assert(octaveFor(-12, 0) === 12, 'a low voice under a song kept in its own key: heard an octave up');
+    assert(octaveFor(0, -5) === 0 && octaveFor(3, -9) === -12, 'a few semitones off is the key, not the octave');
+});
+
+test('flight: from the side, one note is next until it is caught or gone, a caught one is held, and one gone by fades at once', async () => {
+    const course = courseFrom(await grace());
+    const kinds = (state, beat) => marksAt(state, course, beat).map((m) => m.kind);
+    const state = flight(course);
+    assert(kinds(state, -2).join(' ') === ['next', ...Array(course.notes.length - 1).fill('later')].join(' '), 'before the song: the first note next, the rest after it');
+    const held = course.notes[1]; // "-maz-", two beats: its ring hangs half a beat in
+    const sing = (from, to, midi) => {
+        for (let beat = from; beat < to; beat += 1 / FPS / course.secondsPerBeat) step(state, course, { beat, midi, dt: 1 / FPS });
+    };
+    sing(0, 1, course.notes[0].midi);
+    sing(1, 2.4, held.midi - 3);
+    const mark = marksAt(state, course, 2.4).find((m) => m.note === held);
+    assert(ringBeat(held) < 2.4 && mark.kind === 'next', 'its ring is behind the plane, and it can still be caught: still next');
+    sing(2.4, 2.8, held.midi);
+    assert(marksAt(state, course, 2.8).find((m) => m.note === held).kind === 'caught', 'caught, and still held');
+    assert(marksAt(state, course, 2.8).find((m) => m.kind === 'next').note === course.notes[2], 'the one after it is next');
+    const end = held.beat + held.length;
+    const half = marksAt(state, course, end + GONE_SECONDS / 2 / course.secondsPerBeat).find((m) => m.note === held);
+    assert(Math.abs(half.alpha - 0.5) < 1e-6, `fading: ${half.alpha}`);
+    assert(!marksAt(state, course, end + (GONE_SECONDS + 0.01) / course.secondsPerBeat).some((m) => m.note === held), 'gone');
+    const missed = flight(course);
+    for (let beat = 0; beat < 1.02; beat += 0.02) step(missed, course, { beat, midi: null, dt: 0.015 });
+    const after = marksAt(missed, course, 1.02);
+    assert(after[0].kind === 'gone' && after[1].kind === 'next', 'one that was missed goes at its end, and the eye moves on');
+});
+
+test('flight: off the note a voice is told which way and how far; never in silence, a rest or a glide', async () => {
+    const course = courseFrom(await grace());
+    const sung = (midi, seconds, beat = 1.05) => {
+        const state = flight(course);
+        for (let t = 0; t < seconds; t += 1 / FPS) step(state, course, { beat: beat + t / course.secondsPerBeat, midi, dt: 1 / FPS });
+        return wayTo(state, course, beat + seconds / course.secondsPerBeat);
+    };
+    const { midi } = course.notes[1];
+    assert(sung(midi - 2, WAY_SECONDS + 0.2).way === 'higher' && sung(midi - 2, WAY_SECONDS + 0.2).steps === 1, 'a little under');
+    assert(sung(midi + 6, WAY_SECONDS + 0.2).way === 'lower' && sung(midi + 6, WAY_SECONDS + 0.2).steps === 3, 'far over');
+    assert(sung(midi - 2, WAY_SECONDS - 0.1).way === null, 'a glide between notes says nothing');
+    assert(sung(midi + 0.8, 1).way === null, 'inside the ring says nothing');
+    assert(sung(null, 1).way === null, 'silence says nothing');
+    const [from] = course.gaps[0];
+    assert(sung(midi - 5, 0.5, from + 0.05).way === null, 'nor a rest');
+    assert(wayTo(flight(course), course, 99) === null, 'after the last note');
 });

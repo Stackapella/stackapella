@@ -9,6 +9,7 @@ use App\Support\Http\Hosts;
 use App\Support\Site\Explore;
 use App\Support\Site\Teams;
 use App\Support\SongAudio\SongAudioFiles;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -51,6 +52,9 @@ final class LandingStage
         $data = (array) ($template->currentVersion->data ?? []);
         $parts = array_values(array_filter((array) ($data['parts'] ?? []), 'is_array'));
         $names = array_column($line['parts'], 'name', 'key');
+        // Who is heard: the render's credit, else (a new version not rendered yet) the voices' own, so no singer who
+        // chose to be named goes unsaid.
+        $credit = $audio !== null ? $audio['credit'] : self::voicesCredit($data, app(SongParts::class)->guides($template));
         $lanes = [];
         foreach ($parts as $i => $part) {
             $key = (string) ($part['key'] ?? '');
@@ -82,11 +86,11 @@ final class LandingStage
             'title' => (string) $line['title'],
             'beats' => (float) $line['songBeats'],
             'seconds' => (string) $line['length'],
-            'credit' => self::sungBy($audio['credit'] ?? null, $names),
+            'credit' => self::sungBy($credit, $names),
             // The recording's whole credit, as written (English), and the song's part of it (words, tune, arrangement)
             // without the singers' sentence, which `credit` says first, on its own line.
-            'credited' => $audio['credit'] ?? null,
-            'song_credit' => self::songCredit($audio['credit'] ?? null),
+            'credited' => $credit,
+            'song_credit' => self::songCredit($credit),
             'lanes' => $lanes,
             'phrases' => self::phrases($data, $parts, (float) $line['songBeats']),
         ];
@@ -158,6 +162,40 @@ final class LandingStage
         }
 
         return $points === [] ? '' : 'M'.implode(' L', $points);
+    }
+
+    /**
+     * The song's credit and its singers' as a render writes them (promo/songaudio/render.py, credit_line), from the
+     * song's own credits and its recorded voices: only the parts whose singer chose to be named. Null when none did.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, array{realVoice: bool, credit: string|null, creditHandle: string|null, source: string|null, aiBasedOn: string|null}>  $guides
+     */
+    private static function voicesCredit(array $data, array $guides): ?string
+    {
+        $sung = [];
+        foreach ($guides as $key => $guide) {
+            if ($guide['realVoice'] && $guide['credit'] !== null) {
+                $sung[$guide['credit']][] = $key;
+            }
+        }
+        if ($sung === []) {
+            return null;
+        }
+        $bits = [];
+        // In the render's order, not the database's (MySQL keeps a JSON object's keys in its own).
+        foreach (['words', 'tune', 'music', 'arrangement'] as $what) {
+            $who = $data['credits'][$what] ?? null;
+            if (is_string($who) && $who !== '') {
+                $bits[] = ucfirst($what).': '.$who.'.';
+            }
+        }
+        foreach ($sung as $name => $keys) {
+            // "Sarah K." ends the sentence itself.
+            $bits[] = ucfirst(Arr::join($keys, ', ', ' and ')).' sung by '.rtrim((string) $name, '.').'.';
+        }
+
+        return implode(' ', $bits);
     }
 
     /**

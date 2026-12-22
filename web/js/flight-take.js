@@ -16,7 +16,7 @@ import { bleedCheck } from './quality.js';
 import { scoreSummary } from './report.js';
 import { scoreTake } from './scoring.js';
 import { loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
-import { closeSession, finishRecording, openSession, session, setDrone, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { addMySlot, closeSession, finishRecording, openSession, session, setDrone, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
 
 /** The app's mic, opened (a tap's work): resolves to whether it opened. */
 export async function openFlightMic() {
@@ -51,7 +51,8 @@ export const inputLatency = () => (audio.latencyFrames ?? 0) / (engine.sampleRat
 /**
  * The song's project for a flight of `partKey`, opened as Sing opens it: the singer's own copy of the library song, else a
  * new one. `shift`: the key from their first note, kept only while the project has no take yet (a project's takes share
- * its key). Returns `{ project, slot, shift }`, the shift the flight flies in.
+ * its key). A copy started for fewer singers gets the part it's missing. Returns `{ project, slot, shift }`, the shift the
+ * flight flies in.
  */
 export async function openFlight(template, partKey, shift) {
     if (!projects.loaded) await loadProjects();
@@ -64,7 +65,7 @@ export async function openFlight(template, partKey, shift) {
         await saveProject({ ...session.project });
         await openSession(project.id); // the guides and drone at the new key
     }
-    const slot = session.parts.find((part) => part.templatePartKey === partKey) ?? null;
+    const slot = session.parts.find((part) => part.templatePartKey === partKey) ?? (await addMySlot(partKey));
     return { project: session.project, slot, shift: session.project.transpose ?? 0 };
 }
 

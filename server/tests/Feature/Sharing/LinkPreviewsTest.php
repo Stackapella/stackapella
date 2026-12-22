@@ -12,7 +12,10 @@ use App\Models\ProjectInvite;
 use App\Models\Template;
 use App\Models\User;
 use App\Support\Sharing\SongCards;
+use App\Support\Web\AppMeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -121,5 +124,55 @@ final class LinkPreviewsTest extends TestCase
         // Any other page, and a link that no longer opens anything, shows the app's own.
         $this->assertSame(__('site.meta.app.default.description'), $this->og((string) $this->get('/sing')->getContent(), 'og:description'));
         $this->assertSame(__('site.meta.app.default.description'), $this->og((string) $this->get('/join/'.Str::random(32))->getContent(), 'og:description'));
+    }
+
+    public function test_fly_the_song_and_each_songs_link_show_their_own_card_and_stay_out_of_search(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+
+        // The game's own: its title in the tab and the chat, its card, one canonical, its sky in the browser's bar, noindex.
+        $html = (string) $this->withHeader('User-Agent', self::SLACK)->get('/fly-the-song?ref=x')->assertOk()->getContent();
+        $this->assertSame(__('site.meta.app.fly.title'), $this->og($html, 'og:title'));
+        $this->assertSame(__('site.meta.app.fly.description'), $this->og($html, 'description'));
+        $this->assertSame('https://stackapella.test/icons/og/fly/fly-the-song.png', $this->og($html, 'og:image'));
+        $this->assertSame('https://stackapella.test/fly-the-song', $this->og($html, 'og:url'));
+        $this->assertSame('noindex', $this->og($html, 'robots'));
+        $this->assertStringContainsString('<link rel="canonical" href="https://stackapella.test/fly-the-song">', $html);
+        $this->assertStringContainsString('<title>'.e(__('site.meta.app.fly.title')).' · Stackapella</title>', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#3b2b4f" data-light="#3b2b4f" data-dark="#3b2b4f">', $html);
+        $this->assertSame(1, substr_count($html, '<title>'));
+        $this->assertLessThanOrEqual(60, mb_strlen(__('site.meta.app.fly.title').' · Stackapella'));
+        $this->assertLessThanOrEqual(155, mb_strlen(__('site.meta.app.fly.description')));
+
+        // A harmony path's link names the song and the part, with its own card; the canonical stays the game's.
+        $alto = (string) $this->get('/fly-the-song?song=amazing-grace&part=alto')->getContent();
+        $this->assertSame("Fly Amazing Grace's alto", $this->og($alto, 'og:title'));
+        $this->assertSame('https://stackapella.test/icons/og/fly/amazing-grace-alto.png', $this->og($alto, 'og:image'));
+        $this->assertSame('https://stackapella.test/fly-the-song?song=amazing-grace&part=alto', $this->og($alto, 'og:url'));
+        $this->assertStringContainsString('<link rel="canonical" href="https://stackapella.test/fly-the-song">', $alto);
+
+        // The part that carries the tune is the song's own link; a song with no card drawn yet shows the game's.
+        $this->assertSame('Fly Amazing Grace', $this->og((string) $this->get('/fly-the-song?song=amazing-grace&part=soprano')->getContent(), 'og:title'));
+        $this->assertSame('https://stackapella.test/icons/og/fly/amazing-grace.png', $this->og((string) $this->get('/fly-the-song?song=amazing-grace')->getContent(), 'og:image'));
+        $night = (string) $this->get('/fly-the-song?song=silent-night&part=alto')->getContent();
+        $this->assertSame("Fly Silent Night's alto", $this->og($night, 'og:title'));
+        $this->assertSame('https://stackapella.test/icons/og/fly/fly-the-song.png', $this->og($night, 'og:image'));
+
+        // A song that isn't in the library, or a made-up address, is the game's own; nothing of it is echoed back.
+        $odd = (string) $this->get('/fly-the-song?song=%3Cscript%3E&part=alto')->getContent();
+        $this->assertSame(__('site.meta.app.fly.title'), $this->og($odd, 'og:title'));
+        $this->assertStringNotContainsString('<script>', $this->og($odd, 'og:url') ?? '');
+
+        // In Spanish the part is named as the site names it, and the title is the song's own.
+        App::setLocale('es');
+        $spanish = app(AppMeta::class)->for(Request::create('/fly-the-song?song=silent-night&part=alto'));
+        App::setLocale('en');
+        $this->assertSame('Vuela con la voz de contralto de Silent Night', $spanish['title']);
+        $this->assertSame('Vuela con la voz de contralto de Silent Night · Stackapella', $spanish['pageTitle'] ?? null);
+
+        // Any other app page keeps the shell's own title and bar.
+        $sing = (string) $this->get('/sing')->getContent();
+        $this->assertStringContainsString('<title>Stackapella</title>', $sing);
+        $this->assertStringNotContainsString('rel="canonical"', $sing);
     }
 }

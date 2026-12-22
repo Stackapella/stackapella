@@ -1,7 +1,7 @@
 """Fly the Song (docs/kite-game-plan.md; js/views/kite.js; first called Evening Kite), a singing game's prototype at
 /fly-the-song, staff only. It starts from the singer's own held note, which sets the song's key. A fake mic
 (an oscillator on the page's own AudioContext, standing in for getUserMedia) sings: silent, the kite drifts down and no ring
-is flown through; singing Amazing Grace's melody on its beats, every ring is, and the end says so, links to the song's page
+is flown through; three semitones flat, the side view's word says Higher; singing Amazing Grace's melody on its beats, every ring is, and the end says so, links to the song's page
 (counted) and offers Fly again. Anyone not staff goes Home. Counted: kite_start, kite_end, kite_song. Shots at every step.
 """
 import json
@@ -70,6 +70,25 @@ def lift_off(f, label=None):
     f.run(HUSH)
 
 
+def quiet_moment(f, caught, what):
+    """Waits for `caught` rings and then for the next ring to be over a second off (a long note held, or a rest): a shot stops
+    the page for a moment, and on a busy machine a short note could go by inside it unheard."""
+    f.wait(f"""(() => {{ const r = {ROOT}; if (!r || Number(r.dataset.kiteThrough) < {caught}) return false;
+        const next = JSON.parse(r.dataset.kiteNotes)[r.dataset.kiteRingStates.indexOf('a')];
+        return !next || Number(r.dataset.kiteStart) + next[0] * Number(r.dataset.kiteSpb) - window.fakeSinger.c.currentTime > 1; }})()""", timeout=120, what=what)
+
+
+def side_view(f):
+    """The side view: on the screen, beside Back, over the words, its word (when it shows) between the two."""
+    boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.right, r.bottom] : null; };
+        return { strip: box('[data-flight-height]'), back: box('[data-kite-back]'), way: box('[data-kite-hint]'), words: box('[data-kite-words]'), width: innerWidth }; })()""")
+    left, top, right, bottom = boxes["strip"]
+    assert left >= boxes["back"][2] and right <= boxes["width"] and top >= 0, f"the side view: {boxes}"
+    if boxes["way"]:
+        assert boxes["way"][1] >= bottom and boxes["way"][0] >= 0 and boxes["way"][2] <= boxes["width"], f"the word by the plane: {boxes}"
+        assert not boxes["words"] or boxes["way"][3] <= boxes["words"][1], f"the word over the lyrics: {boxes}"
+
+
 def open_kite(f):
     f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     f.run("(await import('/js/audio.js')).chooseRoute('wired')")  # headphones, as Sing's question would be answered
@@ -86,7 +105,7 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     open_kite(f)
     assert f.js("document.querySelector('meta[name=robots]')?.content") == "noindex", "the game's page isn't noindex"
-    assert f.js("JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes).length") == 32, "Amazing Grace's 32 melody notes aren't its rings"
+    assert f.js("JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes).length") == 35, "Amazing Grace's 35 melody notes aren't its rings"
     f.no_sideways("the start")
     f.shot("start")
 
@@ -101,22 +120,38 @@ def journey(f):
     low = f.js(f"Number({ROOT}.dataset.kiteY)")
     assert low < high - 2.5, f"in silence the plane should drift down: {high} then {low}"
     assert f.js(f"{ROOT}.dataset.kiteThrough") == "0", "a ring was flown through in silence"
+    side_view(f)
+    assert f.js("document.querySelector('[data-flight-way]')") is None, "silence is never told a way"
     f.shot("silent-drifts-down")
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
+
+    # Sung three semitones under: the word by the plane says higher, with its arrow, clear of the strip and the words.
+    open_kite(f)
+    lift_off(f)
+    assert f.js(SING.replace("hz(midi)", "hz(midi - 3)")) == 35
+    f.wait("document.querySelector('[data-flight-way=higher]')", timeout=15, what="the way to the note, for a flat voice")
+    assert f.js("document.querySelector('[data-kite-hint]').textContent").strip() == "Higher"
+    assert f.js("document.querySelector('[data-kite-hint] [data-flight-steps]')?.dataset.flightSteps") == "2", "three semitones is two arrows"
+    side_view(f)
+    f.no_sideways("flat")
+    f.shot("flat-higher")
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
 
     # Sung: every ring flown through.
     open_kite(f)
     lift_off(f)
-    assert f.js(SING) == 32
-    f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 8", timeout=20, what="the first phrase's rings")
+    assert f.js(SING) == 35
+    quiet_moment(f, 5, "the first phrase's rings")
     f.wait("document.querySelector('[data-kite-words]')", what="the words under the plane")
+    assert f.js("document.querySelector('[data-flight-way]')") is None, "on the notes, nothing tells you a way"
     f.shot("flying")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
-    assert through == "32", f"sung on its beats, every ring should be flown through: {through} of 32, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
+    assert through == "35", f"sung on its beats, every ring should be flown through: {through} of 35, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
-    assert result.startswith("32 of 32 stars"), result
+    assert result.startswith("35 of 35 stars"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
     assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith("/songs/amazing-grace")
     f.run("await new Promise((r) => setTimeout(r, 3200))")

@@ -31,8 +31,8 @@ final class SongShapeTest extends TestCase
         $this->assertSame([91, 216, 0], $round['alto']['shape'][0]);
         $this->assertSame([182, 307, 0], $round['tenor']['shape'][0]);
         $this->assertSame([273, 398, 0], $round['bass']['shape'][0]);
-        // Amazing Grace v4: a beat's breath before each new line (Zvi, a beta bass).
-        $this->assertSame([[0, 229, -2], [250, 479, 2], [500, 729, 1], [750, 1000, -1]], $parts('amazing-grace')['soprano']['shape']);
+        // Amazing Grace: a beat's breath before each new line (v4, for Zvi, a beta bass); v6's third line goes lower.
+        $this->assertSame([[0, 229, -1], [250, 479, 2], [500, 729, 0], [750, 1000, 0]], $parts('amazing-grace')['soprano']['shape']);
 
         // Every part of every song has one, at most 24 phrases.
         foreach ($songs as $song) {

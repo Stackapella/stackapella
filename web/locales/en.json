@@ -10205,6 +10205,7 @@
         }
     },
     "boards": {
+        "flown": "Flown in Fly the Song",
         "heading": "Leaderboard",
         "youTag": "You",
         "col": {
@@ -11937,9 +11938,24 @@
         "start": "Sing to fly",
         "refused": "The plane needs your mic to fly. Allow the mic, then try again.",
         "noDrawing": "This browser can't draw the game.",
+        "songs": {
+            "title": "Choose a song",
+            "change": "Change",
+            "part": "Part to fly",
+            "tune": "Tune",
+            "search": "Search songs",
+            "none": "No song by that name.",
+            "failed": "That song didn't open. Try again, or choose another.",
+            "opening": "Opening"
+        },
         "tone": {
             "ask": "Sing any comfortable note",
             "hum": "Humming close to the phone works."
+        },
+        "height": {
+            "label": "From the side: the notes ahead at their heights, and your plane",
+            "higher": "Higher",
+            "lower": "Lower"
         },
         "wind": {
             "label": "Wind",
@@ -11958,6 +11974,7 @@
         },
         "end": {
             "sang": "You just sang {song}.",
+            "sangPart": "You just sang the {part} of {song}.",
             "stars": "{stars} of {rings} stars",
             "score": "Score {score}",
             "newBest": "New best",
@@ -11969,7 +11986,9 @@
             "shared": "Shared",
             "hearTake": "Hear your take",
             "again": "Fly again",
-            "harmonyTry": "Try the harmony paths"
+            "harmonyTry": "Try the harmony paths",
+            "flyPart": "Fly the {part} all the way",
+            "another": "Choose another song"
         },
         "share": {
             "title": "I sang {song}",

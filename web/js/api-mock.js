@@ -331,6 +331,12 @@ async function stateful(operation, params, body, cases, query = {}) {
     }
     // A library song's page: the song itself (its own template file), so what it plays matches the catalogue's
     // version and real voices; any other id, the example (Silent Night).
+    // Library songs whole, as their own files are, for a flow (stackapella.mockLibrary, this tab: { id: template }).
+    const library = JSON.parse(tabStorage.get('stackapella.mockLibrary') || '{}');
+    if (operation === 'templates.show' && Object.hasOwn(library, params?.id ?? '')) {
+        const { data } = await example('templates.show.200.json');
+        return respond(200, { data: { ...data, template: library[params.id] } });
+    }
     if (operation === 'templates.show' && /^[a-z0-9-]+$/.test(params?.id ?? '')) {
         // Only a song on disk (web/templates/index.json lists the free ones): asking for any other would be a 404.
         const onDisk = (await fetch('/templates/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null))?.templates ?? [];
@@ -380,6 +386,10 @@ async function stateful(operation, params, body, cases, query = {}) {
         // The examples' real voices live on a CDN the mock can't reach: they play a local fixture
         // (3 seconds of chirps, made as the server makes a guide) instead.
         const { data } = await example('templates.catalogue.200.json');
+        for (const song of Object.values(library)) {
+            data.push({ ...data[0], ...Object.fromEntries(['id', 'version', 'title', 'description', 'difficulty', 'genre', 'key', 'tempo', 'timeSignature', 'reviewed', 'voicings'].map((name) => [name, song[name]])), access: 'account', titles: {}, songVersions: [], season: null, group: null,
+                parts: song.parts.map((part) => ({ key: part.key, name: part.name, range: part.range, guide: null, versions: [], shape: [], hasRealGuide: false })) });
+        }
         for (const song of data) {
             for (const part of song.parts) {
                 const local = (voice) => Object.assign(voice, { url: `${location.origin}/tests/fixtures/guide-48000.m4a?part=${song.id}-${part.key}-${voice.id}`, sampleRate: 48000, frames: 144000, offsetFrames: 0 });

@@ -41,7 +41,7 @@ final class SongMeaningsTest extends TestCase
     /** @param  list<array<string, mixed>>  $lines */
     private function file(array $lines): void
     {
-        File::put($this->dir.'/amazing-grace.json', (string) json_encode(['song' => 'amazing-grace', 'templateVersion' => 4, 'sungLanguage' => 'en', 'lines' => $lines]));
+        File::put($this->dir.'/amazing-grace.json', (string) json_encode(['song' => 'amazing-grace', 'templateVersion' => $this->song['version'], 'sungLanguage' => 'en', 'lines' => $lines]));
     }
 
     public function test_every_sung_line_shows_with_its_meaning_where_one_is_current_in_the_pages_language(): void

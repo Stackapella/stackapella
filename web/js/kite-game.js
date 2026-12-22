@@ -1,11 +1,11 @@
 // Fly the Song (docs/kite-game-plan.md; first built as "Evening Kite", so the page, its files and its counts keep the kite
-// name): a folded paper airplane flown by the singer's pitch through a song's melody. The rules, pure and unit-tested
+// name): a folded paper airplane flown by the singer's pitch through a song's tune, or one of its parts. The rules, pure and unit-tested
 // (tests/kite-game.test.js); the view (views/kite.js) feeds them the audio clock's beat and the mic's latest reading, and
 // the scene (kite-watercolor.js) draws what they say. The game designer's review (coordinator-work/kite-fun-review-
 // 2026-12-21.md) set most of the numbers here.
 //
 // - Height is pitch: the plane's height is a MIDI number, eased toward what's sung. Loudness changes nothing (voice care).
-// - Silence lets it sink slowly inside a phrase; between phrases the wind holds it while you breathe.
+// - Silence where a note is lets it sink slowly; in a rest, or a breath between phrases, the wind holds it.
 // - A ring hangs at each melody note, at its pitch and on its beat, its size the wind's tolerance (Breezy on a first
 //   flight). It's flown through when the plane is near the note, while singing, for a moment inside the note's own time.
 // - Each ring caught adds a streamer (eight at most); a miss loses one, never all. A near miss keeps them.
@@ -17,6 +17,7 @@
 
 import { octaveFit } from './dsp.js';
 import { lengthBeats } from './templates.js';
+import { beatsPerBar } from './theory.js';
 
 export const WINDS = { breezy: 1.1, steady: 0.8, still: 0.5 }; // a ring's reach either side of its note, in semitones
 export const STEADY = 0.35; // semitones either side of the note that count as held steady
@@ -28,6 +29,8 @@ export const STALE_SECONDS = 0.15; // a reading older than this is silence
 export const RELOCK_SECONDS = 1.5; // this long far from the tune, the octave is found again
 export const MAX_STREAMERS = 8;
 export const OFF_SECONDS = 0.6; // held steady but off the note this long: "a little high" or "a little low"
+export const WAY_SECONDS = 0.35; // off the note sounding this long: the way to it, by the plane (longer than a glide between notes)
+export const GONE_SECONDS = 0.3; // a note gone by fades from the side view over this
 export const FORK_SEMITONES = 3; // a harmony fork only where the part is at least this far from the tune
 export const HARMONY_WORTH = 1.5; // a harmony ring counts this much
 export const BOOST_SECONDS = 0.6; // the note's centre held steady this long: the boost
@@ -39,16 +42,20 @@ const SHAKE_SECONDS = 0.3; // the plane wobbles with how much the pitch moved ov
 /** The way the course winds, in world units across, at `beat`: gently, like a valley. */
 export const pathX = (beat) => Math.sin(beat * 0.16) * 2.4 + Math.sin(beat * 0.055 + 1) * 1.6;
 
-const melodyOf = (template) => template.parts.find((part) => part.melody) ?? template.parts[0];
+/** The song's tune: its melody part (a barbershop song's lead, Deep River's alto), else its first. */
+export const tuneOf = (template) => template.parts.find((part) => part.melody) ?? template.parts[0];
+
+/** The line a flight follows: the part named by `key`, else the tune. */
+const lineOf = (template, key) => (key && template.parts.find((part) => part.key === key)) || tuneOf(template);
 
 /**
- * The key from the singer's own note (`sung`, MIDI): their note about 40% up the melody's span, and never more than 8
+ * The key from the singer's own note (`sung`, MIDI): their note about 40% up the line's span (`part`, else the tune), and never more than 8
  * semitones under its top. A high note with no range: the top at most 4 over it. With a saved range (`{ low, high }`)
  * as the guardrail: the nearest shift that fits it, unless that is more than 3 semitones from the note's, when the range
  * wins (a nervous note). Returns the semitones to move the song by.
  */
-export function keyFromNote(template, sung, { range = null } = {}) {
-    const { low, high } = melodyOf(template).range;
+export function keyFromNote(template, sung, { range = null, part = null } = {}) {
+    const { low, high } = lineOf(template, part).range;
     const span = high - low;
     let shift = Math.round(sung - (low + 0.4 * span));
     shift = Math.min(shift, Math.round(sung) + 8 - high);
@@ -62,45 +69,47 @@ export function keyFromNote(template, sung, { range = null } = {}) {
 }
 
 /** The key without a note: the saved range's fit, or the song's own. */
-export function keyFromRange(template, range) {
-    const fit = range ? octaveFit(range, melodyOf(template).range) : null;
+export function keyFromRange(template, range, part = null) {
+    const fit = range ? octaveFit(range, lineOf(template, part).range) : null;
     return fit ? fit.octave + fit.transpose : 0;
 }
 
-/** The harmony to fork into: the alto, or the tenor when the alto won't fit the singer's range. */
+/** The harmony to fork into: the alto, or the tenor when the alto won't fit the singer's range; never the tune itself. */
 function harmonyPart(template, shift, range) {
-    const alto = template.parts.find((part) => part.key === 'alto');
-    const tenor = template.parts.find((part) => part.key === 'tenor');
+    const tune = tuneOf(template);
+    const alto = template.parts.find((part) => part.key === 'alto' && part !== tune);
+    const tenor = template.parts.find((part) => part.key === 'tenor' && part !== tune);
     const fits = (part) => part && (!range || (part.range.low + shift >= range.low - 1 && part.range.high + shift <= range.high + 1));
     if (fits(alto)) return alto;
-    return fits(tenor) ? tenor : alto ?? null;
+    return fits(tenor) ? tenor : alto ?? tenor ?? null;
 }
 
 /**
- * The flight for a song: its melody's notes moved by `shift` semitones, the sky's span, the song's length and tempo, its
- * phrases (and the breaths between them), `tolerance` (WINDS), and with `harmony` the forks.
+ * The flight for a song: its tune's notes (or `line`'s, the part a flight is of) moved by `shift` semitones, the sky's
+ * span, the song's length and tempo, its phrases and rests, `tolerance` (WINDS), and with `harmony` the forks. Only the
+ * tune forks: a flight of a harmony part is that part all the way, so it always counts on the part's board.
  */
-export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harmony = false, range = null } = {}) {
-    const notes = melodyOf(template).guide.notes
+export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harmony = false, range = null, line = null } = {}) {
+    const flown = lineOf(template, line);
+    const notes = flown.guide.notes
         .filter((note) => Number.isFinite(note.pitch))
         .map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch + shift, lyric: note.lyric ?? null }));
     const pitches = notes.map((note) => note.midi);
     const beats = lengthBeats(template);
     const listed = (template.sections ?? []).flatMap((section) => section.phrases ?? []);
     const phrases = listed.length ? listed : [[0, beats]];
-    // The breaths between phrases: from a phrase's last note's end to the next phrase's first note.
-    const gaps = [];
-    phrases.forEach(([start], k) => {
-        if (!k) return;
-        const before = notes.filter((n) => n.beat < start).at(-1);
-        const after = notes.find((n) => n.beat >= start);
-        if (before && after) gaps.push([before.beat + before.length, after.beat]);
+    // The rests, where the wind holds the plane: before the line's first note (a round's later voice, a bass that waits),
+    // and wherever a note ends before the next begins (a breath between phrases, a rest inside one).
+    const gaps = notes[0]?.beat > 0 ? [[0, notes[0].beat]] : [];
+    notes.forEach((note, i) => {
+        const end = note.beat + note.length;
+        if (notes[i + 1] && notes[i + 1].beat > end + 0.01) gaps.push([end, notes[i + 1].beat]);
     });
     // Harmony forks: the part's note at each tune note's start, where it's far enough from the tune; never on a phrase's
     // last note (the parts meet at its cadence, so nobody is lost).
     const forks = [];
     let part = null;
-    if (harmony) {
+    if (harmony && flown === tuneOf(template)) {
         part = harmonyPart(template, shift, range);
         const last = new Set(phrases.map(([a, b]) => notes.findLastIndex((n) => n.beat >= a && n.beat < b)));
         if (part) notes.forEach((note, i) => {
@@ -118,6 +127,7 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
     // The song's high point: its highest note, the longest of them, where the vista opens.
     const peak = notes.reduce((a, b) => (b.midi > a.midi || (b.midi === a.midi && b.length > a.length) ? b : a), notes[0]);
     return {
+        song: { id: template.id ?? null, genre: template.genre ?? [] }, // for the world it flies through (flight-world/worlds.js)
         notes,
         peak: { beat: peak.beat, length: peak.length },
         forks,
@@ -128,22 +138,34 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
         high: Math.max(...pitches, ...forks.map((f) => f.midi)) + MARGIN,
         beats,
         secondsPerBeat,
-        beatsPerBar: Number.parseInt(String(template.timeSignature ?? '4/4').split('/')[0], 10) || 4,
+        countIn: countInBeats(template.timeSignature),
         phrases,
         gaps,
         chords: template.chords ?? [],
     };
 }
 
+/** The count-in's beats, as startRecording counts them: a bar of the song's meter (6/8 is two beats; two bars of those). */
+export function countInBeats(timeSignature) {
+    const bar = beatsPerBar(timeSignature);
+    return bar === 2 ? 4 : bar;
+}
+
 /** Where a ring hangs, in beats: inside its note, so the plane meets it while the note is sung. */
 export const ringBeat = (note) => note.beat + Math.min(0.5, note.length / 2);
 
-/** A new flight, the plane at the first note's height, the octave known (the key came from the singer's own note). */
-export function flight(course) {
+/**
+ * The octave a singer is judged in when the song is already in its project's key: `wanted` is the shift their own note
+ * asked for, `shift` the project's. Added to what's sung, so a low voice flies a high line from the first ring.
+ */
+export const octaveFor = (wanted, shift) => 12 * Math.round((shift - wanted) / 12) || 0;
+
+/** A new flight, the plane at the first note's height, the octave known (from the singer's own note: octaveFor). */
+export function flight(course, { octave = 0 } = {}) {
     return {
         y: course.notes[0]?.midi ?? (course.low + course.high) / 2,
         heard: null,
-        octave: 0,
+        octave,
         farFor: 0,
         readings: [], // the last three, for their median
         recent: [], // { t, midi } over SHAKE_SECONDS
@@ -174,7 +196,7 @@ export function noteAt(course, beat) {
 
 const median3 = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-/** In a breath between phrases (the wind holds the plane there). */
+/** In a rest: a breath between phrases, or before the line begins (the wind holds the plane there). */
 export const inBreath = (course, beat) => course.gaps.some(([a, b]) => beat >= a && beat < b);
 
 /** One ring judged: caught (true), or missed once its time is over (near or not). */
@@ -317,6 +339,47 @@ export function wordsAt(course, beat) {
         }
     });
     return words.map(({ text, now }) => ({ text, now }));
+}
+
+/** The note to fly to at `beat`: the one sounding, else the next to come (the harmony's on its path); null after the last. */
+function noteToFly(state, course, beat) {
+    const i = noteAt(course, beat);
+    if (i < 0) return null;
+    return (state.lane > 0.5 && course.forks.find((fork) => fork.pair === i)) || course.notes[i];
+}
+
+/**
+ * Which way to the note, for the side view's word by the plane (components/flight-height.js): `{ note, semitones, way,
+ * steps }`. `way` is 'higher' or 'lower' once a voice has been off the note sounding for WAY_SECONDS (a glide between notes
+ * says nothing), and never in silence or a rest; `steps` is how far, 1 to 3. Null after the last note.
+ */
+export function wayTo(state, course, beat) {
+    const note = noteToFly(state, course, beat);
+    if (!note) return null;
+    const semitones = note.midi - state.y;
+    const far = Math.abs(semitones);
+    const off = state.offFor >= WAY_SECONDS && beat >= note.beat && far > course.tolerance;
+    return { note, semitones, way: off ? (semitones > 0 ? 'higher' : 'lower') : null, steps: far < 2.5 ? 1 : far < 5 ? 2 : 3 };
+}
+
+/**
+ * The course seen from the side at `beat`, as `[{ note, kind, fork, alpha }]`: the 'next' note to catch, the 'later' ones,
+ * one 'caught' and still held, and those 'gone' by, which fade over GONE_SECONDS. A note stays 'next' to its end if it isn't
+ * caught, though its ring may already be behind the plane; the grace after its end is still judged, but the eye moves on.
+ */
+export function marksAt(state, course, beat) {
+    const end = (note) => note.beat + note.length;
+    const next = course.notes.findIndex((note, i) => state.rings[i].state === 'ahead' && beat < end(note));
+    const marks = [];
+    const add = (note, ring, fork, isNext) => {
+        const alpha = Math.min(1, 1 - ((beat - end(note)) * course.secondsPerBeat) / GONE_SECONDS);
+        if (alpha <= 0) return;
+        const kind = isNext ? 'next' : ring.state === 'through' ? 'caught' : ring.state === 'ahead' && beat < end(note) ? 'later' : 'gone';
+        marks.push({ note, kind, fork, alpha });
+    };
+    course.forks.forEach((note, i) => add(note, state.forks[i], true, false));
+    course.notes.forEach((note, i) => add(note, state.rings[i], false, i === next));
+    return marks;
 }
 
 /** The latest reading's pitch, or null when it's unvoiced or too old to trust (`at` and `now` on the audio clock). */

@@ -7774,6 +7774,24 @@ return [
                 'title' => 'Stackapella',
                 'description' => 'Stackapella opens soon. Harmony, made by you: learn a part with a guide voice, then stack your own voices.',
             ],
+            // Fly the Song, the singing game at /fly-the-song (AppMeta::fly; docs/marketing/fly-the-song-kit.md), and its deep
+            // links ?song=<slug>&part=<key>. The title fits 60 with " · Stackapella", the descriptions 155 with a usual
+            // title. Only what's built: a paper airplane, a ring on each note, pitch sets the height, free in the browser.
+            'fly' => [
+                'title' => 'Fly the Song: A Free Singing Game',
+                'description' => 'Sing to fly a paper airplane over painted hills. Your pitch sets its height: catch every ring in tune and in time. Free, in your browser.',
+                'image_alt' => 'A paper airplane flies through glowing rings over painted hills at sunset.',
+                'song_title' => 'Fly :song',
+                // "Fly Silent Night's alto"; "Fly Simple Gifts' alto" for a title ending in s; after a title's punctuation, "in".
+                'part_title' => 'Fly :song\'s :part',
+                'part_title_s' => 'Fly :song\' :part',
+                'part_title_in' => 'Fly the :part in :song',
+                'song_description' => 'Sing :song to fly a paper airplane through a ring on every note. Catch them all in tune and in time. Free, in your browser.',
+                'part_description' => 'Sing the :part of :song to fly a paper airplane through a ring on every note of the harmony. Free, in your browser.',
+                // True of the song's own card and of the game's, which stands in until a song's is drawn.
+                'song_image_alt' => 'Fly :song: a paper airplane flies through glowing rings over painted hills at sunset.',
+                'part_image_alt' => 'Fly the :part of :song: a paper airplane flies through glowing rings over painted hills at sunset.',
+            ],
             // On a song's card (SongCards), under its title.
             'card' => [
                 'join' => 'Join in',
