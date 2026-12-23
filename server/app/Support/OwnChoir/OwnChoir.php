@@ -14,6 +14,7 @@ use App\Models\OwnChoirPart;
 use App\Models\OwnChoirRequest;
 use App\Models\OwnChoirVoice;
 use App\Models\User;
+use App\Support\Accounts\Age;
 use App\Support\Flags;
 use App\Support\Legal\LegalText;
 use App\Support\Usage\Plans;
@@ -34,11 +35,35 @@ final class OwnChoir
 
     public const TERMS = 'own-choir';
 
+    /**
+     * The switch for this person, and never for someone whose own birth date says under 18 (docs/ai-optional-plan.md): for them it isn't there, so
+     * nothing is offered and every operation answers not_found. Deleting what's theirs stays open (hasData).
+     */
     public static function on(?User $user): bool
     {
+        if ($user !== null && self::underAge($user)) {
+            return false;
+        }
+
         $flags = app(Flags::class);
 
         return $flags->exists(self::FLAG) && $flags->onFor(self::FLAG, $user);
+    }
+
+    /**
+     * Whether the birth date they gave says under 18. A copy of the account that came without it has it read from the database, once, and kept
+     * on that copy: a date not loaded is never taken as "not given".
+     */
+    private static function underAge(User $user): bool
+    {
+        $loaded = $user->getAttributes();
+
+        if (! array_key_exists('birth_month', $loaded) || ! array_key_exists('birth_year', $loaded)) {
+            $kept = User::query()->whereKey($user->getKey())->first(['id', 'birth_month', 'birth_year']);
+            $user->forceFill(['birth_month' => $kept?->birth_month, 'birth_year' => $kept?->birth_year])->syncOriginalAttributes(['birth_month', 'birth_year']);
+        }
+
+        return Age::knownUnder($user, Age::ADULT);
     }
 
     /** Off for this person: every operation answers as if it weren't there. */

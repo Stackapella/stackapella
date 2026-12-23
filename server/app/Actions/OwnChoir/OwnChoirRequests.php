@@ -574,6 +574,7 @@ final class OwnChoirRequests
      */
     public function remake(User $user, OwnChoirRequest $song, array $sung): OwnChoirRequest
     {
+        OwnChoir::ensureOn($user);
         $this->ownSong($user, $song);
 
         if ($song->status !== OwnChoirStatus::Ready) {
