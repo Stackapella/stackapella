@@ -60,7 +60,7 @@ return [
             'open' => 'No account needed',
             'account' => 'With a free account',
             'lands' => [
-                'river' => ['name' => 'A wide river', 'alt' => 'The plane at a ring over a wide river between green hills.'],
+                'stars' => ['name' => 'A sky full of stars', 'alt' => 'The plane in a glowing ring over a river at night, a village lit on both banks and the Milky Way above.'],
                 'valley' => ['name' => 'A green valley', 'alt' => 'The plane at a ring over a valley of wildflowers, a snowy mountain beyond.'],
                 'balloons' => ['name' => 'Balloons at sunset', 'alt' => 'Striped hot air balloons over a river at sunset, the plane at a ring among them.'],
                 'snow' => ['name' => 'A winter village', 'alt' => 'The plane over a frozen river at night, village windows lit and northern lights above.'],

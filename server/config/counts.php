@@ -177,7 +177,7 @@ return [
         // A school class code redeemed (docs/school-offer-plan.md), kept with where the device came
         // from, so an outreach organization's link can be seen to bring codes in.
         'school_redeemed',
-        'su_week', 'su_songs', 'su_unit', 'su_risk', 'su_groups', 'su_friends', 'su_voice', 'su_plus', 'su_template', 'su_sheet', 'su_score', 'su_settings', 'su_daily', 'su_school',
+        'su_week', 'su_flight', 'su_songs', 'su_unit', 'su_risk', 'su_groups', 'su_friends', 'su_voice', 'su_plus', 'su_template', 'su_sheet', 'su_score', 'su_settings', 'su_daily', 'su_school',
         'ask_acct_week_not', 'ask_acct_songs_not', 'ask_acct_unit_not', 'ask_acct_risk_not', 'ask_acct_settings_not', 'ask_acct_course_not',
         // Sing the first phrase, then ask (Hillel, 2026-11-15): the phrase ask's Not now, and a guest who sang a
         // library song's first phrase to its end (its shown and yes are acct_phrase in the asks).
@@ -303,7 +303,7 @@ return [
         // Its rings shared (the end's card), and a flight that flew a harmony fork's ring (only by ?paths).
         'kite_share', 'kite_harmony', 'flight_video',
         // The AI choir behind a flight watched again: heard, asked for, the flight lent as its recording, begun on the choir's page.
-        'flight_choir_on', 'flight_choir_asked', 'flight_choir_lent', 'flight_choir_start',
+        'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on',
         // Hear yourself as a choir (track B): a song in your own voice heard, gone on into Sing, shared, and a real part
         // recorded that replaced an AI one in it.
         'own_choir_heard', 'own_choir_sing', 'own_choir_shared', 'own_choir_replaced', 'own_choir_download',

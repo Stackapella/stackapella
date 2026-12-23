@@ -1,0 +1,9 @@
+{
+    "message": "Forbidden.",
+    "code": "shared_paused",
+    "flight": {
+        "name": "Dana",
+        "song": "amazing-grace",
+        "part": "soprano"
+    }
+}

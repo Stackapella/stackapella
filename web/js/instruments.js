@@ -15,6 +15,7 @@ const DEFAULT_VELOCITY = 90;
 const LOADS_AT_ONCE = 6;
 
 let index = null; // { at, instruments: [{ name, version, manifest }] }
+const manifests = new Map(); // name → Promise of { manifest, base } (or null)
 const loaded = new Map(); // name → Promise of an instrument (or null)
 const rr = new Map(); // a drum piece's next round robin
 
@@ -90,6 +91,46 @@ async function decodeAll(base, manifest) {
     return buffers;
 }
 
+/** An instrument's manifest and the address its files are under; null when there's none here, or one this app doesn't know. */
+function manifestOf(name) {
+    if (!manifests.has(name)) {
+        const asked = (async () => {
+            const entry = (await readIndex()).find((i) => i.name === name);
+            if (!entry) return null;
+            const response = await fetch(entry.manifest);
+            if (!response.ok) throw new Error(`The ${name} manifest answered ${response.status}`);
+            const manifest = await response.json();
+            return manifest.format === FORMAT ? { manifest, base: new URL(entry.manifest, location.href) } : null;
+        })();
+        manifests.set(name, asked);
+        asked.then((found) => found ?? manifests.delete(name), () => manifests.delete(name)); // asked again the next time
+    }
+    return manifests.get(name);
+}
+
+/**
+ * Only some keys of an instrument, for what plays them itself (js/flight-music.js): the layer `touch` is in, without the keys whose `root` is in `skip`, each
+ * reaching halfway to the next. `[{ lo, hi, root, tune, onset, load }]`, `load()` answering its sound: `{ rate, samples }`, a copy of its own, from its attack on.
+ */
+export async function keysOf(name, { touch = DEFAULT_VELOCITY, skip = [] } = {}) {
+    const found = await manifestOf(name);
+    if (!found) return null;
+    const { manifest, base } = found;
+    const zones = manifest.zones.filter((z) => touch >= z.velLo && touch <= z.velHi && !skip.includes(z.root)).sort((a, b) => a.root - b.root);
+    const between = (a, b) => Math.ceil((a.root + b.root) / 2);
+    return zones.map((zone, i) => ({
+        lo: i ? between(zones[i - 1], zone) : 0, hi: i < zones.length - 1 ? between(zone, zones[i + 1]) - 1 : 127, root: zone.root, tune: zone.tune ?? 0, onset: zone.onset ?? 0,
+        async load() {
+            const response = await fetch(new URL(zone.file, base));
+            if (!response.ok) throw new Error(`${zone.file} answered ${response.status}`);
+            const rate = manifest.sampleRate;
+            const sound = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await response.arrayBuffer());
+            const whole = sound.getChannelData(0).subarray(Math.round(soundStart(sound.length, zone, rate, sound.sampleRate) * sound.sampleRate));
+            return { rate: sound.sampleRate, samples: whole.slice() };
+        },
+    }));
+}
+
 /**
  * Loads an instrument (once): `{ name, title, kind }`, or null when it can't be played here. The
  * whole set is decoded before it plays, so a part never mixes samples with gaps.
@@ -97,13 +138,10 @@ async function decodeAll(base, manifest) {
 export function loadInstrument(name) {
     if (!loaded.has(name)) {
         loaded.set(name, (async () => {
-            const entry = (await readIndex()).find((i) => i.name === name);
-            if (!entry) return null;
-            const response = await fetch(entry.manifest);
-            if (!response.ok) throw new Error(`The ${name} manifest answered ${response.status}`);
-            const manifest = await response.json();
-            if (manifest.format !== FORMAT) return null;
-            const buffers = await decodeAll(new URL(entry.manifest, location.href), manifest);
+            const found = await manifestOf(name);
+            if (!found) return null;
+            const { manifest, base } = found;
+            const buffers = await decodeAll(base, manifest);
             return { name, title: manifest.title, kind: manifest.kind, manifest, buffers };
         })().catch((error) => {
             console.info(`The ${name} samples aren't here; the synth plays instead`, error?.message ?? error);

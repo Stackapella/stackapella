@@ -5,7 +5,7 @@
 // and matched on the site's song pages by the server (App\Support\Templates\FlySong; its test reads this file).
 
 import { local } from './storage.js';
-import { account } from './stores/account.js';
+import { account, loadAuthConfig } from './stores/account.js';
 import { partsFor } from './templates.js';
 
 const KEPT = 'stackapella.flySong'; // the last answer, for a singer who opens the app offline
@@ -23,6 +23,26 @@ export function flySongOn() {
 
 /** The game may be opened: by staff always, by anyone while the switch is on, once it's known who's here. */
 export const mayFly = () => !!account.me?.staff || ((account.loaded || !!account.me) && flySongOn());
+
+const ASK_AGAIN = [1, 2, 4]; // seconds before each next try
+
+/**
+ * Whether the server has said if the game is open, asked again a few times when it's refused or can't be reached (a busy day, a
+ * dropped connection): false once the tries are up. That's never "closed", which only the server's own answer says. A singer it was
+ * open to last time doesn't wait for it. Each wait varies a little, so a crowd turned away together doesn't come back together.
+ */
+export async function knowIfOpen({ ask = loadAuthConfig, pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000)), waits = ASK_AGAIN } = {}) {
+    for (let tried = 0; ; tried++) {
+        try {
+            await ask();
+            return true;
+        } catch (error) {
+            console.info('Whether the game is open could not be asked', error?.message ?? error);
+            if (mayFly() || tried >= waits.length) return false;
+            await pause(waits[tried] * (1 + Math.random() / 4)); // never as long as a Retry-After may say, with someone watching: Try again is theirs
+        }
+    }
+}
 
 /** A singer's part (never an instrument's) long enough to fly. */
 export const flies = (part) => part.kind !== 'instrument' && (part.guide?.notes ?? []).filter((note) => Number.isFinite(note.pitch)).length >= MIN_NOTES;

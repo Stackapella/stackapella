@@ -6,15 +6,16 @@
 import { Icon } from './icon.js';
 import { searchSongs } from '../flight-songs.js';
 import { locale } from '../i18n.js';
+import { boldParts } from '../mic-help.js';
 import { songTitle } from '../song-titles.js';
 
 /** The list of songs, with a search: a tap picks one (`busy` while its notes come), Escape or Close goes back. */
 export const FlightPicker = {
-    props: { songs: { type: Array, required: true }, current: { type: String, default: null }, busy: { type: String, default: null }, failed: Boolean, dress: { type: Object, required: true } },
-    emits: ['pick', 'close'],
+    props: { songs: { type: Array, required: true }, current: { type: String, default: null }, busy: { type: String, default: null }, failed: Boolean, more: { type: String, default: null }, dress: { type: Object, required: true } },
+    emits: ['pick', 'close', 'more'], // more: to a free account, by `more`, its address
     components: { Icon },
     data: () => ({ query: '' }),
-    setup: () => ({ songTitle }),
+    setup: () => ({ boldParts, songTitle }),
     computed: {
         found() {
             return searchSongs(this.songs, this.query, locale.lang);
@@ -42,6 +43,7 @@ export const FlightPicker = {
                         </button>
                     </li>
                 </ul>
+                <p v-if="more" class="mt-2 px-3 pt-3 text-sm" :style="{ fontFamily: dress.font, borderTop: '1px solid rgba(59, 44, 42, 0.18)' }" data-flight-more><template v-for="(part, i) in boldParts(t('kite.songs.more'))" :key="i"><a v-if="part.bold" :href="more" class="font-semibold underline" style="padding-block: 12px;" @click.prevent="$emit('more', more)">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></p>
             </div>
         </div>`,
 };

@@ -5,6 +5,7 @@
 // beta invite carried through a sign-up.
 
 import { ContactLink } from '../components/contact-link.js';
+import { appBrowser } from '../mic-help.js';
 import { afterVerify, intendedField, safeNext } from '../auth-next.js';
 import { count } from '../usage.js';
 import { registerAi } from '../ai-choice.js';
@@ -19,9 +20,9 @@ import { doneLessons } from '../stores/learning.js';
 // What an ask was for (`?for=`), as sign-up's title: the reason in the person's words.
 const SIGN_UP = tk('auth.signUpTitle');
 /** Where an account is the feature itself, the line under the title says so ("Optional" would be untrue there). */
-const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir') }; // library: a library song's Make a free account, where an account is needed, never "optional"
+const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir'), flight: tk('auth.introFlight') }; // library: a library song's Make a free account, where an account is needed, never "optional"
 const INTRO = tk('auth.intro');
-const REASONS = { progress: tk('auth.reason.progress'), reminders: tk('auth.reason.reminders'), share: tk('auth.reason.share'), boards: tk('auth.reason.boards'), songs: tk('auth.reason.songs'), library: tk('auth.reason.library'), phrase: tk('auth.reason.phrase'), daily: tk('auth.reason.daily'), friends: tk('auth.reason.friends'), groups: tk('auth.reason.groups'), groupsStart: tk('auth.reason.groupsStart'), voice: tk('auth.reason.voice'), plus: tk('auth.reason.plus'), template: tk('auth.reason.template'), sheet: tk('auth.reason.sheet'), score: tk('auth.reason.score'), settings: tk('auth.reason.settings'), week: tk('auth.reason.week'), unit: tk('auth.reason.unit'), risk: tk('auth.reason.risk'), school: tk('auth.reason.school'), requests: tk('auth.reason.requests'), course: tk('auth.reason.course'), choir: tk('auth.reason.choir') };
+const REASONS = { flight: tk('auth.reason.flight'), progress: tk('auth.reason.progress'), reminders: tk('auth.reason.reminders'), share: tk('auth.reason.share'), boards: tk('auth.reason.boards'), songs: tk('auth.reason.songs'), library: tk('auth.reason.library'), phrase: tk('auth.reason.phrase'), daily: tk('auth.reason.daily'), friends: tk('auth.reason.friends'), groups: tk('auth.reason.groups'), groupsStart: tk('auth.reason.groupsStart'), voice: tk('auth.reason.voice'), plus: tk('auth.reason.plus'), template: tk('auth.reason.template'), sheet: tk('auth.reason.sheet'), score: tk('auth.reason.score'), settings: tk('auth.reason.settings'), week: tk('auth.reason.week'), unit: tk('auth.reason.unit'), risk: tk('auth.reason.risk'), school: tk('auth.reason.school'), requests: tk('auth.reason.requests'), course: tk('auth.reason.course'), choir: tk('auth.reason.choir') };
 import { TurnstileBox } from '../turnstile.js';
 import { Field, Notice } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
@@ -116,6 +117,7 @@ export const AuthView = {
                 <template v-if="sentTo">
                     <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ t('auth.sent.title') }}</h1>
                     <p class="text-cream">{{ t(sentText, { email: sentTo }) }}</p>
+                    <p v-if="fromFlight && sentKind === 'verify'" class="text-cream" data-auth-same-browser>{{ t('auth.sent.sameBrowser') }}</p>
                     <p class="text-sm text-muted">{{ t('auth.sent.spam') }}</p>
                     <TurnstileBox v-if="config?.turnstileSiteKey" :key="turnstileKey" :site-key="config.turnstileSiteKey" @token="turnstile = $event" @failed="turnstileFailed" />
                     <Notice v-if="refusal" tone="bad">{{ refusal }}</Notice>
@@ -222,7 +224,7 @@ export const AuthView = {
                 <template v-else>
                     <div>
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : t('auth.signInTitle') }}</h1>
-                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t(INTROS[reason] ?? INTRO) }}</p>
+                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && INTROS.flight) || INTROS[reason] || INTRO) }}</p>
                     </div>
                     <Notice v-if="config?.signups === 'paused' && mode === 'signup' && !invite && !early" tone="warn">{{ t('auth.error.paused') }}</Notice>
                     <div v-if="mode === 'signup' || step === 'email'" class="flex flex-col gap-3">
@@ -230,6 +232,7 @@ export const AuthView = {
                             {{ t(PROVIDERS[p]) }}<span v-if="p === last" class="t-hint ms-2 font-normal">{{ t('auth.lastUsed') }}</span>
                         </button>
                     </div>
+                    <p v-if="noGoogle && (mode === 'signup' || step === 'email')" class="text-sm text-muted" data-auth-no-google>{{ t('auth.googleElsewhere', { app: noGoogle.app ?? t('kite.inApp.thisApp'), browser: noGoogle.browser }) }}</p>
                     <p v-if="hasPassword && providers.length && (mode === 'signup' || step === 'email')" data-ui="facts" class="flex items-center gap-3 text-sm text-muted"><span class="h-px flex-1 bg-line"></span>{{ t('auth.orEmail') }}<span class="h-px flex-1 bg-line"></span></p>
                     <form v-if="hasPassword" class="flex flex-col gap-5" novalidate @submit.prevent="submit">
                         <Field v-if="mode === 'signup'" :label="t('auth.name')" :help="t('auth.nameHelp')" :error="errors?.name" required v-slot="f">
@@ -276,11 +279,18 @@ export const AuthView = {
         /** Someone we asked to record, on their way to My parts. */
         toRecord: (vm) => /^\/(?:record|beta)(?:$|[/?])/.test(vm.next ?? ''),
         page: () => route.params.page ?? 'signin',
+        /** From a flight just flown (Fly the Song's end card, or Share there), which is kept in this browser alone. */
+        fromFlight: (vm) => /^\/fly-the-song\?(?:.*&)?flown=/.test(vm.next ?? ''),
         last: () => lastMethod(),
         /** Google and Apple, the last used first, as the server offers them (a method this app doesn't know yet isn't shown). */
         providers() {
-            const offered = (this.config?.methods ?? ['google', 'apple', 'password']).filter((m) => m in PROVIDERS);
+            const offered = (this.config?.methods ?? ['google', 'apple', 'password']).filter((m) => m in PROVIDERS && !(m === 'google' && this.noGoogle));
             return offered.sort((a, b) => (b === this.last) - (a === this.last));
+        },
+        /** Google refuses to sign anyone in inside an app's own browser (its "disallowed_useragent" page), so its button isn't offered there: `{ app, browser }`, else null. The Google app's is Google's own. */
+        noGoogle() {
+            const here = appBrowser();
+            return here && here.app !== 'Google' && (this.config?.methods ?? ['google']).includes('google') ? here : null; // i18n-ignore: an app's name
         },
         /** Whether someone can make an account here now (paused sign-ups still open for an invite or early link). */
         signupsOpen() {

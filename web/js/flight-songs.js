@@ -16,7 +16,7 @@ import { tuneOf } from './kite-game.js';
 import { withheldSongs } from './withheld.js';
 
 export const FIRST_SONG = 'twinkle-twinkle-little-star'; // a first flight's, with no link: a song everyone knows, short and easy
-export const STAND_IN = 'michael-row'; // for whoever can't have it yet: hidden in the library, it opens for staff alone until its page does (docs/fly-easy-plan.md)
+export const STAND_IN = 'michael-row'; // where that one can't be had: withheld in a country, or not in a list kept from before it opened
 export const NEXT_SONG = 'amazing-grace'; // offered after it, and what the game opens on from then on
 export { MIN_NOTES } from './fly-song.js';
 
@@ -44,6 +44,9 @@ export function songsToFly(list, { withheld, signedIn }) {
 
 /** The open songs of `list` a guest needs a free account to start (their notes come only with one): a link to one asks for it. */
 export const songsWithAccount = (list, { withheld, signedIn }) => songsToFly(list, { withheld, signedIn: true }).filter((song) => !canStart(song, signedIn));
+
+/** Whether the song named opens for a guest too. */
+export const opensForGuests = (songs, id) => songs.some((song) => song.id === id && canStart(song, false));
 
 /** Where a guest's link to one of those goes: the free account, which comes back to that flight. */
 export const accountToFly = ({ pathname, search }) => `/signin?mode=signup&for=library&next=${encodeURIComponent(pathname + search)}`;

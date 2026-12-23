@@ -473,7 +473,7 @@ final class OwnChoir
             // Choirs they sing in (another singer's song they joined).
             'joined' => ChoirTogether::joined($user),
             // The tunes they may sing their clip to, the first the default (Hillel, 2026-11-23).
-            'clipSongs' => ClipTune::songs(),
+            'clipSongs' => ClipTune::songs($user),
         ];
     }
 

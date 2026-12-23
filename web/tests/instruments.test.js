@@ -1,5 +1,5 @@
 // Real instruments (js/instruments.js): the contract's playing rules, and a set played on the clock.
-import { chooseZone, instrumentNames, noteGain, renderNotes, soundStart } from '/js/instruments.js';
+import { chooseZone, instrumentNames, keysOf, noteGain, renderNotes, soundStart } from '/js/instruments.js';
 import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
 
@@ -42,6 +42,12 @@ test('instruments: with none set up the answer is null (the synth plays); a set 
         assert(peak(0, 0.45) < 0.001, `silent before the beat: ${peak(0, 0.45)}`);
         assert(peak(0.5, 0.6) > 0.1, `sounding on beat 1 (0.5 s): ${peak(0.5, 0.6)}`);
         assert(peak(0.75 + 0.15, 1.2) < 0.01, `released after its length: ${peak(0.9, 1.2)}`);
+        // Its keys alone, for what plays them itself: the sound from its attack on, in 16 bits, and nothing for a key left out.
+        const [key] = await keysOf('sine', { touch: 60 });
+        const { rate, samples } = await key.load();
+        assert(key.root === 69 && key.lo === 0 && key.hi === 127 && rate === 44100, JSON.stringify(key));
+        assert(samples instanceof Float32Array && samples.length <= 22050 && samples.some((v) => Math.abs(v) > 0.1), `${samples.length} samples`);
+        assert((await keysOf('sine', { skip: [69] })).length === 0 && (await keysOf('kazoo')) === null, 'none of it, and none there');
     } finally {
         account.config = before;
     }

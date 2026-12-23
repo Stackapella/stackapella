@@ -29,7 +29,7 @@ const LOUDEST_LUFS = -10; // the most that parts turned up may raise a mix
  * The two K-weighting biquads at `sampleRate` (a high shelf, then a high pass), designed as the
  * standard's own reference does, so at 48 kHz they are its published coefficients exactly.
  */
-function kFilters(sampleRate) {
+export function kFilters(sampleRate) {
     const shelf = (() => {
         const q = 0.7071752369554196;
         const k = Math.tan((Math.PI * 1681.974450955533) / sampleRate);

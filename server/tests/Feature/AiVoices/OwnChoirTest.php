@@ -445,6 +445,29 @@ final class OwnChoirTest extends TestCase
         $this->assertSame(array_values(array_filter($all, static fn (array $n): bool => $n['beat'] < 63)), $sung);
     }
 
+    /** A first flight of Fly the Song is Twinkle's: it makes the free choir, in the flight's key, and while its page isn't open only staff are offered it. */
+    public function test_twinkle_flown_makes_a_free_choir_of_it(): void
+    {
+        $singer = $this->singer();
+        OwnChoirConsent::factory()->create(['user_id' => $singer->id]);
+        $tunes = fn (): array => array_column((array) $this->getJson('/api/own-choir')->json('data.clipSongs'), 'stopBeat', 'templateId');
+
+        Template::query()->where('slug', 'twinkle-twinkle-little-star')->update(['withdrawn_at' => now()]);
+        $this->assertSame(['amazing-grace', 'voice-capture', 'silent-night', 'joy-to-the-world'], array_keys($tunes()));
+        $singer->forceFill(['is_editor' => true])->save();
+        $this->assertSame(40, $tunes()['twinkle-twinkle-little-star'], 'Listed for staff before its page opens.');
+        $singer->forceFill(['is_editor' => false])->save();
+        Template::query()->where('slug', 'twinkle-twinkle-little-star')->update(['withdrawn_at' => null]);
+        $this->assertArrayHasKey('twinkle-twinkle-little-star', $tunes());
+
+        $wav = Wav::tone(8.0);
+        $this->postJson('/api/own-choir/requests', array_replace($this->clip($wav, 'twinkle-twinkle-little-star'), ['clipTemplateId' => 'twinkle-twinkle-little-star', 'clipTranspose' => -3, 'transpose' => -3]))->assertCreated();
+        $song = OwnChoirRequest::query()->sole();
+        $this->assertSame([-3, -3, null], [$song->key_shift, $song->clip_transpose, $song->lead]);
+        $sung = collect(ClipTune::sung($song->clipTemplateVersion ?? throw new \LogicException, -3)['parts'])->firstWhere('key', $song->part_key)['guide']['notes'];
+        $this->assertEqualsWithDelta(38.0, max(array_map(static fn (array $n): float => (float) $n['beat'], $sung)), 0.01, 'Five whole lines: to the fifth\'s "star", and nothing of the sixth.');
+    }
+
     public function test_a_singer_may_sing_the_songs_own_tune_once_through(): void
     {
         $this->singer();

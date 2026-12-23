@@ -1224,8 +1224,8 @@ export const api = {
         complete: (id) => call('takes.complete', { params: { id } }),
         show: async (id) => withPeaks(await call('takes.show', { params: { id }, query: { peaks: 8 } })),
         restore: (id, { nudgeFrames = 0 } = {}) => call('takes.restore', { params: { id }, body: { nudgeFrames } }),
-        /** A kept take, not the current one, to Recently deleted. */
-        delete: (id) => call('takes.delete', { params: { id } }),
+        /** A kept take, not the current one, to Recently deleted; `everywhere`, any take, and the shared flights sung with it come down. */
+        delete: (id, { everywhere = false } = {}) => call('takes.delete', { params: { id }, query: { everywhere: everywhere ? 1 : null } }),
     },
     bin: {
         list: () => call('bin.list'),

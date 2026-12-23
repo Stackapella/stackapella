@@ -1,8 +1,8 @@
-"""The singer's own AI choir behind a flight watched again (docs/fly-replay-plan.md, step 5; js/components/flight-choir.js), against the mock with
-the choir's own answers set here. With a saved voice and none made, the switch says what it takes and the flight waits; asked for, it's in the
-flight's key. Made, it comes in as the flight plays, on the beat, the singer never stopping, and goes again for the chords. Share sends it with its
-parts named, so the page says AI. With no voice kept, the flight itself is lent as the recording, through the choir's own screens, and the
-ready choir's notice opens the flight with it on. Nothing for a guest or with AI features off.
+"""A choir of them, behind their own flight (docs/kite-game-plan.md, "A choir of you"; js/components/flight-choir.js), against the mock with the choir's own
+answers set here. A first flight that would make a voice is offered one on the end card, in one quiet row; one yes, with the terms a tap away, sends the
+flight's first lines and nothing before it. The row says how it's coming on, then plays it: the choir under the singer from the first note, on the beat,
+with Band one tap away. Share sends it with its parts named, so the page says AI, and Plus's video needs no link. One that couldn't be made says the
+flight is still saved. Its notice opens the flight. Not for me hides it for good. Nothing for a guest, an unconfirmed email, or a flight that wouldn't do.
 """
 import json
 import sys
@@ -12,17 +12,23 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite_saved import END, small  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
 SHOWN = json.dumps(json.loads((Path(__file__).parents[3] / "contract/examples/ownChoir.show.200.json").read_text())["data"])
-SWITCH = "document.querySelector('[data-flight-choir]')"
-CARD = "document.querySelector('[data-flight-choir-card]')"
+ROW = "document.querySelector('[data-flight-choir-row]')"
+STATE = f"{ROOT} && ({ROW}?.dataset.flightChoirRow ?? 'none')"
+ASK = "document.querySelector('[data-flight-choir-ask]')"
+BEHIND = "document.querySelector('[data-flight-behind]')"
+PICKED = f"[...({BEHIND}?.querySelectorAll('[role=radio]') ?? [])].findIndex((b) => b.getAttribute('aria-checked') === 'true')"  # 0 the band, 1 the choir
 # The choir's own answers (ownChoir.show, requests.create), and its parts as sound: a noise of its own for each, so there's no taking one for the chords or the singer.
 CHOIR = r"""const { api } = await import('/js/api.js'); const { ownChoir, loadOwnChoir } = await import('/js/own-choir-state.js'); const { account } = await import('/js/stores/account.js');
     const { loadTemplate } = await import('/js/templates.js'); const { encodeWav } = await import('/js/wav.js');
     const template = await loadTemplate('amazing-grace'); const shown = SHOWN; const base = shown.requests[0];
-    account.config = { ...account.config, ownChoir: true, flightShares: true };
-    window.asked = []; window.choir = { ...shown, requests: [] };
+    account.config = { ...account.config, ownChoir: true, flightShares: true, flySong: true, aiOptional: true };
+    const FREE = { plus: false, unit: 'songs', freeLeft: 1, monthLeft: 0, todayLeft: 5, minutesLeft: null, minutesPerMonth: null, resetsAt: null };
+    window.asked = []; window.choir = { ...shown, consent: null, voice: null, quota: FREE, requests: [] };
+    api.ownChoir.consent = async (body) => { window.agreed = body; choir.consent = { version: body.version, acceptedAt: '2026-12-23T10:00:00Z' }; return { data: structuredClone(choir) }; };
     window.song = (status, keyShift, ready) => ({ ...base, id: 'RqFly1', templateId: 'amazing-grace', title: 'Amazing Grace', version: template.version, status, keyShift, seen: false, leadTake: null,
         parts: status === 'ready' ? template.parts.map((p) => ({ ...base.parts[0], id: `Cp${p.key}`, partKey: p.key, url: `https://choir.example.com/${p.key}/${keyShift}`, offsetFrames: 0 })) : [],
         progress: template.parts.map((p, i) => ({ partKey: p.key, status: i < ready ? 'ready' : 'waiting' })) });
@@ -31,7 +37,7 @@ CHOIR = r"""const { api } = await import('/js/api.js'); const { ownChoir, loadOw
         return new Response(encodeWav([partSound(key)], 48000)); };
     api.ownChoir.show = async () => ({ data: structuredClone(window.choir) });
     api.ownChoir.requests.create = async (body) => { asked.push(body); const made = song('queued', body.transpose ?? body.clipTranspose ?? 0, 0); choir.requests = [made]; const put = body.sampleRate ? { url: 'https://uploads.example.com/clip.wav', method: 'PUT', headers: {} } : null; return { data: made, upload: put, leadUpload: body.lead ? put : null }; };
-    api.ownChoir.requests.complete = async () => ({ data: choir.requests[0] }); api.ownChoir.requests.seen = async () => ({ data: choir.requests[0] });
+    api.ownChoir.requests.complete = async () => ({ data: choir.requests[0] }); api.ownChoir.requests.seen = async () => { choir.requests[0].seen = true; return { data: choir.requests[0] }; };
     window.nowChoir = async (more) => { Object.assign(choir, more); await loadOwnChoir(); }; await loadOwnChoir();"""
 # How much of a part is in the sound just out, and how far off its place, by its shape (kite_watch.py's SOUND).
 HEARD = r"""await (async () => { const { engine } = await import('/js/audio.js'); const { outputDelay } = await import('/engine/clock.js'); 
@@ -48,9 +54,20 @@ def watch_again(f):
     f.wait(f"{WATCH} === 'playing'", timeout=40, what="the flight again")
 
 
-def pressed(f, on):
-    f.run(f"{SWITCH}.click()")
-    f.wait(f"{SWITCH}.getAttribute('aria-checked') === '{str(on).lower()}'", timeout=20, what=f"the choir {'on' if on else 'off'}")
+def behind(f, choir):
+    f.run(f"{BEHIND}.querySelectorAll('[role=radio]')[{int(choir)}].click()")
+    f.wait(f"{PICKED} === {int(choir)}", timeout=20, what="the choir" if choir else "the band")
+
+
+def heard(f, key="bass"):
+    at = f.js("game.measure().position")
+    f.wait(f"game.measure().position > {at} + 2", timeout=10, what="it going on")
+    return f.js(HEARD.replace("KEY", key))
+
+
+def end(f, what, state):
+    f.wait(f"{PHASE} === 'done' && {END}", timeout=30, what=what)
+    f.wait(f"{STATE} === '{state}'", timeout=30, what=f"{what}: {state}")
 
 
 def journey(f):
@@ -63,112 +80,150 @@ def journey(f):
     lift_off(f)
     assert f.js(SING) == 35
     f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
-    f.wait("document.querySelector('[data-kite-take-score]')", timeout=40, what="the take scored")
+    f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=40, what="the take kept")
     f.js(FIND)
-
-    # A voice kept, no choir of this song: what it takes, and the flight waits until it's read.
-    f.run("(await import('/js/game/badge-news.js')).sayBadges(['Just said'])")
-    watch_again(f)
-    f.wait(f"{SWITCH}?.dataset.offer === 'make'", what="the switch")
-    # Nothing over the controls: a new badge waits for the flight to be closed, even one that was up, and any other message shows under them.
-    f.run("(await import('/js/game/badge-news.js')).sayBadges(['Lift off'])")
-    f.run("(await import('/js/components/ui.js')).toast('Something else')")
-    f.wait("document.querySelector('[data-toast-tone]')", what="a message")
-    f.run("await new Promise((r) => setTimeout(r, 200))")
-    over = f.js("(() => { const bar = document.querySelector('[data-flight-watch] header').getBoundingClientRect(); return [...document.querySelectorAll('[data-toast-tone]')].map((el) => [el.dataset.toastTone, Math.round(el.getBoundingClientRect().top - bar.bottom)]); })()")
-    assert len(over) == 1 and over[0][0] == "info" and over[0][1] >= 0, f"over the controls: {over}"
-    f.shot("message")
-    assert f.js(f"{SWITCH}.getAttribute('aria-checked')") == "false", "off until it's turned on"
-    f.run(f"{SWITCH}.click()")
-    f.wait(f"{CARD} && {WATCH} === 'paused'", what="what it takes, the flight held")
-    f.wait_text(t(f, "choirWait.hold.costMinutes", {"m": 2, "left": 48}))
-    f.no_sideways("the choir's card")
-    covered = f.js(f"""[...{CARD}.querySelectorAll('button')].filter((b) => {{ const r = b.getBoundingClientRect(); return r.height < 44 || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }}).length""")
-    assert covered == 0, f"{covered} of the card's buttons covered, or too small"
-    f.shot("make")
-    f.run("document.querySelector('[data-flight-choir-close]').click()")
-    f.wait(f"!{CARD} && {WATCH} === 'playing'", what="on it goes")
-    f.run(f"{SWITCH}.click()")
-    f.wait(CARD, what="the card again")
-    f.run("document.querySelector('[data-flight-choir-go]').click()")
-    f.wait(f"{SWITCH}.dataset.offer === 'making'", what="asked for")
-    asked = f.js("asked")
     shift = f.js("game.course().shift")
-    assert len(asked) == 1 and asked[0]["templateId"] == "amazing-grace" and (asked[0].get("transpose", 0) - shift) % 12 == 0 and "sampleRate" not in asked[0], (asked, shift)
-    key = asked[0].get("transpose", 0)
+
+    # Offered in one row, nothing sent, the card still small.
+    end(f, "the end card", "offer")
+    f.wait("game.flown().voice", what="the check")
+    print(f"  {f.name}: the voice check {f.js('game.flown().voice')}")
+    f.run("await new Promise((r) => setTimeout(r, 900))")
+    print(f"  {f.name}: with the offer the end card is {small(f, END, 362)} px tall")
+    f.no_sideways("the end card with the offer")
+    f.shot("offer")
+    assert f.js("asked.length") == 0 and f.js("!window.agreed")
+
+    # Nobody else is offered one: a guest, an email not confirmed, AI features off.
+    f.run("const { account } = await import('/js/stores/account.js'); window.me = account.me; account.me = null;")
+    f.wait(f"!{ROW}", what="nothing for a guest")
+    f.run("const { account } = await import('/js/stores/account.js'); account.me = { ...window.me, emailVerified: false };")
+    f.wait(f"!{ROW}", what="nothing while the email isn't confirmed")
+    f.run("const { account } = await import('/js/stores/account.js'); account.me = window.me; await nowChoir({});")  # signing out forgot their choirs: read again, as the page is after signing in
+    end(f, "theirs again, before the birth date", "offer")
+    # Signed in as someone the server answers "off" for (their birth date says under 18): the "on" read before never lingers, and nothing is said.
+    young = """const [{ account, signedIn }, { api }] = await Promise.all([import('/js/stores/account.js'), import('/js/api.js')]);
+        const on = { ...account.config }; window.wasConfig = async () => ({ data: on }); api.auth.config = async () => (window.reads = (window.reads ?? 0) + 1, { data: { ...on, ownChoir: false } });
+        signedIn({ ...window.me, birthGiven: true, isAdult: false });"""
+    f.run(young)
+    f.wait(f"!{ROW}", what="nothing at once, before the server is asked again")
+    f.run("await (await import('/js/stores/account.js')).configForMe()")
+    f.run("await new Promise((r) => setTimeout(r, 500))")
+    assert f.js("window.reads") == 1 and not f.js(f"!!{ROW}"), "nothing for someone under 18"
+    f.run("const [{ signedIn, configForMe }, { api }] = await Promise.all([import('/js/stores/account.js'), import('/js/api.js')]); api.auth.config = window.wasConfig; signedIn(window.me); await configForMe();")
+    end(f, "theirs again", "offer")
+
+    # The one yes: what it is, what's kept, the terms a tap away; Escape says not now.
+    f.run(f"{ROW}.querySelector('[data-flight-choir-offer]').click()")
+    f.wait(f"{ASK}?.contains(document.activeElement)", what="the question, with the focus")
+    said = f.js(f"{ASK}.innerText")
+    for key in ("kite.choir.ask.name", "kite.choir.ask.free", "kite.choir.ask.small", "kite.choir.ask.agree"):
+        assert t(f, key) in said, f"{key}: {said}"
+    assert "3" in said and "undefined" not in said and "{" not in said, said
+    f.run("await new Promise((r) => setTimeout(r, 300))")
+    print(f"  {f.name}: the question is {small(f, ASK, 420)} px tall")
+    f.no_sideways("the question")
+    f.shot("ask")
+    f.run(f"{ASK}.querySelector('[data-flight-choir-read]').click()")
+    f.wait(f"{ASK}.querySelector('[data-flight-choir-terms]')", what="the terms, in place")
+    f.no_sideways("the terms")
+    f.shot("terms")
+    f.run(f"{ASK}.querySelector('[data-flight-choir-terms-back]').click()")
+    f.wait(f"{ASK}.querySelector('[data-flight-choir-yes]')", what="back to the question")
+    f.run(f"{ASK}.querySelector('[data-flight-choir-yes]').focus()")
+    f.press("Escape")
+    end(f, "not now", "offer")
+    f.wait("document.activeElement?.hasAttribute('data-flight-choir-offer')", what="the focus back on the offer")
+    assert f.js("asked.length") == 0 and f.js("!window.agreed"), "something was sent before the yes"
+    f.run(f"{ROW}.querySelector('[data-flight-choir-offer]').click()")
+    f.wait(f"{ASK}?.querySelector('[data-flight-choir-yes]:not(:disabled)')", what="asked again")
+    f.run(f"{ASK}.querySelector('[data-flight-choir-yes]').click()")
+    end(f, "asked for", "making")
+    asked = f.js("asked")
+    assert len(asked) == 1 and f.js("agreed.version") == 2, asked
+    sent = asked[0]
+    key = sent.get("transpose") or 0
+    assert sent["templateId"] == sent["clipTemplateId"] == "amazing-grace" and (key - shift) % 12 == 0 and (sent.get("clipTranspose") or 0) == key and 0 < sent["frames"] <= 40 * sent["sampleRate"], (sent, shift)
+
+    # How it's coming on, then ready: one tap plays it, the choir there from the first note.
     f.run(f"await nowChoir({{ requests: [song('rendering', {key}, 2)] }})")
-    f.wait(f"{SWITCH}.textContent.includes('2/4')", what="its parts as they're made")
+    f.wait(f"{ROW}.textContent.includes({json.dumps(t(f, 'kite.choir.making.ready', {'n': 2, 'total': 4}))})", what="its parts as they're made")
+    small(f, END, 362)
     f.shot("making")
-
-    # Ready: in it comes as the flight plays, where the beat is, and the singer goes on.
     f.run(f"await nowChoir({{ requests: [song('ready', {key}, 4)] }})")
-    f.wait(f"{SWITCH}.dataset.offer === 'ready'", what="ready")
-    f.run("document.querySelector('[data-flight-watch-over]').click()")
-    f.wait(f"{WATCH} === 'playing' && game.measure().position > 3", timeout=40, what="from the start")
-    before = f.js(HEARD.replace("KEY", "bass"))
-    pressed(f, True)
-    at = f.js("game.measure().position")
-    f.wait(f"game.measure().position > {at} + 2", timeout=10, what="it going on")
-    with_it = f.js(HEARD.replace("KEY", "bass"))
-    knob = "(() => { const mark = document.querySelector('[data-flight-choir-mark]'); return { check: !!mark.querySelector('svg'), left: mark.firstElementChild.getBoundingClientRect().left - mark.getBoundingClientRect().left }; })()"
-    on = f.js(knob)
+    end(f, "made", "ready")
+    small(f, END, 362)
+    f.shot("ready")
+    f.run(f"{ROW}.querySelector('[data-flight-choir-hear]').click()")
+    f.wait(f"{WATCH} === 'playing' && {PICKED} === 1", timeout=60, what="the flight with its choir")
+    with_it = heard(f)
+    f.no_sideways("the flight with its choir")
     f.shot("choir")
-    pressed(f, False)
-    at = f.js("game.measure().position")
-    f.wait(f"game.measure().position > {at} + 2", timeout=10, what="the chords again")
-    after = f.js(HEARD.replace("KEY", "bass"))
-    off = f.js(knob)
-    assert on["check"] and not off["check"] and on["left"] > off["left"] + 10, f"on and off look alike without their colors: {on}, {off}"
-    print(f"  {f.name}: the bass in what's heard, before {before}, with the choir {with_it}, after {after}")
-    assert with_it["much"] > 0.1 and with_it["much"] > 3 * max(before["much"], after["much"]) and abs(with_it["off"]) <= 25, (before, with_it, after)
-    pressed(f, True)
+    behind(f, False)
+    band = heard(f)
+    behind(f, True)
+    again = heard(f)
+    print(f"  {f.name}: the bass in what's heard, with the choir {with_it}, the band {band}, the choir again {again}")
+    assert min(with_it["much"], again["much"]) > 0.1 and min(with_it["much"], again["much"]) > 3 * band["much"] and max(abs(with_it["off"]), abs(again["off"])) <= 25, (with_it, band, again)
     f.run("document.querySelector('[data-flight-watch-close]').click()")
-    f.wait(f"{PHASE} === 'done'", what="the end card")
-    f.wait("document.querySelector('[data-toast-tone=badge]')?.textContent.includes('Lift off')", what="the badge, now the flight is closed")
+    end(f, "heard: Watch has it now", "none")
 
-    # Shared as last heard: with the choir, each of its parts named for the page, never the one they sang.
+    # Shared as last heard: with the choir, each of its parts named for the page, never the one they sang. Plus's video needs no link.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
-    f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
+    f.run("const { account } = await import('/js/stores/account.js'); account.me = { ...account.me, plan: 'free' }; globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
     f.wait("document.querySelector('form[data-share]')", what="the share sheet")
     f.wait_text(t(f, "kite.choir.with"))
+    f.wait("document.querySelector('[data-save-video]')", timeout=30, what="the video, with no link")
+    f.no_sideways("the share sheet with the video")
     f.shot("share")
+    f.run("document.querySelector('[data-save-video]').click()")
+    f.wait("document.querySelector('[data-plus-moment]')?.dataset.moment === 'video_flight'", what="Plus's")
+    f.run(f"[...document.querySelectorAll('[data-plus-moment] button')].find((b) => b.textContent.includes({json.dumps(t(f, 'common.notNow'))})).click()")
+    f.wait("document.querySelector('[data-save-video]')", what="back to Share")
+    f.run("const { account } = await import('/js/stores/account.js'); account.me = { ...account.me, plan: 'plus' }; document.querySelector('[data-save-video]').click()")
+    f.wait("Number(document.querySelector('[data-flight-filming] [role=progressbar]')?.getAttribute('aria-valuenow')) >= 3", timeout=60, what="the video being made")
+    f.shot("video")
+    f.run("document.querySelector('[data-flight-film-stop]').click()")
+    f.wait("document.querySelector('form[data-share] [data-save-video]')", what="stopped: Share as it was")
+    assert f.js("globalThis.mockShareBody") is None, "a link was made for a video"
     f.click_t("share.createLink")
     f.wait("globalThis.mockShareBody", timeout=60, what="the share sent")
     sent = f.js("mockShareBody")
     assert sorted(sent["choirParts"]) == ["Cpalto", "Cpbass", "Cptenor"], sent["choirParts"]
-    f.wait("document.querySelector('[data-copy-link], [data-share-done]') || document.body.textContent.includes('/h/')", timeout=20, what="the link")
+    f.wait("document.querySelector('[data-share-done]')", timeout=20, what="the link")
+    f.press("Escape")
 
-    # No voice kept yet: the flight is the recording, sent only from the choir's own page.
-    f.run("asked.length = 0; await nowChoir({ voice: null, requests: [] })")
-    f.run("game.closeShare()")
-    watch_again(f)
-    f.wait(f"{SWITCH}?.dataset.offer === 'start'", what="no voice yet")
-    if f.js(f"{SWITCH}.getAttribute('aria-checked')") == "true":
-        pressed(f, False)
-    f.run(f"{SWITCH}.click()")
-    f.wait(CARD, what="how it's made")
-    f.wait_text(t(f, "kite.choir.lendIt"))
-    f.shot("lend")
-    f.run("document.querySelector('[data-flight-choir-go]').click()")
-    f.wait("location.pathname === '/t/amazing-grace/choir' && document.querySelector('[data-choir-take-open]')", timeout=30, what="the choir's page, the take waiting")
-    assert f.js("asked.length") == 0, "nothing sent yet"
-    f.run("document.querySelector('[data-choir-take-open]').click()")
-    f.wait("document.querySelector('[data-choir-review]')", timeout=30, what="the choir's own review of the take")
-    f.shot("review")
-    f.run("document.querySelector('[data-choir-make]').click()")
-    f.wait("asked.length === 1 && location.pathname === '/t/amazing-grace/choir'", timeout=30, what="the choir asked for, from the flight")
-    lent = f.js("asked[0]")
-    assert lent["clipTemplateId"] == "amazing-grace" and lent["lead"]["frames"] > lent["frames"] > 0 and (lent.get("clipTranspose", 0) - shift) % 12 == 0, lent
-
-    # Ready: its notice opens the flight, and Watch has the choir from the first note.
+    # Its notice, from elsewhere, opens the flight, and Watch has the choir from the first note.
     f.run("const { navigate } = await import('/js/router.js'); navigate('/settings')")
-    f.wait("location.pathname === '/settings' && !document.querySelector('[data-choir-wait]')", what="away from the choir's own page, where it counts as heard")
+    f.wait("location.pathname === '/settings'", what="away")
     f.run(f"await nowChoir({{ requests: [song('ready', {key}, 4)] }})")
     f.wait("document.querySelector('[data-choir-banner][data-state=ready] [data-choir-banner-open]')", timeout=30, what="the choir's notice")
     f.run("document.querySelector('[data-choir-banner-open]').click()")
     f.wait(f"location.pathname === '/fly-the-song' && {PHASE} === 'done'", timeout=60, what="the flight, as it was left")
     watch_again(f)
-    f.wait(f"{SWITCH}?.getAttribute('aria-checked') === 'true'", timeout=20, what="the choir on by itself")
+    f.wait(f"{PICKED} === 1", timeout=20, what="the choir on by itself")
+    f.run("document.querySelector('[data-flight-watch-close]').click()")
+    end(f, "heard again", "none")
+
+    # One that couldn't be made: said once, the flight still saved, and the same recording isn't offered again.
+    f.run(f"const made = song('failed', {key}, 0); Object.assign(made, {{ failure: 'clip_unusable', counted: false }}); await nowChoir({{ requests: [made] }})")
+    end(f, "not made", "failed")
+    said = f.js(f"{ROW}.innerText")
+    assert t(f, "kite.choir.failed.saved") in said and t(f, "kite.choir.failed.free") in said, said
+    assert not f.js(f"!!{ROW}.querySelector('[data-flight-choir-again]')"), "the same recording would only fail again"
+    small(f, END, 362)
+    f.shot("failed")
+    f.run("choir.requests[0].failure = 'render_failed'; await nowChoir({})")
+    f.wait(f"{ROW}?.querySelector('[data-flight-choir-again]')", what="not the recording's fault: it can be tried")
+
+    # Not for me: hidden for good, with where to turn it back on.
+    f.run("await nowChoir({ requests: [] })")
+    end(f, "offered", "offer")
+    f.run(f"{ROW}.querySelector('[data-flight-choir-no]').click()")
+    f.wait_text(t(f, "kite.choir.offer.hidden"))
+    f.wait(f"{PHASE} === 'done' && !{ROW}", what="gone")
+    f.shot("no")
 
 
-run("kite_choir", journey)
+if __name__ == "__main__":
+    run("kite_choir", journey)

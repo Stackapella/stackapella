@@ -2097,6 +2097,8 @@ select:disabled {
     @media (width >= 48rem) { padding: 1.5rem; }
     & h2 { font: 800 min(1.75rem, 10vw)/1.1 'Alegreya', var(--font-sans); letter-spacing: 0; text-wrap: balance; overflow-wrap: anywhere; }
     & h3, & #share-title { font: 700 1.1875rem/1.25 'Alegreya Sans', var(--font-sans); letter-spacing: 0; }
+    /* A sheet with a state for its head (the mic's help) keeps its dot and its words, on the same paper: no colored band. */
+    & header.-mx-6 { margin: 0 0 1rem; padding: 0; background: none; border-radius: 0; }
     & .seg.seg-stack { border-radius: 26px; }
     & .chip-accent { color: var(--color-accent-strong); } /* on its own wash, 4.5 to 1 */
     @media (width < 23rem) { & form[data-share] > :first-child > span:last-child { display: none; } } /* the smallest phones: the song's name before the word Preview */

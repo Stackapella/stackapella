@@ -5902,6 +5902,7 @@
         "introScore": "The full score, each part, MusicXML and MIDI. It's free, and the lessons need none.",
         "introLibrary": "The library's songs need an account. It's free, and the lessons need none.",
         "signIn": "Sign in",
+        "introFlight": "Free. Your singing comes with you, and every song in the library opens.",
         "intro": "Optional. You can learn and record without an account. Signing in syncs your songs across your devices.",
         "introChoir": "Your choir is made just for you, so it needs an account. Then you go straight to singing.",
         "introGroups": "A group needs an account, so your singers can join you. Free for you and every singer.",
@@ -5912,6 +5913,7 @@
         "orEmail": "or use email",
         "name": "Your name",
         "nameHelp": "How you appear in Stackapella. You can change it any time.",
+        "googleElsewhere": "Google sign-in doesn't work inside {app}. Use your email here, or open this page in {browser}.",
         "email": "Email",
         "password": "Password",
         "newPassword": "New password",
@@ -5935,6 +5937,7 @@
             "title": "Check your email",
             "verify": "We sent a link to {email}. Open it to finish making your account.",
             "reset": "If {email} has an account, we sent it a link to choose a new password.",
+            "sameBrowser": "Open it here, in this browser: your flight is kept in it.",
             "spam": "Not there in a few minutes? Look in spam, or send it again.",
             "resend": "Send it again",
             "resendIn": "Send again in {wait}",
@@ -6034,6 +6037,7 @@
             "phrase": "Keep going with a free account",
             "library": "A free account opens every song",
             "requests": "To ask for a song or vote for one, make a free account",
+            "flight": "Keep what you sang",
             "progress": "Save your progress with a free account",
             "reminders": "Reminders need an account, so we know where to send them",
             "share": "To share a link that stays yours, make a free account",
@@ -12021,12 +12025,55 @@
     "kite": {
         "title": "Fly the Song",
         "start": "Sing to fly",
+        "mic": {
+            "how": "Show me how",
+            "watch": "Watch a flight"
+        },
+        "inApp": {
+            "android": "The plane may not hear you in {app}. It flies best in Chrome.",
+            "ios": "The plane may not hear you in {app}. Copy the link into Safari.",
+            "copied": "Link copied. Now open {browser} and paste it.",
+            "thisApp": "this app"
+        },
+        "locked": "{song} **opens with a free account**. You can fly this one now.",
+        "lockedWatch": "Watch the flight you were sent",
+        "unreachable": "We couldn't reach the game just now. Give it a moment, then try again.",
+        "elsewhere": "That flight isn't here. A flight stays in the browser it was sung in.",
         "refused": "The plane needs your mic to fly. Allow the mic, then try again.",
         "noDrawing": "This browser can't draw the game.",
         "painting": "Painting the sky",
         "lost": "The picture is on its way back. Keep singing: your take is still recording.",
         "kept": "That flight was cut short. What you sang is kept.",
+        "recorded": {
+            "account": "Your singing is recorded and saved privately to your account.",
+            "guest": "Your singing is recorded and stays on this device until you sign in.",
+            "here": "Your singing is recorded and saved on this device."
+        },
+        "invite": {
+            "name": "Keep what you sang",
+            "what": "Free account. Every song opens too.",
+            "later": "Not now"
+        },
+        "saved": {
+            "account": "Saved privately to your account.",
+            "guest": "On this device until you sign in.",
+            "guestLink": "On this device until you **sign in**.",
+            "here": "Saved on this device.",
+            "link": "Shared by link."
+        },
+        "delete": {
+            "name": "Delete",
+            "ask": "Delete this flight?",
+            "back": "Your recording and its score go. You can bring it back from Recently deleted for 30 days.",
+            "gone": "Your recording and its score go. It's only on this device, so it can't come back.",
+            "link": "This flight's link stops working too.",
+            "voice": "The AI voice made from it stays. You can delete it in Settings.",
+            "keep": "Keep it",
+            "it": "Delete it",
+            "done": "That flight is deleted."
+        },
         "songs": {
+            "more": "Every song in the library opens with a **free account**.",
             "title": "Choose a song",
             "change": "Change",
             "search": "Search songs",
@@ -12076,9 +12123,14 @@
             "again": "Start over"
         },
         "share": {
+            "done": "Your flight is ready to share.",
             "title": "I sang {song}",
             "text": "I sang {song}: {stars} of {rings} rings.",
             "anyone": "Anyone with the link can hear you sing, watch your plane and see your fireworks. It isn't listed or searchable, and you can stop sharing at any time.",
+            "singAlong": "Let friends sing with you",
+            "singAlongOn": "Friends can sing along with you from this link.",
+            "singAlongPlus": "Friends open your link and sing along with your flight. It's free for them, with no account.",
+            "singAlongPlusAccount": "Friends open your link and sing along with your flight. It's free for them.",
             "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
         },
         "video": {
@@ -12087,7 +12139,10 @@
             "making": "Making your video. Keep this page open.",
             "seconds": "{seconds} seconds",
             "minutes": "{time} minutes",
-            "failed": "The video stopped before it was finished, so it wasn't saved. Your flight and its link are fine."
+            "failed": "The video stopped before it was finished, so it wasn't saved. Your flight is fine.",
+            "save": "Save the video",
+            "saveHint": "Your whole flight, to keep or post anywhere. No link needed. It takes about {time} to make.",
+            "ready": "Your video is ready"
         },
         "with": {
             "friend": "your friend",
@@ -12097,6 +12152,10 @@
             "alone": "Fly it yourself",
             "listen": "With headphones you hear {name} while you sing. On a speaker, you hear both voices at the end.",
             "gone": "That flight isn't here anymore, but you can fly this one.",
+            "paused": "{name}'s flight is just for listening now. You can fly the song yourself.",
+            "pausedUnnamed": "This flight is just for listening now. You can fly the song yourself.",
+            "hearFlight": "Hear {name}'s flight",
+            "hearFlightUnnamed": "Hear the flight",
             "part": "Harmony",
             "end": "You sang {song} with {name}",
             "stars": "{count, plural, one {Your voices met once} other {Your voices met # times}}",
@@ -12117,15 +12176,40 @@
         "choir": {
             "name": "AI choir",
             "with": "With your AI choir",
-            "about": "The other parts, sung by AI in a voice like yours, behind your own.",
-            "wait": "It takes a few minutes, and you can keep flying.",
-            "make": "Make my AI choir",
-            "lend": "It needs to hear you sing first, and this flight will do. Nothing is sent until you say so.",
-            "lendIt": "Use this flight",
-            "sing": "It needs to hear you sing first, for about 30 seconds.",
-            "next": "Continue",
-            "making": "Your AI choir is being made: {n} of {count} parts ready. Keep flying, and we'll say when it's done.",
-            "busy": "Your {song} AI choir is being made. This one can come after it."
+            "band": "Band",
+            "behind": "What plays behind you",
+            "offer": {
+                "name": "Add a choir of you",
+                "what": "AI voices like yours",
+                "no": "Not for me",
+                "hidden": "AI features are hidden. You can turn them back on in Settings."
+            },
+            "ask": {
+                "name": "A choir of you",
+                "about": "AI sings the {parts} in a voice like yours, behind the flight you just sang.",
+                "aboutMany": "AI sings the other parts in a voice like yours, behind the flight you just sang.",
+                "wait": "Ready in about {n} minutes.",
+                "free": "Your first one is free.",
+                "minutes": "Uses {m} of your {left} minutes this month.",
+                "songs": "Uses 1 of your {left} AI choir songs.",
+                "small": "You must be 18 or over. We keep this recording, and an AI voice made from it, just for you. Delete them any time. Unused for 12 months, they go. It's made on servers in the US.",
+                "agreed": "You've agreed to the terms already.",
+                "saved": "From the voice you saved. You've agreed to the terms already.",
+                "terms": "The terms",
+                "agree": "I agree, make my choir",
+                "make": "Make my choir"
+            },
+            "making": {
+                "name": "Making your AI choir",
+                "ready": "{n} of {total} voices ready. Keep flying.",
+                "tomorrow": "It's a busy day, so it'll be made tomorrow."
+            },
+            "ready": "Your AI choir is ready",
+            "failed": {
+                "name": "We couldn't make your choir.",
+                "saved": "Your flight is still saved.",
+                "free": "It hasn't cost you anything."
+            }
         }
     }
 }

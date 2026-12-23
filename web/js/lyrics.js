@@ -10,7 +10,7 @@ const VOWELS = new Set(['a', 'e', 'i', 'o', 'u', 'y']);
 const DIGRAPHS = ['ch', 'sh', 'th', 'ph', 'wh', 'ck', 'ng', 'gh', 'qu'];
 const ONSETS = new Set(['bl', 'br', 'cl', 'cr', 'dr', 'fl', 'fr', 'gl', 'gr', 'pl', 'pr', 'sc', 'sk', 'sl', 'sm', 'sn', 'sp', 'st', 'sw', 'tr', 'tw', 'wr', 'thr', 'shr', 'str', 'spr', 'scr', 'squ']);
 // Words the rules get wrong, as they're sung.
-const EXCEPTIONS = { every: ['ev', 'ery'], heaven: ['heav', 'en'], over: ['o', 'ver'], fire: ['fire'], hour: ['hour'], our: ['our'], lord: ['lord'], world: ['world'], people: ['peo', 'ple'], little: ['lit', 'tle'] };
+const EXCEPTIONS = { every: ['ev', 'ery'], heaven: ['heav', 'en'], over: ['o', 'ver'], fire: ['fire'], hour: ['hour'], our: ['our'], lord: ['lord'], world: ['world'], people: ['peo', 'ple'], little: ['lit', 'tle'], twinkle: ['twin', 'kle'] };
 
 const isVowel = (word, i) => VOWELS.has(word[i]) && !(word[i] === 'y' && (i === 0 || VOWELS.has(word[i - 1])) && i < word.length - 1);
 

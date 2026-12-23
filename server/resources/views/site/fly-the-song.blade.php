@@ -49,7 +49,7 @@
                  silent clip. --}}
             @php($film = \App\Support\Site\FlyFilm::film())
             @php($clip = $film ?? ['wide' => \App\Support\Pages\FlyPage::file('clip-wide.mp4'), 'tall' => \App\Support\Pages\FlyPage::file('clip-tall.mp4')])
-            <figure class="fp-clip" data-fly-clip data-wide="{{ $clip['wide'] }}" data-tall="{{ $clip['tall'] }}" data-label="{{ $film === null ? __('games.fly.clip.label') : __('site.fly_pitch.film_label') }}" @if ($film !== null) data-sound @endif>
+            <figure id="watch" class="fp-clip" data-fly-clip data-wide="{{ $clip['wide'] }}" data-tall="{{ $clip['tall'] }}" data-label="{{ $film === null ? __('games.fly.clip.label') : __('site.fly_pitch.film_label') }}" @if ($film !== null) data-sound @endif>
                 <p class="fp-clip-row"><a href="{{ $clip['wide'] }}" class="btn-secondary" data-fly-watch data-again="{{ __('games.fly.clip.again') }}"><x-site.icon name="play" size="16" /> <span>{{ $film === null ? __('games.fly.clip.watch') : __('site.fly_pitch.film') }}</span></a></p>
                 <div class="fp-stage" data-fly-stage>
                     @if ($film === null)

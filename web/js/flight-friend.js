@@ -10,7 +10,7 @@ import { trimDecoded } from './recorded-guides.js';
 
 export const TINT = 0x5fc4bc; // their plane's edges and streamer: light enough to read by day, at sunset and at night
 
-/** The shared flight `id`, or a refusal (api.js's ApiError) when it's gone. */
+/** The shared flight `id`, or a refusal (api.js's ApiError): gone, or `shared_paused`, only to watch while its singer hasn't Plus, with whose and which song it is (`body.flight`). */
 export async function meetFlight(id) {
     const { data } = await api.harmonies.flight(id);
     const [theirs] = data.flights;

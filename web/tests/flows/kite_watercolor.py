@@ -59,7 +59,7 @@ def journey(f):
     # Watch and Share are the two main buttons, equal and side by side; at most three quiet links under them (Hillel, 2026-12-22).
     pair = f.js("['watch', 'share'].map((k) => { const r = document.querySelector(`[data-kite-${k}]`).getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round); })")
     assert pair[0] == pair[1] and pair[0][2] >= 60, f"two equal main buttons: {pair}"
-    assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 5, "two buttons and three links"
+    assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 6, "two buttons, three links and Delete"
     # Flown again: still one line of rings, never the harmony's beside it (Hillel, 2026-12-22: "turn the green rings off by default").
     f.run("document.querySelector('[data-kite-again]').click()")
     f.wait(f"{PHASE} === 'tone'", what="the second flight's first moment")

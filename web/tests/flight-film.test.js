@@ -68,6 +68,37 @@ test('flight film: the plane comes home as the title goes, and is down and at re
     }
 });
 
+test('flight: opened again at its end, it has its ending, its last ring caught or not', async () => {
+    const course = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    for (const last of ['through', 'missed']) {
+        const sky = document.createElement('canvas');
+        Object.assign(sky.style, { position: 'fixed', left: '-1000px', top: '0', width: '72px', height: '128px' });
+        document.body.append(sky);
+        let scene = null;
+        try {
+            // As the game opens a kept flight and the shared page a voice already sung: painted at rest, joined, and finished, with no frame flown.
+            scene = await watercolorSceneSoon(sky, course, { sunrise: true, flight: 26 }, { signal: new AbortController().signal });
+            scene.rest(0, {});
+            const state = flight(course, { octave: 0 });
+            state.rings.forEach((ring) => (ring.state = 'through'));
+            state.rings.at(-1).state = last;
+            state.done = true;
+            scene.join(state);
+            const stars = scene.finish(state);
+            assert(stars.length >= state.rings.filter((ring) => ring.state === 'through').length, `${last}: ${stars.length} stars`);
+            for (let i = 0; i < 20; i++) scene.update(state, course.beats + 1, 1 / 20);
+            scene.render();
+            const { left, top } = scene.inSight().plane;
+            assert(Number.isFinite(left) && Number.isFinite(top), `${last}: the plane is nowhere: ${left}, ${top}`);
+        } finally {
+            putAway(sky);
+            scene?.dispose();
+            sky.remove();
+        }
+    }
+});
+
 test('flight film: a browser that says it can and never finishes is asked once more, then it\'s a no for a day; a yes is for that browser', async () => {
     const KEY = 'stackapella.flightFilm';
     const was = local.get(KEY);

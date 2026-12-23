@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Http\AppRoutes;
 use App\Support\Http\Hosts;
+use App\Support\Pages\FlyPage;
 use App\Support\Pages\PageGone;
 use Closure;
 use Illuminate\Http\Request;
@@ -50,6 +51,12 @@ final class HostRouting
             // An old install opens `/?app` (its start_url): that's the app, not the landing.
             if (($request->path() === '/' && ! $request->query->has('app')) || Hosts::isPublicPath($request) || $request->is('api', 'api/*')) {
                 return $next($request);
+            }
+
+            // Fly the Song's own name typed on the site: its page, while the game is open to everyone (302: the switch may go
+            // off again). One that asks for a song or a flight goes to the game itself, below.
+            if ($request->isMethod('GET') && $request->path() === 'fly-the-song' && ! $request->hasAny(['song', 'with', 'flown']) && FlyPage::live()) {
+                return redirect()->away(Hosts::publicUrl().FlyPage::PATH.(($query = $request->getQueryString()) !== null ? '?'.$query : ''), 302, ['Cache-Control' => 'no-store']);
             }
 
             // An address that is neither a page of the site nor one of the app's: a real 404, never a

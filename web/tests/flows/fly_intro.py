@@ -58,7 +58,8 @@ def only_paper(f, what):
     assert got["button"] and (not got["live"] or got["button"] - got["live"] < 1500), f"{what}: Sing to fly came long after the picture: {got}"
     f.wait("document.querySelector('[data-kite-drawn]') && !document.querySelector('[data-fly-paper]')", timeout=90, what=f"{what}: the picture")
     assert not f.js("!!document.querySelector('[data-fly-paper]')"), f"{what}: the opening's sheet was left behind"
-    assert f.js("getComputedStyle(document.querySelector('[data-kite-intro]')).opacity") == "1", f"{what}: the card hasn't settled"
+    # The paper goes once the picture covers it, which may be before the card has faded in (its lettering, 0.4 s at most, then 0.6 s).
+    f.wait("getComputedStyle(document.querySelector('[data-kite-intro]')).opacity === '1'", timeout=3, what=f"{what}: the card settled")
     assert f.js("document.querySelector('meta[name=theme-color]').content") == "#fcf8ee", f"{what}: the browser's bar"
     print(f"  {what}: {got['frames']} frames, {got['sheet']} on the paper")
 

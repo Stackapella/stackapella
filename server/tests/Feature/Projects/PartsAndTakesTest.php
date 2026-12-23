@@ -177,6 +177,29 @@ final class PartsAndTakesTest extends TestCase
         $this->assertNull($take->refresh()->binned_at);
     }
 
+    public function test_a_flight_deleted_takes_its_current_take_to_recently_deleted_and_back(): void
+    {
+        $this->owner();
+        [$project, $part] = $this->projectWithPart();
+        $take = $this->recordTake($part);
+        $this->savePart($part, $project, 1, ['currentTakeId' => $take->uuid, 'nudgeFrames' => 40])->assertOk();
+
+        $this->assertMatchesContract($this->deleteJson('/api/takes/'.$take->uuid.'?everywhere=1'), 'takes.delete', 204);
+        $this->assertNotNull($take->refresh()->binned_at);
+        $this->getJson('/api/bin')->assertJsonPath('data.0.id', $take->uuid);
+        // The part's as it was before it was sung, and the other devices hear of it.
+        $this->savePart($part, $project, 3)->assertOk()->assertJsonPath('data.currentTakeId', null);
+
+        $this->postJson('/api/takes/'.$take->uuid.'/restore')->assertOk()->assertJsonPath('data.currentTakeId', $take->uuid);
+        $this->deleteJson('/api/takes/'.$take->uuid.'?everywhere=sometimes')->assertUnprocessable();
+        $this->assertNull($take->refresh()->binned_at);
+
+        // Nobody else's.
+        $this->owner();
+        $this->deleteJson('/api/takes/'.$take->uuid.'?everywhere=1')->assertNotFound();
+        $this->assertNull($take->refresh()->binned_at);
+    }
+
     public function test_a_take_whose_part_is_gone_cant_come_back(): void
     {
         $this->owner();

@@ -28,9 +28,11 @@ return [
     // voice-capture, a hidden one-part template (Happy Birthday once, then For He's a Jolly Good Fellow once, about 30
     // seconds), listed nowhere; a singer may sing the song's own tune instead.
     'clip_template' => 'voice-capture',
+    // Twinkle is a first flight of Fly the Song (2026-12-23): five of its six lines, 30 seconds. While it's hidden in the library it's
+    // listed for staff alone (ClipTune::songs).
     // The tunes a singer may choose for their clip (Hillel, 2026-11-23), in the order shown, voice-capture (shown as Happy
     // Birthday) first, each with the beat it stops on (a phrase start, about 30 seconds in; null: the whole tune).
-    'clip_templates' => ['voice-capture' => null, 'silent-night' => 36, 'amazing-grace' => 36, 'joy-to-the-world' => 63],
+    'clip_templates' => ['voice-capture' => null, 'silent-night' => 36, 'amazing-grace' => 36, 'joy-to-the-world' => 63, 'twinkle-twinkle-little-star' => 40],
     // The free song is the song they sang (Hillel, 2026-11-23: "more expected"): each clip tune's song, itself unless
     // named here.
     'clip_songs' => ['voice-capture' => 'happy-birthday'],

@@ -6,7 +6,7 @@
 
 import { audio, engine, openMic } from '../audio.js';
 import { t } from '../i18n.js';
-import { adviceFor, boldParts, BROWSER_WORDS, CAUSES, closeMicHelp, DEVICE_WORDS, DRAWINGS, micHelp, placeHere, PLATFORMS, reloadForMic, SYSTEMS } from '../mic-help.js';
+import { adviceFor, boldParts, BROWSER_WORDS, CAUSES, chromeIntent, closeMicHelp, DEVICE_WORDS, DRAWINGS, micHelp, placeHere, PLATFORMS, reloadForMic, SYSTEMS } from '../mic-help.js';
 import { micDb } from '../mic-check.js';
 import { Icon } from './icon.js';
 import { LevelMeter } from './level-meter.js';
@@ -262,15 +262,6 @@ export const MicHelpHost = {
  * can't share it (docs/onboarding-review.md, step 1): say so first, with how to open the page in
  * the phone's browser and Copy link. The lesson's own button carries on anyway.
  */
-/**
- * An Android intent that opens `url` in Chrome, out of an app's own browser; where Chrome isn't installed, the browser
- * falls back to the same page.
- */
-export function chromeIntent(url) {
-    const page = new URL(url);
-    return `intent://${page.host}${page.pathname}${page.search}#Intent;scheme=${page.protocol.replace(':', '')};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(page.href)};end`;
-}
-
 export const InAppCard = {
     components: { Icon },
     props: { app: { type: String, required: true } },

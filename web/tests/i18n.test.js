@@ -13,6 +13,19 @@ test('i18n: messages fill in their arguments, and numbers are formatted for the 
     same(t('no.such.key'), ''); // never a raw key on screen
 });
 
+test('i18n: a name that ends in a period never gets a second one at the end of a sentence', async () => {
+    const locales = await Promise.all(['en', 'es'].map(async (lang) => (await fetch(`/locales/${lang}.json`)).json()));
+    for (const { kite } of locales) { // every sentence in Fly the Song that a singer's name ends
+        for (const words of [kite.end.voice, kite.with.stays]) {
+            assert(words.endsWith('{name}.'), words);
+            assert(format(words, { name: 'Ada E.' }).endsWith(' Ada E.'), format(words, { name: 'Ada E.' }));
+            assert(format(words, { name: 'Ada' }).endsWith(' Ada.'), format(words, { name: 'Ada' }));
+        }
+    }
+    same(format('With {name}. Then on.', { name: 'Ada E.' }), 'With Ada E. Then on.');
+    same(format('{name}, {song}...', { name: 'Ada E.', song: 'Hm.' }), 'Ada E., Hm....');
+});
+
 test('i18n: plurals pick the case by Intl.PluralRules, with exact matches first', async () => {
     same(t('studio.partCount', { count: 1 }), '1 part');
     same(t('studio.partCount', { count: 3 }), '3 parts');

@@ -27,7 +27,7 @@
     $primary = $pill.' border: none; background: #3b2c2a; color: #f7f0e1;';
     $secondary = $pill.' border: 1.5px solid rgba(59, 44, 42, 0.45); background: transparent; color: #3b2c2a;';
     $disc = 'display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: rgba(20, 16, 30, 0.42); color: #fffaf0; cursor: pointer;';
-    // "Learn this song" until the game is open to everyone: then a friend may sing harmony with them, or fly it.
+    // "Learn this song" until the game is open to everyone: then a friend may sing harmony with them (while they have Plus), or fly it.
     $on = $links['learn'] ?? $links['app'];
     $sing = $sharer !== null ? __('sharing.page.flight.sing', ['name' => $sharer]) : __('sharing.page.flight.sing_this');
 @endphp
@@ -67,19 +67,23 @@
                     <button type="button" style="{{ $primary }} display: none;" data-play data-shown="flex"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>{{ __('sharing.page.flight.play') }}</button>
                     @if ($links['sing'])
                         <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-sing>{{ $sing }}</a>
+                    @elseif ($links['fly'])
+                        <a href="{{ $links['fly'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
                     @endif
                 </div>
             </div>
             <div class="fs-end" style="display: none;" data-end data-shown="flex">
                 <div style="{{ $card }} text-align: center;">
                     <p style="{{ $heading }}" translate="no">{{ $harmony['title'] }}</p>
-                    <p style="{{ $second }} margin-top: 6px; color: #b4472e;" data-stars>{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
+                    <p style="{{ $second }} margin-top: 6px; color: #b4472e;" data-stars data-says="{{ __('sharing.page.flight.stars', ['stars' => '#', 'rings' => strlen($flight['rings'])]) }}">{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
                     <div class="fs-on">
                         @if ($links['sing'])
                             <a href="{{ $links['sing'] }}" style="{{ $primary }}" data-sing>{{ $sing }}</a>
                             @if ($links['fly'])
                                 <a href="{{ $links['fly'] }}" style="{{ $secondary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
                             @endif
+                        @elseif ($links['fly'])
+                            <a href="{{ $links['fly'] }}" style="{{ $primary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
                         @else
                             <a href="{{ $on }}" style="{{ $primary }}" data-learn>{{ __($links['learn'] ? 'sharing.page.flight.learn' : 'sharing.page.make') }}</a>
                         @endif

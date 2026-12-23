@@ -186,7 +186,7 @@ def journey(f):
     f.run("""window.sung = []; window.cards = new Set(); let was = null; const look = () => { const card = document.querySelector('[data-kite-words] > div'); const now = card?.querySelectorAll('[data-word=now]') ?? [];
         if (now.length > 1) sung.push('two at once'); if (now[0] && now[0] !== was) { was = now[0]; sung.push(was.textContent); }
         if (card?.offsetWidth) cards.add(`${card.offsetWidth} x ${card.offsetHeight}`); if (document.querySelector('[data-kite]')) requestAnimationFrame(look); }; look();""")
-    f.run("const won = () => { const r = document.querySelector('[data-kite]'); if (r?.dataset.kite === 'done') window.won ??= performance.now(); if (r?.querySelector('[data-kite-end]')) return void (window.carded = performance.now()); if (r) requestAnimationFrame(won); }; won();")
+    f.run("const won = () => { const r = document.querySelector('[data-kite]'); if (r?.dataset.kite === 'done') window.won ??= performance.now(); const told = r?.querySelector('[data-kite-told]'); if (told && document.activeElement === told) window.told ??= told.textContent.trim(); const tally = r?.querySelector('[data-ring-count]'); if (tally) { const n = Number(tally.dataset.ringCount); if (n !== window.tallied?.at(-1)) (window.tallied ??= []).push(n); const b = tally.getBoundingClientRect(); (window.tallyAt ??= new Set()).add(`${b.x} ${b.y} ${b.width} ${b.height}`); } if (r?.querySelector('[data-kite-end]')) return void (window.carded = performance.now()); if (r) requestAnimationFrame(won); }; won();")
     quiet_moment(f, 5, "the first phrase's rings")
     f.wait("document.querySelector('[data-kite-words] [data-word=now]')", what="the word being sung, under the plane")
     clear_view(f)
@@ -197,6 +197,12 @@ def journey(f):
     f.wait("document.activeElement?.hasAttribute('data-kite-end')", timeout=10, what="the end card, focus with it")
     waited = f.js("window.carded - window.won")
     assert waited >= 1400, f"the end card came over the win, {waited} ms after it"
+    assert f.js("window.told") == "28 of 28 rings", f"a screen reader is told at once: {f.js('window.told')}"
+    # The rings are counted as they go up, on a card that never moves, and the end card says the same.
+    tallied = f.js("window.tallied ?? []")
+    if not f.js("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+        assert tallied and tallied == sorted(set(tallied)) and tallied[-1] == 28 and len(tallied) >= 6, f"the rings counted: {tallied}"
+        assert f.js("window.tallyAt.size") == 1, f"the count's card moved: {f.js('[...window.tallyAt].join()')}"
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "28", f"sung on its beats, every ring should be flown through: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     sung = f.js("window.sung.join(' ')")

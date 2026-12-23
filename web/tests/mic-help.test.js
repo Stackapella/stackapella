@@ -1,10 +1,9 @@
 // "Let's get your mic working" (js/mic-help.js): each browser and device gets its own steps, and
 // each of getUserMedia's failures its own plain cause.
-import { adviceFor, CAUSES, deviceOf, diagnose, micFailKind, PLATFORMS } from '/js/mic-help.js';
+import { adviceFor, appBrowser, CAUSES, chromeIntent, deviceOf, diagnose, micFailKind, PLATFORMS } from '/js/mic-help.js';
 import { KINDS } from '/js/usage.js';
 import { GAP, hearFirstClip, MIDDLE, VOICES } from '/js/components/hear-first.js';
 import { chordAround } from '/js/components/chord-moment.js';
-import { chromeIntent } from '/js/components/mic-help.js';
 import { assert, test } from './harness.js';
 
 const UA = {
@@ -31,6 +30,18 @@ test('mic help: each browser and device is told apart from its user agent', () =
     assert(deviceOf(UA.instagram).inApp === 'Instagram' && deviceOf(UA.facebookAndroid).inApp === 'Facebook', 'apps’ own browsers');
     assert(deviceOf(UA.macChrome).os === 'mac' && deviceOf(UA.winEdge).os === 'windows', 'systems');
     for (const id of Object.values(expect)) assert(PLATFORMS[id]?.steps.length >= 2, `${id} has steps`);
+});
+
+test('mic help: an app’s own browser is known by its name, or by what it leaves out', () => {
+    const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    const android = 'Mozilla/5.0 (Linux; Android 16; Pixel 9 Build/BP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36';
+    const at = (userAgent, more = {}) => JSON.stringify(appBrowser({ userAgent, ...more }));
+    assert(at(UA.instagram) === '{"app":"Instagram","browser":"Safari"}', at(UA.instagram));
+    assert(at(UA.facebookAndroid) === '{"app":"Facebook","browser":"Chrome"}', at(UA.facebookAndroid));
+    assert(at(`${ios} Reddit/Version 2026.50.0`) === '{"app":"Reddit","browser":"Safari"}', 'Reddit');
+    assert(at(ios) === '{"app":null,"browser":"Safari"}' && at(android) === '{"app":null,"browser":"Chrome"}', 'one that does not say its name');
+    for (const real of ['iosSafari', 'iosChrome', 'iosFirefox', 'androidChrome', 'samsung', 'androidFirefox', 'macChrome', 'macSafari', 'winEdge']) assert(at(UA[real]) === 'null', real);
+    assert(at(ios, { standalone: true }) === 'null', 'the installed app');
 });
 
 test('mic help: each failure is a plain cause', () => {

@@ -1,6 +1,7 @@
 // The way into Fly the Song (js/fly-song.js; the fly_song switch): who may open it, when Home shows its card and where, and
 // which songs' sheets offer it.
-import { MIN_NOTES, flies, flyCardShown, flySongOn, mayFly, songFlies } from '/js/fly-song.js';
+import { ApiError } from '/js/api.js';
+import { MIN_NOTES, flies, flyCardShown, flySongOn, knowIfOpen, mayFly, songFlies } from '/js/fly-song.js';
 import { local } from '/js/storage.js';
 import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
@@ -68,4 +69,48 @@ test('fly song: a song\'s sheet offers it for an open song whose notes are here,
     assert(!songFlies({ reviewed: false, parts: [part(20)] }), 'a draft');
     assert(!songFlies({ reviewed: true, summary: true, parts: [part(20)] }), 'its notes not here');
     assert(!songFlies({ reviewed: true, parts: [part(5)] }), 'too short');
+});
+
+/** knowIfOpen with a server that answers each of `answers` in turn (an ApiError is thrown): what it says, how often it asked and the waits. */
+async function asking(...answers) {
+    const was = { me: account.me, loaded: account.loaded, config: account.config };
+    const before = local.get('stackapella.flySong');
+    Object.assign(account, { me: null, loaded: true, config: null });
+    local.set('stackapella.flySong', '');
+    const waits = [];
+    let asked = 0;
+    try {
+        const known = await knowIfOpen({
+            ask: async () => {
+                const answer = answers[Math.min(asked++, answers.length - 1)];
+                if (answer instanceof Error) throw answer;
+                account.config = answer;
+            },
+            pause: async (seconds) => waits.push(seconds),
+        });
+        return { known, asked, waits, open: mayFly() };
+    } finally {
+        Object.assign(account, was);
+        local.set('stackapella.flySong', before ?? '');
+    }
+}
+const refused = (status, more = {}) => new ApiError({ status, code: status ? 'server_error' : 'offline', operation: 'auth.config', ...more });
+
+test('fly song: a server that turns a guest away for a moment (429) is asked again, and the game opens', async () => {
+    const { known, asked, waits, open } = await asking(refused(429, { retryAfter: 1200 }), { flySong: true });
+    assert(known && open && asked === 2, JSON.stringify({ known, open, asked }));
+    assert(waits.length === 1 && waits[0] < 2, `never as long as the server says, with someone watching: ${waits}`);
+});
+
+test('fly song: a server that stays busy (429) or fails (500), and no network, are asked a few times, longer apart each time, and are never called closed', async () => {
+    for (const status of [429, 500, 0]) {
+        const { known, asked, waits } = await asking(refused(status));
+        assert(known === false && asked === 4, `${status}: ${asked}`);
+        assert(waits.every((wait, i) => i === 0 || wait > waits[i - 1]), `${status}: ${waits}`);
+    }
+});
+
+test('fly song: closed is the server\'s own answer, taken at once', async () => {
+    const { known, asked, open } = await asking({ flySong: false });
+    assert(known && !open && asked === 1, JSON.stringify({ known, open, asked }));
 });

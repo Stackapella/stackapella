@@ -71,8 +71,8 @@ test('flight choice: nobody meets the same rare moment again till they have met 
 });
 
 test('flight choice: a land\'s own wonder is one to hope for: about every other flight, and not three running', async () => {
-    for (const id of ['twinkle-twinkle-little-star', 'silent-night']) {
-        const course = courseFrom(await fetch(`/tests/templates/${id}.json`).then((r) => r.json()));
+    for (const song of ['/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
+        const course = courseFrom(await fetch(song).then((r) => r.json()));
         const land = worldFor(course.song);
         const n = 40 * 10;
         const came = {};

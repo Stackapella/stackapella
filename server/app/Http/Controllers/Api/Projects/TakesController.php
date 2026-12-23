@@ -10,6 +10,7 @@ use App\Actions\Projects\PartTakes;
 use App\Actions\Projects\RestoreTake;
 use App\Actions\Projects\StartTake;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Projects\DeleteTakeRequest;
 use App\Http\Requests\Projects\RestoreTakeRequest;
 use App\Http\Requests\Projects\StartTakeRequest;
 use App\Http\Resources\Projects\PartResource;
@@ -91,11 +92,11 @@ final class TakesController extends Controller
     }
 
     /**
-     * takes.delete: a kept take to Recently deleted; never the part's current one.
+     * takes.delete: a kept take to Recently deleted; the part's current one only when it's to go from everywhere.
      */
-    public function destroy(string $take, PartTakes $takes, #[CurrentUser] User $user): Response
+    public function destroy(DeleteTakeRequest $request, string $take, PartTakes $takes, #[CurrentUser] User $user): Response
     {
-        $takes->delete($user, $take);
+        $takes->delete($user, $take, $request->boolean('everywhere'));
 
         return response()->noContent();
     }

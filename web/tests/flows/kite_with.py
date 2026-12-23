@@ -2,7 +2,7 @@
 link opens their song, key and country with their name; Fly free, one of its two buttons, asks for no note and no part. On headphones their voice is heard, on
 time with their plane; thirds braid and leave stars, the tune itself flies close, and a phrase left out costs nothing. As it ends both voices play
 together, with both planes, before anything is asked; then the card says it's kept here and nothing was sent. On a speaker their voice waits for the end.
-A link to one that's gone says so and opens the song. The friend's flight is flight-v1.json, its voice a tone made from its own line.
+A link to one that's gone says so and opens the song; one whose singer's Plus has ended opens its song too, to fly alone. The friend's flight is flight-v1.json, its voice a tone made from its own line.
 """
 import json
 import sys
@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
@@ -26,7 +27,9 @@ GIVEN = r"""const [{ api, ApiError }, { unpackLine }] = await Promise.all([impor
     samples.forEach((x, i) => bytes.setInt16(44 + i * 2, x * 32767, true));
     window.friendVoice = samples;
     const data = { id: 'abc123abc123', title: 'Amazing Grace', template: { id: song.id, version: 1 }, song, land: theirs.land, shift: theirs.shift, beatZeroSeconds: AHEAD, audio: { url: URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })), type: 'audio/wav', sampleRate: rate, frames: samples.length }, flights: [{ ...theirs, name: 'Dana' }], addsOpen: false };
-    api.harmonies.flight = async (id) => { window.askedFor = id; if (id !== data.id) throw new ApiError(404, { code: 'not_found', message: '' }); return { data }; };""".replace("FLIGHT", json.dumps(FLIGHT)).replace("AHEAD", str(AHEAD))
+    api.harmonies.flight = async (id) => { window.askedFor = id; const no = (status, code, body = null) => new ApiError({ status, code, body, operation: 'harmonies.flight' });
+        if (id === 'pausedpaused') throw no(403, 'shared_paused', { flight: { name: 'Dana', song: song.id, part: 'soprano' } });
+        if (id !== data.id) throw no(404, 'not_found'); return { data }; };""".replace("FLIGHT", json.dumps(FLIGHT)).replace("AHEAD", str(AHEAD))
 # A third above the tune in its first phrase (in G: each note's own third), the tune an octave down in the second, nothing in the third, thirds in the last.
 HARMONIZE = r"""(() => { const root = document.querySelector('[data-kite]'); const start = Number(root.dataset.kiteStart); const spb = Number(root.dataset.kiteSpb); const notes = JSON.parse(root.dataset.kiteNotes);
     const { c, osc, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); const third = { 7: 4, 9: 3, 11: 3, 2: 4, 4: 3 }; const last = notes.at(-1)[0];
@@ -132,6 +135,18 @@ def journey(f):
     f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-gone]')", timeout=60, what="said, and a song to fly all the same")
     f.no_sideways("a flight that's gone")
     f.shot("gone")
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("!document.querySelector('[data-kite]')", what="out of the game")
+
+    # One whose singer hasn't Plus (now): its song to fly alone, the way to hear it, and nothing of money.
+    here(f, "/fly-the-song?with=pausedpaused")
+    f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-paused]')", timeout=60, what="only to watch now, and said")
+    assert f.js("document.querySelector('[data-kite-paused]').textContent") == t(f, "kite.with.paused", {"name": "Dana"})
+    assert f.js(f"{ROOT}.dataset.kiteSongId") == "amazing-grace" and not f.js("!!document.querySelector('[data-kite-gone], [data-kite-with], [data-kite-locked]')")
+    assert f.js("new URL(document.querySelector('[data-kite-paused-hear]').href).pathname") == "/h/pausedpaused"
+    assert "plus" not in f.js(f"{ROOT}.innerText").lower()
+    f.no_sideways("a flight only to watch")
+    f.shot("paused")
 
 
 if __name__ == "__main__":

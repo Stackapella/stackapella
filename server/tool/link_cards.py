@@ -349,8 +349,8 @@ def landing(tmp):
 # After a change to the game's look: a new still, then the first line again (and the songs' that are drawn).
 FLY_OUT = OUT / "fly"
 FLY_STILL = Path(__file__).resolve().parent / "fly" / "valley.jpg"
-# The songs drawn by a bare `fly` run: the first level, its tune and its harmony parts.
-FLY_DEFAULT = ["amazing-grace", "amazing-grace:alto", "amazing-grace:tenor", "amazing-grace:bass"]
+# The songs drawn by a bare `fly` run: a first flight's song and the next, each tune and its harmony parts.
+FLY_DEFAULT = [f"{song}{part}" for song in ("twinkle-twinkle-little-star", "amazing-grace") for part in ("", ":alto", ":tenor", ":bass")]
 
 # Each layout, in its own pixels: the words' box (left, top, width), the paper's box, the picture's box, and the part of the
 # still it shows (left, top, right, bottom), the plane and its ring near the middle; `ring` is where those two are on the card

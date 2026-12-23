@@ -7,6 +7,7 @@
 // what it's made from are pure (tests/flight-victory.test.js). The bells, the bang, the crackle and the room are worked out here a piece a
 // frame while the song is flown (`bellsFor`), so the end only plays them. Everything's on the audio clock.
 
+import { bar, hertz, noise, room } from './flight-bells.js';
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
 import { figureOf, SUNRISE } from './flight-moment-sounds.js';
 import { chordAt, everyNote } from './kite-game.js';
@@ -17,6 +18,8 @@ export const LIGHT = RISE + READ - 1.2; // when the horizon first warms, the las
 export const FIRST_LIGHT = 2.6; // when the first of the farewell opens: the melody nearly written
 /** When ring `i` of `n` reaches its star, as a share of RISE: the first few apart, then quicker and quicker. */
 export const arrives = (i, n) => 0.36 + 0.44 * (i / Math.max(1, n - 1)) ** 0.8;
+/** And in seconds from the song's end: when it opens in the sky, its note sounds and it's counted (flight-count.js). */
+export const opensAt = (i, n) => RISE * arrives(i, n);
 
 const MOST = 30; // chimes: more than this in a second and a half is a buzz
 const FEW = 14; // for a quiet song
@@ -75,7 +78,7 @@ function climb(caught, scale, { most, from, lift, end }) {
         const at = ladder.reduce((best, _, k) => (far(k) < far(best) ? k : best), 0);
         last.shift();
         last.push(at);
-        return { at: RISE * arrives(i, n), midi: j === count - 1 ? end : ladder[at], up, pan: caught[i].x * 0.75 };
+        return { at: opensAt(i, n), midi: j === count - 1 ? end : ladder[at], up, pan: caught[i].x * 0.75 };
     });
 }
 
@@ -107,6 +110,8 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     const crowd = Math.max(1, chimes.length / 12) ** -0.35; // many together are no louder than a few
     const lit = chimes.at(-1).at;
     for (const { at, midi, up, pan } of chimes) score.push({ kind: 'chime', at, midi, pan, level: (quiet ? 0.52 + 0.1 * up : 0.5 + 0.4 * up) * crowd, long: quiet ? 0.9 : Math.max(0.12, Math.min(0.45, lit + 0.12 - at)) }); // damped as the line begins
+    // The last one has a body, an octave under it: the count of the rings comes to its number there.
+    score.push({ kind: 'chime', at: lit + 0.012, midi: chimes.at(-1).midi - 12, pan: chimes.at(-1).pan * 0.5, level: quiet ? 0.36 : 1.2, long: quiet ? 0.9 : 0.4 });
 
     // Home meets the first of the great fireworks, which come together at the end of the farewell.
     const shots = programme(share, RISE + READ - FIRST_LIGHT).map((shot) => ({ ...shot, at: FIRST_LIGHT + shot.at }));
@@ -199,74 +204,6 @@ export function victoryOf(course, state, { placed, quiet, still, moment, until }
     return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until });
 }
 
-const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
-
-// A small steel bar over a wooden box, as in a celesta: nearly all its own note, a second one a hair away so it shimmers, and a free bar's
-// overtones (2.76, 5.4 and 8.9 times), gone in a moment. [times the pitch, level, seconds to 1/e at 1 kHz: lower notes ring longer]
-const BAR = [[1, 1, 0.62], [1.0012, 0.4, 0.8], [2, 0.08, 0.3], [2.756, 0.24, 0.2], [5.404, 0.09, 0.08], [8.933, 0.025, 0.035]];
-const BAR_SECONDS = 2.6;
-
-function bar(rate, midi, random) {
-    const f = hertz(midi);
-    const slower = Math.sqrt(1000 / f);
-    const out = new Float32Array(Math.round(rate * BAR_SECONDS));
-    for (const [times, level, held] of BAR) {
-        if (f * times > rate * 0.42) continue;
-        const w = (2 * Math.PI * f * times) / rate;
-        const decay = Math.exp(-1 / (rate * held * slower));
-        const a = 2 * Math.cos(w) * decay;
-        const b = -decay * decay;
-        const end = Math.min(out.length, Math.round(rate * held * slower * 8));
-        let one = (-Math.sin(w) / decay) * level;
-        let two = (-Math.sin(2 * w) / decay ** 2) * level;
-        for (let i = 0; i < end; i++) {
-            const now = a * one + b * two;
-            out[i] += now;
-            two = one;
-            one = now;
-        }
-    }
-    const soft = Math.round(rate * 0.0016); // felt: no click
-    for (let i = 0; i < soft; i++) out[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / soft);
-    // The mallet itself: a tap of paper.
-    const g = 2 * Math.sin((Math.PI * 2800) / rate);
-    let lowest = 0;
-    let band = 0;
-    for (let i = 0; i < rate * 0.03; i++) {
-        lowest += g * band;
-        band += g * (random() - lowest - band);
-        out[i] += band * 0.11 * Math.min(1, i / 20) * Math.exp(-i / (rate * 0.004));
-    }
-    const fade = Math.round(rate * 0.3);
-    for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
-    return out;
-}
-
-/** One side of the room: a wide valley at night, two seconds, its high notes the first to go. */
-function room(rate, random) {
-    const out = new Float32Array(rate * 2);
-    const first = Math.round(rate * 0.016);
-    const duller = Math.exp(-1.6 / rate);
-    const quieter = Math.exp(-3.45 / rate);
-    let bright = 0.62;
-    let level = 1;
-    let dark = 0;
-    let slow = 0;
-    let energy = 0;
-    for (let i = first; i < out.length; i++) {
-        dark += (bright + 0.05) * (random() - dark);
-        slow += 0.02 * (dark - slow);
-        const v = (dark - slow) * level * Math.min(1, (i - first) / (rate * 0.02), (out.length - i) / (rate * 0.2));
-        out[i] = v;
-        energy += v * v;
-        bright *= duller;
-        level *= quieter;
-    }
-    const even = 1 / Math.sqrt(energy);
-    for (let i = first; i < out.length; i++) out[i] *= even;
-    return out;
-}
-
 /** A firework come down: drops of light on paper, thick at first. */
 function crackle(rate, random) {
     const out = new Float32Array(Math.round(rate * 1.6));
@@ -285,14 +222,7 @@ function crackle(rate, random) {
  */
 export function bellsFor(ctx, course, { quiet = false, moment = null, until = null } = {}) {
     const rate = ctx.sampleRate;
-    let seed = 7;
-    /** Noise, -1 to 1: the same every time. */
-    const random = () => {
-        seed ^= seed << 13;
-        seed ^= seed >>> 17;
-        seed ^= seed << 5;
-        return seed / 2147483648;
-    };
+    const random = noise(); // the same every time
     const made = new Map();
     const buffer = (...sides) => {
         const kept = ctx.createBuffer(sides.length, sides[0].length, rate);
@@ -337,7 +267,7 @@ const SEATS = 9; // places from left to right
 const DRUM = [[1, 1, 0.42], [1.5, 0.45, 0.28], [1.98, 0.35, 0.2], [2.44, 0.18, 0.12]]; // a kettledrum's: [times the pitch, level, seconds to 1/e]
 
 /** Plays `score` on `ctx` from `start` (its clock) with `bells`, `into` a node in place of the speakers. Returns `stop()`, for leaving early or flying again. */
-export function playVictory(ctx, score, start, bells, { into = ctx.destination } = {}) {
+export function playVictory(ctx, score, start, bells, { into = ctx.destination, cents = 0 } = {}) {
     const out = ctx.createGain();
     out.gain.value = LOUD;
     // As it is up to KNEE; above that, where a song's bells, strings and drum happen to peak together, bent to stay under 0.85.
@@ -384,7 +314,7 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination }
                 own.connect(open);
                 for (const side of [-1, 1]) {
                     const bow = Object.assign(ctx.createOscillator(), { type: 'sawtooth' });
-                    bow.detune.value = side * (3 + player);
+                    bow.detune.value = side * (3 + player) + cents;
                     bow.frequency.setValueAtTime(hertz(midi), at);
                     steps.slice(1).forEach((step) => bow.frequency.setTargetAtTime(hertz(step.midis[player]), start + step.at - 0.02, 0.008));
                     const place = ctx.createStereoPanner();
@@ -397,6 +327,7 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination }
         drum({ midi, level }, at) {
             for (const [times, share, held] of DRUM) {
                 const skin = ctx.createOscillator();
+                skin.detune.value = cents;
                 skin.frequency.setValueAtTime(hertz(midi) * times * 1.06, at);
                 skin.frequency.setTargetAtTime(hertz(midi) * times, at, 0.03);
                 const gain = shaped(at, 0.006, level * share * LEVELS.drum, held);
@@ -450,6 +381,7 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination }
     /** A bar struck: the softer, the darker. */
     function struck({ kind, midi, level, pan, long }, at, bright) {
         const source = sample(midi);
+        source.playbackRate.value = 2 ** (cents / 1200);
         const gain = ctx.createGain();
         gain.gain.value = LEVELS[kind] * level;
         if (long) gain.gain.setTargetAtTime(0, at + long, 0.2);

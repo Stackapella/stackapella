@@ -29,8 +29,8 @@ for (const kind of ['w1_day', 'w1_take', 'w1_min']) KINDS.add(kind);
 for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv_share_tap:member', 'bv_resume', 'bv_stop:age', 'bv_stop:email', 'bv_stop:check', 'bv_stop:upload', 'bv_stop:beta', 'bv_sheet_tap']) KINDS.add(kind);
 // Fly the Song (views/kite.js, a staff-only prototype; kite_ its legacy names): a flight started, one flown to the end, its
 // song or part page opened, its rings shared, and a flight that flew a harmony ring. Its AI choir
-// (components/flight-choir.js): heard, asked for, a flight lent as its recording, or begun on the choir's page.
-for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_on', 'flight_choir_asked', 'flight_choir_lent', 'flight_choir_start']) KINDS.add(kind);
+// (components/flight-choir.js): offered at a flight's end, asked for, and heard behind it.
+for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on']) KINDS.add(kind);
 // AI voices (docs/ai-voices-build-plan.md, phase 1): a playback start in which at least one AI part sings (js/ai-voices.js).
 KINDS.add('ai_heard');
 // Practise the set (docs/practice-playlist-plan.md): a set started, and Repeat my part used.
@@ -137,7 +137,7 @@ for (const kind of [
     // A friend arriving from lesson 1's note card (docs/improvement-log.md, row 4): asked for theirs, and theirs found.
     'note_friend_seen', 'note_friend_found',
     // The account nudges: an account made, by what asked for it, and each nudge's Not now.
-    'su_week', 'su_songs', 'su_unit', 'su_risk', 'su_school', 'su_groups', 'su_friends', 'su_voice', 'su_plus', 'su_template', 'su_sheet', 'su_settings', 'su_daily',
+    'su_week', 'su_flight', 'su_songs', 'su_unit', 'su_risk', 'su_school', 'su_groups', 'su_friends', 'su_voice', 'su_plus', 'su_template', 'su_sheet', 'su_settings', 'su_daily',
     ...NUDGES.map((ask) => `ask_${ask}_not`),
     'sug_melody', 'sug_part', 'sug_switch',
     'daily_viewed', 'daily_sung',

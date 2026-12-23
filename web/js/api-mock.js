@@ -415,6 +415,9 @@ async function stateful(operation, params, body, cases, query = {}) {
         const choirEmail = tabStorage.get('stackapella.mockChoirEmailSwitch') !== '0';
         // The singing test's switches (stackapella.mockSingingTest / mockSingingTestBoards, this tab: '1' on).
         const singingTest = tabStorage.get('stackapella.mockSingingTest') === '1';
+        // auth.config refused, for a flow (stackapella.mockConfigDown, this tab: the status, 429 or 500): a busy server.
+        const down = Number(tabStorage.get('stackapella.mockConfigDown'));
+        if (down) return respond(down, { message: 'busy', code: down === 429 ? 'rate_limited' : 'server_error' });
         const singingTestBoards = tabStorage.get('stackapella.mockSingingTestBoards') === '1';
         // A self-hosted install, for this tab (`stackapella.mockSelfHosted`): the licence's credit shows.
         const selfHosted = tabStorage.get('stackapella.mockSelfHosted') === '1' || !!data.selfHosted;
@@ -436,6 +439,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet;
         // Fly the Song open to everyone (fly_song), on for a flow (stackapella.mockFlySong, this tab).
         const flySong = tabStorage.get('stackapella.mockFlySong') === '1' || !!data.flySong;
+        // Shared flights (flight_shares), on for a flow (stackapella.mockFlightShares, this tab).
+        const flightShares = tabStorage.get('stackapella.mockFlightShares') === '1' || !!data.flightShares;
         // The next part of your song (next_part), on for a flow (stackapella.mockNextPart, this tab).
         const nextPart = tabStorage.get('stackapella.mockNextPart') === '1' || !!data.nextPart;
         // Choir seats' switch (choir_seats), on for a flow (stackapella.mockChoirSeats, this tab); the seats themselves below.
@@ -466,7 +471,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

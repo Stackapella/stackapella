@@ -1,6 +1,6 @@
 """The way into Fly the Song, the fly_song switch (js/fly-song.js; docs/kite-game-plan.md, "The way in"). On: a guest goes from
-Home's one card, under their lesson and songs, into the game's start; a song page's link opens on that song, or asks for the
-free account when the song needs one and comes back to that flight; the song sheet's More ways has one row for it. Someone who
+Home's one card, under their lesson and songs, into the game's start; a song page's link opens on that song, or on one they can
+fly now when the song needs a free account, whose link comes back to that song; the song sheet's More ways has one row for it. Someone who
 hasn't finished a first lesson sees no card. Off: no card and no row, for staff either, and a member is still sent Home.
 """
 import sys
@@ -70,16 +70,22 @@ def journey(f):
     assert words[0] > 260 and words[1] < 30, f"its words are one line, with room beside the picture: {words}"
     f.shot("home-card")
     f.run(f"{CARD}.click()")
-    on_the_start(f, "michael-row")  # a first flight's (kite_first.py)
+    on_the_start(f, "twinkle-twinkle-little-star")  # a first flight's (kite_first.py)
     f.run(HEADPHONES)
     f.shot("start-from-home")
 
     # A song page's links, as the server writes them (App\\Support\\Templates\\FlySong): a song a guest can fly, then one that
-    # needs the free account, which comes back to its flight.
+    # needs the free account: they fly a free one now, and the account's link comes back to theirs.
     f.go("/fly-the-song?song=michael-row&ref=song-fly", PHASE)
     on_the_start(f, "michael-row")
     f.shot("start-from-a-song")
-    f.go(f"/fly-the-song?song={LOCKED}&ref=song-fly", "location.pathname === '/signin'")
+    f.go(f"/fly-the-song?song={LOCKED}&ref=song-fly", PHASE)
+    on_the_start(f, "twinkle-twinkle-little-star")
+    f.wait("document.querySelector('[data-kite-locked]')", what="the line about the song they came for")
+    f.no_sideways("a song that needs an account")
+    f.shot("start-for-a-locked-song")
+    f.run("document.querySelector('[data-kite-locked-account]').click()")
+    f.wait("location.pathname === '/signin'", what="the free account's page")
     back = parse_qs(urlparse(f.js("location.href")).query)
     assert back["mode"] == ["signup"] and back["next"][0].startswith(f"/fly-the-song?song={LOCKED}"), back
     f.wait("document.querySelector('h1')", what="the free account's page")
@@ -95,6 +101,16 @@ def journey(f):
     f.run(f"{ROW}.click()")
     on_the_start(f, "amazing-grace")
 
+    # A server too busy to say whether the game is open: asked again, then said, and never Home; Try again opens it.
+    home(f, GUEST)
+    f.run("localStorage.removeItem('stackapella.flySong'); sessionStorage.setItem('stackapella.mockConfigDown', '429')")
+    f.go("/fly-the-song", "document.querySelector('[data-kite-unreachable]')")
+    assert f.js("location.pathname") == "/fly-the-song", "sent away without a word"
+    f.no_sideways("the game's server busy")
+    f.shot("unreachable")
+    f.run("sessionStorage.removeItem('stackapella.mockConfigDown'); document.querySelector('[data-kite-ask-again]').click()")
+    on_the_start(f, "twinkle-twinkle-little-star")
+
     # Off: nothing leads there, for staff either, and a member is sent Home.
     switch(f, False)
     for who in ("member", "admin"):
@@ -108,7 +124,7 @@ def journey(f):
     f.wait("location.pathname === '/' && !document.querySelector('[data-kite]')", what="a member sent Home")
     home(f, "admin")
     f.run("(await import('/js/router.js')).navigate('/fly-the-song')")
-    on_the_start(f, "twinkle-twinkle-little-star")  # only staff are given it while it isn't listed
+    on_the_start(f, "twinkle-twinkle-little-star")
 
 
 if __name__ == "__main__":

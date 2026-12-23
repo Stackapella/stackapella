@@ -74,6 +74,18 @@ final class FlyPageTest extends TestCase
         $this->assertStringNotContainsString('—', $html);
     }
 
+    public function test_the_games_name_typed_on_the_site_goes_to_its_page_while_it_is_open(): void
+    {
+        config(['app.url' => 'https://app.example.com', 'hosts.public_url' => 'https://example.com']);
+        $this->get('https://example.com/fly-the-song')->assertOk()->assertViewIs('public.moving');
+
+        $this->open();
+        $this->get('https://example.com/fly-the-song')->assertStatus(302)->assertRedirect('https://example.com/games/fly-the-song');
+        $this->get('https://example.com/fly-the-song?ref=reddit')->assertRedirect('https://example.com/games/fly-the-song?ref=reddit');
+        // One that asks for a song or a flight is the game's own address: it goes on to the app, as before.
+        $this->get('https://example.com/fly-the-song?song=amazing-grace')->assertViewIs('public.moving')->assertViewHas('appUrl', 'https://app.example.com/fly-the-song?song=amazing-grace');
+    }
+
     public function test_every_picture_has_its_size_and_its_file_and_waits_unless_it_is_the_first(): void
     {
         $this->songs();
@@ -98,6 +110,8 @@ final class FlyPageTest extends TestCase
         // The clip is only ever asked for: no video in the page as it comes.
         $this->assertStringNotContainsString('<video', $html);
         $this->assertStringContainsString('data-fly-watch', $html);
+        // Where the game sends someone whose mic can't be used (js/components/flight-mic.js).
+        $this->assertStringContainsString('<figure id="watch"', $html);
     }
 
     public function test_it_offers_only_songs_anyone_can_fly(): void
@@ -113,11 +127,14 @@ final class FlyPageTest extends TestCase
         $this->assertStringContainsString('/fly-the-song?song=amazing-grace&amp;part=alto&amp;ref=games-page', $html);
         $this->assertStringContainsString('href="/songs/amazing-grace/alto"', $html);
         $this->assertSame(3, substr_count($html, 'No account needed'));
+        // The game's own first song leads them, as the first way in opens on it.
+        preg_match('#<ul class="fp-songs".*?</li>#s', $html, $first);
+        $this->assertStringContainsString('/fly-the-song?song=twinkle-twinkle-little-star&amp;ref=games-page', $first[0] ?? '');
+        $this->assertStringContainsString('No account needed', $first[0] ?? '');
 
         // A song that isn't open is never named, on its card or in a line of its own.
         Template::query()->where('slug', 'danny-boy')->firstOrFail()->forceFill(['withdrawn_at' => now()])->save();
         $this->assertStringNotContainsString('Danny Boy', (string) $this->get('/games/fly-the-song')->assertOk()->getContent());
-        $this->assertStringNotContainsString('Twinkle', $html);
     }
 
     public function test_sharing_a_flight_is_said_only_while_its_own_switch_is_on(): void

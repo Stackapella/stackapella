@@ -2028,6 +2028,7 @@
         "introScore": "La partitura completa, cada voz, MusicXML y MIDI. Es gratis, y las lecciones no la piden.",
         "introLibrary": "Las canciones de la biblioteca piden una cuenta. Es gratis, y las lecciones no la piden.",
         "signIn": "Entrar",
+        "introFlight": "Gratis. Lo que has cantado viene contigo y se abren todas las canciones de la biblioteca.",
         "intro": "Opcional. Puedes aprender y grabar sin cuenta. Si inicias sesión, tus canciones se sincronizan en todos tus dispositivos.",
         "introChoir": "Tu coro se crea solo para ti, así que necesita una cuenta. Después, a cantar.",
         "introGroups": "Un grupo necesita una cuenta, para que tus cantantes puedan unirse. Gratis para ti y para todos tus cantantes.",
@@ -2061,6 +2062,7 @@
             "title": "Revisa tu correo",
             "verify": "Te enviamos un enlace a {email}. Ábrelo para terminar de crear tu cuenta.",
             "reset": "Si hay una cuenta con {email}, te enviamos un enlace para elegir una contraseña nueva.",
+            "sameBrowser": "Ábrelo aquí, en este navegador: tu vuelo se guarda en él.",
             "spam": "¿No te llega en unos minutos? Mira en la carpeta de spam o envíalo de nuevo.",
             "resend": "Enviarlo de nuevo",
             "resendIn": "Enviar de nuevo en {wait}",
@@ -2160,6 +2162,7 @@
             "phrase": "Sigue con una cuenta gratis",
             "library": "Una cuenta gratis abre todas las canciones",
             "requests": "Para pedir una canción o votar por una, crea una cuenta gratis",
+            "flight": "Guarda lo que has cantado",
             "progress": "Guarda tu progreso con una cuenta gratis",
             "reminders": "Los recordatorios requieren una cuenta, para saber adónde enviarlos",
             "share": "Para compartir un enlace que siga siendo tuyo, crea una cuenta gratis",
@@ -2182,7 +2185,8 @@
             "school": "Crea una cuenta gratis para unirte a tu clase",
             "course": "Crea una cuenta gratis para seguir",
             "choir": "Crea una cuenta gratis para oír tu coro con IA"
-        }
+        },
+        "googleElsewhere": "Iniciar sesión con Google no funciona dentro de {app}. Usa aquí tu correo o abre esta página en {browser}."
     },
     "settings": {
         "legal": {
@@ -8174,7 +8178,36 @@
         "painting": "Pintando el cielo",
         "lost": "La imagen ya vuelve. Sigue cantando: tu toma se sigue grabando.",
         "kept": "Ese vuelo se cortó. Lo que cantaste está guardado.",
+        "recorded": {
+            "account": "Lo que cantas se graba y se guarda en privado en tu cuenta.",
+            "guest": "Lo que cantas se graba y se queda en este dispositivo hasta que inicies sesión.",
+            "here": "Lo que cantas se graba y se guarda en este dispositivo."
+        },
+        "invite": {
+            "name": "Guarda lo que has cantado",
+            "what": "Cuenta gratis. También se abren todas las canciones.",
+            "later": "Ahora no"
+        },
+        "saved": {
+            "account": "Guardado en privado en tu cuenta.",
+            "guest": "Solo aquí hasta que inicies sesión.",
+            "guestLink": "Solo aquí hasta que **inicies sesión**.",
+            "here": "Guardado en este dispositivo.",
+            "link": "Compartido por enlace."
+        },
+        "delete": {
+            "name": "Eliminar",
+            "ask": "¿Eliminar este vuelo?",
+            "back": "Se van tu grabación y su puntuación. Puedes recuperarla en Eliminadas recientemente durante 30 días.",
+            "gone": "Se van tu grabación y su puntuación. Solo está en este dispositivo, así que no se puede recuperar.",
+            "link": "El enlace de este vuelo también deja de funcionar.",
+            "voice": "La voz de IA hecha con ella se queda. Puedes borrarla en Ajustes.",
+            "keep": "Conservarlo",
+            "it": "Eliminarlo",
+            "done": "Ese vuelo se eliminó."
+        },
         "songs": {
+            "more": "Todas las canciones de la biblioteca se abren con una **cuenta gratis**.",
             "title": "Elige una canción",
             "change": "Cambiar",
             "search": "Buscar canciones",
@@ -8224,9 +8257,14 @@
             "again": "Empezar de nuevo"
         },
         "share": {
+            "done": "Tu vuelo está listo para compartir.",
             "title": "Canté {song}",
             "text": "Canté {song}: {stars} de {rings} aros.",
             "anyone": "Cualquiera con el enlace puede oírte cantar, ver tu avión y tus fuegos artificiales. No aparece en listas ni en buscadores, y puedes dejar de compartirlo cuando quieras.",
+            "singAlong": "Deja que tus amigos canten contigo",
+            "singAlongOn": "Tus amigos pueden cantar contigo desde este enlace.",
+            "singAlongPlus": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos, sin cuenta.",
+            "singAlongPlusAccount": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos.",
             "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:"
         },
         "video": {
@@ -8235,7 +8273,10 @@
             "making": "Haciendo tu video. Deja esta página abierta.",
             "seconds": "{seconds} segundos",
             "minutes": "{time} minutos",
-            "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo y su enlace están bien."
+            "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo está bien.",
+            "save": "Guarda el video",
+            "saveHint": "Tu vuelo entero, para guardarlo o publicarlo donde quieras. No hace falta enlace. Tarda unos {time} en hacerse.",
+            "ready": "Tu video está listo"
         },
         "with": {
             "friend": "quien te lo envió",
@@ -8245,6 +8286,10 @@
             "alone": "Volar por tu cuenta",
             "listen": "Con auriculares oyes a {name} mientras cantas. Con altavoz, oyes las dos voces al final.",
             "gone": "Ese vuelo ya no está, pero puedes volar este.",
+            "paused": "El vuelo de {name} ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
+            "pausedUnnamed": "Este vuelo ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
+            "hearFlight": "Oír el vuelo de {name}",
+            "hearFlightUnnamed": "Oír el vuelo",
             "part": "Armonía",
             "end": "Cantaste {song} con {name}",
             "stars": "{count, plural, one {Las dos voces se encontraron una vez} other {Las dos voces se encontraron # veces}}",
@@ -8265,15 +8310,54 @@
         "choir": {
             "name": "Coro con IA",
             "with": "Con tu coro con IA",
-            "about": "Las otras voces, cantadas por IA con una voz como la tuya, detrás de la tuya.",
-            "wait": "Tarda unos minutos, y puedes seguir volando.",
-            "make": "Hacer mi coro con IA",
-            "lend": "Primero necesita oírte cantar, y este vuelo sirve. No se envía nada hasta que tú lo digas.",
-            "lendIt": "Usar este vuelo",
-            "sing": "Primero necesita oírte cantar, unos 30 segundos.",
-            "next": "Continuar",
-            "making": "Haciendo tu coro con IA: {n} de {count} voces listas. Sigue volando y te avisaremos cuando esté listo.",
-            "busy": "Haciendo tu coro con IA de {song}. Este puede venir después."
-        }
+            "band": "Banda",
+            "behind": "Qué suena detrás de ti",
+            "offer": {
+                "name": "Añade un coro de ti",
+                "what": "Voces de IA como la tuya",
+                "no": "No es para mí",
+                "hidden": "Las funciones de IA están ocultas. Puedes volver a activarlas en Ajustes."
+            },
+            "ask": {
+                "name": "Un coro de ti",
+                "about": "La IA canta {parts} con una voz como la tuya, detrás del vuelo que acabas de cantar.",
+                "aboutMany": "La IA canta las otras voces con una voz como la tuya, detrás del vuelo que acabas de cantar.",
+                "wait": "Listo en unos {n} minutos.",
+                "free": "El primero es gratis.",
+                "minutes": "Usa {m} de tus {left} minutos de este mes.",
+                "songs": "Usa 1 de tus {left} canciones con coro de IA.",
+                "small": "Debes tener 18 años o más. Guardamos esta grabación, y una voz de IA hecha con ella, solo para ti. Bórralas cuando quieras. Si pasan 12 meses sin usarse, se borran. Se hace en servidores de EE. UU.",
+                "agreed": "Ya aceptaste los términos.",
+                "saved": "Con la voz que guardaste. Ya aceptaste los términos.",
+                "terms": "Los términos",
+                "agree": "Acepto, haz mi coro",
+                "make": "Haz mi coro"
+            },
+            "making": {
+                "name": "Haciendo tu coro con IA",
+                "ready": "{n} de {total} voces listas. Sigue volando.",
+                "tomorrow": "Hoy hay mucha demanda, así que se hará mañana."
+            },
+            "ready": "Tu coro con IA está listo",
+            "failed": {
+                "name": "No pudimos hacer tu coro.",
+                "saved": "Tu vuelo sigue guardado.",
+                "free": "No te ha costado nada."
+            }
+        },
+        "mic": {
+            "how": "Muéstrame cómo",
+            "watch": "Mira un vuelo"
+        },
+        "inApp": {
+            "android": "Puede que el avión no te oiga en {app}. Vuela mejor en Chrome.",
+            "ios": "Puede que el avión no te oiga en {app}. Copia el enlace y pégalo en Safari.",
+            "copied": "Enlace copiado. Ahora abre {browser} y pégalo.",
+            "thisApp": "esta app"
+        },
+        "locked": "{song} **se abre con una cuenta gratis**. Esta puedes volarla ahora.",
+        "lockedWatch": "Mira el vuelo que te enviaron",
+        "unreachable": "Ahora mismo no llegamos al juego. Espera un momento y vuelve a intentarlo.",
+        "elsewhere": "Ese vuelo no está aquí. Un vuelo se queda en el navegador en el que se cantó."
     }
 }

@@ -17,7 +17,7 @@
 
 import { isChoirTake, keptTake } from './choir-take-state.js';
 
-export const ORDER = { score: 0, project: 0, restoreProject: 0, part: 1, deletePart: 2, deleteProject: 3 };
+export const ORDER = { score: 0, project: 0, restoreProject: 0, part: 1, deleteTake: 2, deletePart: 2, deleteProject: 3 };
 const PROJECT_FIELDS = ['id', 'title', 'bpm', 'key', 'timeSignature', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'binnedAt', 'readOnly', 'notSaved', 'bytes', 'shared'];
 const PART_TAKE_FIELDS = ['offsetSeconds', 'sampleRate', 'frames', 'peaks', 'framesPerPeak'];
 const PART_OWN_FIELDS = ['id', 'projectId', 'name', 'color', 'order', 'volume', 'pan', 'muted', 'solo', 'templatePartKey', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'takeId', 'syncedTakeId', 'nudgeSeconds', 'takeWaiting', 'scoring', 'createdBy'];
@@ -357,6 +357,7 @@ export function createSync(deps) {
         if (entry.kind === 'part') return sendPart(entry);
         if (entry.kind === 'restoreProject') return api.projects.restore(entry.targetId);
         if (entry.kind === 'score') return api.scores.create(entry.body);
+        if (entry.kind === 'deleteTake') return api.takes.delete(entry.targetId, { everywhere: true });
         if (entry.kind === 'deleteProject') return api.projects.delete(entry.targetId, { version: entry.version, changeId: entry.changeId });
         if (entry.kind === 'deletePart') return api.parts.delete(entry.targetId, { version: entry.version, changeId: entry.changeId });
         return null;

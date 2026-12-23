@@ -16,7 +16,7 @@ const BEAT = 3.5;
 /** Every landing there is over a few lands and screens: `{ what, at, size, eye, yaw, edge, lay, house }`. */
 async function* landings() {
     const nothing = () => {};
-    for (const song of ['/templates/amazing-grace.json', '/tests/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
+    for (const song of ['/templates/amazing-grace.json', '/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
         const course = courseFrom(await fetch(song).then((r) => r.json()));
         for (const world of ['river', 'hills', 'prairie', 'spring', 'valley', 'winter']) for (const aspect of [0.46, 2.16, 1.6]) for (const id of ['a', 'b', 'c']) {
             const seed = seedOf(`${world}-${id}`);

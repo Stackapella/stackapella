@@ -136,13 +136,27 @@ def journey(f):
         try:
             f.go(page + "?open=1", f"{PHASE} === 'ready' && ({SHOWN})('play')")
             ways = f.js("[...document.querySelectorAll('[data-sing], [data-fly]')].map((a) => [a.textContent.trim(), new URL(a.href).pathname + new URL(a.href).search])")
-            sing = ["Sing harmony with Ana Ruiz", "/fly-the-song?with=" + page.removeprefix("/h/")]
-            assert ways == [sing, sing, ["Fly it yourself", "/fly-the-song?song=amazing-grace&part=soprano"]] and not f.js("!!document.querySelector('[data-learn]')"), ways
+            shared = page.removeprefix("/h/")
+            sing = ["Sing harmony with Ana Ruiz", f"/fly-the-song?with={shared}&ref=h-{shared}"]
+            assert ways == [sing, sing, ["Fly it yourself", f"/fly-the-song?song=amazing-grace&part=soprano&ref=h-{shared}"]] and not f.js("!!document.querySelector('[data-learn]')"), ways
             f.no_sideways("the way into the game")
             f.shot("sing")
         finally:
             for flag, was in opened.items():
                 switch(was, flag)
+
+        # A voice that couldn't be fetched as the page came (a weak line): Play says so, and once the line is back, Play again plays it.
+        f.chrome.send("Network.enable")
+        f.chrome.send("Network.setBlockedURLs", {"urls": ["*.m4a*"]})
+        f.go(page + "?weak=1", f"{PHASE} === 'ready' && ({SHOWN})('play') && document.querySelector('[data-audio]').networkState === 3")
+        f.run("document.querySelector('[data-play]').click()")
+        f.wait(f"{PHASE} === 'ready' && ({SHOWN})('note') && ({SHOWN})('play')", timeout=20, what="that it couldn't be played, and Play again")
+        f.no_sideways("a voice that won't load")
+        f.shot("no-voice")
+        f.chrome.send("Network.setBlockedURLs", {"urls": []})
+        f.run("document.querySelector('[data-play]').click()")
+        f.wait(f"{PHASE} === 'playing' && {AT} > 0.5 && !({SHOWN})('note')", timeout=20, what="the voice, once the line is back")
+        f.chrome.errors[:] = [e for e in f.chrome.errors if "ERR_BLOCKED_BY_CLIENT" not in e]
 
         # No script: the browser's own player, and everything to read.
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": counted})

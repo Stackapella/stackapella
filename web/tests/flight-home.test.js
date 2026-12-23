@@ -67,7 +67,7 @@ test('flight home: no two houses side by side in a village have the same roof or
 
 test('flight home: with no house, it lies on the bank as large in the picture in every song, on dry ground and in view', async () => {
     let found = 0;
-    for (const song of ['/templates/amazing-grace.json', '/tests/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
+    for (const song of ['/templates/amazing-grace.json', '/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
         const course = courseFrom(await fetch(song).then((r) => r.json()));
         for (const world of ['river', 'hills', 'prairie', 'spring']) for (const aspect of [0.46, 2.16, 1.6]) for (const id of ['a', 'b', 'c']) {
             const seed = seedOf(`${world}-${id}`);

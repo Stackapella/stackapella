@@ -94,6 +94,15 @@ export async function deleted(kind, record) {
     syncSoon();
 }
 
+/**
+ * A recording deleted on the device that goes from the account too, wherever it is there (to Recently deleted), with the shared
+ * flights sung with it. Kept in the outbox, so one deleted offline goes when there's a connection; one never sent is nothing there.
+ */
+export async function takeDeleted(takeId) {
+    await (await syncer()).enqueue('deleteTake', takeId);
+    syncSoon();
+}
+
 export async function undoDeleted(project) {
     await (await syncer()).undoDelete(project);
     syncSoon();

@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "name": "film-tall.mp4",
+      "bytes": 17456638,
+      "sha256": "a2d34d7c5071b005c54915e59e1c66f6bb9943bb11636da73cd5659b2fb56100"
+    },
+    {
+      "name": "film-wide.mp4",
+      "bytes": 17045311,
+      "sha256": "3bd8a5225f7eb34ddef66ecebc7e5f702693b1567c0a6932964343d21f225cde"
+    },
+    {
+      "name": "loop.mp4",
+      "bytes": 275360,
+      "sha256": "18c2b0aa2f98bb0baf03da5f184e601bb76b16de17c259219c62ccae7ee2ad2a"
+    }
+  ]
+}

@@ -11,8 +11,8 @@ import { barAt, lengthBeats } from './theory.js';
 
 export { lengthBeats };
 
-/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free"). The free course uses only these. */
-export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday'];
+/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free", and Twinkle, Fly the Song's first, 2026-12-23). The free course uses only these. */
+export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star'];
 
 // The two official sets: SATB, and barbershop's tenor, lead (the tune), baritone and bass.
 const PART_NAMES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), lead: tk('parts.lead'), baritone: tk('parts.baritone'), bass: tk('parts.bass') };
@@ -34,8 +34,8 @@ export function slotName(slot, template) {
 export class TemplateError extends Error {}
 
 /**
- * Every song on the shelf: the four the app carries, then the rest of the library from the
- * catalogue (`library: false` for only the four). Drafts (not yet checked by a musician) show as
+ * Every song on the shelf: the free ones the app carries, then the rest of the library from the
+ * catalogue (`library: false` for only those). Drafts (not yet checked by a musician) show as
  * showDrafts() says.
  */
 export async function listTemplates({ drafts = showDrafts(), library = true } = {}) {
@@ -142,7 +142,7 @@ export function showDrafts(host = location.hostname) {
 }
 
 /**
- * A song in full: one the app carries (the four free songs), one of the person's own on this
+ * A song in full: one the app carries (the free songs), one of the person's own on this
  * device, else from the account (templates.show: every library song with an account since 2026-11-07;
  * someone's own by its link or a choir group).
  */

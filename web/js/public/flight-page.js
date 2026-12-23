@@ -7,7 +7,7 @@
 
 import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { wordsCard, wordsRoom } from '../flight-words.js';
-import { courseFlown, flight } from '../kite-game.js';
+import { courseFlown, flight, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
@@ -50,6 +50,8 @@ function setUp(root) {
     let flown = null;
     let scene = null;
     let brushes = null;
+    let counter = null; // flight-count.js, which comes with them
+    let uncount = () => {};
     let making = null; // what stops the picture being made
     let lost = false; // the phone took the picture away: the painting stays
     let phase = 'ready'; // then 'opening', 'playing', 'paused' or 'done'
@@ -60,9 +62,13 @@ function setUp(root) {
     let birds = null; // { nest, song, dawn }
     let calls = 0; // the newest call's are the ones that sing
     let stirs = false; // the plane is on the grass as the song begins, and lifts its nose first
+    // Never seen: a screen reader is told how it went at once, on a button that brings the end card (a click in the page does), and never waits for the sky.
+    const told = Object.assign(document.createElement('button'), { type: 'button', className: 'sr-only', textContent: find('stars').textContent });
     const ending = endCard({
         waited: () => phase === 'done' && !wanted.get(end),
         show() {
+            uncount();
+            told.remove();
             card(end, true, settles);
             end.querySelector('[data-again]').focus({ preventScroll: true });
         },
@@ -108,7 +114,7 @@ function setUp(root) {
         canvas.style.transition = 'none'; // the copy fades, and leaves the paper
         canvas.style.opacity = 0;
         try {
-            brushes ??= (await Promise.all([import('../kite-watercolor.js'), import('../flight-world/index.js'), import('three')]))[0];
+            if (!brushes) [brushes, counter] = await Promise.all([import('../kite-watercolor.js'), import('../flight-count.js'), import('../flight-world/index.js'), import('three')]);
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
             const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, room: () => ({ left: 0, top: 64, words: wordsRoom(root.clientHeight) }) };
@@ -187,8 +193,29 @@ function setUp(root) {
         if (scene && birds && !document.hidden) birds.dawn.forEach((bird) => birds.nest.sing(bird, air.currentTime + bird.at));
         say(0);
         card(controls, false);
-        if (scene) ending.afterWin();
-        else ending.now(); // no picture, no fireworks to see first
+        if (!scene) return ending.now(); // no picture, no fireworks to see first
+        ending.afterWin(countRings());
+        if (wanted.get(end)) return;
+        end.before(told);
+        told.focus({ preventScroll: true });
+    }
+
+    /** The rings caught, counted as they go up, where the end card will stand (flight-count.js). Answers what's left of that, if any were. */
+    function countRings() {
+        const caught = result(state).stars;
+        const { says } = find('stars').dataset;
+        if (still || !caught || !says) return null;
+        const since = () => scene?.since() ?? null;
+        const host = Object.assign(document.createElement('div'), { className: 'fs-end' });
+        host.setAttribute('aria-hidden', 'true');
+        Object.assign(host.style, { display: 'flex', pointerEvents: 'none' });
+        end.before(host);
+        const off = counter.showCount(host, { said: (n) => says.replace('#', n), caught, since });
+        uncount = () => {
+            uncount = () => {};
+            off(() => host.remove());
+        };
+        return () => counter.countLeft(caught, since());
     }
 
     function playing(on) {
@@ -212,11 +239,14 @@ function setUp(root) {
     /** Always from a tap: the element's sound begins inside it. */
     function start() {
         restart();
+        uncount();
+        told.remove();
         [cover, end, note].forEach((el) => card(el, false));
         card(controls, true);
         stirs = !!scene;
         phase = 'playing';
         root.dataset.flight = phase;
+        if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) audio.load(); // it couldn't be fetched as the page came (a weak line): asked for again
         audio.currentTime = 0;
         audio.play().catch(failed);
         callBirds();
@@ -259,6 +289,8 @@ function setUp(root) {
     root.querySelectorAll('[data-again]').forEach((button) => button.addEventListener('click', again));
     find('toggle').addEventListener('click', () => (audio.paused ? audio.play().catch(failed) : audio.pause()));
     audio.addEventListener('error', () => failed(audio.error));
+    // A voice that can't be fetched is told to its <source> alone, and play() then waits for ever: said here, once it's been asked for.
+    audio.querySelector('source')?.addEventListener('error', () => phase === 'playing' && failed(new Error('The voice could not be fetched')));
     audio.addEventListener('play', () => {
         playing(true);
         if (phase !== 'paused') return;

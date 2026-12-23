@@ -1,0 +1,219 @@
+// The music of Fly the Song (docs/fly-replay-plan.md, "The music"): every song has an arrangement for piano and strings (flight-music-score.js), played on the app's
+// own sampled instruments (js/instruments.js) under a flight that's heard again, sent or made a video of, in the singer's own time and tuning, and their voice as a good engineer
+// would hand it back. The work is flight-music-play.js's, in a worker; this fetches the keys a song needs, asks for the music, and says what plays behind the singer.
+//
+// Where the instruments can't come (data saver, a 2G line, offline, a slow one), it's played on the game's own bells and strings (flight-bells.js): nothing
+// is loaded for them, and nothing is said. Where even that fails, the singer is heard with the chords, as before.
+
+import { chordsFor } from './flight-replay.js';
+import { RUN_UP } from './flight-line.js';
+import { arrange, lineOf, openingOf } from './flight-music-score.js';
+import { keysOf } from './instruments.js';
+
+/** The way back: false, and a flight has the chords it had before 2026-12-23, its take as it was sung, and nothing is loaded for it. */
+const PLAYS = true;
+/** The music goes with the singer's own time when a flight is heard again. False: it keeps the song's. */
+const FOLLOWS = true;
+const TOUCH = 60; // how hard the keys were struck: one of a piano's layers, so a phone loads a third of it
+const RATE = 32000; // all a sampled piano and strings have to say, for two thirds of the work and the memory
+const RINGS = 3.5; // seconds after the last chord, for it to ring out under the bells
+const LEAVES = 0.1; // of the run-up, before the first note
+const PATIENCE = 8000; // ms for the keys to come, from when the flight is over: about as long as its fireworks
+const ENOUGH = 45000; // ms for all of it: three times a long song on a slow phone. Past that its worker is gone (a phone short of memory ends one without a word), and the chords play
+const READY = 2500; // ms a singer waits for it at most, their note just found; after that the chords play
+const LONG = 200; // seconds: a song longer than this is more than a phone can make in that time
+const HOLLOW = { strings: [48, 52] }; // two of the section's keys are violas with almost no low sound of their own: beside the cellos a chord goes thin on them
+
+const thrifty = () => navigator.connection?.saveData === true || /(^|-)2g$/.test(String(navigator.connection?.effectiveType ?? ''));
+
+// ---- Who plays: a worker, or this page where there's none
+
+let hands = null;
+let noWorker = false; // it couldn't start here: not asked for again
+function handsOf() {
+    hands ??= (!noWorker && workerHands()) || pageHands();
+    return hands;
+}
+function workerHands() {
+    let worker;
+    try {
+        worker = new Worker(new URL('./flight-music-worker.js', import.meta.url), { type: 'module' });
+    } catch (error) {
+        console.info('No worker for the music', error?.message ?? error);
+        return null;
+    }
+    const asked = new Map();
+    let ids = 0;
+    const stop = (why) => {
+        worker.terminate();
+        for (const { reject } of asked.values()) reject(why);
+        asked.clear();
+    };
+    worker.onmessage = ({ data }) => {
+        const waits = asked.get(data.id);
+        asked.delete(data.id);
+        if (data.error) waits?.reject(new Error(data.error));
+        else waits?.resolve(data.made);
+    };
+    worker.onerror = (event) => {
+        event.preventDefault?.();
+        noWorker = true;
+        letGo(new Error(event.message || 'The music\'s worker stopped'));
+    };
+    return {
+        keys: (keys) => worker.postMessage({ keys }, keys.keys.map((key) => key.samples.buffer)),
+        make: (job) => new Promise((resolve, reject) => {
+            asked.set(++ids, { resolve, reject });
+            worker.postMessage({ id: ids, job });
+        }),
+        stop,
+    };
+}
+function pageHands() {
+    const playing = import('./flight-music-play.js').then(({ player }) => player());
+    return { keys: async (keys) => (await playing).keys(keys), make: async (job) => (await playing).make(job), stop() {} };
+}
+
+const LEFT = new Error('The game was left');
+const OFF = new Error('The music is off');
+/** The game left: its instruments and its worker let go. */
+export function letGo(why = LEFT) {
+    hands?.stop(why);
+    hands = null;
+    given.clear();
+}
+
+// ---- The instruments' keys, each asked for once in a visit
+
+const given = new Map(); // "strings 43" → whether it came
+/** The keys `notes` are played on, fetched and handed over. False when some couldn't be had. */
+async function keysFor(notes) {
+    const came = await Promise.all(['piano', 'strings'].map(async (inst) => {
+        const pitches = [...new Set(notes.filter((note) => note.inst === inst).map((note) => note.pitch))];
+        if (!pitches.length) return true;
+        const keys = await keysOf(inst, { touch: TOUCH, skip: HOLLOW[inst] });
+        if (!keys?.length) return false;
+        const wanted = keys.filter((key) => pitches.some((pitch) => pitch >= key.lo && pitch <= key.hi));
+        return (await Promise.all(wanted.map(({ load, ...key }) => {
+            const name = `${inst} ${key.root}`;
+            if (!given.has(name)) {
+                const coming = load().then((sound) => {
+                    if (given.get(name) !== coming) return false; // the game was left meanwhile
+                    handsOf().keys({ inst, keys: [{ ...key, ...sound }] });
+                    return true;
+                });
+                given.set(name, coming);
+                coming.catch(() => given.get(name) === coming && given.delete(name)); // asked again another time
+            }
+            return given.get(name);
+        }))).every(Boolean);
+    }));
+    return came.every(Boolean);
+}
+
+// ---- A flight's music
+
+/** The song arranged for this flight: its key, the octave and the part it's sung in, and as long an opening as the run-up has room for (or `count` beats of it). */
+function scoreOf(template, { course, octave }, count = null) {
+    const room = Math.floor((RUN_UP - LEAVES) / course.secondsPerBeat + 1e-6);
+    return arrange(template, { shift: course.shift, octave, part: course.line, count: count ?? Math.min(openingOf(template), room) });
+}
+/** What's the same in every job: `flown`'s `score`, and its line, to be played by `real` instruments or the game's own. */
+const jobOf = (template, flown, score, real) => ({
+    notes: score.notes.map((note) => ({ ...note })), secondsPerBeat: flown.course.secondsPerBeat, from: -score.count, to: score.close + RINGS / flown.course.secondsPerBeat, rate: RATE, own: !real,
+    sung: sungLine(template, flown), perBar: score.meter.perBar, pickup: score.meter.pickup,
+});
+const played = (music) => music && { samples: music.samples[0], right: music.samples[1], sampleRate: music.sampleRate, at: music.at, under: true, ready: true };
+const late = (ms) => new Promise((resolve) => setTimeout(() => resolve(false), ms)); // a timer for giving up on waiting, never audio
+
+/** Asked for as they look for their note and as a flight sets off, so its music is ready soon after it lands. Nothing on a line that's paid for, or slow. */
+export function tuneUp(template, flown) {
+    if (!PLAYS || thrifty()) return;
+    keysFor(scoreOf(template, flown).notes).catch((error) => console.info('The piano and strings are not here yet', error?.message ?? error));
+}
+
+/** The line as they sang it: a harmony ring they flew through is the harmony's note there. */
+function sungLine(template, { course, octave, forks = '' }) {
+    const taken = course.forks.filter((fork, i) => forks?.[i] === 'c');
+    return lineOf(template, course.line).guide.notes.filter((note) => Number.isFinite(note.pitch)).map((note) => {
+        const fork = taken.find(({ beat, length }) => note.beat >= beat - 0.01 && note.beat < beat + length - 0.01);
+        return { beat: note.beat, length: note.length, midi: (fork ? fork.midi : note.pitch + course.shift) + octave, br: !!note.br };
+    });
+}
+
+/**
+ * A flight's sound, for hearing it again: `{ singer, music, cents }`, both as `soundtrack` takes them (flight-replay.js), `music` null for a song with none. `flown` is the view's:
+ * `{ course, octave, line, forks, take }`. The take itself is never changed.
+ */
+export async function musicFor(template, flown) {
+    const { take, line } = flown;
+    const score = scoreOf(template, flown);
+    const real = !thrifty() && (await Promise.race([late(PATIENCE), keysFor(score.notes).catch((error) => {
+        console.info('The piano and strings did not come; the game\'s own play', error?.message ?? error);
+        return false;
+    })]));
+    const recording = { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 };
+    const { music, voice, cents } = await handsOf().make({ ...jobOf(template, flown, score, real), recording, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS });
+    return {
+        singer: voice ? { samples: voice, sampleRate: take.sampleRate, at: take.at ?? 0, ready: true } : take,
+        music: played(music),
+        cents,
+    };
+}
+
+/**
+ * The music under a flight still to be sung, on headphones: on the song's own beats exactly, its opening as long as the count-in, all of it made before the flight begins. Null when it isn't
+ * ready soon enough (a slow phone, a long song, a slow line), and the chords play as before.
+ */
+export async function musicUnder(template, flown) {
+    const { course } = flown;
+    if (!PLAYS || course.beats * course.secondsPerBeat > LONG) return null;
+    const asked = performance.now();
+    const score = scoreOf(template, flown, course.countIn);
+    const making = (async () => {
+        const real = !thrifty() && (await Promise.race([late(READY / 2), keysFor(score.notes).catch(() => false)]));
+        return played((await handsOf().make(jobOf(template, flown, score, real))).music);
+    })();
+    making.catch((error) => console.warn('The music under the flight could not be made', error));
+    const music = await Promise.race([late(READY), making]).catch(() => null);
+    if (!music) console.info(`The music was not ready in ${Math.round(performance.now() - asked)} ms; the chords play`);
+    return music || null;
+}
+
+/** `flown`'s sound made now, while its fireworks are out, and kept with it: gone when the flight is. */
+export function hearLater(template, flown, sampleRate) {
+    if (flown.friend) return; // their sound has its chords
+    const worked = !noWorker;
+    const gone = setTimeout(() => letGo(new Error('The music took too long')), ENOUGH); // a timer for giving up, never audio
+    flown.heard = (PLAYS ? musicFor(template, flown) : Promise.reject(OFF)).catch((error) => {
+        if (worked && noWorker) return musicFor(template, flown); // here on the page, then
+        throw error;
+    }).finally(() => clearTimeout(gone)).catch(async (error) => {
+        if (error === LEFT) return null;
+        if (error !== OFF) console.warn('The music could not be made; the chords play', error);
+        const chords = await Promise.resolve(chordsFor(template, flown.course, sampleRate));
+        return { singer: flown.take, music: chords && { samples: chords, sampleRate, under: true }, cents: 0 };
+    });
+    flown.heard.catch((failed) => console.warn('Nor could the chords', failed));
+}
+
+const soundOf = (flown) => flown.heard?.catch(() => null) ?? null;
+
+/**
+ * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', or 'choir', the AI choir's voices in its place. A friend's flight has its own sound, and the music
+ * in it.
+ */
+export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx = null) {
+    if (flown.friend) return [await flown.friend.sound(ctx)];
+    if (which === 'choir' && flown.choir) return flown.choir.voices;
+    const music = (await soundOf(flown))?.music;
+    return music ? [music] : [];
+}
+
+/** How far a flight's bells go toward its singer's own tuning, in cents: none beside a choir, which keeps the song's. */
+export const centsOf = async (flown) => (flown.choir ? 0 : (await soundOf(flown))?.cents ?? 0);
+
+/** All that's heard of a flight, watched or shared: the singer, and what's behind them. */
+export async function voicesOf(flown, which = undefined, ctx = null) {
+    return [(await soundOf(flown))?.singer ?? flown.take, ...(await behind(flown, which, ctx))];
+}

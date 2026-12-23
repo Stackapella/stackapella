@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Projects;
 
+use App\Actions\Sharing\DeleteHarmony;
 use App\Exceptions\Refusal;
+use App\Models\Harmony;
 use App\Models\Part;
 use App\Models\Score;
 use App\Models\Take;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class PartTakes
 {
-    public function __construct(private readonly Owned $owned, private readonly Plans $plans, private readonly SyncSeq $seq) {}
+    public function __construct(private readonly Owned $owned, private readonly Plans $plans, private readonly SyncSeq $seq, private readonly DeleteHarmony $unshare) {}
 
     /**
      * Every kept take of a part on a project the person owns or sings in, newest first, with its
@@ -78,10 +80,13 @@ final class PartTakes
     /**
      * A kept take goes to Recently deleted (restorable for 30 days); never the part's current one.
      * Already there, nothing changes.
+     *
+     * `$everywhere` is Delete on a flight of Fly the Song: the recording goes from wherever it is. A part it's current on
+     * goes back to its guide, and the shared flights sung with it come down, every time it's asked (a retry finishes the job).
      */
-    public function delete(User $user, string $takeUuid): void
+    public function delete(User $user, string $takeUuid, bool $everywhere = false): void
     {
-        DB::transaction(function () use ($user, $takeUuid): void {
+        $taken = DB::transaction(function () use ($user, $takeUuid, $everywhere): int {
             $found = $this->owned->take($user, $takeUuid);
             $owner = User::query()->whereKey($found->user_id)->firstOrFail();
             Owned::lockAccount($owner);
@@ -94,16 +99,36 @@ final class PartTakes
                 throw new Refusal(404, 'not_found');
             }
 
-            if ($take->binned_at !== null) {
-                return;
+            // The singer's own alone: the owner of a shared song can't take back what someone else sang.
+            if ($everywhere && ($take->recorded_by ?? $take->user_id) !== $user->id) {
+                throw new Refusal(403, 'not_your_part');
             }
 
-            if ($take->part !== null && $take->part->current_take_id === $take->id) {
-                throw new Refusal(409, 'take_current');
+            if ($take->binned_at !== null) {
+                return $take->id;
+            }
+
+            $part = $take->part_id !== null ? Part::query()->whereKey($take->part_id)->lockForUpdate()->first() : null;
+
+            if ($part !== null && $part->current_take_id === $take->id) {
+                if (! $everywhere) {
+                    throw new Refusal(409, 'take_current');
+                }
+
+                $part->forceFill(['current_take_id' => null, 'nudge_frames' => 0, 'trim_start_frames' => 0, 'trim_end_frames' => 0, 'version' => $part->version + 1, 'seq' => $this->seq->next($owner)])->save();
             }
 
             $take->forceFill(['binned_at' => now(), 'seq' => $this->seq->next($owner)])->save();
+
+            return $take->id;
         });
+
+        // Once it's saved: a share's files go with it, and can't be put back.
+        if ($everywhere) {
+            foreach (Harmony::query()->whereNull('deleted_at')->whereNotNull('flight')->whereJsonContains('take_ids', $taken)->get() as $flight) {
+                $this->unshare->handle($flight);
+            }
+        }
     }
 
     /**

@@ -24,7 +24,7 @@ function keptAccount() {
     }
 }
 
-export const account = reactive({ me: keptAccount(), loaded: false, config: null });
+export const account = reactive({ me: keptAccount(), loaded: false, config: null, configStale: false });
 
 watch(() => account.me, (me) => {
     if (mockWanted()) return;
@@ -57,6 +57,21 @@ export function loadAccount({ fresh = false } = {}) {
     return loading;
 }
 
+// Some of auth.config's answers are an account's own (its age, its plan): read before someone signed in, or before they gave a birth date, it's not theirs.
+let changes = 0;
+/** Said when the account changes (signed in, a birth date given): auth.config is read again before anything that rests on it is offered (configForMe). */
+export function configChanged() {
+    changes += 1;
+    account.configStale = true;
+}
+async function readConfig() {
+    const before = changes;
+    const { data } = await api.auth.config();
+    account.config = data;
+    if (before === changes) account.configStale = false; // else it was asked for before they signed in
+    return data;
+}
+
 let configLoading = null; // the one auth.config on its way: callers at once share it (app start asked twice)
 
 /** auth.config once it's known: the one already on its way (the app asks at start), never a new request; null if none. */
@@ -67,9 +82,12 @@ export function configKnown() {
 /** The sign-in screens' settings: the methods on offer, sign-ups open or paused, shield mode's key. */
 export function loadAuthConfig() {
     if (account.config) return Promise.resolve(account.config);
-    configLoading ??= api.auth.config().then(({ data }) => (account.config = data)).finally(() => (configLoading = null));
+    configLoading ??= readConfig().finally(() => (configLoading = null));
     return configLoading;
 }
+
+/** auth.config as it is for whoever is signed in now: the one there is, or read again when it was read for someone else (a guest, before signing up). */
+export const configForMe = () => (account.configStale ? readConfig() : loadAuthConfig());
 
 /** A self-hosted install (auth.config.selfHosted): every account has Plus, and nothing offers it. */
 export function selfHosted() {
@@ -88,6 +106,7 @@ export function deviceZone() {
 
 /** After any sign-in: the account the server answered with. */
 export function signedIn(me, method = null) {
+    configChanged();
     account.me = me;
     account.loaded = true;
     if (method) local.set('stackapella.lastSignIn', method);
@@ -175,7 +194,7 @@ export async function providerSignIn(provider, { intended = location.pathname, l
     // The form carries the session's CSRF token: fetched fresh first (auth.config sets the cookie),
     // so a first visit, or a page left open past its session, doesn't come back as "expired" (419).
     try {
-        account.config = (await api.auth.config()).data;
+        await readConfig();
     } catch (error) {
         console.warn('The sign-in settings did not refresh; trying with the token there is', error);
     }

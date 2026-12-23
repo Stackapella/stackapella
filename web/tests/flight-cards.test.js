@@ -26,6 +26,22 @@ test('flight cards: the end card waits for the win, and a tap brings it once', a
     assert(waited.shown === 1, 'with no tap it comes by itself');
 });
 
+test('flight cards: where the rings are still being counted, by a slow picture, the card waits for the last of them, and never for good', async () => {
+    if (still) return;
+    const it = card();
+    let left = 0.1;
+    it.end.afterWin(() => left);
+    await wait(250);
+    assert(!it.shown, 'over the count');
+    left = 0;
+    await wait(250);
+    assert(it.shown === 1, 'once it has landed');
+    const stuck = card();
+    stuck.end.afterWin(() => 0.1);
+    await wait(3600);
+    assert(stuck.shown === 1, 'a picture that stands still keeps nobody waiting');
+});
+
 test('flight cards: a new flight, or one still flying, brings none', async () => {
     const it = card();
     it.end.afterWin();

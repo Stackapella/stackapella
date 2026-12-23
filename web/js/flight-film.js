@@ -5,6 +5,7 @@
 
 import { mp4Mark } from './ai-mark.js';
 import { aviary } from './flight-birds.js';
+import { countSheet } from './flight-count.js';
 import { fly, LEAD, RUN_UP } from './flight-line.js';
 import { soundtrack } from './flight-replay.js';
 import { soundsOf } from './flight-moment-sounds.js';
@@ -13,7 +14,7 @@ import { flightFacesSoon, INK, paperOn, titleOn, UI } from './flight-paper.js';
 import { paintWords, wordsFor } from './flight-words.js';
 import { bestOf } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
-import { flight } from './kite-game.js';
+import { flight, result } from './kite-game.js';
 import { local } from './storage.js';
 
 const WIDTH = 1080;
@@ -133,11 +134,11 @@ async function tryOne() {
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
- * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `game` the line under it at the start, `credit` at the end (its rings), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
+ * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made; `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
  * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, birds = null, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
@@ -178,6 +179,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         lets.push(() => scene.dispose());
         const heard = await voices;
         const flock = await birds;
+        const tuned = await cents;
         await woken;
         stop.signal.throwIfAborted();
 
@@ -256,7 +258,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     scene.update(state, Math.min(beat, course.beats + 1), dt);
                     if (state.done) {
                         const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end });
-                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out }) : () => {};
+                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned }) : () => {};
                         // The dawn's birds, those with time to be heard; whoever is still singing at the end fades with it.
                         const over = ctx.currentTime + end;
                         air.gain.setValueAtTime(1, over - GOING);
@@ -269,7 +271,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     if (ended > end) return resolve();
                 }
                 scene.render();
-                draw({ beat, since: at + RUN_UP, ended });
+                draw({ beat, since: at + RUN_UP, ended, rings: hush && { caught: result(state).stars, since: scene.since() } });
                 onProgress(Math.min(1, hush ? (total - end + ended) / total : (STILL_SECONDS + at + RUN_UP) / total));
             };
             requestAnimationFrame(frame);
@@ -358,7 +360,8 @@ function painter({ g, sky, cover = null, course, title, game, credit, label, wor
         g.drawImage(cards.get(line), 0, top - 40);
         g.globalAlpha = 1;
     };
-    return ({ beat, since, ended = 0 }) => {
+    let count = null; // the end's, of its rings (flight-count.js)
+    return ({ beat, since, ended = 0, rings = null }) => {
         g.drawImage(sky, 0, 0, WIDTH, HEIGHT);
         if (cover && since < WASH_SECONDS) {
             g.globalAlpha = 1 - since / WASH_SECONDS;
@@ -370,7 +373,13 @@ function painter({ g, sky, cover = null, course, title, game, credit, label, wor
         if (said && since < TITLE_SECONDS) titled(game, NAME.top + slip + 34, Math.min(said, TITLE_SECONDS - since));
         if (sheet && !ended && (said === 1 || since > WASH_SECONDS / 2)) paintWords(g, sheet, beat, { x: WIDTH / 2, top: WORDS_AT - sheet.height / 2 });
         // Under the fireworks and the tune in the stars; gone as the plane comes home, for it may land just there, and the morning is the last picture.
-        if (ended > 1.5 && ended < HOME) titled(credit, 1240, Math.min(1, (ended - 1.5) * 1.5, (HOME - ended) * 1.5));
+        if (rings && ended < HOME) {
+            count ??= countSheet({ said: credit, caught: rings.caught, title, width: WIDTH - 60 });
+            const { canvas, alpha } = count.at(rings.since);
+            g.globalAlpha = Math.min(alpha, (HOME - ended) * 1.5);
+            g.drawImage(canvas, (WIDTH - canvas.width) / 2, 1240 - count.margin);
+            g.globalAlpha = 1;
+        }
         // Ours, and what must be said all through, on a slip of the same paper.
         Object.assign(g, { font: `700 38px ${UI}`, textAlign: 'center', textBaseline: 'middle' });
         const w = Math.max(...ours.map((line) => g.measureText(line).width)) + 56;

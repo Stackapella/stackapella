@@ -64,6 +64,7 @@ function fakeAccount({ projectLimit = 3 } = {}) {
         },
         parts: {
             save: async (id, body) => {
+                if (limits.offline) throw new Refusal(0, 'offline');
                 if (deletedParts.has(id)) throw new Refusal(409, 'part_gone');
                 if (!projects.has(body.projectId)) throw new Refusal(409, 'project_missing');
                 if (body.currentTakeId && takes.get(body.currentTakeId)?.partId !== id) throw new Refusal(422, 'validation_failed');
@@ -98,6 +99,12 @@ function fakeAccount({ projectLimit = 3 } = {}) {
                 return { data: take };
             },
             show: async (id) => ({ data: takes.get(id) }),
+            delete: async (id, { everywhere = false } = {}) => {
+                const take = takes.get(id);
+                if (!take) throw new Refusal(404, 'not_found');
+                if (parts.get(take.partId)?.currentTakeId === id) throw new Refusal(409, 'take_current'); // its part is saved first
+                take.binned = everywhere;
+            },
         },
         sync: {
             pull: async ({ cursor } = {}) => {
@@ -396,6 +403,46 @@ test('sync: a delete that meets a change elsewhere asks; Delete it deletes, Keep
         if (choice === 'mine') assert(!account.parts.has('a1'), 'deleted');
         else assert((await phone.db.get('parts', 'a1'))?.name === 'Alto (Mac)' && account.parts.has('a1'), 'back, as the Mac has it');
     }
+});
+
+test("sync: a guest's flight goes into the account they make, as the same part, with how it was flown still on the device", async () => {
+    const account = fakeAccount();
+    const phone = fakeDevice();
+    const flight = { takeId: 't1', land: 77, line: [60, 60.2] };
+    await phone.db.put('projects', project('p1'));
+    await phone.db.put('parts', part('a1', 'p1', { takeId: 't1', flight, flownTakes: ['t1'] }));
+    await phone.db.putAudio('a1', new Float32Array(4800).fill(0.1));
+    const s = sync(account, phone);
+    await s.adopt();
+    await s.run();
+    const kept = await phone.db.get('parts', 'a1'); // what /fly-the-song?flown=a1 opens
+    assert(kept.syncedTakeId === 't1' && JSON.stringify(kept.flight) === JSON.stringify(flight), `the flight here: ${JSON.stringify(kept)}`);
+    assert((await phone.db.getAudio('a1')).length === 4800, 'and its sound');
+    assert(account.takes.get('t1')?.status === 'ready' && account.takes.get('t1').source === 'flight' && account.parts.get('a1').currentTakeId === 't1', 'in the account');
+    assert(!JSON.stringify([...account.parts.values()]).includes('"line"'), 'its path is not');
+});
+
+test('sync: a flight deleted goes from the account after its part is saved without it, also one still on its way up', async () => {
+    const account = fakeAccount();
+    const phone = fakeDevice();
+    const s = sync(account, phone);
+    const cleared = async () => phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), frames: 0, takeId: null });
+    await recorded(account, phone, s);
+    await cleared();
+    await s.enqueue('deleteTake', 't1'); // first, whatever order they were asked in
+    await s.enqueue('part', 'a1', { projectId: 'p1' });
+    account.limits.offline = true;
+    await s.run();
+    assert((await phone.db.all('outbox')).length === 2 && !account.takes.get('t1').binned, 'offline: it waits');
+    account.limits.offline = false;
+    await s.run();
+    assert(account.takes.get('t1').binned === true, 'in Recently deleted, from everywhere');
+    assert(account.parts.get('a1').currentTakeId === null && !(await phone.db.all('outbox')).length, 'the part as it was, and nothing left to send');
+
+    // Deleted before it ever went up: the account says it has none, and nothing waits.
+    await s.enqueue('deleteTake', 'never-sent');
+    await s.run();
+    assert(!(await phone.db.all('outbox')).length, 'dropped');
 });
 
 test('sync: an Undo after the delete went up brings the part back as a new part', async () => {

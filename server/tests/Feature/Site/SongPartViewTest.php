@@ -105,9 +105,9 @@ final class SongPartViewTest extends TestCase
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-set', false);
     }
 
-    public function test_learn_this_part_says_a_free_account_outside_the_four_songs_a_guest_sings_whole(): void
+    public function test_learn_this_part_says_a_free_account_outside_the_songs_a_guest_sings_whole(): void
     {
-        // The whole-app UX review, item 15: what it costs, said before the tap. Amazing Grace is one of the four (templates.free).
+        // The whole-app UX review, item 15: what it costs, said before the tap. Amazing Grace is one of them (templates.free).
         $this->assertContains('amazing-grace', (array) config('templates.free'));
         $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-cost', false);
         $this->assertNotContains('silent-night', (array) config('templates.free'));

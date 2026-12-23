@@ -10,7 +10,7 @@ import { reactive } from 'vue';
 import { api, ApiError } from '../api.js';
 import { locale, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
-import { account, signOut } from '../stores/account.js';
+import { account, configChanged, configForMe, signOut } from '../stores/account.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 
@@ -107,7 +107,10 @@ export const BirthHost = {
             this.busy = true;
             this.error = null;
             try {
-                account.me = (await api.account.update({ birthMonth: this.month, birthYear: this.year })).data;
+                const { data } = await api.account.update({ birthMonth: this.month, birthYear: this.year });
+                configChanged();
+                account.me = data;
+                configForMe().catch((error) => console.warn('What the account may do was not read again', error)); // some of it goes by age
                 if (asked.open && !account.me.isAdult) this.notAdult = true;
                 else this.close(true);
             } catch (error) {

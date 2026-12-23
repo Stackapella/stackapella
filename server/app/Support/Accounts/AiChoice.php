@@ -24,7 +24,7 @@ final class AiChoice
     public const SOURCES = ['card', 'settings', 'ai-singing', 'hide'];
 
     /** Where the app offers "Hide AI for good" (Hillel, 2026-11-26), for the ai_hide counts. */
-    public const HIDE_WHERE = ['home_choir', 'song_choir', 'settings'];
+    public const HIDE_WHERE = ['home_choir', 'song_choir', 'settings', 'flight'];
 
     /** What the release switch is called. */
     public const SWITCH = 'ai_optional';

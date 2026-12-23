@@ -12,7 +12,7 @@ import { account } from './stores/account.js';
 import { loadCatalogue, versionsFor } from './stores/catalogue.js';
 import { submitScore } from './components/boards.js';
 import * as db from './db.js';
-import { waitingTake } from './choir-take-state.js';
+import { countMicFailure } from './mic-help.js';
 import { ears } from './flight-ears.js';
 import { ownCopies, ownCopy } from './group-songs.js';
 import { hasTake } from './practice.js';
@@ -21,17 +21,25 @@ import { bleedCheck } from './quality.js';
 import { scoreSummary } from './report.js';
 import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
-import { loadProjects, projects, savePart, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, closeSession, finishRecording, followGuide, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { takeDeleted } from './stores/cloud.js';
+import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
+import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+
+let micError = null;
+/** What the browser said when the mic last didn't open for a flight, for the app's own help (mic-help.js); null once it opened. */
+export const micRefusal = () => micError;
 
 /** The app's mic, opened (a tap's work): resolves to whether it opened. */
 export async function openFlightMic() {
     await unlock();
     try {
         await openMic();
+        micError = null;
         return !!engine.mic;
     } catch (error) {
         console.warn('The mic could not be opened for a flight', error);
+        micError = error;
+        countMicFailure(error);
         return false;
     }
 }
@@ -112,21 +120,28 @@ export function keepFlight(part, data) {
     updatePart(part, { flight: { ...data, takeId: part.takeId } });
 }
 
+/** Whether the account has the recording now on this part: then Recently deleted can bring it back. */
+export async function onAccount(partId) {
+    const part = await db.get('parts', partId);
+    return !!part?.takeId && part.takeId === part.syncedTakeId;
+}
+
 /**
- * A flight of a song's tune as the recording an AI choir's voice is made from ("Hear yourself as an AI choir" takes it from there: its terms, its
- * check, Make my choir): a project only for that, with a copy of the take. `silent` when it was sung with nothing playing. One already waiting for
- * this song stays as it is.
+ * Delete on a flight: its recording and score off this device, and off the account wherever they are there, with any link to this flight
+ * (cloud.js, takeDeleted). A copy lent to an AI choir (before 2026-12-23, when a flight began to be sent by itself) goes too. The part stays, as it was before it was sung.
  */
-export async function lendToChoir(template, partId, { shift, silent }) {
-    if (!projects.loaded) await loadProjects();
-    if (waitingTake(projects.all, template.id)) return;
-    const [part, samples] = await Promise.all([db.get('parts', partId), db.getAudio(partId)]);
-    if (!part || !samples) throw new Error('The flight has no take any more');
-    const project = await startFromTemplate(template, { transpose: shift, renderGuides: false, keyChosen: true, focusKey: part.templatePartKey, choir: { requestId: null, forTemplateId: template.id, noHeadphones: silent, whole: !silent, flown: partId } });
-    const slot = (await db.allBy('parts', 'projectId', project.id)).find(({ templatePartKey }) => templatePartKey === part.templatePartKey);
-    const { frames, sampleRate, framesPerPeak, peaks, offsetSeconds, nudgeSeconds, recordedAt } = part;
-    await savePart({ ...slot, frames, sampleRate, framesPerPeak, peaks, offsetSeconds, nudgeSeconds, recordedAt }, samples);
-    await loadProjects();
+export async function deleteFlight(part) {
+    const had = await db.get('parts', part.id);
+    if (!had?.takeId) return;
+    await clearTakeOf(part);
+    updatePart(part, { flight: null, score: null, scoring: null });
+    if ((await db.get('parts', part.id))?.takeId) throw new Error('The flight\'s take is still there'); // said by whoever asked
+    // Also one still on its way up, which nothing here says yet; what the account never had, it answers so.
+    if (account.me || had.syncedTakeId === had.takeId) await takeDeleted(had.takeId);
+    for (const project of projects.all.filter((p) => p.choir?.flown === part.id && !p.choir.requestId)) {
+        const copies = await db.allBy('parts', 'projectId', project.id);
+        if (copies.some((copy) => copy.recordedAt === had.recordedAt && copy.frames === had.frames)) await deleteProject(project.id);
+    }
 }
 
 /** The flight of the take now on `partId`, its song open: `{ project, slot, flight }`, or null when there's none any more. */
@@ -242,6 +257,7 @@ export async function scoreFlight(part, { forked = false, whole = true, heard = 
         const phrases = session.phraseList.map((p) => [p.startBeat, p.endBeat]);
         const track = await trackInWorker(samples, part.sampleRate);
         const score = scoreTake(track, tpart.guide.notes, { beatSeconds, startSeconds, transpose: project.transpose || 0, phrases, timing: audio.latencyEstimated ? 'estimated' : 'measured' });
+        if ((await db.get('parts', part.id))?.takeId !== takeId) return { percent: null, board: null }; // deleted meanwhile: nothing of it is kept or sent
         const bleed = bleedCheck(samples, part.sampleRate, { notes: tpart.guide.notes, beatSeconds, startSeconds, track });
         if (score.status !== 'scored' || bleed) {
             updatePart(part, { scoring: null });

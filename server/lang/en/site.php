@@ -2755,7 +2755,7 @@ return [
         'film' => 'Watch the film',
         'film_label' => 'Fly the Song, the film: a flight over Amazing Grace, with sound',
         'pause' => 'Pause the moving picture',
-        'alt' => 'The game: a paper airplane rises toward a violet ring over a river, the words of Amazing Grace on a paper card below it, the one being sung marked in violet.',
+        'alt' => 'The game: a paper airplane flies through a ring that turns gold over a river, the next ring violet above it, the words of Amazing Grace on a paper card below, the one being sung marked in violet.',
         'lines' => [
             'home' => 'Your voice flies the plane.',
             'song' => 'Sing :song, fly a paper airplane',

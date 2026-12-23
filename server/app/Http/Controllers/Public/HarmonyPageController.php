@@ -16,6 +16,7 @@ use App\Support\Sharing\FlightPainting;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\SharedPage;
 use App\Support\Templates\FlySong;
+use App\Support\Usage\Plans;
 use App\Support\Web\AppShell;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,7 +30,7 @@ final class HarmonyPageController extends Controller
 {
     private const HEADERS = ['Cache-Control' => 'public, max-age=300', 'X-Robots-Tag' => 'noindex'];
 
-    public function __invoke(Request $request, string $harmony, HarmonyFacts $facts, AppShell $shell, Flags $flags): Response
+    public function __invoke(Request $request, string $harmony, HarmonyFacts $facts, AppShell $shell, Flags $flags, Plans $plans): Response
     {
         $found = Harmony::query()->with('user', 'templateVersion.template')->where('public_id', $harmony)->first();
 
@@ -83,10 +84,10 @@ final class HarmonyPageController extends Controller
                 'learn' => $song !== null ? Hosts::app('/?'.http_build_query(['song' => $song['slug'], 'ref' => $ref])) : null,
                 'app' => Hosts::app('/?'.http_build_query(['ref' => $ref])),
                 // Into the game from a flight, once sharing one and the game itself (fly_song) are both on for everyone, turned on in
-                // either order: until then these would lead to a page a friend can't have.
+                // either order: until then these would lead to a page a friend can't have. To sing along, its singer has Plus too (harmonies.flight).
                 ...($flies ? [
-                    'sing' => $open ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id])) : null,
-                    'fly' => $song !== null && $open ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part']])) : null,
+                    'sing' => $open && $plans->sharedOpen($found->user) ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id, 'ref' => $ref])) : null,
+                    'fly' => $song !== null && $open ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part'], 'ref' => $ref])) : null,
                 ] : []),
                 // Report goes to the app's API, across origins when the hosts are apart.
                 'api' => Hosts::split() ? Hosts::appUrl() : null,

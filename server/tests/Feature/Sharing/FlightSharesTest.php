@@ -12,6 +12,7 @@ use App\Models\DataExport;
 use App\Models\Flag;
 use App\Models\FlagUser;
 use App\Models\Harmony;
+use App\Models\Take;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Services\Sharing\FlightCard;
@@ -20,6 +21,7 @@ use App\Support\Sharing\Flight;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
 use App\Support\Templates\FlySong;
+use App\Support\Usage\Plans;
 use App\Support\Web\AppShell;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -222,6 +224,40 @@ final class FlightSharesTest extends TestCase
         $this->getJson('/api/harmonies/'.$harmony->public_id)->assertJsonPath('data.status', 'ready')->assertJsonPath('data.hasFlight', false);
     }
 
+    public function test_deleting_the_flight_stops_its_links_and_no_other(): void
+    {
+        $this->flyer();
+        [$project, $part] = $this->recordedProject();
+        $take = Take::query()->sole();
+        $flown = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $mix = $this->shareHarmony($project);
+
+        // Out of the kept takes only, as the Studio does: nothing shared changes.
+        $this->savePart($part, $project, 2)->assertOk();
+        $this->deleteJson('/api/takes/'.$take->uuid)->assertNoContent();
+        $this->get('/h/'.$flown->public_id)->assertOk();
+
+        // Delete on the flight itself, asked again once the take is already there (an answer lost on the way).
+        $sound = (string) $flown->audio_key;
+        Storage::disk('private')->assertExists($sound);
+        $this->deleteJson('/api/takes/'.$take->uuid.'?everywhere=1')->assertNoContent();
+        $gone = $flown->refresh()->deleted_at;
+        $this->assertNotNull($gone);
+        $this->assertNull($flown->flight);
+        Storage::disk('private')->assertMissing($sound);
+        $this->assertNotSame(200, $this->get('/h/'.$flown->public_id)->status());
+        $this->assertNull($mix->refresh()->deleted_at);
+
+        // Twice is once.
+        $this->deleteJson('/api/takes/'.$take->uuid.'?everywhere=1')->assertNoContent();
+        $this->assertEquals($gone, $flown->refresh()->deleted_at);
+
+        // Recently deleted brings back the recording, not its link.
+        $this->postJson('/api/takes/'.$take->uuid.'/restore')->assertOk()->assertJsonPath('data.currentTakeId', $take->uuid);
+        $this->assertNotNull($flown->refresh()->deleted_at);
+        $this->assertNotSame(200, $this->get('/h/'.$flown->public_id)->status());
+    }
+
     public function test_a_page_follows_its_sharers_switch_not_the_visitors(): void
     {
         $sharer = $this->flyer();
@@ -266,12 +302,69 @@ final class FlightSharesTest extends TestCase
         foreach ([Flight::FLAG, FlySong::FLAG] as $both) {
             Flag::query()->updateOrCreate(['name' => $both], ['value' => 'on']);
         }
-        $page()->assertSee('/fly-the-song?with='.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
+        // Each says where it came from, as the page's other ways into the app do: counted as a shared song's, never by its id.
+        $page()->assertSee('/fly-the-song?with='.$harmony->public_id.'&amp;ref=h-'.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
             ->assertSee(__('sharing.page.flight.sing', ['name' => $user->name]))->assertDontSee('data-learn', false);
 
         // Whoever isn't named on pages isn't named on the button.
         $user->forceFill(['hide_profile' => true])->save();
         $page()->assertSee(__('sharing.page.flight.sing_this'))->assertDontSee(__('sharing.page.flight.sing', ['name' => $user->name]));
+    }
+
+    /**
+     * Singing along is Plus on the side of whoever shared it (Hillel, 2026-12-23: "you can share a track but if you want to sing with a friend that
+     * also would require plus"), by the server and as the link is opened; the friend is a guest throughout, and the page plays whatever the plan.
+     */
+    public function test_singing_with_a_flight_needs_its_singers_plus_while_teaming_up_does(): void
+    {
+        $user = $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        foreach ([Flight::FLAG, FlySong::FLAG] as $open) {
+            Flag::query()->updateOrCreate(['name' => $open], ['value' => 'on']);
+        }
+
+        $visit = function (string $path) use ($harmony): TestResponse {
+            // A visit each: the switches and the plan are read once a request.
+            foreach ([Flags::class, Flight::class, HarmonyFacts::class, Plans::class] as $read) {
+                $this->app->forgetInstance($read);
+            }
+            $this->app['auth']->forgetGuards();
+
+            return $this->get(sprintf($path, $harmony->public_id));
+        };
+        $with = '/fly-the-song?with='.$harmony->public_id;
+        $sings = function (string $when) use ($visit, $with): void {
+            $given = $visit('/api/harmonies/%s/flight');
+            $this->assertSame(200, $given->status(), $when);
+            $this->assertMatchesContract($given, 'harmonies.flight', 200);
+            $visit('/h/%s')->assertOk()->assertSee($with, false)->assertSee('data-fly>', false);
+        };
+        $watches = function (?string $name) use ($visit): void {
+            $refused = $visit('/api/harmonies/%s/flight');
+            $this->assertMatchesContract($refused, 'harmonies.flight', 403);
+            $refused->assertExactJson(['message' => $refused->json('message'), 'code' => 'shared_paused', 'flight' => ['name' => $name, 'song' => 'amazing-grace', 'part' => 'alto']]);
+            // It still flies and plays, and the way on is to fly it themselves, with nothing said of what isn't there.
+            $visit('/h/%s')->assertOk()->assertSee('data-flown', false)->assertSee('data-play', false)->assertSee('data-fly>', false)
+                ->assertDontSee('data-sing', false)->assertDontSee('?with=', false)->assertDontSee('data-learn', false)->assertDontSee('Plus');
+        };
+
+        $sings('plus_teams off: free, as before');
+
+        app(Flags::class)->set('plus_teams', 'on', null, 'test');
+        $watches($user->name);
+
+        $user->forceFill(['store_plus_until' => now()->addDays(10)])->save();
+        $sings('with Plus, by the same link');
+
+        // Ended: the link plays on, and singing along waits for it to come back.
+        $this->travel(11)->days();
+        $watches($user->name);
+        $user->forceFill(['hide_profile' => true])->save();
+        $watches(null);
+        $user->forceFill(['store_plus_until' => now()->addDays(10)])->save();
+        $sings('Plus again');
     }
 
     /**

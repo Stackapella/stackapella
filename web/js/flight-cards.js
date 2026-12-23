@@ -3,6 +3,7 @@
 
 export const CARD_MS = 600; // a card settling
 const WIN_FIRST = 1600; // the win has the page to itself this long (ms) before the end card settles in: the first rings are up, the plane over them
+const LATE = 3; // and this many seconds more at the most, where a slow picture is still counting its rings
 export const STIRS = 0.45; // a flight watched: how long the plane lifts its nose from the grass (s), as it does for a voice, never in one frame
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,10 +40,18 @@ export function endCard({ waited, show }) {
     }
     return {
         now,
-        afterWin() {
+        /** `left()`: the seconds of the win still to be seen by the picture's own clock, where its rings are counted first (flight-count.js): slow on a slow phone. */
+        afterWin(left = null) {
             clearTimeout(timer);
-            if (still()) now();
-            else timer = setTimeout(now, WIN_FIRST); // for the card, never audio
+            if (still()) return now();
+            const from = performance.now();
+            const wait = (seconds) => (timer = setTimeout(() => { // for the card, never audio
+                const more = left?.() ?? 0;
+                if (more > 0.02 && performance.now() - from < (first + LATE) * 1000) wait(more);
+                else now();
+            }, seconds * 1000));
+            const first = left?.() ?? WIN_FIRST / 1000;
+            wait(first);
         },
         /** The key that brings it presses nothing on it: the focus is there before the key is up. */
         keyed(event) {

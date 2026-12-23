@@ -12,6 +12,7 @@ import { count } from './usage.js';
  * The browser and device from the user agent: `{ platform, os, inApp }`. `platform` picks the
  * steps (PLATFORMS); `os` adds the system's own switch (macOS, Windows); `inApp` names an app's
  * built-in browser (Instagram, Facebook and the like), which often can't use the mic at all.
+ * `webview`: some app's own browser, named or not, by what those leave out (iOS: Safari) or add (Android: wv).
  * `standalone` is the installed app; an iPad asking for the desktop site says Macintosh with touch.
  */
 export function deviceOf(userAgent, { standalone = false, touchPoints = 0 } = {}) {
@@ -37,7 +38,8 @@ export function deviceOf(userAgent, { standalone = false, touchPoints = 0 } = {}
     else if (/Safari\//.test(ua)) platform = 'safari';
     else platform = 'chrome';
     const os = ios ? 'ios' : android ? 'android' : /Mac OS X|Macintosh/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'other';
-    return { platform, os, inApp };
+    const webview = ios ? !standalone && !/Safari\//.test(ua) : android && /; wv\)/.test(ua);
+    return { platform, os, inApp, webview };
 }
 
 // Apps whose built-in browser often refuses the mic, by what they add to the user agent.
@@ -53,6 +55,7 @@ const IN_APP = [
     ['Line', /\bLine\//], // i18n-ignore: an app's name
     ['Google', /GSA\/|GoogleApp/], // i18n-ignore: an app's name
     ['WhatsApp', /WhatsApp/], // i18n-ignore: an app's name
+    ['Reddit', /\bReddit\//], // i18n-ignore: an app's name
 ];
 
 /**
@@ -110,6 +113,21 @@ export function countMicFailure(error) {
     const place = placeHere();
     const cause = diagnose(error, { ...place, inApp: deviceOf(place.userAgent, place).inApp });
     countMic(micFailKind(cause));
+}
+
+/** An app's own browser here: `{ app, browser }`, the app by name where it says it (else null), and the phone's real browser; null in one of those. */
+export function appBrowser(place = placeHere()) {
+    const { os, inApp, webview } = deviceOf(place.userAgent, place);
+    return (inApp || webview) && ['ios', 'android'].includes(os) ? { app: inApp, browser: os === 'android' ? 'Chrome' : 'Safari' } : null; // i18n-ignore: browsers' names
+}
+
+/**
+ * An Android intent that opens `url` in Chrome, out of an app's own browser; where Chrome isn't installed, the browser
+ * falls back to the same page.
+ */
+export function chromeIntent(url) {
+    const page = new URL(url);
+    return `intent://${page.host}${page.pathname}${page.search}#Intent;scheme=${page.protocol.replace(':', '')};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(page.href)};end`;
 }
 
 /** The browser's word on the mic: 'granted', 'denied', 'prompt', or null where it can't be read. */

@@ -9,6 +9,7 @@
 import { heardTime } from '../engine/clock.js';
 import { droneNotes } from './drone.js';
 import { renderDroneNotes } from './guides.js';
+import { noise, room as valley } from './flight-bells.js';
 import { DEFAULT_ROOM, impulseResponse, levelGains, ROOMS } from './polish.js';
 
 /** The song's chords as a flight hears them, for `course`'s key and tempo. */
@@ -24,10 +25,12 @@ export const SOON = 0.06; // seconds from asking for the sound to its start
 const FADE = 0.03; // a pause is no click
 const SWAP = 0.4; // what's behind the singer, changed as it plays: one goes as the other comes
 const CHOIR = 10 ** (-3 / 20); // a choir's each voice, under the one that flew
+const HALL = { singer: 0.2, music: 0.36 }; // how much of each rings in the valley the bells of the end ring in
 
 /**
  * A recording and the chords under it, on `ctx`: `voices` is `[{ samples, sampleRate, at, under }]`, `at` where in the song its first
- * sample is, `under` for the chords, `choir` for a part sung behind the singer, `mixed` for a shared flight's own sound (its room is in it). Each brought to its level (polish.js), the singing in a small room. `play(from, start)` (it answers each
+ * sample is, `under` for what's played under the singer, `choir` for a part sung behind the singer, `mixed` for a shared flight's own sound (its room is in it), `ready` for one already at its level
+ * (flight-music.js, whose music is in stereo: `samples` its left, `right` its right). Each brought to its level (polish.js), the singing in a small room. `play(from, start)` (it answers each
  * voice's level; `start` on the context's clock, else at once), `behind(voices)` (all but the first voice changed, as it plays), `pause()`, `position()` for what's being heard now (seconds in the song), `stop()` for good. `into` takes the sound in
  * place of the speakers (a video being made): nothing is heard, so now is the context's own time.
  */
@@ -41,7 +44,23 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
     send.gain.value = ROOMS[DEFAULT_ROOM].wet;
     send.connect(room).connect(out);
     out.connect(into ?? ctx.destination);
+    // The wide room of what's `ready`: only its middle, so the words stay clear and nothing booms. Made when something wants it.
+    let hall = null;
+    const hallOf = () => {
+        if (hall) return hall;
+        const random = noise();
+        hall = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 170 });
+        const ring = new ConvolverNode(ctx, { disableNormalization: true, buffer: bufferOf([valley(ctx.sampleRate, random), valley(ctx.sampleRate, random)], ctx.sampleRate) });
+        hall.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 6000 })).connect(ring).connect(out);
+        return hall;
+    };
     const track = (voice) => {
+        if (voice.ready) {
+            const gain = ctx.createGain();
+            gain.connect(out);
+            gain.connect(new GainNode(ctx, { gain: voice.under ? HALL.music : HALL.singer })).connect(hallOf());
+            return { gain, volume: 1, at: voice.at ?? 0, buffer: bufferOf(voice.right ? [voice.samples, voice.right] : [voice.samples], voice.sampleRate) };
+        }
         const [level] = levelGains([{ ...voice, melody: !voice.under && !voice.choir }]);
         const loudest = voice.samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
         const gain = ctx.createGain();

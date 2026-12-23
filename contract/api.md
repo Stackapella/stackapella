@@ -2947,11 +2947,15 @@ kept. Already current, it answers the part as it is. **Request:** none. Answers 
 
 A kept take goes to Recently deleted (`bin.list`, 30 days, back with `takes.restore`). Never the
 part's current take (`409 take_current`: pick another first). One already there answers `204` too.
-**Request:** none.
+**Request:** none; or the query `everywhere=1`, when the recording itself is to go (Delete on a
+flight of Fly the Song): a part it's current on goes back to its guide, and every shared flight
+sung with it comes down, as `harmonies.delete` does, also when the take was already there. Only
+whoever sang it may (`403 not_your_part`), and `takes.restore` brings back the take, never the links.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 204 | | | |
+| 403 | `not_your_part` | `error.json` | `takes.delete.not_your_part.json` |
 | 404 | `not_found` | `error.json` | `takes.delete.not_found.json` |
 | 409 | `take_current` | `error.json` | `takes.delete.take_current.json` |
 #### `bin.list`
@@ -3715,10 +3719,14 @@ back from it: what the friend sings stays on their device. `song` at the version
 fields as `harmonies.create` takes them; the parts in it are taken), `audio` the share's own, its `frames` so a decoder's padding can be left
 out, `beatZeroSeconds` where the song starts in it. `addsOpen`: whether a friend's voice can be sent back (false until it can). No account.
 `404` as the page: gone, hidden, made private, no flight, or its sharer's switch is off. **Request:** none.
+`403 shared_paused` (since 2026-12-23) while whoever shared it hasn't Plus and the `plus_teams` switch is on: singing together is Plus on the side that starts it, and
+nobody who sings along is asked for anything. Read as the link is opened, so the same link opens again with their Plus. The body carries `flight`,
+`{ "name", "song", "part" }`: whose it is (null when it can't be named) and what to fly alone instead. The page plays it all the same.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 |  | `harmonies.flight.json` | `harmonies.flight.200.json` |
+| 403 | `shared_paused` | `error.json` | `harmonies.flight.shared_paused.json` |
 | 404 | `not_found` | `error.json` | `harmonies.flight.not_found.json` |
 
 #### `harmonies.update`
@@ -8690,6 +8698,7 @@ opens the Plus sheet (`billing.checkout`'s `moment` `choir_download`), and liste
 in the app, as MP3 export is, not a lock on bytes: the app mixes the WAV from the parts' private playback links, which
 are unchanged, so there's no download endpoint to refuse. **Request:** none. `data` is `null` while `own_choir` is off for this person and they have nothing kept (no
 consent, voice or song): Settings asks for everyone signed in, so it never answers 404: `{ "data": null }`.
+A song still hidden in the library is listed for staff alone (since 2026-12-23), so nobody is offered a choir of one they can't open.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

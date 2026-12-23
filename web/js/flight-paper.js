@@ -131,31 +131,61 @@ function linesIn(g, text, width) {
 }
 
 const CAP = 0.64; // a capital's height in either face, to the size
+const digits = (most) => String(most).length;
+const wideOf = (g, said) => (typeof said === 'string' ? g.measureText(said).width : g.measureText(said.before).width + g.measureText(said.after).width + digits(said.most) * cellOf(g));
+/** The widest digit in the font on `g`: a number that changes has a place of its own for each, so nothing round it moves. */
+const cellOf = (g) => Math.max(...Array.from('0123456789', (one) => g.measureText(one).width));
+/** Words with their middle at `x`; with a number's place left open in them (roundNumber, flight-count.js), that's answered, for `numberOn`. */
+function sayOn(g, said, x, y) {
+    if (typeof said === 'string') return void g.fillText(said, x, y);
+    const [from, cell] = [x - wideOf(g, said) / 2, cellOf(g)];
+    const right = from + g.measureText(said.before).width + digits(said.most) * cell;
+    g.textAlign = 'left';
+    g.fillText(said.before, from, y);
+    g.fillText(said.after, right, y);
+    g.textAlign = 'center';
+    return { right, y, cell, font: g.font, tall: CAP * parseFloat(g.font.match(/([\d.]+)px/)[1]) };
+}
+/** `n` in its place: each digit in its own, `size` times as large round the number's middle, `warm` of it still the red ink (0 to 1). */
+export function numberOn(g, { right, y, cell, font, tall }, n, { size = 1, warm = 0, ink = INK } = {}) {
+    const figures = [...String(n)].reverse();
+    g.save();
+    Object.assign(g, { font, textAlign: 'center', textBaseline: 'alphabetic' });
+    g.translate(right - (figures.length * cell) / 2, y - tall / 2);
+    g.scale(size, size);
+    for (const [color, much] of [[ink, 1], [RED, warm]]) {
+        if (!much) continue;
+        Object.assign(g, { fillStyle: color, globalAlpha: much });
+        figures.forEach((one, i) => g.fillText(one, ((figures.length - 1) / 2 - i) * cell, tall / 2));
+    }
+    g.restore();
+}
 /**
  * A title on its sheet of paper and one line under it in red (none: the title alone), from `top` down, its middle at `x`: the opening and the end of a video, and the
- * picture to send. The title is as large as fits in `width` px on two lines. Answers its height, px.
+ * picture to send. The title is as large as fits in `width` px on two lines. Either may leave a number's place open in it (roundNumber, flight-count.js): `places.title`
+ * and `places.line` are then told where. Answers its height, px.
  */
-export function titleOn(g, { title, line, x, top, width, k = 1, seed = 2 }) {
+export function titleOn(g, { title, line, x, top, width, k = 1, seed = 2, places = {} }) {
     const inside = width - 130 * k;
     let [size, lines] = [0, []];
     for (const px of [122, 108, 94, 80, 66]) {
         size = px * k;
         g.font = `${HEAD_WEIGHT} ${size}px ${HEAD}`;
-        lines = linesIn(g, title, inside);
-        if (lines.length <= 2 && lines.every((text) => g.measureText(text).width <= inside)) break;
+        lines = typeof title === 'string' ? linesIn(g, title, inside) : [title];
+        if (lines.length <= 2 && lines.every((text) => wideOf(g, text) <= inside)) break;
     }
-    let widest = Math.max(...lines.map((text) => g.measureText(text).width));
+    let widest = Math.max(...lines.map((text) => wideOf(g, text)));
     if (widest > inside) { // one word longer than the sheet: smaller still
         size *= inside / widest;
         g.font = `${HEAD_WEIGHT} ${size}px ${HEAD}`;
-        widest = Math.max(...lines.map((text) => g.measureText(text).width));
+        widest = Math.max(...lines.map((text) => wideOf(g, text)));
     }
     let small = 53 * k;
     const second = () => (g.font = `${SONG_WEIGHT} ${small}px ${SONG}`);
     second();
-    small *= line ? Math.min(1, inside / g.measureText(line).width) : 0;
+    small *= line ? Math.min(1, inside / wideOf(g, line)) : 0;
     second();
-    const under = line ? g.measureText(line).width : 0;
+    const under = line ? wideOf(g, line) : 0;
     const [edge, gap] = [58 * k, line ? 48 * k : 0];
     const height = 2 * edge + CAP * size + (lines.length - 1) * size * 1.04 + gap + CAP * small;
     g.save();
@@ -163,11 +193,11 @@ export function titleOn(g, { title, line, x, top, width, k = 1, seed = 2 }) {
     paperOn(g, { x, y: top, w: Math.max(widest, under) + 130 * k, h: height, k, seed });
     g.fillStyle = INK;
     g.font = `${HEAD_WEIGHT} ${size}px ${HEAD}`;
-    lines.forEach((text, i) => g.fillText(text, x, top + edge + CAP * size + i * size * 1.04));
+    lines.forEach((text, i) => (places.title = sayOn(g, text, x, top + edge + CAP * size + i * size * 1.04)));
     if (line) {
         g.fillStyle = RED;
         second();
-        g.fillText(line, x, top + height - edge);
+        places.line = sayOn(g, line, x, top + height - edge);
     }
     g.restore();
     return height;

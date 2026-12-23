@@ -1,8 +1,8 @@
 """A first flight of Fly the Song (docs/fly-easy-plan.md) by someone who has never sung in the app: the game opens on its easy first song, the rings
 wide open and the tune softly under them on headphones. Sung a tone and a half flat, the first line's rings are caught; the second line, sung
 wrong, is offered again by its words, flown alone from a bar before it, and nothing of that is kept. The next song is offered by name, and is what the game
-opens on from then on, the rings as the last flight left them. On a speaker the tune is never heard. Twinkle isn't in the library's list yet: whoever
-the server gives it to flies it first, in the nearest key a real voice sang it in and with that singer's name at the end; anyone else has the stand-in.
+opens on from then on, the rings as the last flight left them. On a speaker the tune is never heard. Once
+a real voice has sung it in some key, a flight near that key is flown in it, with that singer's name at the end.
 Shots at every step.
 """
 import json
@@ -39,12 +39,12 @@ def lift_off(f, press="[data-kite-start-button]"):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
-    # Any singer, the game open to all: only staff ask for a song that isn't listed yet.
+    # Any singer, the game open to all.
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     # A page left while Chrome is still making its first database holds up the next page's for seconds, or for good (2026-12-23): made first.
     f.run("await (await import('/js/db.js')).keys('projects')")
     f.run("localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockFlySong', '1')")
-    twinkle, first, second = f.js("(async () => { const songs = await import('/js/flight-songs.js'); return [songs.FIRST_SONG, songs.STAND_IN, songs.NEXT_SONG]; })()")
+    first, second = f.js("(async () => { const songs = await import('/js/flight-songs.js'); return [songs.FIRST_SONG, songs.NEXT_SONG]; })()")
 
     f.go("/fly-the-song", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
@@ -71,7 +71,9 @@ def journey(f):
     assert early.count("t") >= 0.6 * len(early), f"flat, the first lines' rings are caught: {states}"
     f.wait("document.querySelector('[data-kite-fly-line]:not(:disabled)')", timeout=20, what="the line to fly again")
     links = f.js(QUIET)
-    assert len(links) == 3 and links[0] == "Fly again" and links[1] == "Fly Amazing Grace" and links[2].startswith("Fly \u201c") and links[2].endswith("again"), links
+    # Delete is the saved line's own ("Your singing is saved ... Delete"), under the card's three quiet links.
+    assert links[3:] == ["Delete"], links
+    assert links[0] == "Fly again" and links[1] == "Fly Amazing Grace" and links[2].startswith("Fly \u201c") and links[2].endswith("again"), links
     f.no_sideways("the end")
     f.shot("end-with-a-line")
     result = f.js("document.querySelector('[data-kite-result]').textContent")
@@ -113,22 +115,22 @@ def journey(f):
     assert f.js(SONG) == second, "once they've flown, the game opens on the next song"
     assert abs(float(f.js(f"{ROOT}.dataset.kiteOpen")) - f.js(f"{KEPT}.open")) < 0.001, "the rings as the last flight left them"
 
-    # Twinkle, as staff are given it while it's hidden, with its tune sung in A by someone: the note held asks for B flat, and it's flown in A, with that voice.
-    song = f.js("(async () => { const { template } = await (await import('/js/flight-songs.js')).openSong(%r); return JSON.parse(JSON.stringify(template)); })()" % second)
-    song = {**song, "id": twinkle, "title": "Twinkle, Twinkle, Little Star", "reviewed": True, "hidden": True}
+    # A first flight again, its tune sung in A by someone: the note held asks for B flat, and it's flown in A, with that voice. The flight
+    # above is taken off this device first: a song keeps the key of the takes it has.
     voice = {"id": "flight-aaa111", "partKey": "soprano", "transpose": -3, "url": f"{f.base}/tests/fixtures/guide-44100.m4a?flight", "sampleRate": 44100, "frames": 132300, "offsetFrames": 0, "credit": "Ada E.", "creditHandle": None}
-    f.run(f"localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockLibrary', {json.dumps(json.dumps({twinkle: song}))}); sessionStorage.setItem('stackapella.mockFlightVoices', {json.dumps(json.dumps({twinkle: [voice]}))}); (await import('/js/audio.js')).chooseRoute('wired')")
+    f.run(f"localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockFlightVoices', {json.dumps(json.dumps({first: [voice]}))}); (await import('/js/audio.js')).chooseRoute('wired')")
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.run("const { projects, loadProjects, deleteProject } = await import('/js/stores/projects.js'); await loadProjects(); for (const { id } of projects.all.filter((one) => one.template?.id === '%s')) await deleteProject(id);" % first)
     f.go("/fly-the-song", f"{PHASE} === 'ready'")
-    assert f.js(SONG) == twinkle, f"the first song, by its address: {f.js(SONG)}"
+    assert f.js(SONG) == first, f"a first flight: {f.js(SONG)}"
     f.run("document.querySelector('[data-flight-choose]').click()")
-    f.wait("document.querySelector('[data-flight-picker]') || document.querySelector('[data-flight-close]')", what="the list")
-    assert twinkle not in f.js("[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.dataset.flightPick)"), "a song not open yet is never listed"
+    f.wait("document.querySelectorAll('[data-flight-pick]').length", what="the list")
+    assert first in f.js("[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.dataset.flightPick)"), "it's in the list like any song"
     f.run("document.querySelector('[data-flight-close]').click()")
     f.run(HEADPHONES)
     f.run("document.querySelector('[data-kite-start-button]').click()")
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="sing any note")
-    f.run(TONE.replace("392", "349.23"))  # F4, two half steps under G4: the key asked for is a half step or so from the one sung
+    f.run(TONE.replace("392", "293.66"))  # D4: about two fifths up the tune when it is in B flat
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")
     f.run(HUSH)
     under = f.js("(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.templatePartKey === 'soprano'); return { shift: session.project.transpose, kind: session.guideVoices[part.id]?.kind, credit: session.guideVoices[part.id]?.credit, loading: !!session.guideVoices[part.id]?.loading, heard: session.guideHeard }; })()")

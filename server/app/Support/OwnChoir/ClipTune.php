@@ -7,6 +7,7 @@ namespace App\Support\OwnChoir;
 use App\Actions\OwnChoir\OwnChoirRequests;
 use App\Models\Template;
 use App\Models\TemplateVersion;
+use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -67,17 +68,25 @@ final class ClipTune
     /**
      * The tunes a singer may choose, in the order shown: the recommended slow tune first (Amazing Grace all year; Hillel,
      * 2026-11-28: the quick Happy Birthday makes a robotic voice), then the rest
-     * in config order, each with the beat it stops on (null: the whole tune).
+     * in config order, each with the beat it stops on (null: the whole tune). A song still hidden in the library is listed
+     * for staff alone, who can open it there; voice-capture is hidden by design, and shown as Happy Birthday.
      *
      * @return list<array{templateId: string, stopBeat: float|null, songId: string, slow: bool, recommended: bool}>
      */
-    public static function songs(): array
+    public static function songs(?User $user = null): array
     {
         $recommended = self::recommended();
         $songs = [];
+        $staff = $user !== null && ($user->is_admin || $user->is_editor);
+        $hidden = $staff ? [] : Template::query()->whereIn('slug', array_keys((array) config('own_choir.clip_templates')))->whereNull('owner_id')->whereNotNull('withdrawn_at')->pluck('slug')->all();
 
         foreach ((array) config('own_choir.clip_templates') as $slug => $stop) {
             $slug = (string) $slug;
+
+            if (in_array($slug, $hidden, true) && ! array_key_exists($slug, (array) config('own_choir.clip_songs'))) {
+                continue;
+            }
+
             $songs[] = ['templateId' => $slug, 'stopBeat' => $stop === null ? null : (float) $stop, 'songId' => self::choirSong($slug), 'slow' => in_array($slug, (array) config('own_choir.clip_slow'), true), 'recommended' => $slug === $recommended];
         }
 

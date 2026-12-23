@@ -346,7 +346,7 @@ async function getJson(path, options = {}) {
 
 // ---- Messages -----------------------------------------------------------------------------------
 
-/** Fills in `{name}` and `{name, plural, ...}`. */
+/** Fills in `{name}` and `{name, plural, ...}`. A name that ends in a period ("Ada E.") at the end of a sentence has only that one. */
 export function format(message, values) {
     let out = '';
     let i = 0;
@@ -358,8 +358,10 @@ export function format(message, values) {
         }
         out += message.slice(i, open);
         const close = matching(message, open);
-        out += argument(message.slice(open + 1, close), values);
-        i = close + 1;
+        const value = argument(message.slice(open + 1, close), values);
+        out += value;
+        const stop = message[close + 1] === '.' && message[close + 2] !== '.'; // a sentence's end, not three dots
+        i = close + (stop && value.endsWith('.') ? 2 : 1);
     }
     return out;
 }

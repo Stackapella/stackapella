@@ -62,7 +62,7 @@ final class SongPictures
         'silent-night' => ['1'], 'simple-gifts' => ['2', '3', '4'], 'skye-boat-song' => ['2'],
         'spanish-ladies' => ['4'], 'steal-away' => ['2'], 'sweet-adeline' => ['4'], 'swing-low' => ['3'],
         'the-first-noel' => ['4'], 'the-holly-and-the-ivy' => ['1', '3'], 'the-lord-bless-you' => ['4'], 'the-strife-is-oer' => ['5'], 'the-twelve-days-of-christmas' => ['1'], 'thine-be-the-glory' => ['4'],
-        'the-water-is-wide' => ['3'], 'three-blind-mice' => ['5'], 'tzur-mishelo' => ['5'], 'unto-us-is-born-a-son' => ['1'],
+        'the-water-is-wide' => ['3'], 'three-blind-mice' => ['5'], 'twinkle-twinkle-little-star' => ['1'], 'tzur-mishelo' => ['5'], 'unto-us-is-born-a-son' => ['1'],
         'wade-in-the-water' => ['3'], 'we-gather-together' => ['3'], 'we-three-kings' => ['3', '4'], 'wenn-ich-einmal-soll-scheiden' => ['4'], 'wer-hat-dich-so-geschlagen' => ['3'],
         'were-you-there' => ['3'], 'what-child-is-this' => ['1'], 'when-i-survey-the-wondrous-cross' => ['5'], 'while-shepherds-watched' => ['1'], 'white-coral-bells' => ['3'],
         'who-will-bow-and-bend' => ['1'], 'wie-lieblich-sind-deine-wohnungen' => ['4'], 'will-ye-no-come-back-again' => ['1'], 'with-cat-like-tread' => ['5'],

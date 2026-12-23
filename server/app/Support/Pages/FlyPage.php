@@ -30,11 +30,12 @@ final class FlyPage
 
     /**
      * The songs it offers, each with the picture and the words for the land it flies over (js/flight-world/worlds.js): three
-     * the app carries, which need no account, then three from the library. Two rows of three.
+     * the app carries, which need no account, the game's own first song first, then three from the library. Two rows of three,
+     * the two night skies never one above the other.
      */
     private const SONGS = [
-        'michael-row' => 'river', 'amazing-grace' => 'valley', 'are-you-sleeping' => 'balloons',
-        'silent-night' => 'snow', 'drunken-sailor' => 'sea', 'danny-boy' => 'highlands',
+        'twinkle-twinkle-little-star' => 'stars', 'amazing-grace' => 'valley', 'are-you-sleeping' => 'balloons',
+        'drunken-sailor' => 'sea', 'silent-night' => 'snow', 'danny-boy' => 'highlands',
     ];
 
     /** The song whose harmony it offers to fly, and that part. */

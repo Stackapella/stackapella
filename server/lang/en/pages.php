@@ -1224,7 +1224,7 @@ return [
                         ['links' => [['guide' => 'install']]],
                     ]],
                     ['A song won\'t open offline', [
-                        'The app opens without a connection once you\'ve opened it online on that device. The four free songs come with it, and your own songs are kept on the device, so they open offline too.',
+                        'The app opens without a connection once you\'ve opened it online on that device. The five free songs come with it, and your own songs are kept on the device, so they open offline too.',
                         'A song from your account, like a library song beyond the four or one your choir shares, needs a connection the first time you start it. After that, it opens offline.',
                         'A real singer\'s guide voice is saved on your device the first time it plays, so after that it plays offline too. If one can\'t load, that part uses our practice voice, and the real singer is tried again when you\'re back online.',
                         'The course, Sing and the studio work offline, Export too. Sharing, signing in, choir groups, Plus, Storage, reminders and sending a message to us need a connection: each says so if you\'re offline. Your work stays on the device, and goes to your account when you\'re back.',
@@ -1888,7 +1888,7 @@ return [
                         'What\'s free',
                         [
                             'Free has no card and no time limit, and you can start without an account.',
-                            'You get every course and every song in the library, unlimited workouts, your history, and the report on every take. Without an account you can sing lesson 1 of any course and four songs; a free account opens the rest.',
+                            'You get every course and every song in the library, unlimited workouts, your history, and the report on every take. Without an account you can sing lesson 1 of any course and five songs; a free account opens the rest.',
                             'Record every part of a library song and two parts on each song of your own, polish the mix, download the mixes of your first 3 songs, and share links and videos. Up to 20 friends can sing on one of your songs, and choir groups are free.',
                             'Your account keeps 1 GB of recordings, and one private or unlisted arrangement of your own.',
                             'Recently deleted never counts toward your storage.',

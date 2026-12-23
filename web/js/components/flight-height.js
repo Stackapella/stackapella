@@ -178,7 +178,7 @@ export const FlightHeight = {
         draw({ course, state, scene, position }) {
             if (this.$refs.strip) this.profile(this.$refs.strip, { course, state, position });
             if (!this.told) return;
-            const sign = this.sign.at(state, course, position);
+            const sign = this.sign.at(state, course, position, scene?.hold ?? null);
             const fresh = sign?.way !== this.way;
             if (fresh) this.slot = null;
             this.way = sign?.way ?? null;

@@ -40,6 +40,8 @@ def home(f, who):
 
 
 SONG_CARDS = "document.querySelectorAll('#home-songs > li').length"
+# The whole library has its categories' headings between the songs: the songs alone.
+SONGS_SHOWN = "document.querySelectorAll('#home-songs > li[data-song-card]').length"
 SONG_TOGGLE = "document.querySelector('div > button[aria-controls=home-songs]')"
 
 
@@ -57,7 +59,7 @@ def songs_band(f):
         assert cells == total if total <= columns * 2 else cells % columns == 0, f"{cells} cells for {total} songs"
         if total > f.js(SONG_CARDS):
             f.run("document.querySelector('[data-browse-all]').click()")
-            f.wait(f"{SONG_CARDS} === {total}", what="every song")
+            f.wait(f"{SONGS_SHOWN} === {total}", what="every song")
             f.shot("songs-open")
             f.click(t(f, "home.songs.showFewer"), "button[aria-controls=home-songs]")
             f.wait(f"document.querySelectorAll('#home-songs > li').length === {cells}", what="whole rows again")
@@ -65,7 +67,7 @@ def songs_band(f):
         if total > 6:
             assert f.js(SONG_CARDS) == 7, "six songs and Browse all"
             f.run("document.querySelector('[data-browse-all]').click()")
-            f.wait(f"{SONG_CARDS} === {total}", what="every song, in a grid")
+            f.wait(f"{SONGS_SHOWN} === {total}", what="every song, in a grid")
             f.shot("songs-open")
             f.click(t(f, "home.songs.showFewer"), "button[aria-controls=home-songs]")
             f.wait(f"{SONG_CARDS} === 7", what="the band again")

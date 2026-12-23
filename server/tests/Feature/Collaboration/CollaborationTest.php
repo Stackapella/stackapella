@@ -143,9 +143,14 @@ final class CollaborationTest extends TestCase
         $this->assertMatchesContract($this->postJson('/api/takes/'.$ownersTake->uuid.'/restore'), 'takes.restore', 403);
         $this->postJson('/api/takes/'.$ownersTake->uuid.'/restore')->assertJsonPath('code', 'not_your_part');
         $this->getJson('/api/takes/'.$take)->assertOk();
+        // Nor delete it from everywhere (a flight's Delete); and the owner can't take back what the singer sang.
+        $this->deleteJson('/api/takes/'.$ownersTake->uuid.'?everywhere=1')->assertNotFound();
+        $this->as($owner);
+        $this->assertMatchesContract($this->deleteJson('/api/takes/'.$take.'?everywhere=1'), 'takes.delete', 403);
+        $this->assertNull($row->refresh()->binned_at);
+        $this->assertSame($row->id, Part::query()->where('uuid', $theirs)->value('current_take_id'));
 
         // The owner's devices get the singer's part and take in their own pull, and their storage counts it.
-        $this->as($owner);
         $pull = $this->pull()->assertOk();
         $this->assertContains($theirs, array_column((array) $pull->json('data.parts'), 'id'));
         $this->assertContains($take, array_column((array) $pull->json('data.takes'), 'id'));

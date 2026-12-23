@@ -74,7 +74,8 @@ def journey(f):
     assert f.js(SONG) == "amazing-grace" and f.js(PART) == "soprano", f"{f.js(SONG)}, {f.js(PART)}"
     assert not f.js("!!document.querySelector('[data-kite-part-name]')"), "the tune is the song: no part named"
     # One look in both skins (docs/design-rules.md): game mode never squares the buttons nor thins the heading.
-    look = f.js("""[...document.querySelectorAll('[data-kite-foot] button, [data-kite-name]')].map((e) => parseFloat(getComputedStyle(e).borderRadius))
+    # The mic's line is a line of words with Change at its end, not a button's shape.
+    look = f.js("""[...document.querySelectorAll('[data-kite-foot] button:not([data-kite-mic-change]), [data-kite-name]')].map((e) => parseFloat(getComputedStyle(e).borderRadius))
         .concat(Number(getComputedStyle(document.querySelector('[data-kite-intro] h1')).fontWeight))""")
     assert min(look[:-1]) >= 14 and look[-1] == 700, f"the paper card's own look: {look}"
     f.no_sideways("the start")

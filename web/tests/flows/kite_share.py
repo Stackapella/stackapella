@@ -1,6 +1,6 @@
 """A flight shared from its end card (docs/fly-replay-plan.md, steps 2 and 3; js/flight-share.js, js/flight-film.js), against the mock: with
 `flight_shares` on, Share opens the share sheet every song has, and the link carries the flight (its line, its rings) with one part's sound.
-Below it, once the browser's own trial has shown it can, the video offers Flight: without Plus it opens Plus's sheet and makes nothing. With Plus it's flown again as it's recorded, can be
+Below it, letting friends sing along is Plus's, a button of its own; and once the browser's own trial has shown it can, the video offers Flight: without Plus it opens Plus's sheet and makes nothing. With Plus it's flown again as it's recorded, can be
 stopped, says so when the recorder has stopped and tries again, and is an MP4 as tall as a phone (made to the end on one size, FLOW_FILM, the phone's unless asked: it takes as long as the song). With the switch off, Share is the
 picture of the fireworks, as before.
 """
@@ -23,13 +23,15 @@ ACCOUNT = "const { account } = await import('/js/stores/account.js');"
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ best: { 'amazing-grace': { stars: 1, points: 1 } } }))")  # an earlier, poorer flight
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
-    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true }}; account.me = {{ ...account.me, plan: 'free' }};")
+    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true, plusTeams: true }}; account.me = {{ ...account.me, plan: 'free' }};")
     lift_off(f)
     assert f.js(SING) == 35
     f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=15, what="the take kept")
+    assert f.js("!!document.querySelector('[data-kite-new-best]')"), "an earlier flight, beaten"
     # The mock has no account to save to: the project as the account would have it, so sharing goes on.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
     f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
@@ -41,9 +43,22 @@ def journey(f):
     f.shot("sheet")
     f.click_t("share.createLink")
     f.wait("document.querySelector('[data-video-layout]')", timeout=60, what="the link")
+    assert t(f, "kite.share.done") in f.js("document.querySelector('[data-share-done]').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
     body = f.js("globalThis.mockShareBody")
     assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
     assert len(body["tracks"]) == 1 and body["beatZeroSeconds"] > 0, "one part's sound, and where its first beat is"
+
+    # Friends singing along is Plus's too: asked for on its own button once there's a link, free for them, and after Not now it stays away.
+    f.run("document.querySelector('[data-sing-along=plus]').click()")
+    f.wait(SHEET, what="Plus's sheet, to sing along")
+    assert f.js(f"{SHEET}.dataset.moment") == "invite_friend"
+    f.wait_text(t(f, "kite.share.singAlongPlus"))
+    f.no_sideways("Plus's sheet, to sing along")
+    f.shot("along-plus")
+    label = json.dumps(t(f, "common.notNow"))
+    f.run(f"[...{SHEET}.querySelectorAll('button')].find((b) => b.textContent.includes({label})).click()")
+    f.wait("document.querySelector('[data-share-done] input[readonly]')", what="back to the same link")
+    assert not f.js("!!document.querySelector('[data-sing-along]')"), "asked again after Not now"
 
     # Flight first; it's Plus's.
     assert f.js("document.querySelector('[data-video-layout] input:checked').value") == "flight"
@@ -65,6 +80,7 @@ def journey(f):
 
     # With Plus: made here, and stopped when asked, with nothing of it left on the page.
     f.run(f"{ACCOUNT} account.me = {{ ...account.me, plan: 'plus' }};")
+    f.wait("document.querySelector('[data-sing-along=on]')", what="with Plus the link says friends can sing along")
     f.run("document.querySelector('[data-make-video]').click()")
     f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 8", timeout=60, what="the film under way")
     f.run(f"{FILMING}.scrollIntoView({{ block: 'center' }})")
