@@ -4,8 +4,10 @@
 
 import * as THREE from 'three';
 import { Shapes } from '../build.js';
+import { heightOfStep, heightsOf, staffIn } from '../../flight-frame.js';
+import { nowNext } from '../../flight-next.js';
 import { LAND } from '../life/landmap.js';
-import { besideRings, clamp, ease, inTheClear, mix, painted, pigment, put } from './rare-guests-kit.js';
+import { besideRings, clamp, ease, inPicture, inTheClear, mix, painted, pigment, put } from './rare-guests-kit.js';
 
 const SILKS = [[0xd8432f, 0xfbeccb], [0x2f7f9e, 0xf8e3b0], [0xeaa22c, 0xb93a34], [0x5a4f9e, 0xf6b98a], [0xf6efdc, 0xd8566a]];
 
@@ -69,13 +71,34 @@ export function balloon({ scene, U, keep, phone, still, roll, lay, beat, BEAT, s
     };
 }
 
+/**
+ * How high the notes about reach, as a function of the beat: each from when it comes into the picture till it's sung, and a second either way, gently
+ * from one to the next. For what may cross the sky over them.
+ */
+function skyOver(course, spb) {
+    const [at, { shownFrom }] = [heightsOf(course), nowNext(course)];
+    const notes = course.notes.map((note, i) => ({ from: Math.max(shownFrom[i], -course.countIn) * spb, to: (note.beat + note.length) * spb + 0.1, y: Math.max(...(note.slide ?? [note]).map(({ midi }) => at(midi))) + RING }));
+    const [STEP, WIDE] = [0.1, 7]; // seconds, and steps to either side
+    const low = Math.min(...notes.map(({ y }) => y));
+    const most = Array.from({ length: Math.ceil((course.beats * spb + 30) / STEP) }, (_, i) => { // over a window as wide as what it's smoothed by, so it's never under a note
+        const t = i * STEP - 10;
+        return notes.reduce((y, note) => (note.from - WIDE * STEP <= t && t <= note.to + WIDE * STEP ? Math.max(y, note.y) : y), low);
+    });
+    const soft = most.map((_, i) => { let [sum, all] = [0, 0]; for (let k = -WIDE; k <= WIDE; k++) { const w = 1 + Math.cos((k / (WIDE + 1)) * Math.PI); sum += w * (most[i + k] ?? most[i]); all += w; } return sum / all; });
+    return (beat) => {
+        const i = clamp((beat * spb + 10) / STEP, 0, soft.length - 1.001);
+        return mix(soft[Math.floor(i)], soft[Math.floor(i) + 1], i % 1);
+    };
+}
+const RING = 1; // how far over its note a ring reaches at the most
+
 const DYES = [0xd8402f, 0xe9772b, 0xf2b431, 0x7fa845, 0x2f9c8f, 0x2f74ad, 0x5a4fa3, 0xb5488f];
 
 /**
  * A long string of painted kites, every color of the box: it comes by your shoulder, one kite after another, crosses the sky ahead of you like a slow
  * dragon, hangs there on the wind, and is drawn up into the light. Where one kite has been the next one goes, so the whole string bends as one.
  */
-export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunSide, lead, lasts }) {
+export function kite({ scene, U, keep, phone, still, lay, course, beat, BEAT, spb, high, sunSide, lead, lasts }) {
     const n = phone ? 14 : 18;
     const gap = 3.7;
     const position = [];
@@ -121,6 +144,7 @@ export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunS
     const matrix = new THREE.Matrix4();
     let [x0, y0, z0, time] = [0, 0, 0, 0];
     let [eye, you] = [null, null];
+    const spot = new THREE.Vector3();
     const bigAt = (a) => 1.25 + (phone ? 0.4 : 1.75) * clamp(a / 62);
     // The way they go, `a` along it: by your shoulder, up over the rings, and across.
     const over = (a, out) => {
@@ -132,13 +156,46 @@ export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunS
             z0 - a,
         );
     };
-    // On a phone there's no room over the rings, and the notes have the left: there they climb the sky at the right, winding, and never cross to either.
+    // On a phone the notes have the left and the rings the middle, so there they climb the sky at the right, winding, and only over the highest note
+    // about do they cross, as far as there's sky for them: a great arch over a low line, folded back up before a high one comes.
+    const sky = phone ? skyOver(course, spb) : null;
+    const far = 7 + (n - 1) * gap;
+    const signs = phone ? staffIn(course).signature.map(({ step }) => heightOfStep(course)(step)) : [];
+    const [clef, octave] = phone ? [heightOfStep(course)(staffIn(course).clef === 'bass' ? 6 : 2), heightOfStep(course)(7) - heightOfStep(course)(0)] : [0, 0];
+    const FOLDS = 1.6; // seconds
+    const CLIMB = 13; // how much of the way they climb before they cross
+    // The highest of the notes and the plane, from -1 to 1 up the picture, how far they've unfurled over it, and where they stop, short of the clef and its signs, unless they're over the `marks`' top.
+    let [floor, open, stops, marks] = [0, 0, 0, 0];
+    let [aspect, unfurled, last] = [0, 0, Infinity];
     const beside = (a, out) => {
-        const on = Math.min(a, 8) + 0.35 * Math.max(0, a - 8);
+        const deep = 13 + Math.min(a, 8) + 0.35 * Math.max(0, a - 8);
+        const size = bigAt(a);
+        const wave = Math.sin(a * 0.21 - time * 1.25);
         const top = (high - eye.position.y) / 13; // the highest ring, as a slope
-        out.set(x0, eye.position.y + (13 + on) * (top * (0.05 + 0.023 * a) + 0.012 * Math.sin(a * 0.21 - time * 1.25)), z0 - on);
-        out.x = inTheClear(eye, x0, out.y, out.z, 0.5 + 0.28 * clamp(a / 14) * Math.sin(a * 0.15 - time * 0.6));
-        out.x = besideRings(eye, you, out.x, out.y, out.z, 0.85 * bigAt(a), false);
+        out.set(x0, eye.position.y + deep * (top * (0.05 + 0.023 * a) + 0.012 * wave), z0 + 13 - deep);
+        const across = 0.5 + 0.28 * clamp(a / 14) * Math.sin(a * 0.15 - time * 0.6);
+        out.x = inTheClear(eye, x0, out.y, out.z, across);
+        const u = (a - CLIMB) / (far - CLIMB);
+        if (open > 0 && a > 0) {
+            const [wide, tall] = [eye.projectionMatrix.elements[0], eye.projectionMatrix.elements[5]];
+            const least = floor + (3.4 * size * tall) / deep; // their ribbons hang under them
+            const crown = Math.max(least, 0.95 - (1.05 * size * tall) / deep);
+            const angle = Math.PI * 0.9 * clamp(u);
+            const past = Math.max(0, u - 1);
+            const arch = u > 0 ? least + (crown - least) * Math.sin(angle) ** 0.8 + 2.4 * past : least + 0.05 * (a - CLIMB);
+            // Up first, and only then across: nothing leaves the right till it's over the notes.
+            const y = mix(spot.copy(out).project(eye).y, arch + 0.02 * (1 + wave), ease(open * 2) * ease(a / CLIMB));
+            inPicture(eye, 0, y, deep, out);
+            out.x = inTheClear(eye, out.x, out.y, out.z, across);
+            const free = ease(open * 2 - 1);
+            if (u > 0 && free > 0) {
+                out.x = besideRings(eye, you, out.x, out.y, out.z, 0.85 * size, false);
+                const right = spot.copy(out).project(eye).x;
+                const left = mix(stops, -0.98, ease((floor + 0.35 * (crown - least) - marks) / 0.1)) + (0.85 * size * wide) / deep;
+                return inPicture(eye, mix(right, mix(right, left, 0.5 - 0.5 * Math.cos(angle)), free), y, deep, out);
+            }
+        }
+        out.x = besideRings(eye, you, out.x, out.y, out.z, 0.85 * size, false);
         return out;
     };
     const way = phone ? beside : over;
@@ -150,9 +207,25 @@ export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunS
             time = still ? 0 : U.uTime.value;
             [eye, you] = [camera, plane];
             [x0, y0, z0] = [lay.path(now), plane ? plane.y : high / 2, -now * BEAT];
+            if (phone && camera.projectionMatrix && plane) {
+                const top = (y) => spot.set(plane.x, y, plane.z).project(camera).y;
+                floor = Math.max(top(sky(now)), top(plane.y + 0.75), 0) + 0.03;
+                if (aspect !== camera.aspect) {
+                    // The signs stand by the clef, or by the Back button where they're as high as that (flight-notes.js): so many px across, on a small phone.
+                    aspect = camera.aspect;
+                    const [wide, tall] = aspect < 1 ? [360, 640] : [667, 340];
+                    stops = -1 + (2 * (signs.some((y) => top(y) > 1 - 156 / tall) ? 104 : 78)) / wide;
+                    marks = Math.max(...signs.flatMap((y) => [y, y - octave]).map((y) => top(y)).filter((y) => y < 1.05).map((y) => y + 50 / tall), top(clef) + 110 / tall);
+                }
+                // They unfurl in their own time, and begin to fold a moment before a high note comes: the song is known, only the plane isn't.
+                const room = (under) => clamp((0.95 - under - 0.22) / 0.2);
+                unfurled = Math.min(room(floor), t < last ? 0 : unfurled + (t - last) / 2);
+                for (let soon = 0.2; soon < FOLDS; soon += 0.2) unfurled = Math.min(unfurled, room(top(sky(now + soon / spb)) + 0.03) + soon / FOLDS);
+                [open, last] = [unfurled, t];
+            }
             // The first of them: past you quickly, then hardly gaining on you, then away.
             const rest = 7 + (n - 1) * gap;
-            const first = mix(-9, rest, 1 - (1 - clamp((t + lead) / (lead + 3.5))) ** 2) + 1.2 * Math.max(0, t - 2) + 7 * Math.max(0, t - lasts + 3) ** 2;
+            const first = mix(-9, rest, 1 - (1 - clamp((t + lead) / (lead + 3.5))) ** 2) + 1.2 * Math.max(0, t - 2) + (phone ? 12 : 7) * Math.max(0, t - lasts + (phone ? 2.3 : 3)) ** 2;
             uniforms.uIn.value = still ? 1 : ease((t + lead) / 0.6) * (1 - ease((t - lasts + 1) / 1));
             for (let i = 0; i < n; i++) {
                 const a = first - i * gap;

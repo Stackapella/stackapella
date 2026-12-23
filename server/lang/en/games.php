@@ -13,7 +13,7 @@ return [
         'lead' => 'Your voice flies a paper airplane. Sing higher and it climbs, sing lower and it dips. Catch every ring and you sang the song in tune.',
         'play' => 'Fly your first song',
         'meta' => 'Free · In your browser · Needs a mic',
-        'scene_alt' => 'A cream paper airplane with red tips and a red ribbon flies into a violet ring over a lake, with a small village and gray mountains beyond, all in watercolor.',
+        'scene_alt' => 'A white paper airplane with red tips and a red ribbon flies into a violet ring over a lake, with a small village and gray mountains beyond, all in watercolor.',
         'how' => [
             'headline' => 'Your pitch is the pilot.',
             'steps' => [
@@ -34,9 +34,9 @@ return [
             'lead' => 'You take off in the afternoon. By the last line, the stars are out.',
             'hours' => [
                 'afternoon' => ['name' => 'Afternoon', 'alt' => 'The plane at a ring over a stream in a green valley, a mountain beyond.'],
-                'golden' => ['name' => 'Golden hour', 'alt' => 'The plane high over the river as the light turns gold, a stone arch ahead.'],
-                'sunset' => ['name' => 'Sunset', 'alt' => 'The plane at a ring under a stone arch, the sunset glowing through it.'],
-                'night' => ['name' => 'Night', 'alt' => 'The plane over dark water under the moon, a small house lit on the bank.'],
+                'golden' => ['name' => 'Golden hour', 'alt' => 'The plane high over the river as the light turns gold, a stone bridge ahead.'],
+                'sunset' => ['name' => 'Sunset', 'alt' => 'The plane at a ring under a stone bridge, the sunset glowing through its arch.'],
+                'night' => ['name' => 'Night', 'alt' => 'The plane over dark water under the moon, a barn, a windmill and a small lit house on the banks.'],
             ],
         ],
         'end' => [
@@ -61,7 +61,7 @@ return [
                 'valley' => ['name' => 'A green valley', 'alt' => 'The plane at a ring over a valley of wildflowers, a snowy mountain beyond.'],
                 'balloons' => ['name' => 'Balloons at sunset', 'alt' => 'Striped hot air balloons over a river at sunset, the plane at a ring among them.'],
                 'snow' => ['name' => 'A winter village', 'alt' => 'The plane over a frozen river at night, village windows lit and northern lights above.'],
-                'sea' => ['name' => 'The open sea', 'alt' => 'The plane under a ring over the sea at sunset, with sailboats and tall rocks.'],
+                'sea' => ['name' => 'The open sea', 'alt' => 'The plane at a ring over the sea at sunset, a tall ship sailing beside it.'],
                 'highlands' => ['name' => 'Heather hills', 'alt' => 'The plane over a river winding between steep hills purple with heather.'],
             ],
             'more' => 'Nearly every song in our library flies.',

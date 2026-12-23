@@ -1,6 +1,6 @@
 """The song part pages' pictures of Fly the Song (site/_part-fly.blade.php, js/public/part-fly.js), cut from one still of the game:
 the one its link cards and Home's card are cut from, so the whole site shows the same picture (1972 x 1320, the plane going into a
-violet ring over a lake, at about 1035, 550, with no words and no note bars). Four cuts into icons/fly/, each as AVIF and WebP:
+violet ring over a lake, at about 1035, 530, with no words and no note bars: flight 7, beat 15.15). Four cuts into icons/fly/, each as AVIF and WebP:
 part-card (a small sheet of torn paper) and part-end (the whole picture), wide and for a phone. Run it again when that still
 changes, from /web (needs Pillow 11.3 or later, for AVIF):
 
@@ -69,7 +69,7 @@ def save(picture, name):
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     still = Image.open(sys.argv[1]).convert("RGB")
-    save(sheet(cut(still, 690, 398, 680, 300, 190, 2), 2, 9), "part-card")
-    save(sheet(cut(still, 860, 400, 340, 124, 164, 3), 3, 6), "part-card-phone")
+    save(sheet(cut(still, 655, 388, 750, 300, 190, 2), 2, 9), "part-card")
+    save(sheet(cut(still, 840, 392, 372, 124, 164, 3), 3, 6), "part-card-phone")
     save(cut(still, 0, 235, 1972, 1088, 384, 2), "part-end")
     save(cut(still, 740, 375, 570, 328, 436, 3), "part-end-phone")

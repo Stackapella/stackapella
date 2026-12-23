@@ -1,6 +1,6 @@
 // The staff Fly the Song is flown on (js/flight-staff.js; docs/kite-game-plan.md, "The staff").
 import { frameOf, heightIn, heightOfStep, viewOf } from '/js/flight-frame.js';
-import { LINES, staffOf } from '/js/flight-staff.js';
+import { homesOf, LINES, staffOf } from '/js/flight-staff.js';
 import { courseFrom, everyNote, flight } from '/js/kite-game.js';
 import { spellLine, staffLayout } from '/js/staff-layout.js';
 import { assert, test } from './harness.js';
@@ -72,4 +72,49 @@ test('flight staff: all five lines are in the picture for every tune in the libr
         const lines = LINES.map((step) => heightIn(view, frame, heightOfStep(course)(step)));
         assert(lines[4] >= 29.9 && lines[0] <= height - 79 && lines[0] - lines[1] > 24, `${template.id} ${width}: ${lines.map(Math.round)}`);
     }
+});
+
+const homes = (...args) => homesOf(song(...args)).map(({ step, degree }) => `${degree}@${step}`).join();
+
+test('flight staff: home is every 1 and 5 the tune goes to, a lower 5 and an 8 only where it has them', () => {
+    assert(homes('G', [62, 67, 71, 74]) === '5@-1,1@2,5@6', `Amazing Grace, a low 5 to a high one and no 8: ${homes('G', [62, 67, 71, 74])}`);
+    assert(homes('C', [60, 67, 69]) === '1@-2,5@2', `Twinkle, from its 1, with no 8: ${homes('C', [60, 67, 69])}`);
+    assert(homes('F', [60, 65, 77]) === '5@-2,1@1,5@5,8@8', `a low 5, and an 8: ${homes('F', [60, 65, 77])}`);
+    assert(homes('Em', [62, 76]) === '1@0,5@4,8@7', `minor, on its own 1, never its relative major's: ${homes('Em', [62, 76])}`);
+    assert(homes('F#m', [61, 76]) === '5@-2,1@1,5@5', `and with sharps: ${homes('F#m', [61, 76])}`);
+    assert(homes('Dm', [62, 71, 74]) === '1@-1,5@3,8@6', `modal, on the note it rests on: ${homes('Dm', [62, 71, 74])}`);
+    assert(homes('C', [62, 65]) === '', 'a tune with neither has no mark');
+    assert(homes('Eb', [67]) === '', 'nor has a 3');
+    // A slide's own notes are the tune's too.
+    const slid = song('C', [64]);
+    slid.notes[0].slide = [{ beat: 0, length: 0.5, midi: 64 }, { beat: 0.5, length: 0.5, midi: 60 }];
+    assert(homesOf(slid).map(({ step }) => step).join() === '-2', 'the 1 a slide comes down to');
+});
+
+test('flight staff: home is a place, so an octave moved or another clef has it on the same letter, and every song in every key on its own', async () => {
+    const low = song('G', [43, 59], { line: 'bass' });
+    const staff = staffOf(low);
+    assert(staff.clef === 'bass' && homesOf(low, staff).map(({ step, degree }) => `${degree}@${step}`).join() === '1@0,5@4,8@7', `a bass, G on the bottom line: ${staff.clef} ${JSON.stringify(homesOf(low, staff))}`);
+    let seen = 0;
+    const without = [];
+    for (const template of await library()) for (const part of template.parts) {
+        if (!part.guide?.notes?.some((note) => Number.isFinite(note.pitch))) continue;
+        for (const shift of [0, 3, -4]) for (const octave of [0, -12]) {
+            const course = courseFrom(template, { shift: shift + octave, octave, line: part.key });
+            const staff = staffOf(course);
+            const marks = homesOf(course, staff);
+            const tonic = 'CDEFGAB'.indexOf(course.key[0]);
+            const bottom = { treble: 2, treble8: 2, bass: 4 }[staff.clef]; // the bottom line's letter: E, E, G
+            for (const { step, degree } of marks) {
+                assert((((bottom + step) % 7) + 7) % 7 === (tonic + (degree === 5 ? 4 : 0)) % 7, `${template.id} ${part.key} in ${course.key}, ${staff.clef}: ${degree} at ${step}`);
+                seen += 1;
+            }
+            const steps = everyNote(course.notes).map((note) => staff.stepOf(note.midi));
+            assert(marks.every(({ step }) => step >= Math.min(...steps) - 0.01 && step <= Math.max(...steps) + 0.01), `${template.id} ${part.key}: only where it goes`);
+            assert(marks.filter(({ degree }) => degree === 1).length <= 1 && marks.every((mark, i) => !i || mark.step > marks[i - 1].step), `${template.id} ${part.key}: one 1, lowest first`);
+            if (!marks.length && !shift && !octave) without.push(`${template.id} ${part.key}`);
+        }
+    }
+    assert(seen > 1000, `${seen} marks`);
+    if (globalThis.TELL) console.log(seen, 'marks; parts with none:', without.length, without.slice(0, 12).join('; '));
 });

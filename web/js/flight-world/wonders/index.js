@@ -272,7 +272,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                         return;
                     }
                     // The song over, they run on, out of sight.
-                    const now = sung + (still ? 0 : Math.max(0, sinceSung(t, beat) / spb - (sung - course.beats)));
+                    const now = sung + (still ? 0 : Math.max(0, sinceSung(t, beat) / spb - Math.max(0, sung - course.beats)));
                     if (!there) return herd.commit(0);
                     // Out on one side of the way, slanting over it far ahead and away; we come up with the last of them.
                     const head = beat + 20 + (now - beat) * speed;

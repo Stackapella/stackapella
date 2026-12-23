@@ -1,7 +1,7 @@
 // A flight's moments as they're drawn (js/flight-world/wonders/, rare-sky*.js and rare-guests*.js): each made and played by its flight's number
 // alone, so it's the same every time it's watched, and leaving every uniform it borrowed as it found it.
 import * as THREE from 'three';
-import { unitOf } from '/js/flight-frame.js';
+import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { lightUniforms } from '/js/flight-world/light.js';
 import { morningFor } from '/js/flight-world/mornings.js';
@@ -93,11 +93,12 @@ test('flight moments, drawn: each by its flight\'s number alone, and the world a
     }
 });
 
-test('flight moments, drawn: on a phone the swans and the kites have the right to themselves, and never cross a ring or the notes', async () => {
+test('flight moments, drawn: on a phone the swans and the kites have the right to themselves, and only over the highest note about do the kites cross', async () => {
     const course = courseFrom(await template);
     const RING = 0.12; // how far to the right of the middle a ring reaches on a phone, as a slope (flight-reach.js)
     const at = new THREE.Vector3();
     const matrix = new THREE.Matrix4();
+    let crossed = 0;
     for (const name of ['swans', 'kite']) for (let i = 0, from = undefined; i < 6; i++) {
         const seed = flightWith(name, course, { from, world: 'valley', most: 20000 });
         from = seed + 1;
@@ -105,7 +106,7 @@ test('flight moments, drawn: on a phone the swans and the kites have the right t
         const made = (await MOMENTS[name].draw())(kit);
         const camera = new THREE.PerspectiveCamera(75, 0.46, 0.1, 900);
         const plane = new THREE.Vector3();
-        let met = 0;
+        let [met, arched] = [0, 0];
         for (let t = -kit.lead; t < kit.lasts; t += 0.1) {
             const now = moment.beat + t / kit.spb;
             plane.set(kit.lay.path(now), 3, -now * BEAT);
@@ -120,10 +121,40 @@ test('flight moments, drawn: on a phone the swans and the kites have the right t
                 at.applyMatrix4(camera.matrixWorldInverse);
                 if (at.z > -3) continue;
                 met += 1;
-                assert(at.x / -at.z > RING, `${name} ${k}, flight ${seed}, at ${t.toFixed(1)} s: ${(at.x / -at.z).toFixed(3)}`);
+                if (name === 'kite' && at.x / -at.z <= RING) {
+                    arched += 1;
+                    const near = course.notes.filter(({ beat, length }) => beat + length > now && beat < now + 1).map(({ midi }) => heightsOf(course)(midi));
+                    const over = Math.max(plane.y, ...near) + 0.6;
+                    assert(at.y / -at.z > (over - 5) / 12, `kite ${k}, flight ${seed}, at ${t.toFixed(1)} s: across, and not over the notes`);
+                } else assert(at.x / -at.z > RING, `${name} ${k}, flight ${seed}, at ${t.toFixed(1)} s: ${(at.x / -at.z).toFixed(3)}`);
             }
         }
         assert(met > 100, `${name} were there: ${met}`);
+        crossed += arched;
+    }
+    assert(crossed > 100, `and they do cross, where there's sky for it: ${crossed}`);
+});
+
+test('flight wonders, drawn: the bison come up beside the plane while the song is sung, and run on ahead of it', async () => {
+    const course = courseFrom(await template);
+    const seeds = Array.from({ length: 200 }, (_, i) => i + 1).filter((one) => stageFor('prairie', course, one).wonders.some((its) => its.name === 'bison')).slice(0, 5);
+    assert(seeds.length === 5, 'five flights with the herd');
+    for (const seed of seeds) {
+        const { kit, U } = studio(course, 'prairie', seed, null);
+        const stage = stageFor('prairie', course, seed);
+        const played = wonders(kit.scene, U, { ...kit, morning: morningFor('prairie', seed, true), stage, seed });
+        const camera = new THREE.PerspectiveCamera(60, 0.46, 0.1, 900);
+        const { beat: due } = stage.wonders.find((its) => its.name === 'bison');
+        const ahead = []; // of the plane, in beats, each time the herd is drawn while there's singing
+        for (let beat = 0; beat < course.beats; beat += 0.25) {
+            camera.position.set(kit.lay.path(beat), 5, -beat * BEAT + 12);
+            played.update({ beat, dt: 0.25 * course.secondsPerBeat, camera, plane: new THREE.Vector3(0, 3, -beat * BEAT) });
+            const [mesh] = kit.scene.children.filter((child) => child.material?.uniforms?.uIn && child.visible && child.geometry.instanceCount > 0);
+            if (mesh) ahead.push(-mesh.geometry.attributes.aSpot.getZ(0) / BEAT - beat);
+        }
+        assert(ahead.length > 40, `flight ${seed}, the herd due on beat ${due}: seen for ${ahead.length / 4} beats`);
+        assert(ahead[0] < 6 && ahead.at(-1) > 15 && ahead.at(-1) < 40, `flight ${seed}: beside the plane first, far ahead at last: ${ahead[0].toFixed(1)} to ${ahead.at(-1).toFixed(1)}`);
+        assert(ahead.every((far, i) => !i || Math.abs(far - ahead[i - 1]) < 1), `flight ${seed}: and never a jump`);
     }
 });
 

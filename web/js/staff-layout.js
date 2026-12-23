@@ -33,7 +33,7 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 
 /** A key's tonic: its letter (0 = C) and pitch class, and whether it's minor ("F#", "Bbm"). */
-function tonicOf(key) {
+export function tonicOf(key) {
     const match = /^([A-G])([#b]?)(m?)$/.exec(key ?? 'C') ?? ['', 'C', '', ''];
     const letter = 'CDEFGAB'.indexOf(match[1]);
     const pc = (NATURAL_PC[letter] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0) + 12) % 12;

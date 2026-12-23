@@ -339,7 +339,7 @@ def landing(tmp):
 
 
 # Fly the Song's cards (docs/marketing/fly-the-song-kit.md; the game: docs/kite-game-plan.md): the game's own picture, a still
-# of a flight over its daytime valley (tool/fly/valley.jpg: Amazing Grace over the valley, flight 7, beat 15.2, without the words
+# of a flight over its daytime valley (tool/fly/valley.jpg: Amazing Grace over the valley, flight 7, beat 15.15, without the words
 # or the notes at the edge), beside cream paper with the words dark on it. No photos, no people. Kept apart from the site's cards, in
 # web/icons/og/fly/, so a full run never removes them:
 #

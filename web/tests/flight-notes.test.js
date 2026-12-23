@@ -1,5 +1,6 @@
 // The notes to come at the picture's left edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
-import { comesIn, inLine, longFor, reachFor, toCome } from '/js/flight-notes.js';
+import { comesIn, flightNotes, goldFor, inLine, longFor, reachFor, toCome } from '/js/flight-notes.js';
+import { homesOf, LINES, staffOf } from '/js/flight-staff.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
@@ -64,4 +65,55 @@ test('flight notes: clear of the plane on a phone, and near enough to it on a wi
         assert(reach >= w * 0.2 && reach < w / 2 - 75, `${w} by ${h}: ${reach}`);
     }
     assert(reachFor(844, 390, 47) < 422 - 47 - 75, 'beside a notch');
+});
+
+test('flight notes: home is one gold line from the edge, the same on a line of the staff, in a space and past the five, and no other line is drawn there', () => {
+    const [width, height] = [390, 844];
+    const reach = reachFor(width, height);
+    const levelOf = (step) => 600 - step * 40;
+    const tunes = [
+        ['G', [67, 62, 74], '-1 5,2 1,6 5'], // home on a line
+        ['F', [65, 60, 72], '-2 5,1 1,5 5'], // in a space
+        ['C', [60, 67, 69], '-2 1,2 5'], // under the five: Twinkle's low C
+    ];
+    const lengths = new Set();
+    for (const [key, pitches, places] of tunes) {
+        const course = song(pitches.map((pitch, i) => [i, 1, pitch]));
+        course.key = key;
+        const staff = staffOf(course);
+        const homes = homesOf(course, staff);
+        assert(homes.map(({ step, degree }) => `${step} ${degree}`).join() === places, `${key}: ${JSON.stringify(homes)}`);
+        const U = { uTrue: { value: 0 } };
+        const drawn = flightNotes(U, course, { keep: (thing) => thing, still: true });
+        const state = flight(course);
+        const { position, aSpot, aLook } = drawn.mesh.geometry.attributes;
+        /** What's drawn of a kind: where each runs from and to, px, its height on the screen, and how it looks. */
+        const all = (kind) => Array.from({ length: drawn.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((at) => aLook.getX(at) === kind).map((at) => ({
+            from: ((position.getX(at) + 1) / 2) * width + 6, to: ((position.getX(at + 1) + 1) / 2) * width - 6,
+            y: ((1 - (position.getY(at) + position.getY(at + 2)) / 2) / 2) * height, half: aSpot.getW(at), strength: aLook.getY(at),
+        }));
+        const at = (beat) => drawn.update({ state, beat, width, height, left: 0, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 0.016 });
+        at(-2);
+        const gold = all(6);
+        assert(gold.length === homes.length, `${key}: one to each place`);
+        homes.forEach(({ step, degree }, i) => {
+            const one = gold[i];
+            assert(Math.abs(one.y - levelOf(step)) < 0.01 && one.from < 0.01, `${key}: at ${step}, from the very edge: ${JSON.stringify(one)}`);
+            assert(one.to > reach && one.to < width / 2 - 60, `${key}: a little past the bars, and clear of the plane: ${one.to}`);
+            assert(![...all(3), ...all(4)].some(({ y }) => Math.abs(y - one.y) < 1), `${key}: no dark line with it`);
+            const home = gold[homes.findIndex((it) => it.degree === 1)];
+            assert(degree !== 5 || (one.half < home.half && one.strength < home.strength), `${key}: a 5 is the quieter`);
+            lengths.add(one.to.toFixed(2));
+        });
+        assert(all(3).length === LINES.filter((step) => !homes.some((one) => one.step === step)).length, `${key}: the staff's other lines as they were`);
+        const before = JSON.stringify(gold);
+        for (const beat of [0, 0.7, 2.5]) {
+            at(beat);
+            assert(JSON.stringify(all(6)) === before, `${key} ${beat}: it holds still`);
+        }
+        drawn.rest();
+        assert(U.uTrue.value === 0 && !drawn.mesh.visible, 'put away');
+    }
+    assert(lengths.size === 1, `one length everywhere: ${[...lengths]}`);
+    assert(goldFor([], { reach }).length === 0, 'a tune that never goes there has none');
 });

@@ -107,7 +107,18 @@ function open() {
         // Another tab still has an older version open: this open waits until it closes.
         request.onblocked = () => storageEvents.blocked?.();
     });
+    freeTheOpening(opening);
     return opening;
+}
+
+/**
+ * Chrome keeps a page that was left, for Back, even half way through making this storage, and the next page's opening waited for it: 2 seconds or more
+ * (30 on a busy computer), with no error and no `blocked`, and a reload only waited again. It drops a kept page that holds a lock another page asks for. So
+ * a page holds this one until its storage is open, and asking for it is what frees the opening. Nothing ever waits for the lock: two tabs open as before.
+ */
+function freeTheOpening(opened) {
+    const over = opened.catch(() => {}); // told by whoever reads
+    navigator.locks?.request('stackapella.opening', () => over).catch((error) => console.info('No lock while the storage opens', error?.name));
 }
 
 function upgrade(db, transaction, from) {

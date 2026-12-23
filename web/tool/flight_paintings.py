@@ -24,22 +24,29 @@ from cdp import Chrome  # noqa: E402
 WEB = Path(__file__).resolve().parents[1]
 OUT = WEB / "icons" / "og" / "fly" / "worlds"
 SIZES = {"": (1200, 630, 110), "-tall": (720, 1280, 130)}  # and the most each may weigh, in KB: the grain of the paper is what weighs
-# Each world's own flight and beat, picked by eye in both shapes, so painting them again gives the same pictures. LAND and AT try another.
+# Each world's own flight and beat, picked by eye in both shapes, so painting them again gives the same pictures: 15.15 and 24 are the plane going into a
+# ring, which is found at a glance. LAND and AT try another.
 PICKS = {
-    "valley": (7, 17), "starlit": (9, 33), "harvest": (7, 31), "winter": (11, 17), "river": (7, 17), "hills": (7, 17), "sea": (7, 31), "evening": (2, 17),
-    "highlands": (9, 26), "mountains": (9, 14), "prairie": (7, 17), "spring": (11, 13), "blossom": (7, 26), "fair": (7, 23), "town": (2, 17),
+    "valley": (7, 15.15), "starlit": (9, 33), "harvest": (7, 31), "winter": (11, 15.15), "river": (7, 15.15), "hills": (7, 15.15), "sea": (7, 31), "evening": (2, 15.15),
+    "highlands": (9, 23.9), "mountains": (9, 14), "prairie": (7, 24), "spring": (11, 13), "blossom": (7, 26), "fair": (7, 23), "town": (2, 15.15),
 }
 MOMENTS_OUT = WEB / "icons" / "og" / "fly" / "moments"
 LANDS = ["valley", "winter", "river"]  # and the sea, for one that is only seen there
-PICKED = {  # the first flight to try, where the first that has it isn't the picture for it
-    "eclipse-river": 853, "greatsun-valley": 97, "starwhale-valley": 803, "mistwhale-valley": 8595, "mistwhale-river": 8595, "mistwhale-winter": 8595, "stag-valley": 3812,
-    "comet-valley": 7536, "comet-river": 3582, "comet-winter": 3582, "kite-valley": 77, "greatsun-winter": 819,  # turned the other way round: the title would lie on them
+PICKED = {  # the first flight to try, where the first that has it isn't the picture for it: turned the other way round, the title would lie on it, something stands or flies before it, or it's too pale to notice
+    "comet-river": 3582, "comet-valley": 7536, "comet-winter": 3582, "dawnballoons-valley": 4294977443, "eclipse-river": 4294975611, "greatsun-valley": 97,
+    "greatsun-winter": 819, "kite-valley": 77, "mistwhale-river": 8595, "mistwhale-valley": 8595, "mistwhale-winter": 10747, "paperboats-valley": 4294979247,
+    "skyful-winter": 4294969877, "stag-valley": 3812, "stag-winter": 4294970085, "starwhale-river": 4294973016, "starwhale-valley": 803,
+    "swanlake-river": 4294974014, "swanlake-valley": 4294969821, "swans-valley": 4294968010,
 }
-CUTS = {  # `[left, top]`, where the picture is cut from the larger sheet, chosen by eye
-    "balloon-valley": [0, 40], "companion-valley": [60, 60], "companion-winter": [60, 60], "dawnballoons-valley": [0, 200], "kite-valley": [0, 0], "owl-valley": [200, 340], "owl-river": [200, 340],
-    "owl-winter": [200, 340], "skyful-valley": [0, 0], "skyful-winter": [0, 0], "stag-winter": [330, 340], "stag-valley": [200, 200], "mistwhale-valley": [340, 0], "mistwhale-winter": [340, 0], "mistwhale-river": [340, 0],
-    "paperboats-valley": [120, 320], "fox-river": [200, 340], "fox-winter": [150, 320],
-    "watermoon-river": [0, 260],
+CUTS = {  # `[left, top]`, where the picture is cut from the larger sheet, chosen by eye: the moment whole, and the plane with its ribbon where they fit together
+    "balloon-valley": [60, 0], "companion-valley": [60, 20], "companion-winter": [60, 20], "dawnballoons-valley": [200, 210], "fox-river": [200, 225],
+    "fox-winter": [150, 225], "greatsun-river": [0, 60], "greatsun-winter": [0, 60], "icelights-winter": [0, 50], "kite-valley": [0, 0], "mistwhale-river": [340, 0],
+    "mistwhale-valley": [340, 0], "mistwhale-winter": [180, 0], "moonbow-river": [0, 60], "moonbow-valley": [0, 60], "owl-river": [60, 236], "owl-valley": [60, 236],
+    "owl-winter": [60, 236], "paperboats-valley": [60, 330], "rainbow-river": [0, 50], "rainbow-valley": [0, 50], "silk-river": [0, 60], "silk-valley": [0, 60],
+    "skyful-valley": [0, 0], "skyful-winter": [0, 0], "stag-valley": [40, 245], "stag-winter": [100, 110], "starlings-river": [0, 60], "starlings-valley": [0, 60],
+    "starshower-river": [0, 60], "starshower-valley": [0, 60], "starshower-winter": [0, 60], "starsnow-winter": [0, 50], "starstorm-river": [0, 60],
+    "starstorm-valley": [0, 60], "starstorm-winter": [0, 60], "starwhale-winter": [0, 60], "swanlake-river": [30, 230], "swanlake-valley": [0, 110],
+    "swans-valley": [60, 200], "watermoon-river": [0, 260],
 }
 LEFT_OUT = ["meteors-valley", "stormtower-valley", "stormtower-river", "swans-winter"]  # they say little standing still: the link shows the world's own painting
 MOMENTS = "import('/js/flight-world/wonders/moments.js').then((m) => Object.entries(m.MOMENTS).filter(([, { tier }]) => tier !== 'often').map(([name]) => name))"

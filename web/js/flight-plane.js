@@ -30,6 +30,8 @@ const FLOW = 5.8; // units a second that what's sung runs down it: a vibrato's w
 const AFTER = 22; // how soon its height is where it's sung, a spring's second: a moment after its nose, which takes it there
 const WIDE = 0.44; // how far those go to a side, at its end
 const [SWAY, FULL] = [0.23, 0.6]; // how far a wave takes it to a side at the very most, and the swing, in semitones, that comes near it: half a semitone is seen on a phone, two are no wilder
+/** How much paler than the land's own light the paper is, 0 to 1, and how wide its ink edge, in its own units: the palest of three, so the plane is found at sunset too (Hillel, 2026-12-23). */
+const [PALER, INKED] = [0.75, 0.032];
 const LEVEL = 0.4; // how far it's turned to the camera flying level, in radians: its planform, the same at any height
 const STILL = [0, 0];
 const BANK = 4; // how much it banks into the way's bends: there to be felt, up and down is what's to be read
@@ -98,6 +100,7 @@ uniform vec3 uPaper, uAccent; uniform float uNight, uDusk, uUnder;
 varying vec3 vLocal; varying vec3 vNormal; varying vec3 vWorld;
 ${NOISE}
 ${LIGHT}
+const float PALER = ${PALER.toFixed(2)}, INKED = ${INKED.toFixed(3)};
 void main() {
     vec3 p = vLocal;
     vec3 n = normalize(vNormal);
@@ -111,11 +114,13 @@ void main() {
     vec3 c = paint(base, base * 0.82, n, vWorld, tone);
     // Paper lets light through, and the plane is who we follow: never as dark as the land, least of all at night.
     c = mix(c, base * mix(vec3(1.06), uLightColor, 0.22), 0.5 + 0.25 * uNight + 0.15 * uDusk);
+    // Paler, a warm white, so it stands off whatever is round it; under the folds' own shade, which stays.
+    c = mix(c, max(c, vec3(1.0, 0.95, 0.84)), PALER * (1.0 - band));
     c *= 0.9 + 0.18 * fbm(p.xz * 12.0);
     // Folded paper: each of its planes one flat wash, the side away from the light a cooler one, laid on by hand.
     float fold = abs(p.x) - 0.12 - (p.z + 0.9) * 0.08;
     float away = smoothstep(-0.008, 0.008, p.x * (uLight.x > 0.0 ? -1.0 : 1.0)) * 0.6 + 0.4 * smoothstep(0.004, -0.004, fold + bleed * 0.012);
-    c = mix(c, c * vec3(0.86, 0.86, 0.94), away * (0.75 + 0.25 * bleed) * (1.0 - 0.5 * uNight));
+    c = mix(c, c * vec3(0.86, 0.86, 0.94), away * (0.75 + 0.25 * bleed) * (1.0 - 0.5 * uNight) * (1.0 + 0.6 * PALER)); // the paler, the more its folds have to say
     // The creases: the keel down the middle and the wing folds.
     float crease = min(abs(p.x), abs(abs(p.x) - 0.12 - (p.z + 0.9) * 0.08));
     c = mix(c, c * 0.62, (1.0 - smoothstep(0.0, 0.012, crease)) * 0.7);
@@ -123,10 +128,14 @@ void main() {
     c *= mix(vec3(1.0), vec3(0.66, 0.68, 0.82), uUnder); // the shadow of a bridge or an arch, as it goes through
     // Against a low sun its paper is in its own shade, the light coming through at the wings' edges, so it stands off bright water.
     float low = uDusk * (1.0 - uNight);
-    c = mix(c, c * vec3(0.8, 0.66, 0.66), low * 0.75 * (1.0 - band));
+    c = mix(c, c * vec3(0.8, 0.66, 0.66), low * 0.75 * (1.0 - PALER) * (1.0 - band));
     // Its outline, in ink.
     float wing = 0.55 - abs(p.x) - max(0.0, (0.42 - p.z)) * 0.4015;
-    c = mix(c, vec3(0.3, 0.17, 0.16), (1.0 - smoothstep(0.012, 0.03, min(wing, 0.42 - p.z))) * 0.75 * (1.0 - uNight * 0.6));
+    float edge = min(wing, 0.42 - p.z);
+    // As wide along every side as it's seen, however far off or tipped, by a share of its span.
+    float wide = max(1.2, INKED / max(fwidth(p.x), 1e-5));
+    float line = 1.0 - smoothstep(wide * 0.6, wide * 1.15, edge / max(fwidth(edge), 1e-5));
+    c = mix(c, vec3(0.33, 0.13, 0.09), line * 0.9 * (1.0 - uNight * 0.6));
     gl_FragColor = vec4(c, 1.0);
 }`,
     });

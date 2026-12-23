@@ -146,6 +146,12 @@ export function inTheClear(camera, x, y, z, k) {
     return x + mix(RINGS, 1 / camera.projectionMatrix.elements[0], k) * Math.max(17, -looked.z) - looked.x; // what's as near as you are is further out, and goes by your shoulder
 }
 
+/** The place at `x` and `y` of the picture, each -1 to 1, `deep` in front of the eye. */
+export function inPicture(camera, x, y, deep, out) {
+    out.set(x, y, 0.5).applyMatrix4(camera.projectionMatrixInverse);
+    return out.multiplyScalar(deep / -out.z).applyMatrix4(camera.matrixWorld);
+}
+
 /** A mesh that's never culled, added to the scene. */
 export function put(scene, geometry, material, order = -3.5) {
     const mesh = new THREE.Mesh(geometry, material);

@@ -196,3 +196,29 @@ test('db: a put or a delete resolves once its transaction has committed, and rej
     assert((await db.get('meta', 'note')) === undefined, 'nothing kept from the aborted save');
     db.useDatabase('stackapella-test');
 });
+
+test('db: a page holds a lock until its storage is open (the next page asking for it frees a page kept half way through), and never waits for it', async () => {
+    const name = 'stackapella-test-opening';
+    const held = async () => (await navigator.locks.query()).held.filter((lock) => lock.name === 'stackapella.opening');
+    const until = async (count) => {
+        for (let i = 0; i < 50 && (await held()).length !== count; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+        return held();
+    };
+    await done(indexedDB.deleteDatabase(name));
+    await until(0); // what the tests before opened
+    const first = indexedDB.open(name, 1);
+    first.onupgradeneeded = () => {
+        first.result.createObjectStore('projects', { keyPath: 'id' });
+        first.result.createObjectStore('audio');
+    };
+    const older = await done(first); // holds the newer one's opening until it closes
+    db.useDatabase(name);
+    const read = db.keys('projects');
+    assert((await until(1)).length === 1, 'held while it opens');
+    // Another page's storage, meanwhile: it opens, whoever has the lock.
+    db.useDatabase('stackapella-test-other');
+    assert(Array.isArray(await db.keys('projects')), 'opened without the lock');
+    older.close();
+    assert((await read).length === 0, 'and it opens');
+    assert((await until(0)).length === 0, 'open: let go');
+});

@@ -273,7 +273,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const U = {
         uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uMoon: { value: new THREE.Vector3() },
         uLight: { value: new THREE.Vector3() }, uLightColor: { value: new THREE.Color() }, uFill: { value: new THREE.Color() }, uRim: { value: new THREE.Color() },
-        uNight: { value: 0 }, uDusk: { value: 0 }, uTime: { value: 0 }, uStill: { value: still ? 1 : 0 }, uGlowNight: { value: 0 }, uHaze: { value: 1 }, uRingsIn: { value: 0 }, uPlain: { value: lite ? 1 : 0 }, uClear: { value: 0 }, uPlaneDist: { value: 14 }, uUnder: { value: 0 },
+        uNight: { value: 0 }, uDusk: { value: 0 }, uTime: { value: 0 }, uStill: { value: still ? 1 : 0 }, uGlowNight: { value: 0 }, uHaze: { value: 1 }, uRingsIn: { value: 0 }, uPlain: { value: lite ? 1 : 0 }, uTrue: { value: 0 }, uClear: { value: 0 }, uPlaneDist: { value: 14 }, uUnder: { value: 0 },
     };
     // Heights are relative to the course's lowest note, so moving the song to the singer's key never moves the world.
     const UNIT = unitOf(course); // world units a semitone, up, all round

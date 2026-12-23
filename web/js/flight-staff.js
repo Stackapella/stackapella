@@ -10,9 +10,10 @@
 //   staff.clef, staff.signature                   'treble' | 'treble8' | 'bass'; [{ sign, step }]
 //   staff.signOf(note)                            the sign a note outside the key is written with, every time it's sung, since there are no bar lines; or null
 //   staff.ledgers(midi)                           its own short lines, over or under the five
+//   homesOf(course, staff)                        where home is on it: every 1 and 5 of the key within the tune's own range, `[{ step, degree }]`, lowest first
 
 import { everyNote } from './kite-game.js';
-import { clefFor, keySignature, spell, spellLine } from './staff-layout.js';
+import { clefFor, keySignature, spell, spellLine, tonicOf } from './staff-layout.js';
 
 export const LINES = [0, 2, 4, 6, 8];
 const BOTTOM_STEP = { treble: 30, treble8: 23, bass: 18 }; // E4, E3, G2 (staff-layout.js), at the pitch that sounds
@@ -68,4 +69,25 @@ export function staffOf(course) {
             return list;
         },
     };
+}
+
+/**
+ * Where home is on the staff (Hillel, 2026-12-23: "show the 1 and 8 more prominently and lightly show the 5", "there may be a lower 5 as well
+ * depending on song"): the key's own note and the fifth over it, wherever the tune goes, `degree` 1, 5, or 8 for the same 1 an octave up. A place
+ * on the staff, never a pitch, so it's right in any key, clef and octave. A minor or modal song's 1 is its own ("Em": E).
+ */
+export function homesOf(course, staff = staffOf(course)) {
+    const { pc } = tonicOf(staff.key);
+    const steps = everyNote(course.notes).map((note) => staff.stepOf(note.midi));
+    const [least, most] = [Math.min(...steps), Math.max(...steps)];
+    const homes = [];
+    let first = true;
+    // A course may be sung an octave or two from where it's written, and in steps an octave is always seven.
+    for (let midi = pc; midi < 128; midi += 12) for (const [at, fifth] of [[midi, false], [midi + 7, true]]) {
+        const step = staff.stepOf(at);
+        if (at > 127 || step < least - 0.01 || step > most + 0.01) continue;
+        homes.push({ step: Math.round(step), degree: fifth ? 5 : first ? 1 : 8 });
+        if (!fifth) first = false;
+    }
+    return homes;
 }

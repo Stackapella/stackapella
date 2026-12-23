@@ -11,6 +11,9 @@
 // hairs, all alike, a bar on one or between two. For who reads music there's a small clef and the key's signature, plain while the count goes
 // and then resting at the very edge, and a sign before a note outside the key; nobody has to read them. A note past the five has its own short line.
 //
+// Home is shown on it by a line of gold (Hillel, 2026-12-23: "showing the 1/5/8 but with visual, not numbers", then of a gold thread, "for the whole
+// line"): at the key's own note, on a line of the staff, in a space or past the five, and a thinner, paler one at its fifth (flight-staff.js, homesOf).
+//
 //   const notes = flightNotes(U, course, { keep, still });   notes.mesh: into the scene
 //   notes.update({ state, beat, width, height, left, heightOf, levelOf, staff, on, dt })     each frame, once the camera is placed
 //
@@ -21,7 +24,7 @@ import * as THREE from 'three';
 import { GLYPHS } from './engrave-glyphs.js';
 import { OVER } from './flight-world/paint.js';
 import { byRank, nowNext } from './flight-next.js';
-import { LINES } from './flight-staff.js';
+import { homesOf, LINES } from './flight-staff.js';
 import { level, midiAt } from './kite-game.js';
 
 /**
@@ -32,6 +35,9 @@ export const VIOLET = /* glsl */ `
 const vec3 LILAC = vec3(0.886, 0.824, 1.0), NIGHT_INK = vec3(0.165, 0.078, 0.314);
 float lilac(float night) { return smoothstep(0.22, 0.5, night); }
 vec3 violet(vec3 day, float dusk) { return mix(day, vec3(0.239, 0.102, 0.525), smoothstep(0.35, 0.85, dusk)); }`;
+
+const GOLD = { past: 10, half: 1.4, strength: 0.95 }; // home's line: how far past the bars it runs, and half its height, px on a phone
+const FIFTH = { half: 0.6, strength: 0.75 }; // a fifth's, quieter
 
 const PACE = 2.2; // seconds off, a note has come less than half the way in
 const WAITS = [0.52, 0.52, 0]; // the one to sing and the next wait at least this far in, so they're always whole and plain
@@ -59,6 +65,12 @@ const levelFor = (note, course) => longFor(ownLength(note) * course.secondsPerBe
 
 /** How far in from the edge a sung note's dab reaches, px: clear of the plane and its rings on a phone, near enough to the plane to be seen from it on a wide screen. */
 export const reachFor = (width, height, left = 0) => Math.max((width - left) * 0.26, Math.min((width - left) * 0.32, width / 2 - left - height * 0.36));
+
+/** Home's lines, one to each place (`homesOf`), all from the picture's edge to one length whether the staff has a line there or not: `[{ step, long, half, strength }]`. */
+export const goldFor = (homes, { reach, unit = 1 }) => homes.map(({ step, degree }) => {
+    const { half, strength } = degree === 5 ? FIFTH : GOLD;
+    return { step, long: reach + GOLD.past * unit, half: half * unit, strength };
+});
 
 /** The notes shown at `beat`, the first to sing first: the rings' own (flight-next.js). A slide not caught goes with its first pitch: once it has moved on, that isn't what to sing. */
 export const toCome = (state, course, beat) => nowNext(course).toSing(state, beat).filter(({ index }) => beat < course.notes[index].beat + ownLength(course.notes[index]));
@@ -113,7 +125,7 @@ export function flightNotes(U, course, { keep, still = false, ink = 0.5, shown: 
     const geometry = keep(new THREE.BufferGeometry());
     const places = new Float32Array(QUADS * 12);
     const spots = new Float32Array(QUADS * 16); // px from the dab's middle, and half its length and height
-    const looks = new Float32Array(QUADS * 16); // 0 a dab, 1 a harmony's, 2 a pencil line, 3 a line of the staff, 4 a note's own short one, 5 a clef or a sign; its strength, its light, its seed
+    const looks = new Float32Array(QUADS * 16); // 0 a dab, 1 a harmony's, 2 a pencil line, 3 a line of the staff, 4 a note's own short one, 5 a clef or a sign, 6 home's own line; its strength, its light, its seed
     geometry.setAttribute('position', new THREE.BufferAttribute(places, 3));
     geometry.setAttribute('aSpot', new THREE.BufferAttribute(spots, 4));
     geometry.setAttribute('aLook', new THREE.BufferAttribute(looks, 4));
@@ -135,7 +147,16 @@ void main() {
     vec4 w = textureLod(uNoise, vec2(p.x * 0.0016 + seed * 1.7, seed), 2.0); // how the hand went
     vec3 bare = mix(vec3(1.0, 0.98, 0.92), vec3(0.93, 0.89, 0.84), night); // left round it, so it stands off grass, stone, snow and lit windows alike
     vec3 c; float a;
-    if (vLook.x > 4.5) {
+    if (vLook.x > 5.5) {
+        // Home's line: a thread of gold with a fine ink edge and bare paper round it, crisp all the way, run out to a point where the others run dry.
+        float left = h.x - p.x;
+        float gold = left < 0.0 ? length(vec2(left, p.y)) : abs(p.y) - h.y * sqrt(min(1.0, left / (h.x * 0.5)));
+        float ink = gold - 0.8;
+        c = mix(vec3(0.17, 0.12, 0.22), mix(vec3(0.88, 0.62, 0.17), vec3(1.0, 0.87, 0.50), smoothstep(0.4, -0.6, p.y / h.y)), 1.0 - smoothstep(-0.35, 0.35, gold)); // lit from above
+        float body = 1.0 - smoothstep(-0.35, 0.35, ink);
+        c = mix(vec3(1.0, 0.98, 0.92), c, body);
+        a = max(body, (1.0 - smoothstep(0.5, 1.6, ink)) * 0.9);
+    } else if (vLook.x > 4.5) {
         // A clef or a sign, in the lines' own ink with bare paper left round it.
         vec2 sign = texture2D(uSigns, p).rg;
         c = mix(vec3(1.0, 0.98, 0.92), vec3(0.17, 0.12, 0.22), smoothstep(0.35, 0.65, sign.r));
@@ -197,6 +218,7 @@ void main() {
     let shown = 0;
     let laid = 0; // how much of the grid is in: all of it while there are notes to come
     let count = 0;
+    let homes = { staff: null, at: [] }; // where home is, in the key it's sung in
     let size = { width: 1, height: 1 };
 
     /** One dab or line, `x` its head and `y` its middle in px, `long` and `half` its own. */
@@ -241,10 +263,12 @@ void main() {
             const onFork = state.lane > 0.5;
             const inset = CLEAR * unit; // the bars wait beside the clef, never on it
             const line = inLine(toCome(state, course, beat), course, { reach: reach - inset, unit, still });
+            if (homes.staff !== staff) homes = { staff, at: homesOf(course, staff) };
+            const isHome = (step) => homes.at.some((one) => one.step === step); // its line is gold, so no other is drawn there
             const mark = (kind, note, x, dab, scale, ...how) => {
                 const px = unit * dab.size * scale;
                 const long = levelFor(note, course) * px;
-                for (const step of staff.ledgers(note.midi)) put(4, x + 9 * unit, levelOf(step), long + 18 * unit, 0.8, how[0] * 0.75, 0, 0.3);
+                for (const step of staff.ledgers(note.midi)) if (!isHome(step)) put(4, x + 9 * unit, levelOf(step), long + 18 * unit, 0.8, how[0] * 0.75, 0, 0.3);
                 sign(staff.signOf(note), x - long - 13 * unit * Math.max(0.8, dab.size), heightOf(note.midi), 11 * unit * Math.max(0.75, dab.size), how[0]);
                 put(kind, x, heightOf(note.midi), levelFor(note, course) * px, HALF * px, ...how);
             };
@@ -265,9 +289,12 @@ void main() {
             }
             // The lines first, under them all. They hold still, and go with the last note.
             laid += (Number(dabs.size > 0 || (!!course.free && beat < course.beats)) - laid) * (still ? 1 : Math.min(1, dt * 5));
+            U.uTrue.value = 0;
             if (laid > 0.01) {
                 // The five lines, all alike, in one place for the whole song. The clef and the signature are plain while the count goes, then rest at the very edge.
-                for (const step of LINES) put(3, left + reach * 1.25, levelOf(step), reach * 1.25, 0.8, laid * ink * 0.95, 0, (step * 0.29) % 1);
+                for (const step of LINES) if (!isHome(step)) put(3, left + reach * 1.25, levelOf(step), reach * 1.25, 0.8, laid * ink * 0.95, 0, (step * 0.29) % 1);
+                for (const { step, long, half, strength } of goldFor(homes.at, { reach, unit })) put(6, left + long, levelOf(step), long, half, laid * strength, 0, 0);
+                U.uTrue.value = (left + reach + 24 * unit) / width;
                 const early = beat < 0 ? 1 : still ? 0 : Math.max(0, 1 - (beat * course.secondsPerBeat) / 2);
                 const plain = laid * (0.5 + 0.45 * early);
                 const space = 9.5 * unit;
@@ -303,7 +330,7 @@ void main() {
             for (const attribute of Object.values(geometry.attributes)) attribute.needsUpdate = true;
         },
         rest() {
-            shown = laid = 0;
+            shown = laid = U.uTrue.value = 0;
             dabs.clear();
             mesh.visible = false;
         },
