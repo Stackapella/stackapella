@@ -323,11 +323,12 @@
                 "streakWeeks",
                 "lastActivity",
                 "choirs",
+                "flights",
                 "coursesStarted",
                 "shares",
                 "takes"
             ],
-            "description": "How much they use the app, as counts and times only, never what's in anything. Every row has the first eight; the person page (admin.people.show and its actions) adds the rest.",
+            "description": "How much they use the app, as counts and times only, never what's in anything. Every row has the first nine; the person page (admin.people.show and its actions) adds the rest.",
             "properties": {
                 "songs": {
                     "type": "integer",
@@ -360,7 +361,8 @@
                                 "song",
                                 "share",
                                 "sign_in",
-                                "choir"
+                                "choir",
+                                "flight"
                             ]
                         },
                         "at": {
@@ -368,11 +370,11 @@
                             "format": "date-time"
                         }
                     },
-                    "description": "The latest of: recorded a take, practised (a scored run), changed a song, shared a harmony, asked for an AI choir song, signed in. No titles."
+                    "description": "The latest of: recorded a take, flew a song (Fly the Song; its own song and score saved in the minutes after are still the flight), practised (a scored run), changed a song, shared a harmony, asked for an AI choir song, signed in. No titles."
                 },
                 "takes": {
                     "type": "integer",
-                    "description": "Recordings (takes) ready."
+                    "description": "Recordings (takes) ready, sung outside the game: a flight is in `flights` (since 2026-12-23)."
                 },
                 "stars": {
                     "type": "integer"
@@ -407,13 +409,21 @@
                     "type": "integer",
                     "description": "AI choir songs of their own made (not a friend's parts, not a remake)."
                 },
+                "flights": {
+                    "type": "integer",
+                    "description": "Flights of Fly the Song kept (ready takes flown in the game, `source` flight); no take is counted twice."
+                },
                 "coursesStarted": {
                     "type": "integer",
                     "description": "Courses with at least one lesson done."
                 },
                 "shares": {
                     "type": "integer",
-                    "description": "Harmonies they shared."
+                    "description": "Harmonies they shared, flights included."
+                },
+                "flightsShared": {
+                    "type": "integer",
+                    "description": "The person page's: of `shares`, the flights of Fly the Song."
                 },
                 "choir": {
                     "type": "object",

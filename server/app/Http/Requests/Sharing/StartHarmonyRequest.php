@@ -65,24 +65,24 @@ final class StartHarmonyRequest extends FormRequest
             'sha256' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
             'beatZeroSeconds' => ['nullable', 'numeric', 'between:0,60'],
             // A flight of Fly the Song (App\Support\Sharing\Flight): its lengths are checked before anything in it is read.
-            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,open,part,fork,from,line,rings,forks,moment'],
-            'flight.v' => ['required_with:flight', 'integer', Rule::in(Flight::VERSIONS)],
+            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,open,part,fork,from,line,rings,forks,moment,with'],
             'flight.land' => ['required_with:flight', 'integer', 'between:0,'.Flight::MOST_LAND],
-            'flight.octave' => ['required_with:flight', 'integer', 'in:-24,-12,0,12,24'],
             'flight.shift' => ['required_with:flight', 'integer', 'between:-24,24'],
-            'flight.open' => ['nullable', 'numeric', 'between:'.Flight::CLOSEST.','.Flight::WIDEST],
-            'flight.part' => ['required_with:flight', 'string', 'max:40'],
-            'flight.fork' => ['nullable', 'string', 'max:40'],
-            'flight.from' => ['required_with:flight', 'numeric', 'between:-30,30'],
-            'flight.line' => ['bail', 'required_with:flight', 'string', 'max:'.Flight::MOST_LINE, function (string $attribute, mixed $value, Closure $fail): void {
-                if (! Flight::isLine((string) $value)) {
+            ...self::flown('flight', 'required_with:flight', 'required_with:flight'),
+            // The rare moment it had, for the link's picture: one the game doesn't have is left out (Flight::kept), never a reason not to share.
+            'flight.moment' => ['nullable', 'string', 'max:40'],
+            // Their own other flights in the mix, each a part of the project and checked as the first is, and all their lines together.
+            'flight.with' => ['bail', 'sometimes', 'nullable', 'array', 'list', 'max:'.Flight::MOST_WITH, function (string $attribute, mixed $value, Closure $fail): void {
+                $lines = [$this->input('flight.line'), ...array_map(static fn (mixed $other): mixed => is_array($other) ? ($other['line'] ?? null) : null, (array) $value)];
+
+                if (array_sum(array_map(static fn (mixed $line): int => is_string($line) ? strlen($line) : 0, $lines)) > Flight::MOST_LINES) {
                     $fail(__('validation.track_peaks'));
                 }
             }],
-            'flight.rings' => ['bail', 'required_with:flight', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
-            'flight.forks' => ['bail', 'nullable', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
-            // The rare moment it had, for the link's picture: one the game doesn't have is left out (Flight::kept), never a reason not to share.
-            'flight.moment' => ['nullable', 'string', 'max:40'],
+            'flight.with.*' => ['bail', 'required', 'array:partId,v,octave,open,part,fork,from,line,rings,forks'],
+            'flight.with.*.partId' => ['required', 'uuid', 'distinct', 'different:partId'],
+            // Sung freely, it has no part and no rings.
+            ...self::flown('flight.with.*', 'required', 'nullable'),
             'guides' => ['nullable', 'array', 'max:16'],
             // Hear yourself as a choir: the sharer's own AI parts in the mix (ownChoir.show's parts[].id), credited as AI.
             'choirParts' => ['nullable', 'array', 'max:16'],
@@ -105,6 +105,30 @@ final class StartHarmonyRequest extends FormRequest
             'tracks.*.peaks' => ['required', 'string', $outline],
             // Its pitch, a byte per 50 ms too (App\Support\Sharing\Contour), for the grid video.
             'tracks.*.contour' => ['sometimes', 'nullable', 'string', $outline],
+        ];
+    }
+
+    /**
+     * What one flight in the mix was flown by: its rules, its part, its pitch and its rings.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private static function flown(string $at, string $required, string $ringed): array
+    {
+        return [
+            "{$at}.v" => [$required, 'integer', Rule::in(Flight::VERSIONS)],
+            "{$at}.octave" => [$required, 'integer', 'in:-24,-12,0,12,24'],
+            "{$at}.open" => ['nullable', 'numeric', 'between:'.Flight::CLOSEST.','.Flight::WIDEST],
+            "{$at}.part" => [$ringed, 'string', 'max:40'],
+            "{$at}.fork" => ['nullable', 'string', 'max:40'],
+            "{$at}.from" => [$required, 'numeric', 'between:-30,30'],
+            "{$at}.line" => ['bail', $required, 'string', 'max:'.Flight::MOST_LINE, function (string $attribute, mixed $value, Closure $fail): void {
+                if (! Flight::isLine((string) $value)) {
+                    $fail(__('validation.track_peaks'));
+                }
+            }],
+            "{$at}.rings" => ['bail', $ringed, 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
+            "{$at}.forks" => ['bail', 'nullable', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
         ];
     }
 }

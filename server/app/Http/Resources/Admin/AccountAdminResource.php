@@ -39,6 +39,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class AccountAdminResource extends JsonResource
 {
+    /** Where a take was sung when it was flown in Fly the Song (takes.source). */
+    private const FLIGHT = 'flight';
+
+    /** Seconds after a flight in which its own song and score are still being saved: the flight is what they did. */
+    private const FLIGHT_SAVES = 300;
+
     private bool $detail = false;
 
     /**
@@ -46,7 +52,11 @@ final class AccountAdminResource extends JsonResource
      */
     public static function query(): Builder
     {
-        return User::query()->select('users.*')->withCount(['takes as ready_takes_count' => fn ($query) => $query->where('status', Take::READY)])->addSelect(['last_sign_in_at' => SecurityEvent::query()
+        return User::query()->select('users.*')->withCount([
+            // A flight of Fly the Song is a take too (takes.source): counted by itself, so the two never say one recording twice.
+            'takes as ready_takes_count' => fn ($query) => $query->where('status', Take::READY)->whereNull('source'),
+            'takes as flights_count' => fn ($query) => $query->where('status', Take::READY)->where('source', self::FLIGHT),
+        ])->addSelect(['last_sign_in_at' => SecurityEvent::query()
             ->select('created_at')
             ->whereColumn('security_events.user_id', 'users.id')
             ->where('type', SecurityEventType::SignIn)
@@ -59,7 +69,8 @@ final class AccountAdminResource extends JsonResource
             'beta_singer_id' => BetaSinger::query()->select('id')->whereColumn('beta_singers.user_id', 'users.id')->limit(1),
             // Usage, as counts and times only (Hillel's "stats about each person"): never what's in them.
             'songs_count' => Project::query()->selectRaw('count(*)')->whereColumn('projects.user_id', 'users.id')->whereNull('binned_at'),
-            'last_take_at' => Take::query()->selectRaw('max(created_at)')->whereColumn('takes.user_id', 'users.id'),
+            'last_take_at' => Take::query()->selectRaw('max(created_at)')->whereColumn('takes.user_id', 'users.id')->whereNull('source'),
+            'last_flight_at' => Take::query()->selectRaw('max(created_at)')->whereColumn('takes.user_id', 'users.id')->where('source', self::FLIGHT),
             'last_practice_at' => Score::query()->selectRaw('max(recorded_at)')->whereColumn('scores.user_id', 'users.id'),
             'last_song_at' => Project::query()->selectRaw('max(updated_at)')->whereColumn('projects.user_id', 'users.id'),
             'last_share_at' => Harmony::query()->selectRaw('max(created_at)')->whereColumn('harmonies.user_id', 'users.id'),
@@ -153,7 +164,8 @@ final class AccountAdminResource extends JsonResource
         $streak = in_array($weeks['last'] ?? null, [$monday->toDateString(), $monday->copy()->subWeek()->toDateString()], true) ? (int) ($weeks['streak'] ?? 0) : 0;
         $times = array_filter(['take' => $user->getAttribute('last_take_at'), 'practice' => $user->getAttribute('last_practice_at'), 'song' => $user->getAttribute('last_song_at'), 'share' => $user->getAttribute('last_share_at'), 'choir' => $user->getAttribute('last_choir_at'), 'sign_in' => $user->getAttribute('last_sign_in_at')]);
         arsort($times);
-        $kind = array_key_first($times);
+        $kind = self::lastKind($times, $user->getAttribute('last_flight_at'));
+        $times = [...$times, 'flight' => $user->getAttribute('last_flight_at')];
 
         $stats = [
             'songs' => (int) $user->getAttribute('songs_count'),
@@ -161,6 +173,7 @@ final class AccountAdminResource extends JsonResource
             'streakWeeks' => $streak,
             'lastActivity' => $kind !== null ? ['kind' => $kind, 'at' => Carbon::parse((string) $times[$kind])->utc()->toIso8601ZuluString()] : null,
             'choirs' => (int) $user->getAttribute('choirs_made_count'),
+            'flights' => (int) $user->getAttribute('flights_count'),
             'coursesStarted' => self::coursesStarted($progress),
             'shares' => (int) $user->getAttribute('shares_count'),
             'takes' => (int) $user->getAttribute('ready_takes_count'),
@@ -177,6 +190,8 @@ final class AccountAdminResource extends JsonResource
         return [
             ...$stats,
             'choir' => self::choir($user),
+            // Of `shares`, the flights of Fly the Song.
+            'flightsShared' => Harmony::query()->where('user_id', $user->id)->whereNull('replaces_id')->whereNotNull('flight')->count(),
             'groups' => [
                 'led' => Group::query()->where('director_id', $user->id)->count(),
                 'member' => Group::query()->where('director_id', '!=', $user->id)->whereHas('members', fn ($q) => $q->where('user_id', $user->id))->count(),
@@ -193,6 +208,25 @@ final class AccountAdminResource extends JsonResource
             ],
             'storageBytes' => app(Plans::class)->storageUsed($user),
         ];
+    }
+
+    /**
+     * What they did last, of `$times` (latest first): a flight when it's the latest, or when only its own song or score was
+     * saved since.
+     *
+     * @param  array<string, mixed>  $times
+     */
+    private static function lastKind(array $times, mixed $flight): ?string
+    {
+        $kind = array_key_first($times);
+
+        if ($flight === null) {
+            return $kind;
+        }
+
+        $since = $kind !== null ? strtotime((string) $times[$kind]) - strtotime((string) $flight) : 0;
+
+        return $since <= 0 || ($since <= self::FLIGHT_SAVES && in_array($kind, ['practice', 'song'], true)) ? 'flight' : $kind;
     }
 
     /**

@@ -52,6 +52,8 @@ const FROM = {
     video_hd: { line: tk('plus.moment.videoHd'), point: 'video' },
     video_mark: { line: tk('plus.moment.videoMark'), point: 'video' },
     video_flight: { line: tk('plus.moment.videoFlight'), point: 'video' },
+    // A third voice of their own in Fly the Song.
+    flight_voice: { line: tk('kite.layers.plus'), point: 'parts' },
     stems: { line: tk('plus.moment.stems'), point: 'stems' },
     private_template: { line: tk('plus.moment.privateTemplate'), point: 'private' },
     // Shared private arrangements need everyone's own Plus (plus_private, Hillel 2026-11-17).

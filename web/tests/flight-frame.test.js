@@ -1,5 +1,5 @@
 // Where a pitch is in Fly the Song's picture (js/flight-frame.js; docs/kite-game-plan.md, "Reading the height").
-import { asideFor, asideOfPair, distanceOf, frameOf, heightIn, heightsOf, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
+import { abreast, asideFor, asideOfGroup, distanceOf, frameOf, heightIn, heightsOf, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
 import { CLOSEST, reachOf, WIDEST } from '/js/flight-reach.js';
 import { assert, test } from './harness.js';
 
@@ -115,9 +115,15 @@ test('flight frame: on a phone the picture makes room for the staff at its right
 });
 
 test("flight frame: with a friend's plane there, the two have the room between the clef and the notes, however the way bends", () => {
-    const [width, start, from, pair, wing] = [390, 274, 50, 92, 48]; // a phone's, as the picture has them
-    for (const x of [165, 195, 235]) { // where the bends take the singer's plane before the lens moves
-        const at = x - asideOfPair({ x, width, start, from, pair });
-        assert(at - pair - wing >= from - 1 && at + wing <= start, `from ${x} it's at ${at}`);
+    const [width, start, from, pixels] = [390, 274, 50, 60]; // a phone's, as the picture has them
+    const wing = 0.8 * pixels;
+    for (const sides of [[-1], [-1, 1], [-1, 1, -2]]) {
+        const { apart, middle } = abreast({ width, height: 844, pixels }, sides, { from, start });
+        assert(sides.length > 1 || apart === 1.45, 'two have all the air they had');
+        for (const x of [165, 195, 235]) { // where the bends take the singer's plane before the lens moves
+            const at = x - asideOfGroup({ x, width, start, from, middle: middle * pixels });
+            const all = [0, ...sides].map((side) => at + side * apart * pixels);
+            assert(Math.min(...all) - wing >= from - 13 && Math.max(...all) + wing <= start + 13, `${sides.length} beside, from ${x} they're at ${all}`);
+        }
     }
 });

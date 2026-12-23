@@ -204,11 +204,11 @@ export function hearLater(template, flown, sampleRate) {
 const soundOf = (flown) => flown.heard?.catch(() => null) ?? null;
 
 /**
- * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', or 'choir', the AI choir's voices in its place. A friend's flight has its own sound, and the music
- * in it.
+ * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and
+ * what was under them.
  */
 export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx = null) {
-    if (flown.friend) return [await flown.friend.sound(ctx)];
+    if (flown.friend) return flown.friend.voices(ctx);
     if (which === 'choir' && flown.choir) return flown.choir.voices;
     const music = (await soundOf(flown))?.music;
     return music ? [music] : [];

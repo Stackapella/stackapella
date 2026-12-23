@@ -321,6 +321,27 @@ test('sync: how a flight was flown stays on the device, and a pull never takes i
     assert(partFromServer(sentBefore, take, flown).flight === flight && !('flight' in partFromServer(sentBefore, take)), 'one sent before this rule is left where it is');
 });
 
+test('sync: a flight sung over their own says which voice it is, and one sung alone, or in Sing, says nothing', async () => {
+    for (const [more, wants] of [
+        [{ flownTakes: ['t1'], flight: { takeId: 't1', over: [{ part: 'x', take: 'y' }, { part: 'z', take: 'w' }] } }, 'flight 3'],
+        [{ flownTakes: ['t1'], flight: { takeId: 't1', over: [] } }, 'flight undefined'],
+        [{ flownTakes: ['t1'], flight: { takeId: 'an earlier take', over: [{ part: 'x', take: 'y' }] } }, 'flight undefined'],
+        [{}, 'undefined undefined'],
+    ]) {
+        const account = fakeAccount();
+        const phone = fakeDevice();
+        const s = sync(account, phone);
+        await phone.db.put('projects', project('p1'));
+        await phone.db.put('parts', part('a1', 'p1', { takeId: 't1', ...more }));
+        await phone.db.putAudio('a1', new Float32Array(4800).fill(0.1));
+        await s.enqueue('project', 'p1');
+        await s.enqueue('part', 'a1', { projectId: 'p1' });
+        await s.run();
+        const { source, layer } = account.takes.get('t1');
+        assert(`${source} ${layer}` === wants, `${source} ${layer}, not ${wants}`);
+    }
+});
+
 // ---- From the M4 review --------------------------------------------------------------------------
 
 /** A project with one recorded part, saved to the account from `device`. */

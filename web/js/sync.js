@@ -288,7 +288,8 @@ export function createSync(deps) {
             ...(part.score && part.score.takeId === part.takeId && !part.playedTakes?.includes(part.takeId) ? { scores: omit(part.score, ['takeId']) } : {}),
             // Played and sung (Play along): marked, and no scores (the server keeps none for it).
             ...(part.playedTakes?.includes(part.takeId) ? { played: true } : {}),
-            ...(part.flownTakes?.includes(part.takeId) ? { source: 'flight' } : {}), // flown in Fly the Song (docs/kite-game-plan.md)
+            // Flown in Fly the Song (docs/kite-game-plan.md), and over how many flights of their own (contract/api.md, `layer`).
+            ...(part.flownTakes?.includes(part.takeId) ? { source: 'flight', ...(part.flight?.takeId === part.takeId && part.flight.over?.length ? { layer: part.flight.over.length + 1 } : {}) } : {}),
         };
         const { data: take, upload } = await api.takes.create(body);
         if (take.status === 'uploading' && upload) {

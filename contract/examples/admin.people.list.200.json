@@ -41,6 +41,7 @@
                     "at": "2026-11-23T10:15:00Z"
                 },
                 "choirs": 3,
+                "flights": 5,
                 "coursesStarted": 1,
                 "shares": 1,
                 "takes": 12
@@ -88,6 +89,7 @@
                     "at": "2026-10-27T18:04:00Z"
                 },
                 "choirs": 0,
+                "flights": 0,
                 "coursesStarted": 1,
                 "shares": 0,
                 "takes": 0

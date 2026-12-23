@@ -20,7 +20,7 @@ const TICK_MS = 1000; // how long ago it was updated, counting up
 // The moments counted (js/usage.js; sign-ups the server counts itself), by area, each in the order a person meets them.
 const AREAS = [
     { key: 'everyday', title: tk('admin.usage.area.everyday'), kinds: ['app_open', 'app_day', 'app_week', 'app_month', 'sign_up', 'lesson_start', 'lesson_done', 'unit_done', 'song_created', 'take_recorded', 'harmonise_used', 'export_done', 'share_created', 'result_shared', 'part_play'] },
-    { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
+    { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_own', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_sheet_shown:flight_voice', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
     { key: 'skins', title: tk('admin.usage.area.skins'), kinds: ['open_game', 'open_serious', 'game_on', 'game_off', 'daily_viewed', 'daily_sung'] },
     { key: 'plus', title: tk('admin.usage.area.plus'), kinds: ['sharpen_up', 'then_now', 'keep_song', 'fact_source', 'grp_plus_seen', 'grp_paused_seen', 'grp_link_shown', 'grp_link_sent'], courses: true },
     { key: 'free', title: tk('admin.usage.area.free'), kinds: [], lessons: true },
@@ -103,9 +103,11 @@ export const KINDS = {
     flight_video_free_used: tk('admin.usage.kind.flight_video_free_used'),
     flight_watched: tk('admin.usage.kind.flight_watched'),
     flight_with: tk('admin.usage.kind.flight_with'),
+    flight_own: tk('admin.usage.kind.flight_own'),
     flight_sign_up: tk('admin.usage.kind.flight_sign_up'),
     'plus_sheet_shown:video_flight': tk('admin.usage.kind.plus_sheet_shown_video_flight'),
     'plus_sheet_shown:flight_friends': tk('admin.usage.kind.plus_sheet_shown_flight_friends'),
+    'plus_sheet_shown:flight_voice': tk('admin.usage.kind.plus_sheet_shown_flight_voice'),
     'plus_bought:video_flight': tk('admin.usage.kind.plus_bought_video_flight'),
     'plus_bought:flight_friends': tk('admin.usage.kind.plus_bought_flight_friends'),
     'plus_resumed:video_flight': tk('admin.usage.kind.plus_resumed_video_flight'),

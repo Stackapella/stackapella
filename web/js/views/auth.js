@@ -20,9 +20,9 @@ import { doneLessons } from '../stores/learning.js';
 // What an ask was for (`?for=`), as sign-up's title: the reason in the person's words.
 const SIGN_UP = tk('auth.signUpTitle');
 /** Where an account is the feature itself, the line under the title says so ("Optional" would be untrue there). */
-const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir'), flight: tk('auth.introFlight') }; // library: a library song's Make a free account, where an account is needed, never "optional"
+const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir'), flight: tk('auth.introFlight'), layer: tk('auth.introLayer') }; // library: a library song's Make a free account, where an account is needed, never "optional"
 const INTRO = tk('auth.intro');
-const REASONS = { flight: tk('auth.reason.flight'), progress: tk('auth.reason.progress'), reminders: tk('auth.reason.reminders'), share: tk('auth.reason.share'), boards: tk('auth.reason.boards'), songs: tk('auth.reason.songs'), library: tk('auth.reason.library'), phrase: tk('auth.reason.phrase'), daily: tk('auth.reason.daily'), friends: tk('auth.reason.friends'), groups: tk('auth.reason.groups'), groupsStart: tk('auth.reason.groupsStart'), voice: tk('auth.reason.voice'), plus: tk('auth.reason.plus'), template: tk('auth.reason.template'), sheet: tk('auth.reason.sheet'), score: tk('auth.reason.score'), settings: tk('auth.reason.settings'), week: tk('auth.reason.week'), unit: tk('auth.reason.unit'), risk: tk('auth.reason.risk'), school: tk('auth.reason.school'), requests: tk('auth.reason.requests'), course: tk('auth.reason.course'), choir: tk('auth.reason.choir') };
+const REASONS = { flight: tk('auth.reason.flight'), layer: tk('auth.reason.layer'), progress: tk('auth.reason.progress'), reminders: tk('auth.reason.reminders'), share: tk('auth.reason.share'), boards: tk('auth.reason.boards'), songs: tk('auth.reason.songs'), library: tk('auth.reason.library'), phrase: tk('auth.reason.phrase'), daily: tk('auth.reason.daily'), friends: tk('auth.reason.friends'), groups: tk('auth.reason.groups'), groupsStart: tk('auth.reason.groupsStart'), voice: tk('auth.reason.voice'), plus: tk('auth.reason.plus'), template: tk('auth.reason.template'), sheet: tk('auth.reason.sheet'), score: tk('auth.reason.score'), settings: tk('auth.reason.settings'), week: tk('auth.reason.week'), unit: tk('auth.reason.unit'), risk: tk('auth.reason.risk'), school: tk('auth.reason.school'), requests: tk('auth.reason.requests'), course: tk('auth.reason.course'), choir: tk('auth.reason.choir') };
 import { TurnstileBox } from '../turnstile.js';
 import { Field, Notice } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
@@ -224,7 +224,7 @@ export const AuthView = {
                 <template v-else>
                     <div>
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : t('auth.signInTitle') }}</h1>
-                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && INTROS.flight) || INTROS[reason] || INTRO) }}</p>
+                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && reason !== 'layer' && INTROS.flight) || INTROS[reason] || INTRO) }}</p>
                     </div>
                     <Notice v-if="config?.signups === 'paused' && mode === 'signup' && !invite && !early" tone="warn">{{ t('auth.error.paused') }}</Notice>
                     <div v-if="mode === 'signup' || step === 'email'" class="flex flex-col gap-3">
@@ -442,7 +442,7 @@ export const AuthView = {
                 });
                 tabStorage.set('stackapella.next', this.next);
                 // An account made from an ask, by its reason (no one's details; the AI choir's is its own oc_step:signed_in); a library song's ask counts as songs, as it always has.
-                if (this.reason && this.reason !== 'choir') count(`su_${this.reason === 'library' || this.reason === 'phrase' ? 'songs' : this.reason}`);
+                if (this.reason && this.reason !== 'choir') count(`su_${this.reason === 'library' || this.reason === 'phrase' ? 'songs' : this.reason === 'layer' ? 'flight' : this.reason}`);
                 this.sent(this.form.email.trim(), 'verify');
             } catch (error) {
                 this.refuse(error);

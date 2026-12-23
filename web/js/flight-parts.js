@@ -2,8 +2,9 @@
 // stays, so it's the part and its octave that fit the voice, from one comfortable note they hold (or the range the app has for them). Pure.
 //
 //   partToFollow(template, { shift, taken: ['soprano'], sung: 57 })  →  { part: 'tenor', octave: 0, fits: true, leans: null }, or null
-//   courseBeside(template, met, offer)                               →  its rings, with the other singer's line kept in the picture
+//   courseBeside(template, met, offer)                               →  its rings, with the lines flown there kept in the picture
 
+import { inPictureOf, liftFor } from './flight-beside.js';
 import { courseFrom, everyNote, harmonyPart } from './kite-game.js';
 
 export const UNDER = 8; // semitones under a comfortable note that are still easy to sing,
@@ -51,20 +52,13 @@ export function partToFollow(template, { shift, taken = [], sung = null, range =
     return { part, octave, fits, leans };
 }
 
-const APART = 14; // semitones between the two lines' middles that still make one picture
-
-const middleOf = (notes) => notes.reduce((sum, { midi }) => sum + midi, 0) / notes.length;
-
 /**
- * The course of `part` in the key of `met` (flight-friend.js), with the notes they flew in the picture beside it (`course.beside`), so both planes'
- * heights are true. `lift`: the octaves, in semitones, their plane is drawn from where it was sung, only when the parts are too far apart to be
- * seen together (a bass and a soprano). `open`: how open its rings start (flight-reach.js). `octave`: what's added to the part to sit in the voice (partToFollow), for its clef.
+ * The course of `part` in the key of `met` (flight-beside.js, `ensemble`), with every line flown there in the picture beside it (`course.beside`), so all the planes'
+ * heights are true. `lifts`: the octaves, in semitones, each of those is drawn from where it was sung, only when the parts are too far apart to be
+ * seen together. `open`: how open its rings start (flight-reach.js). `octave`: what's added to the part to sit in the voice (partToFollow), for its clef.
  */
 export function courseBeside(template, met, part, octave = 0, open = null) {
-    const theirs = everyNote([...met.course.notes, ...met.course.forks]);
-    const alone = courseFrom(template, { shift: met.course.shift, line: part });
-    const gap = middleOf(everyNote(alone.notes)) - middleOf(theirs);
-    const lift = Math.sign(gap) * 12 * Math.ceil(Math.max(0, Math.abs(gap) - APART) / 12) || 0;
-    const beside = theirs.map(({ beat, length, midi }) => ({ beat, length, midi: midi + lift }));
-    return { course: courseFrom(template, { shift: met.course.shift, line: part, beside, octave: -octave || 0, open }), lift };
+    const alone = everyNote(courseFrom(template, { shift: met.course.shift, line: part }).notes);
+    const lifts = met.lines.map((notes) => (notes ? liftFor(alone, notes) : 0));
+    return { course: courseFrom(template, { shift: met.course.shift, line: part, beside: inPictureOf(met.lines, lifts), octave: -octave || 0, open }), lifts };
 }

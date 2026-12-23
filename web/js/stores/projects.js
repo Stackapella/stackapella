@@ -451,6 +451,16 @@ export async function useKeptTake(partId, takeId) {
     return { part: plain, samples };
 }
 
+/** A part's current take kept among its earlier ones, as one recorded over is: for a part about to be cleared (clearTake). */
+export async function shelveTake(partId) {
+    const had = await db.get('parts', partId);
+    const samples = had?.frames > 0 ? await db.getAudio(partId) : null;
+    if (!samples) return;
+    const entry = keptFrom(had);
+    await db.putAudio(keptKey(entry.takeId), samples);
+    await db.put('parts', { ...had, keptTakes: [entry, ...(had.keptTakes ?? [])] });
+}
+
 /** A kept take gone from the device (never the current one). Returns what it was, or null. */
 export async function deleteKeptTake(partId, takeId) {
     const had = await db.get('parts', partId);

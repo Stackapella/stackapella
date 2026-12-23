@@ -68,8 +68,9 @@
             },
             "storageBytes": 48230000,
             "choirs": 3,
+            "flights": 5,
             "coursesStarted": 1,
-            "shares": 1,
+            "shares": 3,
             "choir": {
                 "made": 3,
                 "failed": 1,
@@ -78,6 +79,7 @@
                 "since": "2026-11-10T00:00:00Z",
                 "savedVoice": true
             },
+            "flightsShared": 1,
             "groups": {
                 "led": 0,
                 "member": 1

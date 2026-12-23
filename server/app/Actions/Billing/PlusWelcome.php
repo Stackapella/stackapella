@@ -62,7 +62,7 @@ final class PlusWelcome
 
     /** What led to the purchase (the upgrade moment checkout kept), as the item to start with; null: the email's own first. */
     private const LEADS = [
-        'parts' => ['part_limit'],
+        'parts' => ['part_limit', 'flight_voice'],
         'tracks' => ['track', 'pack', 'away', 'part_page', 'guide'],
         'mixes' => ['mp3', 'mix_download', 'video_mark', 'video_flight'],
         'stems' => ['stems'],

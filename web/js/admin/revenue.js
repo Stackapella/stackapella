@@ -36,6 +36,7 @@ const FROM = {
     mix_download: tk('admin.revenue.sales.from.mix_download'),
     video_mark: tk('admin.revenue.sales.from.video_mark'),
     video_flight: tk('admin.revenue.sales.from.video_flight'),
+    flight_voice: tk('admin.revenue.sales.from.flight_voice'),
     video_hd: tk('admin.revenue.sales.from.video_hd'),
     pack: tk('admin.revenue.sales.from.pack'),
     away: tk('admin.revenue.sales.from.away'),

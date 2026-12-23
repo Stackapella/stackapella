@@ -1582,9 +1582,10 @@ function addLivePeaks(chunk) {
  * - `{ kind: 'silent' }`: the mic heard pure silence, nothing kept;
  * - `{ kind: 'slot', part, first, next, everyPart, undo, interrupted, upTo, gaps }`: a template part;
  * - `{ kind: 'new', part, undo, interrupted, upTo, gaps }`: a new part.
- * `undo()` puts things back; `upTo` is where the take ends, in seconds.
+ * `undo()` puts things back; `upTo` is where the take ends, in seconds. `mend(samples, sampleRate)` gives the samples to keep in place of
+ * those recorded (flight-waits.js).
  */
-export async function finishRecording({ interrupted = false } = {}) {
+export async function finishRecording({ interrupted = false, mend = null } = {}) {
     const id = session.openedId;
     const take = await stopRecorder();
     if (!stillOpen(id)) return { kind: 'short', interrupted: false };
@@ -1600,6 +1601,7 @@ export async function finishRecording({ interrupted = false } = {}) {
     if (!take || take.samples.length < engine.sampleRate * 0.3) {
         return { kind: 'short', interrupted: interrupted || !!take?.interrupted };
     }
+    if (mend) take.samples = mend(take.samples, take.sampleRate);
     if (isSilent(take.samples)) {
         session.patching = null;
         return { kind: 'silent' };
@@ -1657,6 +1659,7 @@ export async function finishRecording({ interrupted = false } = {}) {
     const part = session.parts[session.parts.length - 1]; // the reactive copy
     recorded(false);
     await storeTake(part, fields, take.samples);
+    part.takeId = (await db.get('parts', part.id))?.takeId ?? null; // known here at once, as a slot's is: what's kept with the take says which (flight-take.js)
     if (!stillOpen(id)) {
         sangBack();
         return { kind: 'new', part, undo: () => dropPart(part), ...about };

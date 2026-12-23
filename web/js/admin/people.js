@@ -43,10 +43,11 @@ const SORTS = [
     { value: 'active', label: tk('admin.people.sort.active') },
     { value: 'choirs', label: tk('admin.people.sort.choirs') },
 ];
-// What they've used (admin.people.list `uses`): AI choir is the one so far (made, asked for or joined one).
+// What they've used (admin.people.list `uses`): AI choir (made, asked for or joined one), or Fly the Song (a flight kept or shared).
 const USES = [
     { value: '', label: tk('admin.people.filter.anyUse') },
     { value: 'choir', label: tk('admin.people.filter.choir') },
+    { value: 'flight', label: tk('admin.people.filter.flight') },
 ];
 // How Plus came: the billing state's own sources.
 const SOURCES = { stripe: tk('admin.people.source.stripe'), apple: tk('admin.people.source.apple'), google: tk('admin.people.source.google'), coach: tk('admin.people.source.coach'), invoice: tk('admin.people.source.invoice'), school: tk('admin.people.source.school'), choir: tk('admin.people.source.choir'), demo: tk('admin.people.source.demo') };
@@ -99,17 +100,19 @@ export function listPlan(person, now = new Date()) {
 
 // The person's numbers, by the name the server sends them under.
 // A person's numbers, said as a strip: each number's words (plural by count), and a yes as a chip.
-const STRIP = { choirs: tk('admin.people.strip.choirs'), courses: tk('admin.people.strip.courses'), failed: tk('admin.people.strip.failed'), joined: tk('admin.people.strip.joined'), led: tk('admin.people.strip.led'), lessons: tk('admin.people.strip.lessons'), member: tk('admin.people.strip.member'), public: tk('admin.people.strip.public'), shares: tk('admin.people.strip.shares'), songs: tk('admin.people.strip.songs'), stars: tk('admin.people.strip.stars'), takes: tk('admin.people.strip.takes') };
+const STRIP = { choirs: tk('admin.people.strip.choirs'), courses: tk('admin.people.strip.courses'), failed: tk('admin.people.strip.failed'), flights: tk('admin.people.strip.flights'), flightsShared: tk('admin.people.strip.flightsShared'), joined: tk('admin.people.strip.joined'), led: tk('admin.people.strip.led'), lessons: tk('admin.people.strip.lessons'), member: tk('admin.people.strip.member'), public: tk('admin.people.strip.public'), shares: tk('admin.people.strip.shares'), songs: tk('admin.people.strip.songs'), stars: tk('admin.people.strip.stars'), takes: tk('admin.people.strip.takes') };
 const YES_WORDS = { lendsVoice: tk('admin.people.stat.lendsVoice'), savedVoice: tk('admin.people.stat.savedVoice') };
 // The person page's areas, in this order.
 const AREAS = { learning: tk('admin.people.area.learning'), singing: tk('admin.people.area.singing'), choir: tk('admin.people.area.choir'), groups: tk('admin.people.area.groups') };
 // What someone did last, as the stats name it.
-const LAST_THINGS = { practice: tk('admin.people.last.practice'), take: tk('admin.people.last.take'), song: tk('admin.people.last.song'), share: tk('admin.people.last.share'), choir: tk('admin.people.last.choir'), sign_in: tk('admin.people.last.sign_in') };
+const LAST_THINGS = { practice: tk('admin.people.last.practice'), take: tk('admin.people.last.take'), song: tk('admin.people.last.song'), share: tk('admin.people.last.share'), choir: tk('admin.people.last.choir'), flight: tk('admin.people.last.flight'), sign_in: tk('admin.people.last.sign_in') };
 // A row's features in one fixed order, so each sits in the same place on every row (Hillel, 2026-11-23: "easy to
-// glance/parse"; 2026-11-28: "i cant read the activity column"): AI choir, then learning, then singing. Each is the
+// glance/parse"; 2026-11-28: "i cant read the activity column"): AI choir, Fly the Song's flights, then learning, then singing (takes are those
+// sung outside the game). Each is the
 // number, bold, and its word, as the person page's strip says them.
 const ACTIVITY = [
     ['choirs', tk('admin.people.act.choirs'), tk('admin.people.act.choirsWord')], // said as AI, plainly
+    ['flights', tk('admin.people.act.flights'), tk('admin.people.strip.flights')],
     ['lessonsDone', tk('admin.people.act.lessons'), tk('admin.people.strip.lessons')],
     ['coursesStarted', tk('admin.people.act.courses'), tk('admin.people.strip.courses')],
     ['songs', tk('admin.people.act.songs'), tk('admin.people.strip.songs')],
@@ -458,9 +461,11 @@ const PersonPage = {
                     item('practiceMinutes', s.practiceMinutes?.total, () => t('admin.people.strip.practice', { total: formatNumber(s.practiceMinutes.total) }), () => t('admin.people.strip.min', { minutes: formatNumber(s.practiceMinutes.lastWeek ?? 0) })),
                 ] },
                 { key: 'singing', items: [
+                    item('flights', s.flights, STRIP.flights),
                     item('songs', s.songs, STRIP.songs),
                     item('takes', s.takes, STRIP.takes),
                     item('shares', s.shares, STRIP.shares),
+                    item('flightsShared', s.flightsShared, STRIP.flightsShared), // of the shares just said, so never a second number for them
                     item('publicHarmonies', s.publicHarmonies ?? counts.publicHarmonies, STRIP.public),
                     item('storageBytes', s.storageBytes, () => t('admin.people.strip.stored'), (v) => formatNumber(v / 1e6, { maximumFractionDigits: 1, style: 'unit', unit: 'megabyte' })),
                     yes('lendsVoice', s.lendsVoice, YES_WORDS.lendsVoice),

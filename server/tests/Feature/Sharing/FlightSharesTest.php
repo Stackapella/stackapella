@@ -258,6 +258,135 @@ final class FlightSharesTest extends TestCase
         $this->assertNotSame(200, $this->get('/h/'.$flown->public_id)->status());
     }
 
+    /**
+     * The alto of the test project, and the tenor and a voice sung freely over it, each its own part with its own take.
+     *
+     * @return array{string, list<string>, list<Take>}
+     */
+    private function layered(): array
+    {
+        [$project, $alto] = $this->recordedProject();
+        $parts = [$alto];
+
+        foreach (['tenor', null] as $i => $key) {
+            $parts[] = $part = (string) Str::uuid();
+            $this->savePart($part, $project, 0, ['order' => $i + 1, 'name' => $key ?? 'Free', 'templatePartKey' => $key])->assertOk();
+            $take = $this->recordTake($part, seconds: 2.0);
+            $this->savePart($part, $project, 1, ['order' => $i + 1, 'name' => $key ?? 'Free', 'templatePartKey' => $key, 'currentTakeId' => $take->uuid])->assertOk();
+        }
+
+        return [$project, $parts, array_values(Take::query()->orderBy('id')->get()->all())];
+    }
+
+    /**
+     * @param  array<string, mixed>  $with
+     * @return array<string, mixed>
+     */
+    private static function beside(string $part, array $with = []): array
+    {
+        return ['partId' => $part, 'v' => 2, 'octave' => 0, 'open' => null, 'part' => 'tenor', 'fork' => null, 'from' => -1.5, 'line' => self::line(120, 60 * Flight::PER_SEMITONE), 'rings' => 'cc', 'forks' => null, ...$with];
+    }
+
+    public function test_flights_sung_over_each_other_are_shared_as_one(): void
+    {
+        $this->flyer();
+        [$project, [$alto, $tenor, $free], $takes] = $this->layered();
+        $with = [self::beside($tenor), self::beside($free, ['part' => null, 'rings' => null, 'line' => self::line(90)])];
+
+        $harmony = $this->shareHarmony($project, with: ['partId' => $alto, 'flight' => self::flight(['with' => $with])]);
+
+        // Every voice in it is known, and each line kept, without its part's id.
+        $this->assertSame(array_map(static fn (Take $take): int => $take->id, $takes), $harmony->take_ids);
+        $this->assertSame(['tenor', null], array_column($harmony->flight['with'] ?? [], 'part'));
+        $this->assertSame(['cc', ''], array_column($harmony->flight['with'] ?? [], 'rings'));
+        $this->assertArrayNotHasKey('partId', $harmony->flight['with'][0] ?? []);
+        $this->assertSame($with[1]['line'], $this->onThePage($harmony)['with'][1]['line'] ?? null);
+        $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('1 of 2 rings')->assertDontSee($tenor, false);
+
+        // Whoever sings with it is given them all.
+        $given = $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight');
+        $this->assertMatchesContract($given, 'harmonies.flight', 200);
+        $this->assertSame(['alto', 'tenor', null], array_column((array) $given->json('data.flights'), 'part'));
+        $this->assertStringNotContainsString($free, (string) $given->getContent());
+    }
+
+    /** Whichever of its voices is deleted, all of the link goes: the mix holds them together. */
+    public function test_deleting_any_voice_of_it_takes_its_line_and_sound_off_the_page(): void
+    {
+        $this->flyer();
+        [$project, [$alto, $tenor], $takes] = $this->layered();
+        $both = $this->shareHarmony($project, with: ['partId' => $alto, 'flight' => self::flight(['with' => [self::beside($tenor)]])]);
+        $alone = $this->shareHarmony($project, with: ['partId' => $alto, 'flight' => self::flight()]);
+        $sound = (string) $both->audio_key;
+        $this->assertSame([$takes[0]->id, $takes[1]->id], $both->take_ids);
+
+        // One that isn't in it changes nothing.
+        $this->deleteJson('/api/takes/'.$takes[2]->uuid.'?everywhere=1')->assertNoContent();
+        $this->assertNull($both->refresh()->deleted_at);
+
+        $this->deleteJson('/api/takes/'.$takes[1]->uuid.'?everywhere=1')->assertNoContent();
+        $this->assertNotNull($both->refresh()->deleted_at);
+        $this->assertNull($both->flight);
+        Storage::disk('private')->assertMissing($sound);
+        $this->assertNotSame(200, $this->get('/h/'.$both->public_id)->status());
+        $this->getJson('/api/harmonies/'.$both->public_id.'/flight')->assertNotFound();
+        $this->assertNull($alone->refresh()->deleted_at, 'The first voice by itself is still shared.');
+    }
+
+    /** With the switch off the planes aren't kept, but every take in the mix still is known. */
+    public function test_its_voices_are_known_without_the_switch(): void
+    {
+        $this->flyer();
+        FlagUser::query()->where('flag', Flight::FLAG)->delete();
+        [$project, [$alto, $tenor], $takes] = $this->layered();
+
+        $harmony = $this->shareHarmony($project, with: ['partId' => $alto, 'flight' => self::flight(['with' => [self::beside($tenor)]])]);
+
+        $this->assertNull($harmony->flight);
+        $this->assertSame([$takes[0]->id, $takes[1]->id], $harmony->take_ids);
+    }
+
+    public function test_each_voice_beside_it_is_checked_as_strictly_as_the_first(): void
+    {
+        $this->flyer();
+        [$project, [$alto, $tenor, $free], $takes] = $this->layered();
+        $share = fn (array $with, ?string $partId = null): TestResponse => $this->startHarmony($project, Wav::stereo(2.0), ['partId' => $partId ?? $alto, 'flight' => self::flight(['with' => $with])]);
+
+        foreach ([
+            'flight.with.0.v' => ['v' => 3],
+            'flight.with.0.octave' => ['octave' => 6],
+            'flight.with.0.open' => ['open' => 2.6],
+            'flight.with.0.from' => ['from' => 31],
+            'flight.with.0.line' => ['line' => 'not a line!'],
+            'flight.with.0.rings' => ['rings' => 'cx'],
+            'flight.with.0.partId' => ['partId' => $alto],
+            'flight.with.0' => ['land' => 5],
+        ] as $field => $wrong) {
+            $share([self::beside($tenor, $wrong)])->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+
+        $share([self::beside($tenor), self::beside($tenor)])->assertUnprocessable()->assertJsonValidationErrors('flight.with.0.partId');
+        $share(array_map(static fn (): array => self::beside((string) Str::uuid()), range(0, Flight::MOST_WITH)))->assertUnprocessable()->assertJsonValidationErrors('flight.with');
+        // Each short enough, and too much together.
+        $long = str_repeat('A', Flight::MOST_LINE - Flight::MOST_LINE % 4);
+        $share([self::beside($tenor, ['line' => $long]), self::beside($free, ['line' => $long])])->assertUnprocessable()->assertJsonValidationErrors('flight.with');
+
+        $mismatch = static fn (TestResponse $refused, string $code): TestResponse => $refused->assertConflict()->assertJsonPath('code', $code);
+        $mismatch($share([self::beside($tenor, ['rings' => str_repeat('c', 500)])]), 'flight_mismatch');
+        $mismatch($share([self::beside($tenor, ['line' => self::line(33 * Flight::PER_SECOND)])]), 'flight_mismatch');
+        $mismatch($share([self::beside($tenor, ['part' => 'bass'])]), 'flight_mismatch');
+        $mismatch($share([self::beside($free, ['part' => null])]), 'flight_mismatch'); // rings, with no part to have them
+        $mismatch($share([self::beside((string) Str::uuid())]), 'part_missing');
+
+        // Someone else's voice on the singer's song is theirs to share, not hers.
+        $takes[1]->forceFill(['recorded_by' => User::factory()->create()->id])->save();
+        $mismatch($share([self::beside($tenor)]), 'flight_mismatch');
+        $takes[1]->forceFill(['recorded_by' => null, 'binned_at' => now()])->save();
+        $mismatch($share([self::beside($tenor)]), 'no_takes');
+
+        $this->assertSame(0, Harmony::query()->count());
+    }
+
     public function test_a_page_follows_its_sharers_switch_not_the_visitors(): void
     {
         $sharer = $this->flyer();

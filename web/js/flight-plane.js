@@ -7,12 +7,13 @@
 //   const friend = planes.make({ tint, light: true, side: 1.6 })    a friend's: its paper and streamer in a quiet `tint`, half the
 //                                                                   streamer's links and no glow, `side` units beside the way
 //   plane.fly({ x, y, beat, dt, state, aim, wanted, near, rest, lean, keel, camera, distance })    where it's sung to; `aim`: where its nose is going, `near`: how close a ring is
-//   plane.trail({ beat, dt, count, glow, pull, full, weave, wave, camera })      its streamer, after `fly`: a little longer with each catch
+//   plane.trail({ beat, dt, count, glow, pull, full, weave, wave, camera, view })      its streamer, after `fly`: a little longer with each catch; all of it in a `view`
 //   plane.mesh, .ribbon, .links (each { p }), .length (0 to 1), .glow, .height, .pitch   to read
 //   plane.caught(), .tint(color or null), .side, .show(on), .reset(), .dispose()
 
 import * as THREE from 'three';
 import { flightAir, give } from './flight-air.js';
+import { ceilingAt, heldIn } from './flight-frame.js';
 import { flightRibbon } from './flight-ribbon.js';
 import { pathX } from './kite-game.js';
 
@@ -34,6 +35,7 @@ const [SWAY, FULL] = [0.23, 0.6]; // how far a wave takes it to a side at the ve
 const [PALER, INKED] = [0.75, 0.032];
 const LEVEL = 0.4; // how far it's turned to the camera flying level, in radians: its planform, the same at any height
 const STILL = [0, 0];
+const [EDGE, RIBBON] = [10, 0.12]; // px a streamer keeps from the picture's edge, and half its width
 const EASY = 0.4; // of the way from the plane to the staff, the ribbon's as it's towed; past it, it gives way
 const BANK = 4; // how much it banks into the way's bends: there to be felt, up and down is what's to be read
 /** How much the sheet gives, its nose first and its tail after, for how far `nose` is up: more in the biggest falls, so it's still a shape there, never a line. */
@@ -260,6 +262,33 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
         const towed = flightRibbon(links, { every });
         const foot = new THREE.Vector3(); // where the streamer is tied
         const nose = new THREE.Vector3();
+        const seen = new THREE.Vector3();
+
+        /** World units from where the streamer is tied to the picture's edge on that `side`, as it's seen. */
+        function roomTo(side, { width, pixels }, camera) {
+            const x = (seen.copy(foot).project(camera).x * 0.5 + 0.5) * width;
+            return ((side > 0 ? width - x : x) - EDGE) / pixels;
+        }
+
+        /** What's drawn of its streamer brought inside the picture and out from under its buttons, each point along the way it's seen. */
+        function keptIn(view, camera) {
+            const { width, height, pixels, corners, holds = 1 } = view;
+            const toPx = (v) => (v.project(camera), [(v.x * 0.5 + 0.5) * width, (0.5 - v.y * 0.5) * height]);
+            const [fx, fy] = toPx(seen.copy(foot));
+            const [left, right, under] = [(fx - EDGE) / pixels, (width - EDGE - fx) / pixels, (height - EDGE - fy) / pixels];
+            for (let i = 1; i < dots; i++) {
+                const point = drawnAt[i];
+                const [px, py] = toPx(seen.set(...point));
+                const [x, y] = [(px - fx) / pixels, (fy - py) / pixels];
+                const inX = heldIn(x, x > 0 ? right : left);
+                const over = (fy - ceilingAt(view, fx + inX * pixels, corners, RIBBON)) / pixels; // less than nothing where it has gone aside under a button
+                const inY = Math.min(heldIn(y, y > 0 ? over : under), Math.max(over, -under));
+                if (inX === x && inY === y) continue;
+                const { z } = seen;
+                seen.set(((fx + inX * pixels) / width) * 2 - 1, 1 - ((fy - inY * pixels) / height) * 2, z).unproject(camera);
+                ['x', 'y', 'z'].forEach((axis, a) => (point[a] += (seen[axis] - point[a]) * holds));
+            }
+        }
 
         const plane = {
             mesh,
@@ -318,10 +347,12 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
              * out; `weave(k, p, moved)` moves a point of it to where it's wound with a friend's, `k` 0 at the tail to 1, and gives how far it's under theirs there (flight-twine.js).
              * `clear`, -1 or 1, is the side away from a friend's wing, the way it goes round its own; left out, the way's bends say.
              * `wave` is what the voice writes on it (flight-wave.js): it leaves the plane as it's sung, and runs down to the end.
+             * `view`: the screen's (flight-frame.js, viewOf) with the `corners` its buttons stand in, to be kept inside of; `holds`, 0 to 1, how much of that there is yet.
              * `within`, `{ seen, from, x }`: it stays between `from` and `x` on the screen (-1 to 1; `seen` the camera's own matrix), the clef's end and where the notes' staff begins. It's towed as ever and only
              * drawn so: what would go past is laid closer and closer to there, as cloth against a pane, never a cut or a stop.
              */
-            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear = 0, within = null, camera }) {
+            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear: away = 0, within = null, camera, view = null }) {
+                const clear = Math.sign(away);
                 plane.tied(foot);
                 nose.set(0, 0, -0.95).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
                 const eye = camera.position;
@@ -329,7 +360,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 const wings = { turn: mesh.rotation.z, high: (nose.y - eye.y) * shown - (foot.y - eye.y) };
                 const side = clear || (pathX(beat + 1.5) > pathX(beat) ? -1 : 1); // the outside of the way's next turn
                 if (still) towed.rest({ foot, wings, eye, side, bend: (back) => pathX(beat - back / BEAT) - pathX(beat) });
-                else towed.step({ foot, wings, eye, side, firm: clear !== 0, pull, life: wave?.full ?? 1, whip: drawn.roll.v, time: U.uTime.value, dt });
+                else towed.step({ foot, wings, eye, side, firm: clear !== 0, room: view ? roomTo(side, view, camera) : Infinity, pull, life: wave?.full ?? 1, whip: drawn.roll.v, time: U.uTime.value, dt });
                 const at = (i) => links[i].p;
                 // The way from `a` to `b` as it's seen, near `a`'s distance: what comes toward the eye also goes out from the middle of the picture.
                 const seenWay = (ax, ay, az, bx, by, bz) => {
@@ -406,6 +437,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                         p[0] += ((to - now) * w) / (m[0] - now * m[3]);
                     }
                 }
+                if (view) keptIn(view, camera);
                 // Its width lies across its way as it's seen, or on a curve it would be seen edge on; carried from point to point, so it never twists.
                 let [ax, ay] = [1, 0];
                 const apart = ((SEGMENT * every) / finer) * 2;

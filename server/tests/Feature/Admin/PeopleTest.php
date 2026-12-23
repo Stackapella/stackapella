@@ -12,8 +12,12 @@ use App\Models\AuditLog;
 use App\Models\BetaSinger;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Harmony;
 use App\Models\OwnChoirMember;
 use App\Models\OwnChoirRequest;
+use App\Models\Part;
+use App\Models\Project;
+use App\Models\Take;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Models\UserLearning;
@@ -147,7 +151,7 @@ final class PeopleTest extends TestCase
         $this->assertNotContains($adult->sqid(), $ids('plan=free'));
         $listed = $this->getJson('/api/admin/people?sort=active');
         $this->assertMatchesContract($listed, 'admin.people.list', 200);
-        $this->assertSame(['songs', 'lessonsDone', 'streakWeeks', 'lastActivity', 'choirs', 'coursesStarted', 'shares', 'takes'], array_keys((array) $listed->json('data.0.stats')));
+        $this->assertSame(['songs', 'lessonsDone', 'streakWeeks', 'lastActivity', 'choirs', 'flights', 'coursesStarted', 'shares', 'takes'], array_keys((array) $listed->json('data.0.stats')));
 
         // An account's own audit entries: about them, or done by them.
         $this->putJson('/api/admin/people/'.$young->sqid().'/trust', ['level' => 2, 'note' => 'Known to us.'])->assertOk();
@@ -199,6 +203,55 @@ final class PeopleTest extends TestCase
         // The free window counts what reached the renderer: the made, the deleted and the take's failure after GPU work.
         $this->assertEquals(16.0, $ana_->json('data.stats.choir.partMinutes'));
         $this->getJson('/api/admin/people/'.$ben->sqid())->assertJsonPath('data.stats.choir.joined', 1)->assertJsonPath('data.stats.groups', ['led' => 0, 'member' => 1])->assertJsonPath('data.stats.lendsVoice', false);
+    }
+
+    public function test_flights_of_fly_the_song_count_apart_from_takes_and_find_who_flew(): void
+    {
+        $this->actingAsAdmin();
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        [$ana, $ben, $cal, $dot] = array_map(static fn (string $name): User => User::factory()->create(['name' => $name]), ['Ana', 'Ben', 'Cal', 'Dot']);
+        // Each saved with its song, whose change comes a moment after the take, as the app sends them.
+        $sing = static function (User $user, ?string $source, int $minutesAgo, array $with = []): Take {
+            $at = now()->subMinutes($minutesAgo);
+            $project = Project::factory()->create(['user_id' => $user->id, 'created_at' => $at, 'updated_at' => $at->copy()->addSeconds(20)]);
+
+            return Take::factory()->create(['part_id' => Part::factory()->create(['project_id' => $project->id])->id, 'source' => $source, 'created_at' => $at, ...$with]);
+        };
+        // Ana: two takes, then three flights, one that never arrived; one flight shared, and one take.
+        $sing($ana, null, 300);
+        $sing($ana, null, 200);
+        $flown = $sing($ana, 'flight', 100);
+        $sing($ana, 'flight', 90);
+        $sing($ana, 'flight', 80, ['status' => Take::UPLOADING]);
+        $shared = Harmony::factory()->create(['user_id' => $ana->id, 'project_id' => $flown->project_id, 'created_at' => now()->subMinutes(95)]);
+        $shared->forceFill(['flight' => ['v' => 1]])->save();
+        Harmony::factory()->create(['user_id' => $ana->id, 'project_id' => $flown->project_id, 'created_at' => now()->subMinutes(190)]);
+        // Ben flew, then sang elsewhere; Cal only sang; Dot flew, and came back to that song an hour later.
+        $sing($ben, 'flight', 60);
+        $sing($ben, null, 30);
+        $sing($cal, null, 30);
+        $later = $sing($dot, 'flight', 90);
+        Project::query()->whereKey($later->project_id)->toBase()->update(['updated_at' => now()->subMinutes(30)]);
+
+        $listed = $this->getJson('/api/admin/people');
+        $this->assertMatchesContract($listed, 'admin.people.list', 200);
+        $stats = collect($listed->json('data'))->pluck('stats', 'id');
+        $this->assertSame([2, 2, 2], [$stats[$ana->sqid()]['flights'], $stats[$ana->sqid()]['takes'], $stats[$ana->sqid()]['shares']], 'no recording in both');
+        $this->assertSame([1, 1, 0], [$stats[$ben->sqid()]['flights'], $stats[$ben->sqid()]['takes'], $stats[$cal->sqid()]['flights']]);
+        // Saving a flight's own song isn't something they did after it; an hour later it is.
+        $this->assertSame(['flight', 'song', 'song'], [$stats[$ana->sqid()]['lastActivity']['kind'], $stats[$cal->sqid()]['lastActivity']['kind'], $stats[$dot->sqid()]['lastActivity']['kind']]);
+        $this->assertSame(now()->subMinutes(80)->utc()->toIso8601ZuluString(), $stats[$ana->sqid()]['lastActivity']['at']);
+
+        $found = $this->getJson('/api/admin/people?uses=flight')->assertOk();
+        $this->assertEqualsCanonicalizing([$ana->sqid(), $ben->sqid(), $dot->sqid()], array_column((array) $found->json('data'), 'id'));
+        // The take gone, the flight they shared still says so.
+        Take::query()->where('user_id', $ana->id)->delete();
+        $this->assertContains($ana->sqid(), array_column((array) $this->getJson('/api/admin/people?uses=flight')->json('data'), 'id'));
+
+        $page = $this->getJson('/api/admin/people/'.$ana->sqid());
+        $this->assertMatchesContract($page, 'admin.people.show', 200);
+        $page->assertJsonPath('data.stats.shares', 2)->assertJsonPath('data.stats.flightsShared', 1);
+        $this->getJson('/api/admin/people/'.$cal->sqid())->assertJsonPath('data.stats.flightsShared', 0);
     }
 
     public function test_every_sort_pages_on_and_a_full_page_reads_without_a_query_per_person(): void

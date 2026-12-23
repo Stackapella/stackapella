@@ -20,7 +20,7 @@ FAKE = """const { api } = await import('/js/api.js');
         ['su_progress', 0, 2], ['card_day2', 0, 5], ['sug_melody', 7, 2], ['sug_switch', 1, 0],
         // Fly the Song: every number here is made up. `flight_link` waits for its first count, and the others that do have none.
         ['home_fly_shown', 60, 40], ['home_fly_tap', 21, 14], ['flight_open', 30, 20], ['flight_mic', 24, 16], ['kite_start', 33, 27], ['kite_end', 25, 20], ['flight_again', 9, 8],
-        ['kite_share', 5, 9], ['flight_link', 0, 6], ['flight_video', 0, 3], ['flight_watched', 11, 0], ['flight_with', 1, 2], ['flight_sign_up', 0, 4], ['plus_sheet_shown:video_flight', 0, 2],
+        ['kite_share', 5, 9], ['flight_link', 0, 6], ['flight_video', 0, 3], ['flight_watched', 11, 0], ['flight_with', 1, 2], ['flight_own', 2, 3], ['flight_sign_up', 0, 4], ['plus_sheet_shown:video_flight', 0, 2],
         ['fly_s:silent-night', 25, 15], ['fly_d:silent-night', 19, 12], ['fly_s:amazing-grace', 8, 12], ['fly_d:amazing-grace', 6, 8],
         ['pl_s:pitch', 0, 6], ['pl_d:pitch', 0, 4], ['pl_s:vibrato', 0, 2], ['fl_s:1-comfortable', 9, 3], ['fl_d:1-comfortable', 8, 3]];
     const days = [0, 7].flatMap((back) => rows.map(([kind, guest, account]) => ({ date: day(back), kind, guest, account })));

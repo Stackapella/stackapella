@@ -127,6 +127,20 @@ final class PartLimit
     }
 
     /**
+     * A flight sung over the singer's own earlier ones, in Fly the Song (Hillel, 2026-12-23: "the 3rd track requires plus"): the same limit, on any
+     * song, since what it counts is the harmony built in the game. Learning every part of a library song in Sing stays free (ownSong). `layer`
+     * is the app's own word: a client that leaves it out isn't caught.
+     */
+    public function ensureMayLayer(int $layer, User $owner): void
+    {
+        $limit = $this->limit($owner);
+
+        if ($limit !== null && $layer > $limit) {
+            throw new Refusal(403, 'plus_required', ['reason' => 'part_limit', 'limit' => $limit, 'used' => $layer - 1]);
+        }
+    }
+
+    /**
      * Their own arrangements shared with a choir group a plan covers (with choir_seats off, any group: its leader's Plus
      * covered it), as slugs, for the app.
      *

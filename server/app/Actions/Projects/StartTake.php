@@ -38,7 +38,7 @@ final class StartTake
     public function __construct(private readonly Plans $plans, private readonly TrustLevel $trust, private readonly SyncSeq $seq, private readonly Uploads $uploads, private readonly UploadBytes $bytes, private readonly PrivateSongs $private, private readonly ChoirPlans $choirPlans, private readonly PartLimit $parts, private readonly RecordCounts $counts) {}
 
     /**
-     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
+     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool, source?: string|null, layer?: int|null}  $data
      * @return array{take: Take, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: \DateTimeInterface}|null}
      */
     public function handle(User $user, array $data): array
@@ -76,7 +76,7 @@ final class StartTake
     }
 
     /**
-     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool}  $data
+     * @param  array{id: string, partId: string, sampleRate: int, frames: int, offsetFrames: int, bytes: int, sha256: string, scores?: array<string, mixed>|null, played?: bool, source?: string|null, layer?: int|null}  $data
      * @param  string|null  $newOwnPart  set to the owner's plan when this take starts a new part on an own song
      */
     private function start(User $user, array $data, ?string &$newOwnPart): Take
@@ -143,6 +143,11 @@ final class StartTake
         // Only a new part's first take, on the owner's plan; a retake, a library song or a lesson is never refused.
         if ($this->parts->ensureMayRecord($part, $owner)) {
             $newOwnPart = $this->plans->plan($owner);
+        }
+
+        // Fly the Song, sung over their own flights: two free, then Plus, whatever the song.
+        if (($data['source'] ?? null) === 'flight') {
+            $this->parts->ensureMayLayer((int) ($data['layer'] ?? 1), $owner);
         }
 
         if ($this->trust->of($user) === TrustLevel::NEW) {

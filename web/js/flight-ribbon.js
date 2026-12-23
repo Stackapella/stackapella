@@ -3,9 +3,9 @@
 // plane: it goes round the wings, as the camera sees them, in one easy curve on one side, and never over them.
 //
 //   const ribbon = flightRibbon(links, { every });       links: its own points, each { p: { x, y, z }, out }; `every`, how many a link counts for
-//   ribbon.step({ foot, wings, eye, side, firm, pull, life, whip, time, dt })
+//   ribbon.step({ foot, wings, eye, side, firm, room, pull, life, whip, time, dt })
 //       foot: where it's tied; wings: { turn, high }, their roll and how high over the foot their nose shows; eye: the camera's place;
-//       side: the way it would rather go round, 1 or -1, `firm` when a friend's wings are on the other; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
+//       side: the way it would rather go round, 1 or -1, `firm` when a friend's wings are on the other; `room`: how far the picture goes on that way, in world units at the wings; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
 //   ribbon.rest({ foot, wings, eye, side, bend })        still, for reduced motion: hung straight behind, `bend(back)` the way's own curve
 //   ribbon.reset()
 //
@@ -184,7 +184,7 @@ export function flightRibbon(shown, { every = 1 } = {}) {
     }
 
     return {
-        step({ foot, wings, eye, side = 1, firm = false, pull = 0, life = 1, whip = 0, time, dt }) {
+        step({ foot, wings, eye, side = 1, firm = false, room = Infinity, pull = 0, life = 1, whip = 0, time, dt }) {
             const step = LINK * every * (1 + 0.35 * pull);
             const at = { foot, wings, eye };
             if (!ready) {
@@ -200,8 +200,8 @@ export function flightRibbon(shown, { every = 1 } = {}) {
             const rising = clamp((foot.y - from.y) / dt, 0, 16) * WAKE;
             const end = links[n - 1].p;
             const upright = clamp((Math.abs(end.y - from.y) / (step * (n - 1)) - 0.2) / 0.4, 0, 1);
-            // High over the eye it would only be seen end on, under the wings: the wind takes it out to its side there.
-            const cross = side * clamp(((foot.y - eye.y) / Math.max(1, eye.z - foot.z)) * WIND - HANG + 0.6, 0, 1.2) * 3.4;
+            // High over the eye it would only be seen end on, under the wings: the wind takes it out to its side there, or in from the picture's edge.
+            const cross = side * clamp((room - 1.3) / 1.4, -0.4, 1) * clamp(((foot.y - eye.y) / Math.max(1, eye.z - foot.z)) * WIND - HANG + 0.6, 0, 1.2) * 3.4;
             for (let i = 1; i < n; i++) {
                 const { p } = links[i];
                 const v = speeds[i];

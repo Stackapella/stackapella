@@ -1,5 +1,6 @@
 // Which written part a friend sings beside a shared flight (js/flight-parts.js): the key stays, so the part and its octave fit the voice.
 import { courseBeside, partToFollow } from '/js/flight-parts.js';
+import { ensemble } from '/js/flight-beside.js';
 import { frameOf } from '/js/flight-frame.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -47,11 +48,12 @@ test('a friend’s part: an instrument’s line is never offered', () => {
 });
 
 const whole = { id: 'four', tempo: 80, timeSignature: '4/4', chords: [], sections: [{ phrases: [[0, 4]] }], parts: song.parts };
-const met = { course: { ...courseFrom(whole, { shift: 2 }), free: true } };
+const flown = (part, more = {}) => ({ v: 2, octave: 0, open: null, part, fork: null, from: 0, line: '', rings: '', forks: null, ...more });
+const met = ensemble(whole, 2, [flown('soprano')]);
 
 test('a friend’s part: its rings in their key, with the line it goes with in the same picture', () => {
-    const { course, lift } = courseBeside(whole, met, 'alto');
-    assert(lift === 0 && course.notes.map((n) => n.midi).join() === '62,64,66,67' && !course.free, course.notes.map((n) => n.midi).join());
+    const { course, lifts } = courseBeside(whole, met, 'alto');
+    assert(lifts.join() === '0' && course.notes.map((n) => n.midi).join() === '62,64,66,67' && !course.free, course.notes.map((n) => n.midi).join());
     assert(course.beside.map((n) => n.midi).join() === '69,71,74,76', course.beside.map((n) => n.midi).join());
     assert(course.low === 59 && course.high === 79, `${course.low} to ${course.high}`);
     const alone = frameOf(courseFrom(whole, { shift: 2, line: 'alto' }));
@@ -60,7 +62,7 @@ test('a friend’s part: its rings in their key, with the line it goes with in t
 });
 
 test('a friend’s part: a bass under a soprano, brought near enough to be seen with it', () => {
-    const { course, lift } = courseBeside(whole, met, 'bass');
-    assert(lift === -12, String(lift));
+    const { course, lifts } = courseBeside(whole, met, 'bass');
+    assert(lifts.join() === '-12', lifts.join());
     assert(course.notes[0].midi === 45 && course.beside[0].midi === 57, 'the bass where it is written, the tune an octave nearer');
 });

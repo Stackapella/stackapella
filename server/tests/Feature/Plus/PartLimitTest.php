@@ -154,6 +154,44 @@ final class PartLimitTest extends TestCase
         $this->assertSame(0, $this->counted('part_limit_reached'));
     }
 
+    /** Hillel, 2026-12-23: flights sung over each other in the game, "the 3rd track requires plus"; the same parts sung in Sing stay free. */
+    public function test_a_third_flight_over_the_others_needs_plus_and_the_same_part_in_sing_never_does(): void
+    {
+        $user = $this->owner();
+        $library = (string) Str::uuid();
+        $this->saveProject($library)->assertOk();
+        $parts = [];
+
+        foreach (['soprano', 'alto', 'tenor', 'bass'] as $i => $key) {
+            $parts[$i + 1] = $part = (string) Str::uuid();
+            $this->savePart($part, $library, 0, ['order' => $i, 'name' => ucfirst($key), 'templatePartKey' => $key, 'createdAt' => self::NEW])->assertOk();
+        }
+
+        $over = fn (int $layer, string $source = 'flight'): TestResponse => $this->startTake((string) Str::uuid(), $parts[$layer], Wav::tone(0.5), ['source' => $source, 'layer' => $layer]);
+
+        $over(1)->assertCreated();
+        $over(2)->assertCreated();
+        $refused = $over(3);
+        $this->assertMatchesContract($refused, 'takes.create', 403);
+        $refused->assertJsonPath('code', 'plus_required')->assertJsonPath('reason', 'part_limit')->assertJsonPath('limit', 2)->assertJsonPath('used', 2);
+        $this->assertSame(1, $this->counted('part_limit_reached'));
+
+        // The same third part learned in Sing, and flown on its own, as before.
+        $over(3, 'sing')->assertCreated();
+        $this->startTake((string) Str::uuid(), $parts[3], Wav::tone(0.5), ['source' => 'flight'])->assertCreated();
+        // There's no fifth, on any plan.
+        $this->startTake((string) Str::uuid(), $parts[4], Wav::tone(0.5), ['source' => 'flight', 'layer' => 5])->assertUnprocessable()->assertJsonValidationErrors('layer');
+
+        // With Plus, up to four; and nobody is refused while the switch is off.
+        $user->forceFill(['store_plus_until' => now()->addDays(10)])->save();
+        $over(3)->assertCreated();
+        $over(4)->assertCreated();
+        $user->forceFill(['store_plus_until' => null])->save();
+        $over(4)->assertForbidden();
+        app(Flags::class)->set('part_limit', 'off', null, 'Testing');
+        $over(4)->assertCreated();
+    }
+
     public function test_a_free_account_flies_every_part_of_a_library_song_and_is_never_refused(): void
     {
         // Fly the Song lands on the library song's project (docs/kite-game-plan.md, "Flight as a take"): the alto, then

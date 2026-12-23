@@ -37,7 +37,7 @@ def journey(f):
         # Activity at a glance (Hillel: "easy to glance/parse", then "i cant read the activity column"): every count above
         # zero in one fixed order, AI choir first, the number and its word; it wraps, never cut off.
         kinds = f.js("[...document.querySelectorAll('[data-person-activity]')[0].querySelectorAll('[data-activity]')].map((a) => a.dataset.activity)")
-        assert kinds[0] == "choirs" and kinds == [k for k in ("choirs", "lessonsDone", "coursesStarted", "songs", "takes", "shares", "streak") if k in kinds], kinds
+        assert kinds[0] == "choirs" and kinds == [k for k in ("choirs", "flights", "lessonsDone", "coursesStarted", "songs", "takes", "shares", "streak") if k in kinds], kinds
         assert f.js("document.querySelector('[data-person-activity] [data-activity=takes]').textContent.replace(/\\s+/g, ' ').trim()") == "12 takes"
     nav = json.dumps(t(f, "admin.nav.people"))
     assert f.js(f"[...document.querySelectorAll('nav a')].some((a) => a.textContent.trim() === {nav} && a.getAttribute('aria-current') === 'page')"), "People in the nav, current"
@@ -46,6 +46,9 @@ def journey(f):
     f.run("const { api } = await import('/js/api.js'); const list = api.admin.people.list; api.admin.people.list = (query) => { window.peopleQuery = query; return list(query); };")
     f.run("const s = [...document.querySelectorAll('form[role=search] select')]; s[2].value = '0'; s[2].dispatchEvent(new Event('change')); s.at(-1).value = 'active'; s.at(-1).dispatchEvent(new Event('change'));")
     f.wait("window.peopleQuery?.adult === '0' && window.peopleQuery?.sort === 'active'", what="under 18 and last active asked")
+    # Uses Fly the Song: who has flown a song (admin.people.list ?uses=flight).
+    f.run("const uses = [...document.querySelectorAll('form[role=search] select')].find((s) => [...s.options].some((o) => o.value === 'flight')); uses.value = 'flight'; uses.dispatchEvent(new Event('change'));")
+    f.wait("window.peopleQuery?.uses === 'flight'", what="who has flown, asked")
     # Uses AI choir, most AI choirs first (admin.people.list ?uses=choir&sort=choirs).
     f.run("const uses = document.querySelector('form[role=search] select[name=uses], form[role=search] [data-filter=uses] select') ?? [...document.querySelectorAll('form[role=search] select')].find((s) => [...s.options].some((o) => o.value === 'choir')); uses.value = 'choir'; uses.dispatchEvent(new Event('change')); const s = [...document.querySelectorAll('form[role=search] select')].at(-1); s.value = 'choirs'; s.dispatchEvent(new Event('change'));")
     f.wait("window.peopleQuery?.uses === 'choir' && window.peopleQuery?.sort === 'choirs'", what="AI choir users, most choirs first, asked")
@@ -73,6 +76,9 @@ def journey(f):
     areas = f.js("[...document.querySelectorAll('[data-person-area]')].map((a) => a.dataset.personArea)")
     assert areas == ["learning", "singing", "choir", "groups"], areas
     assert f.js("document.querySelector('[data-person-area=choir] [data-person-stat=choirMade] b').textContent.trim()") == "3"
+    # A flight is said once: apart from the takes, and those shared as a part of the shares.
+    said = f.js("[...document.querySelectorAll('[data-person-area=singing] [data-person-stat]')].map((e) => e.textContent.replace(/\\s+/g, ' ').trim())")
+    assert "5 flights" in said and said[said.index("3 shares") + 1] == "1 of them a flight", said
     # A strip an area (the coordinator's review): the numbers inline, a yes as a chip, the page short enough to glance.
     assert f.js("document.querySelector('[data-person-stat=savedVoice]').classList.contains('chip-tag')"), "a yes isn't a chip"
     assert f.js("document.querySelector('[data-person-stats]').getBoundingClientRect().height") < 420, "the activity is too tall to glance"

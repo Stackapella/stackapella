@@ -4,6 +4,7 @@
 // (filmWorks): some say so and never finish.
 
 import { mp4Mark } from './ai-mark.js';
+import { planesFor } from './flight-beside.js';
 import { aviary } from './flight-birds.js';
 import { countSheet } from './flight-count.js';
 import { CLEAR_OF_BUTTONS } from './flight-frame.js';
@@ -146,11 +147,11 @@ async function tryOne() {
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
- * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
+ * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up), `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made; `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
  * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside = null, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
@@ -184,8 +185,8 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         });
         const lost = new Promise((resolve, reject) => sky.addEventListener('webglcontextlost', () => reject(new Error('The picture was lost'))));
         lost.catch(() => stop.abort(new Error('The picture was lost')));
-        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, afar: true, flight: country, room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH, words: ((HEIGHT - WORDS_AT + 110) * wide) / WIDTH }) }, { signal: stop.signal });
-        const cover = await momentAt({ paint, sky, course, octave, line, country, signal: stop.signal });
+        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH, words: ((HEIGHT - WORDS_AT + 110) * wide) / WIDTH }) }, { signal: stop.signal });
+        const cover = await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal });
         given = performance.now(); // the country is painted once more for the song
         const scene = await paint();
         lets.push(() => scene.dispose());
@@ -205,6 +206,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         const nest = flock && aviary(ctx, flock.buffers, { into: air });
         const state = flight(course, { octave });
         const flown = fly(state, course, line);
+        const others = beside?.setOut() ?? null;
         flown.hears(heard[0]);
         scene.rest(0, {});
         scene.render();
@@ -264,10 +266,11 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                 const beat = at / course.secondsPerBeat;
                 if (!hush) {
                     flown.until(at + LEAD);
+                    others?.until(at + LEAD);
                     state.events.length = 0;
                     bells.more();
                     nest?.follow(flock.song, at);
-                    scene.update(state, Math.min(beat, course.beats + 1), dt);
+                    scene.update(state, Math.min(beat, course.beats + 1), dt, others?.seen());
                     if (state.done) {
                         const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: lightOf(course, country) });
                         hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned }) : () => {};
@@ -279,7 +282,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     }
                 } else {
                     ended += dt;
-                    scene.update(state, course.beats + 1, dt);
+                    scene.update(state, course.beats + 1, dt, others?.seen());
                     if (ended > end) return resolve();
                 }
                 scene.render();
@@ -310,7 +313,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
  * A flight's rare moment at its best (moments.js, bestOf), as a canvas the video's size: its scene flown silently to there and let go. Null when the flight had
  * none, or when it can't be had: the video is never lost for its cover.
  */
-export async function momentAt({ paint, sky, course, octave, line, country, signal }) {
+export async function momentAt({ paint, sky, course, octave, line, country, beside = null, signal }) {
     const best = bestOf(worldFor(course.song, country), course, country);
     if (!best) return null;
     let scene = null;
@@ -318,12 +321,14 @@ export async function momentAt({ paint, sky, course, octave, line, country, sign
         scene = await paint();
         const state = flight(course, { octave });
         const flown = fly(state, course, line);
+        const others = beside?.setOut() ?? null;
         const spb = course.secondsPerBeat;
         let turn = performance.now();
         const step = async (beat, dt) => {
             flown.until(beat * spb + LEAD);
+            others?.until(beat * spb + LEAD);
             state.events.length = 0;
-            scene.update(state, Math.min(beat, course.beats + 1), dt);
+            scene.update(state, Math.min(beat, course.beats + 1), dt, others?.seen());
             if (performance.now() - turn < 12) return;
             await new Promise((resolve) => setTimeout(resolve, 0)); // a timer for drawing, never audio
             signal.throwIfAborted();

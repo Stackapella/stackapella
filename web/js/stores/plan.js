@@ -213,6 +213,15 @@ export function partLimitReached(project, parts, partId = null, rule = account.c
 }
 
 /**
+ * The same rule for a flight sung over `voices` of the singer's own in Fly the Song, on any song (PartLimit::ensureMayLayer; Hillel, 2026-12-23:
+ * "the 3rd track requires plus"): `{ limit, used }` when the next one takes Plus, else null. A guest reads the free plan's.
+ */
+export function layerLimitReached(voices, rule = account.config?.partLimit ?? null) {
+    if (!rule || rule.limit === null || rule.limit === undefined || isPlus() || selfHosted()) return null;
+    return voices >= rule.limit ? { limit: rule.limit, used: voices } : null;
+}
+
+/**
  * Whether Show my Plus badge is theirs to set (docs/plus-value-plan.md, feature 11; HarmonyFacts::plusBadge decides on the
  * server): on Plus, known to be 18 or over, their name shown to others, and not a self-hosted install (all are Plus there).
  */

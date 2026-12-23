@@ -70,7 +70,7 @@ final class UsageCountsTest extends TestCase
 
     public function test_fly_the_songs_whole_way_counts_and_a_song_only_by_our_own_librarys_name(): void
     {
-        $kinds = ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_with', 'flight_watched',
+        $kinds = ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_with', 'flight_own', 'flight_watched',
             'fly_s:twinkle-twinkle-little-star', 'fly_d:twinkle-twinkle-little-star', 'fly_s:amazing-grace'];
         // Somebody's own song, the folder's list, and what only the server counts are dropped.
         $dropped = ['fly_s:my-secret-song', 'fly_s:index', 'fly_d', 'flight_sign_up'];

@@ -50,7 +50,7 @@ final class StartHarmony
     public function __construct(private readonly TrustLevel $trust, private readonly Uploads $uploads, private readonly ShareGate $gate, private readonly Plans $plans, private readonly UploadBytes $uploadBytes, private readonly Flags $flags) {}
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      * @return array{harmony: Harmony, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: DateTimeInterface}|null}
      */
     public function handle(User $user, array $data, string $ip): array
@@ -75,7 +75,7 @@ final class StartHarmony
     }
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      */
     private function start(User $user, array $data, string $ip): Harmony
     {
@@ -142,7 +142,9 @@ final class StartHarmony
             $user,
             is_string($choirSaved['requestId'] ?? null) ? [$choirSaved['requestId']] : [],
         );
-        ['singers' => $singers, 'takes' => $takes] = $this->checkMix($project, $part, $data['frames'] / $data['sampleRate'], $fill['seconds'] ?? 0.0, $choir['seconds']);
+        // Flights sung over one another: every layer's take is in the mix, so each is known here, whatever becomes of its plane.
+        $layers = $this->layers($project, $part, array_values((array) ($data['flight']['with'] ?? [])));
+        ['singers' => $singers, 'takes' => $takes] = $this->checkMix($project, $part === null ? null : [$part, ...$layers], $data['frames'] / $data['sampleRate'], $fill['seconds'] ?? 0.0, $choir['seconds']);
 
         if ($this->plans->storageUsed($user) + $data['bytes'] > $this->plans->storageLimit($user)) {
             throw $this->plans->storageFull($user);
@@ -168,8 +170,10 @@ final class StartHarmony
         // A flight of Fly the Song: without the switch the mix is shared and its flight isn't kept, so nobody's share fails.
         $flight = ($data['flight'] ?? null) !== null && $this->flags->onFor(Flight::FLAG, $user) ? $data['flight'] : null;
 
-        if ($flight !== null && ! Flight::fits($flight, $version, $data['frames'] / $data['sampleRate'])) {
-            throw new Refusal(409, 'flight_mismatch');
+        foreach ($flight === null ? [] : [$flight, ...($flight['with'] ?? [])] as $flown) {
+            if (! Flight::fits($flown, $version, $data['frames'] / $data['sampleRate'])) {
+                throw new Refusal(409, 'flight_mismatch');
+            }
         }
 
         $title = trim((string) ($data['title'] ?? ''));
@@ -250,6 +254,41 @@ final class StartHarmony
     }
 
     /**
+     * The parts of the singer's own other flights in the mix: each a part of this project, sung by them, its take ready, and
+     * the part it says it is.
+     *
+     * @param  list<array<string, mixed>>  $with
+     * @return list<Part>
+     */
+    private function layers(Project $project, ?Part $first, array $with): array
+    {
+        if ($with === []) {
+            return [];
+        }
+
+        if ($first === null) {
+            throw new Refusal(409, 'part_missing');
+        }
+
+        $parts = Part::query()->with('currentTake')->where('project_id', $project->id)->whereIn('uuid', array_column($with, 'partId'))->get()->keyBy('uuid');
+
+        return array_map(static function (array $other) use ($parts, $project): Part {
+            $part = $parts->get((string) $other['partId']) ?? throw new Refusal(409, 'part_missing');
+            $take = $part->currentTake;
+
+            if ($take === null || $take->status !== Take::READY || $take->binned_at !== null) {
+                throw new Refusal(409, 'no_takes');
+            }
+
+            if ($part->template_part_key !== ($other['part'] ?? null) || ($take->recorded_by !== null && $take->recorded_by !== $project->user_id)) {
+                throw new Refusal(409, 'flight_mismatch');
+            }
+
+            return $part;
+        }, $with);
+    }
+
+    /**
      * Which of their own recordings the mix holds, as the server knows them: the project's choir song's lead (`take`),
      * their saved voice's clip (`clip`); null for none. Only ever beside their AI parts: a recording alone is never
      * shared (the coordinator, 2026-11-23).
@@ -274,15 +313,17 @@ final class StartHarmony
     }
 
     /**
-     * The project (or the part) has a recording, and the mix is no longer than it plus the
+     * The project (or those parts of it) has a recording, and the mix is no longer than it plus the
      * reverb's tail. Answers who else sang the takes in it (the project's singers), and which
      * takes they are (only these may become guide voices).
      *
+     * @param  list<Part>|null  $only
      * @return array{singers: list<int>, takes: list<int>}
      */
-    private function checkMix(Project $project, ?Part $part, float $seconds, float $stems = 0.0, float $choir = 0.0): array
+    private function checkMix(Project $project, ?array $only, float $seconds, float $stems = 0.0, float $choir = 0.0): array
     {
-        $parts = Part::query()->with('currentTake')->where('project_id', $project->id)->when($part !== null, fn ($query) => $query->whereKey($part?->id))->get();
+        $ids = array_map(static fn (Part $part): int => $part->id, $only ?? []);
+        $parts = Part::query()->with('currentTake')->where('project_id', $project->id)->when($only !== null, fn ($query) => $query->whereKey($ids))->get();
         $longest = null;
         $singers = [];
         $takes = [];
@@ -315,7 +356,7 @@ final class StartHarmony
         // Anyone who ever sang in it counts as a singer to ask, not only those on the current takes:
         // the mix is made on the device and could hold a replaced take's voice (security review,
         // 2026-11-01).
-        $ever = Take::query()->where('project_id', $project->id)->when($part !== null, fn ($query) => $query->where('part_id', $part?->id))
+        $ever = Take::query()->where('project_id', $project->id)->when($only !== null, fn ($query) => $query->whereIn('part_id', $ids))
             ->whereNotNull('recorded_by')->where('recorded_by', '!=', $project->user_id)->distinct()->pluck('recorded_by');
 
         foreach ($ever as $id) {

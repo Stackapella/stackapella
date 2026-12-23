@@ -39,7 +39,7 @@ final class FlightResource extends JsonResource
                 'sampleRate' => $harmony->sample_rate,
                 'frames' => $harmony->frames,
             ],
-            'flights' => [['name' => $facts->sharerName($harmony), 'open' => $flight['open'] ?? null, ...Arr::only($flight, ['v', 'part', 'fork', 'octave', 'from', 'line', 'rings', 'forks'])]],
+            'flights' => array_map(static fn (array $one): array => ['name' => $facts->sharerName($harmony), ...$one], Flight::each($flight)),
             'addsOpen' => false,
         ];
     }

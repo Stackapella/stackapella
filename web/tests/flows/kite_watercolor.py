@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, fly_again, lift_off  # noqa: E402
 
 BEAT = f"((window.fakeSinger.c.currentTime - Number({ROOT}.dataset.kiteStart)) / Number({ROOT}.dataset.kiteSpb))"
 MOMENTS = [(4, "afternoon"), (17, "golden-hour"), (20.6, "turbo-into-the-vista"), (30.5, "sunset"), (42, "night")]
@@ -61,7 +61,7 @@ def journey(f):
     assert pair[0] == pair[1] and pair[0][2] >= 60, f"two equal main buttons: {pair}"
     assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 6, "two buttons, three links and Delete"
     # Flown again: still one line of rings, never the harmony's beside it (Hillel, 2026-12-22: "turn the green rings off by default").
-    f.run("document.querySelector('[data-kite-again]').click()")
+    fly_again(f)
     f.wait(f"{PHASE} === 'tone'", what="the second flight's first moment")
     f.run(TONE)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the second flight")

@@ -11,6 +11,9 @@
 //   const frame = frameOf(course);                                its lowest and highest, the foot of its lowest ring, and the staff's lines
 //   const view = viewOf(frame, { width, height, lens, top, foot, words });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note; `words`, under the staff
 //   heightIn(view, frame, y)                                      px from the top, for the height `y`
+//   ceilingAt(view, x, corners, nose); leaning(view, frame, y, ceiling)     how high a plane may be drawn, and the height it's drawn at
+//   abreast(view, sides, free); asideOfGroup(…)                   how far apart planes fly on an upright screen, and the lens moved so they have what's free of it
+//   heldIn(off, room)                                             a streamer's point kept in the picture
 
 import { LINES, staffOf } from './flight-staff.js';
 import { widestOf } from './flight-reach.js';
@@ -59,10 +62,10 @@ function hungOf(course) {
 export const asideFor = ({ width, ring, start }) => Math.max(0, Math.min(ROOMY * ring - (start - width / 2), MOST_ASIDE * (width - start)));
 
 /**
- * The same in an upright picture with a friend's plane `pair` px to the left of the singer's, which is at `x` before it's moved: the two have the middle between
- * the clef's end (`from`) and the staff, their wings over neither. There's hardly more room than that, so most of what the way's bends sway them is taken back.
+ * The same in an upright picture with planes beside the singer's, which is at `x` before it's moved: their `middle` (px from it; `abreast`) is in the middle of what's
+ * free, from the clef's end (`from`) to the staff (`start`), their wings over neither. There's hardly more room than that, so most of what the way's bends sway them is taken back.
  */
-export const asideOfPair = ({ x, width, start, from, pair }) => x - (from + start + pair) / 2 - SWAY * (x - width / 2);
+export const asideOfGroup = ({ x, width, start, from, middle }) => x + middle - (from + start) / 2 - SWAY * (x - width / 2);
 
 /** How far in from the right the staff's notes stand in an upright video, a share of its width: TikTok's and Reels' own buttons lie over its outer 180 px of 1080. */
 export const CLEAR_OF_BUTTONS = 0.172;
@@ -142,6 +145,61 @@ export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0, wo
 }
 
 export const heightIn = (view, frame, y) => view.center - (y - frame.middle) * view.pixels;
+
+const AIR = 8; // px between a plane and whatever is over it
+export const WINGS = 0.8; // world units: half a plane across its wings,
+const TIPS = 0.35; // and how far over its middle their tips come
+
+/**
+ * How high a plane's middle may be, px from the top, at `x` px across, its nose `nose` world units over it: all of it under the `corners`,
+ * `{ left, right, bottom }` in px, which are the picture's own edge and the buttons that stand on it. It's eased in before a wing is under one.
+ */
+export function ceilingAt({ pixels }, x, corners, nose) {
+    let ceiling = 0;
+    for (const { left, right, bottom } of corners) {
+        const off = Math.max(left - x, x - right) / (WINGS * pixels); // 1 with a wing tip at its side, 0 with its middle there
+        const near = Math.max(0, Math.min(1, (1.4 - off) / 0.4));
+        const over = nose + (Math.min(nose, TIPS) - nose) * Math.max(0, Math.min(1, off));
+        ceiling = Math.max(ceiling, (bottom + AIR + over * pixels) * near);
+    }
+    return ceiling;
+}
+
+/**
+ * The height a plane is drawn at: its own, `y`, and for a voice gone over or under the whole song, leaning on the picture's edge. `rings`: it has the
+ * song's highest note to reach, whatever is over that.
+ */
+export function leaning(view, frame, y, ceiling, rings = false) {
+    const past = (y - frame.middle) * view.pixels;
+    const reach = frame.reach * view.pixels;
+    const most = past > 0 ? Math.max(view.center - ceiling, rings ? reach + 20 : 0) : view.sinks - view.center; // px from the middle it may go
+    const free = Math.max(0, Math.min(most - 12, reach + 8));
+    const over = Math.abs(past) - free;
+    return over <= 0 ? y : frame.middle + (Math.sign(past) * (free + (most - free) * (1 - Math.exp(-over / (most - free))))) / view.pixels;
+}
+
+const [TALL, WIDE] = [1.45, 2.4]; // world units from one plane to the next, on a tall screen and a wide one
+
+/**
+ * Planes beside the one that leads, at `sides` (in planes, 1 and -1 the nearest): how far `apart` they fly, in world units, and how far their own
+ * `middle` is from the lead. On an upright screen they share what's free between the clef's end (`from`, px) and the staff (`start`), so three or
+ * four are closer than two, their wings before one another's.
+ */
+export function abreast({ width, height, pixels }, sides, { from = 0, start = width } = {}) {
+    const [first, last] = [Math.min(0, ...sides), Math.max(0, ...sides)];
+    const apart = width >= height ? WIDE : Math.min(TALL, ((start - from) / pixels - 2 * WINGS) / Math.max(1, last - first));
+    return { apart, middle: ((first + last) / 2) * apart };
+}
+
+const LAST = 0.7; // world units from an edge where a streamer begins to bend along it
+
+/** How far `off` its plane a streamer's point is drawn with only so much `room` that way: as far as it is, till it comes near the edge, and never over it. */
+export function heldIn(off, room) {
+    const all = Math.max(0.02, room);
+    const free = Math.max(all * 0.6, all - LAST);
+    const over = Math.abs(off) - free;
+    return over <= 0 ? off : Math.sign(off) * (free + (all - free) * (1 - Math.exp(-over / (all - free))));
+}
 
 /** How far to shift the lens for an eye at the height `eye`, in half pictures: a level camera's picture, moved up by it, has every height where heightIn says. */
 export const shiftOf = (view, frame, eye) => 1 - (2 * view.center) / view.height + ((eye - frame.middle) * 2 * view.pixels) / view.height;

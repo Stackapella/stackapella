@@ -123,6 +123,7 @@ return [
         'plus_sheet_shown:early_access', 'plus_sheet_tap:early_access',
         // The grid video (docs/plus-value-plan.md, feature 4): the Plus sheet at HD, and at ending without our card.
         'plus_sheet_shown:video_hd', 'plus_sheet_tap:video_hd', 'plus_sheet_shown:video_mark', 'plus_sheet_tap:video_mark', 'plus_sheet_shown:video_flight', 'plus_sheet_tap:video_flight',
+        'plus_sheet_shown:flight_voice', 'plus_sheet_tap:flight_voice',
         'plus_sheet_shown:track', 'plus_sheet_shown:choir_download', 'plus_sheet_shown:stems', 'plus_sheet_shown:mp3', 'plus_sheet_shown:choir_first', 'plus_sheet_shown:part_page', 'plus_sheet_shown:course_end', 'plus_sheet_shown:plan_trial', 'plus_sheet_shown:plan_end', 'plus_sheet_shown:seats_tool', 'plus_sheet_shown:choir_friends', 'plus_sheet_shown:choir_settings', 'plus_sheet_shown:group_start', 'plus_sheet_shown:invite_friend', 'plus_sheet_shown:private_shared', 'plus_sheet_shown:mix_download', 'plus_sheet_shown:pack',
         'plus_sheet_tap:track', 'plus_sheet_tap:choir_download', 'plus_sheet_tap:stems', 'plus_sheet_tap:mp3', 'plus_sheet_tap:choir_first', 'plus_sheet_tap:part_page', 'plus_sheet_tap:course_end', 'plus_sheet_tap:plan_trial', 'plus_sheet_tap:plan_end', 'plus_sheet_tap:seats_tool', 'plus_sheet_tap:choir_friends', 'plus_sheet_tap:choir_settings', 'plus_sheet_tap:group_start', 'plus_sheet_tap:invite_friend', 'plus_sheet_tap:private_shared', 'plus_sheet_tap:mix_download', 'plus_sheet_tap:pack',
         // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
@@ -291,9 +292,9 @@ return [
         // the end, and the song page opened from its end. Staff's plays only until the fly_song switch is on, never users'.
         'kite_start', 'kite_end', 'kite_song',
         // The game from its door (Hillel, 2026-12-23: "so we know how much the game is used/shared/etc"): its page opened, the mic
-        // allowed there (once an opening), a flight watched again by a tap, one flown to the end with a friend's flight, and a
+        // allowed there (once an opening), a flight watched again by a tap, one flown to the end with a friend's flight or over their own last one, and a
         // shared flight's page played (js/public/flight-page.js, once a load; so:song counts every shared song's page opened).
-        'flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_watched',
+        'flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own', 'flight_watched',
         // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
         'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
         // Its card on the public pages (App\Support\Site\FlyPitch), shown and tapped by the page's family, and its film watched.
@@ -688,6 +689,8 @@ return [
                 'note' => 'Fly the Song opens to everyone, so its counts are people\'s plays from here; before, staff\'s plays of the prototype only'],
             ['kinds' => ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_watched', 'flight_sign_up', 'fly_s:*', 'fly_d:*'],
                 'note' => 'the game opened, its mic allowed, a flight watched again, one flown with a friend\'s, a shared one watched, an account made from the game, and flights by song begin; 24 December is the first whole day'],
+            ['kinds' => ['flight_own', 'plus_sheet_shown:flight_voice', 'plus_sheet_tap:flight_voice'],
+                'note' => 'singing with yourself comes to Fly the Song: a flight flown to the end over the singer\'s own last one, and the Plus sheet for a third voice, begin; 24 December is the first whole day'],
         ],
     ],
 

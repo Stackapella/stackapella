@@ -20,6 +20,9 @@ export function flightData({ course, octave, line, country, part, rings, forks, 
     return { v: course.rules, land: country, octave, shift: course.shift, ...(open === null ? {} : { open }), part, fork: forks ? course.part : null, ...packLine(line), rings, forks: forks || null, moment: bestOf(worldFor(course.song, country), course, country)?.name ?? null };
 }
 
+/** Another flight in the same mix (contract/api.md, `flight.with`), as it's kept with its take: what it alone has. */
+export const flightBeside = ({ id, flight: { v, octave, open = null, part, fork, from, line, rings, forks } }) => ({ partId: id, v, octave, open, part: part ?? null, fork, from, line, rings, forks });
+
 /** The other way: what the view flies by, of a flight kept or shared. The course is the caller's, from the song it was flown in. */
 export const flownFrom = (data) => ({ octave: data.octave, line: unpackLine(data), country: data.land, rules: data.v ?? null, open: data.open ?? null, part: data.part, rings: data.rings, forks: data.forks ?? '' });
 

@@ -8,6 +8,7 @@
 
 import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { wordsCard, wordsRoom } from '../flight-words.js';
+import { ensemble, planesFor } from '../flight-beside.js';
 import { courseFlown, flight, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { lifted, washed } from '../flight-wash.js';
@@ -29,8 +30,10 @@ function setUp(root) {
     const painting = root.querySelector('picture'); // under the live one, and in its place when there's none
     const [cover, controls, words, note, end] = ['cover', 'controls', 'words', 'note', 'end'].map(find);
     const data = JSON.parse(find('flown').textContent);
-    const course = courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
     const line = unpackLine(data);
+    // Their own voices over one another (`with`): the plane whose rings count, and the others beside it.
+    const sungWith = data.with?.length ? ensemble(data.song, data.shift, [data, ...data.with]) : null;
+    const course = sungWith ? { ...sungWith.course, free: false } : courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const show = (el, on) => (el.style.display = on ? el.dataset.shown : 'none');
     /** A card comes and goes as in the game (flight-cards.js); one asked back while it leaves stays. */
@@ -51,6 +54,7 @@ function setUp(root) {
     const clock = follow();
     let state = null;
     let flown = null;
+    let beside = null;
     let scene = null;
     let brushes = null;
     let counter = null; // flight-count.js, which comes with them
@@ -108,14 +112,22 @@ function setUp(root) {
     const restart = () => {
         state = flight(course, { octave: data.octave });
         flown = fly(state, course, line);
+        beside = sungWith?.setOut(undefined, 1) ?? null;
         clock.forget();
         endedAt = null;
     };
     const position = () => clock.at(performance.now() / 1000, audio.currentTime) - data.beatZeroSeconds;
     const flyTo = (seconds) => {
         flown.until(seconds + LEAD);
+        beside?.until(seconds + LEAD);
         asKept(state, data);
         state.events.length = 0;
+    };
+
+    /** What the notes and the planes keep clear of: Again and Pause (css/flight.css, .fs-controls: two of 44 px, 8 apart), and the words' card. */
+    const room = () => {
+        const edge = Number.parseFloat(getComputedStyle(find('controls')).right) || 16; // more beside a notch
+        return { left: 0, top: 64, words: wordsRoom(root.clientHeight), corners: [{ left: root.clientWidth - edge - 96, right: root.clientWidth, bottom: 60 }] };
     };
 
     /** Whether this browser can draw it at all, asked before anything is fetched for it. */
@@ -142,14 +154,14 @@ function setUp(root) {
             waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
-            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, room: () => ({ left: 0, top: 64, words: wordsRoom(root.clientHeight) }) };
+            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, friends: planesFor(data.with?.length ?? 0), room };
             const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal, told: (k) => making === stop && waits.making(k) });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;
             if (['playing', 'paused'].includes(phase)) {
                 flyTo(position());
                 scene.join(state);
-                scene.update(state, Math.min(position() / course.secondsPerBeat, course.beats + 1), 0);
+                scene.update(state, Math.min(position() / course.secondsPerBeat, course.beats + 1), 0, beside?.seen());
             } else if (phase === 'done') {
                 // The voice had flown it alone: straight to its fireworks.
                 scene.join(state);
@@ -197,10 +209,10 @@ function setUp(root) {
             const beat = at / course.secondsPerBeat;
             say(beat);
             if (gap > 1) scene?.join(state); // back from another tab: the plane is where the song is
-            scene?.update(state, Math.min(beat, course.beats + 1), dt);
+            scene?.update(state, Math.min(beat, course.beats + 1), dt, beside?.seen());
             if (state.done) finish(time);
         } else if (phase === 'done') {
-            scene?.update(state, course.beats + 1, dt);
+            scene?.update(state, course.beats + 1, dt, beside?.seen());
             if (!scene || time - endedAt > (END_SECONDS + (scene.waits ?? 0)) * 1000) cancelAnimationFrame(raf);
         }
         scene?.render();
@@ -228,6 +240,7 @@ function setUp(root) {
         root.dataset.flight = phase;
         endedAt = time;
         flown.until(Infinity);
+        beside?.until(Infinity);
         asKept(state, data);
         scene?.finish(state);
         if (scene && birds && !document.hidden) birds.dawn.forEach((bird) => birds.nest.sing(bird, air.currentTime + bird.at));

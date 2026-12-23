@@ -30,6 +30,15 @@ final class Flight
     /** The longest line in base64: a ten-minute mix, and SPARE_SECONDS more. Checked before anything is decoded. */
     public const MOST_LINE = (600 + self::SPARE_SECONDS) * self::PER_SECOND * 2 * 4 / 3;
 
+    /** Flights sung over one another in one mix: the one the page counts the rings of, and this many beside it. */
+    public const MOST_WITH = 3;
+
+    /** All their lines together: four of a five-minute song. */
+    public const MOST_LINES = 2 * self::MOST_LINE;
+
+    /** What each of those has of its own; the country and the key are the mix's. */
+    private const EACH = ['v', 'octave', 'open', 'part', 'fork', 'from', 'line', 'rings', 'forks'];
+
     /** More rings than any song has. */
     public const MOST_RINGS = 2000;
 
@@ -104,9 +113,10 @@ final class Flight
 
     /**
      * Whether it could have been flown in this song: a part of it (and another it forks to), no more rings than the part has
-     * notes (a slide is one ring for several), no more forks than rings, and a line no longer than the mix.
+     * notes (a slide is one ring for several), no more forks than rings, and a line no longer than the mix. One sung freely, beside
+     * another, has no part and no rings.
      *
-     * @param  array{part: string, fork?: string|null, line: string, rings: string, forks?: string|null, ...}  $flight
+     * @param  array{part?: string|null, fork?: string|null, line: string, rings?: string|null, forks?: string|null, ...}  $flight
      */
     public static function fits(array $flight, ?TemplateVersion $version, float $mixSeconds): bool
     {
@@ -121,19 +131,20 @@ final class Flight
 
         $fork = $flight['fork'] ?? null;
         $forks = strlen((string) ($flight['forks'] ?? ''));
-        $rings = strlen($flight['rings']);
+        $rings = strlen((string) ($flight['rings'] ?? ''));
+        $part = $flight['part'] ?? null;
         $steps = intdiv(strlen((string) base64_decode($flight['line'], true)), 2);
 
-        return $rings <= ($notes[$flight['part']] ?? 0)
-            && ($fork === null ? $forks === 0 : isset($notes[$fork]) && $fork !== $flight['part'] && $forks <= $rings)
+        return $rings <= ($part === null ? 0 : $notes[$part] ?? 0)
+            && ($fork === null ? $forks === 0 : isset($notes[$fork]) && $fork !== $part && $forks <= $rings)
             && $steps <= ($mixSeconds + self::SPARE_SECONDS) * self::PER_SECOND;
     }
 
     /**
      * As it's kept: every field, in its own type, whatever was left out.
      *
-     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null}  $flight
-     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null}
+     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}  $flight
+     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null, with?: list<array{v: int, octave: int, open: float|null, part: string|null, fork: string|null, from: float, line: string, rings: string, forks: string|null}>}
      */
     public static function kept(array $flight): array
     {
@@ -150,7 +161,30 @@ final class Flight
             'rings' => $flight['rings'],
             'forks' => $flight['forks'] ?? null,
             'moment' => FlightPainting::known($flight['moment'] ?? null),
+            // Only when there are some: a flight sung alone is kept as it always was.
+            ...(($flight['with'] ?? null) ? ['with' => array_map(static fn (array $other): array => [
+                'v' => (int) $other['v'],
+                'octave' => (int) $other['octave'],
+                'open' => isset($other['open']) ? (float) $other['open'] : null,
+                'part' => $other['part'] ?? null, // null: sung freely, with no rings
+                'fork' => $other['fork'] ?? null,
+                'from' => (float) $other['from'],
+                'line' => $other['line'],
+                'rings' => (string) ($other['rings'] ?? ''),
+                'forks' => $other['forks'] ?? null,
+            ], array_values($flight['with']))] : []),
         ];
+    }
+
+    /**
+     * Every flight in the mix, the one its page counts first, each with what it alone has.
+     *
+     * @param  array<string, mixed>  $flight
+     * @return list<array<string, mixed>>
+     */
+    public static function each(array $flight): array
+    {
+        return array_map(static fn (array $one): array => ['open' => $one['open'] ?? null, ...array_intersect_key($one, array_flip(self::EACH))], [$flight, ...array_values((array) ($flight['with'] ?? []))]);
     }
 
     /**

@@ -805,7 +805,7 @@ staff_account`): that's the console's. A person's sign-in history is
 Accounts, newest first, 50 a page. **Request:** `?q=` (part of an email, a handle or a name),
 `?suspended=1` (or `0`), `?adult=1` (or `0`: under 18; no birth date matches neither), `?plan=plus`
 (or `free`), `?role=singer` (a beta singer) or `tester` (a store tester), `?uses=choir` (made, asked for or joined
-an AI choir song), `?sort=newest` (or `active`: last seen first; `choirs`: most AI choir songs made first) and
+an AI choir song) or `flight` (kept or shared a flight of Fly the Song), `?sort=newest` (or `active`: last seen first; `choirs`: most AI choir songs made first) and
 `?cursor=`, all optional. Each row has `adult` (true, false, or
 null with no birth date; never the date), `betaSinger`, `lastActiveAt` and `plan`: `plus`, as `?plan=`
 filters it, `choir`, whether it comes only from directing a choir on a paid plan, and `endsAt`, its last day when it's
@@ -2831,6 +2831,9 @@ Start sending a take. **Request:** `{ "id": "<uuid>", "partId": "<uuid>", "sampl
   `source` (optional, since 2026-12-22, docs/kite-game-plan.md "Flight as a take") is `flight` for a take flown in
   Fly the Song, else `sing` (absent is Sing): kept, and `take.json` says it, to tell flights apart; never a different kind
   of take;
+  `layer` (optional, since 2026-12-23), 1 to 4, read only with `source: flight`: which of the singer's own flights sung over each other
+  this is. From the third, a free account gets `403 plus_required` with `reason: part_limit`, `limit` (2) and `used`, on any song, while the `part_limit` switch
+  is on. It's the app's own word, not kept and not checked against anything: a client that leaves it out isn't caught. Without it, every part of a library song stays free;
 - `403 email_unverified`: an unverified account's takes wait until it's verified;
 - `403 storage_limit`: it doesn't fit in the allowance, counting the part's current take as gone
   (so re-recording at the limit works);
@@ -3292,7 +3295,7 @@ Start Checkout. **Request:** `{ "interval": "year", "currency": "usd", "trial": 
   (a shared private arrangement, behind `plus_private`), and since 2026-11-21 `choir_download` (Download on a choir song
   made from your voice) and `choir_song` (more choir songs once the free one is had), and since 2026-11-23
   `choir_settings` (Choir settings) and `choir_friends` (a choir with more friends). Later ones: `mix_download`,
-  `video_mark`, `video_flight`, `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
+  `video_mark`, `video_flight`, `flight_voice` (a third voice of your own on a flight in Fly the Song), `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
   2026-12-07 the site's links, `landing`, `pricing` and `pricing-table`, and `direct`, the Plus page opened from nowhere we
   know. The app sends the page's `?from=` as it is: anything else at all, an older app's `plus_song` too, is kept as
   `other`, never a `422`;
@@ -3655,6 +3658,11 @@ sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -
   They're shown as sent and never judged again;
 - `moment` (optional, since 2026-12-22, at most 40 characters), the rare moment the flight had, by the game's name for it, or null: the link's picture is then our
   own painting of it, where there is one. A name the server doesn't know is kept as null, never a `422`. No words of the page or the card say it.
+- `with` (optional, since 2026-12-23), the singer's own other flights in the mix, sung over this one: at most 3, each `{ "partId", "v", "octave", "open", "part", "fork",
+  "from", "line", "rings", "forks" }`, checked as this one is, and all the lines together at most 201,600 characters. `partId` is the project's part each was
+  recorded on, never kept, and `partId` beside `flight` is then this one's. `part` is null for one sung freely, with no rings. The share holds every
+  one of those takes, so deleting any of them (`takes.delete` with `everywhere`) takes the whole share down. A mix without `with` is kept as it always was.
+  `409 part_missing` for a part that isn't the project's or no `partId`, `no_takes` for one with no take ready, `flight_mismatch` for one that is another part or somebody else's voice;
 - `409 flight_mismatch`: the project isn't from one of our songs, the song hasn't got the part, there are more rings than the part has
   notes, or the line runs more than 30 seconds past the mix.
 - While the `flight_shares` switch isn't on for this person the mix is shared and the flight isn't kept (`hasFlight` false).

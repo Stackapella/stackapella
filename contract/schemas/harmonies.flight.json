@@ -146,8 +146,11 @@
                                 "type": "integer"
                             },
                             "part": {
-                                "type": "string",
-                                "description": "The key of the part they sang: taken."
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "The key of the part they sang: taken. Null when they sang freely, beside another: then it has no rings."
                             },
                             "fork": {
                                 "type": [

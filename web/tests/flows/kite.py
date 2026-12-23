@@ -62,7 +62,7 @@ SING = r"""(() => {
 def lift_off(f, label=None):
     """Start, then the first moment: the plane on the grass until the singer's note (G4) is held; it lifts, a ring draws
     round it, and the song is placed in that note's key (Amazing Grace's own). The note stops as the count-in begins."""
-    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.run("(document.querySelector('[data-kite-over]') ? document.querySelector('[data-kite-alone]') : document.querySelector('[data-kite-start-button]')).click()")  # over their last flight is offered first: here, on their own
     # A minute: the first page the offline worker looks after fetches three.js from the CDN once more, 21 s once on a busy line.
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first moment: sing any note")
     assert f.js("document.querySelector('[data-kite-tone]').textContent").strip().startswith("Sing any comfortable note")
@@ -71,6 +71,13 @@ def lift_off(f, label=None):
     f.run(TONE)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the held note set the key and the count-in began")
     f.run(HUSH)
+
+
+def fly_again(f):
+    """From the end card: Fly again asks how (over the flight just kept), and here it's on their own."""
+    f.run("document.querySelector('[data-kite-again]').click()")
+    f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-over]')", timeout=30, what="their last flight to sing over")
+    f.run("document.querySelector('[data-kite-alone]').click()")
 
 
 def quiet_moment(f, caught, what):
@@ -205,9 +212,9 @@ def journey(f):
     result = f.js("document.querySelector('[data-kite-result]').textContent")
     assert result.startswith("28 of 28 rings"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
-    # One line of rings, the tune's; its harmony is offered at the end, to fly all the way (Hillel, 2026-12-22: "turn the green rings off by default").
+    # One line of rings, the tune's (Hillel, 2026-12-22: "turn the green rings off by default"); its harmony is sung with themselves, from a button of its own (kite_alto.py).
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
-    assert f.js("document.querySelector('[data-kite-fly-part]')?.textContent.trim()") == "Fly the Alto", "the harmony to fly next"
+    assert f.js("document.querySelector('[data-kite-fly-part]')?.textContent.trim()") == "Add the Alto", "the harmony that suits the voice, over what they just sang"
     f.run("await new Promise((r) => setTimeout(r, 3200))")
     f.no_sideways("the end")
     f.shot("end-trail")

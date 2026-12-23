@@ -80,7 +80,7 @@ def journey(f):
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="headphones or a speaker?")
     f.shot("headphones-or-speaker")
     f.run("document.querySelector('[data-kite-route-choice=wired]').click()")
-    f.wait(f"{PHASE} === 'tone'", what="answered, the first note")
+    f.wait(f"['settling', 'flying'].includes({PHASE})", timeout=40, what="answered, and off with their own voice, whose key is known: no note to hold")
 
     # A call: the flight ends there, its take kept, and a fresh world waits.
     opened(f)

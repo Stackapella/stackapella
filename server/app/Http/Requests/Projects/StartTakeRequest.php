@@ -47,6 +47,8 @@ final class StartTakeRequest extends FormRequest
             'played' => ['sometimes', 'boolean'],
             // Where it was sung: flown in Fly the Song (docs/kite-game-plan.md, "Flight as a take"); absent is Sing.
             'source' => ['sometimes', 'nullable', 'in:sing,flight'],
+            // Which layer of one flight sung over another it is (PartLimit::ensureMayLayer), read for a flight alone and never kept.
+            'layer' => ['sometimes', 'nullable', 'integer', 'between:1,4'],
         ];
     }
 }

@@ -120,7 +120,7 @@ export const ShareSheet = {
     components: { FilmRow, GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoMade, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
     // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, choir, film, guests }, flight-share.js; `guests`: its song opens with no account; `choir`: their AI choir is behind them; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long).
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true }, flight: { type: Object, default: null } },
-    emits: ['close', 'linked'], // `linked`: whether there's a link now, as one is made or stopped
+    emits: ['close', 'linked'], // `linked`: whether there's a link now (and its id), as one is made or stopped
     data() {
         return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, askAlong: false, alongLater: Date.now() - Number(local.get(ALONG_LATER) ?? 0) < SNOOZE, giftOpen: giftIntended(session.project?.template?.id) };
     },
@@ -389,7 +389,7 @@ export const ShareSheet = {
                 // A flight is one part's take: only that part's singers are in it, whatever else the song has.
                 const partId = this.flight || this.what === 'part' ? this.partId : null;
                 this.harmony = await shareProject({ title: earlier ? earlier.title : this.name, visibility: 'unlisted', partId, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null, flight: this.flight }, (step) => (this.step = step));
-                this.$emit('linked', true);
+                this.$emit('linked', true, this.harmony.id);
                 this.stage = 'done';
             } catch (error) {
                 const code = error?.code;

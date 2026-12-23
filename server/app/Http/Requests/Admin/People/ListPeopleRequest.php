@@ -29,7 +29,7 @@ final class ListPeopleRequest extends FormRequest
             'country' => ['nullable', 'string', 'regex:/^[A-Za-z]{2}$/'],
             'plan' => ['nullable', 'in:plus,free'],
             'role' => ['nullable', 'in:singer,tester'],
-            'uses' => ['nullable', 'in:choir'],
+            'uses' => ['nullable', 'in:choir,flight'],
             'sort' => ['nullable', 'in:newest,active,choirs'],
             'cursor' => ['nullable', 'string', 'max:500', new ValidCursor],
         ];

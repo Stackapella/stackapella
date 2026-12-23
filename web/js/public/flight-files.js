@@ -12,7 +12,6 @@ export const FILES = [
     '/js/flight-notes.js',
     '/js/flight-plane.js',
     '/js/flight-pair.js',
-    '/js/flight-together.js',
     '/js/flight-twine.js',
     '/js/flight-victory.js',
     '/js/flight-world/clouds.js',

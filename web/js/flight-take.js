@@ -13,6 +13,7 @@ import { loadCatalogue, versionsFor } from './stores/catalogue.js';
 import * as db from './db.js';
 import { countMicFailure } from './mic-help.js';
 import { ears } from './flight-ears.js';
+import { mend } from './flight-waits.js';
 import { copySinging, ownCopies, singsAs } from './group-songs.js';
 import { hasTake } from './practice.js';
 import { trackInWorker } from './pitchtrack.js';
@@ -155,6 +156,7 @@ export async function openKeptFlight(partId) {
 }
 
 let before = null; // what's heard on this song, put back after the flight
+let stops = null; // where the song stood still in the flight being sung (flight-waits.js)
 
 /**
  * Starts the flight's take: from the song's start with a bar's count-in, the part's slot recording. With headphones the
@@ -162,14 +164,16 @@ let before = null; // what's heard on this song, put back after the flight
  * note, then nothing while they sing. No `slot`: a new part; `chords` false when a friend's own sound has them, `firstNote` to hear that note on
  * headphones too, for a part in a key that isn't their own. `guide`: how loud the tune is under them on headphones (flight-guide.js), changed as it goes by
  * `followTune`. `line`, `{ seconds }`: from there on, for practice (flight-again.js): nothing of it is kept, and the take there is stays.
+ * `cuts`: where the song waited for them, the take's own seconds, added to as it goes: taken out of it again before it's kept.
  */
-export async function startFlight(slot, { speaker, chords = true, firstNote = false, guide = 0, line = null }) {
+export async function startFlight(slot, { speaker, chords = true, firstNote = false, guide = 0, line = null, cuts = null }) {
     if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
     before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, guideLevel: session.hearing.guideLevel, drone: session.practice?.drone ?? 'off' };
     const tune = !speaker && guide > 0; // heard: their own part's guide, and nobody else's
     session.hearing.off = session.parts.map((part) => part.id).filter((id) => !tune || id !== slot?.id);
     followGuide(tune ? guide : 0);
     if (!speaker) await setDrone(chords ? 'chord' : 'off');
+    stops = cuts;
     session.rerecordId = slot?.id ?? null;
     if (line) {
         session.patching = { partId: slot.id, plan: null }; // as a line sung again in Sing: finishRecording hands it back and saves nothing
@@ -214,7 +218,7 @@ export const songStart = () => (engine.playing ? engine.playing.startTime - engi
 
 /** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. */
 export async function endFlight({ interrupted = false } = {}) {
-    const done = await finishRecording({ interrupted });
+    const done = await finishRecording({ interrupted, mend: stops?.length ? (samples, rate) => mend(samples, rate, stops) : null });
     session.patching = null; // a line too short to hand back
     await restore();
     return done;

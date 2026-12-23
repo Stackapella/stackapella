@@ -45,6 +45,10 @@ final class PeopleController extends Controller
             ->when($request->validated('uses') === 'choir', fn ($query) => $query->where(fn ($any) => $any
                 ->whereExists(fn ($q) => $q->selectRaw('1')->from('own_choir_requests')->whereColumn('own_choir_requests.user_id', 'users.id'))
                 ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('own_choir_members')->whereColumn('own_choir_members.user_id', 'users.id'))))
+            // Flew a song in Fly the Song: a flight kept as a take, or one shared.
+            ->when($request->validated('uses') === 'flight', fn ($query) => $query->where(fn ($any) => $any
+                ->whereExists(fn ($q) => $q->selectRaw('1')->from('takes')->whereColumn('takes.user_id', 'users.id')->where('source', 'flight'))
+                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('harmonies')->whereColumn('harmonies.user_id', 'users.id')->whereNotNull('flight'))))
             ->toBase();
 
         // Sorted and paged over the computed columns as a table of their own, so a page's cursor can name them (a sort by

@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE, fly_again  # noqa: E402
 from kite_songs import LIBRARY  # noqa: E402
 from kite_watch import TAP, WATCH  # noqa: E402
 
@@ -36,7 +36,7 @@ def pause(f, seconds):
 def begin(f, address, route):
     f.go(address, f"{PHASE} === 'ready'")
     f.run(route)
-    f.run("await (await import('/js/flight-birds.js')).hatch(new OfflineAudioContext(1, 1, 48000)); put.length = 0; document.querySelector('[data-kite-start-button]').click()")  # there from the first moment, as after a first flight
+    f.run("await (await import('/js/flight-birds.js')).hatch(new OfflineAudioContext(1, 1, 48000)); put.length = 0; (document.querySelector('[data-kite-over]') ? document.querySelector('[data-kite-alone]') : document.querySelector('[data-kite-start-button]')).click()")  # there from the first moment, as after a first flight; and on their own, where singing over the last one is offered
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first moment")
 
 
@@ -81,7 +81,7 @@ def journey(f):
     f.wait(f"{PHASE} === 'done'", what="closed")
 
     # Again on a speaker, in the middle of nothing: not a sound as it listens.
-    f.run("document.querySelector('[data-kite-again]').click()")
+    fly_again(f)
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="another flight")
     pause(f, 0.8)
     assert loud(f, 0.6) == 0, "a sound left over as it listens"

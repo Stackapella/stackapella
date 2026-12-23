@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, fly_again, lift_off  # noqa: E402
 
 WATCH = f"{ROOT}?.dataset.kiteWatching"
 # Whatever goes to the speakers goes to an analyser too, so the flow hears what a person would.
@@ -82,6 +82,7 @@ def journey(f):
     f.js(FIND)
     f.chrome.send("Network.enable")
     f.expected_errors.append(f"ERR_INTERNET_DISCONNECTED {f.base}/up")  # after a flight the app asks for its version; offline it asks again later (js/version.js)
+    f.expected_errors.append(f"ERR_INTERNET_DISCONNECTED {f.base}/icons/icon-512.png")  # the manifest's icon, which Chrome itself fetches for its install offer whenever it likes; nothing here shows it
     f.chrome.send("Network.emulateNetworkConditions", {"offline": True, "latency": 0, "downloadThroughput": 0, "uploadThroughput": 0})  # none of it needs the network
     f.run("window.asked = performance.now(); window.tracks = (window.fakeSinger.out.stream.getTracks()); document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'opening' && document.activeElement?.hasAttribute('data-flight-watch')", what="it opens at once, focus with it")
@@ -148,7 +149,7 @@ def journey(f):
     f.wait(f"{WATCH} === 'playing' && game.measure().position < 0.5", timeout=40, what="started over")
     f.press("Escape")
     f.wait(f"{PHASE} === 'done' && document.activeElement?.hasAttribute('data-kite-watch')", what="closed, focus back on its button")
-    f.run("document.querySelector('[data-kite-again]').click()")
+    fly_again(f)
     f.wait(f"{PHASE} === 'tone'", timeout=40, what="another flight, the mic open again")
     assert f.js(f"{ROOT}.dataset.kiteThrough") is not None
 
