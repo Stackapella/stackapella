@@ -13,7 +13,7 @@ import { loadCatalogue, versionsFor } from './stores/catalogue.js';
 import * as db from './db.js';
 import { countMicFailure } from './mic-help.js';
 import { ears } from './flight-ears.js';
-import { ownCopies, ownCopy } from './group-songs.js';
+import { copySinging, ownCopies, singsAs } from './group-songs.js';
 import { hasTake } from './practice.js';
 import { trackInWorker } from './pitchtrack.js';
 import { bleedCheck } from './quality.js';
@@ -23,6 +23,7 @@ import { local, session as tab } from './storage.js';
 import { takeDeleted } from './stores/cloud.js';
 import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
 import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { loadTemplate } from './templates.js';
 
 let micError = null;
 /** What the browser said when the mic last didn't open for a flight, for the app's own help (mic-help.js); null once it opened. */
@@ -80,7 +81,7 @@ export function sungPosition() {
  */
 export async function openFlight(template, partKey, shift, voices = []) {
     if (!projects.loaded) await loadProjects();
-    let project = ownCopy(template.id);
+    let project = copySinging(template);
     if (!project) project = await startFromTemplate(template, { focusKey: partKey, transpose: shift, renderGuides: false, keyChosen: true });
     await openSession(project.id);
     const taken = session.parts.some((part) => hasTake(part));
@@ -103,7 +104,7 @@ export const slotFor = async (partKey) => session.parts.find((part) => part.temp
  */
 export async function openFlightWith(template, { partKey, shift }) {
     if (!projects.loaded) await loadProjects();
-    const fits = ownCopies(template.id).find((project) => (project.transpose ?? 0) === shift && (project.bpm ?? template.tempo) === template.tempo);
+    const fits = ownCopies(template.id).find((project) => (project.transpose ?? 0) === shift && (project.bpm ?? template.tempo) === template.tempo && !project.taste && singsAs(project.template, template));
     const project = fits ?? (await startFromTemplate(template, { focusKey: partKey, transpose: shift, renderGuides: false, keyChosen: true }));
     await openSession(project.id);
     return session.project;
@@ -199,7 +200,9 @@ export async function recordedVoices(template, partKey) {
     const found = versionsFor(template.id, partKey);
     const own = found?.versions.find((v) => v.default) ?? found?.versions[0];
     const voices = own && !isAi(own) && recordingApplies({ recording: own, version: found.version, template }) ? [{ transpose: 0, recording: own }] : [];
-    const others = asked[1].value?.data ?? [];
+    // The others are of the notes the song has now: none for a copy whose part has older ones.
+    const now = await loadTemplate(template.id).catch(() => null);
+    const others = now && !singsAs(now, template, partKey) ? [] : asked[1].value?.data ?? [];
     return [...voices, ...others.filter((voice) => voice.partKey === partKey).map((recording) => ({ transpose: recording.transpose, recording }))];
 }
 

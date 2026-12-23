@@ -2,7 +2,7 @@
 // kinder and never moved, and the two are at their levels, the singer in front.
 import { flightLine, RUN_UP } from '/js/flight-line.js';
 import { STEP } from '/js/flight-ears.js';
-import { musicFor, voicesOf } from '/js/flight-music.js';
+import { musicFor, voicesOf, voicesToJoin } from '/js/flight-music.js';
 import { follow, heardAt, tuningOf } from '/js/flight-music-follow.js';
 import { player } from '/js/flight-music-play.js';
 import { arrange, lineOf } from '/js/flight-music-score.js';
@@ -21,8 +21,9 @@ const song = {
 const spb = 0.6;
 const notes = lineOf(song).guide.notes.map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch, br: !!note.br }));
 
-/** The song sung: each note `late(i)` seconds after its beat and `cents` off, a voice of five harmonics that breathes a moment between notes. */
+/** The song sung: each note `late(i)` seconds after its beat and `cents` off (a number, or each note's), a voice of five harmonics that breathes a moment between notes. */
 function sing(late = () => 0, cents = 0, level = 0.1) {
+    const off = (i) => (typeof cents === 'function' ? cents(i) : cents);
     const samples = new Float32Array(RATE * 11);
     const ear = flightLine();
     const starts = notes.map((note, i) => note.beat * spb + late(i));
@@ -31,11 +32,11 @@ function sing(late = () => 0, cents = 0, level = 0.1) {
     for (let n = 0; n < samples.length; n++) {
         const i = at(n / RATE);
         if (i < 0) continue;
-        phase += (2 * Math.PI * 440 * 2 ** ((notes[i].midi + cents / 100 - 69) / 12)) / RATE;
+        phase += (2 * Math.PI * 440 * 2 ** ((notes[i].midi + off(i) / 100 - 69) / 12)) / RATE;
         const since = n / RATE - starts[i];
         for (let h = 1; h <= 5; h++) samples[n] += (level / h) * Math.sin(h * phase) * Math.min(1, since / 0.02);
     }
-    for (let t = -RUN_UP; t < 11; t += STEP) ear.hear(t, at(t) < 0 ? null : notes[at(t)].midi + cents / 100);
+    for (let t = -RUN_UP; t < 11; t += STEP) ear.hear(t, at(t) < 0 ? null : notes[at(t)].midi + off(at(t)) / 100);
     return { recording: { samples, sampleRate: RATE, at: 0 }, line: ear.line, starts };
 }
 const lufs = (channels, rate) => loudness(channels, rate);
@@ -119,6 +120,29 @@ test('flight music: under a song still to be sung it keeps the song\'s own beats
     starts.forEach((off, i) => close(off, 0, 0.012, `strike ${i}`));
 });
 
+test('flight music: a string held while the singer sinks goes with them', () => {
+    const tone = Float32Array.from({ length: RATE * 8 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 261.63 * i) / RATE));
+    const { recording, line } = sing(() => 0.1, (i) => -12 * i);
+    const make = (inst, note) => {
+        const band = player();
+        band.keys({ inst, keys: [{ lo: 0, hi: 127, root: 60, tune: 0, onset: 0, rate: RATE, samples: tone }] });
+        return band.make({ notes: [{ inst, velocity: 90, ...note }], secondsPerBeat: spb, from: 0, to: notes.at(-1).beat + 2, rate: 16000, own: false, sung: notes, perBar: 4, pickup: 0, recording, line, follows: true }).music;
+    };
+    const last = notes.at(-1);
+    const { samples: [side], at } = make('strings', { beat: 0, length: last.beat, pitch: 60 });
+    const hz = (beat) => {
+        const from = Math.round((beat * spb - at) * 16000);
+        const ups = [];
+        for (let i = from; i < from + 8000; i++) if (side[i - 1] <= 0 && side[i] > 0) ups.push(i - side[i] / (side[i] - side[i - 1]));
+        return (16000 * (ups.length - 1)) / (ups.at(-1) - ups[0]);
+    };
+    const tuned = tuningOf(heardAt({ line, recording, notes, secondsPerBeat: spb }), { secondsPerBeat: spb });
+    const [early, late] = [1, last.beat - 1.5];
+    const wanted = 100 * (tuned(late) - tuned(early));
+    assert(wanted < -6, `they sank: ${wanted.toFixed(1)}`);
+    close(1200 * Math.log2(hz(late - 0.4) / hz(early - 0.4)), wanted, 2.5, 'cents the string went');
+});
+
 test('flight music: a flight\'s own, with no instruments to be had, is the game\'s own; the take is never changed', async () => {
     const { recording, line } = sing(() => 0.1);
     const kept = recording.samples.slice();
@@ -132,4 +156,24 @@ test('flight music: a flight\'s own, with no instruments to be had, is the game\
     assert(recording.samples.every((v, i) => v === kept[i]), 'the take as it was');
     flown.choir = { voices: [{ choir: true }, { choir: true }] };
     assert((await voicesOf(flown)).length === 3 && (await voicesOf(flown, 'music')).length === 2, 'a choir takes its place');
+});
+
+test('flight music: a nursery song is heard with its plain chords, and shared with the ones its parts were written on', async () => {
+    const { recording, line } = sing(() => 0.1);
+    const flownIn = (template) => ({ course: courseFrom(template), octave: 0, line, forks: '', take: recording });
+    const color = (genre) => ({ ...song, key: 'C', genre: [genre], chords: [{ beat: 0, root: 0, quality: 'maj' }, { beat: 8, root: 10, quality: 'maj7' }, { beat: 12, root: 0, quality: 'maj' }], parts: [...song.parts, { ...song.parts[0], key: 'alto', name: 'Alto', melody: false, guide: { notes: notes.map(({ beat, length }) => ({ beat, length, pitch: 60, lyric: 'la' })) } }] });
+    const before = account.config;
+    account.config = { ...(before ?? {}), instrumentsIndexUrl: null };
+    try {
+        for (const [genre, again] of [["children's", true], ['folk', false]]) {
+            const flown = flownIn(color(genre));
+            flown.heard = musicFor(color(genre), flown);
+            const heard = await voicesOf(flown);
+            const shared = await voicesToJoin(color(genre), flown);
+            assert(shared.length === 2 && shared[1].under && (shared[1] !== heard[1]) === again, `${genre}: ${again ? 'played again for a friend' : 'sent as it was heard'}`);
+            assert((await voicesOf(flown))[1] === heard[1], 'and still heard as it was');
+        }
+    } finally {
+        account.config = before;
+    }
 });

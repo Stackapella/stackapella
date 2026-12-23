@@ -22,6 +22,7 @@ const PATIENCE = 8000; // ms for the keys to come, from when the flight is over:
 const ENOUGH = 45000; // ms for all of it: three times a long song on a slow phone. Past that its worker is gone (a phone short of memory ends one without a word), and the chords play
 const READY = 2500; // ms a singer waits for it at most, their note just found; after that the chords play
 const LONG = 200; // seconds: a song longer than this is more than a phone can make in that time
+const FLAT = { piano: { 36: 12 } }; // cents: the lowest C was sampled that much under its neighbors (measured, 2026-12-23), and a song's last chord stands on it
 const HOLLOW = { strings: [48, 52] }; // two of the section's keys are violas with almost no low sound of their own: beside the cellos a chord goes thin on them
 
 const thrifty = () => navigator.connection?.saveData === true || /(^|-)2g$/.test(String(navigator.connection?.effectiveType ?? ''));
@@ -99,7 +100,7 @@ async function keysFor(notes) {
             if (!given.has(name)) {
                 const coming = load().then((sound) => {
                     if (given.get(name) !== coming) return false; // the game was left meanwhile
-                    handsOf().keys({ inst, keys: [{ ...key, ...sound }] });
+                    handsOf().keys({ inst, keys: [{ ...key, ...sound, tune: key.tune + (FLAT[inst]?.[key.root] ?? 0) }] });
                     return true;
                 });
                 given.set(name, coming);
@@ -113,10 +114,13 @@ async function keysFor(notes) {
 
 // ---- A flight's music
 
-/** The song arranged for this flight: its key, the octave and the part it's sung in, and as long an opening as the run-up has room for (or `count` beats of it). */
-function scoreOf(template, { course, octave }, count = null) {
+/**
+ * The song arranged for this flight: its key, the octave and the part it's sung in, and as long an opening as the run-up has room for (or `count` beats of it). `joined`: a friend may sing another
+ * part with it. Then, and where the flight has harmony of its own or may take it, the piano agrees with the parts as they're written (flight-music-score.js).
+ */
+function scoreOf(template, { course, octave }, { count = null, joined = false } = {}) {
     const room = Math.floor((RUN_UP - LEAVES) / course.secondsPerBeat + 1e-6);
-    return arrange(template, { shift: course.shift, octave, part: course.line, count: count ?? Math.min(openingOf(template), room) });
+    return arrange(template, { shift: course.shift, octave, part: course.line, alone: !joined && !course.forks.length, count: count ?? Math.min(openingOf(template), room) });
 }
 /** What's the same in every job: `flown`'s `score`, and its line, to be played by `real` instruments or the game's own. */
 const jobOf = (template, flown, score, real) => ({
@@ -145,9 +149,9 @@ function sungLine(template, { course, octave, forks = '' }) {
  * A flight's sound, for hearing it again: `{ singer, music, cents }`, both as `soundtrack` takes them (flight-replay.js), `music` null for a song with none. `flown` is the view's:
  * `{ course, octave, line, forks, take }`. The take itself is never changed.
  */
-export async function musicFor(template, flown) {
+export async function musicFor(template, flown, { joined = false } = {}) {
     const { take, line } = flown;
-    const score = scoreOf(template, flown);
+    const score = scoreOf(template, flown, { joined });
     const real = !thrifty() && (await Promise.race([late(PATIENCE), keysFor(score.notes).catch((error) => {
         console.info('The piano and strings did not come; the game\'s own play', error?.message ?? error);
         return false;
@@ -169,7 +173,7 @@ export async function musicUnder(template, flown) {
     const { course } = flown;
     if (!PLAYS || course.beats * course.secondsPerBeat > LONG) return null;
     const asked = performance.now();
-    const score = scoreOf(template, flown, course.countIn);
+    const score = scoreOf(template, flown, { count: course.countIn });
     const making = (async () => {
         const real = !thrifty() && (await Promise.race([late(READY / 2), keysFor(score.notes).catch(() => false)]));
         return played((await handsOf().make(jobOf(template, flown, score, real))).music);
@@ -208,6 +212,24 @@ export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx
     if (which === 'choir' && flown.choir) return flown.choir.voices;
     const music = (await soundOf(flown))?.music;
     return music ? [music] : [];
+}
+
+/**
+ * `voicesOf`, for a flight that's shared: the link asks a friend to sing another part over it, so where the piano played one voice's plain chords it's played again on the ones the parts
+ * were written on. As it was heard, if that can't be made.
+ */
+export async function voicesToJoin(template, flown, ctx = null) {
+    const heard = await voicesOf(flown, undefined, ctx);
+    if (!PLAYS || flown.friend || flown.choir || !flown.take || !(await soundOf(flown))?.music?.ready) return heard;
+    const [alone, joined] = [false, true].map((one) => JSON.stringify(scoreOf(template, flown, { joined: one }).chords));
+    if (alone === joined) return heard;
+    flown.joined ??= Promise.race([late(PATIENCE * 2), musicFor(template, flown, { joined: true })]).catch((error) => {
+        console.warn('The music for a friend to join could not be made; the flight is shared as it was heard', error);
+        return null;
+    });
+    const made = await flown.joined;
+    if (!made?.music) flown.joined = null; // tried again the next time it's shared
+    return made?.music ? [made.singer, made.music] : heard;
 }
 
 /** How far a flight's bells go toward its singer's own tuning, in cents: none beside a choir, which keeps the song's. */

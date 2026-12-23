@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { fly, unpackLine } from './flight-line.js';
 import { sungBy } from './flight-together.js';
 import { courseFlown, flight, tuneOf } from './kite-game.js';
+import { singsAs } from './group-songs.js';
 import { trimDecoded } from './recorded-guides.js';
 
 export const TINT = 0x5fc4bc; // their plane's edges and streamer: light enough to read by day, at sunset and at night
@@ -32,6 +33,11 @@ export async function meetFlight(id) {
         name: theirs.name,
         song: data.template.id,
         part: theirs.part,
+        /** The song with the notes and chords it had when they flew it, which are in their voice's sound: `template` itself while it still has them. */
+        songOf(template) {
+            const flown = { ...template, version: data.template.version, chords: data.song.chords, parts: template.parts.map((part) => ({ ...part, guide: { ...part.guide, ...data.song.parts.find(({ key }) => key === part.key)?.guide } })) };
+            return singsAs(flown, template) ? template : flown;
+        },
         sang: theirs.part ?? tuneOf(data.song).key,
         tempo: data.song.tempo,
         country: data.land,

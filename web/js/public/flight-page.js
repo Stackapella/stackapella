@@ -1,7 +1,8 @@
 // A shared flight's page (/h/<id> with a flight; server/resources/views/public/flight.blade.php, docs/fly-replay-plan.md, step 2): the
 // singer's voice in the page's own <audio>, and their plane flown to it as they flew it. The rules and the scene are the game's, loaded
-// once the page is idle (on Play with Save-Data), and joining a song already playing if they come late. Without them (no WebGL, a
-// picture the phone took away, a slow line) it's the voice, the words and the painting; without this script, the browser's own player.
+// once the page is idle (on Play with Save-Data). Play pressed before they're there is answered at once, and the voice begins with the picture
+// (flight-waits.js is what's seen until then). Without them (no WebGL, a picture the phone took away) it's the voice, the words and the painting, and so
+// on a slow line, where the picture joins the song when it comes; without this script, the browser's own player.
 // The land's birds sing beside the voice, in a long rest and at the sunrise: from here, since the file is also sung with.
 // Every word comes from the page.
 
@@ -11,10 +12,11 @@ import { courseFlown, flight, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
+import { flightWaits } from './flight-waits.js';
 
 const END_SECONDS = 18; // the fireworks, and the sun up with all that may come with it (moments.js, 'dawn'), before the drawing stops
-
-const SLOW = 1800; // ms of making the picture again before a word is said about it: most never take that long
+const PATIENCE = 11000; // ms the voice waits for its picture, from the tap; then it begins without
+const STUCK = 300; // ms with no frame asked for by the browser, though the page is seen and the sound goes on
 
 const root = document.querySelector('[data-flight]');
 if (root) setUp(root);
@@ -24,7 +26,6 @@ function setUp(root) {
     const audio = find('audio');
     const canvas = find('sky');
     const painting = root.querySelector('picture'); // under the live one, and in its place when there's none
-    const underneath = (on) => painting && (painting.style.opacity = on ? '' : 0);
     const [cover, controls, words, note, end] = ['cover', 'controls', 'words', 'note', 'end'].map(find);
     const data = JSON.parse(find('flown').textContent);
     const course = courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
@@ -43,6 +44,7 @@ function setUp(root) {
         } else goes(el, () => wanted.get(el) || show(el, false));
     }
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // for the picture, never audio
+    const waits = flightWaits({ picture: painting, canvas, says: note.dataset.painting, still });
     const lyrics = wordsCard(words, course, { still, tall: () => root.clientHeight });
 
     const clock = follow();
@@ -52,11 +54,14 @@ function setUp(root) {
     let brushes = null;
     let counter = null; // flight-count.js, which comes with them
     let uncount = () => {};
-    let making = null; // what stops the picture being made
+    let making = null; // what stops the picture being made, while it is
+    let picture = null; // resolves once it's there and seen, or can't be
+    let opened = 0; // the newest wait for it is the one that begins the song
     let lost = false; // the phone took the picture away: the painting stays
     let phase = 'ready'; // then 'opening', 'playing', 'paused' or 'done'
     let raf = 0;
     let last = 0;
+    let called = 0; // when the browser last asked for a frame
     let endedAt = null;
     let air = null; // the birds' own AudioContext, made in a tap
     let birds = null; // { nest, song, dawn }
@@ -74,16 +79,24 @@ function setUp(root) {
         },
     });
 
+    /** In a tap: the birds' sound may only begin from one, and they're called later. */
+    function wake() {
+        if (navigator.connection?.saveData) return;
+        try {
+            air ??= new AudioContext();
+            air.resume();
+        } catch (error) {
+            console.info('No sound for the birds', error);
+        }
+    }
     /** The birds of the land it was flown over (flight-birds.js), in time for the first long rest: nobody waits for them. */
     async function callBirds() {
         birds?.nest.hush();
         birds = null;
         const call = ++calls;
-        if (navigator.connection?.saveData) return;
+        if (!air) return;
         try {
-            air ??= new AudioContext();
-            const woken = air.resume();
-            const [{ aviary, birdsAgain }, { farewellFor }] = await Promise.all([import('../flight-birds.js'), import('../flight-world/wonders/farewell.js'), woken]);
+            const [{ aviary, birdsAgain }, { farewellFor }] = await Promise.all([import('../flight-birds.js'), import('../flight-world/wonders/farewell.js'), air.resume()]);
             const { song, dawn, buffers } = await birdsAgain(air, course, { line, country: data.land, quiet: farewellFor(course.song) === 'stars' });
             if (call === calls) birds = { nest: aviary(air, buffers), song, dawn };
         } catch (error) {
@@ -104,9 +117,14 @@ function setUp(root) {
         state.events.length = 0;
     };
 
-    /** The country it was flown over, made a slice at a time behind the painting. A song already playing is joined. */
+    /** Whether this browser can draw it at all, asked before anything is fetched for it. */
+    function draws() {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        return !!gl;
+    }
+    /** The country it was flown over, made a slice at a time behind the painting. A song already playing is joined. Never rejects. */
     async function paint() {
-        making?.abort();
         const stop = (making = new AbortController());
         if (scene) lifted(canvas, () => scene.render());
         scene?.dispose();
@@ -114,11 +132,17 @@ function setUp(root) {
         canvas.style.transition = 'none'; // the copy fades, and leaves the paper
         canvas.style.opacity = 0;
         try {
+            if (!brushes && !draws()) {
+                lost = true;
+                throw new Error('No WebGL here');
+            }
+            waits.fresh(!brushes);
             if (!brushes) [brushes, counter] = await Promise.all([import('../kite-watercolor.js'), import('../flight-count.js'), import('../flight-world/index.js'), import('three')]);
+            waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
             const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, room: () => ({ left: 0, top: 64, words: wordsRoom(root.clientHeight) }) };
-            const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal });
+            const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal, told: (k) => making === stop && waits.making(k) });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;
             if (['playing', 'paused'].includes(phase)) {
@@ -133,28 +157,32 @@ function setUp(root) {
                 draw();
             } else scene.rest(0, {});
             scene.render();
-            // On bare paper it washes in, as the game's own start; over the painting, or with less motion asked for, it fades in.
-            const bare = phase === 'opening' || (phase === 'ready' && !painting);
-            const washes = bare && !still && !document.hidden && scene.layFrom();
-            canvas.style.transition = '';
+            // On paper, or on the washes laid while it was waited for, it washes in, as the game's own start; over the painting, or with less motion asked for, it fades in.
+            const waited = phase === 'opening';
+            const under = waited ? waits.under() : null;
+            const washes = (waited || (phase === 'ready' && !painting)) && !still && !document.hidden && scene.layFrom(under);
+            canvas.style.transition = washes && !under ? 'none' : `opacity ${washes ? 0.3 : 0.7}s ease`;
             canvas.style.opacity = 1;
             root.dataset.drawn = '';
-            // Play may be pressed meanwhile: it dries as they fly. Watched again, the flight waits till the plane is seen on its grass.
-            const there = washes ? washed(made, () => scene === made, phase === 'opening' ? 1500 : undefined) : wait(still ? 0 : 700);
-            if (phase === 'opening') await there;
+            const seen = wait(washes && !under ? 0 : washes ? 360 : 700);
+            // Play may be pressed meanwhile: it dries as they fly. Waited for, the flight begins once the plane is seen on its grass.
+            const lay = (k) => (phase === 'playing' ? made.laid(k) : made.lay(k));
+            const there = washes ? seen.then(() => washed({ lay }, () => scene === made, waited ? 1100 : undefined)) : seen;
+            if (waited) await there;
         } catch (error) {
             if (error?.name === 'AbortError' || stop.signal.aborted) return;
-            underneath(true);
             console.warn('The plane could not be drawn', error); // heard all the same, over the painting
+        } finally {
+            if (making === stop) making = null;
         }
     }
 
     const say = (beat) => (phase === 'playing' || phase === 'paused' ? lyrics.show(beat) : lyrics.hide());
 
     function frame(time) {
-        raf = requestAnimationFrame(frame);
+        raf = requestAnimationFrame(asked);
         const gap = (time - last) / 1000;
-        const dt = Math.min(0.1, gap);
+        const dt = Math.max(0, Math.min(0.1, gap));
         last = time;
         if (phase === 'playing') {
             const at = position();
@@ -176,11 +204,22 @@ function setUp(root) {
         }
         scene?.render();
     }
+    function asked(time) {
+        called = time;
+        frame(time);
+    }
     const draw = () => {
-        last = performance.now();
+        last = called = performance.now();
         cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(frame);
+        raf = requestAnimationFrame(asked);
     };
+    /** A browser may leave a page it shows without a frame while its sound goes on: the sound's own word of where it is draws one then, a few times a second. */
+    function unstick() {
+        const now = performance.now();
+        if (phase !== 'playing' || document.hidden || now - called < STUCK) return;
+        cancelAnimationFrame(raf);
+        frame(now);
+    }
 
     /** The song's end: its fireworks, and the ways on. The sound's own last second plays out. */
     function finish(time) {
@@ -231,6 +270,7 @@ function setUp(root) {
     const failed = (error) => {
         if (error?.name === 'AbortError') return; // paused before it had begun
         if (error) console.warn('The voice could not play', error);
+        waits.end(!!scene);
         phase = 'ready';
         root.dataset.flight = phase;
         cancelAnimationFrame(raf);
@@ -240,7 +280,7 @@ function setUp(root) {
         note.textContent = note.dataset.failed;
         card(note, error?.name !== 'NotAllowedError'); // the browser wants another tap: the button is there
     };
-    /** Always from a tap: the element's sound begins inside it. */
+    /** From a tap, or after one that let the sound begin later (`open`). */
     function start() {
         restart();
         uncount();
@@ -253,29 +293,40 @@ function setUp(root) {
         if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) audio.load(); // it couldn't be fetched as the page came (a weak line): asked for again
         audio.currentTime = 0;
         audio.play().catch(failed);
-        callBirds();
+        callBirds(); // `wake` was in the tap
         find('toggle').focus({ preventScroll: true });
         draw();
     }
-    async function again() {
-        phase = 'opening'; // the scene only goes one way: the same country, made again
+    /**
+     * In a tap, with the picture still to come: the voice waits for it, but not for ever. A browser lets a sound begin only from a tap, and iPhone's Safari
+     * asks that of each element: played and stopped here, before anything is heard, it may begin by itself later.
+     */
+    async function open(bare = false) {
+        phase = 'opening';
         root.dataset.flight = phase;
+        const mine = ++opened;
+        audio.preload = 'auto';
+        if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) audio.load();
+        audio.play().catch((error) => error?.name !== 'AbortError' && console.info('The voice could not be let in ahead', error?.message)); // stopped by the next line, always
+        audio.pause();
+        if (!making) picture = paint();
+        waits.begin(bare);
+        await Promise.race([picture, wait(PATIENCE)]);
+        // Gone to another tab meanwhile: it begins when they're back (Safari would neither begin nor say so).
+        if (document.hidden) await new Promise((resolve) => document.addEventListener('visibilitychange', resolve, { once: true }));
+        if (mine !== opened || phase !== 'opening') return;
+        waits.end(!!scene);
+        start();
+    }
+    function again() {
         cancelAnimationFrame(raf);
         say(0);
-        restart();
         birds?.nest.hush();
         audio.pause();
         [end, controls].forEach((el) => card(el, false));
-        if (!lost && brushes) {
-            const slow = setTimeout(() => {
-                note.textContent = note.dataset.painting;
-                card(note, true);
-            }, SLOW);
-            underneath(false); // from paper, as every flight begins
-            await paint();
-            clearTimeout(slow);
-        }
-        if (phase === 'opening') start();
+        wake();
+        if (lost) start();
+        else open(true); // the scene only goes one way: the same country, made again, from paper, as every flight begins
     }
 
     // The script is here: the sky and its button take over from the browser's own player.
@@ -285,8 +336,10 @@ function setUp(root) {
     playing(false);
     restart();
     find('play').addEventListener('click', () => {
-        start();
-        if (!brushes && !making) paint();
+        wake();
+        if (scene || lost) return start();
+        [cover, note].forEach((el) => card(el, false));
+        open();
     });
     root.addEventListener('click', (event) => {
         if (!['playing', 'paused'].includes(phase)) return ending.now(); // a tap on the picture; the one that ends in a new flight has no card to bring
@@ -297,7 +350,7 @@ function setUp(root) {
     find('toggle').addEventListener('click', toggle);
     audio.addEventListener('error', () => failed(audio.error));
     // A voice that can't be fetched is told to its <source> alone, and play() then waits for ever: said here, once it's been asked for.
-    audio.querySelector('source')?.addEventListener('error', () => phase === 'playing' && failed(new Error('The voice could not be fetched')));
+    audio.querySelector('source')?.addEventListener('error', () => ['opening', 'playing'].includes(phase) && failed(new Error('The voice could not be fetched')));
     audio.addEventListener('play', () => {
         playing(true);
         if (phase !== 'paused') return;
@@ -306,7 +359,9 @@ function setUp(root) {
         clock.forget();
         draw();
     });
+    audio.addEventListener('timeupdate', unstick);
     audio.addEventListener('pause', () => {
+        if (!audio.paused) return; // begun again before this was told
         playing(false);
         if (phase !== 'playing' || audio.ended) return;
         phase = 'paused';
@@ -325,7 +380,7 @@ function setUp(root) {
         making?.abort();
         scene?.dispose();
         scene = null;
-        underneath(true);
+        waits.end(false);
         canvas.style.opacity = 0;
     });
     new ResizeObserver(() => {
@@ -333,6 +388,6 @@ function setUp(root) {
         if (phase !== 'playing') scene?.render();
     }).observe(canvas);
 
-    if (!navigator.connection?.saveData) (window.requestIdleCallback ?? ((run) => setTimeout(run, 400)))(() => making || paint(), { timeout: 3000 }); // for the picture, never audio
+    if (!navigator.connection?.saveData) (window.requestIdleCallback ?? ((run) => setTimeout(run, 400)))(() => making || scene || lost || phase !== 'ready' || (picture = paint()), { timeout: 3000 }); // for the picture, never audio
     root.dataset.flight = phase;
 }

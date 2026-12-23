@@ -10,7 +10,7 @@ import { kFilters, limit } from './polish.js';
 
 /** How each is played. `level` against the piano; `release` seconds after the key is let go; `attack` seconds, for a bow. */
 const PLAYED = {
-    piano: { level: 1, release: 0.45, attack: 0 },
+    piano: { level: 1, release: 0.32, attack: 0 }, // a damper's: longer, and the last chord smears into the next
     strings: { level: 0.5, release: 0.55, attack: 0.22, bow: 4 }, // bowed again every four seconds
 };
 const HEARD = -15; // LUFS, the flight heard again: where the bells of its end, and an AI choir where one sings, expect the voice to be
@@ -106,7 +106,8 @@ export function player() {
             const key = keyFor(note.inst, note.pitch, own);
             if (!key) continue;
             const { samples } = key;
-            const step = (2 ** ((note.pitch + tuning(note.beat) - key.root) / 12 + (key.tune ?? 0) / 1200) * key.rate) / rate;
+            const stepAt = (beat) => (2 ** ((note.pitch + tuning(beat) - key.root) / 12 + (key.tune ?? 0) / 1200) * key.rate) / rate;
+            const step = stepAt(note.beat);
             const starts = time(note.beat) + (how.bow ? -0.05 : when * 0.006);
             const held = Math.max(0.08, time(note.beat + note.length) - time(note.beat));
             const release = Math.round((!how.bow && held < 0.3 ? 0.18 : how.release) * rate);
@@ -118,17 +119,21 @@ export function player() {
             const bows = how.bow ? Math.max(1, Math.ceil(held / how.bow)) : 1;
             const turn = Math.round(0.6 * rate); // one bow going as the next comes
             const attack = Math.round(how.attack * rate);
-            const has = Math.floor((samples.length - 3) / step);
+            const has = Math.floor((samples.length - 3) / (how.bow ? step * 1.03 : step)); // room for the most it may bend
             for (let bow = 0; bow < bows; bow++) {
                 const begin = Math.round((bow * hold) / bows);
                 const last = bow === bows - 1;
                 const wanted = last ? hold + release - begin : Math.round(hold / bows) + turn;
                 const length = Math.min(wanted, has);
+                // A string held while the singer drifts goes with them, or it would beat against the piano's newest notes; a piano's string can't.
+                const glide = how.bow ? stepAt(note.beat + (note.length * (bow + 1)) / bows) / step : 1;
+                const begins = how.bow ? stepAt(note.beat + (note.length * bow) / bows) / step : 1;
+                const bend = (glide - begins) / (2 * Math.max(1, hold / bows));
                 const fade = !last || length < wanted ? Math.min(turn, length) : 0; // another bow, or the sample's own end: let go, never cut off
                 for (let i = Math.max(0, -(at + begin)); i < length; i++) {
                     const o = at + begin + i;
                     if (o >= frames) break;
-                    const place = i * step;
+                    const place = i * step * (begins + bend * i);
                     const k = Math.floor(place);
                     const f = place - k;
                     const a = k ? samples[k - 1] : 0;

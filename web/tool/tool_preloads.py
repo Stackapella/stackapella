@@ -9,6 +9,9 @@ It also lists the graph of every module script a public page loads by its own <s
 in the page's <head>, so a phone fetches each chain at once instead of an import at a time (the modules are no-cache, so
 a repeat view revalidates every one; docs/performance.md, "Public modules at once").
 
+And js/public/flight-files.js: what a shared flight's page (js/public/flight-page.js) imports for its picture beyond its own script's graph, so the page can
+ask for all of it at once and show how much has come (js/public/flight-waits.js).
+
     python3 -I web/tool/tool_preloads.py [--check]
 """
 import json
@@ -24,6 +27,10 @@ OUT = TOOLS / "preloads.json"
 IMPORT = re.compile(r"""^\s*(?:import|export)\s[^'"]*?\sfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]""", re.M)
 SKIP = {"page.js", "kit.js", "embed.js"}
 EXTRA = [WEB / "js" / "public" / "reference-cards.js"]  # mounted by page.js, but not a tool  # the page's own script, and helpers that aren't tools
+
+FLIGHT = WEB / "js" / "public" / "flight-page.js"
+PICTURE = [WEB / "js" / name for name in ("kite-watercolor.js", "flight-count.js", "flight-world/index.js")]  # its import()s
+FILES = WEB / "js" / "public" / "flight-files.js"
 
 
 def graph(entry):
@@ -61,15 +68,29 @@ def build():
     return json.dumps(out, indent=2, ensure_ascii=False) + "\n"
 
 
+def flight_files():
+    known = set(graph(FLIGHT.resolve()))
+    files = [f for entry in PICTURE for f in graph(entry.resolve())]
+    lines = "".join(f"    '{f}',\n" for f in dict.fromkeys(files) if f not in known)
+    return f"""// What a shared flight's picture is made with, beyond the page's own script: written by tool/tool_preloads.py from the import statements.
+export const FILES = [
+{lines}];
+"""
+
+
 def main():
     text = build()
     if "--check" in sys.argv:
+        if not FILES.exists() or FILES.read_text() != flight_files():
+            print("js/public/flight-files.js is stale (an import of the flight's picture changed): run python3 -I web/tool/tool_preloads.py")
+            sys.exit(1)
         if not OUT.exists() or OUT.read_text() != text:
             print("js/public/tools/preloads.json is stale (an import, or a page's module script, changed): run python3 -I web/tool/tool_preloads.py")
             sys.exit(1)
         print("tool preloads: up to date")
         return
-    OUT.write_text(text)
+    FILES.write_text(flight_files())  # first: the graphs below read it
+    OUT.write_text(build())
     print(f"wrote {OUT.relative_to(WEB)} ({len(json.loads(text))} modules' graphs)")
 
 

@@ -20,7 +20,7 @@ import { audio, chooseMic, closeMic, currentMicId, engine, micChoices, unlock } 
 import { pacer, STEP } from '../flight-ears.js';
 import { screenFrame } from '../flight-pace.js';
 import { flightLine, fly, LEAD, ringLetters, RUN_UP } from '../flight-line.js';
-import { behind, centsOf, hearLater, letGo, musicUnder, tuneUp, voicesOf } from '../flight-music.js';
+import { behind, centsOf, hearLater, letGo, musicUnder, tuneUp, voicesOf, voicesToJoin } from '../flight-music.js';
 import { SOON, soundtrack } from '../flight-replay.js';
 import { flightData, flightMix, flownFrom } from '../flight-share.js';
 import { CARD_MS, comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
@@ -550,6 +550,7 @@ export const KiteView = {
                 const met = await meetFlight(id);
                 if (lock(met.song, met.id)) return false;
                 if (!(await takeSong(met.song, met.part)) || template.tempo !== met.tempo) throw new Error('its song is not open here');
+                template = met.songOf(template);
                 friend = met;
                 ui.friend = { name: met.name, parts: partsBeside().length > 0 };
             } catch (error) {
@@ -1396,6 +1397,7 @@ export const KiteView = {
         async function reopen(partId, { choir = false, sharing = false } = {}) {
             const kept = await openKeptFlight(partId).catch((error) => console.warn('The kept flight did not open', error));
             if (!kept || !(await takeSong(kept.project.template?.id, kept.flight.part))) return false;
+            template = { ...kept.project.template, tempo: kept.project.bpm || kept.project.template.tempo }; // as it was sung: the song may have other notes now
             flown = { ...flownFrom(kept.flight), speaker: !!kept.flight.speaker, choirFirst: choir, slot: null, take: null };
             course = flown.course = courseFlown(template, { shift: kept.flight.shift, harmony: kept.flight.fork ?? false, line: flown.part, octave: flown.octave, open: flown.open, rules: flown.rules }, flown.rings);
             state = flight(course, { octave: flown.octave });
@@ -1591,7 +1593,7 @@ export const KiteView = {
                 flight: {
                     data: flightData(flown), stars: ui.result.stars, rings: ui.result.rings, seconds: take.at + take.samples.length / take.sampleRate,
                     back: `/fly-the-song?flown=${encodeURIComponent(slot.id)}`,
-                    mix: async () => flightMix({ voices: await voicesOf(again, undefined, engine.ctx), part: slot, line, sampleRate: engine.ctx?.sampleRate ?? 48000, choirParts: again.choir?.parts }),
+                    mix: async () => flightMix({ voices: await voicesToJoin(template, again, engine.ctx), part: slot, line, sampleRate: engine.ctx?.sampleRate ?? 48000, choirParts: again.choir?.parts }),
                     choir: !!again.choir, guests: opensForGuests(picker.songs, song.id),
                     film: null, filmSeconds: filmSeconds(again.course, again.country),
                 },

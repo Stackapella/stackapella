@@ -3,6 +3,9 @@
    side can't be said in an element's own style. The cards' paper and lettering are the view's. */
 .fs-page { --fs-title: min(1.75rem, 10vw); --fs-button: 48px; position: relative; overflow: hidden; height: calc(100svh - 60px - env(safe-area-inset-top)); min-height: 460px; background: #fcf8ee; } /* the site's bar (.s-top) over it */
 .fs-controls { position: absolute; top: 16px; right: max(16px, env(safe-area-inset-right)); gap: 8px; }
+/* Said once Play has waited a while for the picture (js/public/flight-waits.js): on a little of the paper itself, so it's read over any painting. */
+.fs-waits { position: absolute; left: 0; right: 0; bottom: max(64px, 12vh); margin: 0; padding: 0 24px; text-align: center; font-size: 18px; font-weight: 600; line-height: 1.4; color: #3b2c2a; pointer-events: none; }
+.fs-waits span { display: inline-block; padding: 6px 16px; border-radius: 14px; background: #fcf8ee; }
 
 /* As the game's own start: the title in the sky, Play at the foot, and the plane on its grass between them. */
 .fs-cover { position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 16px max(20px, env(safe-area-inset-bottom)); }

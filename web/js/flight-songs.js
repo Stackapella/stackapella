@@ -5,7 +5,7 @@
 // catalogue never carries notes. The view (views/kite.js) and its picker (components/flight-picker.js) read this.
 
 import { flies } from './fly-song.js';
-import { ownCopy } from './group-songs.js';
+import { copySinging, ownCopy } from './group-songs.js';
 import { matches } from './library-filter.js';
 import { songTitle } from './song-titles.js';
 import { entryFor, startingVersion } from './song-versions.js';
@@ -85,13 +85,20 @@ export async function loadSongsToFly() {
 
 /**
  * A song to fly, with its notes: `{ template, parts }`, or null when none of its parts is long enough. The singer's own
- * copy when they have one (its arrangement and its tempo are what the take is recorded and scored on), else the library's.
+ * copy when they have one that sings the song as it is now (its arrangement and its tempo are what the take is recorded and scored on), else the
+ * library's: a song given new notes is flown with them, and the copy of the old ones stays as it was.
  */
 export async function openSong(id) {
     if (!projects.loaded) await loadProjects();
-    let own = ownCopy(id);
-    if (own?.taste) own = await wholeSong(own.id); // a guest's first phrase, now signed in: the whole song in its place
-    const template = own?.template ? { ...own.template, tempo: own.bpm || own.template.tempo } : await loadTemplate(id);
+    const last = ownCopy(id);
+    const whole = last?.taste ? await wholeSong(last.id) : null; // a guest's first phrase, now signed in: the whole song in its place
+    const now = await loadTemplate(id).catch((error) => {
+        if (!last?.template || last.taste) throw error;
+        console.info('The song as it is now did not come: the copy here is flown', error?.message ?? error);
+        return last.template;
+    });
+    const own = whole ?? copySinging(now);
+    const template = own?.template ? { ...own.template, tempo: own.bpm || own.template.tempo } : now;
     const parts = partsToFly(template);
     return parts.length ? { template, parts } : null;
 }

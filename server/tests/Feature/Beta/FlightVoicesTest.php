@@ -217,6 +217,29 @@ final class FlightVoicesTest extends TestCase
         $this->read()->assertJsonCount(0, 'data');
     }
 
+    /** Twinkle's alto, tenor and bass get a new note each (2026-12-23): the tune recorded in other keys still sings the song. */
+    public function test_a_new_version_that_moves_another_part_keeps_the_tune_and_drops_that_part(): void
+    {
+        foreach ([-3, -2, 2] as $transpose) {
+            $this->press($this->take($transpose))->assertOk();
+        }
+        $this->press($this->take(-2, part: 'alto'))->assertOk();
+        $this->read()->assertJsonCount(4, 'data');
+        $data = (array) $this->song->currentVersion?->data;
+        $data['parts'] = array_map(static function (array $part): array {
+            if ($part['key'] === 'alto') {
+                $part['guide']['notes'][0]['pitch']++;
+            }
+
+            return $part;
+        }, (array) $data['parts']);
+        $moved = TemplateVersion::factory()->create(['template_id' => $this->song->id, 'version' => 98, 'reviewed' => true, 'data' => $data]);
+        $this->song->forceFill(['current_version_id' => $moved->id])->save();
+
+        $voices = (array) $this->read()->assertOk()->json('data');
+        $this->assertSame([['soprano', -3], ['soprano', -2], ['soprano', 2]], array_map(static fn (array $voice): array => [$voice['partKey'], $voice['transpose']], $voices), 'The tune in every key it was recorded in; the alto sings other notes now.');
+    }
+
     public function test_the_migration_runs_twice_over_rows_already_there(): void
     {
         $this->press($this->take(-3))->assertOk();

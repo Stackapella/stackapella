@@ -216,10 +216,10 @@
         '/js/polish.js',
         '/js/share.js',
         '/js/public/flight-follow.js',
+        '/js/group-songs.js',
         '/js/recorded-guides.js',
         '/js/ai-voices.js',
         '/js/stores/catalogue.js',
-        '/js/group-songs.js',
         '/js/quality.js',
         '/js/report.js',
         '/js/scoring.js',
@@ -256,6 +256,7 @@
         '/js/flight-world/wonders/made.js',
         '/js/just.js',
         '/js/vibrato.js',
+        '/js/notes.js',
         '/js/be-the-voice.js',
         '/js/flight-world/books/1.js',
         '/js/flight-world/books/2.js',
@@ -263,7 +264,6 @@
         '/js/breaths.js',
         '/js/components/confirm.js',
         '/js/play-chords.js',
-        '/js/notes.js',
     ];
     // preload_list.py: fly end
     // The game's opening paints itself in as these arrive, on every visit (js/fly-paper.js).

@@ -48,6 +48,21 @@ export function ownCopies(templateId) {
         .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
 }
 
+/** Whether two versions of a song sing the same, in their words' own time: every part's notes (or only `partKey`'s), and the chords under them. */
+export function singsAs(a, b, partKey = null) {
+    const music = (song) => JSON.stringify([
+        song.key, song.timeSignature, partKey ? null : (song.chords ?? []).map(({ beat, root, quality, bass }) => [beat, root, quality, bass ?? null]),
+        song.parts.filter((part) => !partKey || part.key === partKey).map((part) => [part.key, part.guide?.notes.map(({ beat, length, pitch }) => [beat, length, pitch])]),
+    ]);
+    return music(a) === music(b);
+}
+
+/**
+ * Your copy to fly `template` in: the newest that sings it as `template` does. One made from an older version with other notes keeps them,
+ * with what was sung on it, and is never sung on again as if it were the new one (Twinkle's version 2, 2026-12-23).
+ */
+export const copySinging = (template) => ownCopies(template.id).find((p) => p.template && !p.taste && (p.template.version === template.version || singsAs(p.template, template))) ?? null;
+
 /**
  * Opens a group's song (on your part, when you have one) and returns the project's id: your own copy
  * when there is one, else a new copy (no song limit since 2026-11-07: the free plan's limit is storage).

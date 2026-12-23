@@ -49,6 +49,88 @@ test('flight music: every song has an opening to its first note, its phrases cal
     assert(!wrong.length, wrong.slice(0, 12).join('\n'));
 });
 
+const half = (a, b) => same(a, b + 1) || same(a, b - 1);
+const free = async (id) => (await fetch(`/templates/${id}.json`)).json();
+
+// Hillel, 2026-12-23, of Twinkle's second line: "the piano part by 'how i wonder what you are' sounds off to me". The tune came home and the piano didn't.
+test('flight music: Twinkle has the chords everyone knows, and comes home when its tune does', async () => {
+    const twinkle = await free('twinkle-twinkle-little-star');
+    for (const shift of [-6, -3, 0, 3, 6]) {
+        const { notes, chords } = arrange(twinkle, { shift });
+        for (const beat of [14, 46]) assert(same(notes.filter((note) => note.inst === 'piano' && note.beat === beat).sort((a, b) => a.pitch - b.pitch)[0].pitch, shift), `C in the left hand under "are", at ${beat}`);
+        const rootAt = (beat) => (((chords.findLast((chord) => chord.beat <= beat).root - shift) % 12) + 12) % 12;
+        assert([0, 4, 6, 8, 10, 12, 14, 26, 40, 42, 44, 46].map(rootAt).join() === '0,5,0,5,0,7,0,5,5,0,7,0', `C F C, F C G C: ${[0, 4, 6, 8, 10, 12, 14, 26, 40, 42, 44, 46].map(rootAt)}`);
+        assert(chords.every((chord) => [0, 5, 7].includes((((chord.root - shift) % 12) + 12) % 12)), 'and no others');
+    }
+    // With another part, or where one may join, the chords that part was written on, and off its notes.
+    const beside = arrange(twinkle, { alone: false });
+    assert(JSON.stringify(beside.chords) === JSON.stringify(chordsOf(twinkle)) && JSON.stringify(arrange(twinkle, { part: 'alto' }).chords) === JSON.stringify(chordsOf(twinkle)), 'the parts\' own chords');
+});
+
+test('flight music: a note given is clear of what still rings, nothing rings on into a chord it isn\'t in, and with every part sounding the hands stay off them all', async () => {
+    const wrong = [];
+    for (const template of (await library()).filter((one) => one.chords?.length)) {
+        const seconds = 60 / template.tempo;
+        for (const alone of [true, false]) {
+            const say = (what) => wrong.push(`${template.id}${alone ? '' : ' with its parts'}: ${what}`);
+            const { notes, chords, end } = arrange(template, { alone });
+            const inside = notes.filter((note) => note.beat >= 0 && note.role !== 'end');
+            const starts = lineOf(template).guide.notes.filter((note) => note.br);
+            for (const cue of inside.filter((note) => note.role === 'cue' && starts.some((start) => start.beat > note.beat && start.beat - note.beat <= 1.01 && same(start.pitch, note.pitch)))) {
+                const ringing = inside.find((note) => note.role !== 'cue' && note.beat < cue.beat - 0.01 && (note.beat + note.length - cue.beat) * seconds > 0.1 && half(note.pitch, cue.pitch));
+                if (ringing) say(`${ringing.pitch} rings against the ${cue.pitch} given at ${cue.beat}`);
+            }
+            for (const note of inside.filter((one) => one.role !== 'cue')) {
+                const next = chords.find((chord) => chord.beat > note.beat + 0.01 && !chord.tones.includes(note.pitch % 12));
+                if (next && next.beat < end - 6 && note.beat + note.length > next.beat + 0.01) say(`${note.pitch} from ${note.beat} rings into the chord at ${next.beat}`);
+            }
+            if (alone) continue;
+            const parts = template.parts.flatMap((part) => part.guide?.notes ?? []);
+            for (const note of inside.filter((one) => one.inst === 'piano' && !one.role && one.pitch > 52)) {
+                const long = Math.min(note.length, 0.3);
+                const rub = parts.find((one) => half(one.pitch, note.pitch) && Math.min(one.beat + one.length, note.beat + long) - Math.max(one.beat, note.beat) > 0.11);
+                if (rub) say(`${note.pitch} struck at ${note.beat} against a part's ${rub.pitch}`);
+            }
+        }
+    }
+    assert(!wrong.length, `${wrong.length}: ${wrong.slice(0, 12).join('\n')}`);
+});
+
+test('flight music: a waltz has its bass on one and its chords on two and three, whatever beat a chord comes on', async () => {
+    for (const alone of [true, false]) {
+        const { notes } = arrange(await free('happy-birthday'), { alone });
+        const at = (beat) => notes.filter((note) => note.inst === 'piano' && !note.role && note.beat === beat).map((note) => note.pitch).sort((a, b) => a - b);
+        assert(at(1).length === 1 && at(1)[0] < 50 && at(2).length > 1 && at(2)[0] > 50 && at(3)[0] > 50, `one, two, three: ${[1, 2, 3].map((beat) => at(beat).join('+'))}`);
+    }
+});
+
+test('flight music: a long note of the tune is never held against a chord the song itself changes for it', async () => {
+    for (const id of ['see-amid-the-winters-snow', 'now-thank-we-all-our-god', 'jesu-joy-of-mans-desiring', 'o-come-o-come-emmanuel']) {
+        const template = await (await fetch(`/tests/templates/${id}.json`)).json();
+        const { chords } = arrange(template);
+        const wrong = lineOf(template).guide.notes.filter(({ beat, length, pitch }) => {
+            const at = Math.max(0, chords.findLastIndex((chord) => chord.beat <= beat + 0.01));
+            const { tones } = chords[at];
+            return (Math.min(beat + length, chords[at + 1]?.beat ?? Infinity) - beat) * (60 / template.tempo) > 0.7 && !tones.includes(pitch % 12) && tones.some((tone) => [1, 11].includes((((tone - pitch) % 12) + 12) % 12));
+        });
+        assert(!wrong.length, `${id}: ${wrong.length} long notes a half step off their chord, the first at beat ${wrong[0]?.beat}`);
+    }
+});
+
+test('flight music: the bass is a bass line: a seventh in it goes down a step or gives way to the root, and a round\'s voices don\'t steer it', async () => {
+    const { notes: round, chords } = arrange(await free('are-you-sleeping'));
+    for (const chord of chords.filter((one) => one.beat < 56)) {
+        const bass = round.filter((note) => note.inst === 'piano' && !note.role && Math.abs(note.beat - chord.beat) < 0.01 && note.pitch < 50).sort((a, b) => a.pitch - b.pitch)[0];
+        assert(!bass || bass.pitch % 12 === chord.root, `the bass at ${chord.beat} is ${bass?.pitch}, under a chord on ${chord.root}`);
+    }
+    const quiet = Array.from({ length: 20 }, (_, beat) => ({ beat, length: 1, pitch: 72, lyric: 'la' }));
+    const { notes: line } = arrange(song({ sections: [{ startBeat: 0, endBeat: 20 }], parts: [{ key: 'tune', melody: true, guide: { notes: quiet } }], chords: [
+        { beat: 0, root: 5, quality: 'maj' }, { beat: 4, root: 0, quality: 'dom7', bass: 10 }, { beat: 8, root: 0, quality: 'maj' }, { beat: 12, root: 0, quality: 'dom7', bass: 10 }, { beat: 16, root: 5, quality: 'maj', bass: 9 },
+    ] }));
+    const under = (beat) => Math.min(...line.filter((note) => note.inst === 'piano' && note.role !== 'cue' && Math.abs(note.beat - beat) < 0.01).map((note) => note.pitch)) % 12;
+    assert(under(4) === 0 && under(12) === 10, `a seventh with nowhere to go, and one that goes down: ${[4, 12].map(under)}`);
+});
+
 test('flight music: a song with no chords, or no notes, is silence and no error', () => {
     for (const none of [song({ chords: [] }), song({ chords: undefined }), song({ parts: [{ key: 'tune', melody: true, guide: { notes: [] } }] }), song({ parts: [{ key: 'tune', melody: true }] })]) {
         assert(arrange(none).notes.length === 0, 'nothing to play');

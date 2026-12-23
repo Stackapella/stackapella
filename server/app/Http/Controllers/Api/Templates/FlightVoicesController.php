@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Templates;
 
-use App\Actions\Templates\SyncOfficialTemplates;
+use App\Actions\Templates\CarryVoicesOver;
 use App\Exceptions\Refusal;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FlightVoiceResource;
@@ -50,18 +50,19 @@ final class FlightVoicesController extends Controller
     }
 
     /**
-     * The song's voices for its notes as they are now: a version that changed only words keeps the last one's, a changed note doesn't.
-     * One for each part and key, the newest.
+     * The song's voices for its notes as they are now: a new version keeps each voice whose own part sings the same in it, whatever
+     * changed in the words or the other parts. One for each part and key, the newest.
      *
      * @return Collection<int, FlightVoice>
      */
     private static function voices(Template $song): Collection
     {
-        $now = SyncOfficialTemplates::musicHash((array) $song->currentVersion?->data);
-        $versions = TemplateVersion::query()->where('template_id', $song->id)->whereIn('id', FlightVoice::query()->select('template_version_id'))->get(['id', 'data'])
-            ->filter(static fn (TemplateVersion $version): bool => $version->id === $song->current_version_id || SyncOfficialTemplates::musicHash($version->data) === $now);
+        $now = (array) $song->currentVersion?->data;
+        $older = TemplateVersion::query()->where('template_id', $song->id)->whereIn('id', FlightVoice::query()->select('template_version_id'))->get(['id', 'data'])->keyBy('id');
 
-        return FlightVoice::query()->with('submission.assignment.singer.user')->whereIn('template_version_id', $versions->modelKeys())->orderByDesc('published_at')->orderByDesc('id')->get()
+        return FlightVoice::query()->with('submission.assignment.singer.user')->whereIn('template_version_id', $older->modelKeys())->orderByDesc('published_at')->orderByDesc('id')->get()
+            ->filter(static fn (FlightVoice $voice): bool => $voice->template_version_id === $song->current_version_id
+                || CarryVoicesOver::sameMusic((array) $older->get($voice->template_version_id)?->data, $now, $voice->part_key))
             ->unique(static fn (FlightVoice $voice): string => $voice->part_key.':'.$voice->transpose)
             ->sortBy([['part_key', 'asc'], ['transpose', 'asc']])->values()->toBase();
     }
