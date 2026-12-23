@@ -23,6 +23,7 @@ export const FlightWatch = {
                 <button v-if="state !== 'opening'" type="button" class="grid size-11 place-items-center rounded-full" :style="disc" :aria-label="state === 'paused' ? t('studio.play') : t('studio.pause')" data-flight-watch-toggle @click="$emit('toggle')"><Icon :name="state === 'paused' ? 'play' : 'pause'" :size="20" /></button>
             </header>
             <div class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));" data-flight-watch-foot></div>
-            <p v-if="state === 'opening'" class="absolute inset-x-0 text-center" style="top: 45%;" role="status"><span class="inline-block px-5 py-3" :style="[dress.card, dress.second]">{{ t('kite.painting') }}</span></p>
+            <!-- It opens on the game's own paper, where words come only after a truly long wait (js/fly-paper.js): here it's said, not shown. -->
+            <p v-if="state === 'opening'" class="sr-only" role="status">{{ t('kite.painting') }}</p>
         </div>`,
 };

@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from flow import run  # noqa: E402
+from flow import SIZES, run  # noqa: E402
 
 SERVER = Path(__file__).resolve().parents[3] / "server"  # this checkout's own, whatever else runs: never another's database
 FLIGHT = SERVER.parent / "web/tests/fixtures/flight-v1.json"
@@ -38,6 +38,27 @@ def switch(value, flag):
 
 def frames(f, seconds=1.0):
     return f.js(f"(async () => {{ const from = window.drawn; await new Promise((r) => setTimeout(r, {seconds * 1000})); return window.drawn - from; }})()")
+
+
+def on_its_side(f, *names):
+    """A phone on its side: each of these whole on the screen with nothing scrolled, under the site's bar (css/flight.css)."""
+    if f.size != "phone":
+        return
+    try:
+        for width, height in ((844, 390), (667, 375)):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": True})
+            f.run("scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400))")
+            out = f.js(f"""(() => {{ const bar = document.querySelector('.s-top').getBoundingClientRect().bottom;
+                return {json.dumps(names)}.filter((name) => {{ const r = document.querySelector(name).getBoundingClientRect();
+                    return !r.height || r.top < bar || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth; }}); }})()""")
+            assert out == [], f"{width} x {height}: not whole on the screen: {out}"
+            small = f.js("[...document.querySelectorAll('[data-play], [data-end] button, [data-end] a')].filter((b) => b.offsetHeight && b.offsetHeight < 44).length")
+            assert small == 0, f"{width} x {height}: {small} buttons too small"
+            f.shot(f"side-{width}-{names[0].strip('[]')}")
+    finally:
+        width, height, mobile = SIZES[f.size]
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
+        f.run("await new Promise((r) => setTimeout(r, 400))")
 
 
 def share(f, email):
@@ -72,6 +93,7 @@ def journey(f):
         f.shot("cover-painted")
         f.run("await new Promise((r) => setTimeout(r, 3000))")  # it washes in over bare paper first (js/flight-wash.js, 2.2 s)
         assert frames(f) == 0, "it draws while nothing moves"
+        on_its_side(f, "h1", "[data-play]")
 
         f.run("document.querySelector('[data-play]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > 0.2", what="the voice")
@@ -91,9 +113,11 @@ def journey(f):
         # To its end: what the share says was caught.
         f.wait(f"{PHASE} === 'done'", timeout=60, what="the end")
         assert f.js("document.querySelector('[data-stars]').textContent.trim()") == f"{rings.count('c')} of {len(rings)} rings"
-        assert f.js("document.activeElement.hasAttribute('data-again')"), "focus goes with what opened"
-        f.run("await new Promise((r) => setTimeout(r, 4500))")
+        assert not f.js(f"({SHOWN})('end')"), "the end card is there before the first ring goes up"
+        f.wait("document.activeElement.hasAttribute('data-again')", timeout=8, what="the end card after the first rings, with the focus")
+        f.run("await new Promise((r) => setTimeout(r, 3000))")
         f.no_sideways("its end")
+        on_its_side(f, "[data-stars]", "[data-end] [data-again]")
         f.shot("its-stars")
         f.run("await new Promise((r) => setTimeout(r, 15500))")  # its END_SECONDS, and a little
         assert frames(f) == 0, "still drawing long after the end"
@@ -101,6 +125,7 @@ def journey(f):
         # A phone that takes the picture away: heard on, over the painting.
         f.run("document.querySelector('[data-end] [data-again]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > 1", timeout=60, what="watched again")
+        assert not f.js(f"({SHOWN})('end') || ({SHOWN})('cover')"), "a card over the flight"
         f.run("const c = document.querySelector('[data-sky]'); (c.getContext('webgl2') ?? c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()")
         f.wait(f"document.querySelector('[data-sky]').style.opacity === '0' && {AT} > 3", what="heard with no picture")
         f.shot("no-picture")

@@ -128,6 +128,17 @@ final class FlightSharesTest extends TestCase
         $this->assertSame(str_replace(' '.implode(' ', app(AppShell::class)->drawingSources()), '', $scripts($shown)), $scripts($plain), 'nothing else differs');
     }
 
+    public function test_a_flight_by_the_rules_of_today_or_of_before_is_flown_by_its_own(): void
+    {
+        $this->flyer();
+        foreach (Flight::VERSIONS as $version) {
+            [$project] = $this->recordedProject();
+            $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['v' => $version])]);
+
+            $this->assertSame($version, $this->onThePage($harmony)['v'] ?? null);
+        }
+    }
+
     public function test_a_moment_the_game_doesnt_have_is_left_out_and_the_flight_still_shared(): void
     {
         $this->flyer();
@@ -269,7 +280,7 @@ final class FlightSharesTest extends TestCase
     public static function malformed(): array
     {
         return [
-            'a version no page plays' => [['v' => 2], 'flight.v'],
+            'a version no page plays' => [['v' => 3], 'flight.v'],
             'a land past the last book of chances' => [['land' => 281_474_976_710_656], 'flight.land'],
             'half an octave' => [['octave' => 6], 'flight.octave'],
             'rings wider than the game has' => [['open' => 2.6], 'flight.open'],

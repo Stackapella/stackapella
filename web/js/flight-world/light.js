@@ -189,7 +189,7 @@ export function lightRig(U, { sky = null, from = 0, hours = null, mood = 'gold',
         // The light falls from the sun by day and the moon by night; near the horizon it rakes in from the side.
         // By day it comes from the side, as a painter stands to it, so what faces us is lit.
         const side = ease(Math.min(1, Math.max(0, (above - 0.12) / 0.3)));
-        U.uLight.value.set(-0.48 - 0.5 * side, Math.max(day.height, 0.16) + 0.12 * side, -1 + 1.35 * side).normalize().lerp(U.uMoon.value, dawn > 0 ? day.night * 0.6 : day.night).normalize();
+        U.uLight.value.set(-0.48 - 0.5 * side, Math.max(day.height, 0.16) + 0.12 * side, -1 + 1.35 * side).normalize().lerp(U.uMoon.value, day.night * (1 - 0.4 * ease(Math.min(1, dawn / 0.12)))).normalize(); // it leaves the moon with the first light, not in one frame
         U.uRim.value.copy(warm).multiplyScalar(day.dusk * (1 - day.night) * 0.7);
         U.uRim.value.r += cold.r * day.night * 0.2;
         U.uRim.value.g += cold.g * day.night * 0.2;

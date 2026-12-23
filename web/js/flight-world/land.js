@@ -43,7 +43,7 @@ void main() { vGrows = aGrows; vShore = aShore; vPour = max(-aWalls, 0.0); vec3 
     p.y -= sunk(p.z) + max(aWalls, 0.0) * unrisen(p.z); surface(modelMatrix * vec4(p, 1.0), normalize(mix(normal, vec3(0.0, 1.0, 0.0), un))); }`,
         fragmentShader: /* glsl */ `
 uniform float uSecond; uniform vec3 uWash; uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
-uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts; uniform vec4 uWall, uSpan, uLupin, uGate; uniform vec3 uPetal; uniform vec4 uBurst[${BURSTS}]; uniform vec3 uBurstInk[${BURSTS}];
+uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts, uWing; uniform vec4 uWall, uSpan, uLupin, uGate; uniform vec3 uPetal; uniform vec4 uBurst[${BURSTS}]; uniform vec3 uBurstInk[${BURSTS}];
 varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore; varying vec2 vWalls; varying float vPour;
 ${PAINT}
 ${HAND}
@@ -253,6 +253,7 @@ void main() {
     if (high > 0.0 && high < 26.0 && setOut() > 0.01) {
         // Laid a little ahead of it as well as under it, or the picture's foot would cut it off; far below it's small, and lost at its edges.
         vec2 q = p - uPlane.xz + vec2(uLight.x * high * 0.2, high * 0.75);
+        q /= uWing; // as large as it is, coming home
         float soft = 0.08 + 0.035 * high;
         float nose = q.y + 0.75, wide = clamp(nose * 0.62, 0.0, 0.95);
         float dart = (1.0 - smoothstep(wide - soft, wide + soft, abs(q.x))) * smoothstep(-soft, soft, nose) * (1.0 - smoothstep(1.5 - soft, 1.5 + soft, nose));

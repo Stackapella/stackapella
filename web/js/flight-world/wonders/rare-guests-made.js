@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Shapes } from '../build.js';
 import { LAND } from '../life/landmap.js';
-import { clamp, ease, mix, painted, pigment, put } from './rare-guests-kit.js';
+import { besideRings, clamp, ease, inTheClear, mix, painted, pigment, put } from './rare-guests-kit.js';
 
 const SILKS = [[0xd8432f, 0xfbeccb], [0x2f7f9e, 0xf8e3b0], [0xeaa22c, 0xb93a34], [0x5a4f9e, 0xf6b98a], [0xf6efdc, 0xd8566a]];
 
@@ -120,22 +120,35 @@ export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunS
     const [here, next, turn, tip, size] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Euler(), new THREE.Vector3()];
     const matrix = new THREE.Matrix4();
     let [x0, y0, z0, time] = [0, 0, 0, 0];
+    let [eye, you] = [null, null];
+    const bigAt = (a) => 1.25 + (phone ? 0.4 : 1.75) * clamp(a / 62);
     // The way they go, `a` along it: by your shoulder, up over the rings, and across.
-    const way = (a, out) => {
+    const over = (a, out) => {
         const u = a / 62;
         const wave = 0.5 + 1.1 * clamp(u);
         return out.set(
-            x0 + side * ((phone ? 4.3 : 7.5) - (phone ? 15 : 27) * ease(u) + (phone ? 5 : 9) * Math.max(0, u - 0.75)) + 0.5 * wave * Math.sin(a * 0.16 - time * 0.8),
+            x0 + side * (7.5 - 27 * ease(u) + 9 * Math.max(0, u - 0.75)) + 0.5 * wave * Math.sin(a * 0.16 - time * 0.8),
             y0 + 1.2 + (high - y0 + 8) * ease((a - 2) / 26) + 9 * Math.max(0, u - 0.2) ** 1.3 + wave * Math.sin(a * 0.21 - time * 1.25) + 30 * Math.max(0, u - 1.15) ** 2,
             z0 - a,
         );
     };
+    // On a phone there's no room over the rings, and the notes have the left: there they climb the sky at the right, winding, and never cross to either.
+    const beside = (a, out) => {
+        const on = Math.min(a, 8) + 0.35 * Math.max(0, a - 8);
+        const top = (high - eye.position.y) / 13; // the highest ring, as a slope
+        out.set(x0, eye.position.y + (13 + on) * (top * (0.05 + 0.023 * a) + 0.012 * Math.sin(a * 0.21 - time * 1.25)), z0 - on);
+        out.x = inTheClear(eye, x0, out.y, out.z, 0.5 + 0.28 * clamp(a / 14) * Math.sin(a * 0.15 - time * 0.6));
+        out.x = besideRings(eye, you, out.x, out.y, out.z, 0.85 * bigAt(a), false);
+        return out;
+    };
+    const way = phone ? beside : over;
     return {
         things: [kites, string],
         rest: () => { kites.visible = string.visible = false; },
         run(t, now, camera, plane) {
             kites.visible = string.visible = true;
             time = still ? 0 : U.uTime.value;
+            [eye, you] = [camera, plane];
             [x0, y0, z0] = [lay.path(now), plane ? plane.y : high / 2, -now * BEAT];
             // The first of them: past you quickly, then hardly gaining on you, then away.
             const rest = 7 + (n - 1) * gap;
@@ -147,7 +160,7 @@ export function kite({ scene, U, keep, phone, still, lay, beat, BEAT, high, sunS
                 way(a + 1, next);
                 const sway = Math.sin(a * 0.21 - time * 1.25 + 0.9);
                 tip.set(-0.32 + 0.2 * sway, clamp((next.x - here.x) * -0.35, -0.7, 0.7), clamp((next.x - here.x) * -0.4, -0.5, 0.5) + 0.16 * sway, 'YXZ');
-                kites.setMatrixAt(i, matrix.compose(here, turn.setFromEuler(tip), size.setScalar(1.25 + 1.75 * clamp(a / 62))));
+                kites.setMatrixAt(i, matrix.compose(here, turn.setFromEuler(tip), size.setScalar(bigAt(a))));
             }
             kites.instanceMatrix.needsUpdate = true;
             for (let i = 0; i <= bits; i++) {

@@ -14,7 +14,7 @@
 // audio clock. Settings' own switch for sounds silences them (prefs.sounds, the view's to ask).
 
 import { heardTime } from '../engine/clock.js';
-import { READ, RISE } from './flight-victory.js';
+import { LIGHT } from './flight-victory.js';
 import { fartherOf } from './flight-world/wander.js';
 import { dice, journeyFor, seedOf, worldFor, worldsOf } from './flight-world/worlds.js';
 
@@ -41,10 +41,9 @@ const WAITING = 10; // seconds on the grass: it leaves by itself before then
 const MORNING = 0.42;
 const BIRDLESS = new Set(['coast', 'islands', 'sails', 'lighthouse', 'canyon', 'lake']); // no hedge or tree for one of these to sing from
 
-// The dawn, in seconds from the song's last note: one before the light, when the bells have gone; the blackbird with it; then the rest.
-const LIGHT = RISE + READ;
+// The dawn, in seconds from the song's last note: one as the light comes, when the bells have gone; the blackbird as it's seen; then the rest.
 const CHORUS = [
-    { clip: 'call', at: LIGHT - 0.7, level: 0.5, pan: -0.45 },
+    { clip: 'call', at: LIGHT, level: 0.5, pan: -0.45 },
     { clip: 'far', at: LIGHT + 1.1, level: 0.75, pan: 0.4 },
     { clip: 'chatter', at: LIGHT + 3.9, level: 0.5, pan: -0.6 },
     { clip: 'wren', at: LIGHT + 5.1, level: 0.8, pan: 0.15 },

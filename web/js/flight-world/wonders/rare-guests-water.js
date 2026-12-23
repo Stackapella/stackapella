@@ -4,7 +4,7 @@
 import { BIRDS, bird, FLAP, GLIDE, SWIM } from '../life/birds.js';
 import { bake, clamp, ease, mix, Shape, TAU } from '../life/rig.js';
 import { DROP, RIPPLE, SMOKE } from '../life/spray.js';
-import { halfWide, imageOf, pigment, placeFor, softly, waterRound, wholeIn } from './rare-guests-kit.js';
+import { besideRings, halfWide, imageOf, pigment, placeFor, softly, waterRound, wholeIn } from './rare-guests-kit.js';
 
 /** The line beside the way with the most water under it from `from` to `to` beats: its distance from the way, and how much there is. */
 function openLine(lay, { from, to, offs, room }) {
@@ -41,16 +41,36 @@ export const swanClips = () => [
 
 export function swans({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, high, taken, air, lead, lasts, world }) {
     const n = 5;
-    const size = phone ? 1.75 : 1.8;
-    const ahead = 12.5 / BEAT;
-    const line = openLine(lay, { from: beat - (lead + 1) / spb + ahead, to: beat + 1.5 / spb + ahead, offs: roll() < 0.5 ? [-1.6, 1.6, -3.2, 3.2, 0, -4.6, 4.6] : [1.6, -1.6, 3.2, -3.2, 0, 4.6, -4.6], room: 1.3 });
+    const size = phone ? 1.45 : 1.8;
+    const first = roll() < 0.5 ? -1.6 : 1.6;
+    const each = Array.from({ length: n }, (_, i) => ({ late: i * 0.42 + roll() * 0.1, x: (i % 2 ? 1 : -1) * (phone ? 0.7 : 0.95) * Math.ceil(i / 2) + (roll() - 0.5) * 0.3, z: (phone ? -2.4 : -1.7) * i + (roll() - 0.5) * 0.5, own: roll(), size: size * (0.92 + 0.14 * roll()), step: -1 }));
+    /** How much further on than you one is, `s` seconds after its own note. Behind at first, then as fast as you, then faster: they draw away up the lake. */
+    const gone = (swan, s, far) => far + 2.2 * ease((s + lead) / 3) + 0.5 * Math.max(0, s) ** 1.7 + swan.z;
+    let far = phone ? 14.5 : 12.5;
+    let line = null;
+    let from = -lead; // when they come
+    if (phone) {
+        // Always by the right, clear of the notes, the rings and the plane, and a little further up the lake where there's no level water nearer.
+        const wet = (off, on, start) => each.every((swan) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((k) => {
+            const s = mix(start + 0.5 - swan.late, 0.4, k);
+            const now = beat + (s + swan.late) / spb;
+            const b = now + gone(swan, s, on) / BEAT;
+            const deep = 13 + gone(swan, s, on); // from the camera, which looks the way the land bends
+            const eye = lay.path(now) * 0.85 + lay.path(now + 3) * 0.15;
+            const middle = eye + (deep * (lay.path(now + 4) - eye)) / 54;
+            const x = clamp(lay.path(b) + off + swan.x, middle + 0.125 * deep + 1.1, middle + 0.35 * deep - 1.1);
+            return lay.shore(x, b) < -0.3 && Math.abs(lay.water(b) - lay.water(beat + on / BEAT)) < 0.25;
+        }));
+        for (const start of [-lead, -2.2, -1.5]) for (const on of [14.5, 13, 16, 17.5, 19]) for (const off of [4.6, 3.8, 5.4, 6.2, 7]) if (!line && wet(off, on, start)) [far, line, from] = [on, { off, least: 0 }, start];
+        line ??= { off: 4.6, least: -1 };
+    } else line = openLine(lay, { from: beat - (lead + 1) / spb + far / BEAT, to: beat + 1.5 / spb + far / BEAT, offs: [first, -first, 2 * first, -2 * first, 0, 4.6 * Math.sign(first), -4.6 * Math.sign(first)], room: 1.3 });
+    const ahead = far / BEAT;
     const aloft = line.least < 0 ? 3.4 : 0; // no room to run: they come over already in the air
     const side = line.off < 0 ? -1 : 1;
     const herd = bake(U, swanClips(), { keep, pale: 1, glow: 0.12 }).herd(scene, n, { shadow: false });
     const { wash, glow } = softly(herd, { keep, bill: true });
     const water = lay.water(beat + ahead);
     const image = imageOf(herd, water, { scene, U, keep });
-    const each = Array.from({ length: n }, (_, i) => ({ late: i * 0.42 + roll() * 0.1, x: (i % 2 ? 1 : -1) * 0.95 * Math.ceil(i / 2) + (roll() - 0.5) * 0.3, z: -1.7 * i + (roll() - 0.5) * 0.5, own: roll(), size: size * (0.92 + 0.14 * roll()), step: -1 }));
     each.forEach((_, i) => herd.dress(i, pigment(0xfffdf8), pigment(SWAN_GRAY)));
     for (let b = beat - lead / spb; b < beat + 4 / spb; b++) taken(lay.path(b + ahead) + line.off, b + ahead, 3);
     // Your own middle: they come up past it, and over.
@@ -59,20 +79,19 @@ export function swans({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb
         rest: () => herd.commit(0),
         run(t, now, camera, plane, dt) {
             const time = U.uTime.value;
-            wash.value = still ? 1 : ease((t + lead) / 1.2) * (1 - ease((t - lasts + 0.8) / 0.8));
+            wash.value = still ? 1 : ease((t - from) / 1.2) * (1 - ease((t - lasts + 0.8) / 0.8));
             glow.value = 0.1 + 0.3 * Math.max(U.uNight.value, 0.8 * U.uDusk.value);
             const b0 = still ? now : beat + t / spb;
             each.forEach((swan, i) => {
                 const s = t - swan.late;
                 const up = ease((s + 0.15 + aloft) / 2.4) * Math.max(0, s + 0.15 + aloft); // seconds in the air, slow at first: they're heavy
                 const running = aloft ? 1 : ease((s + lead - 0.1) / 1.1); // from swimming to running
-                // Behind at first, then as fast as you, then faster: they draw away up the lake.
-                const gone = 12.5 + 2.2 * ease((s + lead) / 3) + 0.5 * Math.max(0, s) ** 1.7 + swan.z;
-                const b = b0 + gone / BEAT;
+                const b = b0 + gone(swan, s, far) / BEAT;
                 const over = side * 0.5 * Math.max(0, up - aloft * 0.7) ** 1.55 * (phone ? 0.6 : 1.1);
                 const lift = 0.62 * up + 0.13 * up * up;
                 const flown = lay.path(b) + line.off + swan.x * (1 + 0.14 * up) + over;
-                const x = camera ? mix(flown, wholeIn(camera, flown, water + lift, -b * BEAT, 1.5), ease(up / 1.2)) : flown; // once it's up it needn't keep over the water, but in your picture
+                // Once it's up it needn't keep over the water, but in your picture.
+                const x = !camera ? flown : phone ? besideRings(camera, plane, flown, water + lift, -b * BEAT, 0.8 + 0.4 * running) : mix(flown, wholeIn(camera, flown, water + lift, -b * BEAT, 1.5), ease(up / 1.2));
                 const flap = (still ? 0.1 : time * 1.75) + swan.own;
                 const y = water + 0.2 + 0.16 * running + lift + (lift > 0.3 && !still ? 0.05 * Math.cos(flap * TAU) : 0);
                 const airborne = clamp(up * 1.4);

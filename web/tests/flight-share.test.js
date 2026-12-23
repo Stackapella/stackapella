@@ -2,7 +2,7 @@
 import { flightLine, fly, ringLetters, RUN_UP } from '/js/flight-line.js';
 import { flightData, flightMix, flownFrom, lineTrack } from '/js/flight-share.js';
 import { STEP } from '/js/flight-ears.js';
-import { courseFrom, flight, step } from '/js/kite-game.js';
+import { courseFlown, courseFrom, flight, RULES, step } from '/js/kite-game.js';
 import { trackContour } from '/js/share.js';
 import { assert, close, test } from './harness.js';
 
@@ -40,6 +40,18 @@ test('flight share: what a flight is sent as flies it again, forks and all', () 
     const state = flight(course, { octave: back.octave });
     fly(state, course, back.line).until(Infinity);
     assert(ringLetters(state.rings) === data.rings && ringLetters(state.forks) === data.forks, `${ringLetters(state.rings)} ${ringLetters(state.forks)} for ${data.rings} ${data.forks}`);
+});
+
+test('flight share: it goes with the version of the rules it was flown by, and one from before keeps its own when it is shared again', () => {
+    const now = JSON.parse(JSON.stringify(flightData(sung(courseFrom(song, {})))));
+    assert(now.v === RULES && flownFrom(now).rules === RULES, `new: ${now.v}`);
+    const { v, ...older } = { ...now, v: 1 };
+    for (const [kept, says] of [[{ ...older, v }, 1], [older, null], [{ ...older, v: RULES + 5 }, RULES + 5]]) {
+        const back = flownFrom(kept);
+        const course = courseFlown(song, { octave: back.octave, line: back.part, rules: back.rules }, back.rings);
+        const again = flightData({ ...back, course, country: back.country, part: back.part });
+        assert(back.rules === says && again.v === (says > RULES ? RULES : 1), `${says}: ${again.v}`);
+    }
 });
 
 test('flight share: a flight with no forks names no second part', () => {

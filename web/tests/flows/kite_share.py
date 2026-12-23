@@ -48,7 +48,7 @@ def journey(f):
     # Flight first; it's Plus's.
     assert f.js("document.querySelector('[data-video-layout] input:checked').value") == "flight"
     assert f.js("JSON.parse(localStorage.getItem('stackapella.flightFilm')).works") is True, "the browser's own trial, kept"
-    f.wait("/about 5[0-2] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
+    f.wait("/about 5[3-5] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
     assert t(f, "home.plus") in f.js("document.querySelector('[data-make-video]').textContent"), "the button says it's Plus"
     f.run("document.querySelector('[data-video-layout]').scrollIntoView({ block: 'center' })")
     f.no_sideways("the link, and the video")

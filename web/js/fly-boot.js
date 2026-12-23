@@ -15,12 +15,8 @@
     function lay() {
         if (on) return;
         on = true;
-        sheet = document.createElement('div');
-        sheet.setAttribute('data-fly-paper', '');
-        sheet.setAttribute('aria-hidden', 'true');
-        // Over the app and its bars, under the game itself (z-index 40).
-        sheet.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:39;overflow:hidden;background:' + PAPER;
-        root.appendChild(sheet);
+        api.song = null; // the address says which
+        unroll();
         root.style.background = PAPER;
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
@@ -30,11 +26,6 @@
             meta.setAttribute('data-light', PAPER);
             meta.setAttribute('data-dark', PAPER);
         }
-        api.laidAt = Date.now();
-        api.taken = false;
-        api.under = null;
-        api.underAt = null;
-        api.hushed = false;
         if (api.paint) return api.paint(sheet);
         if (document.querySelector('script[data-fly-painter]')) return;
         var script = document.createElement('script');
@@ -43,6 +34,38 @@
         script.setAttribute('fetchpriority', 'high'); // small, and what's seen first: before the app's modules
         script.setAttribute('data-fly-painter', '');
         document.head.appendChild(script);
+    }
+    /** A bare sheet under the game, with nothing painted on it yet. */
+    function unroll() {
+        sheet = document.createElement('div');
+        sheet.setAttribute('data-fly-paper', '');
+        sheet.setAttribute('aria-hidden', 'true');
+        // Over the app and its bars, under the game itself (z-index 40).
+        sheet.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:39;overflow:hidden;background:' + PAPER;
+        root.appendChild(sheet);
+        api.laidAt = Date.now();
+        api.taken = false;
+        api.under = null;
+        api.underAt = null;
+        api.hushed = false;
+    }
+    /**
+     * The same paper once more inside the game, for `song`: every new land is washed in on it as the first was. One still down for another song goes
+     * softly under the new one, so songs chosen quickly end on the last one's own light painting.
+     */
+    function again(song) {
+        if (!on || (sheet && api.song === song)) return;
+        var before = sheet;
+        api.song = song;
+        unroll();
+        if (before) {
+            var mine = sheet;
+            var gone = function () { if (before.parentNode) before.parentNode.removeChild(before); };
+            var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (still || !mine.animate) gone();
+            else mine.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }).finished.then(gone, gone);
+        }
+        if (api.paint) api.paint(sheet);
     }
     /** Nothing more is laid on it: the light painting already there (js/fly-paper.js), or null, and the waiting line gone. */
     function take() {
@@ -79,7 +102,7 @@
         if (window.stackapellaTheme) window.stackapellaTheme.apply(); // the theme's own color, whichever is on now
     }
 
-    var api = { color: PAPER, lay: lay, take: take, hush: hush, done: done, lift: lift, sheet: function () { return sheet; }, on: function () { return on; } };
+    var api = { color: PAPER, lay: lay, again: again, take: take, hush: hush, done: done, lift: lift, sheet: function () { return sheet; }, on: function () { return on; } };
     window.stackapellaPaper = api;
     var opened = /^\/fly-the-song\/?$/.test(location.pathname); // the visit began here
     if (opened) {

@@ -610,5 +610,13 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
         }
         return pieces;
     }
-    return { add, sow, hedge, build, count: () => list.length };
+    /** Whether a tree stands between the eye and a thing `r` to each side at `x`, `z`, its foot at `y`: over more of it than its feet. For what comes down once they're planted. */
+    function between(eye, x, y, z, r) {
+        return list.some((tree) => {
+            const on = (eye.z + tree.beat * BEAT) / (eye.z - z); // how far from the eye to the thing
+            if (tree.h < 2 || on < 0.15 || on > 1.03) return false;
+            return Math.abs(tree.x - eye.x - (x - eye.x) * on) < 0.36 * tree.w + r * on && tree.y + tree.h > eye.y + (y + 0.4 * r - eye.y) * on;
+        });
+    }
+    return { add, sow, hedge, build, between, count: () => list.length };
 }

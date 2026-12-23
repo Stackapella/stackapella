@@ -45,7 +45,7 @@ LEFT_OUT = ["meteors-valley", "stormtower-valley", "stormtower-river", "swans-wi
 MOMENTS = "import('/js/flight-world/wonders/moments.js').then((m) => Object.entries(m.MOMENTS).filter(([, { tier }]) => tier !== 'often').map(([name]) => name))"
 # A song three times as long as Amazing Grace, so every one has room; the first flight that has it, flown to its best and, for one at the sunrise, past the fireworks.
 MOMENT = r"""(async ({ name, world, width, height, most, from, cut }) => {
-    const [{ watercolorSceneSoon, putAway }, { courseFrom, flight, midiAt, noteAt, step }, { bestOf, flightWith, MOMENTS }, { READ, RISE }, { frameOf }] = await Promise.all([import('/js/kite-watercolor.js'), import('/js/kite-game.js'), import('/js/flight-world/wonders/moments.js'), import('/js/flight-victory.js'), import('/js/flight-frame.js')]);
+    const [{ watercolorSceneSoon, putAway }, { courseFrom, flight, midiAt, noteAt, step }, { bestOf, flightWith, MOMENTS }, { LIGHT }, { frameOf }] = await Promise.all([import('/js/kite-watercolor.js'), import('/js/kite-game.js'), import('/js/flight-world/wonders/moments.js'), import('/js/flight-victory.js'), import('/js/flight-frame.js')]);
     const template = await (await fetch('/templates/amazing-grace.json')).json();
     const course = courseFrom({ ...template, tempo: (template.tempo ?? 80) / 2 }, {});
     const land = flightWith(name, course, { world, ...(from === null ? {} : { from }), most: 20000 });
@@ -67,7 +67,7 @@ MOMENT = r"""(async ({ name, world, width, height, most, from, cut }) => {
     }
     if (best.seconds) {
         scene.finish(state);
-        for (let at = 0; at < RISE + READ + best.seconds; at += dt) scene.update(state, course.beats + 1, dt);
+        for (let at = 0; at < LIGHT + best.seconds; at += dt) scene.update(state, course.beats + 1, dt);
     }
     scene.render();
     // On the card the title stands at the top left and the rings are written along the middle. The plane flies in the middle of the sheet, so cut from the sheet's left edge

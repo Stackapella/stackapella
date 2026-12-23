@@ -10,7 +10,7 @@
 //                                  land can listen for each ring caught (life/listen.js)
 //   world.frame(camera, dawn)      after the last note, once the stars have been read: turns the camera from the sky down to the
 //                                  sunrise as `dawn` goes from 0 to 1, over DAWN_SECONDS. The view must keep drawing till then.
-//   world.homeward(plane, camera, dawn)   the plane's last flight, home to the little house by the water; gives 1 once it has settled there
+//   world.homeward(plane, camera, dawn, card)   the plane's last flight, home to the little house by the water; gives 1 once it has settled there
 //   world.height(x, beat), world.floor(beat)      the ground, and the level of the land under the flight
 //   world.paper(target, camera, wash, wet)    the material for the paper pass (its uRes, uScale and uAspect are the scene's to set), and
 //   world.wash(target), world.wet(wash)       the two that paint its smaller sheets before it (paper.js)
@@ -46,6 +46,7 @@ import { paperPass, washPass, wetPass } from './paper.js';
 import { LANDS, NATURE, seasoned } from './places.js';
 import { openingFor } from './opening.js';
 import { greatRange } from './range.js';
+import { awayPose, banksFor, RESTS } from './home.js';
 import { AZIMUTH, GARDEN, gardenAt, morningFor } from './mornings.js';
 import { skyDome } from './sky.js';
 import { growth } from './trees.js';
@@ -56,6 +57,7 @@ import { stageFor } from './wonders/moments.js';
 import { tideLevel } from './wonders/when.js';
 import { dice, journeyFor, pictureSeed, seedOf, worldFor, worldsOf } from './worlds.js';
 
+const GROWS = 1.3; // how much larger than it flew the plane is by full morning, where it has no house to land by
 export const DAWN_SECONDS = 9; // from the first light to full morning
 const SEEN = 84; // beats ahead that what's built is drawn from
 const FIRST = [0.125, 0.33]; // where the first star stands: so far to the side of the way, so high
@@ -89,7 +91,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     U.uMoonInk = { value: pigment(kind.moon?.[1] ?? 0xfaf5e0) };
     U.uStreaks.value = today.air?.streaks ?? 1;
     Object.assign(U, {
-        uNoise: { value: keep(noiseTexture()) }, uPlane: { value: new THREE.Vector3(0, -1e3, 0) }, uSpan: { value: new THREE.Vector4() }, uWall: { value: new THREE.Vector4() }, uGate: { value: new THREE.Vector4() },
+        uNoise: { value: keep(noiseTexture()) }, uPlane: { value: new THREE.Vector3(0, -1e3, 0) }, uWing: { value: 1 }, uSpan: { value: new THREE.Vector4() }, uWall: { value: new THREE.Vector4() }, uGate: { value: new THREE.Vector4() },
         uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() }, // life/landmap.js draws it, once all that reads it is made
         uTerrace: { value: nature.terrace ?? 0 }, uStrata: { value: nature.strata ?? 0 }, uSides: { value: kind.land === 'isle' ? 0 : nature.wall ?? 19 },
     });
@@ -305,7 +307,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
             U.uRain.value = still ? 0.45 * (1 - U.uDusk.value) * (1 - U.uNight.value) : 0.8 * between(0.02, 0.14, p) * (1 - between(0.36, 0.5, p));
             U.uRainAt.value = (morning.dusk < 0 ? 1 : -1) * (still ? 0.2 : 0.14 + 0.34 * p);
         }
-        alive.update({ beat, dt, plane, dawn: U.uDawn.value, full: tier < 1 });
+        alive.update({ beat, dt, plane, grown, lands, full: tier < 1 });
         if (stirred && plane && state && dt && tier < 2) stirred({ beat, plane, dt, boost: state.boost ? 1 : 0 });
         if (misted && dt && tier < 2) misted({ beat, dt });
         if (falls) falls.spray.visible = tier < 2 && !snow; // nothing smokes under a frozen fall
@@ -340,57 +342,85 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     // house (home.js), where it settles. With no house it comes to the bank; over the sea there's only the light to fly to.
     const flown = new THREE.Vector3();
     const ahead = new THREE.Vector3();
-    const rests = new THREE.Vector3();
     let homeAt = 0;
+    let grown = 0; // how many times its flying size it is by now, 0 till it comes: the birds come with it, and keep clear of its wings
+    let lands = false; // it's coming down, and they fly on
     let comes = null;
-    function landing(camera) {
+    let leans = 0; // how it lies on a bank's slope
+    function* landing(camera) {
         if (lay.sea) return null;
-        if (home) return rests.set(home.x, home.y + 0.8, home.z);
-        // Dry ground to the right of the view, and within it.
-        for (const far of [46, 40, 54, 62, 72]) for (let across = 0.06; across < (camera.aspect > 1.2 ? 0.5 : 0.37 * camera.aspect); across += 0.015) {
-            const [x, z] = [camera.position.x + Math.tan(across + morning.az * 0.47) * far, camera.position.z - far];
-            if (lay.shore(x, -z / BEAT) > 1.8) return rests.set(x, lay.height(x, -z / BEAT) + 0.34, z);
-        }
-        return null;
+        if (home) return new THREE.Vector3(home.x, home.y + 0.8, home.z);
+        const bank = yield* banksFor({ lay, clear, between: grow.between, eye: camera.position.clone(), aspect: camera.aspect, turn: morning.az * 0.47, BEAT });
+        if (!bank) return null;
+        leans = bank.leans;
+        return new THREE.Vector3(bank.x, bank.y, bank.z);
     }
-    /** Gives how far it has settled, 0 in the air to 1 at rest. */
-    function homeward(plane, camera, dawn) {
+    let place = null; // where that is once it's been asked, `{ to, search, from, aspect }`: from where the eye stood and on what shape of screen, and `to` undefined while it's looked for
+    /** Goes on looking till it's found, or till `enough` says to leave the rest for another frame. */
+    function placeFor(camera, enough = () => false) {
+        if (!place || (!comes && place.aspect !== camera.aspect)) place = { to: undefined, search: landing(camera), from: camera.position.clone(), aspect: camera.aspect };
+        while (place.to === undefined) {
+            const { done, value } = place.search.next();
+            if (done) place.to = value;
+            else if (enough()) break;
+        }
+        return place.to;
+    }
+    /** How many times its flying `size` it is at rest at `to`: far off it would be a speck, and it's what you came to see. */
+    const mostAt = (to, { position: eye }, size) => (home ? 2.86 * Math.max(1, (eye.z - to.z) / 61) : (RESTS * Math.hypot(eye.z - to.z, eye.y - to.y)) / size);
+    /** Where the plane will lie at the sunrise, `{ x, y, z, size, house }` (`house`: by its own, not on a bare bank), or null where nobody lands: asked ahead, every frame once the camera stands where it will stay, and undefined till it's known. `size` is its scale in the air. Moves nothing. */
+    function rests(camera, size) {
+        const until = performance.now() + 1;
+        let looks = 24; // some browsers' clocks tell only whole milliseconds
+        const to = comes ? comes.to : placeFor(camera, () => --looks <= 0 || performance.now() >= until);
+        return to && { x: to.x, y: to.y, z: to.z, size: (comes?.size ?? size) * mostAt(to, camera, comes?.size ?? size), house: !!home };
+    }
+    /** How far to one side of the view is just out of the picture, as a slope: a wide screen's edge is far off, and it would be there from one frame to the next. */
+    const outside = (camera) => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect + 0.2;
+    /** Gives how far it has settled, 0 in the air to 1 at rest. `card`: how much of the picture's width, from the left, is under one: it's never behind it. */
+    function homeward(plane, camera, dawn, card = 0) {
         // Over the sea, on past the end, slower and slower, for as long as it's watched: it never hangs there.
         if (dawn < 1) homeAt = U.uTime.value;
-        comes ??= { to: landing(camera), size: plane.scale.x };
-        if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - 0.3) / 0.56);
+        comes ??= { to: placeFor(camera), size: plane.scale.x };
+        if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - 0.3) / 0.56, card);
         const past = still ? 0 : 0.5 * (1 - Math.exp(-(U.uTime.value - homeAt) * 0.16));
         const k = still ? 0.72 : (dawn - 0.4) / 0.6 + past;
         plane.visible = dawn > 0 && k > 0;
         if (!plane.visible) return 0;
         const hand = morning.az < 0 ? 1 : -1; // in from the side away from the sun
+        const side = card ? 1 : hand;
+        const aside = Math.max(0.36, outside(camera) - 0.15 + 0.53 * Math.abs(morning.az));
         const along = (t, into) => {
             const e = 1 - (1 - t) ** 2;
             const reach = 11 + 14 * t + 34 * t * t;
-            const across = morning.az + (0.36 * Math.max(0, 1 - e) ** 1.4 - 0.06 * Math.sin(e * 3) - AZIMUTH) * hand;
+            const across = morning.az + aside * Math.max(0, 1 - e) ** 1.4 * side - (0.06 * Math.sin(e * 3) + AZIMUTH) * hand;
             return into.set(across * reach, (0.13 - 0.3 * t + 0.21 * t * t) * reach, -reach).add(camera.position);
         };
         plane.position.copy(along(k, flown));
+        grown = 1 + GROWS * ease(k); // or it was a speck before you'd had time to look; and then it's away into the light, and small
+        plane.scale.setScalar(comes.size * grown);
         along(k + 0.02, ahead).sub(flown).normalize();
-        // Tipped a little toward us, so the light falls across its wings.
-        plane.rotation.set(-0.5, Math.atan2(-ahead.x, -ahead.z) * 0.8, 0.75 * Math.max(0, 1 - k) + (still ? 0 : Math.sin(k * 21) * 0.06), 'YXZ');
+        plane.rotation.set(...awayPose(k, ahead.x, ahead.z, still), 'YXZ');
         return 0;
     }
     /** In from the left, low over the lake with the sun on it, a turn toward the door, a flare, and a last little slide on the grass. */
-    function glideTo(to, plane, camera, k) {
+    function glideTo(to, plane, camera, k, card) {
         plane.visible = k > 0;
         if (!plane.visible) return 0;
         const eye = camera.position;
         const far = eye.z - to.z;
         const yaw = morning.az * 0.47;
+        const wide = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const free = yaw + (2 * card - 1 + 0.16) * wide * camera.aspect; // a wing's length clear of the card, as a slope
         const point = (t, into) => {
             // A curve through four places: past your shoulder, out over the water, round, and down at the door.
             const u = Math.min(1, t);
             const v = 1 - u;
             const [a, b, c, d] = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
-            const [ax, bx, cx] = [eye.x + (yaw - 0.36) * 9, eye.x + (yaw - 0.24) * far * 0.42, to.x - 0.2 * far];
+            let [ax, bx, cx] = [eye.x + (yaw - Math.max(0.36, outside(camera))) * 9, eye.x + (yaw - 0.24) * far * 0.42, to.x - 0.2 * far];
+            if (card) [ax, bx, cx] = [eye.x + free * 9, Math.max(bx, eye.x + free * far * 0.3), Math.max(cx, eye.x + free * far * 0.86)]; // over the top of the picture
             const high = eye.y - to.y;
-            return into.set(a * ax + b * bx + c * cx + d * to.x, to.y + a * high * 1.02 + b * high * 0.86 + c * high * 0.4, eye.z - (a * 9 + b * far * 0.3 + c * far * 0.86 + d * far));
+            return into.set(a * ax + b * bx + c * cx + d * to.x, to.y + a * (card ? high + wide * 9 * 1.3 : high * 1.02) + b * high * 0.86 + c * high * 0.4, eye.z - (a * 9 + b * far * 0.3 + c * far * 0.86 + d * far));
         };
         // It comes on at an even pace and spends its speed at the last.
         const pace = (t) => (t < 0.7 ? 1.12 * t : 0.784 + 0.216 * (1 - Math.max(0, 1 - (t - 0.7) / 0.3) ** 2.3));
@@ -398,19 +428,25 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         plane.position.copy(point(pace(now), flown));
         point(Math.min(1, pace(now) + 0.02), ahead).sub(flown);
         const landed = ease((now - 0.86) / 0.14);
-        plane.scale.setScalar(comes.size * (1 + (2.8 * Math.max(1, far / 62) - 1) * ease(now))); // far off it would be a speck: it's what you came to see
+        lands = now > 0.7;
+        grown = 1 + (mostAt(to, camera, comes.size) - 1) * ease(now);
+        plane.scale.setScalar(comes.size * grown);
+        U.uWing.value = grown;
         if (ahead.lengthSq() > 1e-6) comes.turn = Math.atan2(-ahead.x, -ahead.z);
         const heading = (comes.turn ?? 0) * (1 - landed) + 0.12 * landed;
         const flare = Math.sin(Math.min(1, Math.max(0, (now - 0.72) / 0.26)) * Math.PI);
         plane.position.y += flare * 0.35 + (still ? 0 : Math.sin(now * 17) * 0.12 * (1 - landed));
         const bank = 0.5 * Math.sin(Math.min(1, now * 1.25) * Math.PI * 1.5) * (1 - landed);
-        plane.rotation.set(0.5 + 0.2 * flare - 0.02 * landed, heading, bank + (still ? 0 : 0.05 * Math.sin(now * 23) * (1 - landed)), 'YXZ');
+        plane.rotation.set(0.5 + 0.2 * flare - 0.02 * landed, heading, bank + leans * landed + (still ? 0 : 0.05 * Math.sin(now * 23) * (1 - landed)), 'YXZ');
         return landed;
     }
 
     return {
-        world, journey, opening, light, update, frame, homeward,
+        world, journey, opening, light, update, frame, homeward, rests,
         height: lay.height,
+        /** How far from the water a place is, under 0 in it; and whether something stands within `r` of it, or, once `rests` or `homeward` has been asked, a tree before it. */
+        shore: lay.shore,
+        clear: (x, beat, r) => clear(x, beat, r) || (!!place && grow.between(place.from, x, lay.height(x, beat), -beat * BEAT, r)),
         floor: (beat) => lay.now(beat).floor,
         pixels,
         /** Where this flight's near clouds hang, for the scene to scatter them by. */

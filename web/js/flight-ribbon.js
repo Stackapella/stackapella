@@ -3,9 +3,9 @@
 // plane: it goes round the wings, as the camera sees them, in one easy curve on one side, and never over them.
 //
 //   const ribbon = flightRibbon(links, { every });       links: its own points, each { p: { x, y, z }, out }; `every`, how many a link counts for
-//   ribbon.step({ foot, wings, eye, side, pull, life, whip, time, dt })
+//   ribbon.step({ foot, wings, eye, side, firm, pull, life, whip, time, dt })
 //       foot: where it's tied; wings: { turn, high }, their roll and how high over the foot their nose shows; eye: the camera's place;
-//       side: the way it would rather go round, 1 or -1; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
+//       side: the way it would rather go round, 1 or -1, `firm` when a friend's wings are on the other; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
 //   ribbon.rest({ foot, wings, eye, side, bend })        still, for reduced motion: hung straight behind, `bend(back)` the way's own curve
 //   ribbon.reset()
 //
@@ -184,11 +184,12 @@ export function flightRibbon(shown, { every = 1 } = {}) {
     }
 
     return {
-        step({ foot, wings, eye, side = 1, pull = 0, life = 1, whip = 0, time, dt }) {
+        step({ foot, wings, eye, side = 1, firm = false, pull = 0, life = 1, whip = 0, time, dt }) {
             const step = LINK * every * (1 + 0.35 * pull);
             const at = { foot, wings, eye };
             if (!ready) {
                 straight(foot, step);
+                if (firm) hand = side;
                 speeds.forEach((v) => Object.assign(v, { x: 0, y: 0, z: 0 }));
                 ready = true;
             }
@@ -225,7 +226,7 @@ export function flightRibbon(shown, { every = 1 } = {}) {
             // Free of the wings, it would go round on the side it's already on; hanging straight, on the way's.
             if (!settle(at, step)) {
                 const lies = links[n >> 1].p.x - foot.x;
-                hand = Math.abs(lies) > 0.12 ? Math.sign(lies) : side;
+                hand = Math.abs(lies) > (firm && lies * side < 0 ? 0.6 : 0.12) ? Math.sign(lies) : side;
             }
             draw(at, dt);
         },

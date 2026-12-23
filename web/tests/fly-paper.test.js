@@ -26,7 +26,18 @@ test('fly paper: laid once over everything, and lifted as if it had never been t
         assert(meta.content === paper.color && meta.dataset.dark === paper.color, 'the browser bar is the paper too');
         paper.done();
         assert(!document.querySelector('[data-fly-paper]') && meta.content === paper.color, 'the live picture is there, and the page is still its');
+        paper.again('shenandoah');
+        paper.again('shenandoah');
+        assert(document.querySelectorAll('[data-fly-paper]').length === 1 && paper.song === 'shenandoah' && !paper.taken, 'a bare sheet again, for a new land');
+        paper.take();
+        for (const id of ['abide-with-me', 'skye-boat-song', 'shenandoah']) paper.again(id);
+        assert(paper.song === 'shenandoah' && !paper.taken && !paper.under, 'songs chosen quickly: the last one\'s, with nothing laid on it yet');
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        assert(document.querySelectorAll('[data-fly-paper]').length === 1 && paper.sheet().isConnected, 'and the sheets of those before it are gone');
+        paper.done();
         paper.lift();
+        paper.again('shenandoah');
+        assert(!document.querySelector('[data-fly-paper]'), 'never outside the game');
         assert(meta.content === '#123456' && !('dark' in meta.dataset) && !document.documentElement.style.background, 'the app\'s own again');
     } finally {
         meta.remove();

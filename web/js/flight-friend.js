@@ -15,7 +15,7 @@ export async function meetFlight(id) {
     const { data } = await api.harmonies.flight(id);
     const [theirs] = data.flights;
     const line = unpackLine(theirs);
-    const course = { ...courseFlown(data.song, { shift: data.shift, harmony: theirs.fork ?? false, line: theirs.part, octave: theirs.octave, open: theirs.open ?? null }, theirs.rings), free: true };
+    const course = { ...courseFlown(data.song, { shift: data.shift, harmony: theirs.fork ?? false, line: theirs.part, octave: theirs.octave, rules: theirs.v ?? null, open: theirs.open ?? null }, theirs.rings), free: true };
     let bytes = null;
     let voice = null;
     const load = () => {

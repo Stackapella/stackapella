@@ -12,7 +12,7 @@ const after = () => {
         eased ??= aim;
         height ??= { x: aim, v: 0 };
         eased += (aim - eased) * (1 - Math.exp(-dt / 0.08));
-        give(height, eased + (aim - eased) * 0.35, 17, 1, dt);
+        give(height, eased + (aim - eased) * 0.35, 22, 1, dt);
         return { from: height.x, speed: height.v };
     };
 };
@@ -107,6 +107,33 @@ test("flight air: a beginner's wavering note keeps it calm, and a wobble isn't s
     assert(shaken === 0, 'a leap is no wobble');
     for (let i = 0; i < 60; i++) air.step({ ...SUNG, aim: 9, shake: 1, dt: 1 / 60 });
     assert(air.shaken === 1, 'a wobble is');
+});
+
+test('flight air: a ring caught on a held note is seen in the nose, gone in half a second, and quick rings never make it nod', () => {
+    /** How far the nose is from where it would have been, with a ring caught at each of `times`. */
+    const lifted = (times) => {
+        const [air, calm] = [1, 2].map(() => flightAir({ roll: dice(7) }));
+        const seen = [];
+        for (let i = 1; i < 300; i++) {
+            if (times.some((t) => Math.abs(t * 60 - i) < 0.5)) air.caught();
+            const told = { ...SUNG, aim: 3, from: 3, held: true, dt: 1 / 60 };
+            seen.push({ t: i / 60, by: air.step(told).nose - calm.step(told).nose });
+        }
+        return seen;
+    };
+    const one = lifted([1]);
+    const peak = one.reduce((a, b) => (b.by > a.by ? b : a));
+    assert(peak.by > 0.045 && peak.by < 0.08 && peak.t < 1.2, `${peak.by} at ${peak.t}`);
+    assert(one.filter((now) => now.t > 1.6).every((now) => Math.abs(now.by) < 0.005), 'and it settles');
+    const quick = lifted([1, 1.25, 1.5, 1.75, 2, 2.25, 2.5]);
+    assert(quick.filter((now) => now.t > 1.6).every((now) => Math.abs(now.by) < 0.01), 'a run of quick rings is one lift');
+});
+
+test('flight air: a drop points the nose down and never so far that the plane is only an edge', () => {
+    for (const [far, least] of [[5, 0.09], [8, 0.13], [14, 0.17]]) {
+        const low = Math.min(...fly(2, (t) => ({ aim: t < 1 ? 14 : 14 - far })).slice(60, 100).map((now) => now.nose));
+        assert(low < -least && low > -0.3, `down ${far}: ${low}`);
+    }
 });
 
 test('flight air: on the grass only the wind at its edge moves it, and it is quiet in between', () => {

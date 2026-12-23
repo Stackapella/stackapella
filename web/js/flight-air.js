@@ -54,13 +54,14 @@ function wander(roll, [soonest, latest], omega) {
  * way at about `far` world units: a step barely tips, a third leans. Down is less than what would show its underside. `calm`: a voice that wavers
  * this far is no move. `weight`: the spring it goes there on, quicker into a move than out of it, as paper settles; `gives`: how far that goes past.
  */
-export const TILT = { up: 0.6, down: 0.38, far: 5, calm: 0.16, weight: [17, 9], gives: 0.86 };
+export const TILT = { up: 0.6, down: 0.28, far: 4.2, calm: 0.16, weight: [17, 9], gives: 0.86 };
 
 /** The wind: how far it rolls the plane, and moves it to a side, at the most. The pitch never does either. */
 export const WIND = { roll: 0.06, drift: 0.1 };
 /** A sway that never repeats: slow waves whose lengths share no beat, as far one way as the other, about 0; `t` the song's seconds, so a flight watched again sways as it did. */
 const swayAt = (t, own) => (Math.sin(t * 0.83 + own) + 0.7 * Math.sin(t * 1.31 + own * 2.3) + 0.45 * Math.sin(t * 2.17 + own * 4.1)) / 2.15;
 
+const LIFT = 1.6; // a caught ring's, on the nose: about 4 degrees, gone in half a second. Less when rings come quickly, so it never nods
 const FLEX = 0.1; // the most a climb bends the wings, on a half span of 0.55
 const MOST = 0.15; // and all of it together
 const DROOP = -0.07; // they hang less than they lift: folded paper is stiff that way
@@ -68,6 +69,7 @@ const DROOP = -0.07; // they hang less than they lift: folded paper is stiff tha
 export function flightAir({ still = false, roll = Math.random } = {}) {
     const [load, leaf, long] = [at(), at(), at()];
     const nose = at();
+    const lift = at(); // apart from the nose, which would hurry it back to the pitch
     let since = 9; // seconds since it last moved
     const tips = [at(), at()];
     const airs = [wander(roll, [0.35, 1.3], 7), wander(roll, [0.4, 1.5], 7)];
@@ -75,6 +77,7 @@ export function flightAir({ still = false, roll = Math.random } = {}) {
     const own = roll() * 40; // this flight's own wind
     const lull = at(); // how much of it is let through: none to begin with
     const gust = { wait: 0.6, side: 0, age: 9, long: 1, size: 1 };
+    let sinceCaught = 9; // seconds since the last ring
     let time = 0;
     let quiet = 0;
     const now = { nose: 0, lean: 0, swing: 0, drift: 0, shaken: 0, left: 0, right: 0, breeze: 0 };
@@ -87,6 +90,7 @@ export function flightAir({ still = false, roll = Math.random } = {}) {
         step({ aim = 0, from = aim, speed = 0, voice = false, wanted = false, held = false, shake = 0, song = 0, near = 0, rest = 0, dt }) {
             if (still || !dt) return now;
             time += dt;
+            sinceCaught += dt;
             quiet = voice || !wanted ? 0 : quiet + dt;
             const flying = 1 - rest;
 
@@ -121,7 +125,7 @@ export function flightAir({ still = false, roll = Math.random } = {}) {
             [now.left, now.right] = tips.map((tip) => clamp(tip.x, DROOP, MOST));
 
             const rock = Math.sin(time * 2.7 + 0.5 * Math.sin(time * 1.1)) * leaf.x;
-            now.nose = tilt + slow(dt) * (0.012 + 0.03 * long.x) * flying - 0.16 * leaf.x;
+            now.nose = tilt + give(lift, 0, 9, 0.7, dt) + slow(dt) * (0.012 + 0.03 * long.x) * flying - 0.16 * leaf.x;
             now.lean = sway * WIND.roll + (now.left - now.right) * -0.25 * flying + rock * 0.24;
             now.drift = -swayAt(song - 0.5, own) * lull.x * WIND.drift; // it slides the way it has leaned, a moment after
             now.swing = Math.cos(time * 2.7) * 0.1 * leaf.x;
@@ -132,6 +136,8 @@ export function flightAir({ still = false, roll = Math.random } = {}) {
         caught() {
             if (still) return;
             tips.forEach((tip) => (tip.v += 1.5));
+            lift.v += LIFT * clamp((sinceCaught - 0.3) / 0.4, 0, 1);
+            sinceCaught = 0;
         },
     });
 }

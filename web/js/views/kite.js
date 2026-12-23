@@ -22,7 +22,8 @@ import { screenFrame } from '../flight-pace.js';
 import { flightLine, fly, LEAD, ringLetters, RUN_UP } from '../flight-line.js';
 import { chordsFor, SOON, soundtrack } from '../flight-replay.js';
 import { flightData, flightMix, flownFrom } from '../flight-share.js';
-import { washed } from '../flight-wash.js';
+import { CARD_MS, comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
+import { lifted, washed } from '../flight-wash.js';
 import { birdsAgain, birdsong } from '../flight-birds.js';
 import { filmFlight, filmSeconds, filmWorks } from '../flight-film.js';
 import { meetFlight, TINT } from '../flight-friend.js';
@@ -76,7 +77,6 @@ const HUM_AFTER = 4; // no clear note this long: the hint that humming close to 
 const START_ANYWAY = 8; // still none: fly in the saved range's key, or the song's own
 const LOST_SECONDS = 1.5; // a picture the phone took away and hasn't given back in this long is begun again on a new canvas
 const PAGE = globalThis.stackapellaPaper?.color ?? '#fcf8ee'; // the page it opens with (js/fly-boot.js)
-const CARD_MS = 600; // the start card settling
 const CARD_AFTER = 600; // a first picture, light or live, has the page to itself this long (ms), then the card comes
 const CARD_BY = 1500; // and with nothing painted yet, the card comes this long after it could work
 const STORE = 'stackapella.flight';
@@ -85,6 +85,9 @@ const STORE = 'stackapella.flight';
 const PLAIN = { fontFamily: UI, letterSpacing: '0', textTransform: 'none', textShadow: 'none' };
 const DRESS = { hud: '#fffaf0', hudShadow: '0 1px 8px rgba(40, 30, 60, 0.7)', card: CARD, pill: { ...PLAIN, background: PAPER, color: INK, borderRadius: '999px', boxShadow: '0 4px 9px rgba(50, 30, 40, 0.22)' }, heading: HEADING, second: SECOND, red: { ...SECOND, color: RED }, count: COUNT, words: INK, now: RED, line: 'rgba(59, 44, 42, 0.45)', font: UI };
 const SKY = 'calc(max(12px, env(safe-area-inset-top)) + 56px)'; // under Back: where a card opens, clear of the plane
+const END_FOOT = { bottom: 'max(20px, env(safe-area-inset-bottom))' };
+const END_CARD = { ...CARD, outline: 'none', maxWidth: '24rem', maxHeight: 'calc(100dvh - 96px)', padding: '20px 20px 8px' };
+const LOW_CARD = { ...END_CARD, maxWidth: '300px', padding: '14px 14px 4px', marginInlineStart: 'max(16px, env(safe-area-inset-left))' }; // a phone on its side
 const PRIMARY = { fontFamily: UI, background: DRESS.card.color, color: '#f7f0e1', borderRadius: '999px', minHeight: '48px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: 'none', textTransform: 'none', letterSpacing: '0', boxShadow: 'none', textDecoration: 'none' };
 const TILE = { ...PRIMARY, minHeight: '64px', paddingBlock: '10px', borderRadius: '18px', fontSize: '15px' }; // the end's two main buttons, side by side
 const QUIET = 'inline-flex items-center text-sm font-semibold underline'; // i18n-ignore: classes
@@ -127,8 +130,8 @@ export const KiteView = {
         const record = reactive(kept());
         // `painting`: a world is being made behind the card; `drawn`: there's a picture on the canvas; `lost`: the phone took it away;
         // `take`: the flight's take (null while it's being kept, false when it couldn't be); `kept`: a flight cut short, its take kept; `stumbled`: one that couldn't start; `why`: what stopped the drawing.
-        // `sheet`: the page's own paper is still under it (washIn); `fade`: how long the canvas takes to come; `settled`: the start card is coming, and `shown`, it's all there.
-        const ui = reactive({ sheet: !!globalThis.stackapellaPaper?.sheet(), fade: 0.7, settled: false, shown: false, painting: false, asking: false, drawn: false, lost: false, kept: false, stumbled: false, why: null, canvas: 0, pace: null, land: null, phase: 'loading', count: null, result: null, title: '', y: null, through: 0, rings: '', error: null, tone: 0, hum: false, newBest: false, shared: false, forks: 0, boost: null, take: null, project: null, level: 0, switching: false, micFailed: false, canWatch: false, watch: null, sharing: null, friend: null, gone: false, note: null, way: null, mine: null, joining: false, line: null });
+        // `sheet`: the page's own paper is still under it (washIn); `fade`: how long the canvas takes to come; `settled`: the start card is coming, and `shown`, it's all there; `carded`: the end card may be there (cardSoon); `low`: a phone on its side.
+        const ui = reactive({ sheet: !!globalThis.stackapellaPaper?.sheet(), fade: 0.7, settled: false, shown: false, carded: false, low: innerHeight < 500, painting: false, asking: false, drawn: false, lost: false, kept: false, stumbled: false, why: null, canvas: 0, pace: null, land: null, phase: 'loading', count: null, result: null, title: '', y: null, through: 0, rings: '', error: null, tone: 0, hum: false, newBest: false, shared: false, forks: 0, boost: null, take: null, project: null, level: 0, switching: false, micFailed: false, canWatch: false, watch: null, sharing: null, friend: null, gone: false, note: null, way: null, mine: null, joining: false, line: null });
         // `friend`: the shared flight being sung with ({ name }, null when they can't be named); `gone`: a link to one that isn't there any more; `note`: what's
         // being sung, by name, at the left edge ({ name, top }).
         // `way`: how a friend's flight is sung with, 'rings' (a written part) or 'free', null before they've said; `mine`: that part ({ part, leans }); `joining`: its flight about to start.
@@ -146,6 +149,7 @@ export const KiteView = {
         let course = null;
         let scene = null; // the picture, once it's whole
         let picture = Promise.resolve(); // the newest one being made
+        let begun = false; // there has been one: the opening's paper is the page's own (js/fly-boot.js)
         let making = null; // what stops it
         let brushes = null; // kite-watercolor.js, once it's here
         let tier = 0; // how much this phone could draw, for the next picture
@@ -259,6 +263,8 @@ export const KiteView = {
          * flown before, to watch that flight again.
          */
         function repaint(land = null) {
+            if (begun && !ui.lost && !inTheAir() && !['tone', 'settling'].includes(ui.phase)) toPaper();
+            begun = true;
             making?.abort();
             const stop = (making = new AbortController());
             cancelAnimationFrame(raf); // no frame while there's no scene
@@ -290,6 +296,14 @@ export const KiteView = {
             if (['tone', 'settling'].includes(ui.phase) || inTheAir()) raf = requestAnimationFrame(frame); // the song goes on without it
             return picture;
         }
+        /** The picture goes, and there's the paper the game opens on, with the light painting of this song's land: every new land begins on it as the first did (`washIn`). */
+        function toPaper() {
+            const paper = globalThis.stackapellaPaper;
+            if (!paper?.on()) return;
+            paper.again(song.id);
+            if (scene && ui.drawn) lifted(canvas.value, () => scene.render());
+            Object.assign(ui, { sheet: true, drawn: false });
+        }
         /** What the notes at the picture's left edge keep clear of: the notch, Back with a gap under it, and the words' card. */
         function room() {
             const back = document.querySelector('[data-kite-back]')?.getBoundingClientRect();
@@ -320,30 +334,33 @@ export const KiteView = {
                 made.render();
             }
             scene = made;
-            if (ui.sheet) return void washIn(made, stop.signal);
+            if (ui.sheet) return void (seen = washIn(made, stop.signal));
             Object.assign(ui, { drawn: true, lost: false });
         }
+        let seen = null; // the picture that came last, all there on its paper
         const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // for the picture, never audio
         /**
          * The first picture, on the paper the page opened with (js/fly-boot.js): the canvas starts as that same paper and the light painting
          * on it, so its coming isn't seen, and the live one is washed over it, sky first. A plain fade with less motion asked for, for
          * a picture with no paper of its own, and when it isn't the start that's waited for (a flight come back to, or already in the air).
          */
-        function washIn(made, signal) { // never waited for: a tap kept is answered as it begins
+        function washIn(made, signal) { // a tap kept is answered as it begins; only watching waits for it, to set off with the plane in sight (`seen`)
             const paper = globalThis.stackapellaPaper;
             const under = paper.take();
-            const starting = ['loading', 'ready', 'starting', 'refused', 'mic', 'route'].includes(ui.phase);
+            const watching = ui.watch === 'opening';
+            const starting = watching || ['loading', 'ready', 'starting', 'refused', 'mic', 'route', 'part'].includes(ui.phase);
             const washes = starting && !still() && !document.hidden && made.layFrom(under);
             ui.fade = washes ? 0.3 : 0.7;
             Object.assign(ui, { drawn: true, lost: false });
             const covered = wait(ui.fade * 1000 + 60).then(() => {
+                if (scene !== made) return; // another land is on its way, on a sheet of its own
                 ui.sheet = false;
                 paper.done();
             });
             // Softly behind the card, its own frames laying it once the flight draws. Quicker when they've tapped: the plane is what they're waiting for.
             const lay = (k) => (['tone', 'settling'].includes(ui.phase) || inTheAir() ? made.laid(k) : made.lay(k));
-            const ms = ui.phase === 'starting' ? 1100 : undefined;
-            if (washes) covered.then(() => washed({ lay }, () => !signal.aborted && !left && scene === made, ms));
+            const ms = ui.phase === 'starting' ? 1100 : watching ? 1500 : undefined;
+            return covered.then(() => (washes ? washed({ lay }, () => !signal.aborted && !left && scene === made, ms) : null));
         }
         /**
          * The start card, over the first picture, the light painting or the live one: Sing to fly works from then on, and the live picture washes
@@ -512,7 +529,7 @@ export const KiteView = {
             }
         }
         /** Focus goes with what opens and comes back with what closes. */
-        const focusOn = (...selectors) => nextTick(() => selectors.map((selector) => document.querySelector(selector)).find(Boolean)?.focus());
+        const focusOn = (...selectors) => nextTick(() => selectors.map((selector) => [...document.querySelectorAll(selector)].find((el) => !el.closest('[inert]'))).find(Boolean)?.focus()); // never on a card that's leaving
         /** The list closed: Start is next once a song was picked, else back on the song's name. */
         function closePicker(picked = false) {
             Object.assign(picker, { open: false, failed: false });
@@ -545,6 +562,26 @@ export const KiteView = {
             if (ui.phase === 'done') await play();
         }
 
+        /** The end card after the win (flight-cards.js), with the focus. */
+        let cardFocus = null;
+        const ending = endCard({
+            waited: () => !ui.carded && ui.phase === 'done' && !ui.result?.waits,
+            show() {
+                ui.carded = true;
+                focusOn(cardFocus);
+            },
+        });
+        /** `won`: there are fireworks to see first; else at once. */
+        function cardSoon(won = false, focus = '[data-kite-end]') {
+            cardFocus = focus;
+            ui.carded = false;
+            if (won) ending.afterWin();
+            else ending.now();
+        }
+        /** The first note's card, once the start card before it is nearly gone. */
+        const cardFollows = (el, done) => comes(el, done, 200);
+        /** The start card come back to; its first coming is its own (`cardIn`). On the way to another flight, only if there's a wait. */
+        const cardBack = (el, done) => (ui.shown ? comes(el, done, ui.phase === 'starting' ? 500 : 0) : done());
         // The start card's own coming, once: it settles from a little lower, or only fades in with less motion.
         const cardIn = () => ({ opacity: ui.settled || ui.phase === 'noDrawing' ? 1 : 0, transform: ui.settled || still() || ui.phase === 'noDrawing' ? 'none' : 'translateY(10px)', transition: `opacity ${CARD_MS}ms ease, transform ${CARD_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)` });
         /** The next song to fly after the first, by name, while it hasn't been: the end card offers it. */
@@ -981,6 +1018,11 @@ export const KiteView = {
             } else if (ui.phase === 'watching') {
                 if (!film) return;
                 const position = film.sound.position();
+                if (position < -RUN_UP && scene) { // off the grass as it was sung, never in one frame
+                    birds.watching(position);
+                    scene.rest(dt, { voiced: true });
+                    return scene.render();
+                }
                 film.flight.until(position + LEAD);
                 beside?.until(position + LEAD);
                 birds.watching(position);
@@ -1090,6 +1132,7 @@ export const KiteView = {
                 endedAt = performance.now();
                 if (!ui.take) ui.take = false;
                 ui.result.waits = false;
+                cardSoon(true);
             };
             endFlight()
                 .then((kept) => {
@@ -1122,6 +1165,7 @@ export const KiteView = {
             // `fly`: after the tune, the harmony the end card offers to fly; `learn`: after a part, that part's page.
             ui.result = { ...done, learn: done.part, fly: done.part ? null : harmonyToFly(), next: nextSong(), line: toFlyAgain(), voice: flown.voice };
             ui.phase = 'done';
+            cardSoon(true);
             endedAt = performance.now();
             count('kite_end');
             if (done.harmony) count('kite_harmony');
@@ -1191,7 +1235,7 @@ export const KiteView = {
             Object.assign(ui, { line: { words: ui.result.line.words, stars: rings.filter((ring) => ring.state === 'through').length, rings: rings.length }, count: null, phase: 'done' });
             endedAt = performance.now();
             endFlight().catch((error) => console.warn('The practiced line did not end well', error));
-            focusOn('[data-kite-line-again]');
+            cardSoon(false, '[data-kite-line-again]');
         }
         /** Back to the flight it's a line of, as it was left. */
         function lineDone() {
@@ -1227,7 +1271,7 @@ export const KiteView = {
             const kept = await openKeptFlight(partId).catch((error) => console.warn('The kept flight did not open', error));
             if (!kept || !(await takeSong(kept.project.template?.id, kept.flight.part))) return false;
             flown = { ...flownFrom(kept.flight), speaker: !!kept.flight.speaker, choirFirst: choir, slot: null, chords: null, take: null };
-            course = flown.course = courseFlown(template, { shift: kept.flight.shift, harmony: kept.flight.fork ?? false, line: flown.part, octave: flown.octave, open: flown.open }, flown.rings);
+            course = flown.course = courseFlown(template, { shift: kept.flight.shift, harmony: kept.flight.fork ?? false, line: flown.part, octave: flown.octave, open: flown.open, rules: flown.rules }, flown.rings);
             state = flight(course, { octave: flown.octave });
             fly(state, course, flown.line).until(Infinity);
             state.events.length = 0;
@@ -1239,6 +1283,7 @@ export const KiteView = {
             ui.project = kept.project.id;
             keepToWatch(flown, kept.slot);
             ui.phase = 'done';
+            cardSoon();
             history.replaceState(history.state, '', flightPath(song.id, part));
             await repaint(flown.country);
             if (left || ui.phase !== 'done' || !scene) return true;
@@ -1268,9 +1313,11 @@ export const KiteView = {
             state = fresh({ octave: flown.octave });
             beside = flown.friend?.setOut(flown.lift) ?? null;
             const turn = ++viewing;
-            repaint(flown.country);
+            const again = flown;
+            repaint(again.country);
             await sounding.catch((error) => console.warn('The sound could not start', error));
-            const [voices] = await Promise.all([voicesOf(flown), painted()]);
+            const [voices] = await Promise.all([voicesOf(again), painted()]);
+            if (scene) await Promise.race([seen, wait(4000)]); // a page out of sight draws nothing: its sound is held below all the same
             if (left || ui.watch !== 'opening' || turn !== viewing) return; // closed, or started over, meanwhile
             if (!scene) ui.drawn = false; // heard all the same, with the side view
             film = {
@@ -1279,7 +1326,7 @@ export const KiteView = {
             };
             film.flight.hears(voices[0]);
             birds.plan(course, { country: flown.country, quiet: quiet(), alone: !flown.friend, line: flown.line });
-            film.sound.play(-RUN_UP);
+            film.sound.play(-RUN_UP - STIRS);
             goOn();
             if (document.hidden) holdWatch();
         }
@@ -1326,9 +1373,9 @@ export const KiteView = {
             if (ui.phase !== 'watching') return;
             stopAll();
             Object.assign(ui, { phase: 'done', watch: null, boost: null });
-            focusOn('[data-kite-watch]');
+            cardSoon(false, '[data-kite-watch]');
         }
-        /** Its last note: the fireworks again, and the end card with them, as when it was sung. */
+        /** Its last note: the fireworks again, then the end card, as when it was sung. */
         function watched() {
             windTo(null);
             stars = starsOut() ?? stars;
@@ -1336,7 +1383,7 @@ export const KiteView = {
             soundFor('play-and-record');
             Object.assign(ui, { phase: 'done', watch: null, boost: null });
             endedAt = performance.now();
-            focusOn('[data-kite-watch]');
+            cardSoon(true, '[data-kite-watch]');
         }
 
         function stopAll() {
@@ -1387,6 +1434,7 @@ export const KiteView = {
 
         // Turned, or the browser's own bars in or out: the canvas's size changed, so it's drawn again before it's next seen.
         const resize = () => {
+            ui.low = innerHeight < 500;
             if (!scene || !state) return;
             scene.resize();
             scene.render();
@@ -1492,6 +1540,7 @@ export const KiteView = {
             Object.assign(document.documentElement.style, { scrollbarGutter: 'auto', overflow: 'hidden' });
             document.documentElement.dataset.paper = ''; // the Share sheet and the notices opened from here are the game's paper too (css/input.css)
             document.addEventListener('visibilitychange', hidden);
+            document.addEventListener('keydown', ending.keyed);
             engine.onInterrupt = interrupted;
             const stop = watch(allowed, async (on) => {
                 if (!on) return;
@@ -1513,6 +1562,8 @@ export const KiteView = {
             Object.assign(document.documentElement.style, { scrollbarGutter: '', overflow: '' });
             delete document.documentElement.dataset.paper;
             document.removeEventListener('visibilitychange', hidden);
+            document.removeEventListener('keydown', ending.keyed);
+            ending.off();
             sizes?.disconnect();
             clearTimeout(lostFor);
             if (engine.onInterrupt === interrupted) engine.onInterrupt = null;
@@ -1539,9 +1590,10 @@ export const KiteView = {
         });
         return {
             countInText,
-            cardIn, paper: PAGE,
+            cardIn, cardNow: ending.now, cardComes: comes, cardFollows, cardBack, cardSettles: settles, cardGoes: goes, paper: PAGE,
             canvas, height, words, ui, record, allowed, t, dress: DRESS, sky: SKY, primary: PRIMARY, secondary: SECONDARY, tile: TILE, quiet: QUIET, micChoice, harmonyFlown, look: 'watercolor',
             audio, micChoices, currentMicId, voiceLine: VOICE_LINE * 100, pickMic, useMic, micDone,
+            endAt: () => (ui.low ? 'justify-start' : 'justify-center px-4'), endFoot: END_FOOT, endCard: () => (ui.low ? LOW_CARD : END_CARD),
             song, picker, closePicker, leaveRoute, pickSong, anotherSong, flyPart, flyNext, flyLine, lineDone, partName,
             play, chooseListening, pictureLost, pictureBack, reload: () => location.reload(), calm: still(), watchFlight, friendName, flyAlone, ways, otherWay, partsBeside, changePart, startPart, flyFreely, toggleWatch, holdWatch, goOnWatching, choirBehind, closeWatch, shareFlight, closeShare, goBack, songUrl, partUrl, siteLinkTarget, notes,
             flown: () => flown, template: () => template, choirShown: () => ownChoirOn() && !!account.me && !!ownChoir.data && !!flown?.slot && !flown.friend && !!template?.parts?.length && template.parts.length > 1,
@@ -1549,7 +1601,7 @@ export const KiteView = {
         };
     },
     template: `
-        <div v-if="allowed" class="fixed inset-0 select-none overflow-hidden" style="color: #3b2c2a; z-index: 40;" :style="{ fontFamily: dress.font, background: ui.sheet ? 'transparent' : paper }"
+        <div v-if="allowed" class="fixed inset-0 select-none overflow-hidden" style="color: #3b2c2a; z-index: 40;" :style="{ fontFamily: dress.font, background: ui.sheet ? 'transparent' : paper }" @click="cardNow"
             :data-kite="ui.phase === 'ready' && !ui.shown ? 'loading' : ui.phase" :data-kite-song-id="song.id" :data-kite-part="song.part" :data-kite-look="look" :data-kite-start="start()" :data-kite-spb="course()?.secondsPerBeat" :data-kite-notes="notes()" :data-kite-y="ui.y" :data-kite-land="ui.land" :data-kite-through="ui.through" :data-kite-rings="course()?.notes.length" :data-kite-open="course()?.open" :data-kite-error="ui.error" :data-kite-ring-states="ui.rings" :data-kite-forks="ui.forks" :data-kite-boost="ui.boost" :data-kite-watching="ui.watch" :data-kite-drawn="ui.drawn && !ui.painting ? '' : null">
             <canvas ref="canvas" :key="ui.canvas" class="absolute inset-0 h-full w-full" style="display: block;" :style="{ opacity: ui.drawn ? 1 : 0, transition: ui.drawn ? 'opacity ' + ui.fade + 's ease' : 'none' }" @webglcontextlost="pictureLost" @webglcontextrestored="pictureBack"></canvas>
             <FlightWatch v-if="ui.phase === 'watching'" :state="ui.watch" :dress="dress" @toggle="toggleWatch" @again="watchFlight" @close="closeWatch">
@@ -1558,21 +1610,21 @@ export const KiteView = {
             <div v-else class="absolute inset-x-0 top-0 flex items-center justify-between gap-2" style="padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));">
                 <button type="button" class="grid size-11 place-items-center rounded-full" :aria-label="t('common.back')" @click="goBack('/')" :style="{ color: dress.hud, background: 'rgba(20, 16, 30, 0.28)' }" data-kite-back><Icon name="back" :size="20" /></button>
             </div>
-            <div v-if="ui.count" class="pointer-events-none absolute inset-x-0 flex justify-center" style="top: 17%;" :data-kite-count="ui.count"><span class="grid min-h-20 min-w-20 place-items-center" :style="[dress.card, dress.count]" aria-hidden="true">{{ countInText(ui.count) }}</span><span class="sr-only">{{ t('countIn.label') }}</span></div>
+            <Transition :css="false" @enter="cardComes" @leave="cardGoes"><div v-if="ui.count" class="pointer-events-none absolute inset-x-0 flex justify-center" style="top: 17%;" :data-kite-count="ui.count"><span class="grid min-h-20 min-w-20 place-items-center" :style="[dress.card, dress.count]" aria-hidden="true">{{ countInText(ui.count) }}</span><span class="sr-only">{{ t('countIn.label') }}</span></div></Transition>
             <p v-if="ui.pace" class="pointer-events-none absolute left-0 px-2 text-xs tabular-nums" style="bottom: env(safe-area-inset-bottom); z-index: 1; color: #fff; background: rgba(20, 16, 30, 0.6);" translate="no" data-kite-pace>{{ ui.pace }}</p>
             <!-- The first moment: the plane on the grass, the singer's own note. -->
-            <div v-if="ui.phase === 'tone'" class="pointer-events-none absolute inset-x-0 px-4 text-center" style="top: 22%;" data-kite-tone>
+            <Transition :css="false" @enter="cardFollows" @leave="cardGoes"><div v-if="ui.phase === 'tone'" class="pointer-events-none absolute inset-x-0 px-4 text-center" style="top: 22%;" data-kite-tone>
                 <p><span class="inline-block px-5 py-3" :style="[dress.card, dress.heading]">{{ t('kite.tone.ask') }}</span></p>
                 <p v-if="ui.hum || !record.finished" class="mt-3"><span class="inline-block px-4 py-2" :style="[dress.card, dress.second]" :data-kite-hum="ui.hum ? '' : null">{{ ui.hum ? t('kite.tone.hum') : t('kite.tone.how') }}</span></p>
                 <button v-if="micChoices().length > 1" type="button" class="pointer-events-auto mt-4 inline-flex max-w-full items-center gap-2 px-4 text-sm font-semibold" style="min-height: 44px; border-radius: 999px;" :style="{ background: dress.card.background, color: dress.card.color, fontFamily: dress.font }" data-kite-mic-change @click="pickMic"><Icon name="mic" :size="16" class="shrink-0" /><span class="truncate" translate="no">{{ audio.mic?.label }}</span><span class="shrink-0 underline">{{ t('capture.change') }}</span></button>
-            </div>
+            </div></Transition>
             <!-- The flight from the side: the notes ahead at their heights, and which way when off one. -->
             <FlightHeight v-if="ui.phase === 'flying' || (ui.phase === 'watching' && ui.watch !== 'opening' && (!ui.drawn || ui.lost))" ref="height" :dress="dress" :strip="!ui.drawn || ui.lost" :told="ui.phase === 'flying'" />
             <div v-if="ui.lost && ui.phase === 'flying'" class="pointer-events-none absolute inset-x-0 flex justify-center px-4" style="top: 45%;" role="status" data-kite-lost>
                 <p class="px-5 py-3 text-center text-lg font-semibold" :style="dress.card">{{ t('kite.lost') }}</p>
             </div>
             <p v-if="ui.note" class="pointer-events-none absolute" style="left: max(12px, env(safe-area-inset-left)); transform: translateY(-50%);" :style="{ top: ui.note.top + '%' }" aria-hidden="true" translate="no" data-kite-note><span class="inline-block px-3 py-1 text-lg font-bold" :style="dress.pill">{{ ui.note.name }}</span></p>
-            <FlightWords v-if="ui.phase === 'flying' || (ui.phase === 'watching' && ui.watch !== 'opening')" v-show="!ui.asking" ref="words" />
+            <Transition :css="false" @enter="cardComes" @leave="cardGoes"><FlightWords v-if="ui.phase === 'flying' || (ui.phase === 'watching' && ui.watch !== 'opening')" v-show="!ui.asking" ref="words" /></Transition>
             <!-- What's asked or chosen opens over the sky, as the options do, so the plane stays in sight. -->
             <div v-if="ui.phase === 'route'" class="absolute inset-0 flex items-start justify-center px-4" :style="{ paddingTop: sky }" @keydown.esc="leaveRoute">
                 <div class="w-full max-w-sm overflow-y-auto p-5 text-center" style="max-height: calc(100dvh - 96px);" :style="dress.card" role="dialog" aria-labelledby="kite-route" aria-describedby="kite-route-why" data-kite-route>
@@ -1618,7 +1670,7 @@ export const KiteView = {
             <!-- While it opens there's only the picture: its name is said, not shown. -->
             <PaperOpening v-if="ui.phase === 'loading'" />
             <!-- The start: the song in the sky, its name the way to another; Start and the mic at the foot; the painting and the plane between. -->
-            <div v-if="['ready', 'starting', 'refused', 'noDrawing'].includes(ui.phase) && !picker.open" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-between gap-3 px-4" :style="{ paddingTop: sky, paddingBottom: 'max(16px, env(safe-area-inset-bottom))', ...cardIn() }" data-kite-intro>
+            <Transition :css="false" @enter="cardBack" @leave="cardGoes"><div v-if="['ready', 'starting', 'refused', 'noDrawing'].includes(ui.phase) && !picker.open" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-between gap-3 px-4" :style="{ paddingTop: sky, paddingBottom: 'max(16px, env(safe-area-inset-bottom))', ...cardIn() }" data-kite-intro>
                 <div class="pointer-events-auto min-h-0 overflow-y-auto px-5 py-3 text-center" :style="{ ...dress.card, maxWidth: 'min(100%, 24rem)', marginTop: '4vh', ...(ui.friend?.parts ? { width: '100%', paddingBottom: '20px' } : {}) }" data-kite-name>
                     <h1 :style="dress.red">{{ t('kite.title') }}</h1>
                     <p v-if="ui.friend" class="mt-0.5" :style="dress.heading" translate="no" data-kite-song-name>{{ ui.title }}</p>
@@ -1648,10 +1700,12 @@ export const KiteView = {
                         <button v-if="micChoice" type="button" class="flex max-w-full items-center gap-2 self-center px-4 text-sm" style="min-height: 44px; border-radius: 999px;" :style="{ fontFamily: dress.font, background: dress.card.background, color: dress.card.color }" aria-haspopup="dialog" :disabled="ui.phase === 'starting'" data-kite-mic-change @click="pickMic"><Icon name="mic" :size="16" class="shrink-0" /><span v-if="micChoice.label" class="min-w-0 truncate" translate="no">{{ micChoice.label }}</span><span class="shrink-0 font-semibold" :class="micChoice.label ? 'underline' : ''">{{ t(micChoice.label ? 'capture.change' : 'studio.chooseMic') }}</span></button>
                     </template>
                 </div>
-            </div>
-            <div v-if="ui.phase === 'done' && ui.result?.together && !ui.result.waits" class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));">
-                <div class="w-full max-w-sm overflow-y-auto p-5 text-center" style="max-height: calc(100dvh - 96px); padding-bottom: 8px;" :style="dress.card" data-kite-end data-kite-together>
-                    <p :style="dress.heading">{{ ui.result.part ? t('kite.with.endPart', { part: partName(ui.result.part), song: ui.title, name: friendName() }) : t('kite.with.end', { song: ui.title, name: friendName() }) }}</p>
+            </div></Transition>
+            <!-- The end: the win first, then its card. On a phone on its side it stands at the left, since the little house and the morning are at the middle and the right. -->
+            <Transition :css="false" @enter="cardSettles" @leave="cardGoes">
+            <div v-if="ui.phase === 'done' && ui.carded && ui.result?.together && !ui.result.waits" class="absolute inset-x-0 flex" :class="endAt()" :style="endFoot">
+                <div class="w-full overflow-y-auto text-center" :style="endCard()" data-kite-end data-kite-together tabindex="-1" role="group" aria-labelledby="kite-end">
+                    <p id="kite-end" :style="dress.heading">{{ ui.result.part ? t('kite.with.endPart', { part: partName(ui.result.part), song: ui.title, name: friendName() }) : t('kite.with.end', { song: ui.title, name: friendName() }) }}</p>
                     <p v-if="ui.result.rings" class="mt-1.5" :style="dress.red"><span data-kite-result>{{ t('kite.end.stars', { stars: ui.result.stars, rings: ui.result.rings }) }}</span><template v-if="ui.newBest"> · <span data-kite-new-best>{{ t('kite.end.newBest') }}</span></template></p>
                     <p v-else-if="ui.result.stars" class="mt-1.5" :style="dress.red" data-kite-result>{{ t('kite.with.stars', { count: ui.result.stars }) }}</p>
                     <button v-if="ui.canWatch || ui.take === null" type="button" class="mt-4 gap-2" :style="{ ...primary, opacity: ui.canWatch ? 1 : 0.55 }" :disabled="!ui.canWatch" :aria-busy="!ui.canWatch" data-kite-watch @click="watchFlight"><Icon name="play" :size="20" />{{ t('kite.with.hear') }}</button>
@@ -1664,8 +1718,8 @@ export const KiteView = {
                 </div>
             </div>
             <!-- After one line for practice: how it went, once more, and on. -->
-            <div v-else-if="ui.phase === 'done' && ui.line" class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));">
-                <div class="w-full max-w-sm overflow-y-auto p-5 text-center" style="max-height: calc(100dvh - 96px); padding-bottom: 8px;" :style="dress.card" data-kite-line>
+            <div v-else-if="ui.phase === 'done' && ui.carded && ui.line" class="absolute inset-x-0 flex" :class="endAt()" :style="endFoot">
+                <div class="w-full overflow-y-auto text-center" :style="endCard()" data-kite-line>
                     <p v-if="ui.line.words" :style="dress.heading" translate="no">{{ ui.line.words }}</p>
                     <p class="mt-1.5" :style="dress.red" data-kite-line-result>{{ t('kite.end.stars', { stars: ui.line.stars, rings: ui.line.rings }) }}</p>
                     <button type="button" class="mt-4" :style="primary" data-kite-line-again @click="flyLine">{{ t('kite.line.again') }}</button>
@@ -1675,9 +1729,9 @@ export const KiteView = {
                     </div>
                 </div>
             </div>
-            <div v-else-if="ui.phase === 'done' && ui.result && !ui.result.together" class="absolute inset-x-0 flex justify-center px-4" style="bottom: max(20px, env(safe-area-inset-bottom));">
-                <div class="w-full max-w-sm overflow-y-auto p-5 text-center" style="max-height: calc(100dvh - 96px); padding-bottom: 8px;" :style="dress.card" :data-kite-take-score="ui.take?.percent ?? null" data-kite-end>
-                    <p :style="dress.heading">{{ ui.result.part ? t('kite.end.sangPart', { part: partName(ui.result.part), song: ui.title }) : t('kite.end.sang', { song: ui.title }) }}</p>
+            <div v-else-if="ui.phase === 'done' && ui.carded && ui.result && !ui.result.together" class="absolute inset-x-0 flex" :class="endAt()" :style="endFoot">
+                <div class="w-full overflow-y-auto text-center" :style="endCard()" :data-kite-take-score="ui.take?.percent ?? null" data-kite-end tabindex="-1" role="group" aria-labelledby="kite-end">
+                    <p id="kite-end" :style="dress.heading">{{ ui.result.part ? t('kite.end.sangPart', { part: partName(ui.result.part), song: ui.title }) : t('kite.end.sang', { song: ui.title }) }}</p>
                     <p class="mt-1.5" :style="dress.red"><span data-kite-result>{{ t('kite.end.stars', { stars: ui.result.stars, rings: ui.result.rings }) }}</span><template v-if="ui.newBest"> · <span data-kite-new-best>{{ t('kite.end.newBest') }}</span></template></p>
                     <p v-if="ui.result.voice" class="mt-1 text-sm" :style="{ fontFamily: dress.font }" data-kite-voice>{{ ui.result.voice.name ? t('kite.end.voice', { name: ui.result.voice.name }) : t('kite.end.voiceUnnamed') }}</p>
                     <!-- The flight just flown, watched and heard or sent to someone: what more there is to choose (a choir behind it, a video) opens from these two. -->
@@ -1696,6 +1750,7 @@ export const KiteView = {
                     </div>
                 </div>
             </div>
+            </Transition>
             <ShareSheet v-if="ui.sharing" :title="ui.title" :parts="ui.sharing.parts" :flight="ui.sharing.flight" @close="closeShare" />
         </div>
         <PaperOpening v-else back />`,

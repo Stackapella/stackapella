@@ -1,9 +1,9 @@
 // A flight's video (js/flight-film.js): its cover, its length, and in the share sheet, Plus's and made on this device.
-import { filmSeconds, filmWorks, momentAt } from '/js/flight-film.js';
-import { READ, RISE } from '/js/flight-victory.js';
+import { DOWN, filmSeconds, filmWorks, HOME, momentAt } from '/js/flight-film.js';
+import { LIGHT } from '/js/flight-victory.js';
 import { bestOf, flightWith } from '/js/flight-world/wonders/moments.js';
 import { worldFor } from '/js/flight-world/worlds.js';
-import { courseFrom } from '/js/kite-game.js';
+import { courseFrom, flight } from '/js/kite-game.js';
 import { local } from '/js/storage.js';
 import { ShareSheet } from '/js/components/share.js';
 import { assert, test } from './harness.js';
@@ -30,9 +30,42 @@ test('flight film: made, it\'s a file to share; stopped, the choices are back; f
 });
 
 test('flight film: said to take as long as it does', () => {
-    assert(Math.round(filmSeconds({ beats: 48, secondsPerBeat: 0.75 })) === 51, String(filmSeconds({ beats: 48, secondsPerBeat: 0.75 })));
+    const plain = filmSeconds({ beats: 48, secondsPerBeat: 0.75 });
+    assert(Math.round(plain) === 54, String(plain));
     const time = (filmLength) => ShareSheet.computed.filmTime.call({ flight: { filmSeconds: filmLength } });
     assert(time(48.2).startsWith('48 ') && time(200).startsWith('3:20 '), `${time(48.2)}, ${time(200)}`);
+});
+
+test('flight film: the plane comes home as the title goes, and is down and at rest a second before the end', async () => {
+    const course = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    const sky = document.createElement('canvas');
+    Object.assign(sky.style, { position: 'fixed', left: '-1000px', top: '0', width: '72px', height: '128px' });
+    document.body.append(sky);
+    let scene = null;
+    try {
+        scene = await watercolorSceneSoon(sky, course, { sunrise: true, afar: true, flight: 26 }, { signal: new AbortController().signal });
+        const state = flight(course, { octave: 0 });
+        state.done = true;
+        scene.finish(state);
+        const dt = 1 / 20;
+        const at = []; // where it is: its middle, 0 to 1 across and down the picture
+        for (let ended = dt; ended < DOWN + 1; ended += dt) {
+            scene.update(state, course.beats + 1, dt);
+            const { left, right, top, bottom } = scene.inSight().plane;
+            at.push({ ended, x: (left + right) / 2, y: (top + bottom) / 2 });
+        }
+        const last = at.at(-1);
+        const off = ({ x, y }) => Math.hypot(x - last.x, y - last.y);
+        const [home, nearly, down] = [HOME, DOWN - 1.5, DOWN + dt].map((time) => at.find(({ ended }) => ended >= time));
+        assert(home.x < 0.1 || home.x > 0.9, `the title is gone before it's in the picture: ${home.x.toFixed(2)} across`);
+        assert(off(nearly) > 0.005, `still coming down a second and a half before: ${off(nearly).toFixed(4)}`);
+        assert(at.filter(({ ended }) => ended >= down.ended).every((spot) => off(spot) < 0.002), `and at rest from then on: ${off(down).toFixed(4)}`);
+    } finally {
+        putAway(sky);
+        scene?.dispose();
+        sky.remove();
+    }
 });
 
 test('flight film: a browser that says it can and never finishes is asked once more, then it\'s a no for a day; a yes is for that browser', async () => {
@@ -94,8 +127,8 @@ test('flight film: it opens on the flight\'s rare moment at its best, and is nev
     assert(filmSeconds(course, country) === plain, 'one in the song makes the video no longer');
     for (const name of ['dawnballoons', 'dawnfire']) {
         const morning = flightWith(name, course, { world });
-        const after = filmSeconds(course, morning) - (plain - 13); // from the last note to the video's end
-        const best = RISE + READ + bestOf(world, course, morning).seconds;
+        const after = filmSeconds(course, morning) - (plain - DOWN - 1); // from the last note to the video's end
+        const best = LIGHT + bestOf(world, course, morning).seconds;
         assert(after > best + 1 && after < best + 5, `${name} is in its own video: at its best ${best} s after the last note, over at ${after}`);
     }
 

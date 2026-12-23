@@ -4,7 +4,7 @@
 // (two bones, as a leg is), so a foot that is down stays down and the weight goes over it.
 
 import * as THREE from 'three';
-import { BENT, HAND, PAINT } from '../paint.js';
+import { BENT, HAND, PAINT, WASHED } from '../paint.js';
 import { LISTEN } from './listen.js';
 
 export const TAU = Math.PI * 2;
@@ -99,9 +99,9 @@ vec3 posed(sampler2D t, float id, float clip, float phase) {
 /**
  * Bakes an animal: `clips` is a list of `(phase) => Shape`, every one with the same points in the same order. Returns
  * `herd(count)`: a mesh of that many, each set by `put(i, { x, y, z, heading, size, pitch, roll, clip, phase, other, over, coat, points })`
- * (`other` a second clip and `over` how far eased into it), then `commit(n)`.
+ * (`other` a second clip and `over` how far eased into it), then `commit(n)`. One that `comes` and goes is washed in by its material's `uIn`.
  */
-export function bake(U, clips, { keep, glow = 0, pale = 0 }) {
+export function bake(U, clips, { keep, glow = 0, pale = 0, comes = false }) {
     const first = clips[0](0);
     const points = first.paint.length;
     const rows = clips.length * FRAMES;
@@ -144,7 +144,7 @@ export function bake(U, clips, { keep, glow = 0, pale = 0 }) {
     const baked = { uPose: table(at), uFace: table(face), uBake: { value: new THREE.Vector4(points, rows, FRAMES, 0) } };
     const material = keep(new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        uniforms: { ...U, ...baked, uOwn: { value: glow }, uPale: { value: pale } },
+        uniforms: { ...U, ...baked, uOwn: { value: glow }, uPale: { value: pale }, ...(comes ? { uIn: { value: 1 } } : {}) },
         vertexShader: /* glsl */ `
 ${PAINT}
 ${HERD}
@@ -170,7 +170,9 @@ void main() {
 varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec3 vOwn; uniform vec3 uRim; uniform float uOwn, uPale;
 ${PAINT}
 ${HAND}
+${comes ? `uniform float uIn;
 void main() {
+    ${WASHED}` : 'void main() {'}
     vec3 n = normalize(vNormal);
     vec3 v = normalize(cameraPosition - vWorld);
     if (dot(n, v) < 0.0) n = -n;

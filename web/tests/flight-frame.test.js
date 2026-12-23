@@ -42,10 +42,13 @@ test('flight frame: the lowest ring, as wide as a new singer has it, is over the
     }
 });
 
-test('flight frame: a narrow song takes bigger steps, never so big that a semitone is a leap', () => {
-    assert(unitOf(course(55, 76)) === 0.7 && unitOf(course(60, 63)) === 1.2 && unitOf(course(60)) === 1.2, 'between its least and its most');
-    assert(Math.abs(unitOf(course(62, 74)) * 12 - 9.5) < 1e-9, 'an octave is as high as a wide song');
-    assert(unitOf({ ...course(62, 69), forks: [{ beat: 0, length: 1, midi: 52 }] }) === 0.7, 'the harmony counts');
+test('flight frame: a step is the same size in every song and key, so the plane is as big on a narrow tune as on a wide one', () => {
+    const wide = (song, [width, height, lens]) => viewOf(frameOf(song), { width, height, lens }).pixels * 1.54; // its wings (flight-plane.js)
+    for (const screen of SCREENS) {
+        const [narrow, octave] = [wide({ ...course(60, 62, 64, 65, 67, 69), key: 'C' }, screen), wide({ ...course(60, 72), key: 'C' }, screen)];
+        assert(narrow > octave * 0.9, `${screen}: ${narrow} px across, an octave's ${octave}`);
+    }
+    assert(unitOf(course(60, 63)) === unitOf(course(55, 76)), 'one size');
 });
 
 test('flight frame: a note is drawn on one line, however high the eye and however wide the lens', () => {

@@ -8,10 +8,13 @@
 import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { wordsCard, wordsRoom } from '../flight-words.js';
 import { courseFlown, flight } from '../kite-game.js';
-import { washed } from '../flight-wash.js';
+import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
+import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
 
 const END_SECONDS = 18; // the fireworks, and the sun up with all that may come with it (moments.js, 'dawn'), before the drawing stops
+
+const SLOW = 1800; // ms of making the picture again before a word is said about it: most never take that long
 
 const root = document.querySelector('[data-flight]');
 if (root) setUp(root);
@@ -20,12 +23,26 @@ function setUp(root) {
     const find = (name) => root.querySelector(`[data-${name}]`);
     const audio = find('audio');
     const canvas = find('sky');
+    const painting = root.querySelector('picture'); // under the live one, and in its place when there's none
+    const underneath = (on) => painting && (painting.style.opacity = on ? '' : 0);
     const [cover, controls, words, note, end] = ['cover', 'controls', 'words', 'note', 'end'].map(find);
     const data = JSON.parse(find('flown').textContent);
-    const course = courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, open: data.open ?? null }, data.rings);
+    const course = courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
     const line = unpackLine(data);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const show = (el, on) => (el.style.display = on ? el.dataset.shown : 'none');
+    /** A card comes and goes as in the game (flight-cards.js); one asked back while it leaves stays. */
+    const wanted = new Map();
+    function card(el, on, come = comes) {
+        const was = wanted.get(el) ?? el.style.display !== 'none';
+        wanted.set(el, on);
+        if (was === on) return;
+        if (on) {
+            show(el, true);
+            come(el);
+        } else goes(el, () => wanted.get(el) || show(el, false));
+    }
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // for the picture, never audio
     const lyrics = wordsCard(words, course, { still, tall: () => root.clientHeight });
 
     const clock = follow();
@@ -42,6 +59,14 @@ function setUp(root) {
     let air = null; // the birds' own AudioContext, made in a tap
     let birds = null; // { nest, song, dawn }
     let calls = 0; // the newest call's are the ones that sing
+    let stirs = false; // the plane is on the grass as the song begins, and lifts its nose first
+    const ending = endCard({
+        waited: () => phase === 'done' && !wanted.get(end),
+        show() {
+            card(end, true, settles);
+            end.querySelector('[data-again]').focus({ preventScroll: true });
+        },
+    });
 
     /** The birds of the land it was flown over (flight-birds.js), in time for the first long rest: nobody waits for them. */
     async function callBirds() {
@@ -77,8 +102,10 @@ function setUp(root) {
     async function paint() {
         making?.abort();
         const stop = (making = new AbortController());
+        if (scene) lifted(canvas, () => scene.render());
         scene?.dispose();
         scene = null;
+        canvas.style.transition = 'none'; // the copy fades, and leaves the paper
         canvas.style.opacity = 0;
         try {
             brushes ??= (await Promise.all([import('../kite-watercolor.js'), import('../flight-world/index.js'), import('three')]))[0];
@@ -100,13 +127,18 @@ function setUp(root) {
                 draw();
             } else scene.rest(0, {});
             scene.render();
-            // On the bare page it washes in, as the game's own start; over a painting, or with less motion asked for, it fades in.
-            const washes = phase === 'ready' && !still && !document.hidden && !root.querySelector('picture') && scene.layFrom();
+            // On bare paper it washes in, as the game's own start; over the painting, or with less motion asked for, it fades in.
+            const bare = phase === 'opening' || (phase === 'ready' && !painting);
+            const washes = bare && !still && !document.hidden && scene.layFrom();
+            canvas.style.transition = '';
             canvas.style.opacity = 1;
             root.dataset.drawn = '';
-            if (washes) washed(made, () => scene === made); // Play may be pressed meanwhile: it dries as they fly
+            // Play may be pressed meanwhile: it dries as they fly. Watched again, the flight waits till the plane is seen on its grass.
+            const there = washes ? washed(made, () => scene === made, phase === 'opening' ? 1500 : undefined) : wait(still ? 0 : 700);
+            if (phase === 'opening') await there;
         } catch (error) {
             if (error?.name === 'AbortError' || stop.signal.aborted) return;
+            underneath(true);
             console.warn('The plane could not be drawn', error); // heard all the same, over the painting
         }
     }
@@ -120,6 +152,11 @@ function setUp(root) {
         last = time;
         if (phase === 'playing') {
             const at = position();
+            const lead = data.beatZeroSeconds;
+            if (scene && stirs && at < Math.min(STIRS, lead / 3) - lead) { // off the grass as in the game, never in one frame
+                scene.rest(dt, { voiced: true });
+                return scene.render();
+            }
             flyTo(at);
             birds?.nest.follow(birds.song, at);
             const beat = at / course.secondsPerBeat;
@@ -149,9 +186,9 @@ function setUp(root) {
         scene?.finish(state);
         if (scene && birds && !document.hidden) birds.dawn.forEach((bird) => birds.nest.sing(bird, air.currentTime + bird.at));
         say(0);
-        show(controls, false);
-        show(end, true);
-        end.querySelector('[data-again]').focus({ preventScroll: true });
+        card(controls, false);
+        if (scene) ending.afterWin();
+        else ending.now(); // no picture, no fireworks to see first
     }
 
     function playing(on) {
@@ -167,18 +204,17 @@ function setUp(root) {
         root.dataset.flight = phase;
         cancelAnimationFrame(raf);
         say(0);
-        show(controls, false);
-        show(cover, true);
-        show(note, error?.name !== 'NotAllowedError'); // the browser wants another tap: the button is there
+        card(controls, false);
+        card(cover, true);
         note.textContent = note.dataset.failed;
+        card(note, error?.name !== 'NotAllowedError'); // the browser wants another tap: the button is there
     };
     /** Always from a tap: the element's sound begins inside it. */
     function start() {
         restart();
-        show(cover, false);
-        show(end, false);
-        show(note, false);
-        show(controls, true);
+        [cover, end, note].forEach((el) => card(el, false));
+        card(controls, true);
+        stirs = !!scene;
         phase = 'playing';
         root.dataset.flight = phase;
         audio.currentTime = 0;
@@ -195,11 +231,15 @@ function setUp(root) {
         restart();
         birds?.nest.hush();
         audio.pause();
-        show(end, false);
+        [end, controls].forEach((el) => card(el, false));
         if (!lost && brushes) {
-            show(note, true);
-            note.textContent = note.dataset.painting;
+            const slow = setTimeout(() => {
+                note.textContent = note.dataset.painting;
+                card(note, true);
+            }, SLOW);
+            underneath(false); // from paper, as every flight begins
             await paint();
+            clearTimeout(slow);
         }
         if (phase === 'opening') start();
     }
@@ -214,6 +254,8 @@ function setUp(root) {
         start();
         if (!brushes && !making) paint();
     });
+    root.addEventListener('click', ending.now); // a tap on the picture; the one that ends in a new flight has no card to bring
+    document.addEventListener('keydown', (event) => (event.target === document.body || root.contains(event.target)) && ending.keyed(event));
     root.querySelectorAll('[data-again]').forEach((button) => button.addEventListener('click', again));
     find('toggle').addEventListener('click', () => (audio.paused ? audio.play().catch(failed) : audio.pause()));
     audio.addEventListener('error', () => failed(audio.error));
@@ -244,6 +286,7 @@ function setUp(root) {
         making?.abort();
         scene?.dispose();
         scene = null;
+        underneath(true);
         canvas.style.opacity = 0;
     });
     new ResizeObserver(() => {

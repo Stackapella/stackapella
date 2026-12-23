@@ -1,6 +1,6 @@
 // The sound at the end of a flight (js/flight-victory.js): the rings chime the tune's shape as they go up, its last line comes back in bells
 // over its own chords, and lands home on the great firework; fuller the more was caught, soft for a quiet song, nothing for no rings.
-import { FIRST_LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
+import { FIRST_LIGHT, LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
 import { programme } from '/js/flight-world/wonders/farewell.js';
 import { chordAt, courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -39,6 +39,7 @@ test('victory: the song\'s last line comes back in its own rhythm and chords, an
     const lands = drums.at(-1).at;
     const opens = programme(1, RISE + READ - FIRST_LIGHT).map((shot) => FIRST_LIGHT + shot.at);
     assert(Math.abs(lands - opens.at(-4)) < 1e-9, `home at ${lands}, the fireworks at ${opens}`);
+    assert(LIGHT > opens.at(-1) + 1 && LIGHT < opens.at(-1) + 2.7, `the first light at ${LIGHT}, the last firework, ${opens.at(-1)}, still falling`); // it lives 2.7 s (finale.js)
     const bells = of(score, 'bell').filter((n) => n.at < lands).sort((a, b) => a.at - b.at);
     assert(bells.map((n) => pitch(n.midi)).join() === line.map((n) => pitch(n.midi)).join(), 'the bells play it');
     const home = chordAt(course, course.beats);
@@ -103,6 +104,7 @@ test('victory: made a piece at a time, played it never clips, home is the top of
     assert(peak(0, 0.99) < 1e-6, 'nothing before the first star');
     assert(peak(0, 9) > 0.3 && peak(0, 9) < 0.85, `peak ${peak(0, 9)}`);
     assert(power(4.12, 4.6) > 1.5 * power(1.2, 2.8) && power(4.12, 4.6) > power(5.6, 6.2), 'home is the top of it');
+    assert(power(LIGHT, LIGHT + 0.5) < 0.1 * power(4.12, 4.6), `as the light comes, and the first bird: ${power(LIGHT, LIGHT + 0.5)} after ${power(4.12, 4.6)}`);
     assert(peak(8, 9) < 0.01, `the sunrise: ${peak(8, 9)}`);
 });
 

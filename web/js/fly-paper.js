@@ -72,7 +72,7 @@
         var tall = window.innerHeight > window.innerWidth;
         var image = new Image();
         image.fetchPriority = 'high';
-        image.src = '/icons/fly/under/' + world(song()) + '-' + (tall ? 'tall' : 'wide') + '.webp';
+        image.src = '/icons/fly/under/' + world(api.song || song()) + '-' + (tall ? 'tall' : 'wide') + '.webp';
         var here = function () { return api.sheet() === sheet; };
         image.decode().then(function () {
             setTimeout(function () {

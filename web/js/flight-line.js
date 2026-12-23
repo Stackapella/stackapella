@@ -10,7 +10,7 @@ export const FINE = 20; // the line's own steps to a semitone: 5 cents, finer th
  * spring). Watched again, what comes next is known, so the rules run this far ahead of the sound and ear and eye agree. Measured by
  * tests/flows/kite_watch.py.
  */
-export const LEAD = 0.17;
+export const LEAD = 0.145;
 /** And its nose this far ahead of that, in steps: known, a move can begin as a real one does, nose first. Live, nothing is known before it's sung. */
 export const SOONER = 8;
 const CONSONANT = 5; // and this many more over a gap in the voice, so a move goes on through a consonant and never begins long before its note

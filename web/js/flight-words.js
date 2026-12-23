@@ -56,6 +56,25 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
     let rows = new Map(); // by index: its element, its words' and their paint
     let on = null;
     let last = null; // the last beat shown
+    let fading = null;
+    const settle = () => {
+        fading?.cancel();
+        fading = null;
+    };
+    /** The card comes and goes as the rest is painted, never in one frame; what's read aloud is there and gone at once. */
+    function fade(there) {
+        const from = fading ? getComputedStyle(paper).opacity : there ? 0 : 1;
+        settle();
+        const moves = !still && paper.animate;
+        paper.style.display = there || moves ? 'block' : 'none';
+        if (!moves) return;
+        const now = (fading = paper.animate([{ opacity: from }, { opacity: there ? 1 : 0 }], { duration: there ? 200 : 300, easing: 'ease', fill: 'both' }));
+        now.onfinish = () => {
+            if (fading !== now) return;
+            if (!there) paper.style.display = 'none';
+            settle();
+        };
+    }
 
     /** One row, its words where they stay. */
     function rowOf(index) {
@@ -92,11 +111,14 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
         const sizes = Object.fromEntries(Object.entries(height < 500 ? LOW : PAGE).map(([name, px]) => [name, name === 'least' || name === 'pad' ? px : px * larger]));
         sheet = lyricSheet(course, { wide, width: Math.min(room, 640), ...sizes, still });
         rows = new Map();
+        const there = on !== null;
         on = null;
+        settle();
         paper.replaceChildren();
         Object.assign(paper.style, { width: `${Math.ceil(sheet.width) + 2 * SIDES}px`, height: `${sheet.height}px`, display: 'none' });
         read.textContent = '';
         if (last !== null) show(last);
+        if (there) settle(); // measured again, not come again
     }
 
     function show(beat) {
@@ -104,7 +126,7 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
         const look = sheet && lyricLook(sheet, beat);
         if (!look) return hide(beat);
         if (on !== look.row) {
-            paper.style.display = 'block';
+            if (on === null) fade(true);
             read.textContent = sheet.rows.slice(look.row, look.row + 2).map((row) => row.words.map(({ text }) => text).join(' ')).join(' ');
             on = look.row;
         }
@@ -152,7 +174,7 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
         last = beat;
         if (on === null) return;
         on = null;
-        paper.style.display = 'none';
+        fade(false);
         read.textContent = '';
     }
 
@@ -178,7 +200,7 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
         away() {
             here = false;
             sized.disconnect();
-            place.replaceChildren();
+            read.textContent = ''; // the card goes with its place, which fades (views/kite.js)
         },
     };
 }

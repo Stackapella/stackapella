@@ -607,24 +607,34 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const herd = animal(wader ? 'heron' : 'goose').herd(scene, n, { shadow: false, order: 6 });
         const flock = Array.from({ length: n }, (_, i) => ({ row: Math.floor(i / 2) + 1, wing: i % 2 ? -1 : 1, own: roll() * 6, phase: roll(), up: (roll() - 0.5) * 0.25, wide: 0.95 + roll() * 0.15, rate: (wader ? 1.5 : 2.4) + roll() * 0.3 }));
         flock.forEach((_, i) => herd.dress(i, pigment(wader ? 0xfffaf0 : 0xfbf1e2), pigment({ egrets: 0xf3e6d2, storks: 0x2c2733 }[cross] ?? 0x5a5260)));
-        let [last, went] = [null, null];
+        let [last, went, on] = [null, null, null]; // where the plane was, the way it was going, and where they are once they've left it
         return {
             herd,
-            update(plane, dawn, dt) {
-                const on = dawn > 0.4;
-                if (!on) return herd.commit(0);
-                const way = last ? [(plane.x - last[0]) / Math.max(dt, 1e-3), (plane.y - last[1]) / Math.max(dt, 1e-3), (plane.z - last[2]) / Math.max(dt, 1e-3)] : [0, 0, -8];
+            update(plane, grown, lands, dt) {
+                if (!grown || !last) {
+                    // They come a frame after it: which way it's going isn't known till then, and they'd swing round it.
+                    if (grown) last = [plane.x, plane.y, plane.z];
+                    return herd.commit(0);
+                }
+                // It comes down by the water; they go on over the hills as they were going.
+                if (lands && went) on ??= { x: last[0], y: last[1], z: last[2], grown };
+                const way = on ? went : [(plane.x - last[0]) / Math.max(dt, 1e-3), (plane.y - last[1]) / Math.max(dt, 1e-3), (plane.z - last[2]) / Math.max(dt, 1e-3)];
                 last = [plane.x, plane.y, plane.z];
-                if (Math.hypot(way[0], way[2]) < 0.5) way.splice(0, 3, ...(went ?? [0, 0, -8])); // it hangs far off at the last: they keep the way they had, or they'd all fall into one place
+                if (on) {
+                    way[1] += (1.6 - way[1]) * Math.min(1, dt);
+                    [on.x, on.y, on.z] = [on.x + way[0] * dt, Math.max(on.y + way[1] * dt, lay.height(on.x, -on.z / BEAT) + 4), on.z + way[2] * dt];
+                } else if (Math.hypot(way[0], way[2]) < 0.5) way.splice(0, 3, ...(went ?? [0, 0, -8])); // it hangs far off at the last: they keep the way they had, or they'd all fall into one place
                 else went = way.slice();
+                const { x: ax, y: ay, z: az } = on ?? plane;
+                const big = Math.sqrt(on?.grown ?? grown); // half its own growing keeps them clear of its wings, and all in the picture
                 const l = Math.hypot(way[0], way[2]) || 1;
                 const [fx, fz] = [way[0] / l, way[2] / l];
                 const t = U.uTime.value;
                 flock.forEach((g, i) => {
                     g.phase += dt * g.rate;
-                    const back = g.row * 1.55 + 0.4;
-                    const out = g.wing * g.row * 1.5 * g.wide + Math.sin(t * 0.7 + g.own) * 0.14;
-                    herd.put(i, { x: plane.x - fx * back - fz * out, y: plane.y + g.up + g.row * 0.3 - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: plane.z - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - (cross === 'storks' ? 0.1 : 0.8)) / 0.15), shade: 0 });
+                    const back = (g.row * 1.55 + 0.4) * big;
+                    const out = g.wing * g.row * 1.5 * g.wide * big + Math.sin(t * 0.7 + g.own) * 0.14;
+                    herd.put(i, { x: ax - fx * back - fz * out, y: ay + (g.up + g.row * 0.3) * big - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: az - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92 * big, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - (cross === 'storks' ? 0.1 : 0.8)) / 0.15), shade: 0 });
                 });
                 herd.commit(n);
             },
@@ -645,14 +655,14 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
             }
         },
         /** Each frame, after the land's; `full` false on a slow phone, when only what's near is kept. */
-        update({ beat, dt, plane, dawn, full }) {
+        update({ beat, dt, plane, full, grown = 0, lands = false }) {
             for (const act of acts) {
                 const on = beat >= act.from && beat <= act.to;
                 if (on) act.update(beat, still ? 0 : dt);
                 else if (act.on !== false) act.hide();
                 act.on = on;
             }
-            if (home && plane) home.update(plane, dawn, dt);
+            if (home && plane) home.update(plane, grown, lands, dt);
             if (full) hearths(beat, dt);
             air.commit();
             if (shown !== full) air.points.visible = shown = full;

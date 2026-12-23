@@ -143,6 +143,14 @@ function star(state, course, { kind, mine, other, beat, dt }) {
     state.events.push({ type: 'harmony', kind });
 }
 
+/** Whether the song's last note was really sung, where there's no ring on it to catch: a good part of it, never a breath into it. `held`, `{ sung }`, keeps the count, a voice's own. */
+export function sangLast(held, course, { beat, heard, dt }) {
+    const last = course.notes.at(-1);
+    if (beat < last.beat) held.sung = 0;
+    else if (heard !== null && beat < last.beat + last.length) held.sung += dt / course.secondsPerBeat;
+    return held.sung >= Math.min(1, last.length * 0.4);
+}
+
 const EASY = 0.6; // beats either side that a point of the drawn line is taken over, so a step between notes is a curve
 const STROKE = 0.5; // beats: a shorter stretch is a breath or a slip, no line
 

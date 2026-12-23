@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { heightsOf } from '../../flight-frame.js';
 import { Shapes } from '../build.js';
-import { HAND, OVER, PAINT, pigment } from '../paint.js';
+import { HAND, OVER, PAINT, pigment, WASHED } from '../paint.js';
 
 const SILKS = [[0xe4604e, 0xf9ebcf], [0xf1b63f, 0xe4604e], [0x3f8fae, 0xf6efdc], [0xe884a0, 0xfbe6d8], [0x5aa77f, 0xf7e08a], [0x7f74c2, 0xf6c9a2], [0xf0803c, 0xfbe9b8], [0xf6efdf, 0xd8566a]];
 
@@ -161,7 +161,7 @@ export function tallShip(scene, U, { keep }) {
     const pick = (from, size) => new THREE.Float32BufferAttribute(own.flatMap((v, i) => (i % 5 >= from && i % 5 < from + size ? [v] : [])), size);
     geometry.setAttribute('aSail', pick(0, 4));
     geometry.setAttribute('aYard', pick(4, 1));
-    const shared = { ...U, uT: { value: -1 }, uLevel: { value: 0 } };
+    const shared = { ...U, uT: { value: -1 }, uLevel: { value: 0 }, uIn: { value: 1 } };
     const make = (mirrored) => {
         const mesh = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
             side: THREE.DoubleSide, uniforms: { ...shared, uMirror: { value: mirrored ? 1 : 0 } },
@@ -184,10 +184,11 @@ void main() {
     vWorld = w.xyz; vNormal = normalize(mat3(modelMatrix) * n); vColor = aColor; vec4 mv = viewMatrix * w; vDist = -mv.z; gl_Position = projectionMatrix * mv;
 }`,
             fragmentShader: /* glsl */ `
-uniform float uMirror, uLevel; uniform vec3 uRim; varying vec3 vWorld, vNormal, vColor; varying float vDist, vSail, vDown;
+uniform float uMirror, uLevel, uIn; uniform vec3 uRim; varying vec3 vWorld, vNormal, vColor; varying float vDist, vSail, vDown;
 ${PAINT}
 ${HAND}
 void main() {
+    ${WASHED.replaceAll('uIn', 'min(1.0, uIn * 1.8)')}
     vec3 n = normalize(vNormal), v = normalize(cameraPosition - vWorld); if (dot(n, v) < 0.0) n = -n;
     vec4 m = nz(vWorld.xy * 0.12 + vWorld.z * 0.05);
     float d = dot(n, uLight) + (m.r - 0.5) * 0.3; float tone = smoothstep(0.0, 0.55, d);
@@ -205,7 +206,8 @@ void main() {
     c += vColor * vec3(1.0, 0.6, 0.26) * uNight * (vSail > 0.5 ? 0.62 : 0.3) * exp(-max(up - 3.0, 0.0) * 0.13) * (0.8 + 0.4 * m.r);
     float a = 1.0;
     if (uMirror > 0.5) { a = 0.5 * smoothstep(0.34, 0.6, nz(vec2(vWorld.x * 0.05, vWorld.y * 0.34 + uTime * 0.05)).g + 0.12) * exp(-abs(vWorld.y - cameraPosition.y) * 0.004); c *= 0.8; }
-    gl_FragColor = vec4(inAir(c, vWorld, vDist), a);
+    // Going, she's the haze's own color before there's less of her; coming, the same the other way.
+    gl_FragColor = vec4(mix(airAt(vWorld.xz - cameraPosition.xz), inAir(c, vWorld, vDist), smoothstep(0.0, 1.0, uIn)), a);
 }`,
         })));
         mesh.frustumCulled = false;

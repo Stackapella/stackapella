@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { canStand } from '../life/footing.js';
 import { LAND } from '../life/landmap.js';
 import { clamp, ease, mix } from '../life/rig.js';
-import { BENT, HAND, OVER, PAINT, pigment } from '../paint.js';
+import { BENT, HAND, OVER, PAINT, pigment, WASHED } from '../paint.js';
 
 /** The land's own map is made after the guests are (index.js): a material that reads it takes it as it's compiled. */
 export function readsLand(material, U) {
@@ -26,8 +26,6 @@ float imageAt(vec3 w) {
     return wet * strokes * exp(-max(uLevel - w.y, 0.0) * 0.055);
 }
 `;
-/** A guest is washed in and out, a speck of the paper at a time, as everything in this country is: `uIn` 0 to 1. */
-const WASHED = 'if (uIn < 0.995 && 0.02 + 0.6 * hash1(floor(gl_FragCoord.xy) * 0.137 + 3.1) + 0.38 * nz(gl_FragCoord.xy * 0.011).b > uIn) discard;';
 const RIPPLED = 'w.y = 2.0 * uLevel - w.y; w.x += sin(w.y * 2.1 + uTime) * 0.07 * min(uLevel - w.y + 0.4, 3.0);';
 
 /** A baked herd's own paint, that can be washed in (`wash`, 0 to 1) and hold a light of its own (`glow`, 0 to 1): `{ wash, glow }`, uniforms. `bill`: whatever's past its dark points is a swan's orange. */
@@ -125,6 +123,27 @@ export function wholeIn(camera, x, y, z, wide) {
     looked.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
     const half = Math.max(0, -looked.z / camera.projectionMatrix.elements[0] - wide);
     return x + clamp(looked.x, -half, half) - looked.x;
+}
+
+const RINGS = 0.125; // how far right of the middle of a phone's picture the rings reach, as a slope, on its side as well as upright
+/**
+ * `x` moved so that what's there, `wide` to either side, has the picture's right to itself: clear of the rings and the plane, which on a phone leave no room
+ * between them and the notes, and `whole` in the picture where there's room for both.
+ */
+export function besideRings(camera, plane, x, y, z, wide, whole = true) {
+    if (!camera.projectionMatrix || !plane) return x;
+    looked.copy(plane).applyMatrix4(camera.matrixWorldInverse);
+    const inner = Math.max(RINGS, (looked.x + 1.4) / -looked.z);
+    looked.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    const least = -looked.z * inner + wide;
+    return x + Math.max(least, whole ? Math.min(looked.x, -looked.z / camera.projectionMatrix.elements[0] - wide) : looked.x) - looked.x;
+}
+
+/** Where that room is, for what goes about in it: the x at `y` and `z` that's `k` of the way over it, 0 beside the rings to 1 at the picture's edge. */
+export function inTheClear(camera, x, y, z, k) {
+    if (!camera.projectionMatrix) return x + mix(2, 6, k);
+    looked.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    return x + mix(RINGS, 1 / camera.projectionMatrix.elements[0], k) * Math.max(17, -looked.z) - looked.x; // what's as near as you are is further out, and goes by your shoulder
 }
 
 /** A mesh that's never culled, added to the scene. */

@@ -130,8 +130,21 @@ test('flight words: on a page the card keeps one size, reads as text and is gone
         card.show(1.5);
         assert(place.querySelector('[data-word="now"]').textContent === 'two' && place.querySelectorAll('[data-word="now"]').length === 1, 'one word marked');
         assert(place.firstElementChild.getAttribute('aria-hidden') === 'true' && place.lastElementChild.textContent === 'one two three four five six seven eight' && !place.querySelector('[aria-live], [role="status"]'), 'read as two rows, never announced');
+        const paper = place.firstElementChild;
+        await Promise.all(paper.getAnimations().map((one) => one.finished));
         card.show(20);
-        assert(place.firstElementChild.style.display === 'none' && !place.lastElementChild.textContent, 'gone after the last');
+        assert(!place.lastElementChild.textContent && paper.style.display === 'block' && paper.getAnimations().length === 1, 'nothing left to read, the card fading');
+        card.show(1.5);
+        assert(place.lastElementChild.textContent && paper.style.display === 'block', 'back again meanwhile');
+        card.hide();
+        for (const from = performance.now(); paper.style.display !== 'none' && performance.now() - from < 3000; ) await new Promise((r) => setTimeout(r, 20));
+        assert(paper.style.display === 'none', 'faded out');
+        assert(!paper.getAnimations().length, 'gone after the last');
+        const calm = wordsCard(place, course, { tall: () => 800, still: true });
+        calm.show(1.5);
+        assert(place.firstElementChild.style.display === 'block' && !place.firstElementChild.getAnimations().length, 'with less motion it is there');
+        calm.hide();
+        assert(place.firstElementChild.style.display === 'none' && !place.lastElementChild.textContent, 'and gone, at once');
     } finally {
         card.away();
         place.remove();

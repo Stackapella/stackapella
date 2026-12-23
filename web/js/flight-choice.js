@@ -39,13 +39,17 @@ export function lookOf(world, course, flight) {
 /** How much it matters that each is another than last time: the first picture and what stands along the sky most of all. */
 const MATTERS = { opening: 4, skyline: 4, weather: 3, second: 3, through: 2, first: 2, evening: 2, morning: 2, night: 1, sun: 2, season: 1, lie: 1 };
 
-/** How like the last flights one is: 0 like none of them. The last counts for most: its first picture and its skyline never come twice running where there's another. */
-function likeness(look, moments, before) {
+const WONDER = 2; // how much a land's own wonder counts for each time it came of late: it's to be hoped for, never to be counted on
+
+/** How like the last flights one is: 0 like none of them. The last counts for most: its first picture and its skyline never come twice running where there's another, nor a land's own wonder three times. */
+function likeness(look, { own, moments }, before) {
+    const third = before.length > 1 && own.some(({ name }) => before[0].own.includes(name) && before[1].own.includes(name));
     return before.reduce((sum, was, i) => {
         const same = Object.entries(MATTERS).reduce((t, [key, much]) => t + (look[key] === was.look[key] ? much : 0), 0);
         const again = moments.filter(({ name }) => was.moments.includes(seedOf(name))).length;
-        return sum + (same + 8 * again) * 0.62 ** i + (i || !(look.opening === was.look.opening || look.skyline === was.look.skyline) ? 0 : 100);
-    }, 0);
+        const wonders = own.filter(({ name }) => was.own.includes(name)).length;
+        return sum + (same + 8 * again + WONDER * wonders) * 0.62 ** i + (i || !(look.opening === was.look.opening || look.skyline === was.look.skyline) ? 0 : 100);
+    }, third ? 100 : 0);
 }
 
 /** How much a rare one already met counts against a flight: enough to choose any other, and where all have been met, the one longest ago. */
@@ -70,7 +74,7 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
     const world = worldFor(course.song);
     const picked = FIRST_LANDS[course.song?.id];
     if (first && picked !== undefined && !record.last.some(([flight]) => flight === picked)) return picked;
-    const before = record.last.map(([flight, at, ...moments]) => ({ look: lookOf(NAMES[at] ?? world, course, flight), moments }));
+    const before = record.last.map(([flight, at, ...moments]) => ({ look: lookOf(NAMES[at] ?? world, course, flight), moments, own: happens(NAMES[at] ?? world, course, flight).own.map(({ name }) => name) }));
     // Which kind of flight comes first, by the odds alone. A likelier first rare moment is a rare one, never more legends.
     const early = record.flown < EARLY;
     const luck = roll() / 2 ** 32;
@@ -82,7 +86,7 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
         found += 1;
         const what = happens(world, course, flight);
         const look = lookOf(world, course, flight);
-        const like = likeness(look, what.moments, before) + metBefore(what.moments, record.seen) + (early ? plainness(look, what) : 0);
+        const like = likeness(look, what, before) + metBefore(what.moments, record.seen) + (early ? plainness(look, what) : 0);
         if (!best || like < best.like) best = { flight, like };
     }
     return best?.flight ?? numbered(roll());

@@ -41,6 +41,8 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     # Any singer, the game open to all: only staff ask for a song that isn't listed yet.
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    # A page left while Chrome is still making its first database holds up the next page's for seconds, or for good (2026-12-23): made first.
+    f.run("await (await import('/js/db.js')).keys('projects')")
     f.run("localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockFlySong', '1')")
     twinkle, first, second = f.js("(async () => { const songs = await import('/js/flight-songs.js'); return [songs.FIRST_SONG, songs.STAND_IN, songs.NEXT_SONG]; })()")
 
@@ -132,6 +134,8 @@ def journey(f):
     under = f.js("(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.templatePartKey === 'soprano'); return { shift: session.project.transpose, kind: session.guideVoices[part.id]?.kind, credit: session.guideVoices[part.id]?.credit, loading: !!session.guideVoices[part.id]?.loading, heard: session.guideHeard }; })()")
     assert under == {"shift": -3, "kind": "real", "credit": "Ada E.", "loading": False, "heard": True}, f"the voice under them: {under}"
     f.wait(f"{PHASE} === 'done'", timeout=90, what="the end")
+    f.run("document.querySelector('[data-kite]').click()")  # a tap brings the card at once
+    f.wait("document.querySelector('[data-kite-end]')", timeout=1, what="the end card, by a tap")
     assert "Ada E." in f.js("document.querySelector('[data-kite-voice]')?.textContent ?? ''"), "whose voice it was"
     f.shot("end-with-a-voice")
     # In Sing the same song never has it: there a voice is the song's own, in its own key.

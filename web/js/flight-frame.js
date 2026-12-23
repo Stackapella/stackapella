@@ -7,7 +7,7 @@
 // the eye is and however wide the lens, a pitch at the plane's distance is drawn on the same line. Pure, no three.js: the land reads it too.
 //
 //   const at = heightsOf(course);                                 at(midi): any pitch's height, over the song's own floor
-//   const unit = unitOf(course);                                  a semitone's, all round
+//   const unit = unitOf();                                        a semitone's, all round, in every song
 //   const frame = frameOf(course);                                its lowest and highest, the foot of its lowest ring, and the staff's lines
 //   const view = viewOf(frame, { width, height, lens, top, foot, words });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note; `words`, under the staff
 //   heightIn(view, frame, y)                                      px from the top, for the height `y`
@@ -16,7 +16,11 @@ import { LINES, staffOf } from './flight-staff.js';
 import { widestOf } from './flight-reach.js';
 import { inThePicture } from './kite-game.js';
 
-const [LEAST, MOST, SPAN] = [0.7, 1.2, 9.5]; // world units a semitone, up, and what a song's range comes to between them
+/**
+ * World units a semitone, up, the same in every song and key: the picture is fitted to the staff's five lines whatever the tune, so a bigger step
+ * for a narrow song only put the eye further back, and the plane was smallest on the song everyone meets first (2026-12-23).
+ */
+const SEMITONE = 0.7;
 export const NEAREST = 11; // the plane's no nearer than this, so a song of three notes isn't flown in close-up
 const TOP = 76; // px kept over the highest note: Back, and a dab's own half
 const BOTTOM = 170; // and under the lowest: the words' two rows (js/flight-words.js: 83, or 89 on a computer), half the plane, and air between
@@ -37,14 +41,12 @@ function hungOf(course) {
     const staff = staffOf(course);
     const steps = sungIn(course).map(staff.stepOf);
     const [least, most] = [Math.min(...steps), Math.max(...steps)];
-    // By the song's own span, so its heights are the same in every key, and so is the land under them.
-    const unit = Math.max(LEAST, Math.min(MOST, SPAN / Math.max(1, ((most - least) * 12) / 7)));
     const floor = staff.stepOf(course.low);
-    const heightOf = (step) => (step - floor) * ((unit * 12) / 7);
+    const heightOf = (step) => (step - floor) * ((SEMITONE * 12) / 7);
     const [low, high] = [heightOf(least), heightOf(most)];
     const feet = course.notes.map(({ midi }, i) => heightOf(staff.stepOf(midi - widestOf(course, i).down)));
     const frame = { low, high, foot: Math.min(...feet), middle: (low + high) / 2, reach: (high - low) / 2, lines: [heightOf(LINES[0]), heightOf(LINES.at(-1))] };
-    const made = { open: course.open, notes: course.notes, forks: course.forks, octave: course.octave, staff, unit, heightOf, frame };
+    const made = { open: course.open, notes: course.notes, forks: course.forks, octave: course.octave, staff, heightOf, frame };
     kept.set(course, made);
     return made;
 }
@@ -52,8 +54,8 @@ function hungOf(course) {
 /** The staff it's flown on (flight-staff.js). */
 export const staffIn = (course) => hungOf(course).staff;
 
-/** World units a semitone, up, taken all round (seven steps to twelve): more for a narrow song, so its high notes are high over its low ones too. */
-export const unitOf = (course) => hungOf(course).unit;
+/** World units a semitone, up, taken all round (seven steps to twelve). */
+export const unitOf = () => SEMITONE;
 
 /** The height of a place on the staff, 0 its bottom line, over the song's own floor, in world units. */
 export const heightOfStep = (course) => (step) => hungOf(course).heightOf(step);

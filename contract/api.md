@@ -3635,9 +3635,10 @@ on this project; `409 share_updating`: an earlier new mix for it is still being 
 way).
 
 **A flight of Fly the Song** (docs/fly-replay-plan.md, step 2): optional `flight`, what the page needs to fly the plane as it was
-sung, beside the mix it's heard with. `{ "v": 1, "land": 3141592653, "octave": -12, "shift": 3, "open": 2.5, "part": "soprano", "fork": null,
+sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -12, "shift": 3, "open": 2.5, "part": "soprano", "fork": null,
 "from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null, "moment": "comet" }`, and no other field (`422`):
-- `v`, the rules' version, 1; `land`, the country's number, 0 to 281474976710655 (since 2026-12-23; before, to 4294967295): it says too which of the game's books of chances it's read by, so a shared flight is the
+- `v`, the version of the game's rules it was flown by, 1 or 2 (2 since 2026-12-23), so it's flown again by the same: one kept from before that says none is 1, and a page
+  that doesn't know the version yet flies it by the newest it has, never an error; `land`, the country's number, 0 to 281474976710655 (since 2026-12-23; before, to 4294967295): it says too which of the game's books of chances it's read by, so a shared flight is the
   same land for ever; a page that doesn't know the book yet shows the newest it has, never an error; `octave`, how far the tune is from the voice (-24 to 24,
   by 12); `shift`, the key, in semitones from the song's own (-24 to 24);
 - `open` (optional, since 2026-12-22), how far its rings reached when it began, in semitones (1.1 to 2.5): left out or null, every ring was the closest;

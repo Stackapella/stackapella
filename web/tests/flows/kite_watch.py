@@ -65,6 +65,7 @@ def journey(f):
     # The second phrase four semitones off: its rings are missed.
     assert f.js(SING.replace("hz(midi)", "hz(i >= 9 && i < 16 ? midi + 4 : midi)")) == 35
     f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
+    f.wait("document.querySelector('[data-kite-end]')", timeout=10, what="the end card, after the win")
     sung = f.js(f"({{ rings: {ROOT}.dataset.kiteRingStates, stars: document.querySelector('[data-kite-result]').textContent, land: {ROOT}.dataset.kiteLand }})")
     assert "m" in sung["rings"] and "t" in sung["rings"], sung
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=15, what="Watch and listen")
@@ -101,6 +102,7 @@ def journey(f):
     # To its own end: the same rings, the same stars, back at the same card.
     sound.append(hear(f, 25))
     f.wait(f"{PHASE} === 'done'", timeout=60, what="its end")
+    f.wait("document.activeElement?.hasAttribute('data-kite-watch')", timeout=10, what="the same card, after the win again")
     assert f.js(f"{ROOT}.dataset.kiteRingStates") == sung["rings"], f"other rings: {f.js(ROOT + '.dataset.kiteRingStates')} for {sung['rings']}"
     assert f.js("document.querySelector('[data-kite-result]').textContent") == sung["stars"]
     lag = f.js(LAG)

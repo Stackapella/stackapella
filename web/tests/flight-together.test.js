@@ -1,7 +1,7 @@
 // Singing freely with a shared flight (js/flight-together.js): the sky answers a harmony and never says a word about anything else.
 import { STEP } from '/js/flight-ears.js';
 import { flightLine } from '/js/flight-line.js';
-import { drawnLine, flyFree, foldFor, freeFlight, meeting, soar, sungBy } from '/js/flight-together.js';
+import { drawnLine, flyFree, foldFor, freeFlight, meeting, sangLast, soar, sungBy } from '/js/flight-together.js';
 import { courseFrom, wayTo } from '/js/kite-game.js';
 import { assert, close, test } from './harness.js';
 
@@ -116,4 +116,21 @@ test('flight together: the line drawn at the end is a curve, with no slips in it
     assert(more.length === 0, 'a slip is no line');
     for (const [got, want] of [[line[0].beat, 0], [line[0].midi, 60], [line.at(-1).beat, 2.3], [line.at(-1).midi, 64]]) close(got, want, 1e-6);
     assert(line.slice(1).every(({ midi }, i) => Math.abs(midi - line[i].midi) < 2.5), JSON.stringify(line));
+});
+
+test('flight together: the last note is made by the voice that sang it, never by silence or a breath into it', () => {
+    const last = course.notes.at(-1);
+    const sang = (heardAt) => {
+        const held = { sung: 0 };
+        let made = false;
+        for (let beat = last.beat - 2; beat < last.beat + last.length + 2; beat += 0.02) {
+            made = sangLast(held, course, { beat, heard: heardAt((beat - last.beat) / last.length) ? last.midi : null, dt: 0.02 * course.secondsPerBeat });
+        }
+        return made;
+    };
+    assert(!sang(() => false), 'silence');
+    assert(!sang((k) => k < 0.1), 'the note before, held a moment too long');
+    assert(!sang((k) => k > 1), 'singing on after the song');
+    assert(sang((k) => k > 0 && k < 1), 'held to its end');
+    assert(sang((k) => k > 0.3), 'come to late, and held');
 });

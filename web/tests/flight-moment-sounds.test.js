@@ -1,7 +1,7 @@
 // What a rare moment sounds like (js/flight-moment-sounds.js): a ring caught while it's there rings a few tones of the chord, never the note
 // being sung or the next, and the end's bells say it once the tune is home, inside the end as it always was.
 import { figureOf, ringTones, SOUNDS, soundsOf, SUNRISE } from '/js/flight-moment-sounds.js';
-import { bellsFor, playVictory, READ, RISE, victoryOf } from '/js/flight-victory.js';
+import { bellsFor, LIGHT, playVictory, victoryOf } from '/js/flight-victory.js';
 import { flightWith, MOMENTS, momentsFor } from '/js/flight-world/wonders/moments.js';
 import { worldFor } from '/js/flight-world/worlds.js';
 import { chimePitch, chordAt, courseFrom, everyNote } from '/js/kite-game.js';
@@ -104,12 +104,11 @@ test('moment sounds: played, the end is no louder than it was, and the figure is
 test('moment sounds: what goes up with the sun waits for it, and a longer video is carried into the dawn and fades with the picture', async () => {
     const course = await song();
     const home = chordAt(course, course.beats);
-    const light = RISE + READ;
     for (const quiet of [false, true]) {
         const before = victoryOf(course, flown(course), { quiet });
         const dawn = victoryOf(course, flown(course), { quiet, moment: SUNRISE });
         assert(dawn.slice(0, before.length).every((note, i) => JSON.stringify(note) === JSON.stringify(before[i])), 'the end first, as it was');
-        assert(dawn.length === before.length + 4 && dawn.slice(before.length).every((note) => note.at > light && home.includes(pitch(note.midi))), 'then, with the light, its own');
+        assert(dawn.length === before.length + 4 && dawn.slice(before.length).every((note) => note.at > LIGHT && home.includes(pitch(note.midi))), 'then, with the light, its own');
         assert(victoryOf(course, flown(course), { quiet, until: 9 }).length === before.length, 'a short video ends as it did');
         const ctx = new OfflineAudioContext(2, 44100 * 14, 44100);
         const score = victoryOf(course, flown(course), { quiet, until: 13 });

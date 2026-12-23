@@ -72,7 +72,7 @@ test('flight: the tune sung on its beats catches all 28 rings; silence sinks the
     const state = flight(course);
     step(state, course, { beat: -1, midi: null, dt: 0.5 });
     assert(state.y === 62, 'the count-in waits');
-    step(state, course, { beat: 0.5, midi: null, dt: 0.5 });
+    step(state, course, { beat: 3, midi: null, dt: 0.5 }); // past the breath before the first note (tests/flight-rules.test.js)
     assert(Math.abs(state.y - (62 - DRIFT * 0.5)) < 1e-9, `inside a phrase it sinks: ${state.y}`);
     const [from] = course.gaps[0];
     assert(inBreath(course, from + 0.1), `a breath between phrases at ${from}`);

@@ -7,7 +7,7 @@ import { lightUniforms } from '/js/flight-world/light.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { LANDS, NATURE } from '/js/flight-world/places.js';
 import { FARTHER, wanderFor } from '/js/flight-world/wander.js';
-import { wonderUniforms } from '/js/flight-world/wonders/index.js';
+import { wonders, wonderUniforms } from '/js/flight-world/wonders/index.js';
 import { flightWith, MOMENTS, stageFor } from '/js/flight-world/wonders/moments.js';
 import { dice, journeyFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -31,12 +31,12 @@ function studio(course, world, seed, name) {
     const lay = layOfTheLand({ course, journey: journeyFor(world, course, seed, FARTHER[world]), seed, nature: NATURE[world], morning, today: wanderFor(world, seed), avoid: stage.avoid, BEAT, UNIT });
     const moment = stage.moments.find((one) => one.name === name);
     const spb = course.secondsPerBeat;
-    const { lead, lasts } = MOMENTS[name];
+    const { lead, lasts } = MOMENTS[name] ?? {};
     return {
         moment,
         U,
         kit: {
-            scene: new THREE.Scene(), U, keep: (thing) => thing, phone: true, still: false, pixels: { value: 1000 }, roll: dice(seed ^ 0x5e1), lay, course, beat: moment.beat, BEAT, UNIT, spb, pace: BEAT / spb, high: (course.high - course.low) * UNIT,
+            scene: new THREE.Scene(), U, keep: (thing) => thing, phone: true, still: false, pixels: { value: 1000 }, roll: dice(seed ^ 0x5e1), lay, course, beat: moment?.beat, BEAT, UNIT, spb, pace: BEAT / spb, high: (course.high - course.low) * UNIT,
             sunSide: morning.dusk < 0 ? -1 : 1, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, world, pigments: { ...LANDS[WORLDS[world].land], ...NATURE[world].pigments },
             taken() {}, clear: () => false, air: { throw() {} }, range: { moon: () => new THREE.Vector3(0, 0.3, -1), brink: () => 0.08 }, lead, lasts,
             bake: { sheet: (width, height) => new THREE.WebGLRenderTarget(width, height), wash() {}, draw() {}, read: (sheet) => new Uint8Array(sheet.width * sheet.height * 4) },
@@ -90,5 +90,75 @@ test('flight moments, drawn: each by its flight\'s number alone, and the world a
         } finally {
             Math.random = chance;
         }
+    }
+});
+
+test('flight moments, drawn: on a phone the swans and the kites have the right to themselves, and never cross a ring or the notes', async () => {
+    const course = courseFrom(await template);
+    const RING = 0.12; // how far to the right of the middle a ring reaches on a phone, as a slope (flight-reach.js)
+    const at = new THREE.Vector3();
+    const matrix = new THREE.Matrix4();
+    for (const name of ['swans', 'kite']) for (let i = 0, from = undefined; i < 6; i++) {
+        const seed = flightWith(name, course, { from, world: 'valley', most: 20000 });
+        from = seed + 1;
+        const { kit, moment } = studio(course, 'valley', seed, name);
+        const made = (await MOMENTS[name].draw())(kit);
+        const camera = new THREE.PerspectiveCamera(75, 0.46, 0.1, 900);
+        const plane = new THREE.Vector3();
+        let met = 0;
+        for (let t = -kit.lead; t < kit.lasts; t += 0.1) {
+            const now = moment.beat + t / kit.spb;
+            plane.set(kit.lay.path(now), 3, -now * BEAT);
+            camera.position.set(plane.x, 5, plane.z + 12);
+            camera.updateMatrixWorld();
+            made.run(t, now, camera, plane, 0.1, 1);
+            const [mesh] = made.things;
+            const spots = mesh.geometry.attributes.aSpot;
+            for (let k = 0; k < (spots ? spots.count : mesh.count); k++) {
+                if (spots) at.set(spots.getX(k), spots.getY(k), spots.getZ(k));
+                else at.setFromMatrixPosition((mesh.getMatrixAt(k, matrix), matrix));
+                at.applyMatrix4(camera.matrixWorldInverse);
+                if (at.z > -3) continue;
+                met += 1;
+                assert(at.x / -at.z > RING, `${name} ${k}, flight ${seed}, at ${t.toFixed(1)} s: ${(at.x / -at.z).toFixed(3)}`);
+            }
+        }
+        assert(met > 100, `${name} were there: ${met}`);
+    }
+});
+
+test('flight wonders, drawn: the ship and the bison have another place at the sunrise, and are never seen to go there', async () => {
+    const course = courseFrom(await template);
+    const spb = course.secondsPerBeat;
+    for (const [world, name] of [['sea', 'ship'], ['prairie', 'bison']]) for (const still of [false, true]) {
+        const seed = Array.from({ length: 200 }, (_, i) => i + 1).find((one) => { const { wonders: own, moments } = stageFor(world, course, one); return !moments.length && own.some((its) => its.name === name); });
+        const { kit, U } = studio(course, world, seed, null);
+        const morning = morningFor(world, seed, true);
+        const played = wonders(kit.scene, U, { ...kit, morning, still, stage: stageFor(world, course, seed), seed });
+        const camera = new THREE.PerspectiveCamera(60, 0.46, 0.1, 900);
+        const parts = kit.scene.children.filter((child) => child.material?.uniforms?.uIn);
+        assert(parts.length, `${name} can come and go`);
+        let before = null;
+        let [gone, came] = [false, false];
+        const end = course.beats + 1;
+        for (let f = -60; f < 60 * 18; f++) {
+            const beat = Math.min(end, end + f / 60 / spb);
+            U.uDawn.value = Math.min(1, Math.max(0, (f / 60 - 6.8) / 9));
+            camera.position.set(kit.lay.path(beat), 5, -beat * BEAT + 12);
+            played.update({ beat, dt: 1 / 60, camera, plane: new THREE.Vector3(0, 3, -beat * BEAT) });
+            const [mesh] = parts;
+            const { aSpot } = mesh.geometry.attributes;
+            const at = aSpot ? [aSpot.getX(0), aSpot.getY(0), aSpot.getZ(0)] : mesh.position.toArray();
+            const there = mesh.visible ? mesh.material.uniforms.uIn.value : 0;
+            // Against the eye, which goes with the plane till the last note.
+            const from = at.map((v, i) => v - camera.position.getComponent(i));
+            const moved = before ? Math.hypot(...from.map((v, i) => v - before.from[i])) / Math.hypot(...from) : 0;
+            if (before && Math.max(there, before.there) > 0.02) assert(moved < 0.02, `${name}${still ? ', at rest' : ''}: ${moved.toFixed(3)} in one frame, ${(f / 60).toFixed(2)} s after the song`);
+            if (before) assert(Math.abs(there - before.there) < 0.05, `${name}: neither there nor gone in one frame, at ${(f / 60).toFixed(2)} s`);
+            gone ||= f > 0 && !U.uDawn.value && there === 0;
+            came ||= U.uDawn.value > 0.5 && there === 1;
+            before = { from, there };
+        }
+        assert(gone && came, `${name} goes, and comes with the light: ${gone}, ${came}`);
     }
 });

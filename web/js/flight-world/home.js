@@ -202,3 +202,53 @@ export function homeOf(w) {
     for (let k = 0.1; k < 0.62; k += 0.07) w.taken(home.x + (eye - home.x) * k, home.beat - (home.beat - course.beats + 3) * k, 3.2);
     return place;
 }
+
+/** The plane's size at rest on a bare bank, for each unit it's away from the eye: as wide in the picture in every song, however far off the dry ground is. */
+export const RESTS = 0.1;
+
+/**
+ * With no house, where on the bank it comes down, to the right of the view and within it: `{ x, y, z, size, leans }`, or null with no dry ground there.
+ * It lies on the back of its wings, 0.55 of its size to each side and 0.42 behind (flight-plane.js), and leans as the ground does. `eye` is the camera's
+ * place, `turn` how far it looks to the side; `clear` says what stands where (index.js), and `between` which trees do before it (trees.js).
+ * There are 270 places to look at, too many for one frame of a phone: `banksFor` stops after each, for whoever has a few frames to look in.
+ */
+export function bankFor(where) {
+    const search = banksFor(where);
+    for (;;) {
+        const { done, value } = search.next();
+        if (done) return value;
+    }
+}
+
+export function* banksFor({ lay, clear, between = () => false, eye, aspect, turn, BEAT }) {
+    const reach = aspect > 1.2 ? 0.5 : 0.37 * aspect;
+    let [best, most, any] = [null, -Infinity, false];
+    for (const far of [46, 43, 40, 50, 54, 58, 62, 67, 72]) for (let across = 0.06; across < reach + 0.02; across += 0.015) {
+        yield;
+        const [x, z] = [eye.x + Math.tan(across + turn) * far, eye.z - far];
+        if (lay.shore(x, -z / BEAT) <= 1.8) continue;
+        any ||= across < reach && [40, 46, 54, 62, 72].includes(far);
+        const ground = lay.height(x, -z / BEAT);
+        const size = RESTS * Math.hypot(far, eye.y - ground);
+        const wings = [-1, 1].map((wing) => [x + 0.55 * wing * size, -(z + 0.42 * size) / BEAT]);
+        // The best has room for both its wings and nobody standing there, and is neither far nor near.
+        const room = Math.min(0.8, ...wings.map(([a, b]) => lay.shore(a, b)));
+        const good = (stands, hides) => room - (stands ? 3 : 0) - (hides ? 2 : 0) - Math.abs(far - 46) * 0.01 - across * 0.1;
+        // What's in the way only takes from it, and is slow to ask: only of a place that would be the best without.
+        if (good(false, false) <= most) continue;
+        const stands = clear(x, -z / BEAT, 0.7 * size);
+        if (good(stands, false) <= most) continue;
+        const now = good(stands, between(eye, x, ground, z, 0.5 * size));
+        if (now <= most) continue;
+        most = now;
+        const [left, right] = wings.map(([a, b]) => lay.height(a, b));
+        best = { x, y: Math.max((left + right) / 2 + 0.12 * size, ground + 0.34), z, size, leans: Math.max(-0.3, Math.min(0.3, Math.atan2(right - left, 1.1 * size))) };
+    }
+    return any ? best : null;
+}
+
+/**
+ * How it's turned as it flies away into the light where it can't land, `k` of the way: `[x, y, z]` for 'YXZ'. Nose up, as a plane flies: seen from behind and
+ * above, so the light falls across its wings. `[x, z]` is the way it's going; it comes in on a turn and is level at the last, with a little sway.
+ */
+export const awayPose = (k, x, z, still) => [0.5, Math.atan2(-x, -z) * 0.8, 0.75 * Math.max(0, 1 - k) + (still ? 0 : Math.sin(k * 21) * 0.06)];

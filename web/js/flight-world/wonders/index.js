@@ -36,6 +36,11 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
     const mid = new THREE.Vector3();
     const sunSide = morning.dusk < 0 ? -1 : 1;
 
+    /** Seconds since the last note, for a wonder `t` seconds after its own, on `beat`. */
+    const sinceSung = (t, beat) => Math.max(0, t - (course.beats - beat) * spb);
+    /** How much of one is there that has another place at the sunrise: it goes as the rings go up, while everyone's looking at the sky, and comes with the light. It never jumps, nor crosses over. */
+    const thereAt = (t, beat) => (U.uDawn.value > 0 ? ease(U.uDawn.value / 0.35) : 1 - ease((sinceSung(t, beat) - 0.6) / 2.6));
+
     const MAKE = {
         aurora: () => ({ run(t) { U.uAurora.value = still ? 1 : ease(t / 5.5); } }),
         lupins: (beat) => ({ run(t) { U.uLupin.value.set(still ? 1e4 : 6 + 26 * t + 5 * t * t, -beat * BEAT, ease(t / 0.8), 0); } }),
@@ -175,8 +180,10 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                     const off = (b - now) * BEAT + 16;
                     let x = camera.position.x + side * Math.max(phone ? 7.5 : 11, off * (phone ? 0.165 : 0.24));
                     const time = still ? 0 : U.uTime.value;
-                    const on = b > now - 5;
+                    const there = thereAt(t, beat);
+                    const on = b > now - 5 && there > 0;
                     const dawn = U.uDawn.value;
+                    made.u.uIn.value = there;
                     if (dawn > 0) {
                         // The last of her: all sail set, standing out across the sun as it comes up.
                         const far = 118;
@@ -198,7 +205,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                     }
                     made.u.uLevel.value = level;
                     made.u.uT.value = still ? 60 : t;
-                    if (on && !still && t > -20 && roll() < 0.3) air.throw(DROP, [x + Math.sin(side * 0.42) * 9 + (roll() - 0.5) * 2, level + 0.3, -b * BEAT - 9 + roll() * 2], [(roll() - 0.5) * 3, 1.5 + roll(), 0.5], 0.8, 0.3, 0.1, 5);
+                    if (on && !still && t > -20 && roll() < 0.3 && there === 1) air.throw(DROP, [x + Math.sin(side * 0.42) * 9 + (roll() - 0.5) * 2, level + 0.3, -b * BEAT - 9 + roll() * 2], [(roll() - 0.5) * 3, 1.5 + roll(), 0.5], 0.8, 0.3, 0.1, 5);
                 },
             };
         },
@@ -247,7 +254,9 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
             let first = null; // when the light came, for their last crossing
             return {
                 early: 30,
-                run(t, now, camera, plane, dt) {
+                run(t, sung, camera, plane, dt) {
+                    const there = thereAt(t, beat);
+                    herd.mesh.material.uniforms.uIn.value = there;
                     if (U.uDawn.value > 0) {
                         // At first light, far off, they cross in front of the sun and are gone.
                         first ??= t;
@@ -257,11 +266,14 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                             const x = lay.path(far) + sunSide * (30 + (i / n) * 34 + one.across * 3 - on);
                             const b = far + one.across * 4.6 + (i % 5) * 0.9;
                             const y = lay.height(x, b);
-                            herd.put(i, { x, y, z: -b * BEAT, heading: sunSide * (Math.PI / 2 - 0.12 * one.across), size: one.size, clip: RUN, phase: (still ? 0 : t * 1.15) + one.phase, ground: y });
+                            herd.put(i, { x, y, z: -b * BEAT, heading: sunSide * (Math.PI / 2 - 0.12 * one.across), size: one.size, clip: RUN, phase: (still ? 0 : t * 1.15) + one.phase, ground: y, shade: there });
                         });
                         herd.commit(n);
                         return;
                     }
+                    // The song over, they run on, out of sight.
+                    const now = sung + (still ? 0 : Math.max(0, sinceSung(t, beat) / spb - (sung - course.beats)));
+                    if (!there) return herd.commit(0);
                     // Out on one side of the way, slanting over it far ahead and away; we come up with the last of them.
                     const head = beat + 20 + (now - beat) * speed;
                     if (head < now - 4 || now < beat - 26) return herd.commit(0);
@@ -273,10 +285,11 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                         const x1 = at(b + 0.3, one.across);
                         const wet = lay.shore(x, b) < 0.3;
                         const phase = now * strides + one.phase;
-                        herd.put(i, { x, y: y - (wet ? 0.35 : 0), z: -b * BEAT, heading: Math.atan2(-(x1 - x), 0.3 * BEAT), size: one.size, pitch: clamp((lay.height(x1, b + 0.3) - y) / 1.1, -0.3, 0.3) * 0.7, clip: RUN, phase: still ? 0.2 : phase, ground: y });
+                        herd.put(i, { x, y: y - (wet ? 0.35 : 0), z: -b * BEAT, heading: Math.atan2(-(x1 - x), 0.3 * BEAT), size: one.size, pitch: clamp((lay.height(x1, b + 0.3) - y) / 1.1, -0.3, 0.3) * 0.7, clip: RUN, phase: still ? 0.2 : phase, ground: y, shade: there });
                     });
                     herd.commit(n);
                     // The dust they raise, gold in the low sun.
+                    if (there < 1) return;
                     due += dt * (phone ? 15 : 26);
                     while (due > 1) {
                         due -= 1;

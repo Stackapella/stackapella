@@ -1,7 +1,7 @@
 // Which country a flight crosses (js/flight-choice.js; docs/fly-worlds-plan.md, "Never the same twice running"): never like the last ones, lovely
 // at first, with a rare moment as often as its odds say and a first one before long; and what's kept of it stays small.
 import { chanceOf, chooseLand, flownNow, landAsked, lookOf, NEW, recordFrom } from '/js/flight-choice.js';
-import { drawOf, momentsFor, MOMENTS, ODDS } from '/js/flight-world/wonders/moments.js';
+import { drawOf, happens, momentsFor, MOMENTS, ODDS } from '/js/flight-world/wonders/moments.js';
 import { dice, seedOf, worldFor } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -68,6 +68,25 @@ test('flight choice: nobody meets the same rare moment again till they have met 
         met.push(name);
     }
     assert(met.length > 8, `${met.length} met`);
+});
+
+test('flight choice: a land\'s own wonder is one to hope for: about every other flight, and not three running', async () => {
+    for (const id of ['twinkle-twinkle-little-star', 'silent-night']) {
+        const course = courseFrom(await fetch(`/tests/templates/${id}.json`).then((r) => r.json()));
+        const land = worldFor(course.song);
+        const n = 40 * 10;
+        const came = {};
+        const thrice = {};
+        for (let device = 1; device <= 40; device++) {
+            const nights = fly(course, 10, device * 7).flights.map((flight) => happens(land, course, flight).own.map(({ name }) => name));
+            nights.forEach((own, i) => own.forEach((name) => {
+                came[name] = (came[name] ?? 0) + 1;
+                if (nights[i - 1]?.includes(name) && nights[i - 2]?.includes(name)) thrice[name] = (thrice[name] ?? 0) + 1;
+            }));
+        }
+        assert(Object.keys(came).length, `${land} has one`);
+        for (const [name, times] of Object.entries(came)) assert(times / n > 0.35 && times / n < 0.6 && (thrice[name] ?? 0) / n < 0.02, `${name}: ${times} of ${n}, ${thrice[name] ?? 0} of them the third running`);
+    }
 });
 
 test('flight choice: until a singer has met a rare moment the chance rises gently, and then it is what it is', () => {

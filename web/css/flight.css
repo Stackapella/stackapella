@@ -1,0 +1,30 @@
+/* A shared flight's page, /h/<id> (server/resources/views/public/flight.blade.php): where its picture, cards and buttons stand. A sheet of its own,
+   written by hand like css/fly-page.css: the page's Content-Security-Policy allows no style in the page itself, and what stands where on a phone on its
+   side can't be said in an element's own style. The cards' paper and lettering are the view's. */
+.fs-page { --fs-title: min(1.75rem, 10vw); --fs-button: 48px; position: relative; overflow: hidden; height: calc(100svh - 60px - env(safe-area-inset-top)); min-height: 460px; background: #fcf8ee; } /* the site's bar (.s-top) over it */
+.fs-controls { position: absolute; top: 16px; right: max(16px, env(safe-area-inset-right)); gap: 8px; }
+
+/* As the game's own start: the title in the sky, Play at the foot, and the plane on its grass between them. */
+.fs-cover { position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 16px max(20px, env(safe-area-inset-bottom)); }
+.fs-name { max-width: 384px; padding: 14px 24px; }
+.fs-ways { display: grid; gap: 8px; width: 100%; max-width: 384px; }
+
+.fs-end { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; padding: 0 16px; }
+.fs-end > div { width: 100%; max-width: 384px; padding: 20px; }
+.fs-on { display: grid; gap: 8px; margin-top: 16px; }
+
+@media (min-width: 900px) {
+    .fs-page { height: calc(100svh - 80px - env(safe-area-inset-top)); }
+}
+
+/* A phone on its side: all of it in sight with nothing to scroll. The title at the top left and the ways on at the bottom right leave the plane its grass
+   between them; the end's card stands at the left, since the little house and the morning are at the middle and the right (as in the game). */
+@media (max-height: 500px) {
+    .fs-page { --fs-title: 1.5rem; --fs-button: 44px; min-height: 260px; }
+    .fs-cover { flex-direction: row; align-items: flex-start; padding: 10px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .fs-name { max-width: min(54%, 400px); padding: 6px 18px 8px; }
+    .fs-ways { align-self: flex-end; max-width: 250px; }
+    .fs-end { justify-content: flex-start; bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 max(16px, env(safe-area-inset-left)); }
+    .fs-end > div { max-width: 270px; padding: 12px 14px; }
+    .fs-on { gap: 6px; margin-top: 8px; }
+}

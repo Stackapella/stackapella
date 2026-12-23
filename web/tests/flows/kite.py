@@ -186,12 +186,17 @@ def journey(f):
     f.run("""window.sung = []; window.cards = new Set(); let was = null; const look = () => { const card = document.querySelector('[data-kite-words] > div'); const now = card?.querySelectorAll('[data-word=now]') ?? [];
         if (now.length > 1) sung.push('two at once'); if (now[0] && now[0] !== was) { was = now[0]; sung.push(was.textContent); }
         if (card?.offsetWidth) cards.add(`${card.offsetWidth} x ${card.offsetHeight}`); if (document.querySelector('[data-kite]')) requestAnimationFrame(look); }; look();""")
+    f.run("const won = () => { const r = document.querySelector('[data-kite]'); if (r?.dataset.kite === 'done') window.won ??= performance.now(); if (r?.querySelector('[data-kite-end]')) return void (window.carded = performance.now()); if (r) requestAnimationFrame(won); }; won();")
     quiet_moment(f, 5, "the first phrase's rings")
     f.wait("document.querySelector('[data-kite-words] [data-word=now]')", what="the word being sung, under the plane")
     clear_view(f)
     assert f.js("document.querySelector('[data-flight-way]')") is None, "on the notes, nothing tells you a way"
     f.shot("flying")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
+    # The win has the page first, then the card settles in and takes the focus.
+    f.wait("document.activeElement?.hasAttribute('data-kite-end')", timeout=10, what="the end card, focus with it")
+    waited = f.js("window.carded - window.won")
+    assert waited >= 1400, f"the end card came over the win, {waited} ms after it"
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "28", f"sung on its beats, every ring should be flown through: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
     sung = f.js("window.sung.join(' ')")

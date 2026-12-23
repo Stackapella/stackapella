@@ -27,10 +27,11 @@ const PLANE = 1.4; // the plane's size
 const LINKS = 28; // of its streamer
 const SEGMENT = 0.115;
 const FLOW = 5.8; // units a second that what's sung runs down it: a vibrato's waves are about a unit long, three along the tail, and the slow ones under them as long as it is
-const AFTER = 17; // how soon its height is where it's sung, a spring's second: a moment after its nose, which takes it there
+const AFTER = 22; // how soon its height is where it's sung, a spring's second: a moment after its nose, which takes it there
 const WIDE = 0.44; // how far those go to a side, at its end
 const [SWAY, FULL] = [0.23, 0.6]; // how far a wave takes it to a side at the very most, and the swing, in semitones, that comes near it: half a semitone is seen on a phone, two are no wilder
 const LEVEL = 0.4; // how far it's turned to the camera flying level, in radians: its planform, the same at any height
+const STILL = [0, 0];
 const BANK = 4; // how much it banks into the way's bends: there to be felt, up and down is what's to be read
 /** How much the sheet gives, its nose first and its tail after, for how far `nose` is up: more in the biggest falls, so it's still a shape there, never a line. */
 const arched = (nose) => clamp(-nose * 0.3 + Math.max(0, -nose - 0.2) * 0.5, -0.05, 0.18);
@@ -142,10 +143,10 @@ export function strokeMaterial(U, colour, { light = false } = {}) {
         depthWrite: false,
         blending: light ? THREE.AdditiveBlending : THREE.NormalBlending,
         uniforms: { ...U, uColor: { value: hex(colour) }, uGlow: { value: 0 }, uLightStroke: { value: light ? 1 : 0 }, uReveal: { value: 1 }, uPale: { value: 0 }, uLength: { value: 1 } },
-        vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        vertexShader: /* glsl */ `attribute float aUnder; varying float vUnder; varying vec2 vUv; void main() { vUv = uv; vUnder = aUnder; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: /* glsl */ `
 uniform vec3 uColor, uLightColor; uniform float uGlow, uLightStroke, uNight, uTime, uStill, uReveal, uPale, uLength;
-varying vec2 vUv;
+varying vec2 vUv; varying float vUnder;
 ${NOISE}
 void main() {
     vec3 c = uColor * mix(vec3(1.0), uLightColor, 0.4);
@@ -175,6 +176,7 @@ void main() {
         c += vec3(1.0, 0.92, 0.7) * glint * uGlow * 0.6;
         c *= mix(1.0, 0.72, uNight * (1.0 - uGlow));
     }
+    alpha *= 1.0 - vUnder;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(c, alpha);
 }`,
@@ -215,13 +217,12 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
         const count = light ? LINKS / 2 : LINKS;
         const every = (LINKS - 1) / (count - 1); // a friend's links are further apart, so theirs hangs as long
         const links = Array.from({ length: count }, () => ({ p: new THREE.Vector3(), out: 0 }));
-        const woven = links.map(() => new THREE.Vector3()); // where a braid draws them
         // Drawn finer than it's towed, so a voice's wave along it is a curve: `[x, y, z]` each.
         const finer = light ? 4 : 3;
         const dots = (count - 1) * finer + 1;
         const drawnAt = Array.from({ length: dots }, () => [0, 0, 0]);
+        const moved = Array(dots).fill(STILL); // how far the voice's wave takes each to its side
         const across = links.map(() => [1, 0, 0]); // the way to its side at each link, as it's seen, and how much of its length is seen there
-        const before = new THREE.Vector3();
         const ribbonGeometry = keep(new THREE.BufferGeometry());
         const positions = new Float32Array(dots * 2 * 3);
         ribbonGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -231,6 +232,8 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             uv.push(i / (dots - 1), 0, i / (dots - 1), 1);
             if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
         }
+        const hidden = new Float32Array(dots * 2); // how far each point is under another streamer it's wound with
+        ribbonGeometry.setAttribute('aUnder', new THREE.BufferAttribute(hidden, 1));
         ribbonGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         ribbonGeometry.setIndex(index);
         const ribbonMat = keep(strokeMaterial(U, ACCENT));
@@ -266,7 +269,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             pitch: drawn.pitch,
 
             /**
-             * To `x`, `y`, its height eased by a spring (about 0.06 s behind the rules, closing on what's sung). It banks into
+             * To `x`, `y`, its height eased by a spring (under 0.05 s behind the rules, closing on what's sung). It banks into
              * the way's turns and noses up as it really climbs. It shows the camera the same planform at any height: seen level, a
              * folded dart is only a line. `aim` is the height that's sung as soon as it's heard, ahead of `y`, and the nose goes by that; `wanted`
              * whether there should be a voice, `rest` how much it's still on the grass, `lean` the picture's own roll, taken back. The rest of
@@ -302,32 +305,20 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
 
             /**
              * Its streamer, towed (flight-ribbon.js): never over its wings, as `camera` sees them. `pull` and `full` are how much the boost draws it
-             * out; `weave(k, p)` answers where a link is drawn instead of where it's towed, `k` 0 at the tail to 1 (two streamers that braid).
+             * out; `weave(k, p, moved)` moves a point of it to where it's wound with a friend's, `k` 0 at the tail to 1, and gives how far it's under theirs there (flight-twine.js).
+             * `clear`, -1 or 1, is the side away from a friend's wing, the way it goes round its own; left out, the way's bends say.
              * `wave` is what the voice writes on it (flight-wave.js): it leaves the plane as it's sung, and runs down to the end.
              */
-            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, camera }) {
-                foot.set(0, -0.02, 0.42).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
+            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear = 0, camera }) {
+                plane.tied(foot);
                 nose.set(0, 0, -0.95).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
                 const eye = camera.position;
                 const shown = (eye.z - foot.z) / Math.max(1, eye.z - nose.z); // the nose, drawn at the tail's own distance
                 const wings = { turn: mesh.rotation.z, high: (nose.y - eye.y) * shown - (foot.y - eye.y) };
-                const side = pathX(beat + 1.5) > pathX(beat) ? -1 : 1; // the outside of the way's next turn
+                const side = clear || (pathX(beat + 1.5) > pathX(beat) ? -1 : 1); // the outside of the way's next turn
                 if (still) towed.rest({ foot, wings, eye, side, bend: (back) => pathX(beat - back / BEAT) - pathX(beat) });
-                else towed.step({ foot, wings, eye, side, pull, life: wave?.full ?? 1, whip: drawn.roll.v, time: U.uTime.value, dt });
-                if (weave) {
-                    links.forEach((link, i) => woven[i].copy(weave(i / (count - 1), link.p)));
-                    // Round each other in curves: a turn between two links would be a corner in a stroke this slim.
-                    for (let pass = 0; pass < count / 3; pass++) {
-                        before.copy(woven[0]);
-                        for (let i = 1; i < count - 1; i++) {
-                            const [x, y] = [woven[i].x, woven[i].y];
-                            woven[i].x = x * 0.5 + (before.x + woven[i + 1].x) * 0.25;
-                            woven[i].y = y * 0.5 + (before.y + woven[i + 1].y) * 0.25;
-                            before.set(x, y, 0);
-                        }
-                    }
-                }
-                const at = (i) => (weave ? woven[i] : links[i].p);
+                else towed.step({ foot, wings, eye, side, firm: clear !== 0, pull, life: wave?.full ?? 1, whip: drawn.roll.v, time: U.uTime.value, dt });
+                const at = (i) => links[i].p;
                 // The way from `a` to `b` as it's seen, near `a`'s distance: what comes toward the eye also goes out from the middle of the picture.
                 const seenWay = (ax, ay, az, bx, by, bz) => {
                     const nearer = (bz - az) / Math.max(1, eye.z - bz);
@@ -340,6 +331,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                     drawnAt[i][1] = between(a.y, b.y, c.y, d.y, t);
                     drawnAt[i][2] = b.z + (c.z - b.z) * t;
                 }
+                moved.fill(STILL);
                 let waves = 0; // 0 to 1: how much of a wave there is anywhere along it
                 if (wave && !still) {
                     // To its side as it's seen, the same side from one moment to the next, or the wave would jump over.
@@ -369,10 +361,19 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                         const tied = Math.min(1, back / 0.45);
                         const loose = Math.min(1, back / 2.2);
                         const far = (SWAY * Math.tanh(swing / FULL) * tied * tied * (3 - 2 * tied) + WIDE * flow * loose * (2 - loose)) * (here[2] * (1 - t) + there[2] * t);
-                        drawnAt[i][0] += (here[0] * (1 - t) + there[0] * t) * far;
-                        drawnAt[i][1] += (here[1] * (1 - t) + there[1] * t) * far;
+                        moved[i] = [(here[0] * (1 - t) + there[0] * t) * far, (here[1] * (1 - t) + there[1] * t) * far];
+                        drawnAt[i][0] += moved[i][0];
+                        drawnAt[i][1] += moved[i][1];
                     }
                 }
+                // Wound with a friend's: laid along the line they share, the voice's own wave still in it, less where the turns are close.
+                for (let i = 1; weave && i < dots; i++) {
+                    const [x, y] = drawnAt[i];
+                    const under = weave(i / (dots - 1), drawnAt[i], moved[i]);
+                    hidden[2 * i] = hidden[2 * i + 1] = under;
+                    if (x !== drawnAt[i][0] || y !== drawnAt[i][1]) waves = Math.max(waves, 0.6); // it turns as quickly as a wave does
+                }
+                if (weave) ribbonGeometry.attributes.aUnder.needsUpdate = true;
                 // Its width lies across its way as it's seen, or on a curve it would be seen edge on; carried from point to point, so it never twists.
                 let [ax, ay] = [1, 0];
                 const apart = ((SEGMENT * every) / finer) * 2;
@@ -395,11 +396,13 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 uGlow.value += ((glow && !light ? 1 : 0) - uGlow.value) * Math.min(1, dt * 5);
             },
 
+            /** Where its streamer is tied, into `at`. */
+            tied: (at) => at.set(0, -0.02, 0.42).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position),
+
             /** Through a ring: its air lifts the nose and the wings a little. */
             caught() {
                 if (still) return;
                 air.caught();
-                drawn.pitch.v += 2;
             },
             /** The wind at its edge while it waits on the grass: -1 to 1, by the side it's on. */
             get breeze() {

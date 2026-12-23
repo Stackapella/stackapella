@@ -1,6 +1,7 @@
 {{-- A flight of Fly the Song at /h/<id> (docs/fly-replay-plan.md, step 2; contract/api.md, `flight`): a painting and one button; then the
      singer's voice, their plane flown to it as they flew it, and a firework for each ring (js/public/flight-page.js). The page's own look is the
-     game's paper cards and lettering over the sky, set here (js/flight-paper.js has the same). It plays without the script too, by the browser's own player.
+     game's paper cards and lettering over the sky, set here (js/flight-paper.js has the same); where they stand, upright and on a phone on its
+     side, is css/flight.css. It plays without the script too, by the browser's own player.
      Unlisted: never indexed. --}}
 @extends('public.layout', ['title' => $meta['title']])
 
@@ -8,6 +9,7 @@
     @include('public._harmony-head')
     {{-- The app's own import map, for the pinned three.js: before any module. Allowed on this page alone (SecurityHeaders::FLIGHT_PAGE). --}}
     {!! $importMap !!}
+    <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url((string) config('app.web_path'), '/css/flight.css') }}">
     {{-- The game's lettering, for this page alone (css/input.css has the faces): asked for early, and the app's own face stands in until it comes. --}}
     <link rel="preload" as="font" type="font/woff2" href="/fonts/alegreya-latin-800.woff2" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="/fonts/alegreya-sans-latin-700.woff2" crossorigin>
@@ -19,13 +21,12 @@
     $face = "font-family: 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none;";
     $paper = ' background: #f8f1e2; color: #3b2c2a; box-shadow: 0 4px 9px rgba(50, 30, 40, 0.22);';
     $card = $face.$paper." border: 1px solid transparent; border-radius: 15px; border-image: url('/icons/fly/paper-edge.svg') 20 / 20px / 5px round;";
-    $heading = "margin: 0; font: 800 min(1.75rem, 10vw)/1.1 'Alegreya', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none; text-wrap: balance; overflow-wrap: anywhere; color: #3b2c2a;";
+    $heading = "margin: 0; font: 800 var(--fs-title)/1.1 'Alegreya', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none; text-wrap: balance; overflow-wrap: anywhere; color: #3b2c2a;";
     $second = "margin: 0; font: 700 1.1875rem/1.25 'Alegreya Sans', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0;";
-    $pill = $face.' display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px; border-radius: 999px; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer;';
+    $pill = $face.' display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--fs-button); padding: 0 16px; border-radius: 999px; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer;';
     $primary = $pill.' border: none; background: #3b2c2a; color: #f7f0e1;';
     $secondary = $pill.' border: 1.5px solid rgba(59, 44, 42, 0.45); background: transparent; color: #3b2c2a;';
     $disc = 'display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: rgba(20, 16, 30, 0.42); color: #fffaf0; cursor: pointer;';
-    $foot = 'position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; padding: 0 16px;';
     // "Learn this song" until the game is open to everyone: then a friend may sing harmony with them, or fly it.
     $on = $links['learn'] ?? $links['app'];
     $sing = $sharer !== null ? __('sharing.page.flight.sing', ['name' => $sharer]) : __('sharing.page.flight.sing_this');
@@ -34,7 +35,7 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section aria-labelledby="title" style="position: relative; overflow: hidden; height: calc(100svh - 72px); min-height: 460px; background: #fcf8ee;" data-flight="ready">
+        <section aria-labelledby="title" class="fs-page" data-flight="ready">
             @if ($painting !== null)
                 <picture>
                     <source media="(orientation: portrait)" srcset="{{ $painting['tall'] }}">
@@ -44,7 +45,7 @@
             <canvas role="img" aria-label="{{ __('sharing.page.flight.sky') }}" style="position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease;" data-sky></canvas>
 
             {{-- While it plays: start over and pause, and nothing else over the picture. --}}
-            <div style="display: none; position: absolute; top: 16px; right: 16px; gap: 8px;" data-controls data-shown="flex">
+            <div class="fs-controls" style="display: none;" data-controls data-shown="flex">
                 <button type="button" style="{{ $disc }}" aria-label="{{ __('sharing.page.flight.over') }}" data-again><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
                 <button type="button" style="{{ $disc }}" aria-label="{{ __('sharing.page.pause') }}" data-toggle data-says-play="{{ __('sharing.page.play') }}" data-says-pause="{{ __('sharing.page.pause') }}">
                     <svg style="display: none;" data-icon-play data-shown="block" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
@@ -55,25 +56,25 @@
             <div style="position: absolute; left: 0; right: 0; bottom: max(clamp(8px, 10vh - 31px, 20px), env(safe-area-inset-bottom)); padding: 0 12px; pointer-events: none;"><div data-words></div></div>
 
             {{-- As the game's own start: the title in the sky, Play at the foot, and the plane on its grass between them. --}}
-            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 16px max(20px, env(safe-area-inset-bottom));" data-cover data-shown="flex">
-                <div style="{{ $card }} max-width: 384px; padding: 14px 24px; text-align: center;">
+            <div class="fs-cover" style="display: flex;" data-cover data-shown="flex">
+                <div class="fs-name" style="{{ $card }} text-align: center;">
                     <p style="{{ $second }} color: #b4472e;">{{ __('sharing.page.flight.eyebrow') }}</p>
                     <h1 id="title" style="{{ $heading }} margin-top: 4px;" translate="no">{{ $harmony['title'] }}</h1>
                     <p style="{{ $second }} margin-top: 4px;"><span translate="no">{{ $harmony['creditLine'] }}</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
                     <p style="margin: 4px 0 0; font-size: 14px;">{{ __('sharing.page.flight.how') }}</p>
                 </div>
-                <div style="display: grid; gap: 8px; width: 100%; max-width: 384px;">
+                <div class="fs-ways">
                     <button type="button" style="{{ $primary }} display: none;" data-play data-shown="flex"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>{{ __('sharing.page.flight.play') }}</button>
                     @if ($links['sing'])
                         <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-sing>{{ $sing }}</a>
                     @endif
                 </div>
             </div>
-            <div style="{{ $foot }} display: none;" data-end data-shown="flex">
-                <div style="{{ $card }} width: 100%; max-width: 384px; padding: 20px; text-align: center;">
+            <div class="fs-end" style="display: none;" data-end data-shown="flex">
+                <div style="{{ $card }} text-align: center;">
                     <p style="{{ $heading }}" translate="no">{{ $harmony['title'] }}</p>
                     <p style="{{ $second }} margin-top: 6px; color: #b4472e;" data-stars>{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
-                    <div style="display: grid; gap: 8px; margin-top: 16px;">
+                    <div class="fs-on">
                         @if ($links['sing'])
                             <a href="{{ $links['sing'] }}" style="{{ $primary }}" data-sing>{{ $sing }}</a>
                             @if ($links['fly'])

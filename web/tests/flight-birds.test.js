@@ -1,5 +1,6 @@
 // The birds of Fly the Song (js/flight-birds.js): when one may sing, and that none is ever heard as a voice.
 import { aviary, birdsAgain, birdsFor, birdsong, CLIPS, hatch, unsung, VOICELESS } from '/js/flight-birds.js';
+import { LIGHT } from '/js/flight-victory.js';
 import { worldFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
 import { hear, listener } from '/js/listen.js';
@@ -53,7 +54,7 @@ test('flight birds: silent by night and in the snow, few by the sea, and the sam
             assert(birds.song.every(({ at }) => from + ((1 - from) * at) / (course.beats * course.secondsPerBeat) < 0.6), `${world} ${country}: a bird in the night`);
             assert(birds.grass.every(({ clip }) => VOICELESS.includes(clip)), 'and on the grass, none a voice');
             if (world === 'winter') assert(!birds.grass.length && !birds.song.length && birds.dawn.length === 1, 'snow: one, at sunrise');
-            else assert(birds.dawn.length === (world === 'sea' ? 2 : 5) && birds.dawn.every(({ at }) => at > 7), `${world}: the dawn chorus with the light`);
+            else assert(birds.dawn.length === (world === 'sea' ? 2 : 5) && birds.dawn.every(({ at }) => at >= LIGHT), `${world}: the dawn chorus with the light`);
         }
     }
     const quiet = birdsFor(courseFrom(song()), { quiet: true }).dawn;

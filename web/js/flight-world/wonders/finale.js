@@ -1,5 +1,6 @@
 // The night's farewell, drawn (farewell.js says what): each ring caught opens as a firework where it got to, then the great ones and one
-// last over them all; in a quiet song each stays as a soft light, and stars fall. A firework is one brush card: drops of wet paint thrown out from a center, each leaving its wash behind it, that bleed, sink and lift
+// last over them all; in a quiet song each stays as a soft light till all are up, then goes
+// down to a small star, the first first, and stars fall. A firework is one brush card: drops of wet paint thrown out from a center, each leaving its wash behind it, that bleed, sink and lift
 // off the paper in blooms. All of them are one draw, made with the world and hidden till the end.
 //
 //   const farewell = finale(scene, U, { kind, phone, still, roll, keep });
@@ -13,6 +14,8 @@ import { PAINTS, programme, SKYFUL } from './farewell.js';
 import { meteors } from './lights.js';
 
 const MOST = 13 + SKYFUL * 2;
+// A quiet song's lights, in seconds: all up together this long after the last has opened, then going one after another over so long, each taking so long.
+const [STAY, OVER, GOES] = [1.2, 1, 1.2];
 
 /** Where the great ones open: the high corners and the sides, in half heights; the last has the middle. */
 const PLACES = {
@@ -27,7 +30,7 @@ export function finale(scene, U, { kind, phone, still, roll, keep }) {
     const geometry = keep(new THREE.InstancedBufferGeometry());
     geometry.setAttribute('position', card.attributes.position);
     geometry.setIndex(card.index);
-    // Its place and size in the picture's own half-heights; when it opens, its seed, how many drops, its kind (0 a flower, 0.4 a ring, 0.3 one that was a ring you caught, 1 a willow, 2 a soft light that stays).
+    // Its place and size in the picture's own half-heights; when it opens, its seed, how many drops (for a soft light, when it goes), its kind (0 a flower, 0.4 a ring, 0.3 one that was a ring you caught, 1 a willow, 2 a soft light).
     const at = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3);
     const own = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
     const wet = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3);
@@ -52,7 +55,8 @@ void main() {
 }`,
         fragmentShader: /* glsl */ `
 precision highp float;
-uniform sampler2D uNoise; uniform float uDawn, uStill;
+#define GOES ${GOES.toFixed(2)}
+uniform sampler2D uNoise; uniform float uDawn, uStill, uT;
 varying vec2 vP; varying float vAge; varying vec4 vOwn; varying vec3 vWet, vWet2;
 float h1(float x) { return fract(sin(x * 91.17 + vOwn.y * 37.0) * 4375.5); }
 // One round of drops: how much paint lies here, and in y how fresh it is.
@@ -75,11 +79,13 @@ void main() {
     vec4 grain = texture2D(uNoise, vP * 0.31 + vOwn.y);
     vec2 paint = vec2(0.0); float glow = 0.0; vec2 p = vP;
     if (vOwn.w > 1.5) {
-        // A ring that stays up as a light: its stroke gone soft in the wet sky, and its glow round it.
+        // A ring up as a light: its stroke gone soft in the wet sky, and its glow round it. It goes by closing in on its own heart, which stays, a small star.
         float r = length(p + (grain.rg - 0.5) * 0.05), up = uStill > 0.5 ? 1.0 : smoothstep(0.0, 0.9, vAge);
-        float line = (r - 0.36) / 0.075;
-        paint = vec2(exp(-line * line) * 0.85, 0.5) * up;
-        glow = (exp(-r * r * 7.0) * 0.5 + exp(-r * r * 60.0) * 0.3) * up * (1.0 - smoothstep(0.8, 1.0, r)) * (uStill > 0.5 ? 1.0 : 0.88 + 0.12 * sin(vAge * 1.7 + vOwn.y * 30.0));
+        float gone = uStill > 0.5 ? 0.0 : smoothstep(0.0, GOES, uT - vOwn.z), there = 1.0 - gone;
+        float line = (r - 0.36 * mix(0.3, 1.0, there)) / 0.075;
+        paint = vec2(exp(-line * line) * 0.85 * there * there, 0.5) * up;
+        float star = exp(-r * r * 900.0) * gone * 1.6;
+        glow = (exp(-r * r * 7.0) * 0.5 * there + exp(-r * r * 60.0) * 0.3 * there + star) * up * (1.0 - smoothstep(0.8, 1.0, r)) * (uStill > 0.5 ? 1.0 : 0.88 + 0.12 * sin(vAge * 1.7 + vOwn.y * 30.0));
     } else if (vAge < 0.0) {
         // Going up: a stroke of light that thins to nothing under it.
         float k = 1.0 + vAge / 0.9;
@@ -148,9 +154,11 @@ void main() {
             });
             const own_ = rings.slice(0, MOST - great.length).map((ring) => ({ ...ring, drops: ring.big ? 18 : 12 + Math.floor(roll() * 4), hand: quiet ? 2 : 0.3, bright: ring.big ? 0.9 : 0.55, flash: 0.02 }));
             const shots = [...own_, ...great];
+            const [one, all] = [Math.min(...own_.map((ring) => ring.at)), Math.max(...own_.map((ring) => ring.at))];
+            if (quiet) for (const ring of own_) ring.goes = all + STAY + (OVER * (ring.at - one)) / Math.max(0.01, all - one); // in the order they went up
             shots.forEach((shot, i) => {
                 at.setXYZ(i, shot.px, shot.py, shot.r);
-                own.setXYZW(i, still ? 0 : shot.at, roll(), shot.drops, shot.hand);
+                own.setXYZW(i, still ? 0 : shot.at, roll(), shot.goes ?? shot.drops, shot.hand);
                 const [a, b] = shot.paints.map(pigment);
                 wet.setXYZ(i, a.r, a.g, a.b);
                 wet2.setXYZ(i, b.r, b.g, b.b);
@@ -162,7 +170,7 @@ void main() {
             u.uUp.value.copy(up).multiplyScalar(tall);
             ends = seconds + (quiet ? 9 : 1);
             starts = Math.min(0, ...shots.map((shot) => shot.at)) - 0.9;
-            opened = shots.map(({ at: when, px, bright, flash, paints }) => ({ at: when, paint: pigment(paints[0]), x: center.x + right.x * px * tall, z: center.z + right.z * px * tall, big: bright, flash }));
+            opened = shots.map(({ at: when, goes = Infinity, px, bright, flash, paints }) => ({ at: when, goes, paint: pigment(paints[0]), x: center.x + right.x * px * tall, z: center.z + right.z * px * tall, big: bright, flash }));
         },
         update(t) {
             if (falling) {
@@ -176,7 +184,7 @@ void main() {
             }
             // On the water, each in its own color: a lane under the three brightest, up with the burst and slowly out after it.
             const dark = mesh.visible ? Math.max(0, 1 - U.uDawn.value * 5) : 0;
-            const light = (one) => (still || quiet ? 0.45 * (still || t > one.at ? 1 : 0) : t > one.at ? one.big * Math.min(1, (t - one.at) * 6) * Math.exp((one.at - t) * 0.95) : 0);
+            const light = (one) => (still || quiet ? 0.45 * (still || t > one.at ? 1 : 0) * (still ? 1 : 1 - Math.min(1, Math.max(0, (t - one.goes) / GOES))) : t > one.at ? one.big * Math.min(1, (t - one.at) * 6) * Math.exp((one.at - t) * 0.95) : 0);
             const bright = opened.map((one) => [one, light(one)]).sort((a, b) => b[1] - a[1]);
             U.uBurst.value.forEach((lane, i) => {
                 const [one, much] = bright[i] ?? [null, 0];

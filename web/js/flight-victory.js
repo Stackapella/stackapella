@@ -13,6 +13,7 @@ import { chordAt, everyNote } from './kite-game.js';
 
 export const RISE = 3.4; // seconds from the end of the song until the rings have all gone up
 export const READ = 4.6; // then the tune is left to be read
+export const LIGHT = RISE + READ - 1.2; // when the horizon first warms, the last spark still falling: the morning, its birds and its chord go by it
 export const FIRST_LIGHT = 2.6; // when the first of the farewell opens: the melody nearly written
 /** When ring `i` of `n` reaches its star, as a share of RISE: the first few apart, then quicker and quicker. */
 export const arrives = (i, n) => 0.36 + 0.44 * (i / Math.max(1, n - 1)) ** 0.8;
@@ -148,13 +149,12 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     const low = above(root, 62); // the home bells: two octaves up is where the chimes got to
     const third = low + (minor ? 3 : 4);
     // With the light: what goes up with the sun, and in a video, which ends there, the home chord again, soft and low, till it fades with the picture.
-    const light = RISE + READ;
-    const sunrise = moment === SUNRISE ? figureOf(moment, { at: light + 0.6, low, minor }) : [];
-    if (until > light + 3) {
+    const sunrise = moment === SUNRISE ? figureOf(moment, { at: LIGHT + 0.6, low, minor }) : [];
+    if (until > LIGHT + 3) {
         const soft = quiet ? 0.22 : 0.3;
         sunrise.push({
-            kind: 'strings', at: light - 2, bass: light - 2, steps: [{ at: light - 2, midis: [above(root, 36), above(root, 36) + 12, ...homeVoices] }],
-            level: [[light - 2, 0], [light + 0.8, soft], [until - 2.4, soft], [until - 0.3, 0]], bright: [[light - 2, 400], [light + 0.8, 1200], [until - 0.3, 600]], fade: 0.05,
+            kind: 'strings', at: LIGHT - 2, bass: LIGHT - 2, steps: [{ at: LIGHT - 2, midis: [above(root, 36), above(root, 36) + 12, ...homeVoices] }],
+            level: [[LIGHT - 2, 0], [LIGHT + 0.8, soft], [until - 2.4, soft], [until - 0.3, 0]], bright: [[LIGHT - 2, 400], [LIGHT + 0.8, 1200], [until - 0.3, 600]], fade: 0.05,
         });
         [low, low + 7, third + 12].forEach((midi, i) => sunrise.push({ kind: 'chime', at: until - 2.9 + 0.12 * i, midi, level: 0.42 - 0.05 * i, pan: 0.3 * (i - 1), long: 1 }));
     }

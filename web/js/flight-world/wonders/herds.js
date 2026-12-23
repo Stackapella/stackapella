@@ -4,7 +4,7 @@
 import { beastClips } from '../life/beasts.js';
 import { bake, clamp, mix, Shape } from '../life/rig.js';
 
-export const bisonOf = (U, keep) => bake(U, beastClips('bison'), { keep });
+export const bisonOf = (U, keep) => bake(U, beastClips('bison'), { keep, comes: true });
 
 const BODY = [[-0.44, 0.0, 0.014, 0.016], [-0.36, 0.0, 0.032, 0.026], [-0.22, 0.004, 0.066, 0.056], [-0.02, 0.008, 0.096, 0.088], [0.16, 0.006, 0.094, 0.088], [0.29, 0.002, 0.07, 0.068], [0.36, -0.004, 0.045, 0.046], [0.42, -0.02, 0.02, 0.022], [0.49, -0.026, 0.009, 0.012]];
 

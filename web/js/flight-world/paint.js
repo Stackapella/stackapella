@@ -203,6 +203,9 @@ vec3 inAir(vec3 c, vec3 world, float dist) {
 }
 `;
 
+/** What comes and goes is washed in and out, a speck of the paper at a time, as everything in this country is: `uIn` 0 to 1 (a uniform; fragment shaders, after PAINT). */
+export const WASHED = 'if (uIn < 0.995 && 0.02 + 0.6 * hash1(floor(gl_FragCoord.xy) * 0.137 + 3.1) + 0.38 * nz(gl_FragCoord.xy * 0.011).b > uIn) discard;';
+
 /**
  * One hand over everything (fragment shaders, after PAINT): whatever a thing is, its light is laid on it as flat washes. `laid` is
  * `washOf` in three values: each wash ends in a ragged line where its pigment pooled as it dried, in its own color. `rag` is noise that's

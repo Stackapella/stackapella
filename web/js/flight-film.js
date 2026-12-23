@@ -8,7 +8,7 @@ import { aviary } from './flight-birds.js';
 import { fly, LEAD, RUN_UP } from './flight-line.js';
 import { soundtrack } from './flight-replay.js';
 import { soundsOf } from './flight-moment-sounds.js';
-import { bellsFor, playVictory, READ, RISE, victoryOf } from './flight-victory.js';
+import { bellsFor, LIGHT, playVictory, victoryOf } from './flight-victory.js';
 import { flightFacesSoon, INK, paperOn, titleOn, UI } from './flight-paper.js';
 import { paintWords, wordsFor } from './flight-words.js';
 import { bestOf } from './flight-world/wonders/moments.js';
@@ -19,11 +19,16 @@ import { local } from './storage.js';
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const GOING = 1.6; // seconds in which the birds go out at the end
-const END_SECONDS = 13; // the fireworks, the bells, and the sun up
+/** From the last note until the plane comes home into the picture, and until it's down and at rest, in seconds: 0.3 and 0.86 of the nine of dawn (`homeward`, flight-world/index.js). A test flies it home by them. */
+export const [HOME, DOWN] = [0.3, 0.86].map((dawn) => LIGHT + 9 * dawn);
+const BREATH = 1; // and a second of quiet, the sun up
 const LINGER = 1.5; // and on something that came with the sunrise, after its best
 const STILL_SECONDS = 0.6; // the first picture held while the encoder wakes: it drops what moves then. It's also the cover phones and chat apps show
 const WASH_SECONDS = 0.7; // for a rare moment held there to wash into the song's first picture
 const SETTLE_SECONDS = 7; // flown at a frame's own pace before a moment's picture is taken: the camera, the tail and the light come to where they'd be
+// Our name, on every frame: at the right, clear of the plane, of a ring as it opens and of the notes at the left; and under what the apps lay
+// along a video's top (a name, tabs, a search, a menu), over the buttons down its right side, and inside what a chat cuts a tall picture to.
+const NAME = { right: 1040, top: 252, row: 46 };
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
 const WORDS_AT = 1450; // the words' middle: over what TikTok and Reels lay along the foot
 const FOOT = 660; // and kept under the lowest note, so the plane and its ring are over the words
@@ -39,10 +44,10 @@ const filmType = () => TYPES.find((type) => MediaRecorder.isTypeSupported(type))
 /** How long a flight's video is, in seconds: also how long it takes to make. */
 export const filmSeconds = (course, country = null) => STILL_SECONDS + RUN_UP + course.beats * course.secondsPerBeat + endOf(course, country);
 
-/** Seconds from the last note to the video's end: longer only where something comes with the sunrise, which is seen at its best. */
+/** Seconds from the last note to the video's end: the plane home and a breath after it; longer only for something that comes with the sunrise and is at its best later. */
 function endOf(course, country) {
     const dawn = bestOf(worldFor(course.song, country), course, country)?.seconds;
-    return dawn ? Math.max(END_SECONDS, RISE + READ + dawn + LINGER) : END_SECONDS;
+    return Math.max(DOWN + BREATH, dawn ? LIGHT + dawn + LINGER : 0);
 }
 
 /** Whether this browser says it can make one. */
@@ -321,7 +326,7 @@ export async function momentAt({ paint, sky, course, octave, line, country, sign
             // At the sunrise: past the last ring, through the fireworks, and as long after first light as it takes.
             for (let at = to; !state.done && at < to + 6; at += 1 / 30) await step(at / spb, 1 / 30);
             scene.finish(state);
-            for (let at = 0; at < RISE + READ + best.seconds; at += 1 / 30) await step(course.beats + 1, 1 / 30);
+            for (let at = 0; at < LIGHT + best.seconds; at += 1 / 30) await step(course.beats + 1, 1 / 30);
         }
         scene.render();
         const picture = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
@@ -340,7 +345,8 @@ export async function momentAt({ paint, sky, course, octave, line, country, sign
 function painter({ g, sky, cover = null, course, title, game, credit, label, words }) {
     const sheet = words ? wordsFor(g, course, { width: WIDTH - 180 }) : null;
     const cards = new Map(); // the title's, by the line under it: written once, then only laid down
-    const ours = ['Stackapella', label].filter(Boolean).join(' · ');
+    const ours = ['Stackapella', label].filter(Boolean); // a line each: side by side they'd reach the rings
+    const slip = 66 + NAME.row * (ours.length - 1); // how tall
     /** The song's name on its card, dark on cream, and one line under it in the sung word's red, from `top` down (docs/design-rules.md: titles on paper). */
     const titled = (line, top, alpha) => {
         if (!cards.has(line)) {
@@ -361,13 +367,16 @@ function painter({ g, sky, cover = null, course, title, game, credit, label, wor
         }
         // A moment on the cover has the picture to itself: the name and the words come as it washes away.
         const said = cover ? Math.min(1, since / WASH_SECONDS) : 1;
-        if (said && since < TITLE_SECONDS) titled(game, 215, Math.min(said, TITLE_SECONDS - since));
+        if (said && since < TITLE_SECONDS) titled(game, NAME.top + slip + 34, Math.min(said, TITLE_SECONDS - since));
         if (sheet && !ended && (said === 1 || since > WASH_SECONDS / 2)) paintWords(g, sheet, beat, { x: WIDTH / 2, top: WORDS_AT - sheet.height / 2 });
-        if (ended > 1.5) titled(credit, 1240, Math.min(1, (ended - 1.5) * 1.5));
+        // Under the fireworks and the tune in the stars; gone as the plane comes home, for it may land just there, and the morning is the last picture.
+        if (ended > 1.5 && ended < HOME) titled(credit, 1240, Math.min(1, (ended - 1.5) * 1.5, (HOME - ended) * 1.5));
         // Ours, and what must be said all through, on a slip of the same paper.
         Object.assign(g, { font: `700 38px ${UI}`, textAlign: 'center', textBaseline: 'middle' });
-        paperOn(g, { x: WIDTH / 2, y: 117, w: g.measureText(ours).width + 56, h: 66, radius: 26, seed: 5 });
+        const w = Math.max(...ours.map((line) => g.measureText(line).width)) + 56;
+        const x = NAME.right - w / 2;
+        paperOn(g, { x, y: NAME.top, w, h: slip, radius: 26, seed: 5 });
         g.fillStyle = INK;
-        g.fillText(ours, WIDTH / 2, 152);
+        ours.forEach((line, i) => g.fillText(line, x, NAME.top + 35 + NAME.row * i));
     };
 }
