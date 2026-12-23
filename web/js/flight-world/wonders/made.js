@@ -2,6 +2,7 @@
 // fall open from their yards. Simple shapes in the land's own light, one draw each.
 
 import * as THREE from 'three';
+import { heightsOf } from '../../flight-frame.js';
 import { Shapes } from '../build.js';
 import { HAND, OVER, PAINT, pigment } from '../paint.js';
 
@@ -20,7 +21,7 @@ export function balloons(scene, U, { phone, roll, keep, lay, course, beat, BEAT,
     const own = [];
     const a = [];
     const b = [];
-    const top = (course.high - course.low) * UNIT;
+    const top = heightsOf(course)(course.high);
     for (let i = 0; i < n; i++) {
         let at = beat + 7 + 33 * ((i + roll() * 0.8) / n);
         const side = i % 2 ? 1 : -1;

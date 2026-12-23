@@ -8,70 +8,58 @@
 // - a spiritual or the blues gets a wide river, woods and stars: never a farm, a field of crops or a building;
 // - no symbol of any faith, no people and no text in any world.
 
-/** Songs whose genres can't say where they belong, and why. */
-const SONGS = {
-    shenandoah: 'river', // a river song, tagged a shanty
-    'shall-we-gather': 'river', // "at the river"
-    'lift-every-voice': 'river', // landscape and light alone, as the spirituals
-    'skye-boat-song': 'sea', // "over the sea to Skye"
-    'the-water-is-wide': 'sea',
-    'la-paloma': 'sea', // sung from a ship leaving Havana
-    'asleep-in-the-deep': 'sea',
-    'with-cat-like-tread': 'sea', // The Pirates of Penzance
-    'abide-with-me': 'evening', // "fast falls the eventide"
-    'all-through-the-night': 'evening',
-    'o-sacred-head-now-wounded': 'evening', // tagged Easter, but sung for the Passion: quiet water, not a spring of butterflies
-    'when-i-survey-the-wondrous-cross': 'evening',
-    'caro-mio-ben': 'hills', // an Italian love song
-    'now-is-the-month-of-maying': 'spring',
-};
-
-/** The first of these that one of the song's genres names decides. Order matters: faith and origin before form. */
-const GENRES = [
-    ['hills', ['jewish', 'yiddish']],
-    ['winter', ['christmas', 'carol']],
-    ['river', ['spiritual', 'blues']],
-    ['sea', ['sea shanty']],
-    ['evening', ['lullaby']],
-    ['highlands', ['scottish', 'irish']],
-    ['blossom', ['japanese']],
-    ['spring', ['easter']],
-    ['harvest', ['thanksgiving']],
-    ['fair', ['birthday', 'celebration', 'round', "children's"]],
-    ['town', ['barbershop', 'parlor song', 'early popular song']],
-    ['mountains', ['classical', 'choral', 'art song', 'comic opera']],
-    ['prairie', ['american']],
-];
-const DEFAULT_WORLD = 'valley';
+import { bookOf } from './books.js';
 
 /**
- * Each world: the places its journey may visit (places.js), where it opens (`first`) and the place after it (`then`, if it matters), where the sunset finds it (open water
+ * Each world, what's chosen from in its book (books/1.js) and here what it looks like: the places its journey may visit (places.js), where it opens (`first`) and the place after it (`then`, if it matters), where the sunset finds it (open water
  * to mirror it) and where night falls; `wild`, land and light alone, nothing built; `sky`, a palette over the day's own (light.js); `land`, its pigments (places.js);
- * `from`, the hour it starts at (0 the afternoon, 1 the night); `moods`, the colors its sunset and sunrise may take (light.js); `weather` (weather.js).
+ * `from`, the hour it starts at (0 the afternoon, 1 the night), or `hours`, how its day goes by (light.js); `way`, its places in their order, a choice of a few for each phrase
+ * or two (in place of `first` and `places`); `stars`, whether its night is the great sky (sky.js); `strokes`, how much of a brush there is in it (brush.js); `moonless`, so nothing raises a moon in it; `moon`, how big its moon is and its color; `openings`, its first pictures (opening.js); `moods`, the colors its sunset and sunrise may take (light.js); `weather` (weather.js).
  */
-export const WORLDS = {
-    valley: { first: ['meadow'], then: 'farm', places: ['woods', 'farm', 'gorge', 'lavender', 'riverbend'], sunset: ['lake'], night: ['village'], land: 'green', moods: ['gold'] },
-    harvest: { first: ['orchard'], then: 'farm', places: ['riverbend', 'farm', 'orchard', 'woods'], sunset: ['lake'], night: ['village'], land: 'autumn', weather: 'leaves', from: 0.12, moods: ['ember', 'gold'] },
-    winter: { first: ['meadow'], then: 'pines', places: ['farm', 'gorge', 'pines', 'riverbend'], sunset: ['lake'], night: ['village'], land: 'snow', sky: 'winter', weather: 'snow', from: 0.2, moods: ['ice'] },
-    river: { first: ['riverbend'], places: ['woods', 'marsh', 'gorge', 'meadow', 'riverbend'], sunset: ['lake'], night: ['marsh', 'lake'], wild: true, land: 'river', moods: ['clear', 'ember'] },
-    hills: { first: ['grove'], places: ['blossom', 'gorge', 'meadow', 'grove', 'riverbend'], sunset: ['lake', 'grove'], night: ['grove', 'lake'], wild: true, land: 'gold', sky: 'gold', from: 0.1, moods: ['apricot', 'ember'] },
-    sea: { first: ['coast'], places: ['islands', 'sails', 'coast', 'islands'], sunset: ['sails'], night: ['lighthouse'], land: 'isle', sky: 'sea', moods: ['aqua', 'ember'] },
-    evening: { first: ['lavender', 'meadow'], places: ['woods', 'riverbend', 'marsh', 'meadow'], sunset: ['lake'], night: ['marsh', 'lake'], land: 'soft', from: 0.36, moods: ['lilac', 'rose'] },
-    highlands: { first: ['moor'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'moor'], sunset: ['lake'], night: ['lake', 'moor'], land: 'heather', moods: ['violet'] },
-    mountains: { first: ['alps'], places: ['gorge', 'pines', 'bridge', 'riverbend', 'alps'], sunset: ['lake'], night: ['lake', 'pines'], land: 'alpine', moods: ['alpine', 'rose'] },
-    prairie: { first: ['prairie'], places: ['riverbend', 'canyon', 'woods', 'prairie'], sunset: ['prairie', 'canyon'], night: ['prairie'], land: 'dry', sky: 'gold', moods: ['storm'] },
-    spring: { first: ['blossom'], places: ['meadow', 'riverbend', 'orchard', 'woods', 'gorge'], sunset: ['lake'], night: ['lake', 'meadow'], land: 'fresh', weather: 'petals', moods: ['rose', 'candy'] },
-    blossom: { first: ['blossom'], places: ['riverbend', 'alps', 'woods', 'blossom'], sunset: ['lake'], night: ['blossom', 'lake'], land: 'fresh', weather: 'petals', moods: ['petal'] },
-    fair: { first: ['balloons'], places: ['farm', 'tulips', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'fresh', moods: ['candy', 'clear'] },
-    town: { first: ['riverbend'], places: ['farm', 'orchard', 'balloons', 'meadow'], sunset: ['lake'], night: ['village'], land: 'green', moods: ['ember', 'rose'] },
+const LOOKS = {
+    valley: { land: 'green' },
+    harvest: { land: 'autumn', sky: 'harvest', weather: 'leaves', moon: [1.5, 0xffca92] },
+    winter: { land: 'snow', sky: 'winter', weather: 'snow' },
+    river: { land: 'river', sky: 'river' },
+    hills: { land: 'gold', sky: 'hills' },
+    sea: { land: 'isle', sky: 'sea' },
+    evening: { land: 'soft', sky: 'evening' },
+    highlands: { land: 'heather', sky: 'highlands' },
+    mountains: { land: 'alpine', sky: 'mountains' },
+    prairie: { land: 'dry', sky: 'prairie' },
+    spring: { land: 'fresh', sky: 'spring', weather: 'petals' },
+    blossom: { land: 'fresh', sky: 'blossom', moon: [1.35, 0xffe6dc], weather: 'petals' },
+    // Twinkle's: one river from an orchard at the golden hour to the stars. The first star is out from the first note.
+    starlit: { land: 'starlit', sky: 'starlit', stars: true, strokes: 0.45, moonless: true },
+    fair: { land: 'fresh', sky: 'fair' },
+    town: { land: 'green', sky: 'town' },
 };
 
-/** The world for a song (`{ id, genre }`, a template or a catalogue entry): its key in WORLDS. */
-export function worldFor(song) {
+const whole = new Map();
+/** Every world as a flight's book has it: what it's chosen from (books/) and what it looks like. */
+export function worldsOf(flight = null) {
+    const book = bookOf(flight);
+    if (!whole.has(book)) whole.set(book, Object.fromEntries(Object.entries(book.worlds).map(([name, chances]) => [name, { openings: book.openings, ...LOOKS[name], ...chances }])));
+    return whole.get(book);
+}
+export const WORLDS = worldsOf(); // as they are today
+
+/** The hour at a share of the song in a world (0 the afternoon, 1 the night): evenly from the one it starts at, or as its own `hours` say, `[share of the song, hour]`. */
+export function hourAt({ from = 0, hours = null }, p) {
+    const share = Math.min(1, Math.max(0, p));
+    if (!hours) return from + (1 - from) * share;
+    const i = Math.max(1, hours.findIndex(([to]) => to >= share));
+    const [[p0, h0], [p1, h1]] = [hours[i - 1], hours[i]];
+    return h0 + ((h1 - h0) * (share - p0)) / (p1 - p0);
+}
+
+/** The world for a song (`{ id, genre }`, a template or a catalogue entry): its key in WORLDS. As a flight's book has it, or today's. */
+export function worldFor(song, flight = null) {
+    const { songs, genres: known, world } = bookOf(flight);
     const slug = String(song?.id ?? '').replace(/-uk$/, '');
-    if (SONGS[slug]) return SONGS[slug];
+    if (songs[slug]) return songs[slug];
     const genres = [song?.genre ?? []].flat().map((name) => String(name).trim().toLowerCase());
-    return GENRES.find(([, names]) => names.some((name) => genres.includes(name)))?.[0] ?? DEFAULT_WORLD;
+    return known.find(([, names]) => names.some((name) => genres.includes(name)))?.[0] ?? world;
 }
 
 /** A seed from a song's id (FNV-1a), so the same song is always the same world. */
@@ -80,6 +68,9 @@ export function seedOf(id) {
     for (const c of String(id ?? '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     return h >>> 0;
 }
+
+/** What a flight's first picture is drawn from: each world its own, so one number isn't the same tree and stream in every world. */
+export const pictureSeed = (world, flight) => (world === 'valley' ? flight >>> 0 : ((flight >>> 0) ^ seedOf(world)) >>> 0);
 
 /** Numbers from 0 to 1 from a seed, always the same ones (mulberry32). */
 export function dice(seed) {
@@ -101,7 +92,7 @@ export const SUNSET_AT = 0.64; // how far through the song the sunset is at its 
  * flight with a land of its own (wander.js).
  */
 export function journeyFor(world, course, seed, farther = null) {
-    const own = WORLDS[world] ?? WORLDS[DEFAULT_WORLD];
+    const own = worldsOf(seed)[world] ?? worldsOf(seed)[bookOf(seed).world];
     const { first } = own;
     const then = farther ? null : own.then;
     // A flight with a land of its own goes farther afield (wander.js, FARTHER), its world's own places the likelier for its sunset and night.
@@ -109,7 +100,7 @@ export function journeyFor(world, course, seed, farther = null) {
     const roll = dice(seed);
     const pick = (list) => list[Math.floor(roll() * list.length)];
     const total = course.beats * course.secondsPerBeat;
-    const least = Math.min(16, Math.max(8, total / 6)) * 0.9;
+    const least = own.way ? Math.min(16, Math.max(5, (total / own.way.length) * 0.8)) : Math.min(16, Math.max(8, total / 6)) * 0.9;
     const legs = [];
     for (const [start, stop] of course.phrases) {
         const leg = legs.at(-1);
@@ -120,6 +111,7 @@ export function journeyFor(world, course, seed, farther = null) {
     if (legs.length > 1 && (end.stop - end.start) * course.secondsPerBeat < least * 0.6) legs.splice(-2, 2, { start: legs.at(-2).start, stop: end.stop });
     end.stop = Math.max(end.stop, course.beats);
     legs[0].start = Math.min(0, legs[0].start);
+    const ordered = own.way && legs.length <= own.way.length + 1;
     // The middle places come from a shuffled deck, dealt again once they've all been seen.
     let deck = [];
     const deal = (before) => {
@@ -130,7 +122,8 @@ export function journeyFor(world, course, seed, farther = null) {
     const golden = legs.findIndex((leg) => leg.stop > course.beats * SUNSET_AT);
     return legs.map((leg, i) => {
         let place;
-        if (i === legs.length - 1 && legs.length > 1) place = pick(night);
+        if (ordered) place = pick(own.way[Math.round((i * (own.way.length - 1)) / Math.max(1, legs.length - 1))]);
+        else if (i === legs.length - 1 && legs.length > 1) place = pick(night);
         else if (i === golden && i > 0) place = pick(sunset);
         else if (i === 0) place = pick(first);
         else if (i === 1 && then) place = then;

@@ -143,7 +143,7 @@ void main() {
     vec3 c = washOf(vLit * (0.9 + 0.24 * vUp), vShade, clamp(max(vTone * (0.52 + 0.55 * vUp), tips), 0.0, 1.0));
     c = mix(c, c * 1.12 + uLightColor * 0.05, vPale);
     c += uGlow * uDusk * (1.0 - uNight) * pow(vUp, 3.0) * 0.16 * pow(max(dot(normalize(vWorld - cameraPosition), uLight), 0.0), 2.0);
-    gl_FragColor = vec4(inAir(c, vWorld, vDist), 1.0);
+    gl_FragColor = vec4(inAir(ripe(c), vWorld, vDist), 1.0);
 }`,
         }));
         const mesh = new THREE.Mesh(instanced(geometry, grid), material);

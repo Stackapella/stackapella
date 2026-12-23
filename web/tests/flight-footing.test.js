@@ -1,4 +1,5 @@
 // Where an animal stands (js/flight-world/life/footing.js): on ground it could stand on, in every world, on every flight; or it isn't there.
+import { numbered } from '/js/flight-world/books.js';
 import * as THREE from 'three';
 import { unitOf } from '/js/flight-frame.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
@@ -45,7 +46,7 @@ test('flight footing: level ground and a gentle rise will do, a steep bank and t
 test('flight footing: whatever grazes, looks up or drinks stands where it could, on every flight', async () => {
     const course = courseFrom(await fetch('/templates/amazing-grace.json').then((r) => r.json()));
     const kinds = new Set();
-    for (const world of Object.keys(WORLDS)) for (const seed of [1, 2, 3, 26]) for (const still of [false, true]) {
+    for (const world of Object.keys(WORLDS)) for (const seed of [1, 2, 3, 26, ...[1, 2, 3, 4].map(numbered)]) for (const still of [false, true]) {
         const { lay, stood } = standing(world, course, seed, still);
         for (const { kind, x, beat } of stood) {
             kinds.add(kind);

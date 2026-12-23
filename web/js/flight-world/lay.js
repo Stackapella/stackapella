@@ -3,7 +3,8 @@
 // shape, banks as high as the middle notes, a river that falls in the breath between two phrases, a wall the water comes over, and past the
 // last note a lake for the sunrise with the great fall at its head. Out at sea it's all water, and islands. No ring ever hangs in the ground (tests/flight-lay.test.js).
 
-import { everyNote, pathX, ringBeat } from '../kite-game.js';
+import { heightsOf } from '../flight-frame.js';
+import { everyNote, inThePicture, pathX, ringBeat } from '../kite-game.js';
 import { morningFor } from './mornings.js';
 import { floorOf, footOf, LEAN, rimOf } from './canyon.js';
 import { beside, closed, corridor, passesFor, raised, sides, within } from './passes.js';
@@ -13,7 +14,7 @@ import { dice } from './worlds.js';
 
 const STEP = 0.5;
 const BLEND = 6; // beats a place takes to become the next, either side
-const LEVEL = ['wide', 'steep', 'rough', 'river', 'wind', 'fields', 'rows', 'flowers', 'heath', 'sea', 'bend', 'wall', 'spur', 'woods', 'left', 'right', 'under'];
+const LEVEL = ['wide', 'steep', 'rough', 'river', 'wind', 'fields', 'rows', 'flowers', 'heath', 'sea', 'bend', 'wall', 'spur', 'woods', 'left', 'right', 'under', 'pools'];
 export const BEFORE = 14; // beats of land before the first
 export const REACH = 640 / 3.5; // and past the last note: as far as the eye goes
 const GULF = 1.5; // how far the river goes down in a fall between two phrases
@@ -54,9 +55,9 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
     const { woods = 1, wall = 19, spur = 17, broad = 1, river = 0, built = true, falls: falling = true } = nature;
     const noise = rolling(seed % 100000);
     const roll = dice(seed ^ 0x6a4d);
-    const yOf = (midi) => (midi - course.low) * UNIT;
-    const lowestIn = (a, b) => yOf(Math.min(course.high, ...everyNote([...course.notes, ...course.forks]).filter((note) => note.beat + note.length > a && note.beat < b).map((note) => note.midi)));
-    const highestIn = (a, b) => yOf(Math.max(course.low, ...everyNote([...course.notes, ...course.forks]).filter((note) => note.beat + note.length > a && note.beat < b).map((note) => note.midi)));
+    const yOf = heightsOf(course);
+    const lowestIn = (a, b) => yOf(Math.min(course.high, ...inThePicture(course).filter((note) => note.beat + note.length > a && note.beat < b).map((note) => note.midi)));
+    const highestIn = (a, b) => yOf(Math.max(course.low, ...inThePicture(course).filter((note) => note.beat + note.length > a && note.beat < b).map((note) => note.midi)));
     const sea = PLACES[journey[0].place].sea > 0.5;
     const dress = (place, over = {}) => ({ ...Object.fromEntries(LEVEL.map((name) => [name, place[name] ?? 0])), wide: place.wide * broad, river: place.sea ? 400 : Math.max(place.river, Math.min(river, place.river + river * 0.6)), wall: wall * (place.wall ?? 1), spur, woods: (place.woods ?? 0.5) * woods, ...over });
     const buildOf = (place) => (!place.build || (!built && !['boats', 'falls'].includes(place.build)) ? null : place.build);
@@ -87,7 +88,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
     const legs = journey.map((leg, i) => {
         const place = PLACES[leg.place];
         const [start, stop] = [i ? leg.start + AHEAD : leg.start, leg.stop + AHEAD];
-        return { ...leg, start, stop, phrase: [leg.start, leg.stop], trees: place.trees, build: buildOf(place), numbers: ours(dress(place, { bend: leg.side, under: over(place), left: 1, right: 1 }), i, stop) };
+        return { ...leg, start, stop, phrase: [leg.start, leg.stop], trees: place.trees, isles: place.isles, build: buildOf(place), numbers: ours(dress(place, { bend: leg.side, under: over(place), left: 1, right: 1 }), i, stop) };
     });
 
     // The brinks: early in the first phrase, and in a long song again each time the journey has climbed back to open meadow.
@@ -232,7 +233,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
     const calm = (beat) => 1 - smooth((beat - end - 2) / 12) * 0.6;
     const riverAt = (beat, m) => wayAt(beat) + m.wind * calm(beat) * (Math.sin(beat * 0.15 * slow + phase) * 0.72 + Math.sin(beat * 0.066 * slow + phase * 2) * 0.55) + (m.river < 12 ? m.bend * 2 : 0) + sunward * Math.min(150, Math.max(0, m.river * 0.72 - 6)) * (1 - smooth((beat - end + 1) / 8));
     const knolls = [...(opening?.knolls ?? [])];
-    const cuts = []; // where a railway runs: the land is never over its rails
+    const cuts = []; // where a railway runs, how high the land may be by it: never over its rails (rails.js)
     const room = {};
     /** How far up a gorge's wall a place is: 0 on its floor, 1 at its rim and past it. */
     const walled = (pass, x, beat) => {
@@ -276,6 +277,11 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         // By a wall the river comes to the fall's own foot, and leaves from its head.
         for (const lip of lips) if (lip.up) mid += (lip.x - mid) * smooth(1.6 - Math.abs(beat - lip.beat) / 9);
         let d = m.river < 0.3 ? 40 : Math.abs(x - mid) - width;
+        if (m.pools > 0.01 && !gorgeAt(beat) && !canyon) {
+            // A water meadow: sheets of water lie about in its grass, longer than they're wide, as far off as the ground's own sheet is fine enough to draw them.
+            const side = Math.abs(x - wayAt(beat));
+            d = Math.min(d, (0.12 + 1.6 * (1 - m.pools * shoulders(beat)) - noise(x * 0.085, beat * 0.17 + 21) - 0.25 * noise(x * 0.3, beat * 0.7)) * 9 + 14 * smooth((side - 24) / 12));
+        }
         if (gorgeAt(beat) && face(x, beat) > 0.02) d = Math.max(d, 4);
         if (canyon) { const k = closed(canyon, beat); d += Math.max(0, 2.2 * (behind(canyon, x, beat) - 12 * (1 - k)) - d) * smooth(k * 3); }
         for (const k of knolls) {
@@ -330,7 +336,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
             y = bottom + crest * (1 - Math.exp((-(past ** 1.22) * m.steep) / Math.max(8, crest)));
             // The land beside the way comes up to the tune's own middle: on low notes you're down between banks and shoulders of meadow, on middle ones among
             // their tops, and on high ones out over them.
-            const k = shoulders(beat) * (canyonAt(beat) ? 1 - closed(canyonAt(beat), beat) : 1);
+            const k = shoulders(beat) * (1 - 0.8 * m.pools) * (canyonAt(beat) ? 1 - closed(canyonAt(beat), beat) : 1);
             if (k > 0) {
                 const { left, right } = needed.sides(beat);
                 const reach = dx > 0 ? x - right : left - x;
@@ -375,7 +381,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
                 y = Math.max(y, level + 0.6 + k.h * smooth(t * 2.6));
                 continue;
             }
-            y = Math.max(y, level + k.h * (k.cliff ? Math.min(1, t * 3.4) * (0.82 + 0.18 * t) : t * t * (3 - 2 * t)) * (1 + 0.3 * noise(x * 0.12, s * 0.12)));
+            y = Math.max(y, level + k.h * (k.cliff ? Math.min(1, t * 3.4) * (0.82 + 0.18 * t) : t * t * (3 - 2 * t)) * (1 + (k.whole ? 0.12 : 0.3) * noise(x * 0.12, s * 0.12))); // `whole`: there's a tunnel in it (rails.js)
         }
         if (beat > 2 && beat < end) {
             // Whatever it is, an island or a rise, it lies down where something is to go by.
@@ -384,11 +390,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
             // Its side is a bank, not a ditch's: it wanders, and only ever further off.
             if (y > cap) y = cap + (y - cap) * smooth((Math.max(x - right, left - x) - 0.7 * (1 + noise(s * 0.085, hand + 23)) - 0.25 * (1 + noise(s * 0.31, hand + 29))) / (3.4 + 1.4 * noise(s * 0.05, hand + 37)));
         }
-        for (const { x: x0, z: z0, dx: ax, dz: az, long, deck, into = Infinity } of cuts) {
-            const [px, pz] = [x - x0, -s - z0];
-            const [u, v] = [px * ax + pz * az, Math.abs(px * az - pz * ax)];
-            if (u > -9 && u < Math.min(into, long + 9) && v < 12) y = Math.min(y, deck - 0.7 + Math.max(0, v - 2.3) * 0.9 + Math.max(0, -u, u - long) * 0.7);
-        }
+        for (const cap of cuts) y = Math.min(y, cap(x, -s));
         // What stands over the way stands on level ground, not in the slope of a bank; before an arch's legs it runs on toward you, so you see them to their feet.
         if (leveled) for (const { x: px, beat: at, wide, long, before, soft, level: flat } of pads()) {
             const k = 1 - smooth(Math.max(Math.abs(x - px) - wide, (beat - at) * BEAT - long, (at - beat) * BEAT - before) / soft);
@@ -417,6 +419,18 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
             knolls.push({ x: riverAt(beat, m) + aside * m.river, beat, r, h: 0.7 + r * 0.14, long: 0.42 });
         }
     }
+    // And a lake's: a few, with trees on them, first on one hand and then the other, so the way goes in and out among them.
+    if (!sea) for (const leg of legs) {
+        const own = dice(seed ^ (0x51f7 + Math.round(leg.start)));
+        let hand = own() < 0.5 ? -1 : 1;
+        for (let beat = Math.max(leg.start + 4, 10); leg.isles && beat < Math.min(leg.stop, end) - 4; beat += 4.5 + own() * 3) {
+            const r = 6.5 + own() * 3;
+            const x = wayAt(beat) + hand * (r + 7.5 + own() * 4);
+            hand = -hand;
+            if (lips.some((lip) => Math.abs(lip.beat - beat) < 6) || passes.some((pass) => pass.kind !== 'skim' && beat > pass.from - 5 && beat < pass.to + 5)) continue;
+            knolls.push({ x, beat, r, h: 1 + r * 0.16, long: 0.6 });
+        }
+    }
     return {
         /** What goes by, beat by beat (passes.js, `corridor`): nothing solid comes into it. */
         needed,
@@ -442,6 +456,6 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         /** The lowest a plane is drawn at `beat`: over a low stretch a voice that's lost skims the water, and never goes under it. The rules know nothing of it. */
         keel: (beat) => floorAt(wayAt(beat), beat) + 0.9,
         knoll: (k) => knolls.push(k),
-        cut: (line) => cuts.push(line),
+        cut: (cap) => cuts.push(cap),
     };
 }

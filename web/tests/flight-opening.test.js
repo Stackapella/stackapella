@@ -1,6 +1,6 @@
 // The first picture (js/flight-world/opening.js; docs/fly-worlds-plan.md, "The opening"): chosen by the seed, the same each time for one seed,
 // the plane large and on dry ground of its own, the animals dry, apart and inside the picture, and no ground in the way of the first rings.
-import { unitOf } from '/js/flight-frame.js';
+import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { frameOf, OPENINGS, openingFor, rayAt } from '/js/flight-world/opening.js';
@@ -77,7 +77,7 @@ test('flight opening: its own ground never comes near a ring', async () => {
         for (const note of course.notes) {
             const beat = ringBeat(note);
             for (const dx of [-1.5, 0, 1.5]) {
-                const under = (note.midi - course.low - course.tolerance) * unitOf(course) - 0.62 - lay.height(pathX(beat) + dx, beat);
+                const under = heightsOf(course)(note.midi - course.tolerance) - 0.62 - lay.height(pathX(beat) + dx, beat);
                 assert(under > 0.5, `${world} ${id}: ground ${under.toFixed(1)} under the rim at ${beat}`);
             }
         }

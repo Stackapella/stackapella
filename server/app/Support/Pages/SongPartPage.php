@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Pages;
 
 use App\Support\Http\Hosts;
+use Closure;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -41,6 +42,58 @@ final class SongPartPage
                 'parts' => array_values(array_map(static fn (array $p): array => ['key' => $p['key'], 'name' => $p['name'], 'low' => $p['low'], 'high' => $p['high'], 'url' => $p['url']], array_filter((array) $page['parts'], static fn (array $p): bool => ! $p['current'] && $p['high'] > $p['low']))),
                 'app' => Hosts::app('/?'.http_build_query(['song' => ((array) $page['song'])['slug'], 'part' => ((array) $page['part'])['key'], 'ref' => self::SOURCE])),
             ],
+            // Fly the Song once the part has played through (js/public/part-fly.js), only while the page has its way in.
+            ...(($page['fly'] ?? null) !== null ? ['fly' => [...self::flyEnd($page), 'url' => ((array) $page['fly'])['end']]] : []),
         ];
+    }
+
+    /**
+     * The words of a part page's way into Fly the Song (site.song_part.fly), its part named: the melody's page says the
+     * melody, and a song a guest needs an account for says so.
+     *
+     * @param  array<string, mixed>  $page  SongParts::page(), with its `fly` (FlySong::part)
+     * @return array{title: string, line: string, go: string}
+     */
+    public static function flyWords(array $page): array
+    {
+        $say = self::flySays($page);
+
+        return [
+            'title' => $say('title'),
+            'line' => (string) __('site.song_part.fly.'.(((array) $page['fly'])['account'] ? 'line_account' : 'line')),
+            'go' => $say('go'),
+        ];
+    }
+
+    /**
+     * The same, for the painting that takes the notes' place once the part has played through (js/public/part-fly.js).
+     *
+     * @param  array<string, mixed>  $page
+     * @return array{title: string, line: string, go: string, back: string}
+     */
+    private static function flyEnd(array $page): array
+    {
+        $say = self::flySays($page);
+
+        return [
+            'title' => $say('end'),
+            'line' => (string) __('site.song_part.fly.'.(((array) $page['fly'])['account'] ? 'end_line_account' : 'end_line')),
+            'go' => $say('go'),
+            'back' => (string) __('site.song_part.fly.back'),
+        ];
+    }
+
+    /**
+     * How the way into Fly the Song says a thing of this part.
+     *
+     * @param  array<string, mixed>  $page
+     * @return Closure(string): string
+     */
+    private static function flySays(array $page): Closure
+    {
+        $part = (array) $page['part'];
+        $melody = $part['key'] === ((array) $page['song'])['melodyPart'];
+
+        return static fn (string $key): string => (string) __('site.song_part.fly.'.$key.($melody ? '_melody' : ''), ['part' => mb_strtolower((string) $part['name'])]);
     }
 }

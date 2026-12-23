@@ -5,7 +5,7 @@ import { asKept } from './public/flight-follow.js';
 import { api } from './api.js';
 import { fly, unpackLine } from './flight-line.js';
 import { sungBy } from './flight-together.js';
-import { courseFrom, flight } from './kite-game.js';
+import { courseFlown, flight, tuneOf } from './kite-game.js';
 import { trimDecoded } from './recorded-guides.js';
 
 export const TINT = 0x5fc4bc; // their plane's edges and streamer: light enough to read by day, at sunset and at night
@@ -15,7 +15,7 @@ export async function meetFlight(id) {
     const { data } = await api.harmonies.flight(id);
     const [theirs] = data.flights;
     const line = unpackLine(theirs);
-    const course = { ...courseFrom(data.song, { shift: data.shift, harmony: theirs.fork ?? false, line: theirs.part }), free: true };
+    const course = { ...courseFlown(data.song, { shift: data.shift, harmony: theirs.fork ?? false, line: theirs.part, octave: theirs.octave, open: theirs.open ?? null }, theirs.rings), free: true };
     let bytes = null;
     let voice = null;
     const load = () => {
@@ -32,17 +32,20 @@ export async function meetFlight(id) {
         name: theirs.name,
         song: data.template.id,
         part: theirs.part,
+        sang: theirs.part ?? tuneOf(data.song).key,
         tempo: data.song.tempo,
         country: data.land,
         course,
         line,
         sungBy: sungBy(line),
-        /** Their plane from the start of the song: `state`, and `until(seconds)` to fly it there. */
-        setOut() {
+        /** Their plane from the start of the song: `state`, `until(seconds)` to fly it there, and `seen()`, it as it's drawn, `lift` semitones from where it was sung. */
+        setOut(lift = 0) {
             const state = flight(course, { octave: theirs.octave });
             const flown = fly(state, course, line);
+            const lifted = {};
             return {
                 state,
+                seen: () => (lift ? Object.assign(lifted, state, { y: state.y + lift, heard: state.heard === null ? null : state.heard + lift }) : state),
                 until(seconds) {
                     flown.until(seconds);
                     asKept(state, theirs);

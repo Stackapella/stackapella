@@ -139,7 +139,7 @@ final class LinkPreviewsTest extends TestCase
         $this->assertSame('noindex', $this->og($html, 'robots'));
         $this->assertStringContainsString('<link rel="canonical" href="https://stackapella.test/fly-the-song">', $html);
         $this->assertStringContainsString('<title>'.e(__('site.meta.app.fly.title')).' · Stackapella</title>', $html);
-        $this->assertStringContainsString('<meta name="theme-color" content="#3b2b4f" data-light="#3b2b4f" data-dark="#3b2b4f">', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#fcf8ee" data-light="#fcf8ee" data-dark="#fcf8ee">', $html);
         $this->assertSame(1, substr_count($html, '<title>'));
         $this->assertLessThanOrEqual(60, mb_strlen(__('site.meta.app.fly.title').' · Stackapella'));
         $this->assertLessThanOrEqual(155, mb_strlen(__('site.meta.app.fly.description')));

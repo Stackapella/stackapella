@@ -4,19 +4,24 @@
 
 import { FINE, packLine, RUN_UP, unpackLine } from './flight-line.js';
 import { SOON, soundtrack } from './flight-replay.js';
+import { bestOf } from './flight-world/wonders/moments.js';
+import { worldFor } from './flight-world/worlds.js';
 import { trackContour, trackPart, trackPeaks } from './share.js';
 
 const TAIL = 1.5; // seconds after the last sound, for the room to go quiet
 const MOST_SECONDS = 600; // the account's longest mix
 const TOP = 0.97;
 
-/** What's sent and kept of a flight: `flown` is the view's ({ course, octave, line, country, part, rings, forks }). */
-export function flightData({ course, octave, line, country, part, rings, forks }) {
-    return { v: 1, land: country, octave, shift: course.shift, part, fork: forks ? course.part : null, ...packLine(line), rings, forks: forks || null };
+/**
+ * What's sent and kept of a flight: `flown` is the view's ({ course, octave, line, country, part, rings, forks, open }): `open` only when some ring reached further than the closest;
+ * `moment` is the rare one it had, for the link's picture.
+ */
+export function flightData({ course, octave, line, country, part, rings, forks, open = null }) {
+    return { v: 1, land: country, octave, shift: course.shift, ...(open === null ? {} : { open }), part, fork: forks ? course.part : null, ...packLine(line), rings, forks: forks || null, moment: bestOf(worldFor(course.song, country), course, country)?.name ?? null };
 }
 
 /** The other way: what the view flies by, of a flight kept or shared. The course is the caller's, from the song it was flown in. */
-export const flownFrom = (data) => ({ octave: data.octave, line: unpackLine(data), country: data.land, part: data.part, rings: data.rings, forks: data.forks ?? '' });
+export const flownFrom = (data) => ({ octave: data.octave, line: unpackLine(data), country: data.land, open: data.open ?? null, part: data.part, rings: data.rings, forks: data.forks ?? '' });
 
 /** A flight's line as a pitch track (`{ rate, hz }`), for a share's own pitch line. */
 export const lineTrack = (line) => ({ rate: 60, hz: line.heard.map((reading) => (reading ? 440 * 2 ** ((reading / FINE - 69) / 12) : 0)) });

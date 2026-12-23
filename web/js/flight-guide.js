@@ -1,0 +1,24 @@
+// The tune under the singer in Fly the Song (docs/fly-easy-plan.md, "A voice to follow"): heard softly on headphones while the rings are open,
+// and fading as they close, so it goes as it's needed less. It's Sing's own guide while recording (flight-take.js), so a real voice sings it in
+// a key it was recorded in, and the app's tone in any other. On a speaker there's none. Pure.
+
+export const HEARD = 0.3; // at its loudest, against a part's own level: under a voice, as Sing's guide is
+const FULL = 2; // rings as open as this, or wider: all of it
+const GONE = 1.3; // and as closed as this: none
+export const MOVES = 2; // half steps a singer's key may move to have a real voice
+
+/** How loud the tune is for rings as open as `open` (flight-reach.js); 0 when they're a good singer's, or there's no such thing. */
+export const guideFor = (open) => (open === null ? 0 : HEARD * Math.min(1, Math.max(0, (open - GONE) / (FULL - GONE))));
+
+/**
+ * The key to fly in, near the one their note asks for: `wanted` half steps from the song's own, `keys` the ones a real voice sang it in, `part` its range as
+ * written and `range` the singer's own when the app has it. One octave from a recorded key is that key: it's the same song, the voice an octave away. Too far, or past
+ * what they can sing, and it's the key they asked for.
+ */
+export function nearestKey(wanted, keys, { part, range = null }) {
+    const near = keys
+        .map((key) => key + 12 * Math.round((wanted - key) / 12))
+        .filter((key) => Math.abs(key - wanted) <= MOVES && (!range || (part.low + key >= Math.min(range.low, part.low + wanted) && part.high + key <= Math.max(range.high, part.high + wanted))))
+        .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b);
+    return near[0] ?? wanted;
+}

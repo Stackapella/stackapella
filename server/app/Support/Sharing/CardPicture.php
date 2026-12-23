@@ -19,6 +19,6 @@ final class CardPicture
 
         return $harmony->flight === null
             ? $this->card->render(...$words, tracks: $harmony->tracks)
-            : $this->flightCard->render(...$words, stars: Flight::stars($harmony->flight, $harmony->templateVersion), painting: FlightPainting::path($harmony->templateVersion));
+            : $this->flightCard->render(...$words, stars: Flight::stars($harmony->flight, $harmony->templateVersion), painting: FlightPainting::path($harmony->templateVersion, $harmony->flight['moment'] ?? null));
     }
 }

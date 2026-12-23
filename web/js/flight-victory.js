@@ -8,6 +8,7 @@
 // frame while the song is flown (`bellsFor`), so the end only plays them. Everything's on the audio clock.
 
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
+import { figureOf, SUNRISE } from './flight-moment-sounds.js';
 import { chordAt, everyNote } from './kite-game.js';
 
 export const RISE = 3.4; // seconds from the end of the song until the rings have all gone up
@@ -20,6 +21,7 @@ const MOST = 30; // chimes: more than this in a second and a half is a buzz
 const FEW = 14; // for a quiet song
 const LINE = 9; // the most notes of the last line to come back
 const QUICKEST = 0.07; // the least share of the line between two of its notes, or a tune is a blur
+const AFTER_CALLS = [1.4, 1.75]; // seconds after home that a rare moment has its say; later when every ring was caught, with their calls to ring first
 const QUIET_HOME = 5.1; // when a quiet song gets home, with no firework to meet
 
 const mod = (a, b) => ((a % b) + b) % b;
@@ -87,10 +89,10 @@ function voiced(tones, next) {
 /**
  * What sounds, in seconds from the song's end: `[{ kind, at, ... }]`. `caught` from caughtOn, `rings` the song's, `line` from lastLine,
  * `home` its last chord as pitch classes, the root first (chordAt), `share` of all there was to catch, `quiet` for a song with falling
- * stars, `still` for a picture that doesn't move. The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
+ * stars, `still` for a picture that doesn't move, `moment` a rare one's figure (flight-moment-sounds.js) or null, `until` how many seconds a video runs on (null: the game, where nothing has to end). The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
  * `strings` (one for it all), `drum` (`midi`), `bang` and `crackle` (a firework's) and `air`.
  */
-export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false }) {
+export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false, moment = null, until = null }) {
     if (!caught.length || !home?.length) return [];
     const root = home[0];
     const minor = home.includes(mod(root + 3, 12));
@@ -145,10 +147,22 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
 
     const low = above(root, 62); // the home bells: two octaves up is where the chimes got to
     const third = low + (minor ? 3 : 4);
+    // With the light: what goes up with the sun, and in a video, which ends there, the home chord again, soft and low, till it fades with the picture.
+    const light = RISE + READ;
+    const sunrise = moment === SUNRISE ? figureOf(moment, { at: light + 0.6, low, minor }) : [];
+    if (until > light + 3) {
+        const soft = quiet ? 0.22 : 0.3;
+        sunrise.push({
+            kind: 'strings', at: light - 2, bass: light - 2, steps: [{ at: light - 2, midis: [above(root, 36), above(root, 36) + 12, ...homeVoices] }],
+            level: [[light - 2, 0], [light + 0.8, soft], [until - 2.4, soft], [until - 0.3, 0]], bright: [[light - 2, 400], [light + 0.8, 1200], [until - 0.3, 600]], fade: 0.05,
+        });
+        [low, low + 7, third + 12].forEach((midi, i) => sunrise.push({ kind: 'chime', at: until - 2.9 + 0.12 * i, midi, level: 0.42 - 0.05 * i, pan: 0.3 * (i - 1), long: 1 }));
+    }
     if (quiet) {
         [low, low + 7, third + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.08 * i, midi, level: 0.62, pan: 0.3 * (i - 1) }));
-        [low + 19, third + 12, low + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.8 + 0.45 * i, midi, level: 0.48 - 0.07 * i, pan: 0.4 - 0.4 * i }));
-        return score;
+        if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + 0.75, low, minor }));
+        else [low + 19, third + 12, low + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.8 + 0.45 * i, midi, level: 0.48 - 0.07 * i, pan: 0.4 - 0.4 * i }));
+        return [...score, ...sunrise];
     }
     const struck = [low, low + 7, low + 12, third + 12, ...(won ? [low + 19, low + 24, third + 24] : [])];
     struck.forEach((midi, i) => score.push({ kind: 'bell', at: lands + 0.022 * i, midi, level: (won ? 1.35 : 0.8) - 0.06 * i, pan: 0.8 * (i / (struck.length - 1)) - 0.4 }));
@@ -164,6 +178,8 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
             score.push({ kind: 'bang', at: at + 0.05, level, pan }, { kind: 'crackle', at: at + 0.3, level, pan });
         });
     }
+    // The flight's rare moment, last of all, when the calls below have rung.
+    if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + AFTER_CALLS[Number(every)], low, minor }));
     // After: every ring caught has its own call, up the chord on the last three fireworks; else a bell or two to say goodnight.
     if (every) {
         [third + 12, low + 19, low + 24].forEach((midi, i) => {
@@ -173,14 +189,14 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
         });
         [third + 24, low + 31, low + 36].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 1.17 + 0.09 * i, midi: midi > 103 ? midi - 12 : midi, level: 0.6 - 0.1 * i, pan: 0.5 - 0.4 * i }));
     } else (won ? [low + 19, third + 24] : [low + 19]).forEach((midi, i) => score.push({ kind: 'bell', at: lands + 0.55 + 0.4 * i, midi, level: 0.55 - 0.1 * i, pan: 0.35 - 0.7 * i }));
-    return score;
+    return [...score, ...sunrise];
 }
 
 /** The end of this flight. `placed`: the rings' fireworks as the scene placed them. */
-export function victoryOf(course, state, { placed, quiet, still } = {}) {
+export function victoryOf(course, state, { placed, quiet, still, moment, until } = {}) {
     const caught = caughtOn(course, state, placed);
     const share = caught.length / Math.max(1, course.notes.length + course.forks.length); // as the scene counts it, for the fireworks
-    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still });
+    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until });
 }
 
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -267,7 +283,7 @@ function crackle(rate, random) {
  * What the end is played on, for `course` on `ctx`. `more()` makes the next piece, a millisecond or two's work, and says whether there's
  * more to make: call it once a frame while the song is flown. Whatever isn't made by the end is made then.
  */
-export function bellsFor(ctx, course, { quiet = false } = {}) {
+export function bellsFor(ctx, course, { quiet = false, moment = null, until = null } = {}) {
     const rate = ctx.sampleRate;
     let seed = 7;
     /** Noise, -1 to 1: the same every time. */
@@ -298,7 +314,7 @@ export function bellsFor(ctx, course, { quiet = false } = {}) {
     // Every ring caught, and half of them, ring nearly every bell another flight would.
     const all = { rings: course.notes.map(() => ({ state: 'through' })), forks: course.forks.map(() => ({ state: 'ahead' })) };
     const half = { ...all, rings: all.rings.map((ring, i) => (i % 3 ? { state: 'missed' } : ring)) };
-    const midis = [all, half].flatMap((state) => victoryOf(course, state, { quiet })).filter((note) => ['chime', 'bell'].includes(note.kind)).map((note) => note.midi);
+    const midis = [all, half].flatMap((state) => victoryOf(course, state, { quiet, moment, until })).filter((note) => ['chime', 'bell'].includes(note.kind)).map((note) => note.midi);
     const wanted = [...Object.keys(make), ...new Set(midis)];
     return {
         get,

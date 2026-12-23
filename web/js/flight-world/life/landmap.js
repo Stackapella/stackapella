@@ -39,13 +39,13 @@ export function landMap(U, { lay, course, BEAT, before, after, phone, keep, open
     const brook = keep(new THREE.DataTexture(line, STEPS, 1, THREE.RGBAFormat, THREE.HalfFloatType));
     brook.magFilter = brook.minFilter = THREE.LinearFilter;
     brook.needsUpdate = true;
-    U.uBrook = { value: brook };
-    U.uBrookAt = { value: new THREE.Vector4(from * BEAT, till * BEAT, from ? 1 / ((from + till) * BEAT) : 0, from ? 1 : 0) };
+    U.uBrook.value = brook;
+    U.uBrookAt.value.set(from * BEAT, till * BEAT, from ? 1 / ((from + till) * BEAT) : 0, from ? 1 : 0);
     const texture = keep(new THREE.DataTexture(data, across, rows, THREE.RGBAFormat, THREE.HalfFloatType));
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
-    U.uLand = { value: texture };
-    U.uLandAt = { value: new THREE.Vector4(1 / WIDE, 1 / (rows * ROW), start, 0) };
+    U.uLand.value = texture;
+    U.uLandAt.value.set(1 / WIDE, 1 / (rows * ROW), start, 0);
 }
 
 /** The first picture's own stream, truer than any map: how far a place is from its water (`shore` elsewhere, and on a brink's `face`). */

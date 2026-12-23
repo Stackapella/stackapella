@@ -1,0 +1,119 @@
+/* Fly the Song's public page, /games/fly-the-song (server/resources/views/site/fly-the-song.blade.php), and the game's card on
+   /tools: a sheet of their own, written by hand like css/landing.css, so no other page carries a rule of it and css/input.css
+   isn't in it. Every color is the site's own token, so each theme, dark and game mode repaint the page; the pictures and the
+   sheet of paper over the first keep the game's own paint in all of them, as the game does (docs/design-rules.md: "one look for
+   both", "Titles over a picture sit on paper"). */
+.fp {
+    --fp-paper: #f7f0e1;
+    --fp-ink: #3b2c2a;
+    --fp-ink-soft: #5c4a46;
+    --fp-red: #a83f28;
+    --fp-r: 28px;
+    overflow-x: clip;
+}
+.fp picture { display: block; }
+.fp picture img { display: block; width: 100%; height: auto; background: color-mix(in srgb, var(--color-raised) 70%, #b9c9d6); }
+
+/* The first picture: a flight, with the words on the game's paper at its left. On a phone the paper overlaps its foot. */
+.fp-hero { padding-top: 12px; }
+.fp-scene { position: relative; margin-top: 4px; }
+.fp-scene picture img { border-radius: var(--fp-r); }
+.fp-paper { position: relative; margin: -72px 12px 0; padding: 26px 24px 24px; border-radius: 20px; background: var(--fp-paper); color: var(--fp-ink); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 40px -18px rgb(40 24 16 / .5); }
+.fp-kick { font-size: 15px; font-weight: 700; color: var(--fp-red); }
+.fp-paper h1 { margin-top: 4px; font-size: clamp(44px, 5vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; color: var(--fp-ink); }
+.fp-lead { text-wrap: pretty; margin-top: 14px; font-size: 17.5px; line-height: 1.5; color: var(--fp-ink); }
+/* The paper is light in every theme, so its button is the game's own dark one in every theme too. */
+.fp-paper .fp-play { display: inline-flex; margin-top: 20px; background: var(--fp-ink); color: var(--fp-paper); }
+.fp-paper .fp-play:hover { background: #55403c; }
+.fp-paper .fp-play:focus-visible { outline: 3px solid var(--fp-red); outline-offset: 3px; }
+.fp-meta { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--fp-ink-soft); }
+@media (min-width: 768px) {
+    .fp-paper { position: absolute; left: clamp(20px, 3.4vw, 44px); top: 50%; translate: 0 -50%; width: min(400px, 44%); margin: 0; padding: 32px 32px 28px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    .fp-scene picture img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 70% 50%; }
+}
+
+.fp-sec { padding-block: clamp(64px, 7vw, 96px) 0; }
+.fp-sec h2, .fp-end h2 { font-size: clamp(30px, 3.5vw, 46px); font-weight: 800; line-height: 1.08; letter-spacing: -.033em; text-wrap: balance; color: var(--color-cream); }
+.fp-head { display: grid; gap: 12px 48px; margin-bottom: 28px; }
+.fp-head p { max-width: 54ch; font-size: 17.5px; line-height: 1.55; color: var(--color-muted); }
+@media (min-width: 900px) { .fp-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } }
+
+/* How it flies: the steps, and the clip beside them. */
+.fp-how { display: grid; gap: 36px 56px; align-items: center; }
+@media (min-width: 900px) { .fp-how { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.fp-steps { display: grid; gap: 22px; margin-top: 26px; }
+.fp-steps li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 16px; }
+.fp-num { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; background: #6546c4; color: #fff; font-size: 16px; font-weight: 800; }
+.fp-steps h3 { font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -.015em; padding-top: 6px; }
+.fp-steps p { margin-top: 5px; font-size: 16px; line-height: 1.55; color: var(--color-muted); }
+.fp-clip-row { display: flex; justify-content: center; margin-bottom: 14px; }
+.fp-stage { position: relative; overflow: hidden; border-radius: 20px; background: #20304a; }
+.fp-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fp-clip figcaption { margin-top: 10px; font-size: 14px; line-height: 1.45; text-align: center; color: var(--color-subtle); }
+.fp-clip [aria-busy="true"] { opacity: .7; }
+
+/* The song's day: four in a row. On a phone these and the songs scroll across, the next one always in sight. */
+.fp-day { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.fp-day picture img { border-radius: 16px; }
+.fp-day p { margin-top: 12px; font-size: 15px; line-height: 1.4; }
+.fp-day b { display: block; font-weight: 800; }
+.fp-day span { color: var(--color-muted); }
+.fp-day:focus-visible, .fp-songs:focus-visible { outline: 2px solid var(--color-cream); outline-offset: 6px; border-radius: 16px; }
+@media (max-width: 767px) {
+    .fp-day, .fp .fp-songs { grid-template-columns: none; grid-auto-flow: column; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+    .fp-day { grid-auto-columns: 68%; }
+    .fp .fp-songs { grid-auto-columns: 82%; gap: 14px; }
+    .fp-day::-webkit-scrollbar, .fp-songs::-webkit-scrollbar { display: none; }
+    .fp-day li, .fp-songs > li { scroll-snap-align: start; }
+}
+
+/* The fireworks: the night sky itself, its words in the dark water's place beside or under it. */
+.fp-end { padding-top: clamp(64px, 7vw, 96px); }
+.fp-end-in { overflow: hidden; border-radius: var(--fp-r); background: #141a3a; color: #f4eee6; }
+.fp-end-words { padding: 26px 24px 30px; }
+.fp-end-words h2 { color: #fff; }
+.fp-end-words p { margin-top: 14px; max-width: 46ch; font-size: 17px; line-height: 1.55; color: #dcdcf0; }
+.fp-end-words ul { display: grid; gap: 10px; margin-top: 20px; }
+.fp-end-words li { font-size: 16px; line-height: 1.5; color: #dcdcf0; }
+.fp-end-words b { font-weight: 700; color: #fff; }
+@media (min-width: 900px) {
+    .fp-end-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
+    .fp-end-in picture { height: 100%; }
+    .fp-end-in picture img { height: 100%; min-height: 460px; object-fit: cover; }
+    .fp-end-words { padding: 44px 48px 44px 44px; }
+}
+
+/* The songs: three across, each its land, its name and its two ways. */
+.fp-songs { display: grid; gap: 20px; }
+@media (min-width: 768px) { .fp-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .fp-songs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fp-songs > li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-edge); border-radius: 20px; background: var(--color-panel); }
+.fp-song { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 18px; }
+.fp-song h3 { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.fp-song p { margin-top: 5px; font-size: 14.5px; line-height: 1.45; color: var(--color-muted); }
+.fp .fp-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: auto; padding-top: 16px; }
+.fp-ways a { min-height: 44px; }
+.fp-ways .s-lk { display: inline-flex; align-items: center; }
+/* Game mode squares the site's pictures, so everything that holds one is square there too, and the paper's title has no neon. */
+[data-skin='game'] :is(.fp-paper, .fp-stage, .fp-end-in, .fp-songs > li, .fp-card .s-th-card) { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-paper h1 { text-shadow: none; }
+
+.fp-more .s-lk { white-space: nowrap; }
+.fp-more { margin-top: 22px; font-size: 16px; color: var(--color-muted); }
+
+.fp-harmony { display: grid; gap: 14px 48px; padding-bottom: clamp(64px, 7vw, 96px); }
+.fp-harmony p { max-width: 54ch; font-size: 17.5px; line-height: 1.55; color: var(--color-muted); }
+@media (min-width: 900px) { .fp-harmony { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+
+/* Its card on /tools: one across the row, the picture beside the words. */
+.fp-card { grid-column: 1 / -1; }
+.s-th-list > .fp-card > .s-th-card { overflow: hidden; padding: 0; gap: 0; }
+.fp-card img { display: block; width: 100%; height: auto; }
+.fp-card-words { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px 18px; }
+@media (min-width: 640px) {
+    .s-th-list > .fp-card > .s-th-card { flex-direction: row; }
+    .fp-card img { width: 46%; height: auto; object-fit: cover; }
+    .fp-card-words { padding: 20px 24px; }
+}

@@ -107,7 +107,7 @@ def simple_start(f):
 
 
 def open_kite(f):
-    f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
@@ -138,6 +138,9 @@ def journey(f):
     # Over the way, where the first words to sing by were: it never hides the plane, its first ring or the words.
     count, words = f.js("['[data-kite-count] > span', '[data-kite-words]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.top / innerHeight, r.bottom / innerHeight] : null; })")
     assert count[1] <= 0.36 and (not words or count[1] <= words[0]), f"the count's place: {count}, the words {words}"
+    # The first word is waited for, never marked as sung before anyone sings.
+    assert f.js("document.querySelector('[data-kite-words] [data-word]')?.textContent") == "Amazing", "the first words, in the count-in"
+    assert f.js("window.countOver || !document.querySelector('[data-word=now]')"), "a word marked as sung in the count-in"
     f.wait("window.countOver", timeout=10, what="the count-in's end")
     counted = f.js("window.counted.join(' ')")
     assert counted == "1 2 3", f"the count-in read {counted}"
@@ -179,13 +182,21 @@ def journey(f):
     assert len(lands) == 2, f"two flights over the same country: {lands}"
     lift_off(f)
     assert f.js(SING) == 35
+    # Every word is marked once, in its turn, on a card that never changes size.
+    f.run("""window.sung = []; window.cards = new Set(); let was = null; const look = () => { const card = document.querySelector('[data-kite-words] > div'); const now = card?.querySelectorAll('[data-word=now]') ?? [];
+        if (now.length > 1) sung.push('two at once'); if (now[0] && now[0] !== was) { was = now[0]; sung.push(was.textContent); }
+        if (card?.offsetWidth) cards.add(`${card.offsetWidth} x ${card.offsetHeight}`); if (document.querySelector('[data-kite]')) requestAnimationFrame(look); }; look();""")
     quiet_moment(f, 5, "the first phrase's rings")
-    f.wait("document.querySelector('[data-kite-words]')", what="the words under the plane")
+    f.wait("document.querySelector('[data-kite-words] [data-word=now]')", what="the word being sung, under the plane")
+    clear_view(f)
     assert f.js("document.querySelector('[data-flight-way]')") is None, "on the notes, nothing tells you a way"
     f.shot("flying")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "28", f"sung on its beats, every ring should be flown through: {through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')} ({f.js('document.querySelector(\"[data-kite-result]\")?.textContent')})"
+    sung = f.js("window.sung.join(' ')")
+    assert sung == "Amazing grace, how sweet the sound that saved a wretch like me. I once was lost, but now am found, was blind but now I see.", f"the words marked: {sung}"
+    assert f.js("window.cards.size") == 1, f"the words' card changed size: {f.js('[...window.cards].join()')}"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
     assert result.startswith("28 of 28 rings"), result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")

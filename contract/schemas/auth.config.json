@@ -60,6 +60,7 @@
                 "songPieces",
                 "nextPart",
                 "flightShares",
+                "flySong",
                 "playAlong",
                 "classLicense"
             ],
@@ -518,6 +519,10 @@
                 "flightShares": {
                     "type": "boolean",
                     "description": "A flight of Fly the Song shared as it was sung (the flight_shares switch), for this account: harmonies.create keeps `flight` only then."
+                },
+                "flySong": {
+                    "type": "boolean",
+                    "description": "Fly the Song open to this visitor (the fly_song switch, read for this account): the game at /fly-the-song and the app's ways into it. Staff open the game either way."
                 },
                 "nextPart": {
                     "type": "boolean",

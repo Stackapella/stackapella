@@ -2,14 +2,18 @@
 // a folded sheet sits on real air. Its shape, paper and size stay as they are, and so does its place: its height is the pitch that's sung, so
 // everything here is in its attitude and in the flex of its wings.
 //
-// It noses toward the next note and into every move, goes a little past and settles; its wings give under a climb and ease at the top; each tip
+// Its nose is the pitch's own movement (Hillel, 2026-12-22: "make the angle of the plane better match the changes in the pitch"): up while the voice
+// rises, down while it falls, more for a leap than for a step, and level on a held note. It never turns or rolls with the pitch: the sway is the
+// wind's. Its wings give under a climb and ease at the top; each tip
 // makes small corrections of its own; a caught ring lifts it, a wobble in the voice flutters it, a long note rocks it slowly, and when the voice
 // stops it tips from side to side like a leaf. On the grass the wind gets under one wing, then the other. Nothing of it repeats: the air is rolled
 // as it goes. Pure, no three.js; with reduced motion the plane only banks and noses, as steadily as before.
 //
 //   const air = flightAir({ still, roll })                      `roll()` a number from 0 to 1, the flight's own dice
-//   air.step({ speed, lead, next, voice, wanted, held, shake, turn, rest, dt })
+//   air.step({ aim, from, speed, voice, wanted, held, shake, song, near, rest, dt })
 //   air.nose, .lean, .swing                                     where its nose, wings and tail want to be, in radians: the plane goes there with `give`
+//   air.drift                                                   how far the wind has it to a side, in world units
+//   air.shaken                                                  how much of a wobble shows, 0 to 1: a move from note to note isn't one
 //   air.left, .right                                            how far each wing's tip is lifted, in the plane's own units
 //   air.breeze                                                  the wind at its edge on the grass, -1 to 1, the side it's on
 //   air.caught()                                                through a ring
@@ -43,48 +47,68 @@ function wander(roll, [soonest, latest], omega) {
     };
 }
 
+/**
+ * The nose. It points from where the plane is to where the voice is, so it goes first, the plane follows it, and it comes level as they arrive
+ * (Hillel, 2026-12-22: "it should look realistic, like an actual plane, the plane drops but isn't pointed down so feels off"), and never by much
+ * ("dont over do it, make it feel natural as possible on the ups/downs"). `up`, `down`: the most it ever turns, near it only for an octave, half
+ * way at about `far` world units: a step barely tips, a third leans. Down is less than what would show its underside. `calm`: a voice that wavers
+ * this far is no move. `weight`: the spring it goes there on, quicker into a move than out of it, as paper settles; `gives`: how far that goes past.
+ */
+export const TILT = { up: 0.6, down: 0.38, far: 5, calm: 0.16, weight: [17, 9], gives: 0.86 };
+
+/** The wind: how far it rolls the plane, and moves it to a side, at the most. The pitch never does either. */
+export const WIND = { roll: 0.06, drift: 0.1 };
+/** A sway that never repeats: slow waves whose lengths share no beat, as far one way as the other, about 0; `t` the song's seconds, so a flight watched again sways as it did. */
+const swayAt = (t, own) => (Math.sin(t * 0.83 + own) + 0.7 * Math.sin(t * 1.31 + own * 2.3) + 0.45 * Math.sin(t * 2.17 + own * 4.1)) / 2.15;
+
 const FLEX = 0.1; // the most a climb bends the wings, on a half span of 0.55
 const MOST = 0.15; // and all of it together
 const DROOP = -0.07; // they hang less than they lift: folded paper is stiff that way
 
 export function flightAir({ still = false, roll = Math.random } = {}) {
     const [load, leaf, long] = [at(), at(), at()];
+    const nose = at();
+    let since = 9; // seconds since it last moved
     const tips = [at(), at()];
     const airs = [wander(roll, [0.35, 1.3], 7), wander(roll, [0.4, 1.5], 7)];
     const slow = wander(roll, [1.5, 2.8], 1.9); // the bob of a long glide
-    const loll = wander(roll, [1.2, 2.6], 2.4);
+    const own = roll() * 40; // this flight's own wind
+    const lull = at(); // how much of it is let through: none to begin with
     const gust = { wait: 0.6, side: 0, age: 9, long: 1, size: 1 };
     let time = 0;
     let quiet = 0;
-    let hand = roll() < 0.5 ? -1 : 1; // which wing goes down into the next move
-    let moving = false;
-    const now = { nose: 0, lean: 0, swing: 0, left: 0, right: 0, breeze: 0 };
+    const now = { nose: 0, lean: 0, swing: 0, drift: 0, shaken: 0, left: 0, right: 0, breeze: 0 };
     return Object.assign(now, {
         /**
-         * `speed` its own, up; `lead` how far the voice is ahead of it, up; `next` how far the note about to come is, up (0 till it's nearly time);
+         * `aim` the height that's sung, as soon as it's heard, and `from` the plane's own; `speed` how fast it goes up;
          * `voice` whether there's one and `wanted` whether there should be; `held` steady on a note; `shake` how much the voice wobbles, 0 to 1;
-         * `turn` how the way bends, right positive; `rest` on the grass, 1, to in the air, 0.
+         * `song` the time in the song, in seconds, and `near` how close a ring is, 0 to 1; `rest` on the grass, 1, to in the air, 0.
          */
-        step({ speed = 0, lead = 0, next = 0, voice = false, wanted = false, held = false, shake = 0, turn = 0, rest = 0, dt }) {
+        step({ aim = 0, from = aim, speed = 0, voice = false, wanted = false, held = false, shake = 0, song = 0, near = 0, rest = 0, dt }) {
             if (still || !dt) return now;
             time += dt;
             quiet = voice || !wanted ? 0 : quiet + dt;
             const flying = 1 - rest;
 
-            // Into each move: the nose goes first, a wing dips, on one side and then the other (into the way's bend where there is one).
-            const go = clamp(speed / 14, -1, 1);
-            if (!moving && Math.abs(go) > 0.16) {
-                moving = true;
-                hand = Math.abs(turn) > 0.008 ? Math.sign(turn) : -hand;
-            } else if (moving && Math.abs(go) < 0.05) moving = false;
-            const dip = moving ? -hand * Math.abs(go) * (go < 0 ? 0.24 : 0.13) : 0; // more in a dive, or only its paper's edge would show
+            // Into each move: the nose alone, up or down.
+            const gap = aim - from;
+            const far = Math.sign(gap) * (Math.hypot(gap, TILT.calm) - TILT.calm);
+            const slope = (far > 0 ? TILT.up : TILT.down) * Math.tanh(far / TILT.far);
+            const into = Math.abs(slope) > Math.abs(nose.x) || slope * nose.x < 0;
+            const tilt = give(nose, slope, TILT.weight[into ? 0 : 1], TILT.gives, dt);
+            since = Math.max(Math.abs(tilt), Math.abs(slope)) > 0.05 ? 0 : since + dt;
+            now.shaken = clamp(shake, 0, 1) * clamp((since - 0.3) / 0.3, 0, 1); // the rules' wobble looks back a moment, over the move too
+
+            // The wind's own sway, gone quiet in a big move and as it enters a ring: up and down is what's to be read.
+            give(lull, (1 - 0.75 * near) * clamp(1.2 - Math.abs(tilt) / 0.2, 0.15, 1) * flying, 4, 1, dt);
+            const sway = swayAt(song, own) * lull.x;
 
             // The wings: bent up by the pull of a climb, let down as it tops out; each tip with air of its own.
             give(load, clamp(speed / 16, -0.7, 1) * FLEX, 15, 0.38, dt);
             give(leaf, quiet > 0.25 ? 1 : 0, quiet ? 2.4 : 10, 1, dt);
             give(long, held ? 1 : 0, 1.6, 1, dt);
             const air = airs.map((one) => one(dt) * (0.017 + 0.006 * long.x) * flying);
-            const flutter = [Math.sin(time * 23), Math.sin(time * 19.3 + 1)].map((s) => s * 0.03 * clamp(shake, 0, 1) * flying);
+            const flutter = [Math.sin(time * 23), Math.sin(time * 19.3 + 1)].map((s) => s * 0.03 * now.shaken * flying);
 
             // The wind at a wing's edge while it waits: now one, now the other, a lift and a quick tremble, and quiet again.
             gust.age += dt;
@@ -97,9 +121,10 @@ export function flightAir({ still = false, roll = Math.random } = {}) {
             [now.left, now.right] = tips.map((tip) => clamp(tip.x, DROOP, MOST));
 
             const rock = Math.sin(time * 2.7 + 0.5 * Math.sin(time * 1.1)) * leaf.x;
-            now.nose = clamp(speed * 0.045 + lead * 0.09 + next * 0.07, -0.34, 0.5) + slow(dt) * (0.012 + 0.05 * long.x) * flying - 0.16 * leaf.x;
-            now.lean = dip + loll(dt) * 0.045 * flying + (now.left - now.right) * -0.9 * flying + rock * 0.24;
-            now.swing = Math.cos(time * 2.7) * 0.1 * leaf.x - dip * 0.3;
+            now.nose = tilt + slow(dt) * (0.012 + 0.03 * long.x) * flying - 0.16 * leaf.x;
+            now.lean = sway * WIND.roll + (now.left - now.right) * -0.25 * flying + rock * 0.24;
+            now.drift = -swayAt(song - 0.5, own) * lull.x * WIND.drift; // it slides the way it has leaned, a moment after
+            now.swing = Math.cos(time * 2.7) * 0.1 * leaf.x;
             now.breeze = (gust.side ? 1 : -1) * blown;
             return now;
         },

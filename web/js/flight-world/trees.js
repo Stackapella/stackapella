@@ -6,7 +6,8 @@
 
 import * as THREE from 'three';
 import { BENT, HAND, PAINT, pigment } from './paint.js';
-import { everyNote } from '../kite-game.js';
+import { heightsOf } from '../flight-frame.js';
+import { inThePicture } from '../kite-game.js';
 import { dice } from './worlds.js';
 import { hedgeAt, SUNK } from './land.js';
 import { LISTEN } from './life/listen.js';
@@ -407,7 +408,7 @@ void main() {
     // Where the song has been, the color deepens.
     c = mix(mix(c, vec3(dot(c, vec3(0.33, 0.45, 0.22))), 0.16 * (1.0 - uSnow)), c * vec3(1.03, 1.02, 0.97), vWoke);
     if (!low) c = mix(c, c * 0.8, (1.0 - smoothstep(0.0, 0.2, vUv.y)) * 0.7);
-    gl_FragColor = vec4(mix(inAir(c, vWorld, vDist), airAt(vWorld.xz - cameraPosition.xz), 0.45 * smoothstep(420.0, 560.0, vDist)), 1.0);
+    gl_FragColor = vec4(mix(inAir(ripe(c), vWorld, vDist), airAt(vWorld.xz - cameraPosition.xz), 0.45 * smoothstep(420.0, 560.0, vDist)), 1.0);
 }`,
     });
 }
@@ -470,9 +471,9 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
     }
 
     // The lowest note near each beat, found once.
-    const lows = Array.from({ length: Math.ceil(course.beats) + 1 }, (_, b) => Math.min(course.high, ...everyNote(course.notes).filter((note) => note.beat + note.length > b - 3.5 && note.beat < b + 3.5).map((note) => note.midi)) - course.low);
+    const lows = Array.from({ length: Math.ceil(course.beats) + 1 }, (_, b) => Math.min(course.high, ...inThePicture(course).filter((note) => note.beat + note.length > b - 3.5 && note.beat < b + 3.5).map((note) => note.midi))).map(heightsOf(course));
     const low = (beat) => lows[Math.max(0, Math.min(lows.length - 1, Math.round(beat)))];
-    const room = (x, beat, size) => lay.height(x, beat) + size < low(beat) * UNIT - 3.4; // under the lowest ring near it
+    const room = (x, beat, size) => lay.height(x, beat) + size < low(beat) - 3.4; // under the lowest ring near it
     function sow(leg, roll) {
         const m0 = leg.numbers;
         const first = Math.max(leg.start, -16);

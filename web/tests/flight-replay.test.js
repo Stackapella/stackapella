@@ -60,3 +60,17 @@ test('flight replay: a line comes back from a share as it went, and its rings as
     assert(sent.line === 'AADgAbEE7AkAAA==', `the little end first, as the server reads it: ${sent.line}`);
     assert(ringLetters([{ state: 'through' }, { state: 'missed' }, { state: 'other' }, { state: 'ahead' }]) === 'cmom', 'a letter each');
 });
+
+test('flight replay: the nose is told the note that is coming, past a consonant, and never a stray octave', () => {
+    const heard = [...new Array(60).fill(70 * FINE), ...new Array(6).fill(0), ...new Array(40).fill(65 * FINE), ...new Array(40).fill(0)];
+    heard[30] = 82 * FINE;
+    const state = { octave: 0, done: false };
+    const told = [];
+    const flown = fly(state, null, { from: 0, heard }, () => told.push(state.soon));
+    flown.until(heard.length / 60);
+    assert(told.slice(0, 45).every((midi) => midi === 70), 'the stray one is left out');
+    const turns = told.findIndex((midi) => midi === 65);
+    assert(turns > 45 && turns < 60, `before the note it leaves is over (${turns})`);
+    assert(told.slice(turns, 90).every((midi) => midi === 65), 'and through the consonant');
+    assert(told[110] === null, 'nothing where nothing is sung');
+});

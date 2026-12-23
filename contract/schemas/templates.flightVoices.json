@@ -1,0 +1,73 @@
+{
+    "$id": "templates.flightVoices.json",
+    "title": "A song's voices for Fly the Song, in keys other than its own",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "partKey",
+                    "transpose",
+                    "url",
+                    "sampleRate",
+                    "frames",
+                    "offsetFrames",
+                    "credit",
+                    "creditHandle"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Never the same as a guide.recording's."
+                    },
+                    "partKey": {
+                        "type": "string"
+                    },
+                    "transpose": {
+                        "type": "integer",
+                        "description": "Half steps from the song's own key to the one it was sung in, never 0."
+                    },
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "The AAC (MP4 with its edit list) on the CDN, at an immutable address."
+                    },
+                    "sampleRate": {
+                        "type": "integer",
+                        "description": "The rate the file was made at; scale frame counts to the AudioContext's rate."
+                    },
+                    "frames": {
+                        "type": "integer",
+                        "description": "The exact length, at sampleRate, for the AAC priming check."
+                    },
+                    "offsetFrames": {
+                        "type": "integer",
+                        "description": "Where the file starts, in frames at sampleRate after the template's beat 0."
+                    },
+                    "credit": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "\"Sarah K.\", or null when the singer chose to stay anonymous."
+                    },
+                    "creditHandle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The credited singer's profile handle, to link the credit to; null unless they're credited by name and have a public profile."
+                    }
+                }
+            }
+        }
+    }
+}

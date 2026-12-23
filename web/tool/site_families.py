@@ -21,6 +21,34 @@ OUT = Path(__file__).resolve().parents[2] / "server/resources/site-css-families.
 # Pages the sitemap doesn't list, and the variants an arrival link shows (mudeo's letter on the landing and /about: by its
 # ?ref= or the cookie it sets), each read with its query.
 SEEDS = ["/", "/songbook", "/compare", "/note-frequencies", "/?ref=mudeo", "/about?ref=mudeo"]
+# What a page shows only while a switch is on, or only for some songs, lessons or files: missing on the site read here, it would be
+# missing from the list, and those pages would get the whole site.css (SiteCssPagesTest reads their templates for them).
+SWITCHED = {
+    "songs": {
+        # a part page's way to its song's chords (chord_pages)
+        "s-chords-link",
+        # lend_voice: a part page's card, a song page's note
+        "s-spart-bv", "s-spart-bv-h", "s-spart-bv-go", "s-spart-bv-arrow", "s-spart-bv-why", "s-spart-bv-foot",
+        "s-sg-voices-note",
+        # tracks_plus
+        "s-spart-take", "s-spart-take-go", "s-spart-take-offer", "s-spart-plus-not",
+        # fly_song: a part page's card (PartPageFlyTest)
+        "s-spart-fly",
+        # set_links
+        "s-spart-set-way",
+    },
+    "courses": {
+        # a lesson with a singer's published clip, or lesson_try
+        "s-spart-panel", "s-lesson-panel", "s-lesson-clips",
+    },
+    "info": {
+        # choir_seats: /pricing
+        "s-seat-price",
+        # /how-it-works, where the film's files can be reached
+        "s-reel", "s-reel-v", "s-reel-poster", "s-reel-start", "s-reel-btn", "s-reel-pause", "s-reel-cc",
+        "s-reel-sound", "s-reel-caption", "s-i-pause", "s-i-muted", "s-i-sound", "glass-bubble", "glass-bubble-solid",
+    },
+}
 CLASS_ATTR = re.compile(r"""(?<=\s)class=(?:"([^"]*)"|'([^']*)')""")
 FAMILY = re.compile(r'<meta name="css-family" content="([a-z]+)">')
 HREF = re.compile(r'''\bhref="([^"#]+)''')
@@ -70,6 +98,8 @@ def main():
             print(f"site families: {len(seen)} pages read", file=sys.stderr)
     if failed:
         raise SystemExit("site families: these pages failed, so the manifest isn't written:\n" + "\n".join(failed[:20]))
+    for family, classes in SWITCHED.items():
+        families.setdefault(family, set()).update(classes)
     OUT.write_text(json.dumps({"written by": "web/tool/site_families.py", "pages": len(seen),
                                "families": {k: sorted(v) for k, v in sorted(families.items())}}, indent=1) + "\n")
     print(f"site families: {OUT.name} written from {len(seen)} pages: " + ", ".join(f"{k} {len(v)} classes" for k, v in sorted(families.items())))

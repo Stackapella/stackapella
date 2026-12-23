@@ -40,7 +40,7 @@ const BISON = {
     hind: { hip: [-0.4, 0.6], thigh: 0.19, bones: [0.215, 0.2], pastern: 0.08, wide: 0.12, thick: [0.16, 0.09, 0.05, 0.034, 0.036, 0.03, 0.045] },
     ears: 0.05, mane: 0, tail: 'stub', duty: 0.34, reach: 0.74, lift: [0.15, 0.13], step: [0, 0.13, 0.42, 0.56], horns: true,
 };
-const BEASTS = { horse: HORSE, deer: DEER, sheep: SHEEP, bison: BISON };
+export const BEASTS = { horse: HORSE, deer: DEER, sheep: SHEEP, bison: BISON };
 /** How far a beast goes in one stride, in its own heights. */
 export const strideOf = (kind) => BEASTS[kind].reach / BEASTS[kind].duty;
 
@@ -64,7 +64,7 @@ function hoof(ph, spec, hind, reach) {
  * One moment of an animal. `gait` 1 is the run, 0 standing; `head` where its head is: 0 as it runs, 1 up and looking, -1 down
  * in the grass; `stir` small life while it stands.
  */
-function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
+export function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
     const shape = new Shape();
     const { body, neck, fore, hind, step } = spec;
     const swing = (k, o) => Math.cos(TAU * (ph * k - o));
@@ -96,6 +96,7 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
         const bow = Math.sin(t * Math.PI) * (head < 0 ? 0.035 : -0.018);
         return [rf + Math.cos(a) * long * t - Math.sin(a) * bow, ry + Math.sin(a) * long * t + Math.cos(a) * bow, up, across, look * 0.1 * t * t, spec === SHEEP ? 0.0 : spec.cape ? 1 : 0.02 * i];
     });
+    const crown = shape.paint.length; // from here on it's the neck, the head and the ears
     shape.tube(necks, sides[1]);
     const [pf, py] = necks.at(-1);
     const hs = spec.head;
@@ -128,6 +129,8 @@ function beast(spec, ph, { gait = 1, head = 0, chew = 0, look = 0 }) {
             shape.sheet([put(from, thin), put(to, thin * 0.5)]);
         }
     }
+
+    shape.crown = { from: crown, to: shape.paint.length, root: [rf, ry], at: [pf, py], dir }; // for whoever turns its head, or gives it a crown (wonders/rare-guests-land.js)
 
     // The legs: each hoof reaches for its place on the ground, the joints find themselves.
     const stand = [[-0.13, 0], [-0.05, 0], [-0.015, 0], [0.045, 0]]; // one hind leg set back, the way they rest

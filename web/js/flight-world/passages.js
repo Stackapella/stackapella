@@ -115,12 +115,13 @@ function bridge(w, pass) {
     };
     arched(0, pass.half, pass.spring, pass.rise, 18);
     for (const side of [-1, 1]) {
-        for (let a = pass.half; a < long; a += pier + span) {
+        // They step down toward the bank: a wide one beside the great one, then narrower, so there's still an arch where the hill comes up.
+        for (let a = pass.half, wide = span * 1.24; a < long; a += pier + wide, wide = span * 0.86) {
             const [p, q] = [side * a, side * (a + pier)].sort((m, n) => m - n);
             strip(p, q, ground);
             footing(p, q);
-            const middle = a + pier + span / 2;
-            arched(side * middle, span / 2, top(middle) - 1.6 - span / 2, span / 2, 8);
+            const middle = a + pier + wide / 2;
+            arched(side * middle, wide / 2, top(middle) - 1.6 - wide / 2, wide / 2, 8);
         }
     }
     face = null;

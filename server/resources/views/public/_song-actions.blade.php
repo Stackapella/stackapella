@@ -11,6 +11,14 @@
     @include('site._share', ['surface' => 'page-song', 'url' => $meta['url'], 'title' => $song['title'], 'lg' => true])
 </div>
 <p class="s-sg-note">{{ __('pages.song.start_note') }} {{ __('pages.song.unsure') }} <a href="/tools/vocal-range-test" class="s-lk">{{ __('pages.song.check_range') }}</a></p>
+{{-- Fly the Song with this song (App\Support\Templates\FlySong): only while fly_song is on for everyone, for a song the game
+     can fly here. Secondary to Learn; its tap is counted, nothing more (js/public/song-page.js). --}}
+@if (($flyUrl ?? null) !== null)
+    <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted" data-fly>
+        <a href="{{ $flyUrl }}" class="btn-secondary" data-fly-song>{{ __('pages.song.fly') }}</a>
+        <span>{{ __(($song['account'] ?? false) ? 'pages.song.fly_line_account' : 'pages.song.fly_line') }}</span>
+    </p>
+@endif
 {{-- Behind own_choir_teaser (docs/ai-voices-build-plan.md, phase 2, finding out cheaply): one quiet button, Coming soon
      beside it; a tap says what it will be, leading with the angle (this real arrangement, from 30 seconds of singing) and
      naming AI once, and counts choir_teaser once (js/public/choir-teaser.js). Nothing is recorded or kept. --}}

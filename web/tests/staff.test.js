@@ -1,5 +1,6 @@
 // The staff (js/sing.js staffLayout): notes on the right lines, with the key's accidentals.
-import { clefFor, keySignature, spell, staffLayout, staffPitch } from '/js/sing.js';
+import { clefFor, keySignature, spell, spellLine, staffLayout, staffPitch } from '/js/sing.js';
+import { transposeKey } from '/js/staff-layout.js';
 import { staffRowWidth, staffRows, staffSpacing } from '/js/components/sing/staff.js';
 import { assert, test } from './harness.js';
 
@@ -96,4 +97,27 @@ test("staff: on a phone, notes are spaced so their words never touch, and a long
     // A line that fits stays one row; with no width measured yet, one row too.
     assert(staffRows({ notes: notes.slice(0, 6), bars: [], signature: { count: 0 } }, 0, 400).join() === '0', 'a short line');
     assert(staffRows(layout, 4, 0).join() === '0', 'before the width is known');
+});
+
+test('staff: a note outside the key that leads up a half step is the lower note raised, as it is printed; every other one as it was', () => {
+    const names = (pitches, key) => spellLine(pitches, key).map(({ letter, alter }) => 'CDEFGAB'[letter] + (alter > 0 ? '#' : alter < 0 ? 'b' : '')).join(' ');
+    assert(names([71, 70, 71, 74], 'G') === 'B A# B D', '"O little town": the note under it and back');
+    assert(names([69, 70, 71], 'G') === 'A A# B' && names([69, 70, 70, 71], 'G') === 'A A# A# B', 'on the way up, once or twice');
+    assert(names([71, 70, 69], 'G') === 'B Bb A' && names([74, 70, 71], 'G') === 'D Bb B' && names([70], 'G') === 'Bb', 'on the way down, by a leap, alone');
+    assert(names([72, 71, 72], 'Eb') === 'C B C' && names([62, 63, 64], 'Dm') === 'D D# E', 'a natural in flats, and a minor key');
+    assert(names([62, 61, 62], 'Dm') === 'D C# D' && names([65, 66, 67], 'C') === 'F F# G', 'one already raised');
+    const laid = staffLayout([71, 70, 71].map((pitch, beat) => ({ pitch, beat, length: 1 })), { key: 'G' }).notes;
+    assert(laid[1].position === 3 && laid[1].accidental === 'sharp' && laid[2].accidental === null, JSON.stringify(laid[1]));
+    const low = staffLayout([71, 70, 71].map((pitch, beat) => ({ pitch, beat, length: 1 })), { key: 'G', transpose: -12, clef: 'treble8' }).notes;
+    assert(low[1].position === 3 && low[1].accidental === 'sharp', 'an octave down, read the same');
+    for (const key of ['C', 'G', 'Db', 'F#', 'Bbm', 'C#m', 'Ab']) for (let pitch = 48; pitch < 72; pitch++) for (const line of [[pitch - 1, pitch, pitch + 1], [pitch + 1, pitch, pitch + 1]]) {
+        const { letter, octave, alter } = spellLine(line, key)[1];
+        assert([0, 2, 4, 5, 7, 9, 11][letter] + 12 * (octave + 1) + alter === pitch && Math.abs(alter) <= 2, `${key} ${line}: it still sounds ${pitch}`);
+    }
+});
+
+test('staff: a key moves by any of its names, and by an octave keeps its own', () => {
+    assert(transposeKey('Db', 2) === 'Eb' && transposeKey('Gb', 1) === 'G' && transposeKey('Cb', 1) === 'C' && transposeKey('D#m', 2) === 'Fm', 'flats and sharps that have another name');
+    assert(transposeKey('Db', 0) === 'Db' && transposeKey('Db', -12) === 'Db' && transposeKey('Gb', 12) === 'Gb', 'its own name');
+    assert(transposeKey('G', 2) === 'A' && transposeKey('Em', -2) === 'Dm' && transposeKey('A', 14) === 'B' && transposeKey(null, 3) === null, 'as before');
 });

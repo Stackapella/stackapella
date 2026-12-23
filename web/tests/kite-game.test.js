@@ -2,7 +2,7 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { chimePitch, countInBeats, countNow, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS, wordsAt } from '/js/kite-game.js';
+import { chimePitch, countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
@@ -36,6 +36,26 @@ test('flight: the key comes from the singer\'s own note, 40% up the tune, kept i
     assert(62 + shift >= 48 && 74 + shift <= 64, `inside the saved range: ${shift}`);
     const nervous = keyFromNote(template, 70, { range });
     assert(74 + nervous <= 64, `a nervous high note far from the range: the range wins (${nervous})`);
+});
+
+test("flight: how long a note is held is the singer's own choice: let go early, nothing is lost and the plane glides on", async () => {
+    const course = courseFrom(await grace());
+    const sing = (share) => {
+        const state = flight(course);
+        let dip = 0;
+        for (let beat = 0; !state.done; beat += 1 / FPS / course.secondsPerBeat) {
+            const note = course.notes.find((n) => beat >= n.beat && beat < n.beat + n.length);
+            const on = note && beat < note.beat + Math.max(0.4 / course.secondsPerBeat, note.length * share);
+            const from = state.y;
+            step(state, course, { beat, midi: on ? midiAt(note, beat) : null, dt: 1 / FPS });
+            if (note && !on) dip = Math.max(dip, from - state.y);
+        }
+        return { ...result(state), dip };
+    };
+    const [whole, short] = [sing(1), sing(0.5)];
+    assert(short.stars === whole.stars && short.stars === course.notes.length, `every ring: ${short.stars}, ${whole.stars}`);
+    assert(short.score === whole.score, `and the same score: ${short.score}, ${whole.score}`);
+    assert(short.dip === 0, `and it never dips: ${short.dip}`);
 });
 
 test('flight: the tune sung on its beats catches all 28 rings; silence sinks the plane, but never in a breath', async () => {
@@ -79,8 +99,30 @@ test('flight: a word that slides through quick notes is one ring, judged along i
     const run = (lyrics, length, up = 1) => courseFrom({ ...template, parts: [{ ...template.parts[0], melody: true, guide: { notes: lyrics.map((lyric, i) => ({ beat: i * length, length, pitch: 60 + (i % 5) * up, ...(lyric ? { lyric } : {}) })) } }] });
     assert(run(['Glo-', ...Array(9).fill(null)], 0.5).notes.map((n) => n.slide?.length ?? 1).join(' ') === '4 4 2', 'a long run: a ring every four notes');
     assert(run(['oh', null, null], 2).notes.length === 3, 'held notes on one word are a ring each');
-    assert(run(['dm', null, null], 0.5, 0).notes.length === 3, 'the same note again is not a slide');
-    assert(run(['a', 'b', 'c'], 0.5).notes.length === 3, 'quick syllables are a ring each');
+    assert(run(['dm', null, null], 0.5, 0).notes.map((n) => n.slide?.length ?? 1).join() === '1', 'the same note again is one ring, and no slide');
+    assert(run(['a', 'b', 'c'], 0.5).notes.length === 3, 'quick syllables at their own pitches are a ring each');
+});
+
+test('flight: syllables sung straight on at one pitch are one ring and one bar, judged over them all; never past two beats, a rest, a breath or a line', () => {
+    const song = (notes, { tempo = 80, phrases = [[0, 64]] } = {}) => ({ id: 'x', key: 'C', tempo, timeSignature: '4/4', sections: [{ phrases }], parts: [{ key: 'soprano', melody: true, range: { low: 60, high: 69 }, guide: { notes: notes.map(([beat, length, pitch, lyric = 'la', br = false]) => ({ beat, length, pitch, lyric, ...(br ? { br } : {}) })) } }] });
+    const rings = (...args) => courseFrom(song(...args)).notes.map(({ beat, length }) => `${beat}+${length}`).join(' ');
+    const twinkle = [[0, 1, 60, 'Twin-', true], [1, 1, 60, 'kle,'], [2, 1, 67, 'twin-'], [3, 1, 67, 'kle,'], [4, 1, 69, 'lit-'], [5, 1, 69, 'tle'], [6, 1, 67, 'star,']];
+    assert(rings(twinkle) === '0+2 2+2 4+2 6+1', rings(twinkle));
+    const four = [[0, 1, 60], [1, 1, 60], [2, 1, 60], [3, 1, 60]];
+    assert(rings(four) === '0+2 2+2', 'two beats at the most');
+    assert(rings(four, { tempo: 50 }) === '0+1 1+1 2+1 3+1' && rings(four, { tempo: 60 }) === '0+2 2+2', 'nor two seconds, in a slow song');
+    assert(rings([[0, 1, 60], [1.5, 0.5, 60]]) === '0+1 1.5+0.5', 'a rest between');
+    assert(rings([[0, 1, 60, 'star.'], [1, 1, 60]]) === '0+1 1+1' && rings([[0, 1, 60], [1, 1, 60, 'How', true]]) === '0+1 1+1' && rings([[0, 1, 60], [1, 1, 60]], { phrases: [[0, 1], [1, 2]] }) === '0+1 1+1', 'a stop, a new line, a new phrase: a breath');
+    // Found only on the second syllable, it's caught; the ring still hangs where the first is.
+    const course = courseFrom(song(twinkle));
+    const state = flight(course);
+    for (let beat = 0; beat < 2; beat += 0.02) step(state, course, { beat, midi: beat < 1.2 ? 55 : 60, dt: 0.015 });
+    assert(state.rings[0].state === 'through' && ringBeat(course.notes[0]) === 0.5, state.rings[0].state);
+    // A last syllable that slides on takes its slide with it, and nothing sung is lost.
+    const slid = courseFrom(song([[0, 0.5, 60, 'a-'], [0.5, 0.5, 60, 'way'], [1, 0.5, 62, null], [1.5, 1, 64, 'now']])).notes;
+    assert(slid.length === 2 && slid[0].length === 1.5 && slid[0].slide.map(({ midi }) => midi).join() === '60,62' && everyNote(slid.flatMap((ring) => ring.sung ?? [ring])).length === 4, JSON.stringify(slid));
+    // A flight from before, by its own rings.
+    assert(courseFlown(song(twinkle), {}, 'ttttttt').notes.length === 7 && courseFlown(song(twinkle), {}, 'tttt').notes.length === 4, 'as many rings as it was flown with');
 });
 
 test('flight: a miss loses one streamer, a near miss none; held steady but high, it says so', async () => {
@@ -117,7 +159,7 @@ test('flight: harmony forks when asked for; flying the alto catches its rings as
     assert(done.score > plain.score, 'harmony rings count more');
 });
 
-test('flight: the chime is a chord tone, never the note sung or the next; the words show the phrase', async () => {
+test('flight: the chime is a chord tone, never the note sung or the next', async () => {
     const course = courseFrom(await grace());
     for (const beat of [1.2, 4.5, 13.5, 25.2]) {
         for (let s = 0; s < 8; s++) {
@@ -131,9 +173,6 @@ test('flight: the chime is a chord tone, never the note sung or the next; the wo
     for (let beat = 0.2; beat < course.beats; beat += 0.5) {
         for (let s = 0; s <= MAX_STREAMERS; s++) assert((chimePitch(course, beat, s) ?? 0) <= course.high + 28, `beat ${beat}, ${s} streamers: too high to hear`);
     }
-    const words = wordsAt(course, 1.2);
-    assert(words.map((w) => w.text).join(' ') === 'Amazing grace, how sweet the sound', words.map((w) => w.text).join(' '));
-    assert(words.find((w) => w.now)?.text === 'Amazing', 'the word being sung is lit');
 });
 
 test('flight: a real vibrato is steady (its centre is judged); the boost comes on long held notes, found from the song', async () => {

@@ -1,40 +1,101 @@
 // Where a pitch is in Fly the Song's picture (docs/kite-game-plan.md, "Reading the height"; Hillel, 2026-12-22, of the notes at the
 // left: "i expect the notes to only move from left to right"). One frame for the whole song: its lowest note low in the picture, its
-// highest high, every semitone the same step between. The camera never follows the tune; the plane does all the climbing. So a note's
+// highest high, every letter of its key one step of the staff between (flight-staff.js; Hillel: "more like music staff"). The camera never follows the tune; the plane does all the climbing. So a note's
 // height on the screen is one number from the moment it's seen to the moment it's sung, level with where the plane has to be.
 //
 // The camera looks level, and the picture is moved up or down by shifting the lens (`shiftOf`), as a view camera's back is: however high
 // the eye is and however wide the lens, a pitch at the plane's distance is drawn on the same line. Pure, no three.js: the land reads it too.
 //
-//   const unit = unitOf(course);                                  its step for a semitone
-//   const frame = frameOf(course);                                heights, over the song's own floor (as the scene's yOf)
-//   const view = viewOf(frame, { width, height, lens, top });     a screen's `{ pixels, center, sinks, distance }`
+//   const at = heightsOf(course);                                 at(midi): any pitch's height, over the song's own floor
+//   const unit = unitOf(course);                                  a semitone's, all round
+//   const frame = frameOf(course);                                its lowest and highest, the foot of its lowest ring, and the staff's lines
+//   const view = viewOf(frame, { width, height, lens, top, foot, words });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note; `words`, under the staff
 //   heightIn(view, frame, y)                                      px from the top, for the height `y`
 
-import { everyNote } from './kite-game.js';
+import { LINES, staffOf } from './flight-staff.js';
+import { widestOf } from './flight-reach.js';
+import { inThePicture } from './kite-game.js';
 
 const [LEAST, MOST, SPAN] = [0.7, 1.2, 9.5]; // world units a semitone, up, and what a song's range comes to between them
 export const NEAREST = 11; // the plane's no nearer than this, so a song of three notes isn't flown in close-up
 const TOP = 76; // px kept over the highest note: Back, and a dab's own half
-const BOTTOM = 150; // and under the lowest: two lines of words over a phone's own bar (100), half the plane, and air between
-const SHORT = 84; // on a phone on its side: one line of them
-const SINKS = [108, 64]; // px from the foot, tall and on its side: a voice under the whole song sinks no further, so the plane's off the words
+const BOTTOM = 170; // and under the lowest: the words' two rows (js/flight-words.js: 83, or 89 on a computer), half the plane, and air between
+const SHORT = 96; // on a phone on its side, where they're lower and smaller (59)
+const SINKS = [138, 80]; // px from the foot, tall and on its side: a voice under the whole song sinks no further, so the plane's off the words
 
-const sungIn = (course) => everyNote([...course.notes, ...course.forks]).map((note) => note.midi); // the harmony's paths are in the picture too
+const UNDER_RING = 8; // px between the lowest ring, as wide as it may open (flight-reach.js), and the words: what counts is never behind them
 
-/** World units a semitone, up: more for a narrow song, so its high notes are high over its low ones too. */
-export function unitOf(course) {
-    const pitches = sungIn(course);
-    return Math.max(LEAST, Math.min(MOST, SPAN / Math.max(1, Math.max(...pitches) - Math.min(...pitches))));
+const [LINE_OVER, LINE_UNDER, LINE_SHORT] = [46, 52, 16]; // px nearer the picture's edges a line of the staff may be than a note: nothing is sung there
+
+const sungIn = (course) => inThePicture(course).map((note) => note.midi); // the harmony's paths are in the picture too
+
+const kept = new WeakMap();
+/** A course's staff, its steps' size and its frame, made once for the key it's in: at lift-off the song moves to the singer's own. */
+function hungOf(course) {
+    const last = kept.get(course);
+    if (last && last.open === course.open && last.notes === course.notes && last.forks === course.forks && last.octave === course.octave) return last;
+    const staff = staffOf(course);
+    const steps = sungIn(course).map(staff.stepOf);
+    const [least, most] = [Math.min(...steps), Math.max(...steps)];
+    // By the song's own span, so its heights are the same in every key, and so is the land under them.
+    const unit = Math.max(LEAST, Math.min(MOST, SPAN / Math.max(1, ((most - least) * 12) / 7)));
+    const floor = staff.stepOf(course.low);
+    const heightOf = (step) => (step - floor) * ((unit * 12) / 7);
+    const [low, high] = [heightOf(least), heightOf(most)];
+    const feet = course.notes.map(({ midi }, i) => heightOf(staff.stepOf(midi - widestOf(course, i).down)));
+    const frame = { low, high, foot: Math.min(...feet), middle: (low + high) / 2, reach: (high - low) / 2, lines: [heightOf(LINES[0]), heightOf(LINES.at(-1))] };
+    const made = { open: course.open, notes: course.notes, forks: course.forks, octave: course.octave, staff, unit, heightOf, frame };
+    kept.set(course, made);
+    return made;
 }
 
-/** The song's heights: its lowest and highest note, and the middle, where the picture is hung. */
-export function frameOf(course) {
-    const unit = unitOf(course);
-    const heights = sungIn(course).map((midi) => (midi - course.low) * unit);
-    const [low, high] = [Math.min(...heights), Math.max(...heights)];
-    return { low, high, middle: (low + high) / 2, reach: (high - low) / 2 };
+/** The staff it's flown on (flight-staff.js). */
+export const staffIn = (course) => hungOf(course).staff;
+
+/** World units a semitone, up, taken all round (seven steps to twelve): more for a narrow song, so its high notes are high over its low ones too. */
+export const unitOf = (course) => hungOf(course).unit;
+
+/** The height of a place on the staff, 0 its bottom line, over the song's own floor, in world units. */
+export const heightOfStep = (course) => (step) => hungOf(course).heightOf(step);
+
+/** Every pitch's height: `heightsOf(course)(midi)`. Asked for again when the song changes key, it needn't be: it always answers for the key it's in. */
+export const heightsOf = (course) => (midi) => {
+    const { staff, heightOf } = hungOf(course);
+    return heightOf(staff.stepOf(midi));
+};
+
+/** And back: the pitch at a height. */
+export function midiAtHeight(course, height) {
+    const at = heightsOf(course);
+    let [low, high] = [0, 127];
+    for (let i = 0; i < 24; i++) {
+        const middle = (low + high) / 2;
+        if (at(middle) < height) low = middle;
+        else high = middle;
+    }
+    return (low + high) / 2;
 }
+
+/**
+ * How far up and down of `midi` its ring counts, in the picture: as far as a voice counts as in it (`reach`, `{ up, down }` in semitones; flight-reach.js).
+ * That's a longer way on the side where the next note is only half a tone off, since there it's a whole step of the staff.
+ */
+export function reachOfRing(course, midi, { up, down } = { up: course.tolerance, down: course.tolerance }) {
+    const at = heightsOf(course);
+    return { up: at(midi + up) - at(midi), down: at(midi) - at(midi - down) };
+}
+
+const GROWS = 0.45; // of what a ring's open to shows as a bigger circle: more, and it would run off a phone's sides and over the ring behind it
+
+/**
+ * The radius a ring is drawn with: a true circle on its note, whatever its reach (Hillel, 2026-12-23: "can we make the rings more circular"). A
+ * little bigger while it's open, never past what counts on either side, so all that's seen through it counts; `closest` when it's closed. What
+ * counts outside it is forgiven, and never drawn.
+ */
+export const radiusOf = ({ up, down }, closest) => closest + Math.max(0, Math.min(up, down) - closest) * GROWS;
+
+/** The song's heights: its lowest and highest note, the middle, where the picture is hung, and the staff's bottom and top lines. */
+export const frameOf = (course) => hungOf(course).frame;
 
 const halfOf = (lens) => Math.tan((lens * Math.PI) / 360);
 
@@ -42,12 +103,24 @@ const halfOf = (lens) => Math.tan((lens * Math.PI) / 360);
 export const distanceOf = ({ height, pixels }, lens) => height / 2 / halfOf(lens) / pixels;
 
 /** A screen's view of a frame: `pixels` to a unit of height, `center` the middle's own place, px from the top, and the plane's `distance`. */
-export function viewOf(frame, { width, height, lens, top: kept = 0 }) {
+export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0, words = 0 }) {
     const top = Math.max(TOP, kept);
     const short = height < 500;
-    const bottom = height - (short ? SHORT : BOTTOM);
-    const pixels = Math.min((bottom - top) / Math.max(0.01, frame.high - frame.low), height / 2 / halfOf(lens) / NEAREST);
-    return { width, height, pixels, center: (top + bottom) / 2, sinks: height - SINKS[Number(short)], distance: distanceOf({ height, pixels }, lens) };
+    const under = Math.max(short ? SHORT : BOTTOM, foot);
+    const bottom = height - under;
+    // The staff's five lines are all in the picture too, whatever the tune: they may come a little nearer its edges than a note does.
+    const [least, most] = frame.lines ?? [frame.low, frame.high];
+    const clear = height - words - UNDER_RING;
+    const [over, below] = frame.lines ? [top - LINE_OVER, Math.min(bottom + (short ? LINE_SHORT : LINE_UNDER), height - words)] : [top, bottom];
+    const pixels = Math.min(
+        (bottom - top) / Math.max(0.01, frame.high - frame.low), (below - over) / Math.max(0.01, most - least),
+        (bottom - over) / Math.max(0.01, most - frame.low), (below - top) / Math.max(0.01, frame.high - least), height / 2 / halfOf(lens) / NEAREST,
+        words ? (clear - top) / (frame.high - frame.foot) : Infinity,
+    );
+    const highest = Math.max(top + (frame.high - frame.middle) * pixels, over + (most - frame.middle) * pixels);
+    const lowest = Math.min(bottom + (frame.low - frame.middle) * pixels, below + (least - frame.middle) * pixels);
+    const center = Math.min((highest + lowest) / 2, words ? clear + (frame.foot - frame.middle) * pixels : Infinity);
+    return { width, height, pixels, center, sinks: height - Math.max(SINKS[Number(short)], foot - BOTTOM + SINKS[0]), distance: distanceOf({ height, pixels }, lens) };
 }
 
 export const heightIn = (view, frame, y) => view.center - (y - frame.middle) * view.pixels;

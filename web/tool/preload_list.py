@@ -11,7 +11,8 @@ the import statements themselves:
   exercise, the results, the lesson's end), the song stores (js/lazy-stores.js's) and everything they import
   that main.js's list hasn't. They're off
   lesson 1's first screen, fetched all at once as it's drawn (lazy-lesson.js prefetchLesson).
-- locales/lesson1/en.json: only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
+- js/preload.js's Home and Fly the Song lists: the view a visit opens on there, and what it imports beyond the lists above.
+- locales/lesson1/en.json (home1 and fly1, the same for those two): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
   check finds them), so a first visit's lesson 1 waits for about a quarter of en.json; the rest
   follows when the page is idle, or when a view loaded later needs it (js/i18n.js allWords).
 
@@ -43,6 +44,8 @@ GAME_LOADERS = WEB / "js" / "game" / "modules.js"
 LESSON_BEGIN, LESSON_END = "    // preload_list.py: lesson begin", "    // preload_list.py: lesson end"
 HOME_BEGIN, HOME_END = "    // preload_list.py: home begin", "    // preload_list.py: home end"
 HOME_VIEW = WEB / "js" / "views" / "projects.js"
+FLY_BEGIN, FLY_END = "    // preload_list.py: fly begin", "    // preload_list.py: fly end"
+FLY_VIEWS = (WEB / "js/views/kite.js", WEB / "js/kite-watercolor.js", WEB / "js/flight-world/index.js", WEB / "js/flight-world/life/life.js")
 LEARN_BEGIN, LEARN_END = "    // preload_list.py: learn begin", "    // preload_list.py: learn end"
 LEARN_VIEW = WEB / "js" / "views" / "learn.js"
 LESSON_LOADERS = (WEB / "js" / "components" / "lazy-lesson.js", WEB / "js" / "lazy-stores.js")
@@ -128,6 +131,15 @@ def home_modules(modules):
     return ([] if view in known else [f"/{view.relative_to(WEB).as_posix()}"]) + graph((view,), known)
 
 
+def fly_modules(modules):
+    """Fly the Song's view and what it loads for its first picture (its painter, the world, its life: views/kite.js fetchBrushes), with what
+    they import that main.js's list hasn't: a visit that opens on the game asks for them all at once. Some are game mode's too, which
+    leaves out what's already asked for (js/preload.js)."""
+    known = {(WEB / m.lstrip("/")).resolve() for m in modules}
+    own = [m.resolve() for m in FLY_VIEWS if m.resolve() not in known]
+    return [f"/{p.relative_to(WEB).as_posix()}" for p in own] + graph(own, known)
+
+
 def block(text, begin, end, name, modules):
     lines = [begin, f"    const {name} = ["]
     lines += [f"        '{m}'," for m in modules]
@@ -141,6 +153,7 @@ def written(modules):
     text = block(text, LEARN_BEGIN, LEARN_END, "LEARN", learn_modules(modules))
     text = block(text, LESSON_BEGIN, LESSON_END, "LESSON", lesson_modules(modules))
     text = block(text, HOME_BEGIN, HOME_END, "HOME", home_modules(modules))
+    text = block(text, FLY_BEGIN, FLY_END, "FLY", fly_modules(modules))
     return block(text, GAME_BEGIN, GAME_END, "GAME", game_modules(modules))
 
 
@@ -176,7 +189,7 @@ def bundles(modules):
     # Game mode's own words too (its title card, its HUD: loaded with game mode on a first visit, and blank until all the
     # words came; 2.5 KB gzipped each), so a game-mode first visit has every word its first screen draws.
     game = game_modules(modules)
-    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules) + game, "home1": modules + home_modules(modules) + game}
+    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules) + game, "home1": modules + home_modules(modules) + game, "fly1": modules + fly_modules(modules) + game}
     out = {}
     for folder, used in sets.items():
         for name in ["en", *TRANSLATED]:

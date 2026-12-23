@@ -9,8 +9,9 @@
 // The squeeze sits in the breath between two phrases, and the view opens on the first note of the next.
 
 import { eyeReach } from '../flight-camera.js';
-import { frameOf, viewOf } from '../flight-frame.js';
-import { everyNote, pathX, ringBeat } from '../kite-game.js';
+import { frameOf, heightsOf, reachOfRing, viewOf } from '../flight-frame.js';
+import { widestOf } from '../flight-reach.js';
+import { everyNote, inThePicture, pathX, ringBeat } from '../kite-game.js';
 import { dice } from './worlds.js';
 
 const OFF = 8; // semitones a voice may be off before it's heard in another octave (kite-game.js)
@@ -48,16 +49,26 @@ export const KINDS = {
 };
 
 
+const OPEN = ['skim', 'avenue']; // nothing overhead, and room to look about
+
 /** The nearest the eye ever is to the plane in a song: on a tall phone. */
-const nearestOf = (course) => viewOf(frameOf(course), { width: 390, height: 844, lens: LENS.tall }).distance * 0.85; // the lens widens now and then
+const nearestOf = (course) => viewOf({ ...frameOf(course), lines: null }, { width: 390, height: 844, lens: LENS.tall }).distance * 0.85; // the lens widens now and then
+
+/** The song's rings and its forks', each with its `room`, `[middle, radius]`, paint and all, at the widest it may open: a little over its note where it reaches further up than down. */
+const ringsIn = (course) => {
+    const roomOf = (midi, reach) => {
+        const { up, down } = reachOfRing(course, midi, reach);
+        return [heightsOf(course)(midi) + (up - down) / 2, (up + down) / 2 + 0.62];
+    };
+    return [...course.notes.map((note, i) => ({ ...note, x: 0, room: roomOf(note.midi, widestOf(course, i)) })), ...course.forks.map((note) => ({ ...note, x: FORK, room: roomOf(note.midi) }))];
+};
 
 /** Everything that passes through the land's cross-section at `beat`, as `[x, y]`, heights over the course's lowest note; with `approach`, the plane seen against it on the way there too. */
 export function needs(course, beat, UNIT, BEAT, approach = false, across = false) {
-    const y = (midi) => (midi - course.low) * UNIT;
-    const outer = course.tolerance * UNIT + 0.62;
+    const y = heightsOf(course);
     const seconds = (s) => s / course.secondsPerBeat;
-    const all = [...course.notes.map((note) => ({ ...note, x: 0 })), ...course.forks.map((note) => ({ ...note, x: FORK }))];
-    const sung = everyNote([...course.notes, ...course.forks]); // a slide's notes too: the voice goes there
+    const all = ringsIn(course);
+    const sung = inThePicture(course); // a slide's notes too: the voice goes there
     const during = (from, to) => {
         const heights = sung.filter((note) => note.beat + note.length > from && note.beat < to).map((note) => y(note.midi));
         if (heights.length) return heights;
@@ -76,7 +87,7 @@ export function needs(course, beat, UNIT, BEAT, approach = false, across = false
     const forked = course.forks.some((note) => note.beat + note.length > beat - 3 && note.beat < beat + 3);
     for (const x of forked ? [0, FORK] : [0]) for (const h of [Math.max(0, Math.min(...near) - OFF * UNIT), Math.max(...near) + OFF * UNIT]) round(pathX(beat) + x, h, PLANE);
     // The rings hanging in it.
-    for (const note of all) if (Math.abs(ringBeat(note) - beat) < 1.2) round(pathX(ringBeat(note)) + note.x, y(note.midi), outer);
+    for (const note of all) if (Math.abs(ringBeat(note) - beat) < 1.2) round(pathX(ringBeat(note)) + note.x, ...note.room);
     // The eye, as it comes through after the plane.
     for (const back of backs) {
         const b = beat + back / BEAT;
@@ -94,7 +105,10 @@ export function needs(course, beat, UNIT, BEAT, approach = false, across = false
                 const k = (beat - eye) / (at - eye);
                 round(eyeX(b) + (x - eyeX(b)) * k, eyeY + (h - eyeY) * k, r * k);
             };
-            for (const note of next) look(pathX(ringBeat(note)) + note.x, y(note.midi), ringBeat(note), outer);
+            for (const note of next) {
+                const [h, r] = note.room;
+                look(pathX(ringBeat(note)) + note.x, h, ringBeat(note), r);
+            }
             if (b > beat) for (const h of [Math.min(...flown), Math.max(...flown)]) look(pathX(b), h, b, PLANE + 0.8);
         }
     }
@@ -116,11 +130,10 @@ const corridors = new WeakMap();
  */
 export function corridor(course, UNIT, BEAT) {
     if (corridors.has(course)) return corridors.get(course);
-    const y = (midi) => (midi - course.low) * UNIT;
-    const outer = course.tolerance * UNIT + 0.62;
+    const y = heightsOf(course);
     const seconds = (s) => s / course.secondsPerBeat;
-    const rings = [...course.notes.map((note) => [ringBeat(note), pathX(ringBeat(note)), y(note.midi)]), ...course.forks.map((note) => [ringBeat(note), pathX(ringBeat(note)) + FORK, y(note.midi)])].sort((a, b) => a[0] - b[0]);
-    const sung = everyNote([...course.notes, ...course.forks]);
+    const rings = ringsIn(course).map((note) => [ringBeat(note), pathX(ringBeat(note)) + note.x, ...note.room]).sort((a, b) => a[0] - b[0]);
+    const sung = inThePicture(course);
     const from = -6;
     const n = (Math.ceil(course.beats) + 1 - from) * 2 + 1;
     const [low, left, right] = [new Float32Array(n).fill(Infinity), new Float32Array(n).fill(Infinity), new Float32Array(n).fill(-Infinity)];
@@ -141,7 +154,7 @@ export function corridor(course, UNIT, BEAT) {
     for (let b = 0; b <= course.beats + 1; b += 0.5) {
         held = during(b - 0.5, b + 0.5) ?? held;
         const eyeX = pathX(b) * 0.85 + pathX(b + 3) * 0.15;
-        const looks = [[b, pathX(b), held[0], PLANE], ...rings.filter(([at]) => at > b).slice(0, 2).map(([at, x, h]) => [at, x, h, outer])];
+        const looks = [[b, pathX(b), held[0], PLANE], ...rings.filter(([at]) => at > b).slice(0, 2)];
         for (const eyeY of eyesOf(course, during, b)) for (const back of [9.4, 14, 28]) {
             const eye = b - back / BEAT;
             for (const [at, x, h, r] of looks) for (let c = Math.ceil(eye * 2) / 2; c <= at; c += 0.5) {
@@ -150,7 +163,7 @@ export function corridor(course, UNIT, BEAT) {
             }
         }
     }
-    for (const [at, x, h] of rings) for (const c of [Math.floor(at * 2) / 2, Math.ceil(at * 2) / 2]) mark(c, x, h, outer);
+    for (const [at, x, h, r] of rings) for (const c of [Math.floor(at * 2) / 2, Math.ceil(at * 2) / 2]) mark(c, x, h, r);
     for (let i = 1; i < n; i++) if (low[i] === Infinity) [low[i], left[i], right[i]] = [low[i - 1], left[i - 1], right[i - 1]];
     for (let i = n - 2; i >= 0; i--) if (low[i] === Infinity) [low[i], left[i], right[i]] = [low[i + 1], left[i + 1], right[i + 1]];
     const read = (table) => (beat) => {
@@ -179,7 +192,7 @@ export const under = (gate, dx) => (Math.abs(dx) >= gate.half ? -Infinity : gate
 
 /**
  * This flight's own: `[{ kind, beat, from, to, ... }]`, `beat` where it opens. `through` the kinds it may meet, likeliest first; `lips` the
- * brinks and walls (lay.js) and `avoid` the beats of a world's own wonders, which it keeps clear of; `lowest(a, b)` the lowest ring of a stretch.
+ * brinks and walls (lay.js) and `avoid` the beats of a world's own wonders and a flight's moments (wonders/moments.js, `{ from, to, stage }`), which it keeps clear of; `lowest(a, b)` the lowest ring of a stretch.
  */
 export function passesFor({ course, through, canyon = false, seed, lips, climb, avoid = [], BEAT, UNIT, lowest }) {
     if (!through.length && !canyon) return [];
@@ -190,6 +203,9 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
     /** Room for it: not in the first picture, nor in the last, nor on a brink; and while the land climbs back from one, only what can stand that deep. */
     const open = (from, to, gate) => from >= 12 && to <= course.beats - 7
         && lips.every((lip) => (lip.up ? to < lip.beat - 6 || from > lip.beat + 12 : to < lip.beat - 6 || from > lip.beat + 5 + climb * (gate ? 0.5 : 0.3)));
+    // A wonder's note is only better left alone; a moment has its time to itself, but for low water under one in the sky, and a small one goes well with either.
+    const points = avoid.filter((one) => typeof one === 'number');
+    const met = (from, to, kind) => avoid.some((one) => from < one.to + 2 && to > one.from - 2 && !(kind === 'skim' && one.stage === 'sky') && !(OPEN.includes(kind) && one.tier === 'often'));
     // Each breath between two phrases, or any note held long enough to be one.
     const starts = course.phrases.map(([a]) => a);
     const sung = everyNote(course.notes);
@@ -197,7 +213,7 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
         const [last, first] = [ringBeat(sung[i]), ringBeat(note)];
         const begins = starts.some((a) => Math.abs(a - note.beat) < 1.01);
         const beat = first + LEAD;
-        const wonder = Math.min(99, ...avoid.map((b) => Math.abs(b - beat)));
+        const wonder = Math.min(99, ...points.map((b) => Math.abs(b - beat)));
         return { beat, share: beat / course.beats, gap: first - last, begins, worth: roll() + (begins ? 0.4 : 0) + (wonder < 6 ? -0.7 : 0) };
     }).filter(({ gap, begins }) => gap >= (begins ? 0.95 : 1.9)).sort((a, b) => b.worth - a.worth);
 
@@ -208,7 +224,7 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
         if (canyon && (kind === 'gorge' || kind === 'stacks')) continue; // the canyon is theirs too, and longer
         const { long: runs = 0, gate: single = false, sunset = false } = KINDS[kind];
         const [before, after] = single ? [1.2, 1.2] : [runs - PAST, PAST];
-        const spot = spots.find(({ beat, share }) => (sunset || share < 0.6 || share > 0.8) && open(beat - before, beat + after, single)
+        const spot = spots.find(({ beat, share }) => (sunset || share < 0.6 || share > 0.8) && open(beat - before, beat + after, single) && !met(beat - before, beat + after, kind)
             && made.every((pass) => Math.abs(pass.beat - beat) >= apart && (pass.from > beat + after + 3 || pass.to < beat - before - 3)));
         if (!spot) continue;
         const { beat } = spot;
@@ -256,7 +272,7 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
             for (let from = to - long; from <= to - least; from += 0.5) {
                 if (from < 7.5) continue;
                 if (made.some((pass) => (pass.half ? to > pass.from - GATE + 0.01 && from < pass.to + 3 : to > pass.from - 7 && from < pass.to + 6))) continue;
-                if (lips.some((lip) => lip.up && to > lip.beat - 8 && from < lip.beat + 13) || avoid.some((b) => b > from - 3 && b < to + 3)) continue;
+                if (lips.some((lip) => lip.up && to > lip.beat - 8 && from < lip.beat + 13) || points.some((b) => b > from - 3 && b < to + 3) || met(from, to)) continue;
                 const worth = (to - from) / long + own() * 0.5;
                 if (!best || worth > best.worth) best = { from, to, worth };
             }
@@ -275,6 +291,23 @@ export const raised = (pass, beat) => smooth((beat - pass.from + 9) / 9) * (1 - 
 
 /** Whether something to be put at `x`, `beat` would stand in one, or before it: `path` the way there. */
 export const beside = (passes, x, beat, path, r = 0) => passes.some((pass) => pass.kind !== 'skim' && beat > pass.from - 1.4 - r / 3.5 && beat < pass.to + 1.4 + r / 3.5 && Math.abs(x - path) < (pass.kind === 'bridge' ? 46 : pass.kind === 'gorge' ? 62 : 26) + r);
+
+// Seconds before you're under a bridge or an arch when it's whole, and when there's nothing of it yet: near, past a canyon's bend; anywhere else it comes out of
+// the haze from far away.
+const [NEAR, FAR] = [[6.4, 9.2], [10, 16]];
+/**
+ * How far off the lens a bridge or an arch is whole, and how far off there's nothing of it yet (build.js washes it in between the two). There's none in the game's first
+ * picture. For a film (`afar`) it stands there from the first, small and pale in the haze, as real things do; past a canyon's bend it still comes only as that straightens.
+ */
+export function washedIn({ passes, secondsPerBeat, BEAT, afar = false }) {
+    const [near, none] = NEAR.map((s) => 15 + (Math.min(14, Math.max(7, s / secondsPerBeat)) + (s > 7 ? 2 : 0)) * BEAT);
+    if (passes.some((pass) => pass.kind === 'canyon')) return [near, none];
+    if (afar) return [1e5, 2e5];
+    const first = Math.min(...passes.filter((pass) => pass.half).map((pass) => pass.beat)) * BEAT + 24; // the first of them, as you wait in the grass (`notYet`, paint.js)
+    const [a, b] = FAR.map((s) => 15 + Math.min(24, s / secondsPerBeat) * BEAT);
+    const begun = Math.max(none, Math.min(b, first));
+    return [Math.max(near, Math.min(a, begun * 0.66)), begun];
+}
 
 /** How far a long one has closed in at `beat`, 0 to 1: slowly in, and out at once. */
 export const closed = (pass, beat) => smooth((beat - pass.from) / 3.4) * (1 - smooth((beat - pass.to + 0.2) / 2.2));

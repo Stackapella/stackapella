@@ -22,7 +22,7 @@ WATCH = r"""(() => { const P = WebGL2RenderingContext.prototype; const phase = (
 SUNG = "['tone', 'settling', 'flying', 'done']"
 
 
-def opened(f, address="/fly-the-song"):
+def opened(f, address="/fly-the-song?song=amazing-grace"):
     f.go(address, f"['ready', 'noDrawing'].includes({PHASE})")
     f.run(HEADPHONES)
 
@@ -40,7 +40,7 @@ def journey(f):
 
     # Slowed four times: the card first, its world behind it; everything ready before the first note.
     f.chrome.send("Emulation.setCPUThrottlingRate", {"rate": 4})
-    f.go("/fly-the-song", f"{PHASE} === 'ready' && !{DRAWN}")
+    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'ready' && !{DRAWN}")
     f.no_sideways("the card before its world")
     f.wait(DRAWN, what="the world behind the card")
     f.run(HEADPHONES)
@@ -75,7 +75,7 @@ def journey(f):
     ended(f, "with the picture lost twice")
 
     # Nobody has said how they listen this visit: asked, as Sing asks, before a phone's speaker plays the pad into its mic.
-    f.go("/fly-the-song", f"{PHASE} === 'ready'")
+    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'ready'")
     f.run("sessionStorage.removeItem('stackapella.headphones'); document.querySelector('[data-kite-start-button]').click()")
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="headphones or a speaker?")
     f.shot("headphones-or-speaker")
@@ -96,7 +96,7 @@ def journey(f):
     # No WebGL: said on the card, with a way to try again, and nothing to press that can't work.
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return String(kind).startsWith('webgl') ? null : get.call(this, kind, ...rest); }; })()"})
     f.expected_errors.append("WebGL")
-    f.go("/fly-the-song", f"{PHASE} === 'noDrawing'")
+    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'noDrawing'")
     assert f.js("document.querySelector('[data-kite-no-drawing]').textContent").strip() == "This browser can't draw the game."
     assert f.js("!document.querySelector('[data-kite-start-button]') && !!document.querySelector('[data-kite-reload]')")
     f.no_sideways("no drawing")

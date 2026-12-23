@@ -26,8 +26,8 @@ final class AppMeta
 {
     public function __construct(private readonly ManageInvites $invites, private readonly SongCards $cards) {}
 
-    /** Fly the Song's sky at dusk (web/js/kite-scene.js's SKY), the browser's bar above the game. */
-    public const FLY_THEME = '#3b2b4f';
+    /** The bare paper Fly the Song opens on (web/js/fly-boot.js's PAPER), so the browser's bar is part of the sheet. */
+    public const FLY_THEME = '#fcf8ee';
 
     /**
      * @return Link

@@ -28,10 +28,13 @@ def play_for(f, seconds, what):
 
 
 def journey(f):
+    # A new visitor's browser, with no look chosen: the run's own skin (flow.py chooses it before the page) comes back below, and
+    # the page keeps it from there.
+    f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     f.go("/tests/part-player-demo.html", P)
     f.wait(f"{P}.duration() > 10", what="the song and its part, loaded when seen")
     f.no_sideways("the player, before it plays")
-    # Sheet music first (Hillel, 2026-11-18), whatever the site's default look; game mode turned on shows the notes, and
+    # Sheet music first (Hillel, 2026-11-18) for someone who hasn't chosen game mode; game mode turned on shows the notes, and
     # back in calm the sheet returns (nothing picked by hand yet).
     pressed = "document.querySelector('[data-ui=part-view] [aria-pressed=true]').dataset.view"
     f.wait("document.querySelector('[data-ui=part-sheet] svg')", what="the sheet music, the first view")

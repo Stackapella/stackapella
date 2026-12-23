@@ -9,6 +9,9 @@
 import * as THREE from 'three';
 import { PAINT } from './paint.js';
 
+/** The bare page: js/fly-boot.js's PAPER, the sheet the game opens with (tests/fly-paper.test.js keeps them one). */
+export const PAGE = [252, 248, 238];
+
 const SHEET = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 /**
@@ -59,12 +62,14 @@ export function paperPass(U, target, camera, wash, wet) {
             ...U,
             tColor: { value: target.texture }, tWash: { value: wash.texture }, tWet: { value: wet.texture }, uOut: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, tDepth: { value: target.depthTexture }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: camera.near }, uFar: { value: camera.far }, uScale: { value: 1 }, uAspect: { value: 1 },
             uSunScreen: { value: new THREE.Vector2(0.5, 0.5) }, uSunFacing: { value: 0 }, uSheet: { value: new THREE.Vector4(1, 0, 0, 0) },
+            uLaid: { value: new THREE.Vector2(1, 0) }, tUnder: { value: null },
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth, tWash, tWet; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
+const vec3 PAGE = vec3(${PAGE.map((n) => (n / 255).toFixed(5)).join(', ')});
 float raw(vec2 at) { return texture2D(tDepth, at).x; }
 float deep(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
 // How far inside the painted part a place is, in heights of the sheet's shorter side (under 0 is bare paper), and how far from the sheet's own edge.
@@ -221,6 +226,19 @@ void main() {
         vec3 board = vec3(0.83, 0.795, 0.735) * (0.97 + 0.06 * n.g) * (1.0 - 0.28 * exp(min(torn, 0.0) / 0.007));
         c = mix(board, c, smoothstep(-0.0012, 0.0012, torn));
         if (uSheet.w > 0.5) c = mix(c, whole, uSheet.x);
+    }
+    // The very first picture washes in on the paper the page opened with (js/fly-boot.js, uLaid), over its light underpainting: the brush comes
+    // down the sheet, sky first, pigment gathered at its wet front; behind it the paint is thin, then takes its depth.
+    if (uLaid.x < 1.0) {
+        vec2 q = vUv * vec2(uAspect, 1.0);
+        float run = nz(q * 0.33 + uSheet.y * 9.0).r * 0.62 + nz(q * 1.3 + uSheet.y * 4.0).r * 0.28 + nz(q * vec2(5.2, 3.4) + uSheet.y).g * 0.1;
+        float since = uLaid.x * 1.72 - (1.0 - vUv.y) * 0.72 - (run - 0.5) * 0.62 - 0.22; // how long it has been wet here
+        float damp = smoothstep(0.0, 0.05, since), deepening = smoothstep(0.02, 0.62, since);
+        vec3 page = mix(PAGE, texture2D(tUnder, vUv).rgb, uLaid.y);
+        page *= 1.0 + (grain - 0.52) * 0.075 * smoothstep(0.0, 0.12, uLaid.x);
+        vec3 washed = mix(page, c, damp * (0.3 + 0.7 * deepening));
+        washed = mix(washed, washed * (washed * 0.5 + 0.44), exp(-pow((since - 0.055) / 0.034, 2.0)) * 0.3 * (1.0 - smoothstep(0.8, 1.0, uLaid.x)));
+        c = mix(washed, c, smoothstep(0.93, 1.0, uLaid.x));
     }
     gl_FragColor = vec4(c, 1.0);
 }`,

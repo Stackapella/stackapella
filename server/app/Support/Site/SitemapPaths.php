@@ -18,6 +18,7 @@ use App\Support\Languages\SiteLanguages;
 use App\Support\OwnChoir\ChoirGallery;
 use App\Support\Pages\Carols;
 use App\Support\Pages\ChordPages;
+use App\Support\Pages\FlyPage;
 use App\Support\Pages\Lessons;
 use App\Support\Pages\PublicDomain;
 use App\Support\Pages\Reference;
@@ -60,6 +61,11 @@ final class SitemapPaths
         $warmups = Warmups::ids();
         if ($warmups !== []) {
             $paths = [...$paths, '/warmups', ...array_map(static fn (string $id): string => '/warmups/'.$id, $warmups)];
+        }
+
+        // Fly the Song's page, once the game is open to everyone.
+        if (FlyPage::live()) {
+            $paths[] = FlyPage::PATH;
         }
 
         // The songs the site may show (Catalogue::open()): one waiting for its Monday isn't listed.

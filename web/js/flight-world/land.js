@@ -32,7 +32,7 @@ function material(U, pigments) {
     const colors = (list, n = list.length) => ({ value: Array.from({ length: n }, (_, i) => pigment(list[i % list.length])) });
     return new THREE.ShaderMaterial({
         uniforms: {
-            ...U, uGrass: color(pigments.lit), uGrassShade: color(pigments.shade), uDry: color(pigments.dry), uRock: color(pigments.crag ?? pigments.rock), uHeath: color(pigments.heath), uFlower: colors(pigments.flower), uCrop: colors(pigments.crop), uRow: colors(pigments.row), uDeep: color(pigments.deep),
+            ...U, uGrass: color(pigments.lit), uGrassShade: color(pigments.shade), uDry: color(pigments.dry), uSecond: { value: pigments.second ?? 0 }, uWash: { value: new THREE.Vector3(...(pigments.wash ?? [0.62, 0.76, 0.6])) }, uRock: color(pigments.crag ?? pigments.rock), uHeath: color(pigments.heath), uFlower: colors(pigments.flower), uCrop: colors(pigments.crop), uRow: colors(pigments.row), uDeep: color(pigments.deep),
             uCanopy: colors(pigments.leaves.round, 4), uCanopyDark: colors(pigments.leaves.pine, 3), uSnow: { value: pigments.snow }, uPetal: color(pigments.leaves.blossom[1]),
         },
         vertexShader: /* glsl */ `
@@ -42,7 +42,7 @@ ${SUNK}
 void main() { vGrows = aGrows; vShore = aShore; vPour = max(-aWalls, 0.0); vec3 p = position; float un = smoothstep(0.5, 4.0, aWalls) * unrisen(p.z); vWalls = vec2(smoothstep(1.0, 6.0, aWalls), un); vShore.w *= 1.0 - un;
     p.y -= sunk(p.z) + max(aWalls, 0.0) * unrisen(p.z); surface(modelMatrix * vec4(p, 1.0), normalize(mix(normal, vec3(0.0, 1.0, 0.0), un))); }`,
         fragmentShader: /* glsl */ `
-uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
+uniform float uSecond; uniform vec3 uWash; uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
 uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts; uniform vec4 uWall, uSpan, uLupin, uGate; uniform vec3 uPetal; uniform vec4 uBurst[${BURSTS}]; uniform vec3 uBurstInk[${BURSTS}];
 varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore; varying vec2 vWalls; varying float vPour;
 ${PAINT}
@@ -86,7 +86,8 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float a = nz(vec2(p.x * 0.022 + t * 0.006, p.y * 0.075 + t * 0.021)).r - 0.5;
     float b = nz(vec2(p.x * 0.05 - t * 0.008, p.y * 0.2 - t * 0.03)).g - 0.5;
     float breath = smoothstep(0.5, 0.72, nz(p * vec2(0.004, 0.011) + vec2(t * 0.0022, 0.0)).g);
-    float rough = mix(1.0, 0.3, far) * (0.45 + 0.9 * breath) * (1.0 - 0.9 * uStarry) * (1.0 - 0.72 * uIce);
+    float starred = max(uStarry, uGalaxy.x * uStars);
+    float rough = mix(1.0, 0.3, far) * (0.45 + 0.9 * breath) * (1.0 - 0.9 * starred) * (1.0 - 0.72 * uIce);
     vec3 r = reflect(v, normalize(vec3((a + b) * 0.022 * rough, 1.0, (a * 0.11 + b * 0.09) * rough)));
     r.y = abs(r.y) + 0.003;
     r = normalize(r);
@@ -126,8 +127,13 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     vec3 own = uDeep * mix(uFill, uLightColor, 0.5) * (0.85 + 0.2 * n.r);
     vec3 c = mix(own, sky, 0.3 + 0.7 * pow(1.0 - facing, 2.6));
     c = mix(c, mix(own, sky, 0.35) * 1.02, breath * 0.4 * (1.0 - uNight * 0.6));
-    if (uStarry > 0.01) c += starry(vec3(0.0), normalize(vec3(r.x, r.y * 1.1 + 0.05, r.z)), uStarry) * 1.15; // the sky lies down in it
+    // The sky lies down in it: the great one as paint over the water's own, its stars broken by every ripple.
+    if (uGalaxy.x * uStars > 0.01) c = mix(c, galaxy(c, normalize(vec3(r.x, r.y * 1.1 + 0.02, r.z)), starred, 3), 0.62 * smoothstep(0.25, 0.6, 0.5 + a + b + 0.3 * far) + 0.12);
+    else if (starred > 0.01) c += starry(vec3(0.0), normalize(vec3(r.x, r.y * 1.1 + 0.05, r.z)), starred) * 1.15;
+    if (uFirst.w > 0.01) c += firstStar(vec3(0.0), r, 0.9);
     if (uIce > 0.5) return iceAt(c, sky, n, shore, shadow, facing);
+    vec3 touch = uMonet > 0.01 ? touchOn(p + vec2(a * 1.5, 0.0), vDist) : vec3(0.5);
+    if (uMonet > 0.01) c = broken(c, touch, 0.62);
     // Shallows: the bed shows, green over gravel.
     float shallow = smoothstep(-7.0, -0.3, shore + (b + a) * 3.0);
     c = mix(c, mix(uDeep, uGrass, 0.45) * mix(uFill, uLightColor, 0.7), shallow * 0.42 * (1.0 - uNight * 0.7) * (0.4 + 0.6 * facing));
@@ -145,10 +151,19 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     // Hushed round the plane, so it never flies lost in the glitter.
     path *= mix(0.12, 1.0, smoothstep(0.012, 0.085, length(v - normalize(uPlane - cameraPosition))));
     float glint = smoothstep(0.62 - 0.32 * path, 0.78 - 0.3 * path, dab) * min(path, 1.0) * uSunUp * (0.25 + 0.75 * low);
+    if (uMonet > 0.01) {
+        // The sun lies in it as separate touches of its own orange, close together under it and further apart toward you.
+        float lit = smoothstep(0.9 - 0.62 * min(path * 1.1, 1.0), 0.95 - 0.62 * min(path * 1.1, 1.0), touch.r) * smoothstep(0.08, 0.35, path) * uSunUp * low;
+        c = mix(c, mix(uSunColor, vec3(1.0, 0.9, 0.66), step(0.72, touch.b) * 0.8), lit * uMonet);
+        glint *= 1.0 - 0.92 * uMonet;
+        path *= 1.0 - 0.7 * uMonet;
+    }
     c = mix(c, mix(uGlow, vec3(1.0, 0.985, 0.93), 0.45), glint * 0.95);
     c = mix(c, uGlow, clamp(path, 0.0, 1.0) * 0.3 * uSunUp * low);
-    float moonPath = pow(max(dot(way, toMoon), 0.0), 170.0);
-    c += vec3(0.62, 0.7, 0.92) * smoothstep(0.66 - 0.22 * moonPath, 0.8, dab) * moonPath * 0.8 * uNight;
+    float hush = mix(0.34, 1.0, smoothstep(14.0, 75.0, vDist)); // quieter close to, where each dab is as long as the plane
+    float moonPath = pow(max(dot(way, toMoon), 0.0), 170.0) * uMoonlit;
+    if (uFirst.w > 0.01) { float lane = pow(max(dot(way, normalize(uFirst.xz)), 0.0), 900.0); c += vec3(1.0, 0.95, 0.8) * smoothstep(0.62 - 0.2 * lane, 0.8, dab) * lane * uFirst.w * hush * (0.12 * uDusk + 0.5 * uNight); } // and the first star's, a thread
+    c += vec3(0.62, 0.7, 0.92) * smoothstep(0.66 - 0.22 * moonPath, 0.8, dab) * moonPath * 0.8 * hush * uNight;
     // And each firework's, in its own color: a lane of dabs under it, and a breath of it on all the water round.
     for (int i = 0; i < ${BURSTS}; i++) if (uBurst[i].z > 0.005) {
         float d = max(dot(way, normalize(uBurst[i].xy - cameraPosition.xz)), 0.0);
@@ -195,10 +210,10 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     float falls = max(smoothstep(0.05, 0.3, 1.0 - normalize(vNormal).y) * (1.0 - 0.6 * uNight), smoothstep(0.35, 0.9, vPour)) * (1.0 - uIce);
     if (max(falls, vPour) > 0.01) {
         float thread = nz(vec2(p.x * 0.34, p.y * 0.03 + t * 0.16)).r * 0.55 + nz(vec2(p.x * 0.9, p.y * 0.07 + t * 0.3)).g * 0.45;
-        float torn = nz(vec2(p.x * 0.21 + a, p.y * 0.26 + t * 0.12)).g * 0.6 + nz(vec2(p.x * 0.6, p.y * 0.5 + t * 0.2)).r * 0.4;
+        float torn = nz(vec2(p.x * 0.17 + a + p.y * 0.06, p.y * 0.62 + t * 0.12)).g * 0.6 + nz(vec2(p.x * 0.5 - p.y * 0.2, p.y * 1.4 + t * 0.2)).r * 0.4; // in level flecks, as the brush leaves them
         vec3 foam = vec3(1.0, 0.99, 0.96) * mix(uFill * 1.1, uLightColor, 0.65) * (1.0 - 0.45 * uNight);
-        c = mix(c, foam, falls * smoothstep(0.4, 0.6, thread) * 0.88);
-        c = mix(c, foam, smoothstep(0.66 - 0.36 * vPour, 0.78 - 0.3 * vPour, torn) * smoothstep(0.02, 0.4, vPour) * (1.0 - uIce) * 0.85);
+        c = mix(c, foam, falls * smoothstep(0.4, 0.6, thread) * mix(0.88, 0.3, smoothstep(0.0, 0.3, vPour) * (1.0 - smoothstep(0.3, 0.6, 1.0 - normalize(vNormal).y))));
+        c = mix(c, foam, smoothstep(0.7 - 0.18 * vPour, 0.78 - 0.18 * vPour, torn) * smoothstep(0.02, 0.4, vPour) * (1.0 - uIce) * 0.7);
     }
     // The plane in the water: two soft ripples trailing from it when it skims, and its picture, that meets it as it comes down and slides away, smaller, as it climbs.
     float high = uPlane.y - vWorld.y;
@@ -228,21 +243,24 @@ void main() {
     vec4 m = nz(p * vec2(0.047, 0.039) + 0.3);
     float fine = nz(p * vec2(0.21, 0.13)).b;
     float shore = brookAt(p, vShore.x, vShore.w) + (m.r - 0.5) * 2.4 * mix(smoothstep(0.0, 1.5, abs(vShore.y)), 0.22, uBrookAt.w * step(-uBrookAt.y, p.y));
+    // Water slopes only where it falls (vPour). Far out the sheet's cells are wide, and one with a corner in a lake and the next up its bank would be water, or sand, to the top.
+    vec3 facet = cross(dFdx(vWorld), dFdy(vWorld));
+    shore = mix(shore, max(shore, 4.5), step(24.0, abs(p.x)) * step(vPour, 0.001) * step(0.16 * abs(facet.y), length(facet.xz)));
     vec3 v = normalize(vWorld - cameraPosition);
     float shadow = cloudsOver(p);
     // The plane's own shadow runs along the ground under it, sharper the nearer it is.
     float high = uPlane.y - vWorld.y;
-    if (high > 0.0 && high < 26.0 && uShade.w < 0.05) {
+    if (high > 0.0 && high < 26.0 && setOut() > 0.01) {
         // Laid a little ahead of it as well as under it, or the picture's foot would cut it off; far below it's small, and lost at its edges.
         vec2 q = p - uPlane.xz + vec2(uLight.x * high * 0.2, high * 0.75);
         float soft = 0.08 + 0.035 * high;
         float nose = q.y + 0.75, wide = clamp(nose * 0.62, 0.0, 0.95);
         float dart = (1.0 - smoothstep(wide - soft, wide + soft, abs(q.x))) * smoothstep(-soft, soft, nose) * (1.0 - smoothstep(1.5 - soft, 1.5 + soft, nose));
-        shadow *= 1.0 - dart * mix(0.85, 0.5, smoothstep(5.0, 18.0, high)) * (1.0 - smoothstep(20.0, 26.0, high)) * (1.0 - 0.7 * uNight);
+        shadow *= 1.0 - dart * setOut() * mix(0.85, 0.5, smoothstep(5.0, 18.0, high)) * (1.0 - smoothstep(20.0, 26.0, high)) * (1.0 - 0.7 * uNight);
     }
-    if (shore > 0.0 && uShade.w < 0.05) {
+    if (shore > 0.0 && setOut() > 0.01) {
         // On a steep hill they'd run up it in long bright streaks: there they're only its half light.
-        shadow *= mix(barsOver(p, vDist), 0.72, smoothstep(0.1, 0.28, 1.0 - normalize(vNormal).y));
+        shadow *= mix(barsOver(p, vDist), mix(1.0, 0.72, setOut()), smoothstep(0.1, 0.28, 1.0 - normalize(vNormal).y));
     }
     if (uGate.w > 0.01) {
         // Under a bridge or an arch, the shadow it lays across the land, broken where the light comes through beneath it.
@@ -288,14 +306,21 @@ void main() {
             shade = mix(shade, mix(uGrassShade, crop * vec3(0.62, 0.68, 0.78), 0.6), quilt);
         }
         if (vGrows.y > 0.02) {
-            float field = floor((p.y + (n.r - 0.5) * 30.0) / 46.0);
-            float across = p.x * (0.42 + 0.08 * hash1(vec2(field, 3.0))) + p.y * (hash1(vec2(field, 5.0)) - 0.5) * 0.12 + (m.r - 0.5) * 0.35;
-            float tuft = smoothstep(0.3, 0.62, abs(fract(across) - 0.5) * 2.0 + (fine - 0.5) * 0.3);
-            tuft = mix(tuft, 0.62, smoothstep(90.0, 200.0, vDist));
-            vec3 row = mix(uRow[1], uRow[0], tuft);
-            float k = vGrows.y * (1.0 - wood);
-            lit = mix(lit, row * 1.08, k * 0.94);
-            shade = mix(shade, row * vec3(0.6, 0.62, 0.8), k * 0.9);
+            // Lavender, tulips: broad beds with soft edges, one color to each and meadow left between some, their rows only hinted and bending with the land.
+            vec2 f = (mat2(0.96, 0.28, -0.28, 0.96) * p + 9.0 * vec2(sin(p.y * 0.043 + 1.0), sin(p.x * 0.05))) / vec2(27.0, 38.0);
+            f.x += floor(f.y) * 0.37;
+            vec2 id = floor(f), in2 = fract(f);
+            float r = hash1(id + 6.4);
+            vec3 bed = (r < 0.72 ? uRow[0] : uRow[1]) * (0.9 + 0.2 * m.g);
+            bed = mix(bed, mix(uFlower[0], bed, 0.45), 0.3 * smoothstep(0.5, 0.75, n.g)); // here and there it's gone pale
+            float along = f.x * (13.0 + 3.0 * hash1(id + 3.0)) + (m.r - 0.5) * 0.4;
+            float tuft = smoothstep(0.24, 0.7, abs(fract(along) - 0.5) * 2.0 + (fine - 0.5) * 0.4);
+            tuft = mix(tuft, 0.8, smoothstep(50.0, 130.0, vDist));
+            vec3 row = mix(mix(bed, uGrassShade, 0.42), bed, tuft);
+            vec2 edge = min(in2, 1.0 - in2) * vec2(27.0, 38.0);
+            float k = vGrows.y * (1.0 - wood) * smoothstep(0.6, 2.4, min(edge.x, edge.y) + (m.b - 0.5) * 2.6) * step(r, 0.9);
+            lit = mix(lit, row * 1.05, k * 0.9);
+            shade = mix(shade, row * vec3(0.64, 0.66, 0.84), k * 0.86);
         }
         if (vGrows.w > 0.02) {
             float patchy = smoothstep(0.38, 0.62, m.g * 0.6 + n.r * 0.4) * vGrows.w;
@@ -340,12 +365,13 @@ void main() {
         vec3 rock = uRock * (0.68 + 0.46 * smoothstep(0.25, 0.75, face)) * (0.82 + 0.34 * bed);
         rock = mix(rock, rock * mix(vec3(1.12, 0.86, 0.74), vec3(0.9, 0.8, 0.86), step(0.5, fract(vWorld.y * 0.16 + bed * 1.4))), uStrata * 0.8);
         rock *= mix(vec3(0.6, 0.58, 0.72), vec3(1.0), smoothstep(0.18, 0.34, crack));
-        float ledge = smoothstep(0.6, 0.74, nz(vec2((p.x + p.y) * 0.013, vWorld.y * 0.11)).r);
+        // Grass on its ledges, which tilt as the beds do and end raggedly: laid level, they'd be bars.
+        float ledge = smoothstep(0.56, 0.74, nz(vec2((p.x + p.y) * 0.021 + (m.g - 0.5) * 0.12, vWorld.y * 0.075 + (p.x - p.y) * 0.011 + (m.r - 0.5) * 0.3)).r + (fine - 0.5) * 0.14);
         steep *= 1.0 - 0.75 * ledge * (1.0 - smoothstep(0.3, 0.8, vShore.w));
         lit = mix(lit, rock, steep);
         float wall = vWalls.x * (1.0 - vWalls.y) * (1.0 - uDusk * 0.75) * (1.0 - uNight); // flown between, by day: the sky's own light is on them
         shade = mix(shade, rock * mix(vec3(0.5, 0.53, 0.7), vec3(0.74, 0.75, 0.86), wall), steep);
-        vec3 gravel = mix(uDry, vec3(0.93, 0.9, 0.85), 0.55) * (0.9 + 0.16 * fine);
+        vec3 gravel = mix(uDry, vec3(0.93, 0.9, 0.85), 0.55 - 0.3 * uSecond) * (0.9 + 0.16 * fine) * mix(vec3(1.0), vec3(0.84, 0.79, 0.72), uSecond);
         lit = mix(lit, gravel, beach);
         shade = mix(shade, gravel * vec3(0.66, 0.7, 0.84), beach);
         // Light: the lie of the land, then the crowns' own roundness, then the clouds between it and the sun.
@@ -369,8 +395,13 @@ void main() {
         // Shade has its own colors, in two or three wide soft washes: a cool hollow, a warm rise where the sky gets in. Never small: a speckle is worse than flat.
         float wide = smoothstep(0.32, 0.68, nz(p * vec2(0.013, 0.019) + 0.21).g);
         shade *= mix(vec3(0.9, 0.98, 1.0), vec3(1.14, 1.14, 0.9), wide);
+        if (uMonet > 0.01) shade = mix(shade, beside(shade, vec3(0.50, 0.47, 0.78), 0.5), 0.45 * uMonet * (1.0 - uNight)); // a shadow is violet, never gray
+        shade = mix(shade, lit * vec3(0.66, 0.68, 0.66), 0.38 * smoothstep(0.0, 0.4, uDusk) * (1.0 - uNight) * (1.0 - uSnow)); // an evening's shade is full of its light
         shade = mix(shade, inSnow(shade * uFill) / uFill, uSnow);
         lit *= mix(vec3(1.0), vec3(0.98, 1.0, 1.13), uSnow); // and its light bare paper, not cream
+        // A broad bank full in the sun is one flat wash of the palest color there is: a second goes over some of it, deeper, in wide shapes that follow the slope.
+        float second = uSecond * smoothstep(0.5, 0.95, tone) * smoothstep(0.47, 0.56, nz(vec2(p.x * 0.027 + vWorld.y * 0.03, p.y * 0.05) + 0.47).g * 0.8 + m.g * 0.12 + fine * 0.08) * (1.0 - steep) * (1.0 - beach);
+        lit *= mix(vec3(1.0), uWash, second);
         c = laid(lit, shade, tone, m.g * 0.62 + n.b * 0.14 + fine * 0.24 * (1.0 - 0.6 * beach));
         float day = 1.0 - uNight;
         c *= 0.9 + 0.2 * n.r;
@@ -392,7 +423,7 @@ void main() {
         }
         if (vGrows.z > 0.02 && uSnow < 0.5) {
             // Flowers: sheets of them, each kind keeping to its own drift.
-            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55 + 0.1 * uDawn) * vGrows.z * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt) * (1.0 - vWalls.x);
+            float drift = smoothstep(0.4, 0.62, n.g * 0.45 + m.g * 0.55 + 0.1 * uDawn + 0.14 * max(vGrows.z - 1.0, 0.0)) * min(vGrows.z, 1.0) * (1.0 - woody) * (1.0 - steep) * (1.0 - quilt) * (1.0 - vWalls.x);
             float kindly = nz(p * 0.017 + 0.6).r;
             vec3 most = kindly < 0.5 ? uFlower[0] : (kindly < 0.76 ? uFlower[1] : uFlower[2]);
             vec2 cell = p * 1.25;
@@ -409,12 +440,13 @@ void main() {
             float gone = uLupin.y - p.y + (n.g - 0.5) * 34.0 - abs(p.x) * 0.12;
             float open = smoothstep(uLupin.x, uLupin.x - 16.0, gone) * smoothstep(-34.0, -8.0, gone);
             float drift = smoothstep(0.3, 0.46, n.r * 0.42 + m.g * 0.4 + 0.18 * nz(p * 0.0031).g) * (1.0 - woody) * (1.0 - steep) * smoothstep(0.8, 2.6, shore);
-            vec2 cell = p * vec2(1.7, 1.2); vec2 id = floor(cell);
+            vec2 cell = mat2(0.83, 0.56, -0.56, 0.83) * p * 1.7; vec2 id = floor(cell);
             float r = hash1(id + 6.1);
-            float spike = (1.0 - smoothstep(0.16, 0.34, length((fract(cell) - vec2(0.3 + 0.4 * r, 0.5)) * vec2(1.0, 0.6)))) * step(0.22, r);
-            vec3 blue = mix(vec3(0.36, 0.46, 1.0), vec3(0.68, 0.54, 1.0), smoothstep(0.35, 0.7, m.r)) * mix(uFill * 1.25, mix(uLightColor, vec3(1.0), 0.55), 0.4 + 0.6 * tone);
+            vec2 from = fract(cell) - vec2(0.2 + 0.6 * r, 0.22 + 0.56 * hash1(id + 2.4)); // never in rows
+            float spike = (1.0 - smoothstep(0.1, 0.26, length(mat2(0.83, -0.56, 0.56, 0.83) * from * vec2(1.0, 0.8)) + (fine - 0.5) * 0.12)) * step(0.3, hash1(id + 8.8));
+            vec3 blue = mix(vec3(0.40, 0.48, 0.92), vec3(0.68, 0.56, 0.92), smoothstep(0.35, 0.7, m.r)) * mix(uFill * 1.25, mix(uLightColor, vec3(1.0), 0.55), 0.4 + 0.6 * tone);
             float near2 = 1.0 - smoothstep(26.0, 60.0, vDist);
-            c = mix(c, blue * (0.9 + 0.3 * spike), open * drift * uLupin.z * mix(0.86, 0.5 + 0.5 * spike, near2));
+            c = mix(c, blue * (0.9 + 0.3 * spike), open * drift * uLupin.z * mix(0.8, 0.42 + 0.5 * spike, near2));
             c += vec3(0.7, 0.75, 1.0) * exp(-pow((gone - uLupin.x + 8.0) * 0.12, 2.0)) * drift * 0.22; // the edge of it as it runs
         }
         if (uSnow > 0.5) c += auroraAt(normalize(vec3(0.1, 0.24, -1.0))) * 0.1 * smoothstep(0.5, 1.0, nn.y) + vec3(0.03, 0.16, 0.12) * uAurora * uNight;
@@ -423,7 +455,7 @@ void main() {
         c += uFlash * 0.4 * (0.25 + 0.9 * max(nn.y, 0.0)) * (0.4 + lit); // a firework's color, on the hills for a moment
         c = livingGround(c, vWorld, vDist, tone, uSnow);
     }
-    c = inAir(c, vWorld, vDist);
+    c = inAir(ripe(c), vWorld, vDist);
     c = mix(c, airAt(p - cameraPosition.xz), 2.6 * vWalls.x * vWalls.y * (1.0 - vWalls.y)); // coming up, they're only haze to begin with
     // Where the sheet ends it's already air.
     c = mix(c, airAt(p - cameraPosition.xz), 0.5 * smoothstep(420.0, 590.0, vDist));
@@ -500,7 +532,7 @@ export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep, ope
                     const steepest = Math.max(drop(0), drop(1), 0.7 * drop(2), 0.35 * drop(3), 0.6 * drop(-1), 0.3 * drop(-2));
                     if (steepest > 0.12) walls[k] = -Math.min(1, steepest * 2.2);
                 }
-                shore.set([Math.max(-30, Math.min(30, d)), Math.min(3, Math.abs(d)), d > 1 ? lay.wood(x, beat, now) : 0, lay.face(x, beat)], k * 4);
+                shore.set([Math.max(-30, Math.min(30, d)), Math.min(3, Math.abs(d)), d > 1 || Math.abs(x) > 24 ? lay.wood(x, beat, now) : 0, lay.face(x, beat)], k * 4);
                 if (r > start && i) index.push(k - columns - 1, k - columns, k - 1, k - 1, k - columns, k);
             }
         }

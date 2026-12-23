@@ -1,0 +1,90 @@
+// Fly the Song opens on its own paper, never on the app's frame (Hillel, 2026-12-22: "we shouldn't see the other stuff"). The
+// service worker answers every address with one page, so the page itself has to know, before it first paints, that this address is the
+// game's: this runs first in its head, a classic script, as theme-boot.js. It lays one sheet of the game's paper over everything (the
+// waiting logo, a loading frame, the theme's dark ground) and sends for what's painted on it while the game loads (js/fly-paper.js),
+// which no other address loads. js/main.js lays the same sheet when the game is opened from inside the app and lifts it when it's left; the
+// game (js/views/kite.js) takes it away once its own picture is there. The messages for an app that can't start stand on it (js/boot-watch.js,
+// js/old-browser.js), so it's written in old JavaScript.
+(function () {
+    var PAPER = '#fcf8ee'; // the bare sheet the live picture is painted on (js/flight-world/paper.js)
+    var root = document.documentElement;
+    var sheet = null;
+    var bar = null; // the browser bar's color before
+    var on = false;
+
+    function lay() {
+        if (on) return;
+        on = true;
+        sheet = document.createElement('div');
+        sheet.setAttribute('data-fly-paper', '');
+        sheet.setAttribute('aria-hidden', 'true');
+        // Over the app and its bars, under the game itself (z-index 40).
+        sheet.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:39;overflow:hidden;background:' + PAPER;
+        root.appendChild(sheet);
+        root.style.background = PAPER;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+            bar = { color: meta.getAttribute('content'), light: meta.getAttribute('data-light'), dark: meta.getAttribute('data-dark') };
+            // Named for both modes, so theme-boot.js keeps it.
+            meta.setAttribute('content', PAPER);
+            meta.setAttribute('data-light', PAPER);
+            meta.setAttribute('data-dark', PAPER);
+        }
+        api.laidAt = Date.now();
+        api.taken = false;
+        api.under = null;
+        api.underAt = null;
+        api.hushed = false;
+        if (api.paint) return api.paint(sheet);
+        if (document.querySelector('script[data-fly-painter]')) return;
+        var script = document.createElement('script');
+        script.src = '/js/fly-paper.js';
+        script.async = true;
+        script.setAttribute('fetchpriority', 'high'); // small, and what's seen first: before the app's modules
+        script.setAttribute('data-fly-painter', '');
+        document.head.appendChild(script);
+    }
+    /** Nothing more is laid on it: the light painting already there (js/fly-paper.js), or null, and the waiting line gone. */
+    function take() {
+        api.taken = true;
+        hush();
+        return api.under || null;
+    }
+    /** The start card is there: the waiting line goes, and never comes. */
+    function hush() {
+        api.hushed = true;
+        var line = sheet && sheet.querySelector('[data-fly-slow]');
+        if (line) line.parentNode.removeChild(line);
+    }
+    /** The live picture is there: the sheet has done its work. The page stays the paper's color round it. */
+    function done() {
+        if (sheet) sheet.parentNode.removeChild(sheet);
+        sheet = null;
+    }
+    /** The game is left: the page is the app's again. */
+    function lift() {
+        if (!on) return;
+        on = false;
+        done();
+        root.style.background = '';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta || !bar) return;
+        ['light', 'dark'].forEach(function (mode) {
+            // On the game's own address the server named them for the game (AppMeta::FLY_THEME), so they go with it.
+            if (opened || bar[mode] === null) meta.removeAttribute('data-' + mode);
+            else meta.setAttribute('data-' + mode, bar[mode]);
+        });
+        if (!opened) meta.setAttribute('content', bar.color);
+        opened = false;
+        if (window.stackapellaTheme) window.stackapellaTheme.apply(); // the theme's own color, whichever is on now
+    }
+
+    var api = { color: PAPER, lay: lay, take: take, hush: hush, done: done, lift: lift, sheet: function () { return sheet; }, on: function () { return on; } };
+    window.stackapellaPaper = api;
+    var opened = /^\/fly-the-song\/?$/.test(location.pathname); // the visit began here
+    if (opened) {
+        lay();
+        // Kept by the service worker, the page has only the app's name: a screen reader says this one while the game loads.
+        if (document.title === 'Stackapella') document.title = 'Fly the Song · Stackapella'; // i18n-ignore: the game's name; js/screen-name.js names it in the page's language
+    }
+})();

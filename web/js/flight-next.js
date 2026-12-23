@@ -31,15 +31,15 @@ export function shownFrom({ notes, secondsPerBeat }, { quick = QUICK, leap = LEA
 
 export function nowNext(course) {
     if (made.has(course)) return made.get(course);
-    const { notes, secondsPerBeat } = course;
-    const from = shownFrom(course);
+    const { notes, secondsPerBeat, only = [0, course.notes.length] } = course; // one line alone (flight-again.js): its notes, as if there were no others
+    const from = shownFrom(course).map((beat, i) => (i === only[0] ? -Infinity : beat));
     const next = {
         shownFrom: from,
         at(beat) {
             const list = [];
-            const first = notes.findIndex((note) => beat < note.beat + note.length);
+            const first = notes.findIndex((note, i) => i >= only[0] && beat < note.beat + note.length);
             if (first < 0) return list;
-            for (let i = first; i < notes.length && i < first + 3 && beat >= from[i]; i++) list.push({ index: i, place: i - first });
+            for (let i = first; i < only[1] && i < first + 3 && beat >= from[i]; i++) list.push({ index: i, place: i - first });
             return list;
         },
         toSing(state, beat) {

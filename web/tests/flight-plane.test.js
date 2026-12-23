@@ -57,12 +57,43 @@ test('flight plane: friends share the shape and keep the rest to themselves', ()
     fly(s, own, () => 1);
     fly(s, friend, () => 3);
     assert(own.mesh.geometry === friend.mesh.geometry, 'one shape');
-    close(own.mesh.position.x, 0, 1e-9);
-    close(friend.mesh.position.x, 1.6, 1e-9);
+    close(own.mesh.position.x, 0, 0.11); // the wind's own drift (flight-air.js, WIND)
+    close(friend.mesh.position.x, 1.6, 0.11);
     assert(friend.height.x - own.height.x > 1.5, 'each at its own height');
     assert(friend.links.length * 2 === own.links.length, "half the streamer's links");
     assert(own.mesh.material.uniforms.uAccent.value.getHex() === 0xd9583b, "the singer's own is never tinted");
     const before = s.scene.children.length;
     friend.dispose();
     assert(s.scene.children.length === before - 2, 'one can leave alone');
+});
+
+test("flight plane: a voice's vibrato runs down the streamer from the plane, and with less motion it stays smooth", () => {
+    const waved = (options, wave) => {
+        const s = sky();
+        const plane = flightPlanes({ uTime: { value: 0 } }, { scene: s.scene, keep: (thing) => thing, BEAT, roll: () => 0.5, ...options }).make();
+        const at = [];
+        for (let i = 0; i < 90; i++) {
+            const beat = i / 60;
+            s.camera.position.set(0, 1.5, -beat * BEAT + DISTANCE);
+            s.camera.updateMatrixWorld();
+            plane.fly({ x: 0, y: 1, beat, dt: 1 / 60, camera: s.camera, distance: DISTANCE });
+            plane.trail({ beat, dt: 1 / 60, count: 8, camera: s.camera, wave: wave && { at: (ago) => (ago < beat ? 0.5 * Math.sin(2 * Math.PI * 5.5 * (beat - ago)) : 0), flow: () => 0 } });
+            const p = plane.ribbon.geometry.attributes.position.array;
+            at.push(Array.from({ length: p.length / 6 }, (_, k) => [(p[k * 6] + p[k * 6 + 3]) / 2, (p[k * 6 + 1] + p[k * 6 + 4]) / 2]));
+        }
+        return at;
+    };
+    const [smooth, sung] = [waved({}, false), waved({}, true)];
+    const off = (i, k) => Math.hypot(sung[i][k][0] - smooth[i][k][0], sung[i][k][1] - smooth[i][k][1]);
+    const most = (i) => Math.max(...sung[i].map((_, k) => off(i, k)));
+    assert(most(89) > 0.05 && most(89) < 0.24, `seen, and no wilder than that (${most(89)})`);
+    assert(sung.every((_, i) => off(i, 0) < 1e-4), 'tied where it starts');
+    const end = smooth[0].length - 1;
+    const first = (k) => sung.findIndex((_, i) => off(i, k) > 0.01);
+    assert(first(12) >= 0 && first(12) < first(end) && first(end) < 60, `at the plane first (${first(12)}), then at its end (${first(end)})`);
+    let jump = 0;
+    for (let i = 1; i < 90; i++) for (let k = 0; k <= end; k++) jump = Math.max(jump, Math.abs(off(i, k) - off(i - 1, k)));
+    assert(jump < 0.13, `and never from one side to the other at once (${jump})`);
+    const [calm, still] = [waved({ still: true }, false), waved({ still: true }, true)];
+    assert(JSON.stringify(calm) === JSON.stringify(still), 'reduced motion: the same smooth tail');
 });

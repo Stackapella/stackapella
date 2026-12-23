@@ -200,7 +200,8 @@ def duet(f):
 
 def review(f):
     f.go("/admin/sources?api=mock&as=admin", "document.querySelector('h1')")
-    ops = {op: REVIEW + ("json.data.forEach(inE);" if op.endswith("list") else "inE(json.data);") for op in ("admin.beta.submissions.list", "admin.beta.submissions.show", "admin.beta.submissions.open", "admin.beta.submissions.accept")}
+    ops = {op: REVIEW + ("json.data.forEach(inE);" if op.endswith("list") else "inE(json.data);") for op in ("admin.beta.submissions.list", "admin.beta.submissions.show", "admin.beta.submissions.open", "admin.beta.submissions.accept", "admin.beta.submissions.flight.remove")}
+    ops["admin.beta.submissions.flight.use"] = REVIEW + "inE(json.data); json.data.publish = 'published';"
     ops["admin.beta.submissions.show"] += " json.otherParts = [];"
     answers(f, ops, "/admin/review/Tz4Kq8")
     f.wait(f"document.querySelector('main').textContent.includes({json.dumps(t(f, 'admin.singers.inKey', {'name': 'Amazing Grace, ' + t(f, 'parts.alto'), 'key': 'E'}))})", what="the take's title says E")
@@ -212,6 +213,14 @@ def review(f):
     assert t(f, "admin.review.publish.pending") not in f.js("document.querySelector('main').innerText"), "a kept take says it's publishing"
     f.run("document.querySelector('[data-kept]').scrollIntoView({ block: 'center' })")
     f.shot("kept-in-e")
+    # Fly the Song may have it, by a press, and give it back by another.
+    f.click_t("admin.review.useInFlight")
+    f.wait(f"document.querySelector('[data-kept]')?.textContent.trim() === {json.dumps(t(f, 'admin.review.inFlight', {'key': 'E'}))}", what="heard in the game, and only there")
+    # The page itself: its strip of phrases is meant to scroll, with its bar in sight.
+    assert f.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "the take in the game scrolls sideways"
+    f.shot("in-fly-the-song")
+    f.click_t("admin.review.removeFromFlight")
+    f.wait("document.querySelector('[data-use-in-flight]')", what="out again, and could go back")
 
 
 def journey(f):

@@ -4,8 +4,10 @@
 // and opens the app on it. Until a pick, Learn names the melody's part. Nothing is stored or sent. Without the script,
 // Learn opens the melody's part.
 // A long song's words can hide their meanings (Show / Hide the meaning); they show until then, and without the script.
+// Fly this song's tap is counted (song_fly_tap, anonymous: js/public/count.js), while the page has it.
 // Its score card's engraver loads as soon as the fonts are in (js/public/score-soon.js).
 
+import { countAnon } from './count.js';
 import './score-soon.js';
 
 const page = document.querySelector('[data-sg-page]');
@@ -39,6 +41,7 @@ page?.addEventListener('mixer-solo', (event) => {
     if (!picked) learnPart(event.detail?.key ?? melody);
 });
 
+page?.querySelector('[data-fly-song]')?.addEventListener('click', () => countAnon('song_fly_tap'));
 
 const words = document.querySelector('[data-words]');
 const toggle = words?.querySelector('[data-meaning-toggle]');

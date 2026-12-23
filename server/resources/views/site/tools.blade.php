@@ -95,6 +95,9 @@
                     </ul>
                 </section>
             @endforeach
+@if ($game !== null)
+@include('site.tools._play', ['game' => $game, 'number' => count($groups) + 1])
+@endif
             <p class="s-th-none" role="status" hidden data-tools-none data-text="{{ $words['no_match'] }}"><span data-tools-none-text></span> <button type="button" class="s-lk" data-tools-reset>{{ $words['show_all'] }}</button></p>
             <p class="s-th-warmups">{{ $words['warming_up'] }} <a href="/warmups" class="s-lk"><x-site.arrow-end :text="$words['warmups']" size="16" spaced /></a></p>
             {{-- The embeds for choir, school and teacher sites (the internal-link audit, 2026-11-13: nothing linked /tools/embed). --}}

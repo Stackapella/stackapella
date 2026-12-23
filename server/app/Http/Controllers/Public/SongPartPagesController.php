@@ -14,6 +14,7 @@ use App\Support\Rights\RightsHere;
 use App\Support\Sharing\SongCards;
 use App\Support\Site\Correction;
 use App\Support\Templates\Catalogue;
+use App\Support\Templates\FlySong;
 use App\Support\Templates\SongVersions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,9 @@ final class SongPartPagesController extends Controller
         if ($page['withheld']) {
             $page['song']['free'] = false;
         }
+        // Fly the Song with this part (FlySong), while fly_song is on for everyone: of the version shown, where it's open here.
+        $shown = $sung !== null && $sung->slug === $page['song']['slug'] ? $sung : $template;
+        $page['fly'] = $shown !== null ? FlySong::part($shown, $part, ! $page['withheld']) : null;
         // Its chords for guitar and ukulele (ChordPages), while chord_pages is on: English pages only.
         $page['chordsUrl'] = $template !== null ? ChordPages::link($template, ! $page['withheld']) : null;
 

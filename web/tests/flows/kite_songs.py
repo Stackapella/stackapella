@@ -22,7 +22,9 @@ PICKS = "[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.datas
 
 
 def notes_of(template, key):
-    return next(len([n for n in p["guide"]["notes"] if n.get("pitch") is not None]) for p in template["parts"] if p["key"] == key)
+    """How many notes a part has, and how many beats they last together."""
+    sung = next([n for n in p["guide"]["notes"] if n.get("pitch") is not None] for p in template["parts"] if p["key"] == key)
+    return len(sung), sum(n["length"] for n in sung)
 
 
 def opened(f, address):
@@ -31,10 +33,14 @@ def opened(f, address):
     assert f.js(PHASE) == "ready", f"the game couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
 
 
-def fly(f, notes, label):
+def fly(f, part, label):
     """The song flown to its end, every ring caught, its take kept and scored on the part flown."""
+    notes, beats = part
     lift_off(f)
-    assert f.js(SING) == notes, f"{label}: all {notes} notes are sung"
+    # Syllables sung on at one pitch are one ring and one note to the singer: fewer notes, never a beat less.
+    assert 0 < f.js(SING) <= notes, f"{label}: more than its {notes} notes are sung"
+    flown = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).reduce((all, note) => all + note[1], 0)")
+    assert beats is None or abs(flown - beats) < 0.05, f"{label}: {flown} of its {beats} beats are sung"
     rings = int(f.js(f"{ROOT}.dataset.kiteRings"))
     assert 0 < rings <= notes, f"{label}: {rings} rings for {notes} notes"
     quiet_moment(f, rings // 2, f"{label}: half its rings")
@@ -58,12 +64,13 @@ def taken(f, song, part):
 
 def journey(f):
     library = {song: json.loads((LIBRARY / f"{song}.json").read_text(encoding="utf-8")) for song in (SHANTY, JIG)}
+    library[JIG].pop("hidden", None)  # listed here, whatever its own file says: a hidden song never is
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.run(f"sessionStorage.setItem('stackapella.mockLibrary', {json.dumps(json.dumps(library))})")
 
-    # Amazing Grace, the game's first song: its parts long enough to fly, the tune chosen.
-    opened(f, "/fly-the-song")
+    # Amazing Grace by its link: its parts long enough to fly, the tune chosen. What opens with no link: kite_first.py.
+    opened(f, "/fly-the-song?song=amazing-grace")
     assert f.js(SONG) == "amazing-grace" and f.js(PART) == "soprano", f"{f.js(SONG)}, {f.js(PART)}"
     assert not f.js("!!document.querySelector('[data-kite-part-name]')"), "the tune is the song: no part named"
     # One look in both skins (docs/design-rules.md): game mode never squares the buttons nor thins the heading.
@@ -81,7 +88,7 @@ def journey(f):
     f.wait(PICKER, what="the list, after a refused mic")
     f.run("document.querySelector('[data-flight-close]').click()")
     f.wait(f"!{PICKER} && document.activeElement?.hasAttribute('data-flight-choose')", what="the start again, on the song")
-    fly(f, 35, "amazing-grace")
+    fly(f, (35, None), "amazing-grace")
 
     # The shanty, chosen in the picker after the flight: open songs only, found by a search.
     f.run("document.querySelector('[data-kite-another]').click()")
@@ -124,7 +131,7 @@ def journey(f):
         f.wait(PICKER, what=f"the picker for {asked}")
         assert SHANTY not in f.js(PICKS), "a song withheld here was offered"
         assert not f.js("!!document.querySelector('[data-kite] [role=alert]')"), f"{asked}: nothing is said"
-        assert f.js(SONG) == "amazing-grace", "the game's first song waits behind it"
+        assert f.js(SONG) == "amazing-grace", "the song the game opens on, once they've flown, waits behind it"
     f.shot("link-falls-back")
     f.run("document.querySelector('[data-flight-close]').click()")
     f.wait("document.activeElement?.hasAttribute('data-flight-choose')", what="focus on the song")

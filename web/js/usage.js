@@ -104,6 +104,8 @@ KINDS.add('ps_take');
 // started from Home, Today's test pick, and the director's Your choir card (ai-backend's kinds, the same names).
 for (const kind of ['home_explore_shown', 'home_voice_tap', 'home_choir_card_tap', 'home_today_test_shown', 'home_today_test_tap']) KINDS.add(kind);
 for (const tile of ['test', 'ai_choir', 'play_along', 'warmups', 'be_voice', 'lead_choir', 'tools', 'gift', 'requests', 'history']) KINDS.add(`home_explore_tap:${tile}`);
+// The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, a song page's Fly this song and the song sheet's.
+for (const kind of ['home_fly_shown', 'home_fly_tap', 'song_fly_tap', 'sheet_fly_tap']) KINDS.add(kind);
 for (const kind of ['home_card_shown:rehearsal', 'home_card_shown:choir_panel', 'home_card_shown:install', 'home_card_shown:remind', 'home_card_shown:first_week', 'home_card_shown:plus', 'home_card_shown:joined', 'home_card_shown:your_choir', 'home_card_shown:name']) KINDS.add(kind);
 for (const kind of ['st_start:home_today', 'st_start:explore', 'st_start:voice']) KINDS.add(kind);
 // The way a return came (back_via, js/usage.js backVia): the calendar entry, day one's welcome email, another link, or none.

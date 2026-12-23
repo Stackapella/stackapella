@@ -107,6 +107,14 @@ if (preg_match('#^/tests/templates/([a-z0-9-]+)\.json$#', $path, $song) === 1) {
     return true;
 }
 
+// Their ids, for a test over every song in the library (tests/flight-lyrics.test.js).
+if ($path === '/tests/templates.json') {
+    header('Content-Type: application/json');
+    echo json_encode(array_map(static fn (string $file): string => basename($file, '.json'), glob($repo.'/server/database/templates/*.json') ?: []));
+
+    return true;
+}
+
 // /contract/ serves only the contract folder: never anything else in the repo (.env, .git).
 $contract = str_starts_with($path, '/contract/');
 
@@ -153,6 +161,8 @@ $types = [
     'webmanifest' => 'application/manifest+json',
     'svg' => 'image/svg+xml',
     'png' => 'image/png',
+    'webp' => 'image/webp',
+    'avif' => 'image/avif',
 ];
 header('Content-Type: '.($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
 // As production's nginx (.do/nginx.conf): every file revalidates with its ETag, a cheap 304 when

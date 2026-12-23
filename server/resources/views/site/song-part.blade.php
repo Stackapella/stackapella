@@ -147,6 +147,9 @@
                     </div>
                 </div>
             </div>
+@if (($songPart['fly'] ?? null) !== null)
+            @include('site._part-fly')
+@endif
         </section>
 
         {{-- How to learn it: the player's three ways as three numbered steps, in columns from 900 px. --}}

@@ -19,6 +19,7 @@ use App\Support\Flags;
 use App\Support\Sharing\Flight;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
+use App\Support\Templates\FlySong;
 use App\Support\Web\AppShell;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,7 +50,7 @@ final class FlightSharesTest extends TestCase
      */
     private static function flight(array $with = []): array
     {
-        return ['v' => 1, 'land' => 4_000_000_000, 'octave' => -12, 'shift' => 3, 'part' => 'alto', 'fork' => null, 'from' => -1.6, 'line' => self::line(120), 'rings' => 'cm', 'forks' => null, ...$with];
+        return ['v' => 1, 'land' => 4_000_000_000, 'octave' => -12, 'shift' => 3, 'open' => 2.35, 'part' => 'alto', 'fork' => null, 'from' => -1.6, 'line' => self::line(120), 'rings' => 'cm', 'forks' => null, 'moment' => 'comet', ...$with];
     }
 
     private static function line(int $steps, int $reading = 69 * Flight::PER_SEMITONE): string
@@ -105,6 +106,8 @@ final class FlightSharesTest extends TestCase
         // Its page: one of its two rings caught, the app's own import map, and three.js allowed there and on no other share's page.
         $shown = $this->get('/h/'.$harmony->public_id)->assertOk();
         $shown->assertSee('data-flight', false)->assertSee('1 of 2 rings')->assertSee(app(AppShell::class)->importMap(), false)->assertSee('data-report-open', false);
+        // The game's lettering is asked for here, and on no other share's page.
+        $shown->assertSee('/fonts/alegreya-latin-800.woff2', false)->assertSee('/fonts/alegreya-sans-latin-700.woff2', false);
         $scripts = static fn (TestResponse $page): string => (string) collect(explode('; ', (string) $page->headers->get('Content-Security-Policy')))->first(static fn (string $rule): bool => str_starts_with($rule, 'script-src'));
         // Beside what every page may run: three.js and the import map that names it, never Vue nor the app's other scripts.
         $this->assertCount(1, preg_grep('#/npm/three@#', app(AppShell::class)->drawingSources()) ?: []);
@@ -120,9 +123,24 @@ final class FlightSharesTest extends TestCase
         $this->app->forgetInstance(Flags::class);
         $this->app->forgetInstance(Flight::class);
         $plain = $this->get('/h/'.$harmony->public_id)->assertOk()->assertDontSee('data-flight', false)->assertSee('data-player', false);
-        $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false);
+        $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false)->assertDontSee('alegreya', false);
         $this->assertSame((string) $this->get('/h/'.$this->plainHarmony()->public_id)->assertOk()->headers->get('Content-Security-Policy'), (string) $plain->headers->get('Content-Security-Policy'));
         $this->assertSame(str_replace(' '.implode(' ', app(AppShell::class)->drawingSources()), '', $scripts($shown)), $scripts($plain), 'nothing else differs');
+    }
+
+    public function test_a_moment_the_game_doesnt_have_is_left_out_and_the_flight_still_shared(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['moment' => '../../nothing'])]);
+        $this->assertNotNull($harmony->flight);
+        $this->assertNull($harmony->flight['moment'] ?? null);
+
+        [$other] = $this->recordedProject();
+        $older = self::flight();
+        unset($older['moment']);
+        $this->assertNotNull($this->shareHarmony($other, with: ['flight' => $older])->flight, 'an app from before it was sent');
     }
 
     /** Another share, with no flight: a harmony's page as it has always been. */
@@ -224,9 +242,19 @@ final class FlightSharesTest extends TestCase
 
             return $this->get('/h/'.$harmony->public_id)->assertOk();
         };
-        $page()->assertDontSee('data-sing', false)->assertDontSee('data-fly>', false)->assertSee('data-learn', false);
+        $shut = fn (): TestResponse => $page()->assertDontSee('data-sing', false)->assertDontSee('data-fly>', false)->assertDontSee('/fly-the-song', false)->assertSee('data-learn', false);
+        $shut();
 
-        Flag::query()->updateOrCreate(['name' => Flight::FLAG], ['value' => 'on']);
+        // Sharing and the game are two switches: either alone, in either order, leads nobody to a page they'd be sent Home from.
+        foreach ([Flight::FLAG, FlySong::FLAG] as $alone) {
+            Flag::query()->updateOrCreate(['name' => $alone], ['value' => 'on']);
+            $shut();
+            Flag::query()->where('name', $alone)->delete();
+        }
+
+        foreach ([Flight::FLAG, FlySong::FLAG] as $both) {
+            Flag::query()->updateOrCreate(['name' => $both], ['value' => 'on']);
+        }
         $page()->assertSee('/fly-the-song?with='.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
             ->assertSee(__('sharing.page.flight.sing', ['name' => $user->name]))->assertDontSee('data-learn', false);
 
@@ -242,8 +270,10 @@ final class FlightSharesTest extends TestCase
     {
         return [
             'a version no page plays' => [['v' => 2], 'flight.v'],
-            'a land past 32 bits' => [['land' => 4_294_967_296], 'flight.land'],
+            'a land past the last book of chances' => [['land' => 281_474_976_710_656], 'flight.land'],
             'half an octave' => [['octave' => 6], 'flight.octave'],
+            'rings wider than the game has' => [['open' => 2.6], 'flight.open'],
+            'or closer' => [['open' => 1], 'flight.open'],
             'a key too far' => [['shift' => 25], 'flight.shift'],
             'no part' => [['part' => null], 'flight.part'],
             'a start far from the song' => [['from' => -31], 'flight.from'],

@@ -2790,6 +2790,23 @@ return [
         'take_offer' => 'Your first song is free with an account.',
         // Under Learn this part in the app, for a song outside the four a guest sings whole (the UX review, item 15).
         'start_cost' => 'With a free account',
+        // Fly the Song's card under the player (App\Support\Templates\FlySong; docs/marketing/fly-the-song-kit.md): the melody's
+        // page says the melody; a song the app doesn't carry needs an account, and says so.
+        'fly' => [
+            'title' => 'Sing the :part, fly a paper airplane',
+            'title_melody' => 'Sing the melody, fly a paper airplane',
+            'line' => 'Your voice steers it through a ring on every note. A free game, in your browser.',
+            'line_account' => 'Your voice steers it through a ring on every note. A game in your browser, free with an account.',
+            'go' => 'Fly the :part',
+            'go_melody' => 'Fly the melody',
+            'alt' => 'A paper airplane flies into a violet ring over a lake in a painted valley.',
+            // In the notes' place once the part has played through (js/public/part-fly.js).
+            'end' => 'That\'s the :part. Now fly it.',
+            'end_melody' => 'That\'s the melody. Now fly it.',
+            'end_line' => 'Sing it, and your voice steers a paper airplane through a ring on every note.',
+            'end_line_account' => 'Sing it, and your voice steers a paper airplane through a ring on every note. Free with an account.',
+            'back' => 'Back to the notes',
+        ],
         'how' => 'How to learn the :part part',
         'steps' => [
             'Hear your part on its own until the tune of it is in your ear.',
@@ -7776,21 +7793,21 @@ return [
             ],
             // Fly the Song, the singing game at /fly-the-song (AppMeta::fly; docs/marketing/fly-the-song-kit.md), and its deep
             // links ?song=<slug>&part=<key>. The title fits 60 with " · Stackapella", the descriptions 155 with a usual
-            // title. Only what's built: a paper airplane, a ring on each note, pitch sets the height, free in the browser.
+            // title. Only what's built: a paper airplane, violet rings at the song's notes, pitch sets the height, free in the browser.
             'fly' => [
                 'title' => 'Fly the Song: A Free Singing Game',
                 'description' => 'Sing to fly a paper airplane over painted hills. Your pitch sets its height: catch every ring in tune and in time. Free, in your browser.',
-                'image_alt' => 'A paper airplane flies through glowing rings over painted hills at sunset.',
+                'image_alt' => 'A paper airplane flies into a violet ring over a lake in a painted valley.',
                 'song_title' => 'Fly :song',
                 // "Fly Silent Night's alto"; "Fly Simple Gifts' alto" for a title ending in s; after a title's punctuation, "in".
                 'part_title' => 'Fly :song\'s :part',
                 'part_title_s' => 'Fly :song\' :part',
                 'part_title_in' => 'Fly the :part in :song',
-                'song_description' => 'Sing :song to fly a paper airplane through a ring on every note. Catch them all in tune and in time. Free, in your browser.',
-                'part_description' => 'Sing the :part of :song to fly a paper airplane through a ring on every note of the harmony. Free, in your browser.',
+                'song_description' => 'Sing :song to fly a paper airplane through its rings. Catch them all in tune and in time. Free, in your browser.',
+                'part_description' => 'Sing the :part of :song to fly a paper airplane through the harmony\'s rings. Free, in your browser.',
                 // True of the song's own card and of the game's, which stands in until a song's is drawn.
-                'song_image_alt' => 'Fly :song: a paper airplane flies through glowing rings over painted hills at sunset.',
-                'part_image_alt' => 'Fly the :part of :song: a paper airplane flies through glowing rings over painted hills at sunset.',
+                'song_image_alt' => 'Fly :song: a paper airplane flies into a violet ring over a lake in a painted valley.',
+                'part_image_alt' => 'Fly the :part of :song: a paper airplane flies into a violet ring over a lake in a painted valley.',
             ],
             // On a song's card (SongCards), under its title.
             'card' => [

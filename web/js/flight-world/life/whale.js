@@ -5,7 +5,7 @@ import { clamp, ease, mix, Shape } from './rig.js';
 
 const BODY = [[-0.5, 0.012, 0.014], [-0.42, 0.024, 0.02], [-0.32, 0.045, 0.036], [-0.18, 0.082, 0.072], [-0.02, 0.112, 0.102], [0.14, 0.122, 0.112], [0.27, 0.108, 0.1], [0.38, 0.078, 0.082], [0.46, 0.046, 0.058], [0.5, 0.016, 0.026]];
 
-function whale({ bend, arms, tail }) {
+export function whale({ bend, arms, tail }) {
     const shape = new Shape();
     // The body laid along an arc of its own length.
     const at = (f) => {

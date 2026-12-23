@@ -10,7 +10,9 @@
     var app = document.getElementById('app');
     if (app) app.hidden = true; // in case the modules start after all, they stay out of sight
     var theme = document.documentElement.getAttribute('data-theme') || '';
-    var dark = theme ? theme.indexOf('light') === -1 : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+    var paper = window.stackapellaPaper && window.stackapellaPaper.on(); // Fly the Song's: light, whatever the theme (js/fly-boot.js)
+    if (paper) window.stackapellaPaper.take();
+    var dark = !paper && (theme ? theme.indexOf('light') === -1 : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
     var ink = dark ? '#000000' : '#faf6f0';
     var text = dark ? '#ffffff' : '#211a15';
     var muted = dark ? '#cfcfcf' : '#5c5249';
@@ -29,7 +31,7 @@
 
     document.body.style.background = ink;
     document.body.style.color = text;
-    var box = el('main', null, { maxWidth: '32rem', margin: '0 auto', padding: '4rem 1.5rem', fontFamily: 'Figtree, -apple-system, system-ui, sans-serif', lineHeight: '1.5' }); // i18n-ignore: the app's translations never load here
+    var box = el('main', null, { position: 'relative', zIndex: '40', maxWidth: '32rem', margin: '0 auto', padding: '4rem 1.5rem', fontFamily: 'Figtree, -apple-system, system-ui, sans-serif', lineHeight: '1.5' }); // i18n-ignore: the app's translations never load here
     box.setAttribute('data-old-browser', '');
     box.appendChild(el('h1', 'Stackapella needs a newer browser', { fontSize: '1.75rem', fontWeight: '800', margin: '0 0 1rem', color: text })); // i18n-ignore: the app's translations never load here
     box.appendChild(el('p', 'Update iOS or Safari to 16.4 or later, or open Stackapella in Chrome.', { fontSize: '1.125rem', margin: '0 0 1.5rem', color: muted })); // i18n-ignore: the app's translations never load here

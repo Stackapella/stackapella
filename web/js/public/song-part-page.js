@@ -14,6 +14,9 @@ if (partBack() && back) {
     countAnon('part_back_shown');
 }
 
+// Fly the Song with this part (fly_song: rendered only while it's on for everyone): the card's tap is counted, nothing more.
+document.querySelector('[data-part-fly-go]')?.addEventListener('click', () => countAnon('part_fly_tap'));
+
 const el = document.querySelector('[data-part-player]');
 const data = document.querySelector('[data-part-player-data]');
 
@@ -31,15 +34,28 @@ try {
         if (!event.detail?.app) return;
         for (const link of document.querySelectorAll('[data-part-start]')) link.href = event.detail.app;
     });
+    // Fly the Song once the part has played through (fly_song: its words are here only while it's on for everyone): loaded at the
+    // first Play, and shown only where the Plus line below isn't.
+    let flight = null;
+    if (lane && boot.fly) {
+        lane.on('state', ({ playing }) => {
+            if (playing) flight ??= import('./part-fly.js').then(({ partFly }) => partFly(lane, el, boot.fly), (error) => console.warn('Fly the Song could not be offered', error)); // i18n-ignore
+        });
+    }
+    const settled = (taken) => flight?.then((offer) => offer?.(taken));
     // Take your part with you and its play-through line (tracks_plus: rendered only while it's on, and only then loaded).
     const take = document.querySelector('[data-pp-take]');
     if (take) {
         import('./part-plus.js').then(({ watchPartPlus, watchTake }) => {
             watchTake(take);
             const plus = take.querySelector('[data-pp-plus]');
-            if (lane && plus) watchPartPlus(lane, plus);
-        }, (error) => console.warn('Take your part with you did not load', error)); // i18n-ignore
-    }
+            if (lane && plus) watchPartPlus(lane, plus, { settled });
+            else lane?.on('ended', () => settled(false));
+        }, (error) => {
+            console.warn('Take your part with you did not load', error); // i18n-ignore
+            lane?.on('ended', () => settled(false));
+        });
+    } else lane?.on('ended', () => settled(false));
 } catch (error) {
     console.error('The part player could not start', error);
     el?.remove();

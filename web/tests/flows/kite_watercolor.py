@@ -18,7 +18,7 @@ MOMENTS = [(4, "afternoon"), (17, "golden-hour"), (20.6, "turbo-into-the-vista")
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
-    f.go("/fly-the-song", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f"watercolor couldn't be drawn: {f.js(ROOT + '.dataset.kiteError')}"
     assert f.js(f"{ROOT}.dataset.kiteLook") == "watercolor", "watercolor is the look without ?look"
@@ -67,7 +67,7 @@ def journey(f):
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the second flight")
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
     # Asked for by the link, the harmony's paths (the alto's rings, teal, to the side).
-    f.go("/fly-the-song?paths", f"{PHASE} === 'ready'")
+    f.go("/fly-the-song?song=amazing-grace&paths", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     lift_off(f)
     assert int(f.js(f"{ROOT}.dataset.kiteForks")) > 0, "the harmony's paths, asked for"

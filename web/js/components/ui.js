@@ -94,7 +94,7 @@ export const Modal = {
     },
 };
 
-export const toasts = reactive({ list: [] });
+export const toasts = reactive({ list: [], moved: 0 });
 let nextToast = 1;
 
 /** Shows a short message; `actions` are `{ label, run }` buttons. */
@@ -107,6 +107,9 @@ export function toast(message, { actions = [], tone = 'info', seconds = 6 } = {}
 export function dismissToast(id) {
     toasts.list = toasts.list.filter((t) => t.id !== id);
 }
+
+/** The bar at the top of the screen came or went with no change of page (a flight watched again): the messages find their place again. */
+export const barMoved = () => (toasts.moved += 1);
 
 /**
  * The bottom of the bar at the top of the screen, in px, or 0 when none is there: the header under the top centre of
@@ -150,6 +153,9 @@ export const Toasts = {
                 else if (!now) this.follow(false);
                 nextTick(this.place);
             },
+        },
+        'toasts.moved'() {
+            nextTick(this.place);
         },
     },
     mounted() {

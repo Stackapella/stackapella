@@ -27,6 +27,7 @@ use App\Support\Sharing\SongCards;
 use App\Support\Site\Correction;
 use App\Support\SongAudio\SongAudioFiles;
 use App\Support\Templates\Catalogue;
+use App\Support\Templates\FlySong;
 use App\Support\Templates\SongVersions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -251,6 +252,8 @@ final class SongPagesController extends Controller
             // Once own_choir is on, the teaser is the real thing: this song in the app, ready to hear yourself as a choir
             // (the app's `choir` link, agreed with the frontend; the marketing review, 2026-11-22), where the choir can sing it.
             'choirLive' => self::choirLink($sung, $withheld === null),
+            // Fly the Song with this song, while the fly_song switch is on for everyone: only one it can fly, open here.
+            'flyUrl' => FlySong::link($sung, $withheld === null),
             // "Your first one is free" only where it is: a free choir is the song the singer sings for their voice
             // (own_choir.clip_templates; voice-capture is Happy Birthday's page), Hillel, 2026-11-23.
             'choirFree' => in_array($sung->slug, self::freeChoirSongs(), true),

@@ -1,6 +1,6 @@
 {{-- A flight of Fly the Song at /h/<id> (docs/fly-replay-plan.md, step 2; contract/api.md, `flight`): a painting and one button; then the
      singer's voice, their plane flown to it as they flew it, and a firework for each ring (js/public/flight-page.js). The page's own look is the
-     game's paper cards over the sky, set here (js/views/kite.js has the same). It plays without the script too, by the browser's own player.
+     game's paper cards and lettering over the sky, set here (js/flight-paper.js has the same). It plays without the script too, by the browser's own player.
      Unlisted: never indexed. --}}
 @extends('public.layout', ['title' => $meta['title']])
 
@@ -8,13 +8,19 @@
     @include('public._harmony-head')
     {{-- The app's own import map, for the pinned three.js: before any module. Allowed on this page alone (SecurityHeaders::FLIGHT_PAGE). --}}
     {!! $importMap !!}
+    {{-- The game's lettering, for this page alone (css/input.css has the faces): asked for early, and the app's own face stands in until it comes. --}}
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/alegreya-latin-800.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/alegreya-sans-latin-700.woff2" crossorigin>
 @endsection
 
 @php
     $flight = $harmony['flight'];
     $stars = substr_count($flight['rings'].($flight['forks'] ?? ''), 'c');
     $face = "font-family: 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none;";
-    $card = $face.' background: rgba(247, 240, 225, 0.95); color: #3b2c2a; border-radius: 18px; box-shadow: 0 8px 30px rgba(60, 40, 50, 0.28);';
+    $paper = ' background: #f8f1e2; color: #3b2c2a; box-shadow: 0 4px 9px rgba(50, 30, 40, 0.22);';
+    $card = $face.$paper." border: 1px solid transparent; border-radius: 15px; border-image: url('/icons/fly/paper-edge.svg') 20 / 20px / 5px round;";
+    $heading = "margin: 0; font: 800 min(1.75rem, 10vw)/1.1 'Alegreya', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none; text-wrap: balance; overflow-wrap: anywhere; color: #3b2c2a;";
+    $second = "margin: 0; font: 700 1.1875rem/1.25 'Alegreya Sans', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0;";
     $pill = $face.' display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px; border-radius: 999px; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer;';
     $primary = $pill.' border: none; background: #3b2c2a; color: #f7f0e1;';
     $secondary = $pill.' border: 1.5px solid rgba(59, 44, 42, 0.45); background: transparent; color: #3b2c2a;';
@@ -28,7 +34,7 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section aria-labelledby="title" style="position: relative; overflow: hidden; height: calc(100svh - 72px); min-height: 460px; background: linear-gradient(#4b3a6b, #b8627a 55%, #f0b27a 75%, #4c6b52 76%, #2f4a45);" data-flight="ready" data-now-color="#b4472e" data-word-color="#3b2c2a">
+        <section aria-labelledby="title" style="position: relative; overflow: hidden; height: calc(100svh - 72px); min-height: 460px; background: #fcf8ee;" data-flight="ready">
             @if ($painting !== null)
                 <picture>
                     <source media="(orientation: portrait)" srcset="{{ $painting['tall'] }}">
@@ -45,27 +51,28 @@
                     <svg data-icon-pause data-shown="block" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
                 </button>
             </div>
-            <div style="{{ $foot }} display: none;" data-words data-shown="flex"><p style="{{ $card }} margin: 0; padding: 8px 16px; border-radius: 14px; text-align: center; font-size: 20px; font-weight: 600; line-height: 1.25;" translate="no"></p></div>
+            {{-- The words as they're sung, on the game's card (js/flight-words.js). --}}
+            <div style="position: absolute; left: 0; right: 0; bottom: max(clamp(8px, 10vh - 31px, 20px), env(safe-area-inset-bottom)); padding: 0 12px; pointer-events: none;"><div data-words></div></div>
 
             {{-- As the game's own start: the title in the sky, Play at the foot, and the plane on its grass between them. --}}
             <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 16px max(20px, env(safe-area-inset-bottom));" data-cover data-shown="flex">
                 <div style="{{ $card }} max-width: 384px; padding: 14px 24px; text-align: center;">
-                    <p style="margin: 0; font-size: 14px; font-weight: 700;">{{ __('sharing.page.flight.eyebrow') }}</p>
-                    <h1 id="title" style="{{ $face }} margin: 2px 0 0; color: #3b2c2a; font-size: 26px; font-weight: 700; line-height: 1.2; text-wrap: balance;" translate="no">{{ $harmony['title'] }}</h1>
-                    <p style="margin: 4px 0 0; font-size: 16px; font-weight: 600;"><span translate="no">{{ $harmony['creditLine'] }}</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
+                    <p style="{{ $second }} color: #b4472e;">{{ __('sharing.page.flight.eyebrow') }}</p>
+                    <h1 id="title" style="{{ $heading }} margin-top: 4px;" translate="no">{{ $harmony['title'] }}</h1>
+                    <p style="{{ $second }} margin-top: 4px;"><span translate="no">{{ $harmony['creditLine'] }}</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
                     <p style="margin: 4px 0 0; font-size: 14px;">{{ __('sharing.page.flight.how') }}</p>
                 </div>
                 <div style="display: grid; gap: 8px; width: 100%; max-width: 384px;">
                     <button type="button" style="{{ $primary }} display: none;" data-play data-shown="flex"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>{{ __('sharing.page.flight.play') }}</button>
                     @if ($links['sing'])
-                        <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none; background: rgba(247, 240, 225, 0.95);" data-sing>{{ $sing }}</a>
+                        <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-sing>{{ $sing }}</a>
                     @endif
                 </div>
             </div>
             <div style="{{ $foot }} display: none;" data-end data-shown="flex">
                 <div style="{{ $card }} width: 100%; max-width: 384px; padding: 20px; text-align: center;">
-                    <p style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25;" translate="no">{{ $harmony['title'] }}</p>
-                    <p style="margin: 4px 0 0; font-size: 16px; font-weight: 600;" data-stars>{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
+                    <p style="{{ $heading }}" translate="no">{{ $harmony['title'] }}</p>
+                    <p style="{{ $second }} margin-top: 6px; color: #b4472e;" data-stars>{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
                     <div style="display: grid; gap: 8px; margin-top: 16px;">
                         @if ($links['sing'])
                             <a href="{{ $links['sing'] }}" style="{{ $primary }}" data-sing>{{ $sing }}</a>
@@ -79,7 +86,7 @@
                     </div>
                 </div>
             </div>
-            <p role="status" style="{{ $card }} display: none; position: absolute; top: 45%; left: 50%; transform: translateX(-50%); margin: 0; padding: 12px 20px; font-size: 18px; font-weight: 600; text-align: center;" data-note data-shown="block" data-failed="{{ __('sharing.page.flight.failed') }}" data-painting="{{ __('sharing.page.flight.painting') }}"></p>
+            <p role="status" style="{{ $card }} display: none; position: absolute; top: 45%; left: 50%; transform: translateX(-50%); {{ $second }} padding: 12px 20px; text-align: center;" data-note data-shown="block" data-failed="{{ __('sharing.page.flight.failed') }}" data-painting="{{ __('sharing.page.flight.painting') }}"></p>
 
             {{-- Without the script, the browser's own player. --}}
             <audio controls preload="metadata" style="position: absolute; bottom: 20px; left: 16px; right: 16px; width: calc(100% - 32px);" data-audio data-shown="block">

@@ -31,9 +31,9 @@ def tinker(code):
     return done.stdout.strip().splitlines()[-1].strip()
 
 
-def switch(value):
-    """The switch for everyone, put to `value`; answers what it was."""
-    return tinker(f"$was = App\\Models\\Flag::query()->where('name', 'flight_shares')->value('value') ?? 'off'; App\\Models\\Flag::query()->updateOrCreate(['name' => 'flight_shares'], ['value' => '{value}']); echo $was;")
+def switch(value, flag):
+    """The switch `flag` for everyone, put to `value`; answers what it was."""
+    return tinker(f"$was = App\\Models\\Flag::query()->where('name', '{flag}')->value('value') ?? 'off'; App\\Models\\Flag::query()->updateOrCreate(['name' => '{flag}'], ['value' => '{value}']); echo $was;")
 
 
 def frames(f, seconds=1.0):
@@ -70,12 +70,13 @@ def journey(f):
         f.shot("cover")
         f.wait("document.querySelector('[data-flight]').hasAttribute('data-drawn')", timeout=60, what="its country, painted while the page is read")
         f.shot("cover-painted")
+        f.run("await new Promise((r) => setTimeout(r, 3000))")  # it washes in over bare paper first (js/flight-wash.js, 2.2 s)
         assert frames(f) == 0, "it draws while nothing moves"
 
         f.run("document.querySelector('[data-play]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > 0.2", what="the voice")
         f.wait(f"{AT} > 7", timeout=20, what="a phrase of it")
-        assert f.js(f"({SHOWN})('words')")
+        assert f.js("document.querySelector('[data-words] [data-word=now]')?.offsetWidth > 0"), "the word being sung, at the foot"
         f.shot("flying")
         f.run("document.querySelector('[data-toggle]').click()")
         f.wait(f"{PHASE} === 'paused'", what="held")
@@ -94,7 +95,7 @@ def journey(f):
         f.run("await new Promise((r) => setTimeout(r, 4500))")
         f.no_sideways("its end")
         f.shot("its-stars")
-        f.run("await new Promise((r) => setTimeout(r, 9500))")
+        f.run("await new Promise((r) => setTimeout(r, 15500))")  # its END_SECONDS, and a little
         assert frames(f) == 0, "still drawing long after the end"
 
         # A phone that takes the picture away: heard on, over the painting.
@@ -106,7 +107,7 @@ def journey(f):
 
         # Into the game with them: only once it's open to everyone, on the cover and after the stars, under their name.
         assert not f.js("!!document.querySelector('[data-sing], [data-fly]')"), "a way into a game a friend can't open"
-        opened = switch("on")
+        opened = {flag: switch("on", flag) for flag in ("flight_shares", "fly_song")}
         try:
             f.go(page + "?open=1", f"{PHASE} === 'ready' && ({SHOWN})('play')")
             ways = f.js("[...document.querySelectorAll('[data-sing], [data-fly]')].map((a) => [a.textContent.trim(), new URL(a.href).pathname + new URL(a.href).search])")
@@ -115,7 +116,8 @@ def journey(f):
             f.no_sideways("the way into the game")
             f.shot("sing")
         finally:
-            switch(opened)
+            for flag, was in opened.items():
+                switch(was, flag)
 
         # No script: the browser's own player, and everything to read.
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": counted})

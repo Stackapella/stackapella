@@ -331,8 +331,12 @@ async function stateful(operation, params, body, cases, query = {}) {
     }
     // A library song's page: the song itself (its own template file), so what it plays matches the catalogue's
     // version and real voices; any other id, the example (Silent Night).
-    // Library songs whole, as their own files are, for a flow (stackapella.mockLibrary, this tab: { id: template }).
+    // Library songs whole, as their own files are, for a flow (stackapella.mockLibrary, this tab: { id: template }); `hidden`, as in its file, never listed.
     const library = JSON.parse(tabStorage.get('stackapella.mockLibrary') || '{}');
+    // A song's voices for Fly the Song: none, unless a flow gives this tab some (stackapella.mockFlightVoices: { id: [voice] }).
+    if (operation === 'templates.flightVoices' && !scenarios().some((s) => s.startsWith('templates.flightVoices'))) {
+        return respond(200, { data: JSON.parse(tabStorage.get('stackapella.mockFlightVoices') || '{}')[params?.id] ?? [] });
+    }
     if (operation === 'templates.show' && Object.hasOwn(library, params?.id ?? '')) {
         const { data } = await example('templates.show.200.json');
         return respond(200, { data: { ...data, template: library[params.id] } });
@@ -386,7 +390,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         // The examples' real voices live on a CDN the mock can't reach: they play a local fixture
         // (3 seconds of chirps, made as the server makes a guide) instead.
         const { data } = await example('templates.catalogue.200.json');
-        for (const song of Object.values(library)) {
+        for (const song of Object.values(library).filter((one) => !one.hidden)) { // a hidden one opens by its address alone
             data.push({ ...data[0], ...Object.fromEntries(['id', 'version', 'title', 'description', 'difficulty', 'genre', 'key', 'tempo', 'timeSignature', 'reviewed', 'voicings'].map((name) => [name, song[name]])), access: 'account', titles: {}, songVersions: [], season: null, group: null,
                 parts: song.parts.map((part) => ({ key: part.key, name: part.name, range: part.range, guide: null, versions: [], shape: [], hasRealGuide: false })) });
         }
@@ -430,6 +434,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         // The choir gallery's switch (choir_gallery), on for a flow (stackapella.mockChoirGallery, this tab).
         // Practise the set's switch (practice_set; staff have it on), on for a flow (stackapella.mockPracticeSet, this tab).
         const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet;
+        // Fly the Song open to everyone (fly_song), on for a flow (stackapella.mockFlySong, this tab).
+        const flySong = tabStorage.get('stackapella.mockFlySong') === '1' || !!data.flySong;
         // The next part of your song (next_part), on for a flow (stackapella.mockNextPart, this tab).
         const nextPart = tabStorage.get('stackapella.mockNextPart') === '1' || !!data.nextPart;
         // Choir seats' switch (choir_seats), on for a flow (stackapella.mockChoirSeats, this tab); the seats themselves below.
@@ -460,7 +466,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;
@@ -1115,6 +1121,11 @@ async function stateful(operation, params, body, cases, query = {}) {
         if (operation === 'admin.beta.submissions.adjust') {
             if (!decidable && take.status !== 'accepted') return caseFor('not_reviewable');
             Object.assign(take.adjust, body);
+            return respond(200, { data: take });
+        }
+        if (operation.startsWith('admin.beta.submissions.flight.')) {
+            if (take.status !== 'accepted') return caseFor('not_publishable');
+            take.publish = operation.endsWith('.use') ? 'published' : 'none';
             return respond(200, { data: take });
         }
         if (operation === 'admin.beta.submissions.publish') {

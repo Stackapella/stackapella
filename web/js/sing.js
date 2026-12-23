@@ -149,4 +149,4 @@ export function currentPhrase(progress, phraseCount) {
 
 // ---- The staff: js/staff-layout.js (no Vue, so a public page's score may load it), re-exported for the screens ----
 
-export { clefFor, keySignature, spell, staffLayout, staffPitch } from './staff-layout.js';
+export { clefFor, keySignature, spell, spellLine, staffLayout, staffPitch } from './staff-layout.js';

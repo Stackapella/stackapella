@@ -1,13 +1,16 @@
 // What lives along a flight (js/flight-world/life/cast.js) and how the land wakes to the rings (listen.js).
+import { numbered } from '/js/flight-world/books.js';
 import { castFor, WILD } from '/js/flight-world/life/cast.js';
 import { listening } from '/js/flight-world/life/listen.js';
 import { journeyFor, WORLDS } from '/js/flight-world/worlds.js';
 import { assert, test } from './harness.js';
 
 const course = { beats: 96, secondsPerBeat: 0.75, phrases: Array.from({ length: 8 }, (_, i) => [i * 12, i * 12 + 12]) };
+/** The first flights there ever were, and the first of the newest book of chances. */
+const flights = (n) => Array.from({ length: n - 1 }, (_, i) => [i + 1, numbered(i + 1)]).flat();
 
 test('flight life: every world\'s places have something to notice, never the same twice running, and none in a building\'s place', () => {
-    for (const world of Object.keys(WORLDS)) for (let seed = 1; seed < 40; seed++) {
+    for (const world of Object.keys(WORLDS)) for (const seed of flights(40)) {
         const cast = castFor(world, journeyFor(world, course, seed));
         cast.forEach((show, i) => assert(!show || show !== cast[i - 1], `${world} ${seed}: ${cast.join(' ')}`));
         assert(cast.filter(Boolean).length >= 2, `${world} ${seed} is empty: ${cast.join(' ')}`);
@@ -16,7 +19,7 @@ test('flight life: every world\'s places have something to notice, never the sam
 
 test('flight life: a farm\'s animals and a train never in open country', () => {
     assert(['river', 'hills', 'winter'].every((world) => WILD.includes(world)), 'the open worlds');
-    for (const world of ['river', 'hills']) for (let seed = 1; seed < 60; seed++) {
+    for (const world of ['river', 'hills']) for (const seed of flights(60)) {
         const cast = castFor(world, journeyFor(world, course, seed));
         assert(!cast.includes('sheep') && !cast.includes('steam'), `${world}: ${cast.join(' ')}`);
     }

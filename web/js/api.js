@@ -208,6 +208,8 @@ export const OPERATIONS = {
     'admin.beta.submissions.retake': ['POST', '/api/admin/beta/submissions/{id}/retake'],
     'admin.beta.submissions.reject': ['POST', '/api/admin/beta/submissions/{id}/reject'],
     'admin.beta.submissions.publish': ['POST', '/api/admin/beta/submissions/{id}/publish'],
+    'admin.beta.submissions.flight.use': ['POST', '/api/admin/beta/submissions/{id}/flight'],
+    'admin.beta.submissions.flight.remove': ['DELETE', '/api/admin/beta/submissions/{id}/flight'],
     'admin.beta.guides.list': ['GET', '/api/admin/beta/guides'],
     'admin.beta.needs.show': ['GET', '/api/admin/beta/needs'],
     'admin.beta.guides.default': ['POST', '/api/admin/beta/guides/{id}/default'],
@@ -406,6 +408,7 @@ export const OPERATIONS = {
     'admin.people.payment': ['GET', '/api/admin/people/{id}/payment'],
     // L: song finishers and the network features
     'templates.finishers': ['GET', '/api/templates/{id}/finishers'],
+    'templates.flightVoices': ['GET', '/api/templates/{id}/flight-voices'],
     'admin.network.show': ['GET', '/api/admin/network'],
     'admin.network.update': ['PUT', '/api/admin/network/{feature}'],
     'earlyAccess.show': ['GET', '/api/early/{code}'],
@@ -912,6 +915,9 @@ export const api = {
                 // abuse: refused for abuse (the volunteer can't claim again; contract, Lend your voice slice 3).
                 reject: (id, { note = null, abuse = false } = {}) => call('admin.beta.submissions.reject', { params: { id }, body: abuse ? { note, abuse: true } : { note } }),
                 publish: (id) => call('admin.beta.submissions.publish', { params: { id } }),
+                // Fly the Song's voice in the key it was sung in, and out again.
+                useInFlight: (id) => call('admin.beta.submissions.flight.use', { params: { id } }),
+                removeFromFlight: (id) => call('admin.beta.submissions.flight.remove', { params: { id } }),
             },
             guides: {
                 list: ({ template } = {}) => call('admin.beta.guides.list', { query: { template } }),
@@ -1239,6 +1245,7 @@ export const api = {
         catalogue: () => call('templates.catalogue'),
         show: (id, { version } = {}) => call('templates.show', { params: { id }, query: { version } }),
         finishers: (id) => call('templates.finishers', { params: { id } }),
+        flightVoices: (id) => call('templates.flightVoices', { params: { id } }),
         mine: ({ cursor } = {}) => call('templates.mine', { query: { cursor } }),
         check: (template) => call('templates.check', { body: { template } }),
         save: (id, template) => call('templates.save', { params: { id }, body: template }),

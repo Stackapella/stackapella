@@ -9,10 +9,10 @@ const GOOSE = {
 };
 const GULL = { ...GOOSE, body: [[-0.5, 0.03, 0.012, 0.1], [-0.36, 0.02, 0.045, 0.085], [-0.12, 0, 0.1, 0.1], [0.1, 0, 0.11, 0.105], [0.26, 0.02, 0.08, 0.08], [0.34, 0.03, 0.05, 0.05]], neck: 0.12, thick: 0.06, head: 0.06, bill: 0.09, span: 1.2, chord: 0.24, sweep: 0.2, up: 0.5 };
 const HERON = { ...GOOSE, neck: 0.3, thick: 0.035, head: 0.045, bill: 0.2, span: 1.25, chord: 0.42, sweep: 0.05, tip: 0.8, up: 0.55, legs: 0.62 };
-const BIRDS = { goose: GOOSE, gull: GULL, heron: HERON };
+export const BIRDS = { goose: GOOSE, gull: GULL, heron: HERON };
 
 /** One moment: `beat` how much it is beating its wings (0 gliding), `fold` wings laid along its back, `swim` its neck up. */
-function bird(spec, ph, { beat = 1, fold = 0, swim = 0 }) {
+export function bird(spec, ph, { beat = 1, fold = 0, swim = 0 }) {
     const shape = new Shape();
     // Down in the first half and a little more, up quicker with the hand trailing.
     const t = ph < 0.56 ? (ph / 0.56) * 0.5 : 0.5 + ((ph - 0.56) / 0.44) * 0.5;
@@ -28,10 +28,11 @@ function bird(spec, ph, { beat = 1, fold = 0, swim = 0 }) {
     for (let i = 0; i <= 5; i++) {
         const k = i / 5;
         necks.push([f, y, spec.thick * (1.35 - 0.4 * k), spec.thick * (1.35 - 0.4 * k), 0, 0.02]);
-        const a = mix(0.1 + 0.08 * k, mix(1.95, 1.05, k), swim) - bob * 1.4;
+        const a = mix(0.1 + 0.08 * k, spec.curl ? spec.curl(k) : mix(1.95, 1.05, k), swim) - bob * 1.4;
         f += (Math.cos(a) * spec.neck) / 5;
         y += (Math.sin(a) * spec.neck) / 5;
     }
+    if (spec.curl) necks.push([f, y, spec.thick * 0.95, spec.thick * 0.95, 0, 0.02]); // so long a neck ends in its head
     shape.tube(necks, 6);
     const nose = mix(-0.02, -0.12, swim);
     shape.tube([[f - 0.05, y, 0.03, 0.03], [f, y + 0.012, spec.head, spec.head * 0.88], [f + 0.06, y + 0.006 + nose * 0.06, spec.head * 0.72, spec.head * 0.6, 0, 0.1], [f + 0.075, y + nose * 0.08, 0.028, 0.026, 0, 1.35], [f + 0.075 + spec.bill, y - 0.012 + nose * (0.08 + spec.bill), 0.008, 0.012, 0, 1.35]], 6);

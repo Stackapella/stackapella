@@ -65,11 +65,12 @@ final class StartHarmonyRequest extends FormRequest
             'sha256' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
             'beatZeroSeconds' => ['nullable', 'numeric', 'between:0,60'],
             // A flight of Fly the Song (App\Support\Sharing\Flight): its lengths are checked before anything in it is read.
-            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,part,fork,from,line,rings,forks'],
+            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,open,part,fork,from,line,rings,forks,moment'],
             'flight.v' => ['required_with:flight', 'integer', Rule::in(Flight::VERSIONS)],
-            'flight.land' => ['required_with:flight', 'integer', 'between:0,4294967295'],
+            'flight.land' => ['required_with:flight', 'integer', 'between:0,'.Flight::MOST_LAND],
             'flight.octave' => ['required_with:flight', 'integer', 'in:-24,-12,0,12,24'],
             'flight.shift' => ['required_with:flight', 'integer', 'between:-24,24'],
+            'flight.open' => ['nullable', 'numeric', 'between:'.Flight::CLOSEST.','.Flight::WIDEST],
             'flight.part' => ['required_with:flight', 'string', 'max:40'],
             'flight.fork' => ['nullable', 'string', 'max:40'],
             'flight.from' => ['required_with:flight', 'numeric', 'between:-30,30'],
@@ -80,6 +81,8 @@ final class StartHarmonyRequest extends FormRequest
             }],
             'flight.rings' => ['bail', 'required_with:flight', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
             'flight.forks' => ['bail', 'nullable', 'string', 'max:'.Flight::MOST_RINGS, 'regex:'.Flight::RINGS],
+            // The rare moment it had, for the link's picture: one the game doesn't have is left out (Flight::kept), never a reason not to share.
+            'flight.moment' => ['nullable', 'string', 'max:40'],
             'guides' => ['nullable', 'array', 'max:16'],
             // Hear yourself as a choir: the sharer's own AI parts in the mix (ownChoir.show's parts[].id), credited as AI.
             'choirParts' => ['nullable', 'array', 'max:16'],

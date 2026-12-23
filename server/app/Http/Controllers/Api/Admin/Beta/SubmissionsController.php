@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin\Beta;
 
+use App\Actions\Beta\ManageFlightVoices;
 use App\Actions\Beta\ReviewSubmission;
 use App\Enums\SubmissionStatus;
 use App\Http\Controllers\Controller;
@@ -123,6 +124,16 @@ final class SubmissionsController extends Controller
     public function publish(Request $request, BetaSubmission $submission, ReviewSubmission $review, #[CurrentUser] User $admin): JsonResponse
     {
         return $this->respond($review->publish($submission, $admin, $request->ip()));
+    }
+
+    public function useInFlight(Request $request, BetaSubmission $submission, ManageFlightVoices $voices, #[CurrentUser] User $admin): JsonResponse
+    {
+        return $this->respond($voices->use($submission, $admin, $request->ip()));
+    }
+
+    public function removeFromFlight(Request $request, BetaSubmission $submission, ManageFlightVoices $voices, #[CurrentUser] User $admin): JsonResponse
+    {
+        return $this->respond($voices->remove($submission, $admin, $request->ip()));
     }
 
     /** "amazing-grace-alto-E.wav": the song, the part and the key sung (a sharp spelled out), never the singer. */

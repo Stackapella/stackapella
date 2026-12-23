@@ -21,6 +21,9 @@ final class Flight
     /** The rules' versions a page can play. */
     public const VERSIONS = [1];
 
+    /** The most a country's number may be: which book of chances it's read by, and 32 bits of chance (web/js/flight-world/books.js). */
+    public const MOST_LAND = 2 ** 48 - 1;
+
     /** The line: a reading for each of the rules' steps, two bytes (little end first), 0 for no pitch. */
     public const PER_SECOND = 60;
 
@@ -36,6 +39,11 @@ final class Flight
     public const LOWEST = 24 * self::PER_SEMITONE;
 
     public const HIGHEST = 127 * self::PER_SEMITONE;
+
+    /** How open its rings may have been when it began, in semitones (web/js/flight-reach.js): the closest, and a new singer's. */
+    public const CLOSEST = 1.1;
+
+    public const WIDEST = 2.5;
 
     /** A ring's letter: caught, missed, or passed by for the other line at a fork. */
     public const RINGS = '/^[cmo]+$/D';
@@ -124,8 +132,8 @@ final class Flight
     /**
      * As it's kept: every field, in its own type, whatever was left out.
      *
-     * @param  array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null}  $flight
-     * @return array{v: int, land: int, octave: int, shift: int, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null}
+     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null}  $flight
+     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null}
      */
     public static function kept(array $flight): array
     {
@@ -134,12 +142,14 @@ final class Flight
             'land' => (int) $flight['land'],
             'octave' => (int) $flight['octave'],
             'shift' => (int) $flight['shift'],
+            'open' => isset($flight['open']) ? (float) $flight['open'] : null, // null: every ring at the closest, as before there was more
             'part' => $flight['part'],
             'fork' => $flight['fork'] ?? null,
             'from' => (float) $flight['from'],
             'line' => $flight['line'],
             'rings' => $flight['rings'],
             'forks' => $flight['forks'] ?? null,
+            'moment' => FlightPainting::known($flight['moment'] ?? null),
         ];
     }
 

@@ -35,6 +35,7 @@ import { lazyView } from './lazy.js';
 import { cameBackFromSignIn } from './components/account.js';
 import { prefetchResults } from './components/lazy-results.js';
 import { prefetchStores } from './lazy-stores.js';
+import { PaperOpening } from './components/paper-opening.js';
 import { LOADING_DELAY_MS, screenLoading } from './components/screen-loading.js';
 import { learning, loadLearning, loadPlusCourses } from './stores/learning.js';
 import { courseVisible } from './courses.js';
@@ -47,9 +48,9 @@ window.stackapellaStarted = true; // every import loaded (Vue from the CDN too):
 // Views load when they're opened, from the same version as the page (js/lazy.js reloads otherwise).
 // While one loads, its frame shows after a moment (components/screen-loading.js), never a blank page.
 const ahead = new Map(); // each view's loader, for fetching it ahead (below)
-function screen(load, frame = {}, words = allWords) {
+function screen(load, frame = {}, words = allWords, { loading = screenLoading(frame), delay = LOADING_DELAY_MS } = {}) {
     const loader = lazyView(load, { words });
-    const view = defineAsyncComponent({ loader, loadingComponent: screenLoading(frame), delay: LOADING_DELAY_MS });
+    const view = defineAsyncComponent({ loader, loadingComponent: loading, delay });
     ahead.set(view, loader);
     return view;
 }
@@ -127,8 +128,12 @@ const IdeasView = screen(() => import('./views/ideas.js').then((m) => m.IdeasVie
 const RequestsView = screen(() => import('./views/requests.js').then((m) => m.RequestsView));
 const VoicesView = screen(() => import('./views/voices.js').then((m) => m.VoicesView));
 const IdeaView = screen(() => import('./views/ideas.js').then((m) => m.IdeaView));
-// Evening Kite (docs/kite-game-plan.md): a singing game's prototype, staff only.
-const KiteView = screen(() => import('./views/kite.js').then((m) => m.KiteView));
+// Fly the Song (docs/kite-game-plan.md), the singing game: staff only until the fly_song switch is on.
+// Fly the Song opens on its own paper, never a loading frame (js/fly-boot.js): laid as its route opens, from inside the app too, and
+// lifted as it's left. An address that opens it asks for it at once, beside the words and who's here, not after them.
+const KiteView = screen(() => import('./views/kite.js').then((m) => m.KiteView), {}, wordsFor('fly'), { loading: PaperOpening, delay: 0 });
+watch(() => route.name === 'kite', (flying) => window.stackapellaPaper?.[flying ? 'lay' : 'lift'](), { immediate: true, flush: 'sync' });
+if (route.name === 'kite') ahead.get(KiteView).prefetch();
 const FIRST_INSTALL_WAIT_MS = 15000; // a timer for when to install, never for audio
 
 const App = {
@@ -235,11 +240,13 @@ await loadLanguage(undefined, { first: lessonFirst ? firstWordsFor(location.path
 // the screens most often opened next are fetched ahead, one at a time while the browser is idle, so
 // they open at once: after the words, once the first screen is up (timers for the page, never audio).
 const whenIdle = (run) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1000));
-whenIdle(hostsOn); // the dialog hosts, once the first screen is in (above)
+// The dialog hosts, once the first screen is in (above); with Fly the Song, once its first picture is, which needs the line to itself.
+(route.name === 'kite' ? firstUsable : Promise.resolve()).then(() => whenIdle(hostsOn));
 async function fetchAhead() {
     // A first visit fetches nothing more until its first screen can be used (lesson 1's way on, Home's first frame), at
     // most 10 s: the words and the next screens took lesson 1's bandwidth on Slow 4G (js/first-screen.js).
-    if (lessonFirst) await Promise.race([firstUsable, new Promise((done) => setTimeout(done, 10000))]);
+    // Fly the Song's first picture takes longer on a slow line than any screen of words, and needs that line to itself.
+    if (lessonFirst) await Promise.race([firstUsable, new Promise((done) => setTimeout(done, route.name === 'kite' ? 60000 : 10000))]);
     await allWords();
     const ahead1 = (view) => new Promise((done) => whenIdle(() => ahead.get(view).prefetch().then(done)));
     if (songArrival) {

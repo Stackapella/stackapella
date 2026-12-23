@@ -93,9 +93,9 @@ export function rayAt(eye, frame, x, y) {
     return [x * wide * c + ahead * s, up, x * wide * s - ahead * c];
 }
 
-export function openingFor({ seed, course, aspect = 16 / 9, flip = false, name = null, sea = false, BEAT }) {
+export function openingFor({ seed, course, aspect = 16 / 9, flip = false, name = null, among = OPENINGS, sea = false, BEAT }) {
     const roll = dice(seed ^ 0x0be9);
-    const pick = name ?? OPENINGS[Math.floor(roll() * OPENINGS.length)];
+    const pick = name ?? among[Math.floor(roll() * among.length)];
     const { near, ...sheets } = PICTURES[pick];
     const frame = frameOf(aspect);
     const picture = frame.tall ? sheets.tall : sheets.wide;

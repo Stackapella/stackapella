@@ -114,6 +114,26 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Fly the Song's lettering (js/flight-paper.js; Hillel, 2026-12-22: "go with font A"): Alegreya at 800 and Alegreya Sans at 700, cut
+   for English, Spanish and German by tool/fly_fonts.py, under the OFL (web/fonts/OFL-alegreya.txt, OFL-alegreya-sans.txt). Only the
+   game, a shared flight's page and their pictures draw in them, so no other page fetches them. */
+@font-face {
+    font-family: 'Alegreya';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('/fonts/alegreya-latin-800.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+1E9E, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: 'Alegreya Sans';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/alegreya-sans-latin-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+1E9E, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
 /* Until VT323 arrives, a local monospace sized and spaced to match it, so game mode's text doesn't rewrap when it swaps
    in (it moved song pages by 0.1 CLS on a slow phone). Measured in Chrome: VT323's characters are 0.4 em wide, ascent
    0.8 em, descent 0.2 em; these faces' are 0.6 em (Courier New on Apple and Windows, Droid Sans Mono on Android, Menlo
@@ -2003,6 +2023,91 @@ select:disabled {
 :root:not([data-skin='game']):has(#app) [aria-checked='true']:active .switch-knob { inset-inline-start: 15px; }
 :root:not([data-skin='game']):has(#app) .eyebrow { font-size: 0.6875rem; color: var(--color-subtle); }
 :root:not([data-skin='game']):has(#app) .help { line-height: 1.4; color: var(--color-subtle); }
+
+/* Fly the Song's paper look for what opens from the game (Hillel, 2026-12-22: "go with font A, the paper cards, and the matching
+   Share window"): the app's own sheets (js/components/ui.js, Modal: Share, and Plus's and the question opened from it) and its
+   notices, while js/views/kite.js has set <html data-paper>. The same in both skins; the same sheets anywhere else are untouched.
+   The colors are the game's cards' (js/flight-paper.js): the app's tokens, given again here. */
+:root[data-paper] body > .fixed > [role='dialog'],
+:root[data-paper] [data-toasts] > [data-toast-tone] {
+    --color-ink: #f8f1e2;
+    --color-panel: #f8f1e2;
+    --color-raised: #efe4cf;
+    --color-well: #f1e7d3;
+    --color-line: #cdbb9e;
+    --color-edge: #dccdb2;
+    --color-cream: #3b2c2a;
+    --color-muted: #5c4a46;
+    --color-subtle: #65524c;
+    --color-faint: #8a7568;
+    --color-accent: #b4472e;
+    --color-accent-strong: #963620;
+    --color-accent-ink: #fffaf0;
+    --color-good: #2a664b;
+    --color-warn: #865000;
+    --color-bad: #a5281b;
+    --color-record: #a5281b;
+    --color-record-label: #fffaf0;
+    --color-part-4: #b4472e;
+    --fill: rgb(59 44 42 / 0.06);
+    --fill-2: rgb(59 44 42 / 0.09);
+    --fill-3: rgb(59 44 42 / 0.13);
+    --fill-4: rgb(59 44 42 / 0.18);
+    --primary: #3b2c2a;
+    --primary-ink: #f8f1e2;
+    --primary-hover-to: #f8f1e2;
+    --solid-hover-to: black;
+    --selected: #3b2c2a;
+    --selected-ink: #f8f1e2;
+    --sel-wash: rgb(180 71 46 / 0.08);
+    --ring: #b4472e;
+    --ring-halo: rgb(180 71 46 / 0.2);
+    --danger: #a5281b;
+    --danger-ink: #fffaf0;
+    --box-edge: #8a7568;
+    --knob-off: #5c4a46;
+    --lift: none;
+    --r-control: 999px;
+    --r-multi: 22px;
+    --r-seg: 22px;
+    --btn-drop: none;
+    --btn-press: none;
+    --btn-soft: transparent;
+    --btn-soft-hover: rgb(59 44 42 / 0.06);
+    --btn-soft-active: rgb(59 44 42 / 0.12);
+    --btn-outline: inset 0 0 0 1.5px rgb(59 44 42 / 0.45);
+    --btn-outline-pressed: inset 0 0 0 1.5px rgb(59 44 42 / 0.45);
+    color-scheme: light;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    border-image: url('/icons/fly/paper-edge.svg') 20 / 20px / 5px round;
+    background-color: #f8f1e2;
+    box-shadow: 0 4px 9px rgb(50 30 40 / 0.22);
+    color: #3b2c2a;
+}
+/* The sheet is one of the game's cards: air all round it, the sky still in sight. */
+:root[data-paper] body > .fixed:has(> [role='dialog']) { background-color: rgb(40 28 45 / 0.5); }
+:root[data-paper] body > .fixed > [role='dialog'] {
+    padding: 1.25rem;
+    @media (width < 48rem) {
+        width: calc(100% - 24px);
+        max-height: calc(100dvh - 84px);
+        margin-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    @media (width >= 48rem) { padding: 1.5rem; }
+    & h2 { font: 800 min(1.75rem, 10vw)/1.1 'Alegreya', var(--font-sans); letter-spacing: 0; text-wrap: balance; overflow-wrap: anywhere; }
+    & h3, & #share-title { font: 700 1.1875rem/1.25 'Alegreya Sans', var(--font-sans); letter-spacing: 0; }
+    & .seg.seg-stack { border-radius: 26px; }
+    & .chip-accent { color: var(--color-accent-strong); } /* on its own wash, 4.5 to 1 */
+    @media (width < 23rem) { & form[data-share] > :first-child > span:last-child { display: none; } } /* the smallest phones: the song's name before the word Preview */
+}
+/* A notice is a slip of the same paper; a new badge's has a painted star. */
+:root[data-paper] body [data-toasts] > [data-toast-tone] { overflow: visible; padding-inline: 1rem; font: 700 1.0625rem/1.25 'Alegreya Sans', var(--font-sans); }
+:root[data-paper] body [data-toasts] > [data-toast-tone='badge'] { padding-inline-start: 3rem; font-size: 1.1875rem; }
+:root[data-paper] body [data-toasts] > [data-toast-tone='badge']::before {
+    content: ''; position: absolute; inset-inline-start: 0.875rem; top: 50%; width: 1.5rem; height: 1.5rem; margin: -0.8rem 0 0; border-radius: 0; box-shadow: none; animation: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.2c.9 1.9 1.900 4.200 2.700 6.200 2.200.200 4.600.500 6.800.900-1.500 1.600-3.300 3.100-5 4.500.500 2.200 1 4.500 1.300 6.800-1.900-1-3.900-2.300-5.800-3.500-1.900 1.200-3.900 2.400-5.900 3.500.400-2.300.900-4.500 1.500-6.700-1.700-1.500-3.500-3-5.100-4.600 2.200-.400 4.500-.700 6.800-.900.800-2.100 1.700-4.200 2.700-6.200z' fill='%23e8682c' fill-opacity='.8' stroke='%23a33d22' stroke-width='1.300' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* landing:start */
 /* The public site in direction A (docs/public-site-plan.md, board-a2): the landing, the feature and
@@ -16295,6 +16400,59 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sp-part .s-spart-foot > p { font-size: 15px; line-height: 1.5; color: var(--sx-lede); }
 .sp-part [data-part-start] { min-height: 52px; padding-inline: 26px; font-size: 15.5px; font-weight: 700; }
 .sp-part .s-spart-cost { font-size: 13.5px; color: var(--sx-label); }
+/* Fly the Song with this part (site/_part-fly.blade.php), a quiet card under the player's panel: its painting's torn paper is
+   the picture's own (icons/fly/), so it sits on any theme. The whole card is its button's link. */
+.s-spart-fly { position: relative; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 16px; margin-top: 16px; padding: 14px; border: 1px solid var(--sx-card-edge); border-radius: 24px; background: var(--sx-card); }
+.s-spart-fly picture { grid-row: 1 / 3; align-self: center; }
+.s-spart-fly img { display: block; width: 124px; height: auto; }
+.s-spart-fly > div { align-self: end; }
+.s-spart-fly h2 { font-size: 17px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; text-wrap: balance; color: var(--sx-ink); }
+.s-spart-fly p { margin-top: 5px; font-size: 14.5px; line-height: 1.4; color: var(--sx-lede); }
+.s-spart-fly .btn-secondary { align-self: start; margin-top: 12px; white-space: normal; text-align: center; }
+.s-spart-fly .btn-secondary::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.s-spart-fly:hover { border-color: var(--sx-card-edge-hover); }
+@media (max-width: 359px) { .s-spart-fly { grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; } .s-spart-fly img { width: 92px; } }
+@media (min-width: 640px) {
+    .s-spart-fly { grid-template-columns: 300px minmax(0, 1fr) auto; align-items: center; gap: 28px; padding-inline-end: 24px; }
+    .s-spart-fly picture { grid-row: auto; }
+    .s-spart-fly img { width: 300px; }
+    .s-spart-fly > div, .s-spart-fly .btn-secondary { align-self: center; }
+    .s-spart-fly h2 { font-size: 22px; }
+    .s-spart-fly p { font-size: 16px; line-height: 1.5; }
+    .s-spart-fly .btn-secondary { min-height: 48px; margin-top: 0; }
+}
+/* Once the part has played through (js/public/part-fly.js), the game's painting in the notes' place: the player's box keeps
+   its size, whatever its view. The words lie on the game's own cream paper, the same in every theme. */
+.s-spart-end { position: absolute; inset: 0; z-index: 20; overflow: hidden; border-radius: inherit; container-type: size; }
+.s-spart-end[hidden] { display: none; }
+.s-spart-end img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.s-spart-end-card { position: absolute; inset: auto 10px 10px; max-height: calc(100% - 20px); overflow-y: auto; padding: 14px 16px 10px; border-radius: 17px 13px 19px 12px / 13px 19px 12px 17px; background: #faf3e4; color: #3b2c2a; box-shadow: 0 8px 24px rgb(43 31 26 / .2); }
+.s-spart-end-title { font-size: 18px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; text-wrap: balance; }
+.s-spart-end-line { margin-top: 5px; font-size: 15px; line-height: 1.45; color: #5c4a46; }
+.s-spart-end-card > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin-top: 10px; }
+.s-spart-end-card .btn-secondary { border-color: #d9cbb0; background: #eadfca; color: #3b2c2a; white-space: normal; text-align: center; }
+.s-spart-end-card button { min-height: 44px; font-size: 14.5px; font-weight: 600; color: #5c4a46; text-decoration: underline; text-underline-offset: 4px; }
+.s-spart-end-card :is(a, button):focus-visible { outline: 2px solid #3b2c2a; outline-offset: 2px; }
+/* The short lane of the moving notes: the title and the button alone, and the plane still seen over them. */
+@container (max-height: 300px) {
+    .s-spart-end img { object-position: 50% 14%; }
+    .s-spart-end-card { padding: 9px 13px 5px; }
+    .s-spart-end-line { display: none; }
+    .s-spart-end-title { font-size: 16px; }
+    .s-spart-end-card > div { gap: 0 13px; margin-top: 6px; }
+    .s-spart-end-card .btn-secondary { padding-inline: 13px; font-size: 13.5px; }
+    .s-spart-end-card button { font-size: 13.5px; }
+}
+@media (min-width: 640px) { .s-spart-end-card { inset: auto auto 20px 20px; width: 350px; max-width: calc(100% - 40px); max-height: calc(100% - 40px); padding: 18px 20px 14px; } }
+@media (prefers-reduced-motion: no-preference) { .s-spart-end { animation: s-spart-end .5s ease-out; } }
+@keyframes s-spart-end { from { opacity: 0; } }
+@media (min-width: 640px) and (max-width: 899px) {
+    .s-spart-fly { grid-template-columns: 240px minmax(0, 1fr); gap: 0 24px; }
+    .s-spart-fly picture { grid-row: 1 / 3; }
+    .s-spart-fly img { width: 240px; }
+    .s-spart-fly > div { align-self: end; }
+    .s-spart-fly .btn-secondary { place-self: start; margin-top: 14px; }
+}
 /* One dark button a screen (Hillel, 2026-12-13: "Play as outline"): in the calm themes the player's Play is an outline pill,
    so Learn this part is the page's one primary; game keeps its arcade buttons. */
 :root:not([data-skin='game']) .sp-part [data-ui='part-play'] { border: 1.5px solid var(--sx-ink); background: var(--sx-card); color: var(--sx-ink); box-shadow: none; }
@@ -18341,6 +18499,10 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-chip:is(.s-v1, .s-v2, .s-v3, .s-v4)[aria-current] :is(span, .s-spart-tag) { color: var(--ct); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 /* Be the voice's card at the top (2026-11-29): the panel's frame, a square dot and arrow. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-fly { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
+/* The game's own paper card keeps its look on the arcade screen (its rule: one look in both skins); its type is the page's. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-spart-end, .s-spart-end-card) { border-radius: var(--arc-radius); }
+@container (max-height: 300px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-end-card .btn-secondary { padding-inline: 10px; font-size: 10px; } }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-go > span:first-child::before, :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-arrow { border-radius: 0; }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-bv-foot { border-top-color: var(--arc-line); }

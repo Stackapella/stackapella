@@ -25,6 +25,7 @@
 // world given up half made is let go too.
 
 import * as THREE from 'three';
+import { brushUniforms, nightStrokes, touches } from './brush.js';
 import { bendsFrom } from './canyon.js';
 import { liftOff, misting, stir } from './close.js';
 import { bakery } from './bake.js';
@@ -39,23 +40,25 @@ import { listening } from './life/listen.js';
 import { meadow } from './life/meadow.js';
 import { nearEdge } from './near.js';
 import { lightRig, lightUniforms } from './light.js';
-import { mixNoise, noiseTexture } from './paint.js';
+import { mixNoise, noiseTexture, pigment } from './paint.js';
 import { beside } from './passes.js';
 import { paperPass, washPass, wetPass } from './paper.js';
 import { LANDS, NATURE, seasoned } from './places.js';
 import { openingFor } from './opening.js';
 import { greatRange } from './range.js';
-import { AZIMUTH, morningFor } from './mornings.js';
+import { AZIMUTH, GARDEN, gardenAt, morningFor } from './mornings.js';
 import { skyDome } from './sky.js';
 import { growth } from './trees.js';
-import { FARTHER, SAME, wanderFor } from './wander.js';
+import { fartherOf, SAME, wanderFor } from './wander.js';
 import { mist, weather } from './weather.js';
 import { wonders, wonderUniforms } from './wonders/index.js';
-import { tideLevel, wondersFor } from './wonders/when.js';
-import { dice, journeyFor, seedOf, worldFor, WORLDS } from './worlds.js';
+import { stageFor } from './wonders/moments.js';
+import { tideLevel } from './wonders/when.js';
+import { dice, journeyFor, pictureSeed, seedOf, worldFor, worldsOf } from './worlds.js';
 
 export const DAWN_SECONDS = 9; // from the first light to full morning
 const SEEN = 84; // beats ahead that what's built is drawn from
+const FIRST = [0.125, 0.33]; // where the first star stands: so far to the side of the way, so high
 const MORNING = 60; // beats of land past the last note that live, for the sunrise
 
 const ease = (t) => {
@@ -64,38 +67,60 @@ const ease = (t) => {
 };
 const between = (a, b, x) => ease((x - a) / (b - a));
 
-/** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. */
-export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, world = worldFor(song), seed: flight = null, phone = false, still = false, aspect = 16 / 9, opening: named = null, BEAT, UNIT, made: disposables = [] }) {
+/** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. `afar`, for a film: what you fly through is seen from the first. */
+export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, aspect = 16 / 9, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
     yield* mixNoise();
     const keep = (thing) => {
         disposables.push(thing);
         return thing;
     };
-    const seed = flight === null || flight === undefined ? seedOf(song?.id) : flight >>> 0;
+    const seed = flight === null || flight === undefined ? seedOf(song?.id) : flight; // whole, book and all: the dice take only its last 32 bits
     const today = flight === null || flight === undefined ? SAME : wanderFor(world, seed);
     const roll = dice(seed);
-    const kind = WORLDS[world] ?? WORLDS.valley;
+    const kind = worldsOf(flight)[world] ?? worldsOf(flight).valley;
     let nature = NATURE[world] ?? NATURE.valley;
     let pigments = { ...LANDS[kind.land], ...nature.pigments };
     if (today.season) ({ pigments, nature } = seasoned(pigments, nature, today.season));
     const snow = pigments.snow > 0.5;
     lightUniforms(U);
+    brushUniforms(U);
     wonderUniforms(U, { ice: snow });
-    U.uMoonDisc.value = today.moon;
+    U.uMoonDisc.value = Math.min(1.9, today.moon * (kind.moon?.[0] ?? 1));
+    U.uMoonInk = { value: pigment(kind.moon?.[1] ?? 0xfaf5e0) };
     U.uStreaks.value = today.air?.streaks ?? 1;
     Object.assign(U, {
         uNoise: { value: keep(noiseTexture()) }, uPlane: { value: new THREE.Vector3(0, -1e3, 0) }, uSpan: { value: new THREE.Vector4() }, uWall: { value: new THREE.Vector4() }, uGate: { value: new THREE.Vector4() },
+        uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() }, // life/landmap.js draws it, once all that reads it is made
         uTerrace: { value: nature.terrace ?? 0 }, uStrata: { value: nature.strata ?? 0 }, uSides: { value: kind.land === 'isle' ? 0 : nature.wall ?? 19 },
     });
     const pixels = { value: 1000 }; // how many pixels a unit is, a unit away
-    const journey = journeyFor(world, course, seed, today.own ? FARTHER[world] ?? FARTHER.valley : null);
+    const journey = journeyFor(world, course, seed, today.own ? fartherOf(world, flight) : null);
     const morning = morningFor(world, seed, today.own);
-    const opening = openingFor({ seed, course, aspect, flip: morning.flip, name: named, sea: kind.land === 'isle', BEAT });
-    const lay = layOfTheLand({ course, journey, seed, nature, morning, opening, today, avoid: today.own ? wondersFor(world, course, today.rare).map(({ beat }) => beat) : [], BEAT, UNIT });
+    const opening = openingFor({ seed: pictureSeed(world, seed), course, aspect, flip: morning.flip, name: named, among: kind.openings, sea: kind.land === 'isle', BEAT });
+    const stage = stageFor(world, course, flight); // what happens on this flight, and when
+    const garden = gardenAt(world, flight, ending) && !stage.dawn;
+    if (garden) {
+        Object.assign(morning, GARDEN);
+        touches(U, { dice: dice(seed ^ 0x3e7), keep });
+    }
+    const lay = layOfTheLand({ course, journey, seed, nature, morning, opening, today, avoid: stage.avoid, BEAT, UNIT });
     const listen = listening(U, { course, BEAT, before: BEFORE, after: MORNING, still, keep });
     const mood = kind.moods[Math.floor(roll() * kind.moods.length)];
-    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, mood: today.mood ?? mood, morning, air: today.air });
+    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: kind.hours, mood: today.mood ?? mood, morning, air: today.air });
     roll(); // kept, so a song's world stays as it was
+    if (kind.stars) {
+        // A night with no moon in it: the Milky Way leans over the valley from the side away from the sun, and the first star stands clear of it.
+        const side = morning.dusk < 0 ? 1 : -1;
+        U.uMoonlit.value = 0;
+        U.uGalaxy.value.set(1, side);
+        const star = new THREE.Vector3(side * FIRST[0], FIRST[1], -1).normalize();
+        U.uFirst.value.set(star.x, star.y, star.z, 0);
+        if (kind.strokes) {
+            U.uGogh.value = kind.strokes;
+            U.uSwell = U.uHeld;
+            nightStrokes(U, { side, star: [Math.atan2(star.x, -star.z), Math.asin(star.y)], wide: aspect < 1 ? 0.36 : 1, dice: dice(seed ^ 0x60c4), phone, keep });
+        }
+    }
     yield;
 
     const bake = bakery(renderer, keep);
@@ -115,16 +140,16 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const clear = (x, beat, r) => (spots.get(Math.floor((beat * BEAT) / 16)) ?? []).some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r);
     const grow = growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest: nature.forest });
     yield;
-    const works = building(scene, U, { wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', aspect, morning, today, lay, course, BEAT, UNIT, pigments, phone, keep, taken, clear, grow });
+    const works = building(scene, U, { pond: garden, wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', aspect, morning, today, lay, course, BEAT, UNIT, pigments, phone, afar, keep, taken, clear, grow });
     lay.all.forEach((leg) => {
         const [start, stop] = leg.phrase && leg.place !== 'dawn' ? leg.phrase : [leg.start, leg.stop];
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     });
     const home = works.settle();
     yield;
-    const alive = life(scene, U, { lay, journey, opening, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home ? null : morning.cross, homely: !!home, today }); // one thing comes home at a time
+    const alive = life(scene, U, { lay, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
     yield;
-    const wonder = wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, air: alive.air, rare: today.rare });
+    const wonder = wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake });
     yield;
     const land = ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening });
     yield;
@@ -132,7 +157,6 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     alive.settle(built);
     yield;
     landMap(U, { lay, course, BEAT, before: BEFORE, after: MORNING, phone, keep, opening });
-    for (const { uniforms } of built.mirrors) Object.assign(uniforms, { uLand: U.uLand, uLandAt: U.uLandAt, uBrook: U.uBrook, uBrookAt: U.uBrookAt });
     yield;
     const grass = meadow(scene, U, { pigments, world, phone, still, keep });
     for (const leg of lay.all) {
@@ -174,6 +198,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     function light(p, dawn = 0) {
         const brink = range.brink(dawn > 0 ? morning.az : morning.dusk);
         day = hour(p, dawn, brink);
+        if (garden) U.uMonet.value = 0.45 * between(0.12, 0.4, dawn);
         U.uDisc.value = dawn > 0.1 ? morning.disc : 1;
         U.uHalo.value = dawn > 0 ? morning.halo * between(0.5, 0.85, dawn) : 0;
         // The sun's own height, without the hills it's measured from.
@@ -184,6 +209,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         U.uRangeAir.value = 15 - 4 * day.dusk - day.night;
         U.uGrade.value = 1 - 0.5 * day.night;
         U.uCloudShadow.value = 0.55 * (1 - day.night) * (1 - 0.65 * day.dusk);
+        // It's there from the first note if you look; it's the brightest thing in the sky by dusk, and the last to go in the morning.
+        if (kind.stars) U.uFirst.value.w = dawn > 0 ? 1 - between(0.62, 0.9, dawn) : 0.5 + 0.5 * between(0.15, 0.6, Math.max(day.dusk, day.night));
         dawning = dawn;
         return day;
     }
@@ -371,7 +398,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         plane.position.copy(point(pace(now), flown));
         point(Math.min(1, pace(now) + 0.02), ahead).sub(flown);
         const landed = ease((now - 0.86) / 0.14);
-        plane.scale.setScalar(comes.size * (1 + 1.8 * ease(now))); // far off it would be a speck: it's what you came to see
+        plane.scale.setScalar(comes.size * (1 + (2.8 * Math.max(1, far / 62) - 1) * ease(now))); // far off it would be a speck: it's what you came to see
         if (ahead.lengthSq() > 1e-6) comes.turn = Math.atan2(-ahead.x, -ahead.z);
         const heading = (comes.turn ?? 0) * (1 - landed) + 0.12 * landed;
         const flare = Math.sin(Math.min(1, Math.max(0, (now - 0.72) / 0.26)) * Math.PI);
@@ -391,6 +418,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         /** What the land takes you through (passes.js), and whether a place is in one. */
         passes: lay.passes,
         keel: lay.keel,
+        /** What happens on this flight: `{ wonders, moments }` (wonders/moments.js). */
+        stage,
         beside: (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r),
         paper(target, camera, wash, wet) {
             paper = keep(paperPass(U, target, camera, wash, wet));
@@ -402,6 +431,16 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         /** How much of the first picture's sheet the paint has flooded, 0 to 1. */
         flood(k) {
             if (paper) paper.uniforms.uSheet.value.x = k;
+        },
+        /** How far the first picture has washed in on the bare page, 0 to 1, over `under` ({ texture, amount }), its light underpainting. */
+        laid(k, under = null) {
+            if (!paper) return;
+            const { uLaid, tUnder } = paper.uniforms;
+            uLaid.value.x = k;
+            if (under) {
+                tUnder.value = keep(under.texture);
+                uLaid.value.y = under.amount;
+            }
         },
         tier(n, gently = false) {
             tier = n;

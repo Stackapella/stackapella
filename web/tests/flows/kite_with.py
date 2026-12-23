@@ -1,5 +1,5 @@
 """Singing freely with a flight someone shared (docs/fly-replay-plan.md, step 4; js/flight-friend.js, js/flight-together.js), against the mock: a friend's
-link opens their song, key and country with their name and one button, no note to hold and no part to choose. On headphones their voice is heard, on
+link opens their song, key and country with their name; Fly free, one of its two buttons, asks for no note and no part. On headphones their voice is heard, on
 time with their plane; thirds braid and leave stars, the tune itself flies close, and a phrase left out costs nothing. As it ends both voices play
 together, with both planes, before anything is asked; then the card says it's kept here and nothing was sent. On a speaker their voice waits for the end.
 A link to one that's gone says so and opens the song. The friend's flight is flight-v1.json, its voice a tone made from its own line.
@@ -62,7 +62,7 @@ def set_out(f, label=None):
     f.js(FIND)
     if label:
         f.shot(label)
-    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.run("document.querySelector('[data-kite-start-button=free]').click()")
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=40, what="the count-in, with no note asked for")
 
 

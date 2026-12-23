@@ -31,6 +31,7 @@ import { sk } from '../skin.js';
 const PLAY_CHOICES = [{ id: 'guitar', label: tk('settings.play.guitar') }, { id: 'ukulele', label: tk('settings.play.ukulele') }, { id: 'baritone', label: tk('settings.play.baritone') }, { id: null, label: tk('settings.play.none') }];
 import { session as tabStorage } from '../storage.js';
 import { songCourseVisible } from '../courses.js';
+import { flySongOn, songFlies } from '../fly-song.js';
 import { navigate } from '../router.js';
 import { inFirstWeek } from './voice-care.js';
 import { prefs } from '../stores/prefs.js';
@@ -1341,6 +1342,8 @@ export const TemplateDialog = {
             if (this.gift && !this.taste) ways.push({ key: 'gift', icon: 'sparkle', name: t('gift.offer'), line: t('gift.offerLine'), label: null, attrs: { 'data-song-gift-go': '' }, go: this.sendGift });
             // Play along (docs/play-along-plan.md, item 1): a song with chords, while the switch is on.
             if (playAlongOffered() && this.template.chords?.length) ways.push({ key: 'play', icon: 'guitar', name: t('templates.more.play'), line: t('templates.more.playLine'), label: null, attrs: { 'data-song-play': '', 'aria-expanded': playing() ? null : String(this.playAsk) }, go: this.playAlong });
+            // Fly the Song with it (js/fly-song.js, the fly_song switch): not on a first visit, nor for a guest's first line.
+            if (flySongOn() && this.library && !this.fresh && !this.taste && songFlies(this.template)) ways.push({ key: 'fly', icon: 'plane', name: t('templates.more.fly'), line: t('templates.more.flyLine'), label: null, attrs: { 'data-song-fly': '' }, go: this.flyIt });
             if (!this.fresh && !this.taste) ways.push({ key: 'edit', icon: 'note', name: t('templates.more.edit'), line: t('templates.more.editLine'), label: t('templates.editLabel', { title: songTitle(this.template) }), attrs: { 'data-song-edit': '' }, go: () => this.$emit('copy') });
             return ways;
         },
@@ -1380,6 +1383,12 @@ export const TemplateDialog = {
         playLocked() {
             this.$emit('close');
             navigate('/away?song=' + encodeURIComponent(this.template.id));
+        },
+        /** Fly this song: the sheet closes and the game opens on the version shown. */
+        flyIt() {
+            count('sheet_fly_tap');
+            this.$emit('close');
+            navigate('/fly-the-song?song=' + encodeURIComponent(this.template.id));
         },
         /** Learn it step by step: the sheet closes (its preview stops) and the song's course opens. */
         learnIt() {

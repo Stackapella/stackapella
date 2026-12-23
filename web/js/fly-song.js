@@ -1,0 +1,37 @@
+// The way into Fly the Song (docs/kite-game-plan.md, "The way in"): whether the game is open to this singer, and where the
+// app offers it. The fly_song switch (auth.config `flySong`, read for the account; Admin, Switches): on, anyone plays, guests
+// too, with one card on Home (components/fly-card.js) and a row on the song sheet; off, the game is staff only and nothing
+// links to it, for staff as well. Which songs fly is one rule: `flies` here, read by the game's own list (flight-songs.js)
+// and matched on the site's song pages by the server (App\Support\Templates\FlySong; its test reads this file).
+
+import { local } from './storage.js';
+import { account } from './stores/account.js';
+import { partsFor } from './templates.js';
+
+const KEPT = 'stackapella.flySong'; // the last answer, for a singer who opens the app offline
+
+export const MIN_NOTES = 12; // a part with fewer notes is no flight (Auld Lang Syne's bass)
+
+/** Whether the switch is on for this singer: what auth.config says, or offline what it said last. */
+export function flySongOn() {
+    const kept = local.get(KEPT) === '1';
+    if (!account.config) return kept;
+    const on = account.config.flySong === true;
+    if (on !== kept) local.set(KEPT, on ? '1' : '');
+    return on;
+}
+
+/** The game may be opened: by staff always, by anyone while the switch is on, once it's known who's here. */
+export const mayFly = () => !!account.me?.staff || ((account.loaded || !!account.me) && flySongOn());
+
+/** A singer's part (never an instrument's) long enough to fly. */
+export const flies = (part) => part.kind !== 'instrument' && (part.guide?.notes ?? []).filter((note) => Number.isFinite(note.pitch)).length >= MIN_NOTES;
+
+/** The song sheet's way in: an open library song whose notes are here, with a part to fly. */
+export const songFlies = (template) => !!template.reviewed && !template.summary && partsFor(template).some(flies);
+
+/**
+ * Home's card: once a first lesson is finished or a song of their own is kept, so nothing stands in the way of a first lesson
+ * (docs/decisions.md, 2026-12-22). `lessons`: the progress kept, by lesson; `songs`: how many songs of their own.
+ */
+export const flyCardShown = ({ on, lessons = {}, songs = 0 }) => on && (songs > 0 || Object.values(lessons).some((lesson) => lesson?.stars > 0));

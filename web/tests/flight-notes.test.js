@@ -1,9 +1,9 @@
 // The notes to come at the picture's left edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
-import { comesIn, inLine, linesOf, longFor, reachFor, toCome } from '/js/flight-notes.js';
+import { comesIn, inLine, longFor, reachFor, toCome } from '/js/flight-notes.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
-const song = (notes) => courseFrom({ id: 'x', tempo: 60, timeSignature: '4/4', sections: [], parts: [{ key: 'soprano', melody: true, guide: { notes: notes.map(([beat, length, pitch]) => ({ beat, length, pitch })) }, range: { low: 60, high: 72 } }] });
+const song = (notes) => courseFrom({ id: 'x', tempo: 60, timeSignature: '4/4', sections: [], parts: [{ key: 'soprano', melody: true, guide: { notes: notes.map(([beat, length, pitch]) => ({ beat, length, pitch, lyric: 'la' })) }, range: { low: 60, high: 72 } }] });
 const REACH = 100;
 
 test('flight notes: the same notes as the rings, the one sounding the first until it is caught or over', () => {
@@ -34,8 +34,10 @@ test('flight notes: the next waits well in, comes the rest of the way to its bea
     assert(before === REACH, 'all the way in on its beat');
 });
 
-test('flight notes: a repeated note is another dab behind, a long note a long one', () => {
-    const course = song([[0, 0.5, 60], [0.5, 0.5, 60], [1, 0.5, 60], [1.5, 4, 67]]);
+test('flight notes: syllables on one note are one bar, as long as they are together; the note beside it is wholly behind it, a long note a long one', () => {
+    const level = (notes) => inLine([{ index: 0, wait: 0, rank: 0 }], song(notes), { reach: REACH, unit: 1 })[0].long;
+    assert(level([[0, 1, 60], [1, 1, 60], [2, 1, 67]]) === level([[0, 2, 60], [2, 1, 67]]), 'Twin-kle: one bar of two beats');
+    const course = song([[0, 0.5, 60], [0.5, 0.5, 61], [1, 0.5, 60], [1.5, 4, 67]]);
     const line = inLine([0, 1, 2].map((index) => ({ index, wait: index / 2, rank: index })), course, { reach: REACH, unit: 1 });
     line.slice(1).forEach((dab, i) => assert(dab.head < line[i].head - line[i].long, `${i + 1}: bare picture between them`));
     assert(longFor(0.2) <= 30 && longFor(1.5) > longFor(0.75) + 8 && longFor(3) > 2 * longFor(0.3) && longFor(60) < REACH, 'a quick one nearly round, a long one plainly long, none longer than the way in');
@@ -62,11 +64,4 @@ test('flight notes: clear of the plane on a phone, and near enough to it on a wi
         assert(reach >= w * 0.2 && reach < w / 2 - 75, `${w} by ${h}: ${reach}`);
     }
     assert(reachFor(844, 390, 47) < 422 - 47 - 75, 'beside a notch');
-});
-
-test('flight notes: a faint line for each note the song has, its home and its two ends marked', () => {
-    const sung = (midi, beat) => ({ beat, length: 1, midi });
-    const lines = linesOf({ beats: 4, shift: 0, chords: [{ beat: 0, root: 0 }, { beat: 2, root: 7, quality: 'maj' }], notes: [sung(67, 0), sung(62, 1), sung(67, 2), sung(71, 3)], forks: [] });
-    assert(lines.map((line) => line.midi).join() === '62,67,71', 'one a note, lowest first');
-    assert(lines.map((line) => Number(line.home)).join() === '0,1,0' && lines.map((line) => Number(line.end)).join() === '1,0,1', 'home and ends');
 });

@@ -3,6 +3,12 @@
 
 import * as THREE from 'three';
 
+/**
+ * Light laid over the picture: it adds, and leaves the alpha as it was. The paper (paper.js) reads from the alpha what lies loosely over what, so a
+ * light that wrote 1 there showed its whole reach as a dark, hard-edged shape against thin cloud, however faint it was itself.
+ */
+export const LIGHT = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+
 /** A color as painted: its sRGB numbers used as they are (the scene mixes paint, not light, and writes them to the screen). */
 export const pigment = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace);
 
@@ -119,11 +125,17 @@ float toneOf(vec3 n, float rag) {
     return smoothstep(0.3, 0.74, l + (rag - 0.5) * 0.5);
 }
 vec3 washOf(vec3 lit, vec3 shade, float tone) { return mix(shade * uFill, lit * uLightColor, tone); }
+// Grass in a low gold sun ripens, it never goes acid: the yellow a brush would reach for there is straw and honey, with a little rose in it.
+vec3 ripe(vec3 c) {
+    float sour = min(c.r, c.g) - c.b;
+    float k = smoothstep(0.2, 0.5, sour) * smoothstep(-0.1, 0.02, c.r - c.g) * (1.0 - uNight); // the greens stay green
+    return mix(c, vec3(max(c.r, c.g * 1.05), c.g * 0.93, c.b + 0.42 * max(sour - 0.16, 0.0)), k);
+}
 // The low sun finds its way between the hills: over a bank in the shade, two or three broad pools of gold, as deep as the evening.
 float goldOver(vec2 p) {
     if (uDusk < 0.02) return 0.0;
-    float pool = textureLod(uNoise, p * vec2(0.031, 0.043) + vec2(0.35, 0.1), 0.0).r * 0.68 + textureLod(uNoise, p * vec2(0.11, 0.15) + 0.2, 0.0).g * 0.32;
-    return smoothstep(0.55, 0.66, pool) * smoothstep(0.0, 0.2, uDusk) * (1.0 - uNight);
+    float pool = textureLod(uNoise, p * vec2(0.031, 0.043) + vec2(0.35, 0.1), 0.0).r * 0.82 + textureLod(uNoise, p * vec2(0.11, 0.15) + 0.2, 0.0).g * 0.18;
+    return smoothstep(0.5, 0.7, pool) * smoothstep(0.0, 0.2, uDusk) * (1.0 - uNight);
 }
 // The air: far things take the sky's own color, warm toward the sun and cool away from it, and mist lies in the low ground.
 vec3 airAt(vec2 way) {
@@ -139,22 +151,26 @@ float cloudsOver(vec2 xz) {
     float shaft = smoothstep(0.6, 0.68, nz(vec2(xz.y * 0.021 + xz.x * 0.012, 0.37)).r);
     return open * (1.0 - uGorge.z * in_ * (1.0 - 0.7 * shaft));
 }
+// How far the light of the flight has taken over from the first picture's own, 0 to 1: all at once, it was a jump over the whole land.
+float setOut() { return 1.0 - smoothstep(0.0, 0.5, uShade.w); }
 // The shadows of clouds, crossing the land with the wind.
 float skyOver(vec2 xz) {
+    float own = 1.0;
     if (uShade.w > 0.01) {
         float off = distance(xz, uShade.xy) + (nz(xz * 0.017 + 0.2).r - 0.5) * 9.0 + (nz(xz * 0.07).g - 0.5) * 3.0;
         float over = 1.0 - uShade.w * (1.0 - smoothstep(uShade.z - 0.7, uShade.z + 0.7, off));
-        return min(over, 1.0 - uCloudShadow * uShade.w * smoothstep(0.52, 0.6, nz(xz * 0.009 + 0.55).r) * smoothstep(uShade.z + 9.0, uShade.z + 22.0, off));
+        own = min(over, 1.0 - uCloudShadow * uShade.w * smoothstep(0.52, 0.6, nz(xz * 0.009 + 0.55).r) * smoothstep(uShade.z + 9.0, uShade.z + 22.0, off));
+        if (setOut() < 0.01) return own;
     }
-    if (uCloudShadow < 0.01) return 1.0;
+    if (uCloudShadow < 0.01) return own;
     vec2 q = xz * 0.0021 + (uStill > 0.5 ? vec2(0.0) : vec2(uTime * 0.0034, uTime * 0.0021));
-    return 1.0 - uCloudShadow * smoothstep(6.0, 34.0, distance(xz, cameraPosition.xz)) * smoothstep(0.47, 0.6, nz(q).r * 0.7 + nz(q * 2.7 + 0.31).g * 0.3);
+    return own * (1.0 - uCloudShadow * setOut() * smoothstep(6.0, 34.0, distance(xz, cameraPosition.xz)) * smoothstep(0.47, 0.6, nz(q).r * 0.7 + nz(q * 2.7 + 0.31).g * 0.3));
 }
 // Low light across the land: the long shadows of trees and shoulders out of the picture lie over the way, and you rush across them.
 float barsOver(vec2 p, float dist) {
-    if (uShade.w > 0.05) return 1.0;
+    if (setOut() < 0.01) return 1.0;
     float bar = textureLod(uNoise, vec2(p.x * 0.006 + p.y * 0.004, p.y * 0.026 + p.x * 0.005), 0.0).r * 0.75 + textureLod(uNoise, vec2(p.x * 0.03, p.y * 0.09) + 0.6, 0.0).g * 0.25;
-    return 1.0 - 0.62 * smoothstep(0.47, 0.6, bar) * (1.0 - smoothstep(60.0, 130.0, dist)) * (1.0 - uNight) * (1.0 - 0.4 * uDusk);
+    return 1.0 - 0.62 * smoothstep(0.47, 0.6, bar) * (1.0 - smoothstep(60.0, 130.0, dist)) * setOut() * (1.0 - uNight) * (1.0 - 0.4 * uDusk);
 }
 // The clouds in the valleys: how much lies here, and what color. They lie in banks drawn out across the way, with the land between them:
 // each bank has its own hour to go (seaBank, low where the cloud's thickest), so they thin and lift one after another.

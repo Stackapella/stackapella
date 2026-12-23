@@ -1,13 +1,12 @@
 // A new land each flight (js/flight-world/wander.js; docs/fly-worlds-plan.md): over hundreds of flights, the way stays open under every
 // ring, each world keeps to itself and its rules of respect, the sun has its place in the sky, and no two flights are the same country.
-import { unitOf } from '/js/flight-frame.js';
+import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { castFor } from '/js/flight-world/life/cast.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { openingFor } from '/js/flight-world/opening.js';
 import { LANDS, NATURE, PLACES, seasoned } from '/js/flight-world/places.js';
-import { FARTHER, RARE, SAME, wanderFor } from '/js/flight-world/wander.js';
-import { WONDERS, wondersFor } from '/js/flight-world/wonders/when.js';
+import { FARTHER, SAME, wanderFor } from '/js/flight-world/wander.js';
 import { journeyFor, seedOf, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom, pathX, ringBeat } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -32,7 +31,7 @@ const landOf = (world, course, seed) => {
 test('flight wander: a song with no flight\'s number has the land it always had, and a flight\'s number always the same one', async () => {
     const course = courseFrom(await template);
     const seed = seedOf('amazing-grace');
-    assert(!SAME.own && !SAME.skyline && !SAME.valley && !SAME.rare && !SAME.hamlets.length, 'nothing of its own');
+    assert(!SAME.own && !SAME.skyline && !SAME.valley && !SAME.hamlets.length, 'nothing of its own');
     assert(journeyFor('valley', course, seed).map((leg) => leg.place).join() === 'meadow,farm,lake,village', 'the meadow, the farm, the lake, the village');
     assert(JSON.stringify(wanderFor('valley', 7)) === JSON.stringify(wanderFor('valley', 7)), 'the same number, the same land');
     const heights = (land) => [3, 14, 25, 33].map((beat) => land.lay.height(12, beat).toFixed(4)).join();
@@ -47,7 +46,7 @@ test('flight wander: no ground comes near a ring on any flight, in any world', a
             const beat = ringBeat(note);
             const rim = course.tolerance * unitOf(course) + 0.62;
             for (const dx of [-rim, 0, rim]) {
-                const under = (note.midi - course.low) * unitOf(course) - rim - lay.height(pathX(beat) + dx, beat);
+                const under = heightsOf(course)(note.midi - course.tolerance) - 0.62 - lay.height(pathX(beat) + dx, beat);
                 assert(under > 0.5, `${world} ${seed}, ${course.beats} beats: ground ${under.toFixed(1)} under the rim at ${beat}`);
             }
         }
@@ -70,7 +69,7 @@ test('flight wander: the first picture holds on any flight: the plane and the an
         if (!sea) opening.herd.forEach((one, i) => assert(lay.shore(one.x, one.beat) > 0, `${where}: animal ${i} is dry: ${lay.shore(one.x, one.beat).toFixed(2)}`));
         for (const note of course.notes) for (const dx of [-1.5, 0, 1.5]) {
             const beat = ringBeat(note);
-            const under = (note.midi - course.low - course.tolerance) * unitOf(course) - 0.62 - lay.height(pathX(beat) + dx, beat);
+            const under = heightsOf(course)(note.midi - course.tolerance) - 0.62 - lay.height(pathX(beat) + dx, beat);
             assert(under > 0.5, `${where}: ground ${under.toFixed(1)} under the rim at ${beat}`);
         }
     }
@@ -92,13 +91,9 @@ test('flight wander: every flight keeps its world\'s rules of respect', async ()
         if (wild) {
             assert(!today.hamlets.length && !today.bridges, `${world}: nobody lives here`);
             assert(!castFor(world, journey, [], today.meet).some((show) => ['sheep', 'steam'].includes(show)), `${world}: nothing of a farm's`);
-            assert(!['ship', 'castle', 'balloons', 'fireworks'].includes(today.rare), `${world}: ${today.rare}`);
         }
         if (world === 'winter') assert(!castFor(world, journey, [], today.meet).includes('sheep'), 'no sheep in the snow');
-        assert(today.rare !== 'aurora', 'the northern lights are winter\'s');
     }
-    for (const rare of Object.values(RARE).flat()) assert(!['aurora', 'ship', 'castle', 'fireworks', 'balloons', 'tide'].includes(rare), `${rare} stays at home`);
-    assert(Object.entries(RARE).every(([world, list]) => world === 'winter' || !list.includes('halo')), 'ice in the air only in winter');
 });
 
 test('flight wander: a season never brings snow, nor a fir to the hills', () => {
@@ -126,24 +121,10 @@ test('flight wander: the sun goes down into open sky, and no wall stands before 
     }
 });
 
-test('flight wander: twenty flights, twenty countries; and something rare about one time in six', async () => {
+test('flight wander: twenty flights, twenty countries', async () => {
     const course = courseFrom(await template);
     const told = seeds(20).map((seed) => { const { today, journey, morning } = landOf('valley', course, seed); return `${today.skyline.name} ${today.valley.lie} ${journey.map((leg) => leg.place)} ${today.season.name} ${today.air.towers} ${morning.sky} ${morning.head}`; });
     assert(new Set(told).size === 20, told.join('\n'));
     const skies = new Set(seeds(60).map((seed) => wanderFor('valley', seed).skyline.name));
     assert(skies.size >= 8, `${[...skies]}`);
-    const rare = seeds(1000).filter((seed) => wanderFor('valley', seed).rare).length;
-    assert(rare > 120 && rare < 230, `${rare} in a thousand`);
-});
-
-test('flight wander: a rare thing never crowds a world\'s own wonder', async () => {
-    const course = courseFrom(await template);
-    for (const [world, list] of Object.entries(RARE)) for (const rare of list) {
-        const found = wondersFor(world, course, rare);
-        assert(found.some(({ name }) => name === rare) && found.length === (WONDERS[world]?.length ?? 0) + 1, `${world} meets ${rare}`);
-        found.forEach(({ name, beat }, i) => {
-            assert(beat > 0 && beat < course.beats, `${world}: ${name} at ${beat}`);
-            if (i) assert(beat - found[i - 1].beat >= 0.2 * course.beats - 1e-6, `${world}: ${name} waits its turn`);
-        });
-    }
 });

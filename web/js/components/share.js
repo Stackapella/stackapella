@@ -87,7 +87,7 @@ export const ShareSheet = {
             <form v-else-if="stage === 'choose'" class="space-y-5" data-share @submit.prevent="share()">
                 <!-- What they'll see: the title (edit it in place), the parts, the length -->
                 <div class="flex items-center gap-4 rounded-tile bg-(--fill) p-4">
-                    <span class="flex size-14 shrink-0 flex-col justify-center gap-1 rounded-xl bg-raised px-2.5" aria-hidden="true"><span v-for="(p, i) in shownParts" :key="i" class="block h-1 rounded-full" :style="{ background: p.color, width: (90 - i * 15) + '%' }"></span></span>
+                    <span class="flex size-14 shrink-0 flex-col justify-center gap-1 rounded-xl bg-raised px-2.5" aria-hidden="true"><Icon v-if="flight" name="plane" :size="28" class="mx-auto text-accent" /><template v-else><span v-for="(p, i) in shownParts" :key="i" class="block h-1 rounded-full" :style="{ background: p.color, width: (90 - i * 15) + '%' }"></span></template></span>
                     <div class="min-w-0 flex-1">
                         <label class="sr-only" for="share-title">{{ t('share.name') }}</label>
                         <input id="share-title" v-model="name" maxlength="120" class="w-full rounded-lg border border-transparent bg-transparent px-1 -mx-1 text-lg font-bold text-cream outline-none placeholder:text-muted hover:border-line focus:border-accent" :placeholder="t('project.untitled')" translate="no" />

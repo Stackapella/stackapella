@@ -5,7 +5,11 @@
 // Nothing here forks that path: it opens the project, sets what's heard for a flight, and reads the live pitch Sing reads.
 
 import { audio, chooseRoute, closeMic, engine, openMic, unlock, useEstimate } from './audio.js';
+import { isAi } from './ai-voices.js';
+import { api } from './api.js';
+import { recordingApplies } from './recorded-guides.js';
 import { account } from './stores/account.js';
+import { loadCatalogue, versionsFor } from './stores/catalogue.js';
 import { submitScore } from './components/boards.js';
 import * as db from './db.js';
 import { waitingTake } from './choir-take-state.js';
@@ -18,7 +22,7 @@ import { scoreSummary } from './report.js';
 import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
 import { loadProjects, projects, savePart, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, closeSession, finishRecording, openSession, session, setDrone, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { addMySlot, closeSession, finishRecording, followGuide, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
 
 /** The app's mic, opened (a tap's work): resolves to whether it opened. */
 export async function openFlightMic() {
@@ -65,9 +69,9 @@ export function sungPosition() {
  * The song's project for a flight of `partKey`, opened as Sing opens it: the singer's own copy of the library song, else a
  * new one. `shift`: the key from their first note, kept only while the project has no take yet (a project's takes share
  * its key). A copy started for fewer singers gets the part it's missing. Returns `{ project, slot, shift }`, the shift the
- * flight flies in.
+ * flight flies in. `voices`: the real ones it may have under it (recordedVoices).
  */
-export async function openFlight(template, partKey, shift) {
+export async function openFlight(template, partKey, shift, voices = []) {
     if (!projects.loaded) await loadProjects();
     let project = ownCopy(template.id);
     if (!project) project = await startFromTemplate(template, { focusKey: partKey, transpose: shift, renderGuides: false, keyChosen: true });
@@ -78,15 +82,19 @@ export async function openFlight(template, partKey, shift) {
         await saveProject({ ...session.project });
         await openSession(project.id); // the guides and drone at the new key
     }
-    const slot = session.parts.find((part) => part.templatePartKey === partKey) ?? (await addMySlot(partKey));
-    return { project: session.project, slot, shift: session.project.transpose ?? 0 };
+    if (session.screen !== 'sing') setScreen('sing'); // from the studio: what's heard while recording is Sing's
+    offerVoices(partKey, voices);
+    return { project: session.project, slot: await slotFor(partKey), shift: session.project.transpose ?? 0 };
 }
 
+/** The slot of a part in the song now open, made when it hasn't one. */
+export const slotFor = async (partKey) => session.parts.find((part) => part.templatePartKey === partKey) ?? (await addMySlot(partKey));
+
 /**
- * A project for singing freely with a shared flight (flight-friend.js), opened: the singer's own copy of the song when it's in that flight's
- * key and tempo, else a new one in them. The take is a part of its own there, no part of the song's.
+ * A project for singing with a shared flight (flight-friend.js), opened: the singer's own copy of the song when it's in that flight's key and
+ * tempo, else a new one in them. A part of the song is taken in its slot (slotFor); what's sung freely is a part of its own there.
  */
-export async function openFreeFlight(template, { partKey, shift }) {
+export async function openFlightWith(template, { partKey, shift }) {
     if (!projects.loaded) await loadProjects();
     const fits = ownCopies(template.id).find((project) => (project.transpose ?? 0) === shift && (project.bpm ?? template.tempo) === template.tempo);
     const project = fits ?? (await startFromTemplate(template, { focusKey: partKey, transpose: shift, renderGuides: false, keyChosen: true }));
@@ -136,16 +144,49 @@ let before = null; // what's heard on this song, put back after the flight
 /**
  * Starts the flight's take: from the song's start with a bar's count-in, the part's slot recording. With headphones the
  * only sound is the song's chords as a drone (every guide off); on a speaker, Sing's rule: the count-in and the starting
- * note, then nothing while they sing. No `slot`: a new part; `chords` false when a friend's own sound has them.
+ * note, then nothing while they sing. No `slot`: a new part; `chords` false when a friend's own sound has them, `firstNote` to hear that note on
+ * headphones too, for a part in a key that isn't their own. `guide`: how loud the tune is under them on headphones (flight-guide.js), changed as it goes by
+ * `followTune`. `line`, `{ seconds }`: from there on, for practice (flight-again.js): nothing of it is kept, and the take there is stays.
  */
-export async function startFlight(slot, { speaker, chords = true }) {
+export async function startFlight(slot, { speaker, chords = true, firstNote = false, guide = 0, line = null }) {
     if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
-    before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, drone: session.practice?.drone ?? 'off' };
-    session.hearing.off = session.parts.map((part) => part.id);
-    session.hearing.recordGuide = false;
+    before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, guideLevel: session.hearing.guideLevel, drone: session.practice?.drone ?? 'off' };
+    const tune = !speaker && guide > 0; // heard: their own part's guide, and nobody else's
+    session.hearing.off = session.parts.map((part) => part.id).filter((id) => !tune || id !== slot?.id);
+    followGuide(tune ? guide : 0);
     if (!speaker) await setDrone(chords ? 'chord' : 'off');
     session.rerecordId = slot?.id ?? null;
-    await startRecording({ fromStart: true, quiet: !!speaker, countIn: true });
+    if (line) {
+        session.patching = { partId: slot.id, plan: null }; // as a line sung again in Sing: finishRecording hands it back and saves nothing
+        session.position = line.seconds;
+    }
+    await startRecording({ fromStart: !line, quiet: !!speaker, countIn: true, firstNote });
+}
+
+/** The tune's level from here on, as the rings close or open. Only in a flight that began with it: one without stays without, and can be ranked. */
+export function followTune(level) {
+    if (session.guideHeard && level !== session.hearing.guideLevel) followGuide(level);
+}
+
+/** Whose real voice sang the tune in the flight just begun: `{ name }`, null for one who'd rather not be named; or null when it was the app's tone, or silent. */
+export function voiceHeard(slot) {
+    const voice = session.guideHeard ? session.guideVoices?.[slot?.id] : null;
+    return voice?.kind === 'real' && !voice.ai && !voice.loading ? { name: voice.credit ?? null } : null;
+}
+
+/**
+ * The real voices that sang this part and may be heard under a flight, by the key each sang in: `[{ transpose, recording }]`, half steps from the
+ * song's own key. Its own voice is the catalogue's; the others are for the game alone (templates.flightVoices). None when it can't be asked: the
+ * app's tone sings then.
+ */
+export async function recordedVoices(template, partKey) {
+    const asked = await Promise.allSettled([loadCatalogue(), api.templates.flightVoices(template.id)]);
+    for (const { reason } of asked) if (reason) console.info('Which real voices there are is not known', reason.message ?? reason);
+    const found = versionsFor(template.id, partKey);
+    const own = found?.versions.find((v) => v.default) ?? found?.versions[0];
+    const voices = own && !isAi(own) && recordingApplies({ recording: own, version: found.version, template }) ? [{ transpose: 0, recording: own }] : [];
+    const others = asked[1].value?.data ?? [];
+    return [...voices, ...others.filter((voice) => voice.partKey === partKey).map((recording) => ({ transpose: recording.transpose, recording }))];
 }
 
 /** The song's position being heard (seconds, negative in the count-in), or null when it isn't playing. */
@@ -156,15 +197,16 @@ export const songStart = () => (engine.playing ? engine.playing.startTime - engi
 
 /** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. */
 export async function endFlight({ interrupted = false } = {}) {
+    const heard = session.guideHeard;
     const done = await finishRecording({ interrupted });
+    session.patching = null; // a line too short to hand back
     await restore();
-    return done;
+    return done && { ...done, heard };
 }
 
 async function restore() {
     if (!before || !session.project) return;
-    session.hearing.off = before.off;
-    session.hearing.recordGuide = before.recordGuide;
+    Object.assign(session.hearing, { off: before.off, recordGuide: before.recordGuide, guideLevel: before.guideLevel, noAi: false });
     if ((session.practice?.drone ?? 'off') !== before.drone) await setDrone(before.drone);
     before = null;
 }
@@ -180,11 +222,11 @@ export async function leaveFlight() {
 /**
  * The flight's take scored as Sing scores a take (scoring.js on the pitch tracked in a worker, the bleed check, report.js's
  * summary kept with the take so it goes up with it), marked as flown, and, signed in, sent to the part's board on Sing's
- * terms: the guide off, full speed, its key offset, `source: 'flight'`, and `paths` when it took a harmony fork (then not
+ * terms: the guide off (`heard`: the tune was under it, so it isn't ranked), full speed, its key offset, `source: 'flight'`, and `paths` when it took a harmony fork (then not
  * ranked). Resolves to `{ percent, board }` (`percent` null when it couldn't be scored; `board` the board's answer or null).
  * `whole` false: the flight was cut short, so its score is kept with the take and sent nowhere.
  */
-export async function scoreFlight(part, { forked = false, whole = true } = {}) {
+export async function scoreFlight(part, { forked = false, whole = true, heard = false } = {}) {
     const project = session.project;
     const samples = takeOf(part);
     const tpart = templatePart(part);
@@ -208,7 +250,7 @@ export async function scoreFlight(part, { forked = false, whole = true } = {}) {
         updatePart(part, { score: { ...scoreSummary(score), takeId }, scoring: null });
         let board = null;
         if (whole && account.me && project.template?.id) {
-            board = await submitScore({ templateId: project.template.id, templateVersion: project.template.version, partKey: part.templatePartKey, score: score.percent, keyOffset: project.transpose || 0, guideMuted: true, takeId, source: 'flight', paths: forked })
+            board = await submitScore({ templateId: project.template.id, templateVersion: project.template.version, partKey: part.templatePartKey, score: score.percent, keyOffset: project.transpose || 0, guideMuted: !heard, takeId, source: 'flight', paths: forked })
                 .catch((error) => {
                     console.info('The flight\'s score was not sent to the board', error?.message ?? error);
                     return null;

@@ -27,7 +27,7 @@ export const FlightPicker = {
         <div class="absolute inset-0 flex items-center justify-center px-4" style="padding-top: 72px; padding-bottom: max(16px, env(safe-area-inset-bottom));" @keydown.esc.stop="$emit('close')">
             <div class="flex w-full max-w-sm flex-col p-5" style="max-height: 100%;" :style="dress.card" role="dialog" aria-labelledby="flight-picker-title" data-flight-picker>
                 <div class="flex items-center justify-between gap-3">
-                    <h2 id="flight-picker-title" ref="heading" tabindex="-1" class="text-xl font-bold outline-none" :style="{ fontFamily: dress.font, fontWeight: 700, letterSpacing: '-0.01em', textTransform: 'none', textShadow: 'none' }">{{ t('kite.songs.title') }}</h2>
+                    <h2 id="flight-picker-title" ref="heading" tabindex="-1" class="outline-none" :style="dress.heading">{{ t('kite.songs.title') }}</h2>
                     <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full" :aria-label="t('common.close')" data-flight-close @click="$emit('close')"><Icon name="close" :size="20" /></button>
                 </div>
                 <input v-model="query" type="search" class="mt-3 w-full px-4 text-base" style="min-height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.6);" :style="{ border: '1.5px solid ' + dress.line, color: dress.card.color, fontFamily: dress.font }" :placeholder="t('kite.songs.search')" :aria-label="t('kite.songs.search')" autocomplete="off" data-flight-search />

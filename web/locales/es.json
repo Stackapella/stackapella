@@ -1052,7 +1052,9 @@
             "edit": "Editar una copia",
             "editLine": "Abre tu propia copia en el creador para cambiar sus notas y voces. La canción de la biblioteca no cambia.",
             "play": "Tocar a la vez",
-            "playLine": "Acordes de guitarra o ukelele sobre la letra."
+            "playLine": "Acordes de guitarra o ukelele sobre la letra.",
+            "fly": "Vuela esta canción",
+            "flyLine": "Canta la melodía para volar un avión de papel."
         },
         "taste": {
             "note": "Para la primera frase no hace falta cuenta. La canción entera es gratis con una cuenta.",
@@ -3248,6 +3250,9 @@
             "failed": "No se guardó. Inténtalo de nuevo."
         },
         "seeAllCount": "Ver todo ({count})",
+        "fly": {
+            "line": "Canta para volar un avión de papel."
+        },
         "explore": {
             "title": "Explorar",
             "test": {
@@ -8203,7 +8208,17 @@
             "again": "Volar otra vez",
             "flyPart": "Vuela la voz de {part}",
             "another": "Otra canción",
-            "watch": "Ver y escuchar"
+            "watch": "Ver y escuchar",
+            "voice": "Cantaste junto a {name}.",
+            "voiceUnnamed": "Cantaste junto a una de nuestras voces.",
+            "flySong": "Volar {song}",
+            "flyLine": "Volar «{words}» otra vez",
+            "flyThatLine": "Volar un verso otra vez"
+        },
+        "line": {
+            "again": "Volar este verso otra vez",
+            "whole": "Volar toda la canción",
+            "done": "Volver a tu vuelo"
         },
         "watch": {
             "again": "Empezar de nuevo"
@@ -8234,7 +8249,18 @@
             "end": "Cantaste {song} con {name}",
             "stars": "{count, plural, one {Las dos voces se encontraron una vez} other {Las dos voces se encontraron # veces}}",
             "hear": "Oír las dos voces",
-            "stays": "Tu grabación está en tus canciones. No se envió nada a {name}."
+            "stays": "Tu grabación está en tus canciones. No se envió nada a {name}.",
+            "ask": "¿Cómo quieres cantar con {name}?",
+            "follow": "Seguir los aros",
+            "followHow": "Te muestran una armonía, nota a nota.",
+            "free": "Volar libre",
+            "freeHow": "Canta la melodía o lo que te suene bien. Tu avión va contigo.",
+            "yours": "Tu voz: {part}",
+            "rings": "Cada aro es una nota que cantar.",
+            "low": "Esta baja un poco. Pruébala o vuela libre.",
+            "high": "Esta sube un poco. Pruébala o vuela libre.",
+            "parts": "Elige una voz",
+            "endPart": "Cantaste la voz de {part} de {song} con {name}"
         },
         "choir": {
             "name": "Coro con IA",

@@ -74,6 +74,7 @@
                 "part": "soprano",
                 "fork": null,
                 "octave": -12,
+                "open": 2.5,
                 "from": -1.6,
                 "line": "AAAAADwFPQU8BQAA",
                 "rings": "cc",

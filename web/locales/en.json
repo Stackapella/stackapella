@@ -1076,7 +1076,9 @@
             "edit": "Edit a copy",
             "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is.",
             "play": "Play along",
-            "playLine": "Guitar or ukulele chords over the words."
+            "playLine": "Guitar or ukulele chords over the words.",
+            "fly": "Fly this song",
+            "flyLine": "Sing the tune to fly a paper airplane."
         },
         "taste": {
             "note": "No account needed for the first line. The whole song is free with an account.",
@@ -1853,6 +1855,7 @@
             "practice_set": "Practice the set",
             "next_part": "The next part of your song",
             "flight_shares": "Shared flights",
+            "fly_song": "Fly the Song",
             "play_along": "Play along",
             "chord_pages": "Chord pages",
             "part_welcome_back": "Welcome back on part pages",
@@ -1922,6 +1925,7 @@
             "practice_set": "A choir group's songs as one set to practice, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
             "flight_shares": "Fly the Song: Share sends the flight itself, flown again on its link's page. Staff only until the privacy notice says so.",
+            "fly_song": "Opens the singing game to everyone, guests too: one card on Home, and Fly this song on each song's page and sheet. On for one account, just them, without the song pages. Off: staff only, by its address, and nothing links to it. The song pages follow within 15 minutes.",
             "play_along": "Guitar and ukulele players see chord shapes over the words in Sing (Settings, I play). Staff always have it. Off: no I play setting, no Play along on the song sheet, and ?play= links do nothing.",
             "chord_pages": "Each song's chords for guitar and ukulele at /songs/<song>/chords, linked from its song and part pages (English). Waits for the lawyer's look at chord display synced to playback. Off: those pages are not found and nothing links to them.",
             "part_welcome_back": "A part page opened again on a later day says \"Welcome back: carry on with <song>, <part>.\" once that day, linking into the app at that part. The page keeps only its address and the day, on the device. Off: no line.",
@@ -2369,6 +2373,11 @@
             "isGuide": "Published: learners hear it now.",
             "kept": "Accepted, in {key}. It's kept for you to download, and learners never hear it.",
             "acceptedKept": "Accepted. You can download it now.",
+            "inFlight": "In Fly the Song: heard under anyone who flies it in {key}, and nowhere else.",
+            "useInFlight": "Use in Fly the Song",
+            "usingInFlight": "Putting it in Fly the Song",
+            "removeFromFlight": "Take out of Fly the Song",
+            "removedFromFlight": "Out of Fly the Song. The take is kept.",
             "download": "Download the WAV",
             "publishFailed": "Publishing failed. Try again; if it fails twice, the take's file may be damaged.",
             "publishing": "Publishing it now. This takes a moment.",
@@ -7115,6 +7124,9 @@
             "failed": "That didn't save. Try again."
         },
         "seeAllCount": "See all {count}",
+        "fly": {
+            "line": "Sing to fly a paper airplane."
+        },
         "explore": {
             "title": "Explore",
             "test": {
@@ -12048,7 +12060,17 @@
             "again": "Fly again",
             "flyPart": "Fly the {part}",
             "another": "Another song",
-            "watch": "Watch and listen"
+            "watch": "Watch and listen",
+            "voice": "You sang along with {name}.",
+            "voiceUnnamed": "You sang along with one of our singers.",
+            "flySong": "Fly {song}",
+            "flyLine": "Fly “{words}” again",
+            "flyThatLine": "Fly one line again"
+        },
+        "line": {
+            "again": "Fly this line again",
+            "whole": "Fly the whole song",
+            "done": "Back to your flight"
         },
         "watch": {
             "again": "Start over"
@@ -12079,7 +12101,18 @@
             "end": "You sang {song} with {name}",
             "stars": "{count, plural, one {Your voices met once} other {Your voices met # times}}",
             "hear": "Hear you both",
-            "stays": "Your recording is in your songs. Nothing was sent to {name}."
+            "stays": "Your recording is in your songs. Nothing was sent to {name}.",
+            "ask": "How do you want to sing with {name}?",
+            "follow": "Follow the rings",
+            "followHow": "They show you a harmony, note by note.",
+            "free": "Fly free",
+            "freeHow": "Sing the tune or whatever sounds good. Your plane goes with you.",
+            "yours": "Your part: {part}",
+            "rings": "Each ring is a note to sing.",
+            "low": "This one goes a little low. Try it, or fly free.",
+            "high": "This one goes a little high. Try it, or fly free.",
+            "parts": "Choose a part",
+            "endPart": "You sang the {part} of {song} with {name}"
         },
         "choir": {
             "name": "AI choir",

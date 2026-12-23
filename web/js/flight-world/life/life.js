@@ -3,6 +3,7 @@
 // heads; geese sit on the lake until a note is held, then run on the water and go. At the sunrise the geese come back and fly
 // the paper plane home. Nothing here is a person, and nothing here minds a missed note.
 
+import { heightsOf } from '../../flight-frame.js';
 import { pathX } from '../../kite-game.js';
 import { pigment } from '../paint.js';
 import { SAME } from '../wander.js';
@@ -13,23 +14,23 @@ import { birdClips, FLAP, GLIDE, SWIM } from './birds.js';
 import { castFor, WILD } from './cast.js';
 import { bake, clamp, ease, mix } from './rig.js';
 import { DROP, RIPPLE, SMOKE, spray } from './spray.js';
-import { wondersFor } from '../wonders/when.js';
 import { train } from './train.js';
 import { whaleClips } from './whale.js';
 
 const COATS = [[0xeee7da, 0xb9b2ae], [0x9c5a34, 0x33241f], [0xb87a45, 0xe8d6b4], [0x6b4432, 0x251b1b], [0x8d8b92, 0x4b4a55], [0xc99a63, 0xf1e4c8]];
 
-export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese', homely = false, today = SAME }) {
+export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, afar = false, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese', homely = false, today = SAME, busy = [] }) {
     const roll = dice(seed ^ 0x3b7a);
     const air = spray(scene, U, { phone, pixels, keep });
     const baked = {};
     const animal = (kind) => (baked[kind] ??= bake(U, kind === 'whale' ? whaleClips() : (birdClipsOf(kind) ?? clipsOf(kind)), { keep, pale: kind === 'sheep' ? 1 : 0 }));
     const birdClipsOf = (kind) => (kind === 'goose' || kind === 'gull' || kind === 'heron' ? birdClips(kind) : null);
-    const high = (course.high - course.low) * UNIT;
+    const high = heightsOf(course)(course.high);
     const seconds = course.secondsPerBeat;
     // A stride to a beat, or to two thirds or half of one, whichever is nearest a horse's own time.
     const strides = [0.5, 1, 1.5, 2, 3].reduce((a, b) => (Math.abs(seconds / b - 0.62) < Math.abs(seconds / a - 0.62) ? b : a));
     const acts = [];
+    const early = afar ? 60 : 0; // beats sooner: for a film what stands grazing or swims is there from the first, not come to be there
     const stood = []; // every place something stands still, for the tests
     /** Whether something can stand at each of these places, `[x, beat]` (footing.js). */
     const level = (spots) => spots.every(([x, beat]) => canStand(lay, x, beat, BEAT));
@@ -201,7 +202,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const run = 7.5; // units they go
         const beatRun = 4.2; // beats it takes
         acts.push({
-            from: middle - 40, to: middle + 6,
+            from: middle - 40 - early, to: middle + 6,
             update(beat) {
                 const start = middle - 7.2;
                 flock.forEach((s, i) => {
@@ -256,7 +257,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const stride = strideOf('deer') * size;
         const bounds = Math.max(1, strides);
         acts.push({
-            from: middle - 42, to: middle + 5,
+            from: middle - 42 - early, to: middle + 5,
             update(beat) {
                 small.forEach((d, i) => {
                     const lift = still ? 0 : ease((beat - (middle - 9.2) - d.late * 2) / 0.6);
@@ -309,7 +310,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const pace = (1.55 * BEAT) / seconds;
         const wide = phone ? 6.5 : 10; // out to the side as they climb past the rings' height
         acts.push({
-            from: middle - 34, to: middle + 40,
+            from: middle - 34 - early, to: middle + 40,
             update(beat, dt) {
                 const level = lay.water(middle) + 0.02;
                 if (since === null && !still && beat > middle - 11 && (listen.held > 0.3 || beat > middle - 3.6)) since = 0;
@@ -590,9 +591,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
     }
 
     const TROUPE = { horses, sheep, deer, geese, heron, gulls, whale, steam };
-    // Lights in the sky and the sea share the stage; what runs or flies has it to itself.
-    const busy = wondersFor(world, course, today.rare).filter(({ name }) => ['bison', 'balloons', 'butterflies', 'petals', 'ship', 'starlings'].includes(name)).map(({ beat }) => beat);
-    castFor(world, journey, busy, today.meet).forEach((show, i) => {
+    castFor(world, journey, busy, today.meet, today.book).forEach((show, i) => {
         const leg = lay.legs[i];
         // A little short of its place's own middle: you see it coming.
         if (show) TROUPE[show]({ ...leg, start: i ? leg.phrase[0] + 4 : leg.start, stop: i ? leg.phrase[1] + 4 : leg.phrase[1], next: lay.legs[i + 1]?.side });

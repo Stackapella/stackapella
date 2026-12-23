@@ -1,6 +1,7 @@
 // The lay of the land under a flight (js/flight-world/lay.js; docs/fly-worlds-plan.md): the way stays open under every ring, the ground
 // falls away in the first phrase and climbs back, no water stands on a cliff, and the rules of respect hold in what it's made of.
-import { unitOf } from '/js/flight-frame.js';
+import { numbered } from '/js/flight-world/books.js';
+import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { AHEAD, layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { NATURE } from '/js/flight-world/places.js';
@@ -12,7 +13,7 @@ import { assert, test } from './harness.js';
 const BEAT = 3.5;
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
 const layFor = (world, course, id) => {
-    const seed = seedOf(id);
+    const seed = id.endsWith('c') ? numbered(seedOf(id)) : seedOf(id); // one in three in the newest book of chances
     return layOfTheLand({ course, journey: journeyFor(world, course, seed), seed, nature: NATURE[world], morning: morningFor(world, seed), BEAT, UNIT: unitOf(course) });
 };
 /** The same tune sung `n` times over, for a long song. */
@@ -33,7 +34,7 @@ test('flight lay: no ground comes near a ring, in any world, short song or long'
                 const beat = ringBeat(note);
                 const rim = course.tolerance * unitOf(course) + 0.62;
                 for (const dx of [-rim, 0, rim]) {
-                    const under = (note.midi - course.low) * unitOf(course) - rim - lay.height(pathX(beat) + dx, beat);
+                    const under = heightsOf(course)(note.midi - course.tolerance) - 0.62 - lay.height(pathX(beat) + dx, beat);
                     assert(under > 0.5, `${world} ${id}, ${course.beats} beats: ground ${under.toFixed(1)} under the rim at ${beat}`);
                 }
             }
@@ -56,14 +57,14 @@ test('flight lay: it is the plane that climbs: low notes are close to the ground
     for (const world of Object.keys(WORLDS)) for (const id of ['a', 'b', 'c']) {
         const lay = layFor(world, course, `${world}-${id}`);
         const at = (beat) => lay.height(pathX(beat), beat);
-        const over = (midi) => { const list = course.notes.filter((note) => note.midi === midi).map((note) => (midi - course.low) * unitOf(course) - at(note.beat + note.length / 2)); return list.reduce((a, b) => a + b, 0) / list.length; };
+        const over = (midi) => { const list = course.notes.filter((note) => note.midi === midi).map((note) => heightsOf(course)(midi) - at(note.beat + note.length / 2)); return list.reduce((a, b) => a + b, 0) / list.length; };
         const midis = course.notes.map((note) => note.midi);
         const [low, high] = [over(Math.min(...midis)), over(Math.max(...midis))];
         assert(low > 2 && low < 4.8, `${world} ${id}: ${low.toFixed(1)} over the ground on the lowest note`);
         assert(high > 3 * low, `${world} ${id}: ${high.toFixed(1)} on the highest, ${low.toFixed(1)} on the lowest`);
-        const grounds = Array.from({ length: Math.floor(course.beats) }, (_, beat) => at(beat));
-        const span = (Math.max(...midis) - Math.min(...midis)) * unitOf(course);
-        assert(Math.max(...grounds) - Math.min(...grounds) < 0.35 * span, `${world} ${id}: the ground goes from ${Math.min(...grounds).toFixed(1)} to ${Math.max(...grounds).toFixed(1)}`);
+        const grounds = Array.from({ length: Math.floor(course.beats) - 2 }, (_, beat) => at(beat)); // up to the last drop, whose ragged edge comes a beat or so before the song's end
+        const span = heightsOf(course)(Math.max(...midis)) - heightsOf(course)(Math.min(...midis));
+        assert(Math.max(...grounds) - Math.min(...grounds) < 0.3 * span, `${world} ${id}: the ground goes from ${Math.min(...grounds).toFixed(1)} to ${Math.max(...grounds).toFixed(1)}`);
     }
 });
 

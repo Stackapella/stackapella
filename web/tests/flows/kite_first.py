@@ -1,0 +1,143 @@
+"""A first flight of Fly the Song (docs/fly-easy-plan.md) by someone who has never sung in the app: the game opens on its easy first song, the rings
+wide open and the tune softly under them on headphones. Sung a tone and a half flat, the first line's rings are caught; the second line, sung
+wrong, is offered again by its words, flown alone from a bar before it, and nothing of that is kept. The next song is offered by name, and is what the game
+opens on from then on, the rings as the last flight left them. On a speaker the tune is never heard. Twinkle isn't in the library's list yet: whoever
+the server gives it to flies it first, in the nearest key a real voice sang it in and with that singer's name at the end; anyone else has the stand-in.
+Shots at every step.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, TONE  # noqa: E402
+
+SONG = f"{ROOT}?.dataset.kiteSongId"
+KEPT = "JSON.parse(localStorage.getItem('stackapella.flight') ?? '{}')"
+HEARD = "(async () => { const { session } = await import('/js/stores/session.js'); return { heard: session.guideHeard, on: session.hearing.recordGuide, level: session.hearing.guideLevel }; })()"
+TAKE = "(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.flownTakes?.length); return part && [part.takeId, part.frames, part.keptTakes?.length ?? 0].join(); })()"
+QUIET = "[...document.querySelectorAll('[data-kite-end] button.underline, [data-kite-end] a.underline')].map((b) => b.textContent.trim())"
+
+
+def sing(f, off):
+    """The tune from the page's own start, each note `off(beat)` semitones away from it (JS); a note whose beat gives null isn't sung."""
+    return f.js("""(() => { const root = document.querySelector('[data-kite]'); const start = Number(root.dataset.kiteStart); const spb = Number(root.dataset.kiteSpb);
+        const { c, osc, gain } = window.fakeSinger; const off = OFF; gain.gain.cancelScheduledValues(0); osc.frequency.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); let n = 0;
+        for (const [beat, length, midi] of JSON.parse(root.dataset.kiteNotes)) { const by = off(beat); if (by === null) continue; n += 1;
+            osc.frequency.setValueAtTime(440 * 2 ** ((midi + by - 69) / 12), start + beat * spb); gain.gain.setValueAtTime(0.3, start + beat * spb); gain.gain.setValueAtTime(0, start + (beat + length) * spb - 0.02); }
+        return n; })()""".replace("OFF", off))
+
+
+def lift_off(f, press="[data-kite-start-button]"):
+    f.run(f"document.querySelector('{press}').click()")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="sing any note")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")
+    f.run(HUSH)
+
+
+def journey(f):
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    # Any singer, the game open to all: only staff ask for a song that isn't listed yet.
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    f.run("localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockFlySong', '1')")
+    twinkle, first, second = f.js("(async () => { const songs = await import('/js/flight-songs.js'); return [songs.FIRST_SONG, songs.STAND_IN, songs.NEXT_SONG]; })()")
+
+    f.go("/fly-the-song", f"{PHASE} === 'ready'")
+    f.run(HEADPHONES)
+    assert f.js(SONG) == first, f"a first flight opens on {f.js(SONG)}, not {first}"
+    assert float(f.js(f"{ROOT}.dataset.kiteOpen")) > 1.4, "a new singer's rings are open"
+    said = f.js("document.querySelector('[data-kite]').textContent").lower()
+    assert not any(word in said for word in ("easy", "beginner", "practice mode")), said
+    f.no_sideways("the start")
+    f.shot("start")
+
+    # The first line a tone and a half flat, the second a long way off.
+    phrases = f.js("(async () => { const { openSong } = await import('/js/flight-songs.js'); const { template } = await openSong(%r); return template.sections.flatMap((s) => s.phrases); })()" % first)
+    turn = phrases[len(phrases) // 2][0]
+    lift_off(f)
+    tune = f.js(HEARD)
+    assert tune["heard"] and tune["on"] and 0.1 < tune["level"] <= 0.35, f"the tune softly under them: {tune}"
+    sing(f, f"(beat) => (beat < {turn} ? -1.5 : 5)")
+    f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 5", timeout=30, what="rings caught, sung flat")
+    f.shot("flat-and-caught")
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="the end")
+    states = f.js(f"{ROOT}.dataset.kiteRingStates")
+    beats = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).filter((n, i, all) => !i || all[i - 1][3] !== n[3]).map((n) => n[0])")
+    early = [state for state, beat in zip(states, beats) if beat < turn]
+    assert early.count("t") >= 0.6 * len(early), f"flat, the first lines' rings are caught: {states}"
+    f.wait("document.querySelector('[data-kite-fly-line]:not(:disabled)')", timeout=20, what="the line to fly again")
+    links = f.js(QUIET)
+    assert len(links) == 3 and links[0] == "Fly again" and links[1] == "Fly Amazing Grace" and links[2].startswith("Fly \u201c") and links[2].endswith("again"), links
+    f.no_sideways("the end")
+    f.shot("end-with-a-line")
+    result = f.js("document.querySelector('[data-kite-result]').textContent")
+    kept, take = f.js(f"JSON.stringify({KEPT})"), f.js(TAKE)
+    assert take, "the flight's take is kept"
+
+    # That line alone, sung true.
+    f.run("window.counted = []; new MutationObserver(() => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n); }).observe(document.body, { subtree: true, childList: true, attributes: true })")
+    f.run("document.querySelector('[data-kite-fly-line]').click()")
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=60, what="the line's count-in, no note to hold first")
+    states = f.js(f"{ROOT}.dataset.kiteRingStates")
+    line = [beat for state, beat in zip(states, beats) if state == "a"]
+    assert 3 <= len(line) < len(beats) and min(line) >= turn, f"only that line's rings: {states}"
+    sing(f, f"(beat) => (beat >= {min(line)} && beat <= {max(line)} ? 0 : null)")
+    f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 2", timeout=30, what="its rings")
+    f.shot("one-line")
+    f.wait("document.querySelector('[data-kite-line]')", timeout=60, what="how the line went")
+    assert f.js("counted.join(' ')").split() == [str(n + 1) for n in range(len(f.js("counted")))], f"a musician's count: {f.js('counted')}"
+    caught = f.js("document.querySelector('[data-kite-line-result]').textContent")
+    assert caught.startswith(f"{len(line)} of {len(line)} rings"), caught
+    f.no_sideways("a line's end")
+    f.shot("line-end")
+    f.run("await new Promise((r) => setTimeout(r, 1500))")
+    assert f.js(f"JSON.stringify({KEPT})") == kept and f.js(TAKE) == take, "a line for practice changed what was kept"
+    f.run("document.querySelector('[data-kite-line-done]').click()")
+    f.wait("document.querySelector('[data-kite-end]')", what="the flight's own end card")
+    assert f.js("document.querySelector('[data-kite-result]').textContent") == result and f.js("!!document.querySelector('[data-kite-watch]:not(:disabled)')"), "the flight as it was, still to be watched"
+
+    # On to the next song, by its name; a speaker is silent.
+    f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
+    f.run("document.querySelector('[data-kite-next]').click()")
+    f.wait(f"{PHASE} === 'tone' && {SONG} === '{second}'", timeout=60, what="Amazing Grace, waiting for a note")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")
+    f.run(HUSH)
+    tune = f.js(HEARD)
+    assert not tune["heard"] and not tune["on"], f"the tune played into the mic: {tune}"
+    f.go("/fly-the-song", f"{PHASE} === 'ready'")
+    assert f.js(SONG) == second, "once they've flown, the game opens on the next song"
+    assert abs(float(f.js(f"{ROOT}.dataset.kiteOpen")) - f.js(f"{KEPT}.open")) < 0.001, "the rings as the last flight left them"
+
+    # Twinkle, as staff are given it while it's hidden, with its tune sung in A by someone: the note held asks for B flat, and it's flown in A, with that voice.
+    song = f.js("(async () => { const { template } = await (await import('/js/flight-songs.js')).openSong(%r); return JSON.parse(JSON.stringify(template)); })()" % second)
+    song = {**song, "id": twinkle, "title": "Twinkle, Twinkle, Little Star", "reviewed": True, "hidden": True}
+    voice = {"id": "flight-aaa111", "partKey": "soprano", "transpose": -3, "url": f"{f.base}/tests/fixtures/guide-44100.m4a?flight", "sampleRate": 44100, "frames": 132300, "offsetFrames": 0, "credit": "Ada E.", "creditHandle": None}
+    f.run(f"localStorage.removeItem('stackapella.flight'); sessionStorage.setItem('stackapella.mockLibrary', {json.dumps(json.dumps({twinkle: song}))}); sessionStorage.setItem('stackapella.mockFlightVoices', {json.dumps(json.dumps({twinkle: [voice]}))}); (await import('/js/audio.js')).chooseRoute('wired')")
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.go("/fly-the-song", f"{PHASE} === 'ready'")
+    assert f.js(SONG) == twinkle, f"the first song, by its address: {f.js(SONG)}"
+    f.run("document.querySelector('[data-flight-choose]').click()")
+    f.wait("document.querySelector('[data-flight-picker]') || document.querySelector('[data-flight-close]')", what="the list")
+    assert twinkle not in f.js("[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.dataset.flightPick)"), "a song not open yet is never listed"
+    f.run("document.querySelector('[data-flight-close]').click()")
+    f.run(HEADPHONES)
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="sing any note")
+    f.run(TONE.replace("392", "349.23"))  # F4, two half steps under G4: the key asked for is a half step or so from the one sung
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")
+    f.run(HUSH)
+    under = f.js("(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.templatePartKey === 'soprano'); return { shift: session.project.transpose, kind: session.guideVoices[part.id]?.kind, credit: session.guideVoices[part.id]?.credit, loading: !!session.guideVoices[part.id]?.loading, heard: session.guideHeard }; })()")
+    assert under == {"shift": -3, "kind": "real", "credit": "Ada E.", "loading": False, "heard": True}, f"the voice under them: {under}"
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="the end")
+    assert "Ada E." in f.js("document.querySelector('[data-kite-voice]')?.textContent ?? ''"), "whose voice it was"
+    f.shot("end-with-a-voice")
+    # In Sing the same song never has it: there a voice is the song's own, in its own key.
+    sing_voice = f.js("(async () => { const s = await import('/js/stores/session.js'); const id = s.session.project.id; await s.openSession(id); await s.prepareGuides(44100); const part = s.session.parts.find((p) => p.templatePartKey === 'soprano'); return s.session.guideVoices[part.id]?.kind; })()")
+    assert sing_voice == "synth", f"Sing plays {sing_voice}"
+
+
+if __name__ == "__main__":
+    run("kite_first", journey)

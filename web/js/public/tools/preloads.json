@@ -379,13 +379,23 @@
   "/js/public/flight-page.js": [
     "/js/public/flight-page.js",
     "/js/flight-line.js",
+    "/js/flight-words.js",
     "/js/kite-game.js",
+    "/js/flight-wash.js",
     "/js/public/flight-follow.js",
     "/js/flight-ears.js",
+    "/js/flight-lyrics.js",
+    "/js/flight-paper.js",
     "/js/dsp.js",
     "/js/flight-next.js",
+    "/js/flight-reach.js",
+    "/js/flight-wave.js",
+    "/js/staff-layout.js",
     "/js/theory.js",
     "/js/pitchtrack.js"
+  ],
+  "/js/public/fly-page.js": [
+    "/js/public/fly-page.js"
   ],
   "/js/public/folk-and-early-music.js": [
     "/js/public/folk-and-early-music.js",
@@ -578,7 +588,9 @@
   ],
   "/js/public/song-page.js": [
     "/js/public/song-page.js",
-    "/js/public/score-soon.js"
+    "/js/public/count.js",
+    "/js/public/score-soon.js",
+    "/js/automated.js"
   ],
   "/js/public/song-part-page.js": [
     "/js/public/song-part-page.js",

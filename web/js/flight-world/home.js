@@ -1,6 +1,7 @@
 // The little house by the water (docs/fly-worlds-plan.md): crooked, its roof sagging, a warm door, flowers, smoke, and windows that light at
-// dusk and shine on the lake. You pass one on the way, and the plane comes home to its own at sunrise. It stands only in lands where people
-// build and there's a bank to stand on.
+// dusk and shine on the lake. There is one in a flight, and it's where the plane comes home at sunrise: far off at first, lit all through the
+// night, and always ahead (Hillel, 2026-12-22: "i dont like that you see the same house twice"). It stands only in lands where people build and
+// there's a bank to stand on.
 
 const [PLAIN, LAMP] = [0, 4]; // build.js's own
 const [W, D, H, PITCH] = [4.4, 3.8, 2.5, 3.1];
@@ -108,10 +109,10 @@ export function cottage(s, { side = -1, winter = false } = {}) {
 }
 
 /**
- * The houses of a flight, once the land's shape is known and before it's painted: `w` is build.js's own hands. Gives where the plane comes home to, `{ x, y, z,
+ * The one house of a flight, once the land's shape is known and before it's painted: `w` is build.js's own hands. Gives where the plane comes home to, `{ x, y, z,
  * turn }`, or null in a land with nowhere for one.
  */
-export function homes(w) {
+export function homeOf(w) {
     const { lay, course, BEAT, morning } = w;
     /** The best level place on the right by the water between two beats, its cost `cost(x, beat, d)` (null for never). */
     const look = (from, to, near, far, cost) => {
@@ -128,14 +129,15 @@ export function homes(w) {
         }
         return best;
     };
+    const FAR = 74; // from the eye
     const eye = lay.path(course.beats + 1);
     const aside = w.aspect > 1.2 ? 0.38 : 0.26 * w.aspect; // how far right of the middle, in radians: on a wide screen clear of the end card, or as near to that as the land allows
     const most = w.aspect > 1.2 ? 0.47 : 0.37 * w.aspect; // and how far it may be, plane and all, and still be in the picture
-    const put = ({ x, beat }, size, along) => {
+    const [size, turn] = [1.6, -0.3];
+    const put = ({ x, beat }) => {
         lay.knoll({ x: x + 0.6, beat, r: 6.4 * size, h: 0.85, level: true });
         w.lotFor(beat);
         const y = Math.max(lay.height(x, beat), lay.height(x - 1.5, beat - 0.5)) - 0.1;
-        const turn = along;
         const s = w.shapes.at(x, y, -beat * BEAT, turn);
         s.size = size;
         const { lights, smoke } = cottage(s, { side: -1, winter: w.winter });
@@ -153,12 +155,11 @@ export function homes(w) {
         const jb = beat - (3.4 * size) / BEAT;
         while (shore > x - 16 && lay.shore(shore, jb) > 0.3) shore -= 0.25;
         const level = lay.water(jb);
-        const reach = beat < course.beats ? shore - 4.6 - lay.needed.sides(jb).right : 1; // none where it would lie under your wings
         w.shapes.at(shore, level, -jb * BEAT).dress(0xd9b890, PLAIN, 0.3);
-        if (reach > 0) for (let i = 0; i < 9; i++) w.shapes.dress([0xd9b890, 0xcfab82, 0xe2c49e][i % 3], PLAIN, 0.3).box(0.46, 0.12, 1.5, { x: 1.4 - i * 0.52, y: 0.56 + 0.03 * Math.sin(i * 2.3) });
+        for (let i = 0; i < 9; i++) w.shapes.dress([0xd9b890, 0xcfab82, 0xe2c49e][i % 3], PLAIN, 0.3).box(0.46, 0.12, 1.5, { x: 1.4 - i * 0.52, y: 0.56 + 0.03 * Math.sin(i * 2.3) });
         w.shapes.dress(0x8c6a56, PLAIN, 0.3);
-        if (reach > 0) for (const px of [-2.9, -1.3, 0.4]) for (const pz of [-0.72, 0.72]) w.shapes.box(0.16, 1.55, 0.16, { x: px, y: -0.55, z: pz });
-        if (reach > 0) w.boat(jb + 0.72, { sail: false, near: 0, far: 0, big: 0.85, x: shore - 2.4, turn: 1.3 });
+        for (const px of [-2.9, -1.3, 0.4]) for (const pz of [-0.72, 0.72]) w.shapes.box(0.16, 1.55, 0.16, { x: px, y: -0.55, z: pz });
+        w.boat(jb + 0.72, { sail: false, near: 0, far: 0, big: 0.85, x: shore - 2.4, turn: 1.3 });
         // A path of flat stones, and the garden: flowers by the wall, a bush, a bit of white fence.
         const ground = (lx, lz) => { const [a, , c] = at([lx, 0, lz]); return [a, lay.height(a, -c / BEAT), c]; };
         for (let i = 0; i < 5; i++) {
@@ -184,24 +185,19 @@ export function homes(w) {
         return { x: a, y: b, z: c, turn };
     };
 
-    const line = w.tracks.find((t) => t.side > 0);
-    const passing = look(course.beats * 0.4, course.beats * 0.84, 7, 18, (x, beat, d) => {
-        if (x - 4.2 < lay.needed.sides(beat).right || lay.passes.some((pass) => beat > pass.from - 4 && beat < pass.to + 7) || w.clear(x, beat, 5)) return null;
-        if (line && beat > line.from - 3 && beat < line.to + 5) return null;
-        return Math.abs(x - lay.path(beat) - 10.5) * 0.5 + Math.abs(beat - course.beats * 0.66) * 0.12;
-    });
-    if (passing) put(passing, 1, -0.42);
-    // The plane's own, on the right as the sun comes up: far enough down the lake to be small, near enough to see its door.
-    const home = look(course.beats + 10.5, course.beats + 20, 2, 40, (x, beat) => {
+    // On the right as the sun comes up: far enough down the lake to be in the picture under the fireworks too, near enough to see its door.
+    const home = look(course.beats + 12, course.beats + 24, 2, 40, (x, beat) => {
         const far = (beat - course.beats - 1) * BEAT + 14;
         const across = Math.atan2(x - eye, far) - morning.az * 0.47;
         if (across < 0.08 || across > most || w.clear(x, beat, 4)) return null;
         let hid = 0; // by what already stands between it and you
-        for (let k = 0.12; k < 0.6; k += 0.08) if (w.clear(x + (eye - x) * k, beat - (beat - course.beats + 3) * k, 2)) hid += 1;
-        return Math.abs(across - aside) * 40 + Math.abs(far - 62) * 0.08 + hid * 2;
+        for (let k = 0.08; k < 0.6; k += 0.06) if (w.clear(x + (eye - x) * k, beat - (beat - course.beats + 3) * k, 3)) hid += k < 0.3 ? 4 : 1; // a village's house right before it most of all
+        if (w.clear(x - 9, beat - 1.5, 3)) hid += 3; // a sail is moored where its jetty would be
+        const early = Math.max(0, Math.atan2(x - eye, far) - most); // under the fireworks you look straight on, not yet toward the sun: in the picture then too
+        return Math.abs(across - aside) * 40 + early * 90 + Math.max(0, FAR - far) * 0.6 + Math.max(0, far - FAR) * 0.08 + hid * 1.5;
     });
     if (!home) return null;
-    const place = put(home, 1.3, -0.3);
+    const place = put(home);
     // Nothing between it and you.
     for (let k = 0.1; k < 0.62; k += 0.07) w.taken(home.x + (eye - home.x) * k, home.beat - (home.beat - course.beats + 3) * k, 3.2);
     return place;

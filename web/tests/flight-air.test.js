@@ -1,16 +1,28 @@
 // The life in Fly the Song's paper airplane (js/flight-air.js; docs/kite-game-plan.md, "The plane").
-import { flightAir, give } from '/js/flight-air.js';
+import { flightAir, give, TILT } from '/js/flight-air.js';
 import { assert, test } from './harness.js';
 
 /** The same dice each time, so a test is one flight. */
 const dice = (seed = 7) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SUNG = { voice: true, wanted: true };
+/** The plane's own height after `aim`: the rules ease it, and the plane goes there on a spring (flight-plane.js, AFTER). */
+const after = () => {
+    let [eased, height] = [null, null];
+    return (aim, dt) => {
+        eased ??= aim;
+        height ??= { x: aim, v: 0 };
+        eased += (aim - eased) * (1 - Math.exp(-dt / 0.08));
+        give(height, eased + (aim - eased) * 0.35, 17, 1, dt);
+        return { from: height.x, speed: height.v };
+    };
+};
 /** Flies for `seconds`, `at(t)` what each step is told, and gives every step's `{ nose, lean, swing, left, right, breeze }`. */
 const fly = (seconds, at, { still = false, seed = 7, dt = 1 / 60 } = {}) => {
     const air = flightAir({ still, roll: dice(seed) });
+    const follow = after();
     const seen = [];
     for (let t = dt; t <= seconds + 1e-9; t += dt) {
-        const { nose, lean, swing, left, right, breeze } = air.step({ ...SUNG, ...at(t), dt });
+        const { nose, lean, swing, left, right, breeze } = air.step({ ...SUNG, ...follow(at(t).aim ?? 0, dt), ...at(t), dt });
         seen.push({ t, nose, lean, swing, left, right, breeze });
     }
     return seen;
@@ -19,8 +31,8 @@ const most = (seen, key) => Math.max(...seen.map((now) => Math.abs(now[key])));
 
 test('flight air: up always reads as up, and down as down, whatever the air does', () => {
     for (let seed = 1; seed < 40; seed++) for (const way of [1, -1]) {
-        const seen = fly(4, () => ({ speed: way * 8, held: true }), { seed });
-        assert(seen.every((now) => now.nose * way > 0.15), `seed ${seed}: the nose goes the way it flies`);
+        const seen = fly(4, (t) => ({ aim: way * 10 * t, speed: way * 10, held: true }), { seed }).slice(40);
+        assert(seen.every((now) => now.nose * way > 0.03), `seed ${seed}: the nose goes the way it flies`);
     }
 });
 
@@ -34,7 +46,7 @@ test('flight air: the wings bend up in a climb, go a little past, and ease at th
 
 test('flight air: a bit of life, never a flap', () => {
     for (let seed = 1; seed < 20; seed++) {
-        const seen = fly(20, (t) => ({ speed: 30 * Math.sin(t * 2) ** 3, lead: 3 * Math.sin(t * 5), next: 3 * Math.cos(t), shake: (t % 4) / 4, turn: 0.02 * Math.sin(t / 3), held: t % 5 > 3, voice: t % 7 < 5 }), { seed });
+        const seen = fly(20, (t) => ({ aim: 5 + 5 * Math.sin(t * 2) ** 3 + 2 * Math.sin(t * 5), speed: 30 * Math.sin(t * 2) ** 3, shake: (t % 4) / 4, turn: 0.02 * Math.sin(t / 3), held: t % 5 > 3, voice: t % 7 < 5 }), { seed });
         for (const key of ['left', 'right']) assert(seen.every((now) => now[key] <= 0.15 && now[key] >= -0.07), `${key} stays paper`);
         assert(most(seen, 'lean') < 0.62 && most(seen, 'nose') < 0.75, 'and never on its side or its tail');
     }
@@ -56,6 +68,47 @@ test('flight air: when the voice stops it tips from side to side; in a breath be
     assert(most(breath, 'lean') < 0.12, 'held by the wind');
 });
 
+const UNIT = 0.72; // world units a semitone, as in a song of an octave and a bit
+/** The nose for a note that changes by `by` semitones at one second, less the air's own small bob. */
+const moved = (by, { seed = 7, slide = 0.06 } = {}) => {
+    const flown = (of) => fly(3, (t) => ({ aim: 5 + of * UNIT * Math.max(0, Math.min(1, (t - 1) / slide)) }), { seed });
+    const [changed, level] = [flown(by), flown(0)];
+    return changed.map((now, i) => ({ t: now.t - 1, nose: now.nose - level[i].nose }));
+};
+
+test("flight air: the nose is the pitch's own move, more for a leap than for a step, eased in and out", () => {
+    for (const way of [1, -1]) {
+        const peaks = [1, 2, 4, 7, 12].map((by) => {
+            const seen = moved(by * way).map(({ t, nose }) => ({ t, up: nose * way }));
+            const peak = seen.reduce((a, b) => (b.up > a.up ? b : a));
+            assert(seen.find((now) => now.up > 0.1 * peak.up).t < 0.09, `${by * way}: it begins with the note`);
+            assert(peak.t > 0.12 && peak.t < 0.32, `${by * way}: gathers, never a snap (${peak.t})`);
+            assert(seen.every((now) => now.t > 0.25 || now.up > -0.004), `${by * way}: and never the other way`);
+            assert(seen.filter((now) => now.t > 0.95).every((now) => now.up < 0.15 * peak.up), `${by * way}: level again`);
+            const quickest = Math.max(...seen.map((now, i) => (i ? Math.abs(now.up - seen[i - 1].up) : 0)));
+            assert(quickest < 0.07, `${by * way}: no jump from one frame to the next (${quickest})`);
+            return peak.up;
+        });
+        assert(peaks.every((peak, i) => !i || peak > peaks[i - 1] * 1.07), `each interval its own: ${peaks.map((p) => p.toFixed(2))}`);
+        assert(peaks[1] < 0.12, `a step barely tips it (${peaks[1]})`);
+        if (way < 0) assert(peaks[4] < 0.34, `and its underside is never shown (${peaks[4]})`); // level is 0.4 (flight-plane.js, LEVEL)
+    }
+});
+
+test("flight air: a beginner's wavering note keeps it calm, and a wobble isn't seen in a move", () => {
+    const calm = fly(4, () => ({ aim: 5 }));
+    const wavers = fly(4, (t) => ({ aim: 5 + 0.4 * UNIT * Math.sin(2 * Math.PI * 1.6 * t) + 0.15 * UNIT * Math.sin(2 * Math.PI * 4.3 * t) }));
+    const off = Math.max(...wavers.map((now, i) => Math.abs(now.nose - calm[i].nose)));
+    assert(off < 0.05 && off < 0.6 * Math.max(...moved(2).map((now) => now.nose)), `less than a step's: ${off}`);
+    const air = flightAir({ roll: dice() });
+    let shaken = 0;
+    const follow = after();
+    for (let i = 0; i < 60; i++) shaken = Math.max(shaken, air.step({ ...SUNG, ...follow(i < 20 ? 5 : 9, 1 / 60), aim: i < 20 ? 5 : 9, shake: i < 20 || i > 38 ? 0 : 1, dt: 1 / 60 }).shaken);
+    assert(shaken === 0, 'a leap is no wobble');
+    for (let i = 0; i < 60; i++) air.step({ ...SUNG, aim: 9, shake: 1, dt: 1 / 60 });
+    assert(air.shaken === 1, 'a wobble is');
+});
+
 test('flight air: on the grass only the wind at its edge moves it, and it is quiet in between', () => {
     const seen = fly(20, () => ({ rest: 1, voice: false }));
     assert(most(seen, 'breeze') > 0.5 && most(seen, 'left') > 0.04 && most(seen, 'right') > 0.04, 'one wing, and the other');
@@ -63,7 +116,7 @@ test('flight air: on the grass only the wind at its edge moves it, and it is qui
 });
 
 test('flight air: with reduced motion nothing of it moves', () => {
-    const seen = fly(4, (t) => ({ speed: 10, lead: 2, next: 2, shake: 1, turn: 0.02, held: t > 2, rest: t < 1 ? 1 : 0, voice: t < 3 }), { still: true });
+    const seen = fly(4, (t) => ({ aim: 9 * t, speed: 10, shake: 1, turn: 0.02, held: t > 2, rest: t < 1 ? 1 : 0, voice: t < 3 }), { still: true });
     for (const key of ['nose', 'lean', 'swing', 'left', 'right', 'breeze']) assert(most(seen, key) === 0, key);
 });
 
@@ -74,4 +127,26 @@ test('flight air: a spring that gives lands in the same place on a slow phone', 
         return s.x;
     });
     assert(Math.max(...ends) - Math.min(...ends) < 0.02, ends.join(', '));
+});
+
+test("flight air: the wind sways it, slowly, both ways evenly and the same each time; the pitch never does", () => {
+    const flown = (aim, near = 0, seed = 7) => {
+        const air = flightAir({ roll: dice(seed) });
+        const follow = after();
+        return Array.from({ length: 60 * 60 }, (_, i) => {
+            const { lean, drift, nose, left, right } = air.step({ ...SUNG, ...follow(aim(i / 60), 1 / 60), aim: aim(i / 60), song: i / 60, near, dt: 1 / 60 });
+            return { lean: lean + (left - right) * 0.25, drift, nose };
+        });
+    };
+    const calm = flown(() => 5);
+    const mean = calm.reduce((sum, now) => sum + now.lean, 0) / calm.length;
+    assert(most(calm, 'lean') < 0.07 && most(calm, 'lean') > 0.03, `a few degrees (${most(calm, 'lean')})`);
+    assert(Math.abs(mean) < 0.006, `as much one way as the other (${mean})`);
+    const turns = calm.filter((now, i) => i > 1 && (now.lean - calm[i - 1].lean) * (calm[i - 1].lean - calm[i - 2].lean) < 0).length;
+    assert(turns < 36, `slow (${turns} in a minute)`);
+    assert(JSON.stringify(calm) === JSON.stringify(flown(() => 5)), 'watched again, the same');
+    const [up, down] = [1, -1].map((way) => flown((t) => 5 + way * 5 * (Math.floor(t / 2) % 2)));
+    assert(up.every((now, i) => Math.abs(now.lean) <= Math.abs(calm[i].lean) + 0.012 && Math.abs(now.lean - down[i].lean) < 0.02), 'a leap up or down leaves it be');
+    const ring = flown(() => 5, 1).slice(120); // a moment to settle
+    assert(most(ring, 'lean') < 0.5 * most(calm, 'lean') && most(ring, 'drift') < 0.5 * most(calm, 'drift'), 'quiet in a ring');
 });

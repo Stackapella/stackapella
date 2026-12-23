@@ -101,6 +101,7 @@ const kept = {
     guideOffsets: new Map(), // slot id -> where its guide starts, in seconds (a real voice can start late)
     earlier: new Map(), // a beta project's: part key -> the singer's own earlier take of it, played as its guide (js/earlier-takes.js)
     earlierComing: null, // those still on their way from the server
+    flightVoices: null, // the voices a flight of Fly the Song may have under it, by the key each was sung in: `{ partKey, voices: [{ transpose, recording }] }` (offerVoices)
     failedVoices: new Set(), // real voices' URLs that didn't load this time (offline): retried when online
     rendering: 0, // renders in flight (an open-time one and a Play-time one can overlap)
     frame: 0,
@@ -279,6 +280,7 @@ export function closeSession() {
     kept.guides = new Map();
     kept.guideRates = new Map();
     kept.guidesKey = null;
+    kept.flightVoices = null; // the flight's, never Sing's
     kept.rung = null;
     kept.guidesReady = null;
     kept.guideOffsets = new Map();
@@ -506,6 +508,8 @@ export function chosenVoices(practice, partKey) {
  */
 function voiceChoice(slot, speed = session.practice?.speed ?? 1) {
     const template = session.project.template;
+    const flown = flightVoice(slot, speed);
+    if (flown) return { recordings: [flown], why: null, credit: flown.credit, credits: [flown.credit], ai: false, aiBasedOn: null, choir: false, versions: [flown], chosen: [flown.id] };
     // A choir project (js/own-choir.js) plays the parts made from the singer's own singing, once they're ready.
     const found = session.project.beta ? betaVoice(slot) : session.project.choir && !joinFor(session.project.id) ? choirVoices(session.project, slot.templatePartKey) : versionsFor(template.id, slot.templatePartKey);
     if (!found) return { recordings: [], why: null, credit: null, ai: false, aiBasedOn: null, choir: false, versions: [], chosen: [] };
@@ -515,10 +519,24 @@ function voiceChoice(slot, speed = session.practice?.speed ?? 1) {
     // Ids no longer published drop out; with none left, the default.
     let picked = chosen.map((id) => found.versions.find((v) => v.id === id)).filter(Boolean);
     if (!picked.length) picked = [found.versions.find((v) => v.default) ?? found.versions[0]];
-    const applies = picked.every((recording) => recordingApplies({ recording, version: found.version, template, transpose: transpose - (recording.choir ? session.project.choir?.keyShift ?? 0 : 0), speed, voice: synth ? 'synth' : 'real' }));
+    const applies = !(session.hearing.noAi && isAi(picked[0])) && picked.every((recording) => recordingApplies({ recording, version: found.version, template, transpose: transpose - (recording.choir ? session.project.choir?.keyShift ?? 0 : 0), speed, voice: synth ? 'synth' : 'real' }));
     const why = applies ? null : synth ? 'chosen' : found.version !== template.version ? 'version' : transpose !== 0 ? 'key' : 'speed';
     // `ai`: the voice picked is an AI one (js/ai-voices.js), so wherever it's credited it says so, never a singer's name.
     return { recordings: applies ? picked : [], why, credit: picked[0].credit, credits: picked.map((r) => r.credit), ai: isAi(picked[0]), aiBasedOn: picked[0].aiBasedOn ?? null, choir: !!picked[0].choir, versions: found.versions, chosen: synth ? ['synth'] : picked.map((r) => r.id) };
+}
+
+/** The voice a flight has under it: sung in the key it's flown in, or an octave from it, at full speed. */
+function flightVoice(slot, speed) {
+    if (kept.flightVoices?.partKey !== slot.templatePartKey || speed !== 1) return null;
+    return kept.flightVoices.voices.find(({ transpose }) => ((session.project.transpose || 0) - transpose) % 12 === 0)?.recording ?? null;
+}
+
+/**
+ * Fly the Song's voices for a part, in every key one was sung in (flight-take.js; docs/fly-easy-plan.md): for the song now open, until it closes.
+ * Sing never has them: there a real voice is the song's own, in its own key.
+ */
+export function offerVoices(partKey, voices) {
+    kept.flightVoices = { partKey, voices };
 }
 
 /** A beta project's real voice for a part: the ones My parts sent, for the version being recorded. */
@@ -778,6 +796,13 @@ export function setRecordGuide(on) {
     session.hearing.recordGuide = on;
     if (on && session.recording) session.guideHeard = true;
     saveHearing();
+    syncMix();
+}
+
+/** The tune while a flight is sung (flight-take.js): how loud, now, for this take alone and never kept. Once heard, the take isn't ranked, as with the guide on. */
+export function followGuide(level) {
+    Object.assign(session.hearing, { recordGuide: level > 0, guideLevel: level, noAi: true });
+    if (level > 0 && session.recording) session.guideHeard = true;
     syncMix();
 }
 
@@ -1282,17 +1307,17 @@ export function climb(startFrame) {
 }
 
 /** The focus part's note where it's about to be sung (the selected phrase's first, or the next from here), or null. */
-function noteHere() {
-    const part = session.focusPart && templatePart(session.focusPart);
+function noteHere(slot = session.focusPart) {
+    const part = slot && templatePart(slot);
     if (!part?.guide?.notes?.length) return null;
     const phrase = session.phraseList[session.practice.phrase ?? -1];
     const from = phrase ? phrase.startSeconds : Math.max(0, session.position - 0.01);
     return part.guide.notes.find((n) => n.beat * session.beatSeconds >= from - 0.01) ?? part.guide.notes[0];
 }
 
-/** The starting note for a count-in of `beats`: held until a beat before the singing, as samples for the engine's `cue`. */
-function startCue(beats) {
-    const note = noteHere();
+/** The starting note for a count-in of `beats`, of the part recorded: held until a beat before the singing, as samples for the engine's `cue`. */
+function startCue(beats, slot) {
+    const note = noteHere(slot);
     const seconds = (beats - 1) * session.beatSeconds - 0.05;
     if (!note || seconds < 0.3) return null;
     return { samples: renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: session.project.transpose || 0 }), sampleRate: engine.sampleRate };
@@ -1476,9 +1501,9 @@ export function clipTake() {
 /**
  * Records from where the song is (the studio: from its start). `quiet`: only the count-in and the starting note, then
  * nothing while they sing (a take on speakers, as the choir's no-headphones clip: Fly the Song on speakers); `countIn`: a
- * bar's count-in even when the song's own is off (a flight always counts in).
+ * bar's count-in even when the song's own is off (a flight always counts in); `firstNote`: the starting note under it, whatever else is heard.
  */
-export async function startRecording({ fromStart = false, quiet = false, countIn = false } = {}) {
+export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false } = {}) {
     if (!(await ready())) return;
     // The studio always records from the start (Hillel: "In the studio we should always rewind to
     // the start before recording"); Sing records from where it is.
@@ -1514,7 +1539,7 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
     const oneBar = perBar === 2 ? 4 : perBar;
     // Without headphones: the starting note under the count-in, ending a beat before they sing (the engine's `cue`), so they
     // start in tune with no backing reaching the mic.
-    const cue = silent ? startCue(oneBar) : null;
+    const cue = silent || firstNote ? startCue(oneBar, target) : null;
     engine.play({
         silent,
         fromSeconds: session.recordFrom,

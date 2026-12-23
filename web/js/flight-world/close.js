@@ -3,7 +3,8 @@
 // and then a tree whose leaves nearly brush you. Low things may stand under the way itself, always well under the lowest ring near them; tall ones
 // stand just outside everything you look at (passes.js, `corridor`).
 
-import { everyNote } from '../kite-game.js';
+import { heightsOf } from '../flight-frame.js';
+import { inThePicture } from '../kite-game.js';
 import { AFLOAT } from './passages.js';
 import { corridor } from './passes.js';
 import { DROP, RIPPLE, SMOKE } from './life/spray.js';
@@ -22,9 +23,10 @@ export function alongside(w, { sparse = false, pigments }) {
     const from = Math.max(leg.start, 7.5);
     const to = Math.min(leg.stop, course.beats + 3);
     if (to - from < 2) return;
-    const notes = everyNote([...course.notes, ...course.forks]);
-    const lowest = (beat) => Math.min(...notes.filter((note) => note.beat + note.length > beat - 2.5 && note.beat < beat + 2.5).map((note) => note.midi), course.high) - course.low;
-    const cap = (beat) => lowest(beat) * UNIT - RING;
+    const heights = heightsOf(course);
+    const notes = inThePicture(course);
+    const lowest = (beat) => Math.min(...notes.filter((note) => note.beat + note.length > beat - 2.5 && note.beat < beat + 2.5).map((note) => note.midi), course.high);
+    const cap = (beat) => heights(lowest(beat)) - RING;
     const sea = lay.now((from + to) / 2).sea > 0.5;
     const free = (x, beat, r) => lay.face(x, beat) < 0.03 && !clear(x, beat, r) && !lay.stone(x, beat, r) && !lay.lips.some((lip) => Math.abs(lip.beat - beat) < (lip.up ? KEEP : 2));
     /** A plant, no taller than there's room for. */

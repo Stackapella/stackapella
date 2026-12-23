@@ -219,6 +219,8 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.beta.submissions.retake` | `POST /api/admin/beta/submissions/{id}/retake` | An admin or editor | M2 |
 | `admin.beta.submissions.reject` | `POST /api/admin/beta/submissions/{id}/reject` | An admin | M2 |
 | `admin.beta.submissions.publish` | `POST /api/admin/beta/submissions/{id}/publish` | An admin | M2 |
+| `admin.beta.submissions.flight.use` | `POST /api/admin/beta/submissions/{id}/flight` | An admin | 2026-12-22 |
+| `admin.beta.submissions.flight.remove` | `DELETE /api/admin/beta/submissions/{id}/flight` | An admin | 2026-12-22 |
 | `admin.beta.guides.list` | `GET /api/admin/beta/guides` | An admin or editor | M2 |
 | `admin.beta.needs.show` | `GET /api/admin/beta/needs` | An admin or editor | L |
 | `admin.beta.clips.list` | `GET /api/admin/beta/clips` | An admin or editor | L |
@@ -486,6 +488,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.people.songs.create` | `POST /api/admin/people/{id}/songs` | An admin, in sudo | L |
 | `admin.people.refund` | `POST /api/admin/people/{id}/refund` | An admin, in sudo | L |
 | `templates.finishers` | `GET /api/templates/{id}/finishers` | Anyone | L |
+| `templates.flightVoices` | `GET /api/templates/{id}/flight-voices` | Anyone | 2026-12-22 |
 | `sets.create` | `POST /api/sets` | Anyone | Set links |
 | `sets.show` | `GET /api/sets/{code}` | Anyone | Set links |
 | `explore.list` | `GET /api/explore` | Anyone | N1 |
@@ -1724,6 +1727,28 @@ change the trims of a guide. A take in another key than the song's is `409 not_p
 | 200 | | `admin.beta.submission.update.json` | `admin.beta.submissions.publish.200.json` |
 | 409 | `not_publishable` | `error.json` | `admin.beta.submissions.publish.not_publishable.json` |
 
+#### `admin.beta.submissions.flight.use`
+
+"Use in Fly the Song" (docs/fly-easy-plan.md): an accepted take in another key than the song's is heard under anyone who flies the
+song in that key, in place of the one that key had. Nothing else ever plays it: it's no guide, and not in the catalogue.
+`publish` is `pending`, then `published` (or `failed`). `409 not_publishable` for a take in the song's own key (its voice
+everywhere already), one not accepted, or one whose recording is gone. Audited. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.beta.submission.update.json` | `admin.beta.submissions.flight.use.200.json` |
+| 409 | `not_publishable` | `error.json` | `admin.beta.submissions.flight.use.not_publishable.json` |
+
+#### `admin.beta.submissions.flight.remove`
+
+Out of the game again: its file is deleted, `publish` is `none`, and the take is kept. The same when asked twice. Forgetting the
+singer does this too; ending their access doesn't, as for a guide. Audited. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.beta.submission.update.json` | `admin.beta.submissions.flight.remove.200.json` |
+| 409 | `not_publishable` | `error.json` | `admin.beta.submissions.flight.remove.not_publishable.json` |
+
 #### `admin.beta.bar.show`
 
 The bar a beta singer's take must clear to be sent: `{ "pitchPercent": 90, "timingPercent": 80 }`
@@ -1924,7 +1949,10 @@ to hide it for good) the server treats an account as AI on unless `aiFeatures` i
 course without its `songPiece` steps. `practiceSet` (since 2026-11-26, the `practice_set` switch): Practise the set, for everyone once it's on, staff
 before. `nextPart` (since 2026-11-26, the `next_part` switch): the next part of your song, for everyone once
 it's on, staff before. `playAlong` (since 2026-12-01, the `play_along` switch, docs/play-along-plan.md): Play along on
-guitar or ukulele, for everyone once it's on, staff before. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
+guitar or ukulele, for everyone once it's on, staff before. `flySong` (since 2026-12-22, the `fly_song` switch,
+docs/kite-game-plan.md): Fly the Song is open to this visitor, for everyone (guests too) once it's on or for this account
+first: the game at `/fly-the-song` and the app's ways into it. Staff open the game either way, but see no way in from being
+staff alone. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
 `singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards in game mode. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email
@@ -3607,17 +3635,21 @@ on this project; `409 share_updating`: an earlier new mix for it is still being 
 way).
 
 **A flight of Fly the Song** (docs/fly-replay-plan.md, step 2): optional `flight`, what the page needs to fly the plane as it was
-sung, beside the mix it's heard with. `{ "v": 1, "land": 3141592653, "octave": -12, "shift": 3, "part": "soprano", "fork": null,
-"from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null }`, and no other field (`422`):
-- `v`, the rules' version, 1; `land`, the country's number (0 to 4294967295); `octave`, how far the tune is from the voice (-24 to 24,
+sung, beside the mix it's heard with. `{ "v": 1, "land": 3141592653, "octave": -12, "shift": 3, "open": 2.5, "part": "soprano", "fork": null,
+"from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null, "moment": "comet" }`, and no other field (`422`):
+- `v`, the rules' version, 1; `land`, the country's number, 0 to 281474976710655 (since 2026-12-23; before, to 4294967295): it says too which of the game's books of chances it's read by, so a shared flight is the
+  same land for ever; a page that doesn't know the book yet shows the newest it has, never an error; `octave`, how far the tune is from the voice (-24 to 24,
   by 12); `shift`, the key, in semitones from the song's own (-24 to 24);
+- `open` (optional, since 2026-12-22), how far its rings reached when it began, in semitones (1.1 to 2.5): left out or null, every ring was the closest;
 - `part`, the part flown, and `fork`, the part its forks lead to (null when it had none), both keys of the song's parts;
 - `line`, the singer's pitch: base64 of two bytes (little end first) for each 60th of a second from `from`, the first one's time in
   the song in seconds (-30 to 30); MIDI times 20, 480 to 2540, or 0 for no pitch. At most
   100,800 characters, a ten-minute mix and half a minute more;
 - `rings`, a letter a ring in order: `c` caught, `m` missed, `o` passed by for the other line; `forks`, the same for the second line's rings
   (each at most 2000).
-  They're shown as sent and never judged again.
+  They're shown as sent and never judged again;
+- `moment` (optional, since 2026-12-22, at most 40 characters), the rare moment the flight had, by the game's name for it, or null: the link's picture is then our
+  own painting of it, where there is one. A name the server doesn't know is kept as null, never a `422`. No words of the page or the card say it.
 - `409 flight_mismatch`: the project isn't from one of our songs, the song hasn't got the part, there are more rings than the part has
   notes, or the line runs more than 30 seconds past the mix.
 - While the `flight_shares` switch isn't on for this person the mix is shared and the flight isn't kept (`hasFlight` false).
@@ -7309,6 +7341,19 @@ two people did).
 | 200 |  | `templates.finishers.json` | `templates.finishers.200.json` |
 | 404 | `not_found` | `error.json` | `templates.finishers.not_found.json` |
 
+#### `templates.flightVoices`
+
+A library song's real voices in keys other than its own, for Fly the Song only (docs/fly-easy-plan.md): one for each part and key,
+for the song's notes as they are now. Its voice in its own key is the catalogue's. For whoever `templates.show` gives the
+song's voices to; a song that isn't in the library is `404 not_found` for everyone but admins and editors. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `templates.flightVoices.json` | `templates.flightVoices.200.json` |
+| 403 | `account_required` | `error.json` | `templates.flightVoices.account_required.json` |
+| 404 | `not_found` | `error.json` | `templates.flightVoices.not_found.json` |
+| 451 | `not_available_here` | `error.json` | `templates.flightVoices.not_available_here.json` |
+
 #### `sets.create`
 
 A director's set link (the `set_links` switch): a list of songs, each whole or one part, behind a short link that the
@@ -8385,7 +8430,7 @@ $harmony = [
     'createdAt' => '2026-10-26T14:05:00Z',
     // Its flight of Fly the Song as harmonies.create took it, and the song it was flown in; null without one, or while the
     // `flight_shares` switch isn't on for its sharer.
-    'flight' => ['v' => 1, 'land' => 3141592653, 'octave' => -12, 'shift' => 3, 'part' => 'soprano', 'fork' => null, 'from' => -1.6, 'line' => '...', 'rings' => 'ccmc', 'forks' => null, 'template' => ['id' => 'amazing-grace', 'version' => 6],
+    'flight' => ['v' => 1, 'land' => 3141592653, 'octave' => -12, 'shift' => 3, 'open' => 2.5, 'part' => 'soprano', 'fork' => null, 'from' => -1.6, 'line' => '...', 'rings' => 'ccmc', 'forks' => null, 'moment' => 'comet', 'template' => ['id' => 'amazing-grace', 'version' => 6],
         // The song as the game's rules read it: id, tempo, timeSignature, genre, chords, sections (phrases) and parts (key, name, melody, range, notes).
         'song' => ['id' => 'amazing-grace', 'tempo' => 80, ...],
         'beatZeroSeconds' => 1.66],               // where the song's first beat is in the mix

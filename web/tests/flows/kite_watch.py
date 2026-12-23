@@ -57,7 +57,7 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
-    f.go("/fly-the-song?land=77", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     f.run(HEADPHONES)
     assert f.js(PHASE) == "ready", f.js(ROOT + ".dataset.kiteError")
     lift_off(f)

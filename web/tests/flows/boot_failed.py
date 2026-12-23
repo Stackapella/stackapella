@@ -29,6 +29,16 @@ def journey(f):
     assert f.js(f"{FAILED}.querySelector('[data-boot-mail]').getBoundingClientRect().height") >= 44, "a 44 px target"
     f.shot("couldnt-load")
 
+    # On Fly the Song's address it stands on the game's paper (js/fly-boot.js), dark on light, with nothing over it.
+    f.chrome.send("Page.navigate", {"url": f.base + "/fly-the-song?api=mock&scenario="})
+    f.wait(f"location.pathname === '/fly-the-song' && {FAILED}", timeout=20, what="the message on the game's paper")
+    assert f.js("!!document.querySelector('[data-fly-paper]')"), "the paper under it"
+    assert f.js(f"getComputedStyle({FAILED}).color") == "rgb(33, 26, 21)", "dark words on the light paper"
+    assert f.js(f"(() => {{ const b = {FAILED}.querySelector('button'); const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }})()"), "Reload can be pressed"
+    f.shot("on-the-paper")
+    f.chrome.send("Page.navigate", {"url": f.base + "/?api=mock&scenario="})
+    f.wait(f"location.pathname === '/' && {FAILED}", timeout=20, what="the message again")
+
     # The line back: Reload brings the app, and no message.
     f.chrome.answer_cdn = serve
     f.run(f"{FAILED}.querySelector('button').click()")

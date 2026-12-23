@@ -15,6 +15,7 @@ use App\Support\Sharing\Flight;
 use App\Support\Sharing\FlightPainting;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\SharedPage;
+use App\Support\Templates\FlySong;
 use App\Support\Web\AppShell;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -61,6 +62,7 @@ final class HarmonyPageController extends Controller
 
         // A flight of Fly the Song flies again on its page; without its sharer's switch, it's a harmony like any other.
         $flies = $page['flight'] !== null;
+        $open = $flags->on(Flight::FLAG) && $flags->on(FlySong::FLAG);
         $request->attributes->set(SecurityHeaders::FLIGHT_PAGE, $flies);
 
         return response()->view($flies ? 'public.flight' : 'public.harmony', [
@@ -80,10 +82,11 @@ final class HarmonyPageController extends Controller
             'links' => [
                 'learn' => $song !== null ? Hosts::app('/?'.http_build_query(['song' => $song['slug'], 'ref' => $ref])) : null,
                 'app' => Hosts::app('/?'.http_build_query(['ref' => $ref])),
-                // Into the game from a flight, once it's open to everyone: until then these would lead to a page a friend can't have.
+                // Into the game from a flight, once sharing one and the game itself (fly_song) are both on for everyone, turned on in
+                // either order: until then these would lead to a page a friend can't have.
                 ...($flies ? [
-                    'sing' => $flags->on(Flight::FLAG) ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id])) : null,
-                    'fly' => $song !== null && $flags->on(Flight::FLAG) ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part']])) : null,
+                    'sing' => $open ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id])) : null,
+                    'fly' => $song !== null && $open ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part']])) : null,
                 ] : []),
                 // Report goes to the app's API, across origins when the hosts are apart.
                 'api' => Hosts::split() ? Hosts::appUrl() : null,

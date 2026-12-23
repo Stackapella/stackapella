@@ -4,7 +4,7 @@
 // their notes with MusicXML's syllables; a breath (`br`) is a breath mark on the note before it; the
 // chords go over the melody. Pitches are spelled in the song's key, as the Staff spells them.
 
-import { keySignature, spell, transposeKey } from './staff-layout.js';
+import { keySignature, spell, spellLine, transposeKey } from './staff-layout.js';
 import { bars as barsIn, meterChanges, wholeBarNumbers } from './theory.js';
 
 export const DIVISIONS = 24; // per quarter note: halves, thirds, quarters and eighths of a beat are whole numbers
@@ -84,8 +84,7 @@ function syllables(notes) {
     });
 }
 
-function pitchXml(pitch, key) {
-    const s = spell(pitch, key);
+function pitchXml(s) {
     return `<pitch><step>${STEPS[s.letter]}</step>${s.alter ? `<alter>${s.alter}</alter>` : ''}<octave>${s.octave}</octave></pitch>`;
 }
 
@@ -163,6 +162,7 @@ function partMeasures(part, template, bars, { first, melody }) {
     // The printed numbers (numberBars), so a download matches the singer's score; a pickup is the bar before the first.
     const pickups = bars[0]?.pickup ? 1 : 0;
     const printed = wholeBarNumbers(template, bars.length - pickups);
+    const spelled = spellLine([...(part.guide?.notes ?? [])].sort((a, b) => a.beat - b.beat).map((note) => note.pitch), key); // as measuresOf counts them
     return measuresOf(part, template, bars, { melody }).map(({ items, chords }, b) => {
         const bar = bars[b];
         let xml = `<measure number="${bar.pickup ? printed[0] - 1 : printed[b - pickups]}"${bar.pickup ? ' implicit="yes"' : ''}>`;
@@ -180,7 +180,7 @@ function partMeasures(part, template, bars, { first, melody }) {
             // A chord sits over the first note value of the stretch where it changes.
             for (const c of chords.filter((c) => c.at - c.offset === item.at)) xml += harmonyXml(c.chord, key, c.offset);
             xml += '<note>';
-            xml += item.rest ? '<rest/>' : pitchXml(item.pitch, key);
+            xml += item.rest ? '<rest/>' : pitchXml(spelled[item.note]);
             xml += `<duration>${item.d}</duration>`;
             if (item.tieIn) xml += '<tie type="stop"/>';
             if (item.tieOut) xml += '<tie type="start"/>';

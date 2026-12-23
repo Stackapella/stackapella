@@ -24,6 +24,7 @@ const GROWS = {
     prairie: { bough: 'broad', flowers: [['cup', 0xf0b23c], ['spike', 0xa678b4], ['wheat', 0xdcbc78], ['daisy', 0xfaf0d8]] },
     spring: { bough: 'blossom', flowers: [['cup', 0xf6cf5a], ['bell', 0x7c8ed2], ['daisy', 0xfdf6ec], ['poppy', 0xf08aa0]] },
     blossom: { bough: 'blossom', flowers: [['bell', 0x7b78c8], ['daisy', 0xfdf6ec], ['ball', 0xf0a0b8], ['cup', 0xf6d470]] },
+    starlit: { bough: 'blossom', flowers: [['daisy', 0xfbf7ea], ['cup', 0xf4cc58], ['bell', 0x7f9fdc], ['poppy', 0xec7f6c], ['daisy', 0xfdf6ec], ['umbel', 0xf6f2e4]] },
     fair: { bough: 'broad', flowers: [['tulip', 0xe8697c], ['tulip', 0xf4c65a], ['daisy', 0xfdf6ec], ['tulip', 0xe88a5a], ['bell', 0x7c8ed2]] },
     town: { bough: 'broad', flowers: [['spike', 0xb06fa6], ['daisy', 0xf8f3e6], ['poppy', 0xdc6f7e], ['umbel', 0xf6f2e4], ['cup', 0xf0b84a]] },
 };

@@ -21,6 +21,7 @@ use App\Http\Controllers\Public\EmbedHarmonyController;
 use App\Http\Controllers\Public\FeaturePagesController;
 use App\Http\Controllers\Public\ForPagesController;
 use App\Http\Controllers\Public\GalleryPagesController;
+use App\Http\Controllers\Public\GamePagesController;
 use App\Http\Controllers\Public\HarmonyPageController;
 use App\Http\Controllers\Public\IndexNowKeyController;
 use App\Http\Controllers\Public\InfoPagesController;
@@ -171,6 +172,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/compare/{slug}', [ComparePagesController::class, 'show'])->where('slug', '[a-z0-9-]{1,40}')->middleware(['nexus', 'throttle:public-pages'])->name('compare.page');
             // The singing test's page (SitePagesController::singingTest): not found while the test isn't on for everyone.
             Route::get('/singing-test', [SitePagesController::class, 'singingTest'])->middleware(['nexus', 'throttle:public-pages'])->name('singing-test.page');
+            // Fly the Song's page (GamePagesController): not found while fly_song isn't on for everyone.
+            Route::get('/games/fly-the-song', [GamePagesController::class, 'flyTheSong'])->middleware(['nexus', 'throttle:public-pages'])->name('games.fly');
             Route::get('/about', [SitePagesController::class, 'about'])->middleware(['nexus', 'throttle:public-pages'])->name('about.page');
             // About AI voices (docs/ai-voices-build-plan.md): unlisted, noindex until ai_voices is on.
             Route::get('/about/ai-voices', [SitePagesController::class, 'aiVoices'])->middleware(['nexus', 'throttle:public-pages'])->name('ai-voices.page');

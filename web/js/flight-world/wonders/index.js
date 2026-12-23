@@ -3,6 +3,7 @@
 // the seconds since each began. Nothing here stands between the plane and its next ring, and nothing is a person.
 
 import * as THREE from 'three';
+import { heightsOf } from '../../flight-frame.js';
 import { RUN, strideOf } from '../life/beasts.js';
 import { clamp, ease } from '../life/rig.js';
 import { DROP, RIPPLE, SMOKE } from '../life/spray.js';
@@ -11,8 +12,9 @@ import { butterflies, fireflies, petals, starlings } from './flocks.js';
 import { bisonOf, dolphinOf } from './herds.js';
 import { fireworks, meteors } from './lights.js';
 import { balloons, tallShip } from './made.js';
-import { wondersFor } from './when.js';
+import { dice, seedOf, WORLDS } from '../worlds.js';
 import { BURSTS } from './farewell.js';
+import { drawingOf } from './moments.js';
 
 /** `uIce` the water is frozen; `uStarry` the stars lie in it; `uSeaGlow` it lights where it breaks; `uRafts` petals on it; `uLupin` how far the blue has run, where from, and how much; `uRain` a shower far off, `uBow` its rainbow and `uFlicker` the lightning in it; `uHearth` how many of the castle's windows are lit; `uFlash` light thrown on the sky low down; `uBurst` the brightest fireworks now, for the water: where (x, z) and how bright, `uBurstInk` their colors; `uMoonDisc` the moon's size. */
 export function wonderUniforms(U, { ice = false } = {}) {
@@ -26,10 +28,10 @@ export function wonderUniforms(U, { ice = false } = {}) {
     U.uRainAt = { value: 0.3 };
 }
 
-export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, air, rare = null }) {
+export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, clear, air, stage, seed, range, bake }) {
     const spb = course.secondsPerBeat;
     const pace = BEAT / spb; // units a second the flight goes
-    const high = (course.high - course.low) * UNIT;
+    const high = heightsOf(course)(course.high);
     const list = [];
     const mid = new THREE.Vector3();
     const sunSide = morning.dusk < 0 ? -1 : 1;
@@ -80,6 +82,8 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
         },
         meteors() {
             const made = meteors(scene, U, { phone, roll, keep, still });
+            // On a moonless night the stars fall by themselves.
+            if (WORLDS[world].moonless) return { run(t) { made.mesh.visible = t > 0 && !still && t < 24; made.u.uT.value = t; } };
             const home = U.uMoon.value.clone();
             home.x = Math.max(-0.12, Math.min(0.12, home.x)); // all of it in a phone's picture
             U.uMoonDisc.value = 2;
@@ -288,9 +292,36 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
         },
     };
 
-    for (const { name, beat } of wondersFor(world, course, rare)) {
+    for (const { name, beat } of [...stage.wonders, ...stage.moments.filter(({ name }) => stage.table[name].house)]) {
         const made = MAKE[name](beat);
         if (made) list.push({ name, beat, early: 0, ...made, t: null });
+    }
+
+    // This flight's moments (moments.js), each drawn by a file of its own, and in the picture only from its coming to its going.
+    const acts = [];
+    for (const moment of stage.moments) {
+        const { name, beat } = moment;
+        const { house, lead, lasts, still: at = null } = stage.table[name];
+        const draw = drawingOf(name);
+        if (house || !draw || (still && at === null)) continue;
+        const made = draw({
+            scene, U, keep, phone, still, pixels, roll: dice(seed ^ seedOf(name) ^ 0x5e1), lay, course, beat, BEAT, UNIT, spb, pace, high, sunSide, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, world, pigments, taken, clear, air, range, bake, lead, lasts,
+        });
+        made.things.forEach((thing) => (thing.visible = false));
+        acts.push({ ...moment, ...made, lead, lasts, at, t: null, on: 0, shown: false });
+    }
+    function perform(act, now, dt, camera, plane) {
+        if (act.dawn) act.t = U.uDawn.value > 0 ? (act.t === null ? 0 : act.t + dt) : null;
+        else act.t = now <= course.beats ? (now - act.beat) * spb : (act.t ?? (now - act.beat) * spb) + dt;
+        const here = act.t !== null && act.t >= -act.lead && act.t < act.lasts;
+        act.on = still ? clamp(act.on + (here ? dt : -dt) / 1.5) : here ? 1 : 0; // with reduced motion it only comes and goes, as slow as breath
+        const shown = here || act.on > 0;
+        if (shown !== act.shown) {
+            act.shown = shown;
+            act.things.forEach((thing) => (thing.visible = shown));
+            if (!shown) act.rest?.();
+        }
+        if (shown) act.run(still ? act.at : act.t, now, camera, plane, still ? 0 : dt, act.on);
     }
 
     return {
@@ -303,6 +334,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                 one.t = beat <= course.beats ? (beat - one.beat) * spb : (one.t ?? (beat - one.beat) * spb) + dt;
                 if (one.t >= -one.early || still) one.run(one.t, beat, camera, plane, still ? 0 : dt);
             }
+            for (const act of acts) perform(act, beat, dt, camera, plane);
         },
     };
 }

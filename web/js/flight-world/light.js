@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { AZIMUTH } from './mornings.js';
 import { pigment } from './paint.js';
+import { hourAt } from './worlds.js';
 
 // Sky from overhead to the horizon (top, high, mid, low, edge), the wash round the sun (glow), the sun, the clouds' lit and shaded
 // sides, the light and the shade's fill (they multiply the land's pigments), the air far off (away from the sun and toward it).
@@ -44,10 +45,45 @@ const DAWN = [
 
 // A world's own palette: what each hour's colors lean toward, and how far (`pull`), with any number it changes.
 const SKIES = {
+    // The night is the wonder here, so it's the clearest there is: ink overhead, and a light along the hills that never quite goes.
+    starlit: { day: { top: 0x2f7fcb, high: 0x63a9e2, mid: 0xa2d0ec, low: 0xd8ebee, edge: 0xfdf2d8, airCool: 0x9ec8ea, airWarm: 0xeeeadb }, pull: 0.6, clouds: -0.05,
+        night: { top: 0x081242, high: 0x102868, mid: 0x1f4c92, low: 0x4285b4, edge: 0x9accd2, glow: 0x9fc4d2, cloudLit: 0x6f94c8, cloudShade: 0x1d3a74, light: 0x7c97d6, fill: 0x3f5fa2, airCool: 0x35669f, airWarm: 0x5c93b8 },
+        gloam: { top: 0x15307c, high: 0x3561ac, mid: 0x8b98d2, low: 0xf2b09c, edge: 0xffd9a0, glow: 0xffd9a8, cloudLit: 0xf5a49c, cloudShade: 0x5a62a6, light: 0xc3bbe0, fill: 0x5670b4, airCool: 0x6a86c8, airWarm: 0xe6b6ac } },
     // Snow is only as white as what's round it is dark: a deep clear sky, and blue in every shadow.
     winter: { day: { top: 0x2f6cb8, high: 0x5d9ad8, mid: 0x9cc6ea, low: 0xd0e4f2, edge: 0xffeed6, light: 0xfff2dc, cloudLit: 0xffffff, cloudShade: 0x98b0dc, fill: 0x86a6e0, airCool: 0xa6c4ea, airWarm: 0xf0e2dc }, pull: 0.9, air: 0.95, mist: 0.02, clouds: 0.02 },
-    gold: { day: { top: 0x4f93c8, high: 0x8cc0de, mid: 0xcfe0dc, low: 0xf6ead0, edge: 0xffefc4, fill: 0xbccbd8, airCool: 0xd9dcd2, airWarm: 0xfbe9c4 }, pull: 0.6, clouds: -0.08 },
-    sea: { day: { top: 0x3f8ccc, high: 0x74b8e0, mid: 0xa9d8e6, low: 0xd8eeea, edge: 0xf4f6e6, airCool: 0xb9dbe4, airWarm: 0xe6f0e4 }, pull: 0.7, air: 1.25, clouds: 0.02 },
+    // Gold in the air by day; and a hunter's moon, amber, over plum-colored hills.
+    harvest: { day: { top: 0x5383b6, high: 0x8fb2ca, mid: 0xcbd6cb, low: 0xf3e0b6, edge: 0xffe3a8, airCool: 0xc3ccd2, airWarm: 0xf8e4bc }, pull: 0.6,
+        night: { top: 0x15123a, high: 0x2b2156, mid: 0x50396c, low: 0x8c5f72, edge: 0xcf9670, glow: 0xd9a67c, cloudLit: 0x967a9e, cloudShade: 0x2f2752, light: 0xbfa6c4, fill: 0x504c84, airCool: 0x4a4174, airWarm: 0x92697a } },
+    // Soft, wet air; and a night as green as the river is deep.
+    river: { day: { top: 0x4a86b0, high: 0x86b4c8, mid: 0xbcd8d4, low: 0xe2ecd8, edge: 0xf6f2d8, airCool: 0xa8ccd2, airWarm: 0xe6ecd8 }, pull: 0.6,
+        night: { top: 0x041424, high: 0x0a2c42, mid: 0x154c60, low: 0x317884, edge: 0x84bca8, glow: 0x90c2ae, cloudLit: 0x5e96a2, cloudShade: 0x143a4a, light: 0x8abac2, fill: 0x32627a, airCool: 0x28606f, airWarm: 0x4e8c8e } },
+    hills: { day: { top: 0x4f93c8, high: 0x8cc0de, mid: 0xcfe0dc, low: 0xf6ead0, edge: 0xffefc4, airCool: 0xd9dcd2, airWarm: 0xfbe9c4 }, pull: 0.6, clouds: -0.08,
+        night: { top: 0x11113e, high: 0x272462, mid: 0x4b3d80, low: 0x875e8a, edge: 0xc08a8c, glow: 0xc9988f, cloudLit: 0x8e78a8, cloudShade: 0x2c2a5c, light: 0xab9ed2, fill: 0x4f4e90, airCool: 0x474484, airWarm: 0x85658e } },
+    sea: { day: { top: 0x3f8ccc, high: 0x74b8e0, mid: 0xa9d8e6, low: 0xd8eeea, edge: 0xf4f6e6, airCool: 0xb9dbe4, airWarm: 0xe6f0e4 }, pull: 0.7, air: 1.25, clouds: 0.02,
+        night: { top: 0x03173c, high: 0x073262, mid: 0x0e5886, low: 0x2c8ca4, edge: 0x84ccc4, glow: 0x92d0c6, cloudLit: 0x5fa0ba, cloudShade: 0x123e66, light: 0x86bede, fill: 0x2c6a94, airCool: 0x1f668c, airWarm: 0x4696a6 } },
+    // Lilac all day, and a night that never gets further than violet, with mist in it.
+    evening: { day: { top: 0x5f78be, high: 0x929fd8, mid: 0xc3c0e4, low: 0xe8d8e6, edge: 0xfbe8dc, airCool: 0xb6b6de, airWarm: 0xecd9de }, pull: 0.7, mist: 0.05,
+        night: { top: 0x25265f, high: 0x3f4080, mid: 0x6763a2, low: 0x9788b8, edge: 0xc8b0c8, glow: 0xceb8cc, cloudLit: 0xa497c8, cloudShade: 0x44437c, light: 0xb2aade, fill: 0x5e5fa2, airCool: 0x5c5c9c, airWarm: 0x9184b4 } },
+    // Silver light under a big sky; and a far northern summer's night, when it never quite gets dark.
+    highlands: { day: { top: 0x55799e, high: 0x87a5bf, mid: 0xb4c8d3, low: 0xd8dfdc, edge: 0xf0ead8, airCool: 0xa9bccf, airWarm: 0xdfe2dc }, pull: 0.65, clouds: 0.05, starry: 0.3,
+        night: { top: 0x2a4276, high: 0x4a6b9e, mid: 0x7f9fba, low: 0xb2c6be, edge: 0xe6d6ae, glow: 0xe6d8b8, cloudLit: 0xa4b4c8, cloudShade: 0x55709a, light: 0xa8bad6, fill: 0x5a78a8, airCool: 0x6786ac, airWarm: 0xa0b4bc } },
+    // The clear, dark blue of thin air; and at night the snow lit like day.
+    mountains: { day: { top: 0x1c5cb4, high: 0x4288d8, mid: 0x86bcec, low: 0xc4e2f4, edge: 0xf6f4ea, airCool: 0x86b4e6, airWarm: 0xd4e4f0 }, pull: 0.7, air: 1.15, clouds: -0.03,
+        night: { top: 0x050c2e, high: 0x0c265c, mid: 0x1e569a, low: 0x529aca, edge: 0xaed6e4, glow: 0xb4d6e2, cloudLit: 0x88b0dc, cloudShade: 0x1f427e, light: 0xa6c2ee, fill: 0x3f66ac, airCool: 0x2f6aac, airWarm: 0x6aa2ca } },
+    prairie: { day: { top: 0x2f8abc, high: 0x6cb8d6, mid: 0xb4dede, low: 0xf0ecc8, edge: 0xffe8b0, airCool: 0xc4dcd4, airWarm: 0xfae8bc }, pull: 0.65, clouds: -0.05,
+        night: { top: 0x0e0f32, high: 0x1f1d50, mid: 0x40316c, low: 0x824a70, edge: 0xe0865e, glow: 0xe49a6c, cloudLit: 0x846090, cloudShade: 0x292450, light: 0xa898c4, fill: 0x45427e, airCool: 0x403a72, airWarm: 0x885874 } },
+    // New light, rinsed; and a night like the inside of a shell.
+    spring: { day: { top: 0x4a9cd8, high: 0x84c4ea, mid: 0xbce4ee, low: 0xe2f4e6, edge: 0xfcf8dc, airCool: 0xb2dcea, airWarm: 0xeaf4e2 }, pull: 0.7,
+        night: { top: 0x112a5e, high: 0x24508c, mid: 0x4884b0, low: 0x84b8bc, edge: 0xd4dcba, glow: 0xd8dcbe, cloudLit: 0x8cb6cc, cloudShade: 0x2c5688, light: 0xa2c2e0, fill: 0x4c78b0, airCool: 0x447cb0, airWarm: 0x80b0bc } },
+    // Everything a little pink, the night too.
+    blossom: { day: { top: 0x6a98d4, high: 0x9fbfe8, mid: 0xd0d8f0, low: 0xf4dfe8, edge: 0xfff0e4, airCool: 0xc4cdea, airWarm: 0xf4e0e4 }, pull: 0.75,
+        night: { top: 0x1c1746, high: 0x392b6c, mid: 0x684a90, low: 0xa874a6, edge: 0xe4acb8, glow: 0xe8b8bc, cloudLit: 0xb28cb8, cloudShade: 0x42346e, light: 0xc2a8de, fill: 0x5c5098, airCool: 0x5a4a90, airWarm: 0xa07aa8 } },
+    // The bluest of days, and a violet night with the day's warmth still along the hills.
+    fair: { day: { top: 0x2a86d8, high: 0x5cb0ee, mid: 0x9cd6f6, low: 0xd6f0f4, edge: 0xfffae0, airCool: 0x98d0f2, airWarm: 0xe6f2e6 }, pull: 0.7,
+        night: { top: 0x120f4a, high: 0x292682, mid: 0x5046a4, low: 0x906cb2, edge: 0xe4a2a4, glow: 0xe6b0a8, cloudLit: 0x9a84c4, cloudShade: 0x322f78, light: 0xb0a4e4, fill: 0x504ea4, airCool: 0x4c48a0, airWarm: 0x8e70ae } },
+    // Hazy and warm, as a photograph gone gold; and lamplight in the air at night.
+    town: { day: { top: 0x5088b8, high: 0x8cb4cc, mid: 0xc4d8d4, low: 0xeee8cc, edge: 0xfdeec4, airCool: 0xbcd0d0, airWarm: 0xf2e8c8 }, pull: 0.6,
+        night: { top: 0x0e1d38, high: 0x1f3c56, mid: 0x436470, low: 0x8a8c70, edge: 0xdab67a, glow: 0xdeba86, cloudLit: 0x7e9498, cloudShade: 0x263f54, light: 0xa4b4c0, fill: 0x41607e, airCool: 0x3b5c70, airWarm: 0x7e8674 } },
 };
 
 // Evenings and mornings differ too: what a song's sunset and sunrise lean toward, chosen by its seed (or named by its world).
@@ -57,9 +93,14 @@ const MOODS = {
     clear: { top: 0x2f649f, high: 0x5fa0b8, mid: 0xc3cdb0, low: 0xffc98a, edge: 0xffe29a, glow: 0xffeeb0, cloudLit: 0xffb083, cloudShade: 0x6b7aa6, airCool: 0x86a2ba, airWarm: 0xffcf98 },
     // Evenings of their own: a prairie's after rain, a loch's, the snow's.
     storm: { top: 0x2c3f74, high: 0x5d6f9c, mid: 0xb08aa0, low: 0xf58f56, edge: 0xffbe5a, glow: 0xffd884, cloudLit: 0xff9a62, cloudShade: 0x47507c, airCool: 0x7a7ea6, airWarm: 0xffae70, light: 0xffba78 },
+    // A clear evening after a warm day: blue still overhead, and all the gold along the hills.
+    lantern: { top: 0x2a5cac, high: 0x6a9ad6, mid: 0xe4c4c4, low: 0xffb888, edge: 0xffdc94, glow: 0xffe9b0, cloudLit: 0xffb494, cloudShade: 0x7a7ab8, airCool: 0x93a4d4, airWarm: 0xffc898 },
     violet: { top: 0x3b4796, high: 0x7f74bc, mid: 0xc792c0, low: 0xf2a3a0, edge: 0xffcf9a, glow: 0xffdfae, cloudLit: 0xf79cae, cloudShade: 0x665aa4, airCool: 0x9a88c6, airWarm: 0xf6b3a8 },
     ice: { top: 0x3a62b4, high: 0x7f9ada, mid: 0xc9a8d4, low: 0xffb3b0, edge: 0xffd7b4, glow: 0xffe6c8, cloudLit: 0xffb2bc, cloudShade: 0x7480c0, light: 0xffc6a4, fill: 0x7f92da, airCool: 0xa3a8de, airWarm: 0xffc4bc },
     // And mornings.
+    // A harbor's kind of dawn: everything blue and violet mist, and one small orange sun.
+    impression: { top: 0x5a7cc0, high: 0x7893ce, mid: 0x93a1d8, low: 0x9fa8dc, edge: 0xb2b0dc, glow: 0xccb2d0, sun: 0xff6a2b, cloudLit: 0xcab6d8, cloudShade: 0x7a86c2, light: 0xdfc6cc, fill: 0x8496d8, airCool: 0x8ea3da, airWarm: 0xa2a8da },
+    cradle: { top: 0x4a86d2, high: 0x92b6ea, mid: 0xf0c6d4, low: 0xffc6ae, edge: 0xffe6b0, glow: 0xfff2cc, sun: 0xfffae0, cloudLit: 0xffd2cc, cloudShade: 0x9a98d2, light: 0xffe8c4, fill: 0x90acdf, airCool: 0xc0c6ea, airWarm: 0xffdcc2 },
     pearl: { top: 0x3570c6, high: 0x6fa2e4, mid: 0xaec2ee, low: 0xeec4da, edge: 0xffdcba, glow: 0xfff4dc, sun: 0xfffaf0, cloudLit: 0xffe6e2, cloudShade: 0x8c9cd8, light: 0xffe9d2, fill: 0x86a6ea, airCool: 0xb6c8f2, airWarm: 0xffdcd2 },
     honey: { top: 0x5a86b8, high: 0xa9bcc8, mid: 0xecd3a8, low: 0xffc774, edge: 0xffdc84, glow: 0xffe89c, sun: 0xfff0bc, cloudLit: 0xffd8a0, cloudShade: 0xa58fae, light: 0xffd890, fill: 0x94a0c6, airCool: 0xd6bfa8, airWarm: 0xffcf80 },
     aqua: { top: 0x1c74be, high: 0x4fa9d6, mid: 0x9fdad6, low: 0xffdba8, edge: 0xffc684, glow: 0xffdf9c, sun: 0xfff2c4, cloudLit: 0xffa98c, cloudShade: 0x5f7fbc, light: 0xffe2ae, fill: 0x74b0d8, airCool: 0x86c6d8, airWarm: 0xffcf9a },
@@ -82,7 +123,7 @@ const ease = (t) => t * t * (3 - 2 * t);
  * The hour's light, written into the scene's uniforms: `hour(p, dawn, brink)` with the song's progress `p` (0 to 1), the dawn after
  * it (0 to 1) and the height of the hills where the sun meets them; `morning` (mornings.js) says where it goes down and comes up, and in what colors. Returns the day it made (`{ night, dusk, height, sun, ... }`, the same object each time).
  */
-export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {}, air = null } = {}) {
+export function lightRig(U, { sky = null, from = 0, hours = null, mood = 'gold', morning = {}, air = null } = {}) {
     const lean = SKIES[sky];
     const keysOf = (list, dawn) => list.map((key) => {
         const made = { ...key };
@@ -91,11 +132,16 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {},
             // A world's palette is strongest in full day and gives way to the sunset's and the night's own colors.
             if (lean?.day[name] !== undefined) made[name].lerp(pigment(lean.day[name]), lean.pull * Math.max(0, 1 - key.night - key.dusk * (dawn ? 0.9 : 0.8)));
         }
+        // And its dusk's and its night's own, as the dark comes on.
+        const gloaming = !dawn && key.at === 0.76;
+        if (gloaming) for (const [name, hex] of Object.entries(lean?.gloam ?? {})) made[name].copy(pigment(hex));
+        for (const [name, hex] of Object.entries((!gloaming && lean?.night) || {})) made[name].lerp(pigment(hex), 0.9 * key.night);
         // An evening gives way to the night; a morning's own colors stay once they've come.
         const own = dawn ? (morning.sky && MOODS[morning.sky]) || MOODS.gold : MOODS[mood];
-        const much = dawn && morning.sky ? 0.86 * (1 - key.night) ** 0.5 : (mood === 'gold' ? 0 : 0.92) * key.dusk ** 0.42 * (1 - key.night) ** 0.5;
+        const much = dawn && morning.sky ? 0.86 * (1 - key.night) ** 0.5 : (mood === 'gold' || (gloaming && lean?.gloam) ? 0 : 0.92) * key.dusk ** 0.42 * (1 - key.night) ** 0.5;
         for (const [name, hex] of Object.entries(own)) made[name].lerp(pigment(hex), much);
         made.air *= lean?.air ?? 1;
+        made.stars *= lean?.starry ?? 1;
         made.mist = Math.min(1, key.mist + (lean?.mist ?? 0));
         made.clouds += lean?.clouds ?? 0;
         if (air && !dawn) {
@@ -124,7 +170,7 @@ export function lightRig(U, { sky = null, from = 0, mood = 'gold', morning = {},
 
     return function hour(p, dawn = 0, brink = 0) {
         const keys = dawn > 0 ? dawns : days;
-        const x = dawn > 0 ? Math.min(1, dawn) : Math.min(1, Math.max(0, from + (1 - from) * p));
+        const x = dawn > 0 ? Math.min(1, dawn) : hourAt({ from, hours }, p);
         let i = 0;
         while (i < keys.length - 2 && x > keys[i + 1].at) i++;
         const a = keys[i];
@@ -167,9 +213,11 @@ export function lightUniforms(U) {
     for (const name of ['uTop', 'uHigh', 'uMid', 'uLow', 'uEdge', 'uGlow', 'uSunColor', 'uCloudLit', 'uCloudShade', 'uLightColor', 'uFill', 'uAirCool', 'uAirWarm', 'uRim']) U[name] ??= { value: new THREE.Color() };
     for (const name of ['uSun', 'uMoon', 'uLight']) U[name] ??= { value: new THREE.Vector3() };
     for (const name of ['uNight', 'uDusk', 'uDawn', 'uStars', 'uClouds', 'uMist', 'uMistY', 'uSunUp', 'uRays', 'uBloom', 'uTime', 'uStill', 'uAurora', 'uClear', 'uHalo', 'uCloudShadow', 'uGrade']) U[name] ??= { value: 0 };
-    for (const name of ['uAirFar', 'uHaze', 'uDisc', 'uStreaks']) U[name] ??= { value: 1 };
+    for (const name of ['uAirFar', 'uHaze', 'uDisc', 'uStreaks', 'uMoonlit']) U[name] ??= { value: 1 };
     U.uShade ??= { value: new THREE.Vector4() };
     U.uBend ??= { value: new THREE.Vector2(0, 1000) }; // a canyon's bend (canyon.js)
+    U.uGalaxy ??= { value: new THREE.Vector2(0, 1) }; // the great sky, and the first star out in it (sky.js)
+    U.uFirst ??= { value: new THREE.Vector4(0, 1, 0, 0) };
     U.uGorge ??= { value: new THREE.Vector3(0, 0, 0) };
     U.uSea ??= { value: new THREE.Vector4(-100, 0, 1, 0) };
     return U;

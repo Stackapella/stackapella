@@ -415,8 +415,10 @@ const ReviewTake = {
                     </template>
                     <!-- Sung in another key: kept for Hillel, and never published. -->
                     <template v-else-if="item.status === 'accepted' && otherKey">
-                        <p class="flex-1 text-sm text-cream max-sm:basis-full" data-kept>{{ t('admin.review.kept', { key: otherKey }) }}</p>
+                        <p class="flex-1 text-sm text-cream max-sm:basis-full" data-kept>{{ item.publish === 'published' ? t('admin.review.inFlight', { key: otherKey }) : item.publish === 'pending' ? t('admin.review.publishing') : item.publish === 'failed' ? t('admin.review.publishFailed') : t('admin.review.kept', { key: otherKey }) }}</p>
                         <button v-if="master" type="button" class="btn-primary" :disabled="busy" data-download-take @click="download"><Icon name="download" :size="16" /> {{ t('admin.review.download') }}</button>
+                        <button v-if="isAdmin && ['none', 'failed'].includes(item.publish)" type="button" class="btn-secondary" :disabled="busy" data-use-in-flight @click="useInFlight">{{ t('admin.review.useInFlight') }}</button>
+                        <button v-else-if="isAdmin && item.publish === 'published'" type="button" class="btn-secondary" :disabled="busy" data-remove-from-flight @click="removeFromFlight">{{ t('admin.review.removeFromFlight') }}</button>
                         <button v-if="isAdmin" type="button" class="btn-secondary" :disabled="busy" data-review-new-take @click="askNewTake">{{ t('admin.newTake.button') }}</button>
                     </template>
                     <template v-else-if="item.status === 'accepted'">
@@ -782,6 +784,13 @@ const ReviewTake = {
         async publish() {
             if (!(await this.saveAdjust())) return;
             await this.run(() => api.admin.beta.submissions.publish(this.item.id), t('admin.review.publishingAgain'));
+        },
+        /** The voice under a singer in Fly the Song, in this key (docs/fly-easy-plan.md): put there, and taken out again. */
+        async useInFlight() {
+            await this.run(() => api.admin.beta.submissions.useInFlight(this.item.id), t('admin.review.usingInFlight'));
+        },
+        async removeFromFlight() {
+            await this.run(() => api.admin.beta.submissions.removeFromFlight(this.item.id), t('admin.review.removedFromFlight'));
         },
         /** Someone else decided first, or it can't be published: the take is shown as it is now. */
         refusal(error) {

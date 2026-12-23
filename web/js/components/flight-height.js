@@ -4,53 +4,79 @@
 // overlay, makes it hard to follow everything".
 //
 // The strip: The notes ahead are
-// bars at their heights, as in Sing's Notes view, as tall as the wind's reach and as long as they're held, coming to the
+// bars at their heights, as in Sing's Notes view, as tall as their rings reach and as long as they're held, coming to the
 // plane at its own height. The next one is outlined with the way to it; caught, it fills and gets its tick; gone by, it fades
 // at once. Held off the note, a word by the plane says which way (in place of "a little high", which said what was wrong).
 //
 // The view calls `draw({ course, state, scene, position })` on each of its frames, `position` the audio clock's beat: nothing
 // here keeps time, so a still frame is a true one and reduced motion shows the same thing. What's next, caught and gone is
-// kite-game.js's (marksAt, wayTo). `scene.project(beat, midi)`, where the scene has it, puts the word at the plane.
+// kite-game.js's (marksAt); when the word comes and goes and where it stands is flight-sign.js's, by what `scene.inSight()` says to keep off.
 
 import { tk } from '../i18n.js';
-import { everyNote, marksAt, wayTo } from '../kite-game.js';
+import { staffIn } from '../flight-frame.js';
+import { CARD, PAPER, SECOND } from '../flight-paper.js';
+import { LINES } from '../flight-staff.js';
+import { outside } from '../flight-reach.js';
+import { flightSign, signPlace } from '../flight-sign.js';
+import { wordsRoom } from '../flight-words.js';
+import { everyNote, marksAt } from '../kite-game.js';
 
 const NOW_AT = 0.2; // the plane's nose, across the strip
 const PER_SECOND = 62; // px a second of song, so a quick note is still a bar
 const CAUGHT = '#2c7a60'; // the world's own green for a ring flown through
-const GROUND = 'rgba(247, 240, 225, 0.94)'; // the card's paper: its own ground and edge, over snow, a red sky or the night alike
-const PAPER = '#f7f0e1';
+/** The word's own slip of the same paper: dark on it, and a fine dark rim and a deeper shadow where the sky or the snow behind is as pale. */
+const TAG = { ...CARD, ...SECOND, lineHeight: 1, boxShadow: '0 0 1.5px rgba(50, 30, 40, 0.8), 0 1px 3px rgba(50, 30, 40, 0.4), 0 5px 12px rgba(50, 30, 40, 0.32)' };
+const GROUND = PAPER; // the card's paper: its own ground and edge, over snow, a red sky or the night alike
 const WAY_WORDS = { higher: tk('kite.height.higher'), lower: tk('kite.height.lower') };
-const KEEP_SECONDS = 0.4; // a gap in the voice this short keeps the word up
 const EDGE = 9; // room over the highest bar and under the lowest
 
 /** The side view on `g`, `w` by `h` CSS px. Exported for the picture checks. */
 export function drawHeight(g, w, h, { course, state, position }, { ink, accent }) {
-    const low = course.low + 1.5; // half the sky kept round the notes is enough here
-    const high = course.high - 1.5;
+    const { stepOf } = staffIn(course);
+    const low = stepOf(course.low + 1.5); // half the sky kept round the notes is enough here
+    const high = stepOf(course.high - 1.5);
     const row = (h - 2 * EDGE) / (high - low);
-    const y = (midi) => EDGE + (high - Math.max(low, Math.min(high, midi))) * row;
+    const line = (step) => EDGE + (high - Math.max(low, Math.min(high, step))) * row;
+    const y = (midi) => line(stepOf(midi));
     const now = Math.round(w * NOW_AT);
     const beatPx = Math.max(PER_SECOND, w / 7.5) * course.secondsPerBeat;
     const x = (beat) => now + (beat - position) * beatPx;
-    const barH = Math.max(9, 2 * course.tolerance * row);
+    /** A note's bar, as far up and down as its ring reaches. */
+    const barOf = ({ note, reach }) => {
+        const [top, foot] = [y(note.midi + reach.up), y(note.midi - reach.down)];
+        const more = Math.max(0, 9 - (foot - top)) / 2;
+        return { top: top - more, foot: foot + more };
+    };
     const marks = marksAt(state, course, position).flatMap((mark) => everyNote([mark.note]).map((note) => ({ ...mark, note }))).filter(({ note }) => x(note.beat) < w && x(note.beat + note.length) > 0);
     const next = marks.findLast((m) => m.kind === 'next' && m.note.beat <= position) ?? marks.find((m) => m.kind === 'next');
 
     g.clearRect(0, 0, w, h);
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    const bar = ({ note, kind, fork, alpha }) => {
+    // The staff's lines the song comes near, as in the picture.
+    g.strokeStyle = ink;
+    g.lineWidth = 1;
+    g.globalAlpha = 0.22;
+    for (const step of LINES) {
+        if (step < low || step > high) continue;
+        g.beginPath();
+        g.moveTo(0, line(step));
+        g.lineTo(w, line(step));
+        g.stroke();
+    }
+    g.globalAlpha = 1;
+    const bar = ({ note, kind, fork, alpha, reach }) => {
+        const { top, foot } = barOf({ note, reach });
         const left = x(note.beat) + 1;
         const width = Math.max(7, x(note.beat + note.length) - left - 2);
         g.globalAlpha = alpha;
         g.beginPath();
-        g.roundRect(left, y(note.midi) - barH / 2, width, barH, Math.min(6, barH / 2, width / 2));
+        g.roundRect(left, top, width, foot - top, Math.min(6, (foot - top) / 2, width / 2));
         if (kind === 'caught') {
             g.fillStyle = CAUGHT;
             g.fill();
         } else if (kind === 'next') {
-            const level = Math.abs(state.y - note.midi) <= course.tolerance;
+            const level = !outside(reach, state.y - note.midi);
             g.fillStyle = level ? '#ffd98a' : '#fffdf7'; // in line with it: it fills with light, as the ring does
             g.fill();
             g.strokeStyle = accent;
@@ -101,8 +127,8 @@ export function drawHeight(g, w, h, { course, state, position }, { ink, accent }
         g.moveTo(now + 4, planeY);
         g.lineTo(at, planeY);
         const up = Math.sign(off);
-        const tip = y(next.note.midi) + up * (barH / 2 + 4);
-        if (Math.abs(off) > course.tolerance && (planeY - tip) * up > 6) {
+        const tip = up > 0 ? barOf(next).foot + 4 : barOf(next).top - 4;
+        if (outside(next.reach, -off) && (planeY - tip) * up > 6) {
             g.lineTo(at, tip);
             g.stroke();
             g.setLineDash([]);
@@ -135,7 +161,7 @@ export function drawHeight(g, w, h, { course, state, position }, { ink, accent }
 
 export const FlightHeight = {
     props: { dress: { type: Object, required: true }, strip: { type: Boolean, default: false }, told: { type: Boolean, default: true } }, // `strip`: there's no picture to follow; `told` off: a flight watched again, where a word would help nobody
-    setup: () => ({ WAY_WORDS }),
+    setup: () => ({ TAG, WAY_WORDS }),
     data: () => ({ way: null, steps: 0 }),
     computed: {
         chevrons() {
@@ -144,22 +170,24 @@ export const FlightHeight = {
         },
     },
     created() {
-        this.said = null; // the note the word was last about, and when (nothing drawn from it)
+        this.sign = flightSign();
+        this.slot = null; // which side of the plane it's on (nothing drawn from either)
     },
     methods: {
         /** One frame. `position` is the beat heard now; `scene` may not know where the plane is on the screen. */
         draw({ course, state, scene, position }) {
             if (this.$refs.strip) this.profile(this.$refs.strip, { course, state, position });
             if (!this.told) return;
-            const to = wayTo(state, course, position);
-            // A breathy voice drops a reading now and then: the word stays through it, on the same note and still off it.
-            if (to?.way) this.said = { note: to.note, at: position };
-            const kept = !to?.way && this.way && to?.note === this.said?.note && Math.abs(to.semitones) > course.tolerance && (position - this.said.at) * course.secondsPerBeat < KEEP_SECONDS;
-            if (!kept) this.way = to?.way ?? null;
-            if (this.way) {
-                this.steps = to.steps;
-                this.place(scene?.project?.(position, state.y, state.lane), scene?.notesTo?.() ?? 0);
-            }
+            const sign = this.sign.at(state, course, position);
+            const fresh = sign?.way !== this.way;
+            if (fresh) this.slot = null;
+            this.way = sign?.way ?? null;
+            if (!sign) return;
+            this.steps = sign.steps;
+            const place = () => this.$refs.way && this.place(scene?.inSight?.() ?? null, scene?.notesTo?.() ?? 0);
+            // Just come up, it has no size until it's on the page: placed once it is, still before this frame is seen.
+            if (fresh) this.$nextTick(place);
+            else place();
         },
         /** The flight from the side, on the strip's canvas. */
         profile(canvas, flown) {
@@ -175,15 +203,18 @@ export const FlightHeight = {
             g.setTransform(ratio, 0, 0, ratio, 0, 0);
             drawHeight(g, w, h, flown, { ink: this.dress.words, accent: this.dress.now });
         },
-        /** The word on the side the note is, by the plane and clear of the notes at the left (they end at `from`); without the plane's place, the middle of the screen. */
-        place(at, from = 0) {
-            const side = this.way === 'higher' ? -1 : 1;
-            const wide = window.innerWidth;
-            const tall = window.innerHeight;
-            const under = (this.$refs.strip?.getBoundingClientRect().bottom ?? 56) + 34; // never over Back or the strip, nor the words at the foot
-            const half = (this.$refs.way.offsetWidth || 128) / 2;
-            const x = Math.max(80, from + 8 + half, Math.min(wide - 80, (at?.x ?? 0.5) * wide));
-            const y = Math.max(under, Math.min(tall - 108, (at?.y ?? 0.62) * tall + side * 58));
+        /** The word by the plane, clear of all there is to read (flight-sign.js; the notes at the left end at `from`); without the picture, the middle of the screen. */
+        place(sight, from = 0) {
+            const [wide, tall] = [window.innerWidth, window.innerHeight];
+            const top = (this.$refs.strip?.getBoundingClientRect().bottom ?? 56) + 12; // under Back, or the strip
+            const px = (box) => ({ left: box.left * wide, right: box.right * wide, top: box.top * tall, bottom: box.bottom * tall });
+            const middle = { left: wide / 2, right: wide / 2, top: tall * 0.62, bottom: tall * 0.62 };
+            const { x, y, slot } = signPlace({
+                way: this.way, last: this.slot, plane: sight ? px(sight.plane) : middle, rings: sight ? sight.rings.map(px) : [],
+                room: { left: from + 8, right: wide - 6, top, bottom: tall - wordsRoom(tall) - 8 },
+                size: { w: this.$refs.way.offsetWidth, h: this.$refs.way.offsetHeight },
+            });
+            this.slot = slot;
             this.$refs.way.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
         },
     },
@@ -191,7 +222,7 @@ export const FlightHeight = {
         <div class="pointer-events-none absolute inset-0" :data-flight-way="way">
             <canvas v-if="strip" ref="strip" class="absolute" role="img" :aria-label="t('kite.height.label')" style="top: max(12px, env(safe-area-inset-top)); left: max(calc(56px + max(16px, env(safe-area-inset-left))), calc(50% - 310px)); width: min(620px, calc(100vw - 68px - max(16px, env(safe-area-inset-left)) - env(safe-area-inset-right)), 84vh); height: clamp(84px, 15vh, 128px); background: ${GROUND}; border-radius: 16px; border: 1px solid rgba(59, 44, 42, 0.4); box-shadow: 0 2px 14px rgba(40, 28, 45, 0.28);" data-flight-height></canvas>
             <p aria-live="polite">
-                <span v-show="way" ref="way" class="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap px-4 text-lg font-bold" style="min-height: 44px; border-radius: 999px; background: rgba(35, 24, 38, 0.82); border: 1.5px solid rgba(255, 250, 240, 0.7);" :style="{ color: dress.hud, fontFamily: dress.font }" data-kite-hint>
+                <span v-show="way" ref="way" class="absolute left-0 top-0 flex items-center gap-x-1.5 whitespace-nowrap px-4 max-sm:flex-col max-sm:px-3 max-sm:py-2 max-sm:gap-y-1" style="min-height: 44px;" :style="TAG" data-kite-hint>
                     <svg v-if="way" width="22" :height="steps * 6 + 6" :viewBox="'0 0 22 ' + (steps * 6 + 6)" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :style="{ transform: way === 'lower' ? 'scaleY(-1)' : null }" :data-flight-steps="steps"><path :d="chevrons" /></svg>
                     <template v-if="way">{{ t(WAY_WORDS[way]) }}</template>
                 </span>

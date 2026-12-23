@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Support\Http\Hosts;
+use App\Support\Pages\FlyPage;
 use App\Support\Pages\Landing;
 use App\Support\Site\AppWords;
 use App\Support\Site\Correction;
@@ -45,6 +46,8 @@ final class ToolPagesController extends Controller
             // Hillel's tools page (2026-11-12): every live tool in its group, and Most used.
             'groups' => SitePages::directory()['groups'],
             'most' => self::mostUsed(),
+            // The singing game's card, in a group of its own, only while the game is open to everyone.
+            'game' => FlyPage::live() ? FlyPage::PATH : null,
             // Tagged even for a visitor with no ?ref= (one from search), so the brand row's Open the app is counted.
             'links' => Landing::links(Landing::ref($request->query('ref')) ?? 'tools'),
             'try' => self::tryUrl((string) $words['try_to'], 'tools'),

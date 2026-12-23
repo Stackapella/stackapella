@@ -10,7 +10,10 @@ export const FINE = 20; // the line's own steps to a semitone: 5 cents, finer th
  * spring). Watched again, what comes next is known, so the rules run this far ahead of the sound and ear and eye agree. Measured by
  * tests/flows/kite_watch.py.
  */
-export const LEAD = 0.13;
+export const LEAD = 0.17;
+/** And its nose this far ahead of that, in steps: known, a move can begin as a real one does, nose first. Live, nothing is known before it's sung. */
+export const SOONER = 8;
+const CONSONANT = 5; // and this many more over a gap in the voice, so a move goes on through a consonant and never begins long before its note
 export const RUN_UP = 1.6; // seconds before the first beat: the plane leaves the grass
 
 /** What the rules hear in a flight, as it's sung: `hear(at, midi)` for each step gives the pitch to feed them; `line` is what's kept. */
@@ -49,21 +52,55 @@ export function unpackLine({ from, line }) {
 /** What became of each ring, a letter each: caught, missed (or never reached), or passed by for the other line at a fork. */
 export const ringLetters = (rings) => rings.map((ring) => ({ through: 'c', other: 'o' })[ring.state] ?? 'm').join('');
 
+const MOMENT = 0.043; // seconds of sound a loudness is measured over, as the mic's is (flight-ears.js)
+
+/** How loud a recording is (`{ samples, sampleRate, at }`, `at` where in the song it starts), in dB, at a time in the song: null outside it. */
+export function loudnessOf({ samples, sampleRate, at }) {
+    const size = Math.round(MOMENT * sampleRate);
+    return (seconds) => {
+        const end = Math.round((seconds - at) * sampleRate);
+        if (end < size || end > samples.length) return null;
+        let sum = 0;
+        for (let i = end - size; i < end; i++) sum += samples[i] * samples[i];
+        return 10 * Math.log10(sum / size + 1e-12);
+    };
+}
+
 /**
  * The flight of `line` again: `until(seconds)` runs `state` over `course` up to there in the song, each step as it was. `rules(at, midi)` is
- * a step by other rules than the rings' (flight-together.js).
+ * a step by other rules than the rings' (flight-together.js). `hears(recording)`: the singer's own, for how full the tail's wave is (flight-wave.js). It
+ * isn't kept with a flight, and one with the chords in it (`mixed`) can't say: the tail flows as for an ordinary voice.
  */
 export function fly(state, course, line, rules = (at, midi) => step(state, course, { beat: at / course.secondsPerBeat, midi, dt: STEP })) {
     let i = 0;
     let at = line.from;
+    let loud = null;
+    // The middle of three readings, as the rules take it: one that's an octave out never moves the nose. Past a consonant, it's the note after it.
+    let coming = { midi: null, at: 0 };
+    const soonAt = (i) => {
+        for (let at = i + SOONER; at < i + SOONER + CONSONANT; at++) {
+            const [a, b, c] = [line.heard[at - 1], line.heard[at], line.heard[at + 1]];
+            if (!a || !b || !c) continue;
+            coming = { midi: Math.max(Math.min(a, b), Math.min(Math.max(a, b), c)) / FINE + state.octave, at: i };
+            return coming.midi;
+        }
+        return i - coming.at <= SOONER ? coming.midi : null; // kept to till it's sung
+    };
+    if (state.wave) state.wave.late = LEAD; // the height is eased and needs that; a vibrato in the tail isn't, and would leave the plane before it's heard
     return {
+        hears(recording) {
+            loud = recording && !recording.mixed ? loudnessOf(recording) : null;
+        },
         until(seconds) {
             while (i < line.heard.length && at <= seconds) {
+                state.soon = soonAt(i);
+                if (state.wave) state.wave.level = loud?.(at) ?? null;
                 rules(at, line.heard[i] ? line.heard[i] / FINE : null);
                 i += 1;
                 at += STEP;
             }
             // A line that stops short of the song's end (a take cut a moment early): silence to it.
+            if (i >= line.heard.length) state.soon = null;
             for (; i >= line.heard.length && !state.done && at <= seconds; at += STEP) rules(at, null);
         },
     };

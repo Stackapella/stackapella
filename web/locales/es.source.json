@@ -1051,7 +1051,9 @@
             "edit": "Edit a copy",
             "editLine": "Opens your own copy in the creator to change its notes and parts. The library song stays as it is.",
             "play": "Play along",
-            "playLine": "Guitar or ukulele chords over the words."
+            "playLine": "Guitar or ukulele chords over the words.",
+            "fly": "Fly this song",
+            "flyLine": "Sing the tune to fly a paper airplane."
         },
         "taste": {
             "note": "No account needed for the first line. The whole song is free with an account.",
@@ -3247,6 +3249,9 @@
             "failed": "That didn't save. Try again."
         },
         "seeAllCount": "See all {count}",
+        "fly": {
+            "line": "Sing to fly a paper airplane."
+        },
         "explore": {
             "title": "Explore",
             "test": {
@@ -8205,7 +8210,18 @@
             "end": "You sang {song} with {name}",
             "stars": "{count, plural, one {Your voices met once} other {Your voices met # times}}",
             "hear": "Hear you both",
-            "stays": "Your recording is in your songs. Nothing was sent to {name}."
+            "stays": "Your recording is in your songs. Nothing was sent to {name}.",
+            "ask": "How do you want to sing with {name}?",
+            "follow": "Follow the rings",
+            "followHow": "They show you a harmony, note by note.",
+            "free": "Fly free",
+            "freeHow": "Sing the tune or whatever sounds good. Your plane goes with you.",
+            "yours": "Your part: {part}",
+            "rings": "Each ring is a note to sing.",
+            "low": "This one goes a little low. Try it, or fly free.",
+            "high": "This one goes a little high. Try it, or fly free.",
+            "parts": "Choose a part",
+            "endPart": "You sang the {part} of {song} with {name}"
         },
         "choir": {
             "name": "AI choir",

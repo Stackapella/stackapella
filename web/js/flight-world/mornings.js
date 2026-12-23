@@ -2,6 +2,7 @@
 // first, how the land lies under it and what crosses it. Pure: chosen by the world and the song's own seed, so two songs of one
 // world don't end alike either. The first light is drawn by light.js, the land under it by lay.js.
 
+import { bookOf } from './books.js';
 import { dice } from './worlds.js';
 
 export const AZIMUTH = -0.15; // the sun stands a little to one side of the way, clear of the rings
@@ -40,6 +41,8 @@ export const MORNINGS = {
     plain: { az: 0.09, sky: 'crimson', head: false, river: 3.4, wide: 90, clouds: -0.05, mist: 0.12, sea: 0, disc: 2.3, flowers: 1, cross: null },
     // From the very top of the white mountain, for a moment a jewel set on it.
     summit: { az: PEAK, sky: 'petal', head: false, river: 26, wide: 48, clouds: -0.14, sea: 0.85, disc: 0.95, rays: 1.5, late: 1, cross: 'egrets' },
+    // As softly as a child is woken: rose first, the mist still lying, and one star left to see it.
+    cradle: { az: -0.05, sky: 'cradle', head: false, river: 15, wide: 46, mist: 0.1, sea: 0.8, clouds: -0.03, disc: 1.2, rays: 0.9, bloom: 0.9, flowers: 1, cross: 'geese' },
     // Fresh and green after the night, the flowers first.
     dew: { az: -0.12, sky: 'mint', head: true, flowers: 1, clouds: -0.02, cross: 'geese' },
     // Over the rooftops and their first smoke.
@@ -48,22 +51,21 @@ export const MORNINGS = {
     aloft: { az: -0.12, sky: 'candy', head: false, river: 13, wide: 50, clouds: -0.1, sea: 0.9, cross: null },
 };
 
-/** Each world's mornings, one chosen by the song. */
-export const DAWNS = {
-    valley: ['falls', 'winding'], harvest: ['layers'], winter: ['frost'], river: ['water'], hills: ['shoulder'], sea: ['ocean'], evening: ['hush'], highlands: ['loch'],
-    mountains: ['summits'], prairie: ['plain'], spring: ['dew'], blossom: ['summit'], fair: ['aloft'], town: ['roofs'],
-};
+/** Each world's mornings, one chosen by the flight or the song: today's book's. */
+export const { dawns: DAWNS } = bookOf();
 
-/** The colors a morning may come up in on a flight with a land of its own (light.js, MOODS), its own the likelier. */
-const SKIES = {
-    falls: ['gold', 'apricot', 'candy'], winding: ['rose', 'gold', 'lilac'], layers: ['honey', 'crimson', 'apricot'], frost: ['pearl', 'ice', 'lilac'], water: ['clear', 'gold', 'rose'], shoulder: ['apricot', 'honey', 'gold'], ocean: ['aqua', 'gold', 'rose'], hush: ['lilac', 'pearl', 'rose'],
-    loch: ['heather', 'violet', 'gold'], summits: ['alpine', 'rose', 'gold'], plain: ['crimson', 'honey', 'storm'], summit: ['petal', 'rose', 'pearl'], dew: ['mint', 'gold', 'petal'], roofs: ['ember', 'gold', 'rose'], aloft: ['candy', 'clear', 'rose'],
-};
+/**
+ * Now and then the sun comes up small and orange over a water garden (brush.js): one flight in four (its book's `garden`), in a land with a river or a lake to put it in
+ * and no other end to its song. `ending` names it outright, for a picture or a test.
+ */
+export const gardenAt = (world, flight, ending = null) => (ending ? ending === 'garden' : flight !== null && flight !== undefined && bookOf(flight).gardens.includes(world) && dice((flight >>> 0) ^ 0x6a4d)() < bookOf(flight).garden);
+export const GARDEN = { sky: 'impression', disc: 0.62, mist: 0.16, rays: 0, bloom: 0.3, halo: 0, clouds: 0.02, sea: 0, river: 15 };
 
 /** A song's evening and morning: `{ dusk, flip, ...morning }`: `dusk` where the sun goes down, `flip` whether the mountains stand the other way round; `own`, for a flight with a land of its own, whose light and water differ too. */
 export function morningFor(world, seed, own = false) {
     const roll = dice(seed ^ 0x51f3);
-    const names = DAWNS[world] ?? DAWNS.valley;
+    const { dawns, mornings } = bookOf(seed);
+    const names = dawns[world] ?? dawns.valley;
     const name = names[Math.floor(roll() * names.length)];
     const flip = roll() < 0.5;
     const made = MORNINGS[name];
@@ -71,7 +73,7 @@ export function morningFor(world, seed, own = false) {
     const morning = { name, flip, dusk: AZIMUTH * side, disc: 1, mist: 0, clouds: 0, sea: 1, rays: 1, halo: 0, late: 0, ...made, az: made.az * side };
     if (!own) return morning;
     const some = (a, b) => a + (b - a) * roll();
-    const sky = roll() < 0.45 ? made.sky : SKIES[name][Math.floor(roll() * SKIES[name].length)];
+    const sky = roll() < 0.45 ? made.sky : mornings[name][Math.floor(roll() * mornings[name].length)];
     return {
         ...morning, sky, head: !!made.head && roll() < 0.4, // the great wall closes the valley now and then, not every time
         az: morning.az * (made.late ? 1 : some(0.75, 1.15)), // one that sits on its peak keeps to it

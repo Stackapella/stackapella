@@ -10,7 +10,7 @@ use App\Support\Http\StaticVersions;
 /**
  * Our own painting of the country a song is flown over, for a shared flight's page and card: one for each of the game's
  * worlds, a wide and a tall (web/icons/og/fly/worlds, painted by web/tool/flight_paintings.py). Nobody's screen is ever sent.
- * Which world is a song's is the game's rule: web/js/flight-world/worlds.js, the same lists (FlightPaintingTest holds them together).
+ * Which world is a song's is the game's rule: web/js/flight-world/books/1.js, the same lists (FlightPaintingTest holds them together).
  */
 final class FlightPainting
 {
@@ -18,7 +18,7 @@ final class FlightPainting
         'shenandoah' => 'river', 'shall-we-gather' => 'river', 'lift-every-voice' => 'river',
         'skye-boat-song' => 'sea', 'the-water-is-wide' => 'sea', 'la-paloma' => 'sea', 'asleep-in-the-deep' => 'sea', 'with-cat-like-tread' => 'sea',
         'abide-with-me' => 'evening', 'all-through-the-night' => 'evening', 'o-sacred-head-now-wounded' => 'evening', 'when-i-survey-the-wondrous-cross' => 'evening',
-        'caro-mio-ben' => 'hills', 'now-is-the-month-of-maying' => 'spring',
+        'caro-mio-ben' => 'hills', 'now-is-the-month-of-maying' => 'spring', 'twinkle-twinkle-little-star' => 'starlit',
     ];
 
     /** The first of these that one of the song's genres names decides. */
@@ -39,6 +39,18 @@ final class FlightPainting
     ];
 
     public const DEFAULT = 'valley';
+
+    /** The rare moments and legends a flight may have had, the game's own (web/js/flight-world/wonders/rare-*.js): what a shared flight may say it met. */
+    public const MOMENTS = [
+        'starlings', 'rainbow', 'meteors', 'comet', 'grazer', 'milkyway', 'harvestmoon', 'eclipse',
+        'dawnfire', 'greenflash', 'doublebow', 'moonbow', 'silk', 'starshower', 'starstorm', 'starsnow',
+        'starwheel', 'starwhale', 'ringedworld', 'watermoon', 'greatsun', 'pearlsky', 'stormtower', 'icelights',
+        'skyful', 'stag', 'paperboats', 'companion', 'fox', 'swans', 'owl', 'balloon',
+        'kite', 'swanlake', 'hillside', 'mistwhale', 'dawnballoons',
+    ];
+
+    /** Whose country a moment is painted in: snow for the carols, land and light alone where nothing is built (and at sea, unless it's only seen there), and the valley for all the rest. */
+    private const PAINTED_IN = ['winter' => ['winter'], 'river' => ['river'], 'hills' => ['river'], 'sea' => ['sea', 'river']];
 
     /** @param  array<array-key, mixed>|string  $genres */
     public static function world(string $slug, array|string $genres): string
@@ -73,20 +85,40 @@ final class FlightPainting
         return is_file($web.$wide) && is_file($web.$tall) ? ['wide' => StaticVersions::url($web, $wide), 'tall' => StaticVersions::url($web, $tall)] : null;
     }
 
-    /** The card's: the wide one's file, or null while it isn't painted. */
-    public static function path(?TemplateVersion $version): ?string
+    /** The card's: the flight's rare moment if it had one and it's painted in such a country, or the wide one of its world; null while neither is. */
+    public static function path(?TemplateVersion $version, ?string $moment = null): ?string
     {
-        $file = rtrim((string) config('app.web_path'), '/').self::files($version)[0];
+        $web = rtrim((string) config('app.web_path'), '/');
+        $met = self::known($moment);
+        $lands = $met === null ? [] : self::PAINTED_IN[self::of($version)] ?? [self::DEFAULT];
 
-        return is_file($file) ? $file : null;
+        foreach ([...array_map(static fn (string $land): string => "/icons/og/fly/moments/{$met}-{$land}.jpg", $lands), self::files($version)[0]] as $file) {
+            if (is_file($web.$file)) {
+                return $web.$file;
+            }
+        }
+
+        return null;
+    }
+
+    /** A moment's name as it was sent, or null for one the game doesn't have (an older app's, or anything else). */
+    public static function known(mixed $moment): ?string
+    {
+        return is_string($moment) && in_array($moment, self::MOMENTS, true) ? $moment : null;
     }
 
     /** @return array{0: string, 1: string} */
     private static function files(?TemplateVersion $version): array
     {
-        $genres = $version->data['genre'] ?? [];
-        $world = self::world((string) $version?->template->slug, is_array($genres) || is_string($genres) ? $genres : []);
+        $world = self::of($version);
 
         return ["/icons/og/fly/worlds/{$world}.jpg", "/icons/og/fly/worlds/{$world}-tall.jpg"];
+    }
+
+    private static function of(?TemplateVersion $version): string
+    {
+        $genres = $version->data['genre'] ?? [];
+
+        return self::world((string) $version?->template->slug, is_array($genres) || is_string($genres) ? $genres : []);
     }
 }

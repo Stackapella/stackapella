@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from share_looks import paper_sheet  # noqa: E402
 
 SHEET = "document.querySelector('[data-plus-moment]')"
 FILMING = "document.querySelector('[data-flight-filming]')"
@@ -22,7 +23,7 @@ ACCOUNT = "const { account } = await import('/js/stores/account.js');"
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
-    f.go("/fly-the-song?land=77", f"{PHASE} === 'ready'")
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true }}; account.me = {{ ...account.me, plan: 'free' }};")
     lift_off(f)
@@ -36,6 +37,7 @@ def journey(f):
     assert not f.js("!!document.querySelector('form[data-share] [role=radiogroup]')"), "a flight is one part: nothing to choose"
     f.wait_text(t(f, "kite.share.anyone"))
     f.no_sideways("the share sheet")
+    paper_sheet(f, "the share window")
     f.shot("sheet")
     f.click_t("share.createLink")
     f.wait("document.querySelector('[data-video-layout]')", timeout=60, what="the link")
@@ -46,14 +48,16 @@ def journey(f):
     # Flight first; it's Plus's.
     assert f.js("document.querySelector('[data-video-layout] input:checked').value") == "flight"
     assert f.js("JSON.parse(localStorage.getItem('stackapella.flightFilm')).works") is True, "the browser's own trial, kept"
-    f.wait("/about 4[78] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
+    f.wait("/about 5[0-2] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
     assert t(f, "home.plus") in f.js("document.querySelector('[data-make-video]').textContent"), "the button says it's Plus"
     f.run("document.querySelector('[data-video-layout]').scrollIntoView({ block: 'center' })")
     f.no_sideways("the link, and the video")
+    paper_sheet(f, "the link, and the video")
     f.shot("video")
     f.run("document.querySelector('[data-make-video]').click()")
     f.wait(SHEET, what="Plus's sheet")
     assert f.js(f"{SHEET}.dataset.moment") == "video_flight" and not f.js(f"!!{FILMING}")
+    paper_sheet(f, "Plus's sheet")
     f.shot("plus")
     label = json.dumps(t(f, "common.notNow"))
     f.run(f"[...{SHEET}.querySelectorAll('button')].find((b) => b.textContent.includes({label})).click()")

@@ -20,6 +20,9 @@ needed = [path for path in needed if not path.startswith("/js/embed/")]
 # Another language's words (es.json, its .source.json) aren't precached for everyone: the person who reads it fetches it
 # at the start, and sw.js keeps every same-origin file it fetches, so it's there offline from then on.
 needed = [path for path in needed if not (path.startswith("/locales/") and path.count("/") == 2 and path != "/locales/en.json")]
+# What a rare moment of Fly the Song is painted by is fetched only for a flight that has it, and kept from then on: nobody downloads
+# two dozen of them at their first visit. Without the network a flight goes without (wonders/moments.js, drawingsFor).
+needed = [path for path in needed if not re.fullmatch(r"/js/flight-world/wonders/rare-(sky|guests)-[a-z-]+\.js", path)]
 missing = sorted(set(needed) - listed)
 # Pinned CDN files (index.html's import map, MP3 export's encoder): precached, or carried over from
 # one version to the next (sw.js CARRIED), so an update never leaves the app without one offline.

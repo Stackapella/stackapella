@@ -45,6 +45,8 @@ final class WebAppController extends Controller
         'webmanifest' => 'application/manifest+json',
         'svg' => 'image/svg+xml',
         'png' => 'image/png',
+        'webp' => 'image/webp',
+        'avif' => 'image/avif',
         'ico' => 'image/x-icon',
         'wasm' => 'application/wasm',
         // web/fonts: the web fonts, served from our own address.
@@ -55,6 +57,8 @@ final class WebAppController extends Controller
         'wav' => 'audio/wav',
         'ogg' => 'audio/ogg',
         'm4a' => 'audio/mp4',
+        // web/icons/fly/page: the game's silent clip.
+        'mp4' => 'video/mp4',
     ];
 
     public function __construct(private readonly AppShell $shell, private readonly AppMeta $meta) {}

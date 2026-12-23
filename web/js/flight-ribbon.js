@@ -3,9 +3,9 @@
 // plane: it goes round the wings, as the camera sees them, in one easy curve on one side, and never over them.
 //
 //   const ribbon = flightRibbon(links, { every });       links: its own points, each { p: { x, y, z }, out }; `every`, how many a link counts for
-//   ribbon.step({ foot, wings, eye, side, pull, whip, time, dt })
+//   ribbon.step({ foot, wings, eye, side, pull, life, whip, time, dt })
 //       foot: where it's tied; wings: { turn, high }, their roll and how high over the foot their nose shows; eye: the camera's place;
-//       side: the way it would rather go round, 1 or -1; pull: 0 to 1, drawn straight by speed; whip: how fast the plane is rolling
+//       side: the way it would rather go round, 1 or -1; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
 //   ribbon.rest({ foot, wings, eye, side, bend })        still, for reduced motion: hung straight behind, `bend(back)` the way's own curve
 //   ribbon.reset()
 //
@@ -184,7 +184,7 @@ export function flightRibbon(shown, { every = 1 } = {}) {
     }
 
     return {
-        step({ foot, wings, eye, side = 1, pull = 0, whip = 0, time, dt }) {
+        step({ foot, wings, eye, side = 1, pull = 0, life = 1, whip = 0, time, dt }) {
             const step = LINK * every * (1 + 0.35 * pull);
             const at = { foot, wings, eye };
             if (!ready) {
@@ -207,11 +207,11 @@ export function flightRibbon(shown, { every = 1 } = {}) {
                 const k = i / (n - 1);
                 Object.assign(was[i], { x: p.x, y: p.y, z: p.z });
                 // The air it's in: still, but for the eddies behind the plane, which run down it, wider toward its end, and never twice alike.
-                const loose = k * (1 - 0.4 * pull);
+                const loose = k * (1 - 0.4 * pull) * (0.3 + 0.7 * life);
                 const [a, b] = [time * 5.2 - i * every * 0.42, time * 3.1 - i * every * 0.27];
                 const air = {
-                    x: (Math.sin(a) * 0.75 + Math.sin(b + 1) * 0.55) * loose * 1.7 + Math.sin(time * 6.4 - i * every * 0.36) * SNAKE * upright * Math.min(1, k * 1.8) + cross * k - whip * 0.3 * (1 - k),
-                    y: (Math.cos(a * 0.83) * 0.5 + Math.sin(b * 1.3) * 0.4) * loose * 1.1 - HANG * (1 - 0.6 * pull) + rising * (1 - 0.5 * k),
+                    x: (Math.sin(a) * 0.75 + Math.sin(b + 1) * 0.55) * loose * 1.7 + Math.sin(time * 6.4 - i * every * 0.36) * SNAKE * (0.25 + 0.75 * life) * upright * Math.min(1, k * 1.8) + cross * k - whip * 0.3 * (1 - k),
+                    y: (Math.cos(a * 0.83) * 0.5 + Math.sin(b * 1.3) * 0.4) * loose * 1.1 - HANG * (1 - 0.6 * pull) * (1.5 - 0.5 * life) + rising * (1 - 0.5 * k),
                     z: Math.max(0, WIND - going),
                 };
                 for (const axis of ['x', 'y', 'z']) {

@@ -71,13 +71,15 @@
         // waiting for a touch would hide the very failures this counts (backend and the coordinator, 2026-11-14).
         if (document.visibilityState === 'visible') count('boot_failed', true);
         var theme = document.documentElement.getAttribute('data-theme') || '';
-        var dark = theme ? theme.indexOf('light') === -1 : true;
+        var paper = window.stackapellaPaper && window.stackapellaPaper.on(); // Fly the Song's: light, whatever the theme (js/fly-boot.js)
+        if (paper) window.stackapellaPaper.take();
+        var dark = !paper && (theme ? theme.indexOf('light') === -1 : true);
         var box = document.createElement('main');
         box.setAttribute('data-boot-failed', '');
         box.setAttribute('role', 'alert');
         var app = document.getElementById('app');
         if (app) app.hidden = true; // the waiting logo (index.html) goes, so it never sits over this
-        box.style.cssText = 'max-width:32rem;margin:0 auto;padding:4rem 1.5rem;line-height:1.5;font-family:Figtree,-apple-system,system-ui,sans-serif;color:' + (dark ? '#ffffff' : '#211a15');
+        box.style.cssText = 'position:relative;z-index:40;max-width:32rem;margin:0 auto;padding:4rem 1.5rem;line-height:1.5;font-family:Figtree,-apple-system,system-ui,sans-serif;color:' + (dark ? '#ffffff' : '#211a15');
         var title = document.createElement('h1');
         title.appendChild(document.createTextNode("Stackapella couldn't load")); // i18n-ignore: the app's translations never load here
         title.style.cssText = 'font-size:1.75rem;font-weight:800;margin:0 0 1rem';

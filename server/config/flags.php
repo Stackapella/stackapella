@@ -198,6 +198,9 @@ return [
     // (docs/fly-replay-plan.md, App\Support\Sharing\Flight). The privacy notice says so (Hillel's yes, 2026-12-22); off until
     // Hillel turns it on, staff per account first.
     'flight_shares' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // fly_song: Fly the Song (docs/kite-game-plan.md), open: on, anyone plays, with one card on Home and Fly this song on the song
+    // pages; for one account first, just them (never the song pages, one copy for everyone). Off, staff only and linked nowhere.
+    'fly_song' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Parts on your own songs: 2 free, unlimited with Plus (docs/plus-value-plan.md, feature 1; Hillel, 2026-12-21: "free
     // gets 2 tracks, plus is unlimited", and on when to switch it on: "now"). On from the start (`default`); it exists only
     // so it can be turned off if the read says so (App\Support\Usage\PartLimit). Retired once the read is in.

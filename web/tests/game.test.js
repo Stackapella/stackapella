@@ -9,7 +9,7 @@ import { POPUP_SECONDS, SAY_GAP, bonusRate, bonusRoom, comboMilestone, heldToEnd
 import { CUES, blip, chipCountIn, cue, cueAllowed, cueLength } from '/js/game/chip.js';
 import { letters } from '/js/game/record.js';
 import { stageCues } from '/js/game/tally.js';
-import { badgeNews, badgeWords, sayBadges } from '/js/game/badge-news.js';
+import { badgeHold, badgeNews, badgeWords, sayBadges } from '/js/game/badge-news.js';
 import { route } from '/js/router.js';
 import { toasts } from '/js/components/ui.js';
 import { anyTitleSeen, markTitleSeen, titleSeen } from '/js/game/title-card.js';
@@ -198,7 +198,15 @@ test('game badges: a lesson keeps them for its end, merged; elsewhere one short 
         assert(badgeNews.names.length === 0 && toasts.list.filter((x) => x.tone === 'badge').length === 1, 'said on the way out');
         sayBadges(['Two']);
         assert(toasts.list.filter((x) => x.tone === 'badge').length === 1, 'one badge toast at a time');
+        // Fly the Song: none over a flight, not even one just being said, and all of them once it's closed.
+        badgeHold.on = true;
+        sayBadges(['Three']);
+        assert(!toasts.list.some((x) => x.tone === 'badge') && badgeNews.names.join() === 'Two,Three', `held: ${badgeNews.names.join()}`);
+        badgeHold.on = false;
+        await new Promise((r) => setTimeout(r));
+        assert(!badgeNews.names.length && toasts.list.filter((x) => x.tone === 'badge').length === 1, 'and said when it is let go');
     } finally {
+        badgeHold.on = false;
         badgeNews.names.splice(0);
         toasts.list = kept;
         route.name = was;

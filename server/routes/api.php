@@ -127,6 +127,7 @@ use App\Http\Controllers\Api\SingingTest\SingingTestBoardsController;
 use App\Http\Controllers\Api\SingingTest\SingingTestsController;
 use App\Http\Controllers\Api\Support\SupportController;
 use App\Http\Controllers\Api\Templates\FinishersController;
+use App\Http\Controllers\Api\Templates\FlightVoicesController;
 use App\Http\Controllers\Api\Templates\OwnTemplatesController;
 use App\Http\Controllers\Api\Templates\TemplateCheckController;
 use App\Http\Controllers\Api\TemplatesController;
@@ -496,6 +497,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/idea-voices/{voice}', [IdeasApi::class, 'destroyVoice'])->whereUuid('voice')->name('ideas.voices.delete');
 });
 Route::get('/ideas/{idea}', [IdeasApi::class, 'show'])->where('idea', '[A-Za-z0-9]{12}')->middleware(['throttle:public-pages', 'revalidate'])->name('ideas.show');
+Route::get('/templates/{template}/flight-voices', FlightVoicesController::class)->name('templates.flightVoices');
 Route::get('/templates/{template}/finishers', FinishersController::class)->name('templates.finishers');
 Route::get('/templates/{template}', [TemplatesController::class, 'show'])->name('templates.show');
 
@@ -638,6 +640,8 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
             Route::post('/submissions/{submission}/accept', [AdminBetaSubmissions::class, 'accept'])->name('submissions.accept');
             Route::post('/submissions/{submission}/reject', [AdminBetaSubmissions::class, 'reject'])->name('submissions.reject');
             Route::post('/submissions/{submission}/publish', [AdminBetaSubmissions::class, 'publish'])->name('submissions.publish');
+            Route::post('/submissions/{submission}/flight', [AdminBetaSubmissions::class, 'useInFlight'])->name('submissions.flight.use');
+            Route::delete('/submissions/{submission}/flight', [AdminBetaSubmissions::class, 'removeFromFlight'])->name('submissions.flight.remove');
             Route::post('/guides/{guide}/default', [AdminBetaGuides::class, 'default'])->name('guides.default');
             Route::delete('/guides/{guide}', [AdminBetaGuides::class, 'destroy'])->middleware('sudo')->name('guides.delete');
             Route::delete('/clips/{clip}', ClipRemovalController::class)->where('clip', '[A-Za-z0-9_.:-]{1,80}')->middleware('sudo')->name('clips.delete');

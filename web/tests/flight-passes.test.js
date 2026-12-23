@@ -1,14 +1,15 @@
 // Where the land comes round the way (js/flight-world/passes.js; docs/fly-worlds-plan.md, "Flying through things"): over many flights and songs,
 // what goes through (the plane sung well off, the rings, the eye, and every look to the next two rings) clears what stands there.
-import { unitOf } from '/js/flight-frame.js';
+import { numbered } from '/js/flight-world/books.js';
+import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { footOf, rimOf } from '/js/flight-world/canyon.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { PASSAGES } from '/js/flight-world/passages.js';
-import { KINDS, needs, sides, under } from '/js/flight-world/passes.js';
+import { KINDS, needs, sides, under, washedIn } from '/js/flight-world/passes.js';
 import { NATURE } from '/js/flight-world/places.js';
 import { CANYON, FARTHER, THROUGH, wanderFor } from '/js/flight-world/wander.js';
-import { wondersFor } from '/js/flight-world/wonders/when.js';
+import { stageFor } from '/js/flight-world/wonders/moments.js';
 import { dice, journeyFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom, ringBeat } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -48,10 +49,11 @@ const songs = Promise.all(SONGS.map((id) => fetch(`/templates/${id}.json`).then(
 const flights = async (many) => {
     const all = [];
     for (const [k, course] of (await songs).entries()) for (const world of Object.keys(WORLDS)) for (let i = 0; i < many; i++) {
-        const seed = Math.imul(i * 97 + k * 7 + 1, 2654435761) >>> 0;
+        const chance = Math.imul(i * 97 + k * 7 + 1, 2654435761) >>> 0;
+        const seed = i % 2 ? numbered(chance) : chance; // a flight of the first book of chances, one of the newest
         const today = wanderFor(world, seed);
         const morning = morningFor(world, seed, true);
-        const avoid = wondersFor(world, course, today.rare).map(({ beat }) => beat);
+        const avoid = stageFor(world, course, seed).avoid;
         all.push({ course, world, seed, today, lay: layOfTheLand({ course, journey: journeyFor(world, course, seed, FARTHER[world]), seed, nature: NATURE[world], morning, today, avoid, BEAT, UNIT: unitOf(course) }) });
     }
     return all;
@@ -92,17 +94,17 @@ test('flight passes: most flights have one, no short song more than two, and non
 
 test('flight passes: a dozen flights of Amazing Grace go through different things in different places, and some through none', async () => {
     const [course] = await songs;
-    const met = Array.from({ length: 60 }, (_, i) => {
+    const met = Array.from({ length: 600 }, (_, i) => {
         const seed = i + 1;
         const today = wanderFor('valley', seed);
-        const avoid = wondersFor('valley', course, today.rare).map(({ beat }) => beat);
+        const avoid = stageFor('valley', course, seed).avoid;
         return layOfTheLand({ course, journey: journeyFor('valley', course, seed, FARTHER.valley), seed, nature: NATURE.valley, morning: morningFor('valley', seed, true), today, avoid, BEAT, UNIT: unitOf(course) }).passes;
     });
     const counts = {};
     for (const { kind } of met.flat()) counts[kind] = (counts[kind] ?? 0) + 1;
-    for (const kind of Object.keys(THROUGH.valley)) assert(counts[kind] >= 5 && counts[kind] <= 28, `in sixty flights: ${JSON.stringify(counts)}`);
+    for (const kind of Object.keys(THROUGH.valley)) assert(counts[kind] >= 36 && counts[kind] <= 280, `in six hundred flights: ${JSON.stringify(counts)}`);
     const none = met.filter((passes) => !passes.length).length;
-    assert(none >= 2 && none <= 14, `${none} of sixty with none`);
+    assert(none >= 20 && none <= 140, `${none} of six hundred with none`);
     assert(new Set(met.flat().map(({ beat }) => beat)).size >= 5, `where: ${[...new Set(met.flat().map(({ beat }) => beat))]}`);
     assert(new Set(met.slice(0, 12).flat().map(({ kind }) => kind)).size >= 4, `the first dozen: ${met.slice(0, 12).map((passes) => passes.map(({ kind, beat }) => `${kind} ${beat}`).join('+') || 'none').join(', ')}`);
 });
@@ -136,7 +138,7 @@ test('flight passes: a canyon stands clear of the rest, deep in its middle and l
         const say = `${world} ${seed}`;
         assert(CANYON[world], `${say}: this world has canyons`);
         for (const other of lay.passes) if (other !== pass) assert(other.from > pass.to || other.to < pass.from, `${say}: ${other.kind} in its canyon`);
-        const top = Math.max(...course.notes.map((note) => (note.midi - course.low) * unitOf(course)));
+        const top = Math.max(...course.notes.map((note) => heightsOf(course)(note.midi)));
         const middle = (pass.from + pass.to) / 2;
         assert(Math.max(...[-1, 1].map((hand) => rimOf(course, lay.noise, pass, middle, hand))) > top, `${say}: deep in the middle`);
         for (const hand of [-1, 1]) assert(rimOf(course, lay.noise, pass, pass.to, hand) < top + 1.5, `${say}: where it opens you look out over it`);
@@ -192,7 +194,7 @@ test('flight passes: walls, rocks and trees keep back from all that goes by, and
         for (const note of course.notes) {
             const beat = ringBeat(note);
             if (beat < pass.from - 9 || beat > pass.to + 11) continue;
-            const under3 = (note.midi - course.low - course.tolerance) * unitOf(course) - 0.62 - lay.height(lay.path(beat), beat);
+            const under3 = heightsOf(course)(note.midi - course.tolerance) - 0.62 - lay.height(lay.path(beat), beat);
             assert(under3 > 0.5, `${world} ${seed} ${pass.kind}: ${under3.toFixed(1)} under the rim at ${beat}`);
         }
         const { position, trees } = solid(flight, pass);
@@ -206,4 +208,22 @@ test('flight passes: walls, rocks and trees keep back from all that goes by, and
         }
     }
     assert(seen > 100, `${seen} looked at`);
+});
+
+test('flight passes: in the game a bridge comes out of the haze from far away, and is not in the first picture; in a film it stands there from the first', () => {
+    for (const secondsPerBeat of [0.35, 0.6, 0.75, 1.1]) {
+        const bridge = (beat) => ({ kind: 'bridge', beat, half: 4 });
+        const past = washedIn({ passes: [{ kind: 'canyon', beat: 12 }, bridge(30)], secondsPerBeat, BEAT });
+        for (const beat of [12, 18, 30, 90]) {
+            const [whole, none] = washedIn({ passes: [bridge(beat)], secondsPerBeat, BEAT });
+            assert(whole / BEAT >= 7 && none > whole + BEAT, `whole ${whole.toFixed(0)} off, begun ${none.toFixed(0)} off`);
+            assert(none <= Math.max(past[1], beat * BEAT + 26), `at ${beat} beats some of it is in the first picture`);
+            assert(whole >= past[0] && none >= past[1], 'it comes later than past a canyon');
+        }
+        const film = washedIn({ passes: [bridge(30)], secondsPerBeat, BEAT, afar: true });
+        assert(film[0] > 1000 * BEAT && film[1] > film[0], 'in a film some of it is still to come');
+        // Past a canyon's bend it comes only as that straightens, in a film too: or you'd be seen flying at its pier.
+        assert(`${washedIn({ passes: [{ kind: 'canyon', beat: 12 }, bridge(30)], secondsPerBeat, BEAT, afar: true })}` === `${past}`, 'it is seen through a canyon wall');
+    }
+    assert(washedIn({ passes: [], secondsPerBeat: 0.75, BEAT }).every(Number.isFinite), 'a flight with none');
 });

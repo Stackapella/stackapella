@@ -57,7 +57,7 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
-    f.go("/fly-the-song?land=77", f"{PHASE} === 'ready'")
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     f.run(CHOIR.replace("SHOWN", SHOWN))
     lift_off(f)
@@ -67,8 +67,17 @@ def journey(f):
     f.js(FIND)
 
     # A voice kept, no choir of this song: what it takes, and the flight waits until it's read.
+    f.run("(await import('/js/game/badge-news.js')).sayBadges(['Just said'])")
     watch_again(f)
     f.wait(f"{SWITCH}?.dataset.offer === 'make'", what="the switch")
+    # Nothing over the controls: a new badge waits for the flight to be closed, even one that was up, and any other message shows under them.
+    f.run("(await import('/js/game/badge-news.js')).sayBadges(['Lift off'])")
+    f.run("(await import('/js/components/ui.js')).toast('Something else')")
+    f.wait("document.querySelector('[data-toast-tone]')", what="a message")
+    f.run("await new Promise((r) => setTimeout(r, 200))")
+    over = f.js("(() => { const bar = document.querySelector('[data-flight-watch] header').getBoundingClientRect(); return [...document.querySelectorAll('[data-toast-tone]')].map((el) => [el.dataset.toastTone, Math.round(el.getBoundingClientRect().top - bar.bottom)]); })()")
+    assert len(over) == 1 and over[0][0] == "info" and over[0][1] >= 0, f"over the controls: {over}"
+    f.shot("message")
     assert f.js(f"{SWITCH}.getAttribute('aria-checked')") == "false", "off until it's turned on"
     f.run(f"{SWITCH}.click()")
     f.wait(f"{CARD} && {WATCH} === 'paused'", what="what it takes, the flight held")
@@ -101,16 +110,21 @@ def journey(f):
     at = f.js("game.measure().position")
     f.wait(f"game.measure().position > {at} + 2", timeout=10, what="it going on")
     with_it = f.js(HEARD.replace("KEY", "bass"))
+    knob = "(() => { const mark = document.querySelector('[data-flight-choir-mark]'); return { check: !!mark.querySelector('svg'), left: mark.firstElementChild.getBoundingClientRect().left - mark.getBoundingClientRect().left }; })()"
+    on = f.js(knob)
     f.shot("choir")
     pressed(f, False)
     at = f.js("game.measure().position")
     f.wait(f"game.measure().position > {at} + 2", timeout=10, what="the chords again")
     after = f.js(HEARD.replace("KEY", "bass"))
+    off = f.js(knob)
+    assert on["check"] and not off["check"] and on["left"] > off["left"] + 10, f"on and off look alike without their colors: {on}, {off}"
     print(f"  {f.name}: the bass in what's heard, before {before}, with the choir {with_it}, after {after}")
     assert with_it["much"] > 0.1 and with_it["much"] > 3 * max(before["much"], after["much"]) and abs(with_it["off"]) <= 25, (before, with_it, after)
     pressed(f, True)
     f.run("document.querySelector('[data-flight-watch-close]').click()")
     f.wait(f"{PHASE} === 'done'", what="the end card")
+    f.wait("document.querySelector('[data-toast-tone=badge]')?.textContent.includes('Lift off')", what="the badge, now the flight is closed")
 
     # Shared as last heard: with the choir, each of its parts named for the page, never the one they sang.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")

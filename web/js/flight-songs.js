@@ -1,9 +1,10 @@
 // The songs Fly the Song can fly (docs/kite-game-plan.md, "Any song, and the picker", "Geo rights and deep links"): the
 // library's open songs (templates.js listTemplates), without the ones withheld where the singer is (auth.config's list,
-// js/withheld.js: read here because an admin's or editor's catalogue lists every song, and the game's staff see what a
+// js/withheld.js: read here because an admin's or editor's catalogue lists every song, and staff see what a
 // singer would). A song is flown from its notes, so whether a part has enough of them to fly is known once it's opened: the
 // catalogue never carries notes. The view (views/kite.js) and its picker (components/flight-picker.js) read this.
 
+import { flies } from './fly-song.js';
 import { ownCopy } from './group-songs.js';
 import { matches } from './library-filter.js';
 import { songTitle } from './song-titles.js';
@@ -14,8 +15,10 @@ import { canStart, listTemplates, loadTemplate, partsFor } from './templates.js'
 import { tuneOf } from './kite-game.js';
 import { withheldSongs } from './withheld.js';
 
-export const FIRST_SONG = 'amazing-grace'; // the song the game opens on, with no link
-export const MIN_NOTES = 12; // a part with fewer notes is no flight (Auld Lang Syne's bass)
+export const FIRST_SONG = 'twinkle-twinkle-little-star'; // a first flight's, with no link: a song everyone knows, short and easy
+export const STAND_IN = 'michael-row'; // for whoever can't have it yet: hidden in the library, it opens for staff alone until its page does (docs/fly-easy-plan.md)
+export const NEXT_SONG = 'amazing-grace'; // offered after it, and what the game opens on from then on
+export { MIN_NOTES } from './fly-song.js';
 
 /** What a link asks for (/fly-the-song?song=<slug>&part=<key>, as the server's AppMeta reads it): `{ song, part, linked }`. */
 export function flightAsk(search) {
@@ -23,15 +26,6 @@ export function flightAsk(search) {
     const asked = query.get('song');
     const song = /^[a-z0-9-]{1,120}$/.test(asked ?? '') ? asked : null;
     return { song, part: song ? query.get('part') : null, linked: asked !== null };
-}
-
-/**
- * A flight's own number, for a land of its own (flight-world/wander.js): a new one each time, so no two flights cross the same
- * country (Hillel, 2026-12-22). `?land=<n>` asks for one again: a test, a film, or a land someone wants to show.
- */
-export function landFor(search, roll = () => crypto.getRandomValues(new Uint32Array(1))[0]) {
-    const asked = new URLSearchParams(search).get('land');
-    return /^\d{1,10}$/.test(asked ?? '') ? Number(asked) >>> 0 : roll();
 }
 
 /** The game's address for a song and part: the tune is the song's own link. `search`: the address's other parameters, kept. */
@@ -48,6 +42,12 @@ export function songsToFly(list, { withheld, signedIn }) {
     return list.filter((song) => song.reviewed && canStart(song, signedIn) && !withheld.has(startingVersion(song)));
 }
 
+/** The open songs of `list` a guest needs a free account to start (their notes come only with one): a link to one asks for it. */
+export const songsWithAccount = (list, { withheld, signedIn }) => songsToFly(list, { withheld, signedIn: true }).filter((song) => !canStart(song, signedIn));
+
+/** Where a guest's link to one of those goes: the free account, which comes back to that flight. */
+export const accountToFly = ({ pathname, search }) => `/signin?mode=signup&for=library&next=${encodeURIComponent(pathname + search)}`;
+
 /** The song a link or a tap names among those (a song, or one of its versions), or null: unknown, closed or withheld here. */
 export function songNamed(songs, id, { withheld }) {
     return !id || withheld.has(id) ? null : entryFor(songs, id);
@@ -57,7 +57,7 @@ export function songNamed(songs, id, { withheld }) {
 export function partsToFly(template) {
     const tune = tuneOf(template);
     return partsFor(template)
-        .filter((part) => part.kind !== 'instrument' && part.guide.notes.filter((note) => Number.isFinite(note.pitch)).length >= MIN_NOTES)
+        .filter(flies)
         .map((part) => ({ key: part.key, name: part.name, tune: part.key === tune.key }));
 }
 
@@ -70,12 +70,14 @@ export function searchSongs(songs, query, lang) {
     return songs.filter((song) => matches(song, query, lang, songTitle)).sort((a, b) => collator.compare(songTitle(a), songTitle(b)));
 }
 
-/** The songs to fly here, and what's withheld: `{ songs, withheld }`. */
+/** The songs to fly here, those a guest needs an account for, and what's withheld: `{ songs, withAccount, withheld }`. */
 export async function loadSongsToFly() {
     // Offline, the list auth.config sent last (withheldSongs reads the kept one).
     const config = await loadAuthConfig().catch((error) => (console.info('The withheld songs are the last known', error?.message ?? error), null));
     const withheld = withheldSongs(config);
-    return { songs: songsToFly(await listTemplates({ drafts: false }), { withheld, signedIn: !!account.me }), withheld };
+    const list = await listTemplates({ drafts: false });
+    const here = { withheld, signedIn: !!account.me };
+    return { songs: songsToFly(list, here), withAccount: songsWithAccount(list, here), withheld };
 }
 
 /**

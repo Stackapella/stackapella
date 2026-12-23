@@ -2,23 +2,23 @@
 // each place, and never the same twice running. Respect, as rules the tests keep: a farm's animals only where a farm may be, so
 // never with a spiritual, the blues, a Jewish song or a carol; no train where no viaduct may stand; and never a person.
 
+import { bookOf } from '../books.js';
 import { dice } from '../worlds.js';
 
-/** What each place may show, best first. */
-const SHOWS = {
-    riverbend: ['horses', 'deer'], meadow: ['horses', 'sheep', 'deer'], prairie: ['horses', 'deer'], canyon: ['horses'], farm: ['sheep', 'horses'], orchard: ['sheep', 'deer'], tulips: ['sheep', 'horses'], alps: ['sheep', 'deer'], grove: ['deer', 'horses'], blossom: ['deer', 'horses'], balloons: ['horses', 'sheep'],
-    woods: ['deer', 'heron'], pines: ['deer', 'horses'], gorge: ['deer'], moor: ['deer', 'horses'], marsh: ['heron', 'geese'], lake: ['geese'], bridge: ['steam'], village: ['steam'], coast: ['whale', 'gulls'], islands: ['whale', 'gulls'], sails: ['gulls', 'whale'], lighthouse: ['gulls'],
-};
 /** Worlds of open country, with no farm in them. */
 export const WILD = ['river', 'hills', 'winter'];
 
-/** For each leg of a journey (worlds.js), what it shows, or null; `busy`, the beats a world's own wonder comes at (wonders/when.js), which has its place to itself; `meet`, a flight's own number for who it is. */
-export function castFor(world, journey, busy = [], meet = null) {
+/** How many beats before its place the train is already in sight, standing on its line with steam up (train.js). */
+export const TRAIN_AHEAD = 24;
+
+/** For each leg of a journey (worlds.js), what it shows, or null; `busy`, the beats a world's own wonder comes at (wonders/when.js), which has its place to itself, and a flight's moments (wonders/moments.js, `{ from, to, stage }`): one on the land has it to itself too, and no train in sight; under one in the sky the animals graze on and the train runs, but no whale comes up; `meet`, a flight's own number for who it is. */
+export function castFor(world, journey, busy = [], meet = null, { shows } = bookOf()) {
     let before = null;
     const roll = meet === null ? null : dice(meet);
     return journey.map((leg) => {
-        if (busy.some((beat) => beat >= leg.start - 2 && beat < leg.stop - 2)) return null;
-        const may = (SHOWS[leg.place] ?? []).filter((name) => name !== before && !(name === 'sheep' && WILD.includes(world)));
+        const over = busy.filter((one) => one.from < leg.stop + 2 && one.to > leg.start);
+        if (busy.some((beat) => beat >= leg.start - 2 && beat < leg.stop - 2) || over.some((one) => one.stage !== 'sky')) return null;
+        const may = (shows[leg.place] ?? []).filter((name) => name !== before && !(name === 'sheep' && WILD.includes(world)) && !(over.length && name === 'whale') && !(name === 'steam' && busy.some((one) => one.stage === 'land' && one.from < leg.stop + 8 && one.to > leg.start - TRAIN_AHEAD)));
         const show = (roll ? may[Math.floor(roll() * may.length)] : may[0]) ?? null;
         before = show ?? before;
         return show;

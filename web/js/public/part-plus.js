@@ -37,9 +37,10 @@ export function cameBefore(now = Date.now()) {
 
 /**
  * Watches `lane` (the part player's) and shows `line` once the part has played through, when the ask may show.
- * `before`: whether this device came on an earlier day, read as the page opened.
+ * `before`: whether this device came on an earlier day, read as the page opened. `settled(shown)` hears of every end, once
+ * the line is up or isn't going to be (the page's way into Fly the Song goes after it, never over it: part-fly.js).
  */
-export function watchPartPlus(lane, line, { before = cameBefore() } = {}) {
+export function watchPartPlus(lane, line, { before = cameBefore(), settled = () => {} } = {}) {
     if (!lane?.on || !line) return;
     let heard = 0;
     let last = null;
@@ -53,8 +54,11 @@ export function watchPartPlus(lane, line, { before = cameBefore() } = {}) {
     lane.on('state', ({ playing }) => {
         if (!playing) last = null;
     });
-    lane.on('ended', async () => {
+    lane.on('ended', () => {
         last = null;
+        ask().catch((error) => console.warn('The Plus line could not be offered', error)).then(() => settled(!line.hidden)); // i18n-ignore
+    });
+    async function ask() {
         const duration = Number(line.dataset.duration) || 0;
         if (shown || !before || !duration || heard < duration * THROUGH) return;
         shown = true; // one look a page, whatever the ledger says
@@ -63,7 +67,7 @@ export function watchPartPlus(lane, line, { before = cameBefore() } = {}) {
         offer(line, false);
         askSeen(ASK);
         countAnon('pp_plus_shown');
-    });
+    }
     // The button is the one action: a tap while the line shows is the line's.
     line.closest('[data-pp-take]')?.querySelector('[data-pp-take-go]')?.addEventListener('click', () => {
         if (!line.hidden) countAnon('pp_plus_tap');

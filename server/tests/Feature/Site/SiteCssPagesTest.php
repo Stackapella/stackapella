@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use App\Support\Flags;
 use App\Support\Site\SiteCss;
 use App\Support\Site\SitemapPaths;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\BetaFixtures;
 use Tests\TestCase;
 
 /**
@@ -20,6 +22,7 @@ use Tests\TestCase;
 final class SiteCssPagesTest extends TestCase
 {
     // The page requests write rate-limit rows: in a transaction, so none outlives the test.
+    use BetaFixtures;
     use RefreshDatabase;
 
     /** Pages of one shape (/songs/<song>/<part>) read at most, so the test reads each kind of page without reading them all. */
@@ -43,6 +46,52 @@ final class SiteCssPagesTest extends TestCase
             preg_match('#<link rel="stylesheet" href="(/(?:site-css/[a-z]+|css/site)\.css(?:\?v=[0-9a-f]{12})?)">#', $html, $m) === 1 ? $m[1] : null,
             preg_match('#<meta name="game-css" content="([^"]+)">#', $html, $g) === 1 ? $g[1] : null,
         ];
+    }
+
+    /** The pages that show more behind a switch, for some songs or lessons, or once their files are there. */
+    private const SOMETIMES = ['site.song-part' => 'songs', 'site.lesson' => 'courses', 'pages.pricing' => 'info', 'site.how-it-works' => 'info'];
+
+    /** A view and the partials it includes, followed through, but the footer's tools: their featured one is for other families' pages. */
+    private function source(string $view): string
+    {
+        $text = (string) file_get_contents(resource_path('views/'.str_replace('.', '/', $view).'.blade.php'));
+        preg_match_all("#@include\\('([a-z0-9._-]+)'#", $text, $partials);
+
+        foreach (array_diff(array_unique($partials[1]), ['site.tools._directory']) as $partial) {
+            $text .= $this->source($partial);
+        }
+
+        return $text;
+    }
+
+    /** Every class in their templates, whatever switch shows it. */
+    public function test_a_page_keeps_its_familys_sheet_whatever_switch_is_on(): void
+    {
+        foreach (self::SOMETIMES as $view => $family) {
+            $this->assertSame([], SiteCss::missing($this->web, $family, $this->source($view)), "{$view}: add them to SWITCHED in web/tool/site_families.py and to the manifest: without them the page gets the whole site.css");
+        }
+
+        // And as rendered, with the switches the site has on.
+        config(['app.is_nexus' => true, 'app.coming_soon' => false]);
+        $this->catalogue();
+
+        foreach (['tracks_plus', 'set_links', 'lend_voice', 'part_welcome_back', 'fly_song', 'choir_seats', 'plus_teams'] as $flag) {
+            app(Flags::class)->set($flag, 'on', null, 'test');
+        }
+
+        foreach ([
+            '/songs/silent-night/tenor' => ['songs', ['s-spart-take', 's-spart-set-way', 's-spart-bv', 's-spart-fly']],
+            '/songs/silent-night' => ['songs', ['s-sg-voices-note']],
+            '/pricing' => ['info', ['s-seat-price']],
+        ] as $path => [$family, $classes]) {
+            $this->app->forgetInstance(Flags::class);
+            $html = (string) $this->get($path)->assertOk()->getContent();
+
+            foreach ($classes as $class) {
+                $this->assertStringContainsString("class=\"{$class}", $html, $path);
+            }
+            $this->assertSame(["/site-css/{$family}.css?v={$this->version}", "/site-css/{$family}-game.css?v={$this->version}"], $this->linked($html), $path);
+        }
     }
 
     public function test_every_kind_of_sitemap_page_links_its_familys_sheets(): void

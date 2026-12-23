@@ -49,10 +49,13 @@ return [
         ],
     ],
 
-    // Our font, for the share card and the video (resources/fonts, SIL Open Font License).
+    // Our fonts, for the share cards and the video (resources/fonts, SIL Open Font License).
     'fonts' => [
         'bold' => resource_path('fonts/Figtree-Bold.ttf'),
         'medium' => resource_path('fonts/Figtree-Medium.ttf'),
+        // Fly the Song's lettering, for a shared flight's card (web/js/flight-paper.js has the same two).
+        'flight_title' => resource_path('fonts/Alegreya-ExtraBold.ttf'),
+        'flight_line' => resource_path('fonts/AlegreyaSans-Bold.ttf'),
     ],
 
 ];

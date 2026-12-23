@@ -1,6 +1,6 @@
 // The songs Fly the Song can fly (js/flight-songs.js): what a link asks for, the open songs without the withheld ones, a
 // link's fallbacks, the parts long enough to fly, and the picker's search.
-import { MIN_NOTES, flightAsk, flightPath, landFor, partFor, partsToFly, searchSongs, songNamed, songsToFly } from '/js/flight-songs.js';
+import { MIN_NOTES, accountToFly, flightAsk, flightPath, partFor, partsToFly, searchSongs, songNamed, songsToFly, songsWithAccount } from '/js/flight-songs.js';
 import { assert, test } from './harness.js';
 
 const song = (id, over = {}) => ({ id, title: id, reviewed: true, summary: true, access: 'account', ...over });
@@ -28,6 +28,15 @@ test('flight songs: only open songs, startable on the account, never one withhel
     for (const id of ['draft', 'withheld', 'no-such-song', null]) assert(songNamed(songs, id, { withheld }) === null, `${id} falls back`);
 });
 
+test('flight songs: a guest\'s link to an open song that needs an account asks for one, and comes back to that flight', () => {
+    const list = [song('open'), song('draft', { reviewed: false }), song('withheld'), song('free', { access: 'free' })];
+    const withheld = new Set(['withheld']);
+    assert(ids(songsWithAccount(list, { withheld, signedIn: false })) === 'open', 'never a draft, a withheld song or one a guest can fly');
+    assert(songsWithAccount(list, { withheld, signedIn: true }).length === 0, 'signed in: none');
+    const to = accountToFly({ pathname: '/fly-the-song', search: '?song=open&ref=song-fly' });
+    assert(new URLSearchParams(to.split('?')[1]).get('next') === '/fly-the-song?song=open&ref=song-fly', to);
+});
+
 test('flight songs: a link to a song\'s other version opens it, unless that version is withheld here', () => {
     const carol = song('carol', { songVersions: [{ id: 'carol', name: 'us', here: true }, { id: 'carol-uk', name: 'uk', here: false }] });
     assert(songNamed([carol], 'carol-uk', { withheld: none })?.id === 'carol-uk', 'the version named');
@@ -49,11 +58,4 @@ test('flight songs: the picker lists A to Z and finds a song without its accents
     assert(searchSongs(songs, '', 'en').map((s) => s.title).join(', ') === 'Amazing Grace, Él Cant, Shenandoah', 'A to Z');
     assert(ids(searchSongs(songs, 'el c', 'en')) === 'a', 'no accents needed');
     assert(searchSongs(songs, 'zzz', 'en').length === 0, 'none');
-});
-
-test('flight songs: every flight has a country of its own, and an address can ask for one again', () => {
-    assert(landFor('?song=amazing-grace', () => 77) === 77, 'a roll');
-    assert(new Set(Array.from({ length: 20 }, () => landFor(''))).size > 15, 'hardly ever the same');
-    assert(landFor('?land=12', () => 77) === 12 && landFor('?land=0', () => 77) === 0, 'the one asked for');
-    assert(landFor('?land=x', () => 77) === 77 && landFor('?land=-3', () => 77) === 77, 'nonsense is a roll');
 });

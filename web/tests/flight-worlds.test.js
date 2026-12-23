@@ -1,7 +1,8 @@
 // The world a song flies through (js/flight-world/worlds.js; docs/fly-worlds-plan.md): chosen from the song's own genres, the
 // same one every time, and the rules of respect: Christmas scenery only for Christmas songs, nothing built or farmed in a
 // spiritual's or a Jewish song's world.
-import { DAWNS, MORNINGS, morningFor } from '/js/flight-world/mornings.js';
+import { FIRST_LANDS } from '/js/flight-choice.js';
+import { DAWNS, gardenAt, MORNINGS, morningFor } from '/js/flight-world/mornings.js';
 import { LANDS, PLACES } from '/js/flight-world/places.js';
 import { dice, journeyFor, seedOf, SUNSET_AT, worldFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -63,7 +64,7 @@ test('flight worlds: a journey follows the phrases, the sunset\'s and the night\
             const found = journeyFor(world, c, seedOf(world + n));
             assert(found[0].start <= 0 && found.at(-1).stop >= c.beats, `${world}, ${n} phrases: from the first note to the last`);
             found.slice(1).forEach((leg, i) => assert(leg.start === found[i].stop, 'no gap between places'));
-            if (n > 10) assert(found.every((leg, i) => (leg.stop - leg.start) * spb >= (i === found.length - 1 ? 4 : 7)), `${world}: no place in a hurry`);
+            if (n > 10) assert(found.every((leg, i) => (leg.stop - leg.start) * spb >= (i === found.length - 1 ? 4 : WORLDS[world].way ? 5 : 7)), `${world}: no place in a hurry`); // a `way` has a place a line, in a short song too
         }
     }
     assert(SUNSET_AT > 0.5 && SUNSET_AT < 0.8, 'the sunset late in the song');
@@ -97,4 +98,15 @@ test('flight worlds: every world has a morning of its own, the same one for the 
     const grace = morningFor('valley', seedOf('amazing-grace'));
     assert(grace.name === 'falls' && !grace.flip, `${grace.name} ${grace.flip}`);
     assert(new Set(Array.from({ length: 30 }, (_, i) => `${morningFor('valley', i * 977).name}${morningFor('valley', i * 977).flip}`)).size > 2, 'two songs of one world differ');
+});
+
+test('flight worlds: the small orange sun over the lilies comes on about one flight in four, and never on a flight picked by eye', () => {
+    const FLIGHTS = 2000;
+    for (const world of Object.keys(WORLDS)) {
+        const many = Array.from({ length: FLIGHTS }, (_, i) => gardenAt(world, i)).filter(Boolean).length / FLIGHTS;
+        if (world === 'winter' || PLACES[WORLDS[world].first[0]].sea) assert(many === 0, `${world}: no lilies on ice or at sea`);
+        else assert(many === 0 || (many > 0.2 && many < 0.3), `${world}: ${many}`);
+        assert(!gardenAt(world, null), `${world}: the song's own land keeps its golden sunrise`);
+    }
+    for (const [song, flight] of Object.entries(FIRST_LANDS)) assert(!gardenAt(worldFor({ id: song, genre: ['spiritual'] }), flight), `${song}: the golden sunrise the first time`);
 });

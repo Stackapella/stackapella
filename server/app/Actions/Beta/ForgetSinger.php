@@ -12,6 +12,7 @@ use App\Models\BetaFeedback;
 use App\Models\BetaSinger;
 use App\Models\BetaSubmission;
 use App\Models\CourseClip;
+use App\Models\FlightVoice;
 use App\Models\Report;
 use App\Models\SupportMessage;
 use App\Models\TemplateGuide;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
  */
 final class ForgetSinger
 {
-    public function __construct(private readonly ManageGuides $guides) {}
+    public function __construct(private readonly ManageGuides $guides, private readonly ManageFlightVoices $flights) {}
 
     public function handle(BetaSinger $singer, ?User $actor, ?string $ip = null): BetaSinger
     {
@@ -74,6 +75,11 @@ final class ForgetSinger
 
         foreach (TemplateGuide::query()->whereIn('beta_submission_id', $submissions->pluck('id'))->get() as $guide) {
             $this->guides->remove($guide, $actor, $ip, 'forgotten');
+        }
+
+        // And what of theirs plays in Fly the Song, in other keys.
+        foreach ($submissions->whereIn('id', FlightVoice::query()->whereIn('beta_submission_id', $submissions->pluck('id'))->pluck('beta_submission_id')) as $submission) {
+            $this->flights->remove($submission, $actor, $ip);
         }
 
         // Their course clips come down too: the step plays its fallback until someone records it again.

@@ -287,10 +287,15 @@ return [
         // AI voices (docs/ai-voices-build-plan.md): a playback in which an AI part sang (the app and the site, once a start),
         // and the site's "Hear yourself as a choir" teaser tapped (behind own_choir_teaser).
         'ai_heard', 'choir_teaser',
-        // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), a staff-only prototype: a flight started, one flown to
-        // the end, and the song page opened from its end. Staff's plays only while it's a prototype, never users'.
+        // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), now Fly the Song: a flight started, one flown to
+        // the end, and the song page opened from its end. Staff's plays only until the fly_song switch is on, never users'.
         'kite_start', 'kite_end', 'kite_song',
-        // Its rings shared (the end's card), and a flight that flew a harmony fork's ring (after a first flight).
+        // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, a song page's Fly this song, and the
+        // song sheet's.
+        'home_fly_shown', 'home_fly_tap', 'song_fly_tap', 'sheet_fly_tap',
+        // A song part page's card of it, tapped; and its painting once the part has played through, shown and tapped.
+        'part_fly_tap', 'part_fly_end_shown', 'part_fly_end_tap',
+        // Its rings shared (the end's card), and a flight that flew a harmony fork's ring (only by ?paths).
         'kite_share', 'kite_harmony', 'flight_video',
         // The AI choir behind a flight watched again: heard, asked for, the flight lent as its recording, begun on the choir's page.
         'flight_choir_on', 'flight_choir_asked', 'flight_choir_lent', 'flight_choir_start',
@@ -486,8 +491,14 @@ return [
         'part-back',
         // The site's /singing-test page's "Take the test" into the app (ai-choir-page, for ai-voice, 2026-12-03).
         'singing-test-page',
+        // The game's own page, /games/fly-the-song (App\Support\Pages\FlyPage), and its card on /tools.
+        'games-page',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
+        // A song page's Fly this song (App\Support\Templates\FlySong), into the game.
+        'song-fly',
+        // A song part page's Fly the alto: the card under its player, and the painting once the part has played through.
+        'part-fly', 'part-fly-end',
         // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).
         'part-sung',
         // A director's handout: its set link and its part pages' QR codes; and the set's page, its links to each part

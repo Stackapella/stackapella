@@ -6,11 +6,14 @@ import * as THREE from 'three';
 import { LAND } from './life/landmap.js';
 import { LISTEN } from './life/listen.js';
 import { alongside } from './close.js';
-import { HAND, OVER, PAINT, pigment, SURFACE } from './paint.js';
+import { HAND, LIGHT, OVER, PAINT, pigment, SURFACE } from './paint.js';
 import { AFLOAT, PASSAGES, ROCK, STONE } from './passages.js';
-import { homes } from './home.js';
-import { beside } from './passes.js';
+import { homeOf } from './home.js';
+import { beside, washedIn } from './passes.js';
+import { railway } from './rails.js';
+import { layRailway } from './railway.js';
 import { SAME } from './wander.js';
+import { heightsOf } from '../flight-frame.js';
 import { everyNote } from '../kite-game.js';
 import { dice } from './worlds.js';
 
@@ -21,7 +24,6 @@ const PLAIN = 0;
 const WINDOWS = 1; // a wall with windows, lit at night
 const ALOFT = 3; // a balloon, drifting, aglow in the dark
 const LAMP = 4; // a light
-const ARRIVES = [6.4, 9.2]; // seconds before you're under a bridge or an arch when it's whole, and when there's nothing of it yet
 
 /** Triangles gathered: `at(x, y, z, turn)` sets where the next shapes stand. */
 export class Shapes {
@@ -133,12 +135,12 @@ export class Shapes {
     }
 }
 
-/** `mirror`, the level of the water it's upside down in. */
-function builtMaterial(U, snow, arrive, mirror = null) {
+/** `mirror`, the level of the water it's upside down in; `broken`, an image that stands behind its own feet: soon lost in the ripples, and never over what it's the image of. */
+function builtMaterial(U, snow, arrive, mirror = null, broken = false) {
     return new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        ...(mirror === null ? {} : { ...OVER, depthTest: false }),
-        defines: mirror === null ? {} : { MIRROR: mirror.toFixed(3) },
+        ...(mirror === null ? {} : { ...OVER, depthTest: broken }),
+        defines: mirror === null ? {} : { MIRROR: mirror.toFixed(3), ...(broken ? { BROKEN: 1 } : {}) },
         uniforms: { ...U, uSnow: { value: snow }, uArrive: { value: arrive } },
         vertexShader: /* glsl */ `
 ${PAINT}
@@ -156,6 +158,11 @@ void main() {
     w.y = 2.0 * MIRROR - w.y; w.x += sin(w.y * 2.1 + t) * 0.16;
     #endif
     surface(w, normalize(mat3(modelMatrix) * normal));
+    #ifdef BROKEN
+    // As deep in the picture as the water it's seen in, so the piers stand before it.
+    vec4 on = projectionMatrix * bent(viewMatrix * vec4(mix(cameraPosition, w.xyz, (cameraPosition.y - MIRROR - 0.1) / max(cameraPosition.y - w.y, 0.01)), 1.0));
+    gl_Position.z = on.z / on.w * gl_Position.w;
+    #endif
 }`,
         fragmentShader: /* glsl */ `
 uniform float uSnow; uniform vec2 uArrive, uBend; uniform vec3 uRim; varying float vWoke; varying vec3 vColor; varying vec4 vExtra; varying vec3 vWorld; varying vec3 vNormal; varying float vDist;
@@ -213,7 +220,7 @@ void main() {
         shade = lit * (vExtra.w > 0.85 ? vec3(0.86, 0.93, 1.16) : vec3(0.7, 0.71, 0.84));
     }
     // The little house by the water has a warmth of its own, whichever way the light falls.
-    float hearth = step(abs(vExtra.w - 0.77), 0.01) * step(kind, 0.5);
+    float hearth = step(abs(vExtra.w - 0.77), 0.01) * step(kind, 1.5);
     float tone = toneOf(n, kind > 5.5 ? 0.5 + (m.r - 0.5) * 0.3 : m.r); // a wall's face takes the light whole
     // You come at it with the sun beyond, so its near face would never be lit: by day the sky and the ground's own light are on it.
     tone = mix(tone, 1.0, hearth * 0.66 * (1.0 - 0.7 * uNight));
@@ -255,13 +262,46 @@ void main() {
     #ifdef MIRROR
     a = 0.62 * smoothstep(0.3, 0.56, nz(vec2(vWorld.x * 0.05, vWorld.y * 0.3 + uTime * 0.03)).g + 0.14) * step(vWorld.y, MIRROR) * wetHere * (abs(vExtra.w - 0.77) < 0.01 ? 1.0 - smoothstep(48.0, 78.0, vDist) : 1.0); // far off, the little house's roof alone was a box afloat
     c *= 0.86;
+    #ifdef BROKEN
+    // The ripples take it, bar by bar, more the deeper it hangs.
+    vec2 on = mix(cameraPosition.xz, vWorld.xz, clamp(down, 0.0, 1.0));
+    float bar = nz(vec2(on.x * 0.045 + on.y * 0.012, on.y * 0.34 + uTime * 0.03)).g * 0.65 + nz(vec2(on.x * 0.11, on.y * 0.8 - uTime * 0.02)).r * 0.35;
+    float deep = clamp((MIRROR - vWorld.y) / 2.7, 0.0, 1.0);
+    a = 0.66 * smoothstep(-0.12, 0.14, bar - 0.14 - 0.62 * deep) * (1.0 - smoothstep(0.45, 1.0, deep)) * wetHere;
+    // A pier's sides and the edge of the shade it all lies in are the ripples' own, never ruled (railway.js: 0.5 a pier, 0.9 the shade; x is how far across).
+    if (vExtra.w > 0.7) a = 0.7 * smoothstep(-0.16, 0.16, 0.68 - vExtra.x + (bar - 0.5) * 1.15) * (1.0 - smoothstep(0.74, 1.0, vExtra.x)) * wetHere;
+    else if (vExtra.w > 0.4) a *= smoothstep(0.0, 0.3, min(vExtra.x, 1.0 - vExtra.x) + (bar - 0.5) * 1.1);
+    #endif
     #endif
     c += hearth * vColor * vec3(0.09, 0.09, 0.1) * (1.0 - uNight);
     c = inAir(c, vWorld, vDist * (1.0 - 0.35 * dark) * (1.0 - 0.6 * hearth));
+    // Far off it's no more than a pale shape in the haze.
+    if (kind > 4.5 && vExtra.w < 0.85) wet = max(wet, 0.8 * smoothstep(36.0, 112.0, vDist));
     c = mix(c, airAt(vWorld.xz - cameraPosition.xz), wet * 0.8);
     gl_FragColor = vec4(c, a);
 }`,
     });
+}
+
+/** A house's own colors, `{ wall, tile }`: never the roof of either of the two nearest it in `stood`, nor the walls of the nearest, or two would look like one copied. */
+export function washOf(x, z, stood, roll) {
+    const near = stood.map((one) => ({ ...one, far: Math.hypot(one.x - x, one.z - z) })).filter(({ far }) => far < 30).sort((a, b) => a.far - b.far).slice(0, 2);
+    const pick = (from, not) => {
+        const first = Math.floor(roll() * from.length);
+        return from.map((_, i) => from[(first + i) % from.length]).find((hex) => !not.includes(hex));
+    };
+    return { wall: pick(WALLS, near.slice(0, 1).map(({ wall }) => wall)), tile: pick(ROOFS, near.map(({ tile }) => tile)) };
+}
+
+/** Hay, stood up to dry here and there in the fields. */
+function haystacks(w, many) {
+    const { leg, lay, roll } = w;
+    for (let i = 0; i < many; i++) {
+        const beat = leg.start + 2 + roll() * (leg.stop - leg.start);
+        const bx = lay.path(beat) + (roll() < 0.5 ? -1 : 1) * (12 + roll() * 26);
+        if (lay.shore(bx, beat) < 3 || w.clear(bx, beat, 2)) continue;
+        w.stand(bx, beat, 0, 1.4).dress(0xe9cf86, PLAIN, roll()).turned([[0.95, 0], [1.05, 0.75], [0.62, 1.45], [0, 1.85]], 8); // a haystack
+    }
 }
 
 /** The places' landmarks. Each builds into `shapes`, plants through `grow`, and keeps its ground clear of trees. */
@@ -276,24 +316,15 @@ const LANDMARKS = {
         lay.knoll({ x: x + side * 4, beat: at + 0.8, r: 17, h: 6.2 });
         const turn = side * -0.5;
         w.house(x, at, { w: 5.4, d: 8.4, h: 3.6, pitch: 3, wall: 0xb8614c, tile: 0x8d6f68, turn, windows: false });
-        w.house(x + side * 8.5, at + 2.2, { w: 4.4, d: 6.2, h: 3.2, pitch: 2.5, wall: 0xf4ead6, tile: 0xc4705a, turn: turn + 1.2, chimney: true });
+        w.house(x + side * 8.5, at + 2.2, { w: 4.4, d: 6.2, h: 3.2, pitch: 2.5, wall: 0xe9cba8, tile: 0x86849a, turn: turn + 1.2, chimney: true });
         w.house(x + side * 4.5, at - 3.4, { w: 3.6, d: 8, h: 2.3, pitch: 1.7, wall: 0xd9b48c, tile: 0x9a7565, turn: turn + 1.6, windows: false });
         w.footbridge(at - 4);
         lay.knoll({ x: lay.path(at + 6.5) - side * 12, beat: at + 6.5, r: 11, h: 3.4 });
         w.windmill(lay.path(at + 6.5) - side * 12, at + 6.5);
-        for (let i = 0; i < 16; i++) {
-            const beat = leg.start + 2 + roll() * (leg.stop - leg.start);
-            const bx = lay.path(beat) + (roll() < 0.5 ? -1 : 1) * (12 + roll() * 26);
-            if (lay.shore(bx, beat) < 3 || w.clear(bx, beat, 2)) continue;
-            w.stand(bx, beat, 0, 1.4).dress(0xe9cf86, PLAIN, roll()).turned([[0.95, 0], [1.05, 0.75], [0.62, 1.45], [0, 1.85]], 8); // a haystack
-        }
+        haystacks(w, 16);
     },
-    cottage(w) {
-        const at = w.stage(w.leg, 10);
-        const x = w.lay.path(at) + w.leg.side * 17;
-        w.house(x, at, { w: 3.6, d: 5.6, h: 2.6, pitch: 2, wall: 0xf4ead6, tile: 0xc4705a, turn: w.leg.side * -0.5, chimney: true });
-        w.house(x + w.leg.side * 5, at + 1.6, { w: 2.6, d: 3.6, h: 1.9, pitch: 1.4, wall: 0xe9cba8, tile: 0x9a7565, turn: 1, windows: false });
-    },
+    /** Fields with nothing built in them: the only house on its own is the one the plane comes home to (home.js). */
+    hay: (w) => haystacks(w, 12),
     mill(w) {
         const at = w.stage(w.leg, 11);
         w.windmill(w.lay.path(at) + w.leg.side * 20, at);
@@ -310,12 +341,48 @@ const LANDMARKS = {
             const x = lay.path(beat) + side * (14 + roll() ** 1.7 * 30); // never so close that one fills a corner of the picture
             if (lay.shore(x, beat) < 3 || w.clear(x, beat, 4.4)) continue;
             if (beat > w.course.beats - 3 && beat < w.course.beats + 7 && Math.abs(x - lay.path(beat)) < 10.5) continue; // the sunrise's own view stays open
+            if (beat > w.course.beats + 1 && side > 0 && x - lay.path(beat) < 34) continue; // nor before the little house, where the plane comes home (home.js)
             const wide = 3.4 + roll() * 1.5;
-            w.house(x, beat, { w: wide, d: 4 + roll() * 2.2, h: 1.9 + roll() * 1.4 + (roll() < 0.2 ? 1.2 : 0), pitch: wide * (0.52 + roll() * 0.16), wall: WALLS[Math.floor(roll() * WALLS.length)], tile: ROOFS[Math.floor(roll() * ROOFS.length)], turn: side * -0.35 + (roll() - 0.5) * 0.9 + (roll() < 0.35 ? Math.PI / 2 : 0), chimney: roll() < 0.6 });
+            w.house(x, beat, { w: wide, d: 4 + roll() * 2.2, h: 1.9 + roll() * 1.4 + (roll() < 0.2 ? 1.2 : 0), pitch: wide * (0.52 + roll() * 0.16), ...w.wash(x, beat), turn: side * -0.35 + (roll() - 0.5) * 0.9 + (roll() < 0.35 ? Math.PI / 2 : 0), chimney: roll() < 0.6 });
             i += 1;
         }
     },
     viaduct: (w) => w.arches(w.stage(w.leg, 12)),
+    /** An old mill at the river's edge, its wheel going round in the stream, and a cottage or two up the bank behind it. */
+    watermill(w) {
+        const { leg, roll } = w;
+        const at = w.watermill(w.stage(leg, 9), leg.side);
+        if (at === null) return;
+        for (const [away, on] of [[15, 3.4], [22, -1.5]]) w.cottage(at + on, leg.side, away, roll);
+        haystacks(w, 5);
+    },
+    /** Where the lane crosses: three low arches of field stone, a hump in the middle, and a cottage at its end. */
+    oldbridge(w) {
+        const { leg, roll } = w;
+        const at = w.oldbridge(w.stage(leg, 9));
+        if (at === null) return;
+        w.cottage(at + 0.5, leg.side, 15, roll);
+        w.cottage(at + 3, leg.side, 23, roll);
+    },
+    /** Lit windows all round still water: houses down by the shore on both sides, jetties, and a few boats lying asleep. */
+    lanterns(w) {
+        const { leg, lay, roll, course } = w;
+        const [from, to] = [leg.start + 6, course.beats + 22];
+        for (let i = 0, tries = 0; i < 30 && tries < 400; tries++) {
+            const beat = from + roll() * (to - from);
+            const side = roll() < 0.5 ? -1 : 1;
+            // Down by the water: the first dry ground off the way.
+            let x = null;
+            for (let out = 9; out < 58 && x === null; out += 1.5) if (lay.shore(lay.path(beat) + side * out, beat) > 2.6) x = lay.path(beat) + side * (out + roll() ** 1.6 * 13);
+            if (x === null || lay.shore(x, beat) < 2.4 || Math.abs(x - lay.path(beat)) < 13 || w.clear(x, beat, 4.2)) continue;
+            if (beat > course.beats + 1 && side > 0 && x - lay.path(beat) < 34) continue; // the little house's own bank (home.js)
+            if (Math.abs(lay.height(x + 2, beat) - lay.height(x - 2, beat)) > 2.6) continue;
+            const wide = 3.2 + roll() * 1.3;
+            w.house(x, beat, { w: wide, d: 4 + roll() * 1.8, h: 1.9 + roll() * 1.1, pitch: wide * (0.56 + roll() * 0.16), ...w.wash(x, beat), turn: side * -0.4 + (roll() - 0.5) * 0.7 + (roll() < 0.3 ? Math.PI / 2 : 0), chimney: roll() < 0.7 });
+            i += 1;
+        }
+        for (let i = 0; i < 4; i++) w.boat(leg.start + 5 + ((i + roll() * 0.7) / 4) * (leg.stop - leg.start + 10), { sail: i % 2 === 0, near: 9, far: 17 });
+    },
     /** A plank jetty and its rowboat, where the flight begins; nothing in a world kept to land and light alone. */
     mooring(w) {
         const { leg, lay } = w;
@@ -378,9 +445,44 @@ const LANDMARKS = {
     dawn(w) {
         if (w.castle) return LANDMARKS.castle(w);
         const { course, roll, lay } = w;
+        if (w.pond) return LANDMARKS.lilies(w);
         if (w.wild || w.winter || lay.dawn.numbers.river < 8) return; // open country, ice, or no water to sail on
         w.boat(course.beats + 13 + roll() * 3, { sail: true, near: 4.5, far: 7, side: 1 });
         w.boat(course.beats + 24 + roll() * 6, { sail: true, near: 6, far: 10, side: -1, big: 1.2 });
+    },
+    /** A water garden at sunrise: lilies in drifts on both sides with the open water left down the middle for the light, and a green bridge over it all. */
+    lilies(w) {
+        const { course, roll, lay, BEAT } = w;
+        const at = course.beats + 23;
+        const x = lay.riverAt(at);
+        const half = lay.now(at).river + 2.5;
+        const s = w.stand(x, at, 0, half);
+        const y = lay.water(at) - (lay.height(x, at) - 0.15);
+        const up = (u) => y + 1 + half * 0.2 * (1 - u * u);
+        const [green, light] = [0x2f7f5c, 0x62b383];
+        const steps = w.wild ? 0 : 16; // and in open country only the lilies
+        for (let i = 0; i < steps; i++) {
+            const [a, b] = [(i / steps) * 2 - 1, ((i + 1) / steps) * 2 - 1];
+            for (const z of [1.1, -1.1]) {
+                s.dress(green, PLAIN, 0.4).face([[a * half, up(a) - 0.42, z], [b * half, up(b) - 0.42, z], [b * half, up(b), z], [a * half, up(a), z]]);
+                s.dress(light, PLAIN, 0.6).face([[a * half, up(a) + 1.25, z], [b * half, up(b) + 1.25, z], [b * half, up(b) + 1.62, z], [a * half, up(a) + 1.62, z]]);
+                s.dress(green, PLAIN, 0.5).box(0.26, 1.4, 0.2, { x: a * half, y: up(a), z });
+            }
+            s.dress(light, PLAIN, 0.5).face([[a * half, up(a), 1.1], [b * half, up(b), 1.1], [b * half, up(b), -1.1], [a * half, up(a), -1.1]]);
+        }
+        for (let i = 0; i < 24; i++) {
+            const beat = course.beats + 4 + i * 0.75 + roll();
+            const side = i % 2 ? 1 : -1;
+            const wide = lay.now(beat).river;
+            const middle = side * wide * (0.34 + 0.4 * roll());
+            for (let k = 0; k < 13; k++) {
+                const b = beat + ((roll() + roll() - 1) * 4) / BEAT;
+                const px = lay.riverAt(b) + middle + (roll() + roll() - 1) * 3.4;
+                if (lay.shore(px, b) > -0.6) continue;
+                const r = 0.7 + 0.75 * roll();
+                s.at(px, lay.water(b) + 0.09, -b * BEAT, roll() * 6).dress([0x86bf5e, 0x6fae72, 0xa9cc74, 0x5f9f7c][Math.floor(roll() * 4)], AFLOAT, roll()).pad(r, r, roll() < 0.42 ? [0xffffff, 0xffd2dc, 0xffa9bf][Math.floor(roll() * 3)] : null);
+            }
+        }
     },
     boats(w) {
         const { leg, roll } = w;
@@ -438,7 +540,7 @@ const LANDMARKS = {
     balloons(w) {
         const { leg, lay, roll, course } = w;
         const n = Math.min(11, 6 + Math.round((leg.stop - leg.start) / 7));
-        const top = (course.high - course.low) * w.UNIT;
+        const top = heightsOf(course)(course.high);
         for (let i = 0; i < n; i++) {
             const beat = leg.start + 7 + ((i + roll() * 0.6) / n) * (leg.stop - leg.start + 14);
             const x = lay.path(beat) + (i % 2 ? -1 : 1) * leg.side * (10 + roll() * 17);
@@ -461,16 +563,21 @@ const LANDMARKS = {
  * Everything built: `raise(leg)` puts up a place's landmark (before the land is cut, so islands rise with it), `finish()` makes the
  * meshes. Returned pieces: `{ mesh, from, to }`; `move(time)` turns the sails and the lighthouse's beam.
  */
-export function building(scene, U, { wild = false, castle = false, prosper = true, aspect = 0.56, morning, today = SAME, lay, course, BEAT, UNIT, pigments, phone = false, keep, taken, clear, grow }) {
+export function building(scene, U, { pond = false, wild = false, castle = false, prosper = true, aspect = 0.56, morning, today = SAME, lay, course, BEAT, UNIT, pigments, phone = false, afar = false, keep, taken: marked, clear, grow }) {
     const lots = []; // each leg's shapes
     const lamps = [];
     const spills = []; // each lit house's light, on the ground before it and in the water
     const sails = [];
+    const wheels = []; // a watermill's: x, y, z, the way it faces, the way it goes round
     const beams = [];
     const waiting = [];
     const tracks = []; // and the railways that run beside the way
     const spans = []; // the viaducts, for the water to mirror and the train to cross
-    const arrive = new THREE.Vector2(...ARRIVES.map((s) => 15 + (Math.min(14, Math.max(7, s / course.secondsPerBeat)) + (s > 7 ? 2 : 0)) * BEAT)); // that far off the lens
+    const arrive = new THREE.Vector2(...washedIn({ passes: lay.passes, secondsPerBeat: course.secondsPerBeat, BEAT, afar }));
+    const stood = []; // every house, `{ x, z, wall, tile }`
+    const firm = []; // everything that keeps its place, `[x, z, r]`: a railway goes round it, where a boat only makes way
+    const taken = (x, beat, r) => { firm.push([x, -beat * BEAT, r]); marked(x, beat, r); };
+    let farmed = false; // the farm's been passed
     const chimneys = []; // where smoke may rise: x, y, z, beat, and a number of its own
     let shapes = null;
     const within = (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r); // nothing else stands where the land comes round the way
@@ -479,7 +586,7 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
         tree: (x, beat, tall, roll) => grow.add(pigments.snow > 0.5 ? 'pine' : 'poplar', x, beat, tall, () => 0.5, null, false, roll, pigments.snow <= 0.5),
         spread: pigments.snow > 0.5 ? 0.3 : 0.2, // how far such a tree's crown reaches, of its height
         rockColor: pigment(pigments.rock).toArray(), grassColor: pigment(pigments.lit).toArray(),
-        lay, course, BEAT, UNIT, taken, clear, grow, wild, castle, morning, today, winter: pigments.snow > 0.5, sea: lay.sea,
+        lay, course, BEAT, UNIT, taken, clear, grow, pond, wild, castle, morning, today, winter: pigments.snow > 0.5, sea: lay.sea,
         /** Where a landmark stands: so many beats ahead of the plane as the place's phrase begins, in full view. */
         stage: (leg, ahead) => leg.start + Math.min(ahead, (leg.stop - leg.start) * 0.75 + 3),
         later: (work) => waiting.push([shapes, work]),
@@ -499,11 +606,19 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
             lots.push(w.lot);
             return Object.assign(w, { shapes });
         },
+        /** Shapes that are seen only upside down in the water at that level: a thing's image, without all of it. */
+        imageOf(level, from, to) {
+            const lot = { shapes: new Shapes(), leg: { start: from, stop: to - 36 }, mirror: level, only: true };
+            lots.push(lot);
+            return lot.shapes;
+        },
         beam: (x, y, z) => beams.push([x, y, z]),
+        wash: (x, beat) => washOf(x, -beat * BEAT, stood, w.roll),
         house(x, beat, { w: wide, d, h, pitch, wall, tile, turn, chimney = false, windows = true }) {
             const seed = w.roll();
             if (within(x, beat, wide)) return;
             const y = lay.height(x, beat);
+            stood.push({ x, z: -beat * BEAT, wall, tile });
             taken(x, beat, Math.max(wide, d) * 0.75);
             const s = shapes.at(x, y - 1, -beat * BEAT, turn);
             s.dress(wall, windows ? WINDOWS : PLAIN, seed).box(wide, h + 1, d, { top: false });
@@ -528,12 +643,87 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
             s.dress(0x7f6a62, PLAIN, 0.2).box(0.9, 1.6, 0.2, { y: 0.2, z: 1.98 });
             sails.push([x, y + 6.7, z + 1.75, w.roll() * 3]);
         },
+        /** A small house of its own color on dry level ground, or none. */
+        cottage(beat, side, away, roll) {
+            const x = lay.path(beat) + side * away;
+            if (lay.shore(x, beat) < 2.6 || clear(x, beat, 4)) return;
+            const wide = 3.4 + roll() * 0.9;
+            w.house(x, beat, { w: wide, d: 4.6 + roll(), h: 2 + roll() * 0.6, pitch: wide * 0.62, ...w.wash(x, beat), turn: side * -0.5 + (roll() - 0.5) * 0.5, chimney: true });
+        },
+        /** A watermill, near the beat it's wanted at: gives the beat it's put at, or null where the way leaves no room for it. */
+        watermill(wanted, first) {
+            let found = null;
+            for (let d = 0; d <= 10 && !found; d += 0.5) for (const beat of [wanted + d, wanted - d]) for (const side of [first, -first]) {
+                if (found || beat < 11 || beat > course.beats - 4 || within(lay.riverAt(beat), beat, 9)) continue;
+                const n = lay.now(beat);
+                const x = lay.riverAt(beat) + side * (n.river + 3.4);
+                const { left, right } = lay.needed.sides(beat);
+                if ((side > 0 ? x - right : left - x) > 4.6 && Math.abs(x - lay.path(beat)) < 17 && !clear(x, beat, 5)) found = { beat, side, x };
+            }
+            if (!found) return null;
+            const { beat, side, x } = found;
+            const level = lay.water(beat);
+            lay.knoll({ x: x + side * 2.2, beat: beat + 0.6, r: 7.5, h: 1.7, level: true });
+            taken(x, beat, 6.5);
+            const [z, seed] = [-beat * BEAT, 0.77]; // the little house's warmth: you come at it with the sun beyond
+            const turn = side * -0.32;
+            const s = shapes.at(x, level, z, turn);
+            // Field stone to the first floor, limewash over it, and a steep old roof; a lean-to on the side away from the water.
+            s.dress(0xcfc0a6, PLAIN, seed).box(5.6, 2.9, 5.4, { y: -0.4, top: false });
+            s.dress(0xf8efdc, WINDOWS, seed).box(5.7, 2.7, 5.5, { y: 2.5, top: false });
+            s.roof(5.7, 3.5, 5.5, 5.2, 0xf8efdc, 0xb8664c, 0.45);
+            s.dress(0x8a6a57, PLAIN, seed).box(5.9, 0.22, 5.7, { y: 2.42 });
+            s.dress(0xe9d3b0, WINDOWS, seed).box(3.2, 3, 4, { x: side * 4.2, y: 0.4, z: -0.4, top: false });
+            s.dress(0x9a7565, PLAIN, seed).face([[side * 2.7, 5, -2.7], [side * 6.1, 3.2, -2.7], [side * 6.1, 3.2, 1.9], [side * 2.7, 5, 1.9]]);
+            s.dress(0xb98e78, PLAIN, seed).box(0.7, 2, 0.7, { x: side * 1.5, y: 7, z: -1.2 });
+            s.dress(0x6d5348, PLAIN, seed).box(1, 1.9, 0.14, { x: side * 1.5, y: 0.5, z: 2.76 });
+            // The wheel stands on the front of it, at the river's own corner, on an axle through the wall.
+            const [wx, wz] = [-side * 2.5, 3.35];
+            s.dress(0x6d5348, PLAIN, seed).box(0.3, 0.3, 1.5, { x: wx, y: 1.75, z: 3.1 });
+            wheels.push([x + wx * s.c + wz * s.s, level + 1.9, z - wx * s.s + wz * s.c, turn, side]);
+            chimneys.push([x + side * 1.5 * s.c - 1.2 * s.s, level + 9.1, z - side * 1.5 * s.s - 1.2 * s.c, beat, seed]);
+            lamps.push(x + 0.6 * side, level + 3.8, z + 3.2, 5.5, 0.15);
+            spills.push(x - side * 1.2, level + 1.6, z + 3.2, level, 0.15);
+            stood.push({ x, z, wall: 0xf8efdc, tile: 0xb8664c });
+            return beat;
+        },
+        /** A low bridge of three arches, near the beat it's wanted at, where the tune's well up over it: gives its beat, or null. */
+        oldbridge(wanted) {
+            let at = null;
+            for (let d = 0; d <= 10 && at === null; d += 0.5) for (const beat of [wanted + d, wanted - d]) {
+                if (at !== null || beat < 12 || beat > course.beats - 5 || within(lay.riverAt(beat), beat, 9)) continue;
+                const room = Math.min(...[-0.8, 0, 0.8].map((e) => lay.needed.low(beat + e))) - lay.water(beat);
+                const { left, right } = lay.needed.sides(beat);
+                const off = Math.max(lay.riverAt(beat) - right, left - lay.riverAt(beat)) > lay.now(beat).river + 6;
+                if (room > 5.4 || off) at = beat;
+            }
+            if (at === null) return null;
+            const n = lay.now(at);
+            const [x, level, z] = [lay.riverAt(at), lay.water(at), -at * BEAT];
+            const half = Math.min(11, n.river + 4.6);
+            taken(x, at, half + 1);
+            const up = (u) => 1.5 + 2 * (1 - u * u) ** 1.3;
+            const spans = [[-0.62, 0.2, 1.55], [0, 0.27, 2.35], [0.62, 0.2, 1.55]];
+            const under = (u) => { for (const [mid, wide, tall] of spans) { const t = (u - mid) / wide; if (Math.abs(t) < 1) return Math.sqrt(1 - t * t) * tall; } return -1.6; };
+            const s = shapes.at(x, level, z, 0);
+            const pieces = 46;
+            for (let i = 0; i < pieces; i++) {
+                const [a, b] = [(i / pieces) * 2 - 1, ((i + 1) / pieces) * 2 - 1];
+                for (const f of [1.5, -1.5]) s.dress([0xdccbae, 0xd3c0a0, 0xe2d3b6][(i * 7) % 3], PLAIN, 0.77).face([[a * half, under(a), f], [b * half, under(b), f], [b * half, up(b) + 0.62, f], [a * half, up(a) + 0.62, f]]);
+                s.dress(0xb7a48c, PLAIN, 0.77).face([[a * half, under(a), 1.5], [b * half, under(b), 1.5], [b * half, under(b), -1.5], [a * half, under(a), -1.5]]);
+                s.dress(0xcbb899, PLAIN, 0.77).face([[a * half, up(a), 1.4], [b * half, up(b), 1.4], [b * half, up(b), -1.4], [a * half, up(a), -1.4]]);
+                for (const f of [1.5, -1.5]) s.dress(0xeadcc0, PLAIN, 0.77).face([[a * half, up(a) + 0.62, f + 0.14], [b * half, up(b) + 0.62, f + 0.14], [b * half, up(b) + 0.62, f - 0.14], [a * half, up(a) + 0.62, f - 0.14]]);
+            }
+            for (const u of [-0.31, 0.31]) s.dress(0xcdbb9c, PLAIN, 0.77).box(0.8, 1.7, 4, { x: u * half, y: -0.6 }); // the piers' cutwaters
+            for (const e of [-1, 1]) lay.knoll({ x: x + e * (half + 3), beat: at, r: 6.5, h: 1.9, level: true });
+            return at;
+        },
         boat(beat, { sail, near, far, big = 1, side = w.roll() < 0.5 ? -1 : 1, x = lay.path(beat) + side * (near + w.roll() * (far - near)), turn = w.roll() * 6.3 }) {
             const spot = [x, beat, turn, w.roll()];
             if (within(x, beat, 3)) return;
-            taken(x, beat, 2.5 * big);
+            marked(x, beat, 2.5 * big);
             w.later(() => {
-                if (lay.shore(spot[0], spot[1]) > (sail ? -2 : -0.8)) return;
+                if (lay.shore(spot[0], spot[1]) > (sail ? -2 : -0.8) || tracks.some(({ spots }) => spots.some(([a, c]) => Math.hypot(a - spot[0], c + spot[1] * BEAT) < 6.5))) return;
                 const s = shapes.at(spot[0], lay.water(spot[1]) - 0.05, -spot[1] * BEAT, spot[2]);
                 const seed = spot[3];
                 const k = big;
@@ -613,107 +803,21 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
             w.taken(middle, at, 6);
             for (let i = -9; i <= 9; i++) w.taken(middle + i * span, at, 5);
         },
-        /** Where no note is high enough to cross under: a railway on low arches that runs along the bank beside you, its train at your own height. */
+        /** Where no note is high enough to cross under: a railway on low arches along the bank beside you, its train at your own height, that bends away into a hill (rails.js). */
         beside(wanted) {
             if (tracks.length) return;
-            // It's all behind you before the sunrise: as long as there's room for, in beats.
-            let best = null;
-            for (const LONG of [15, 13.5, 12, 11, 10, 9]) for (let a = 13; a + LONG <= course.beats - 6; a += 0.5) {
-                if (lay.passes.some((pass) => pass.to + 3.5 > a && pass.from - 3 < a + LONG)) continue;
-                for (const side of [-1, 1]) {
-                    const [xa, xb] = [lay.path(a), lay.path(a + LONG)];
-                    const line = (beat) => xa + ((xb - xa) * (beat - a)) / LONG;
-                    let out = 0;
-                    for (let beat = a; beat <= a + LONG; beat += 0.5) { const { left, right } = lay.needed.sides(beat); out = Math.max(out, side > 0 ? right - line(beat) : line(beat) - left); }
-                    out += 3.2; // half its width, and air
-                    const cost = out + Math.abs(a + LONG - Math.min(wanted, course.beats)) * 0.35 + (15 - LONG) * 0.5;
-                    if (out < 11 && (!best || cost < best.cost)) best = { a, LONG, side, out, cost, line };
-                }
-            }
-            if (!best) return;
-            const { a, LONG, side, out, line } = best;
-            const [x0, x1, z0, z1] = [line(a) + side * out, line(a + LONG) + side * out, -a * BEAT, -(a + LONG) * BEAT];
-            const long = Math.hypot(x1 - x0, z1 - z0);
-            const [dx, dz] = [(x1 - x0) / long, (z1 - z0) / long];
-            const level = lay.water(a + LONG / 2);
-            const deck = level + 2.5;
-            lay.cut({ x: x0, z: z0, dx, dz, long, deck, into: long + 3 });
-            // It comes off one point of land and runs on into the side of a hill.
-            for (const [u, aside, r, h] of [[-6, 3, 12, 5.4], [long + 12, 9, 17, 6.6]]) lay.knoll({ x: x0 + dx * u + side * aside, beat: -(z0 + dz * u) / BEAT, r, h });
-            // The hill the line runs into is a wooded one: bare, it was one flat shape behind the train.
-            w.later(() => {
-                for (let i = 0; i < 26; i++) {
-                    const [a, d] = [i * 2.4, Math.sqrt((i + 0.5) / 26) * 12];
-                    const [u, v] = [long + 12 + Math.sin(a) * d, side * 9 + Math.cos(a) * d];
-                    if (Math.abs(v) < 4.6 || v * side < 0) continue; // clear of the tunnel and of the way
-                    const [x, beat] = [x0 + dx * u + v, -(z0 + dz * u) / BEAT];
-                    if (lay.shore(x, beat) > 1.2) grow.add(i % 3 === 0 ? 'round' : 'bush', x, beat, i % 3 === 0 ? 3 + 0.9 * Math.sin(i * 1.7) : 1.5 + 0.5 * Math.sin(i * 2.3), w.roll);
-                }
-            });
-            const s = shapes.at(x0, 0, z0, Math.atan2(-dz, dx));
-            const [stone, shade] = [0xe0d0b2, 0xb9a48c];
-            const [span, pier, half] = [long / Math.round(long / 4.4), 0.9, 2.05];
-            const r = (span - pier) / 2;
-            const spring = deck - 0.45 - r * 0.8;
-            for (let u = 0; u < long - 0.1; u += span) {
-                s.dress(stone, PLAIN, 0.3).box(pier, deck - level + 1.4, half * 2, { x: u, y: level - 1.4, top: false });
-                for (let k = 0; k < 6; k++) {
-                    const [p0, p1] = [k, k + 1].map((i) => { const t = Math.PI * (1 - i / 6); return [u + span / 2 + Math.cos(t) * r, spring + Math.sin(t) * r * 0.8]; });
-                    for (const f of [1, -1]) s.dress(stone, PLAIN, 0.3).face([[p0[0], p0[1], f * half], [p1[0], p1[1], f * half], [p1[0], deck, f * half], [p0[0], deck, f * half]]);
-                    s.dress(shade, PLAIN, 0.3).face([[p0[0], p0[1], -half], [p1[0], p1[1], -half], [p1[0], p1[1], half], [p0[0], p0[1], half]]);
-                }
-            }
-            s.dress(0xead9ba, PLAIN, 0.4).box(long + 2, 0.4, half * 2 + 0.3, { x: long / 2, y: deck });
-            // A low wall each side, in short lengths with a coping; between them the bed, its sleepers and the two rails, running on into the tunnel.
-            const top = deck + 0.4;
-            const pieces = Math.round(long / 2.2);
-            for (let i = 0; i < pieces; i++) for (const f of [1, -1]) s.dress([0xd6c4a4, 0xcdb998, 0xdccbae][(i * 5 + (f > 0 ? 1 : 0)) % 3], PLAIN, 0.4).box(long / pieces - 0.05, 0.42, 0.26, { x: ((i + 0.5) / pieces) * long, y: top, z: f * (half - 0.02) });
-            s.dress(0xeadcc0, PLAIN, 0.4);
-            for (const f of [1, -1]) s.box(long + 1, 0.1, 0.4, { x: long / 2, y: top + 0.42, z: f * (half - 0.02) });
-            const on = long + 5;
-            s.dress(0xa3978c, PLAIN, 0.5).box(on + 6, 0.12, 2.9, { x: on / 2 - 3, y: top });
-            for (let u = -5; u < on; u += 0.85) s.dress(u % 1.7 < 0.85 ? 0x7a5c4c : 0x8a6a57, PLAIN, 0.4).box(0.3, 0.08, 2.5, { x: u, y: top + 0.12 });
-            for (const f of [0.98, -0.98]) s.dress(0x5f6478, PLAIN, 0.2).box(on + 6, 0.12, 0.12, { x: on / 2 - 3, y: top + 0.2, z: f });
-            // Its mouth: a ring of stones in the end of a grassy hump that runs back into the hill, and the dark inside.
-            const gate = long + 3;
-            const around = (r, n = 12) => Array.from({ length: n + 3 }, (_, i) => { const a = ((i - 1) / n) * Math.PI; return i === 0 ? [r, top - 1.6] : i === n + 2 ? [-r, top - 1.6] : [Math.cos(a) * r, top + 2.1 + Math.sin(a) * r]; });
-            const [inner, outer] = [around(2.05), around(2.75)];
-            for (let i = 1; i < inner.length - 1; i++) s.dress(0x37323f, PLAIN, 0.3).face([inner[0], inner[i], inner[i + 1]].map(([z, y]) => [gate + 0.35, y, -z]));
-            for (let i = 0; i < inner.length - 1; i++) {
-                const [p, q, r2, t] = [inner[i], inner[i + 1], outer[i + 1], outer[i]];
-                s.dress([0xe2d2b2, 0xd2c0a0, 0xdac9aa][i % 3], PLAIN, 0.3).face([p, t, r2, q].map(([z, y]) => [gate, y, -z]));
-                s.dress(0xb8a58a, PLAIN, 0.3).face([[gate, t[1], -t[0]], [gate + 0.9, t[1], -t[0]], [gate + 0.9, r2[1], -r2[0]], [gate, r2[1], -r2[0]]]);
-                s.dress(0x6b5f62, PLAIN, 0.3).face([[gate, p[1], -p[0]], [gate, q[1], -q[0]], [gate + 0.5, q[1], -q[0]], [gate + 0.5, p[1], -p[0]]]);
-            }
-            // The same stone runs on beside it, in bays with a buttress between, and over the vault lies turf, with bushes and long grass on it.
-            const deep = 10;
-            for (const f of [1, -1]) for (let i = 0; i < 4; i++) {
-                const u = gate + 0.9 + ((i + 0.5) * (deep - 0.9)) / 4;
-                s.dress([0xd6c4a4, 0xcdb998, 0xdccbae, 0xd1bf9f][i], PLAIN, 0.3).box((deep - 0.9) / 4, top + 2.3 - level + 1.4, 0.5, { x: u, y: level - 1.4, z: f * 2.5 });
-                s.dress(0xe0d0b2, PLAIN, 0.3).box(0.55, top + 1.5 - level + 1.4, 0.9, { x: u + (deep - 0.9) / 8 - 0.28, y: level - 1.4, z: f * 2.6 });
-            }
-            s.dress(0xeadcc0, PLAIN, 0.4);
-            for (const f of [1, -1]) s.box(deep, 0.22, 0.75, { x: gate + deep / 2, y: top + 2.2, z: f * 2.6 });
-            const [backs, rounds] = [8, 10];
-            const hump = (i, j) => {
-                const a = (j / rounds) * Math.PI;
-                const r = 2.72 + (i ? 0.35 + 0.3 * lay.noise(i * 0.7, j * 0.5) : 0) * Math.sin(a);
-                return [gate + (i ? 0.2 : 0.05) + (i / backs) * (deep - 0.2), top + 2.3 + Math.sin(a) * r * (i === backs ? 0.8 : 1), -Math.cos(a) * 2.72];
-            };
-            s.dress(pigments.lit, PLAIN, 0.6);
-            const [sun, shady] = [s.paint.clone().multiplyScalar(0.8), pigment(pigments.shade).multiplyScalar(0.95)];
-            for (let i = 0; i < backs; i++) for (let j = 0; j < rounds; j++) for (const [di, dj] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
-                const a = ((j + dj) / rounds) * Math.PI;
-                s.paint = sun.clone().lerp(shady, Math.min(1, Math.max(0, 0.6 + 0.8 * lay.noise((i + di) * 0.6 + 20, (j + dj) * 0.5))));
-                s.point(hump(i + di, j + dj), [0, Math.sin(a) + 0.15, -Math.cos(a)], 0, 0);
-            }
-            for (let i = 0; i < 13; i++) {
-                const [u, a] = [gate + 0.5 + i * 0.74, Math.PI * (0.5 + 0.34 * Math.sin(i * 2.4))];
-                const v = -Math.cos(a) * 2.7;
-                grow.add(i % 4 === 1 ? 'bush' : 'tuft', x0 + dx * u - dz * v, -(z0 + dz * u + dx * v) / BEAT, 0.8 + 0.4 * Math.abs(Math.sin(i * 1.9)), w.roll, null, false, w.roll, false, top + 2.2 + Math.sin(a) * 2.75);
-            }
-            for (let u = -6; u <= long + 6; u += 3) taken(x0 + dx * u, -(z0 + dz * u) / BEAT, 3);
-            tracks.push({ gate: gate + 0.3, x: x0, z: z0, dx, dz, long, deck: top + 0.32 - 0.62, side, from: a, to: a + LONG });
+            const near = (list) => (x, beat, r) => list.some(([a, c, room]) => Math.hypot(a - x, c + beat * BEAT) < r + room);
+            const line = railway({ lay, course, BEAT, wanted, clear: near(firm), housed: near([...stood.map((one) => [one.x, one.z, 0]), ...sails.map(([x, , z]) => [x, z, 0])]) });
+            if (!line) return;
+            for (const hill of line.hills) lay.knoll(hill);
+            lay.cut(line.cap);
+            const keepClear = (u, v, r) => { const [x, z] = line.at(u, v); taken(x, -z / BEAT, r); };
+            for (let u = -9; u <= line.long + 12; u += 3) keepClear(u, 0, 3.4);
+            // And nothing tall between you and its bend.
+            const [mx, mz] = line.at(line.long);
+            for (let k = 0.08; k < 0.62; k += 0.07) { const beat = -mz / BEAT - 15 * k; taken(mx + (lay.path(beat - 15) - mx) * k, beat, 3.4); }
+            w.later(() => layRailway(w, line, { pigments }));
+            tracks.push({ ...line, deck: line.deck + 0.1 }); // its wheels on the rails
         },
         /** A little humped bridge over the river. */
         footbridge(beat) {
@@ -752,7 +856,7 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
                 const steep = Math.abs(lay.height(x + 3, beat) - lay.height(x - 3, beat)) + Math.abs(lay.height(x, beat + 0.9) - lay.height(x, beat - 0.9));
                 if (steep > 3.4 || lay.shore(x, beat) < 4 || clear(x, beat, 4.6)) continue;
                 const wide = 3.8 + roll() * 1.6;
-                w.house(x, beat, { w: wide, d: 4.6 + roll() * 2.4, h: 2.1 + roll() * 1.2, pitch: wide * (0.52 + roll() * 0.16), wall: WALLS[Math.floor(roll() * WALLS.length)], tile: ROOFS[Math.floor(roll() * ROOFS.length)], turn: side * -0.35 + (roll() - 0.5) * 1.1 + (roll() < 0.35 ? Math.PI / 2 : 0), chimney: roll() < 0.6 });
+                w.house(x, beat, { w: wide, d: 4.6 + roll() * 2.4, h: 2.1 + roll() * 1.2, pitch: wide * (0.52 + roll() * 0.16), ...w.wash(x, beat), turn: side * -0.35 + (roll() - 0.5) * 1.1 + (roll() < 0.35 ? Math.PI / 2 : 0), chimney: roll() < 0.6 });
                 i += 1;
             }
         }
@@ -768,7 +872,9 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
         const lot = { shapes, leg };
         lots.push(lot);
         Object.assign(w, { leg, roll, shapes, lot });
-        LANDMARKS[build]?.(w);
+        // A farmyard is one place: come to farmland again, and it's fields and hay.
+        LANDMARKS[build === 'farm' && farmed ? 'hay' : build]?.(w);
+        farmed ||= build === 'farm';
         if (leg.phrase && leg.place !== 'dawn' && !wild) outlying(leg);
         if (leg.phrase) w.later(() => alongside(Object.assign(w, { leg }), { sparse: phone, pigments }));
         for (const pass of lay.passes) {
@@ -792,17 +898,19 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
         for (const lot of lots) {
             if (!lot.shapes.position.length) continue;
             const mesh = new THREE.Mesh(keep(lot.shapes.geometry()), material);
-            mesh.renderOrder = -4;
-            mesh.frustumCulled = false;
-            scene.add(mesh);
-            pieces.push({ mesh, from: lot.leg.start - 4, to: lot.leg.stop + 40 });
+            if (!lot.only) {
+                mesh.renderOrder = -4;
+                mesh.frustumCulled = false;
+                scene.add(mesh);
+                pieces.push({ mesh, from: lot.leg.start - 4, to: lot.leg.stop + 40 });
+            }
             if (lot.mirror === undefined) continue;
-            const image = new THREE.Mesh(mesh.geometry, keep(builtMaterial(U, pigments.snow, arrive, lot.mirror)));
+            const image = new THREE.Mesh(mesh.geometry, keep(builtMaterial(U, pigments.snow, arrive, lot.mirror, lot.only)));
             mirrors.push(image.material);
             image.renderOrder = -4.9; // on the water, before anything that stands in front of it
             image.frustumCulled = false;
             scene.add(image);
-            pieces.push({ mesh: image, from: lot.leg.start - 4, to: lot.leg.stop + 40, seen: 26 });
+            pieces.push({ mesh: image, from: lot.leg.start - 4, to: lot.leg.stop + 40, seen: lot.only ? 84 : 26 });
         }
         // The mills' sails: one shape, turning.
         const turning = [];
@@ -825,6 +933,36 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
                 pieces.push({ mesh, from: -z / BEAT - 2, to: -z / BEAT + 1 });
             }
         }
+        // The mill's wheel: two rims, their spokes, and the paddles between.
+        const rolling = [];
+        if (wheels.length) {
+            const s = new Shapes();
+            const [R, N] = [2.35, 14];
+            const on = (i, r) => { const a = (i / N) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
+            for (let i = 0; i < N; i++) {
+                for (const z of [0.42, -0.42]) {
+                    const [a, b, c, d] = [on(i, R), on(i + 1, R), on(i + 1, R - 0.34), on(i, R - 0.34)];
+                    s.dress(0x9c7357, PLAIN, 0.77).face([[...a, z], [...b, z], [...c, z], [...d, z]]);
+                    if (i % 2) continue;
+                    const t = (i / N) * Math.PI * 2;
+                    const [ox, oy] = [-Math.sin(t) * 0.1, Math.cos(t) * 0.1];
+                    const e = on(i, R - 0.2);
+                    s.dress(0x86604c, PLAIN, 0.77).face([[ox, oy, z], [-ox, -oy, z], [e[0] - ox, e[1] - oy, z], [e[0] + ox, e[1] + oy, z]]);
+                }
+                const [p, q] = [on(i, R + 0.12), on(i, R - 0.62)];
+                s.dress(0xb88a66, PLAIN, 0.77).face([[...p, 0.42], [...q, 0.42], [...q, -0.42], [...p, -0.42]]);
+            }
+            const geometry = keep(s.geometry());
+            for (const [x, y, z, turn, way] of wheels) {
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x, y, z);
+                mesh.rotation.set(0, turn, 0, 'YXZ');
+                mesh.renderOrder = -4;
+                scene.add(mesh);
+                rolling.push({ mesh, way });
+                pieces.push({ mesh, from: -z / BEAT - 2, to: -z / BEAT + 1 });
+            }
+        }
         const lights = lamps.length ? glows(pixels) : null;
         const spilt = spills.length ? spill() : null;
         const sweeping = beams.map(sweep);
@@ -837,6 +975,7 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
             mirrors, // what's upside down in the water: it wants the land's own map, to lie on the water alone
             move(time) {
                 for (const { mesh, turn } of turning) mesh.rotation.z = turn - time * 0.55;
+                for (const { mesh, way } of rolling) mesh.rotation.z = -way * time * 0.7;
                 for (const mesh of sweeping) {
                     mesh.rotation.y = time * 0.35;
                     mesh.visible = U.uNight.value > 0.02;
@@ -858,7 +997,7 @@ export function building(scene, U, { wild = false, castle = false, prosper = tru
         geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
         geometry.setAttribute('aGlow', new THREE.BufferAttribute(glow, 2));
         const mesh = new THREE.Points(geometry, keep(new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            transparent: true, depthWrite: false, ...LIGHT,
             uniforms: { ...U, uPixels: pixels },
             vertexShader: /* glsl */ `${PAINT}
 ${LISTEN}
@@ -892,7 +1031,7 @@ gl_Position = projectionMatrix * mv; gl_PointSize = vOn > 0.0 ? min(aGlow.x * uP
         geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(kind, 3));
         geometry.instanceCount = n * 2;
         const mesh = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: U,
+            transparent: true, depthWrite: false, side: THREE.DoubleSide, ...LIGHT, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: U,
             vertexShader: /* glsl */ `
 attribute vec4 aAt; attribute vec3 aKind; uniform float uNight, uDusk; varying vec2 vAt; varying float vOn, vWater, vSeed; varying vec3 vWorld;
 void main() {
@@ -935,7 +1074,7 @@ void main() {
         geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 60, 5, 0, 60, -5, 0, 0, 0, 0, -60, 5, 0, -60, -5, 0], 3));
         geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0.5, 1, 1, 1, 0, 0, 0.5, 1, 1, 1, 0], 2));
         const mesh = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
-            transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: U,
+            transparent: true, depthWrite: false, side: THREE.DoubleSide, ...LIGHT, uniforms: U,
             vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
             fragmentShader: /* glsl */ `uniform float uNight; varying vec2 vUv; void main() { float across = abs(vUv.y - 0.5) * 2.0 / max(vUv.x, 0.01); gl_FragColor = vec4(vec3(1.0, 0.86, 0.58) * (1.0 - smoothstep(0.0, 1.0, across)) * pow(1.0 - vUv.x, 1.6) * 0.42 * uNight, 1.0); }`,
         })));
@@ -946,8 +1085,8 @@ void main() {
         return mesh;
     }
 
-    /** The little houses by the water (home.js), once every place has its landmark; gives where the plane comes home to, or null. */
-    const settle = () => (wild || lay.sea || !prosper ? null : homes(Object.assign(w, { aspect, roll: dice(course.beats * 7 + 3) })));
+    /** The one little house by the water (home.js), once every place has its landmark; gives where the plane comes home to, or null. */
+    const settle = () => (wild || lay.sea || !prosper ? null : homeOf(Object.assign(w, { aspect, roll: dice(course.beats * 7 + 3) })));
 
     return { raise, settle, finish };
 }

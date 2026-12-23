@@ -2,11 +2,13 @@
 // the sun; stars, the moon and, in some worlds, an aurora by night. The mountains along its edge are range.js's.
 
 import * as THREE from 'three';
+import { BRUSH } from './brush.js';
 import { PAINT } from './paint.js';
 
 /** The sky as a function of the way you look: the sky itself, and the water that mirrors it, both read this. */
 export const SKY = /* glsl */ `
-uniform float uAurora; uniform vec3 uFlash;
+${BRUSH}
+uniform float uAurora; uniform vec3 uFlash; uniform vec2 uGalaxy; uniform vec4 uFirst; uniform float uMoonlit;
 // The northern lights: curtains hung in folds, bright along the hem, drawn up in rays from green through rose to violet.
 vec3 auroraAt(vec3 d) {
     float az = atan(d.x, -d.z), t = uStill > 0.5 ? 0.0 : uTime * 0.016;
@@ -29,8 +31,65 @@ vec3 auroraAt(vec3 d) {
     }
     return sum * uAurora * uNight * smoothstep(0.0, 0.06, d.y) * 0.62;
 }
+// The great sky (uGalaxy: how much of it, and which way it leans): the Milky Way as a painter lifts it out of a wet night with a clean brush. It stands up
+// from the valley's end across the whole sheet: cream at its heart, blue at its hem, a breath of rose, and the dark lane running up the middle of it.
+vec3 galaxy(vec3 c, vec3 d, float much, int sizes) {
+    d.x *= uGalaxy.y;
+    float dark = uStars * smoothstep(-0.005, 0.09, d.y) * much * uGalaxy.x;
+    float up = max(d.y, 0.0);
+    vec2 q = vec2(up * 1.25 - d.x * 0.3, dot(d, vec3(0.894, 0.439, 0.094)));
+    float hem = 0.0, body = 0.0, rift = 0.0;
+    if (abs(q.y) < 0.62) { // beyond that there's only the dark
+    // It wanders as it climbs, and it's cloud, not a beam: soft heaps at every size, so no edge of it is ever drawn.
+    vec4 slow = nz(vec2(q.x * 0.31 + 0.2, q.y * 0.5 + 0.31)), heap = nz(vec2(q.x * 1.1, q.y * 1.5 + 0.4)), wisp = nz(vec2(q.x * 3.4 + 0.3, q.y * 4.1));
+    float a = q.y + (slow.r - 0.5) * 0.09 + (heap.g - 0.5) * 0.075 + (wisp.r - 0.5) * 0.03;
+    float billow = heap.r * 0.6 + wisp.g * 0.4;
+    hem = exp(-a * a / 0.034); body = exp(-a * a / 0.0095); float heart = exp(-a * a / 0.0036);
+    float low = 1.0 - smoothstep(0.02, 0.75, up);
+    // The dark lane down the middle of it, thin and broken, throwing an arm out here and there.
+    float lane = q.y + (slow.r - 0.5) * 0.09 - 0.012 + (heap.b - 0.5) * 0.06 + (wisp.b - 0.5) * 0.035;
+    rift = exp(-lane * lane / 0.00032) * smoothstep(0.36, 0.62, nz(vec2(q.x * 1.6 + 0.1, 0.18)).r) + 0.55 * smoothstep(0.58, 0.78, nz(vec2(q.x * 1.0 - q.y * 1.9, q.y * 2.2 + q.x * 0.8)).g) * body;
+    rift = clamp(rift, 0.0, 1.0);
+    vec3 pale = mix(vec3(0.34, 0.54, 0.84), vec3(0.72, 0.78, 0.95), body);
+    pale = mix(pale, vec3(0.86, 0.60, 0.80), smoothstep(0.46, 0.72, slow.g * 0.6 + heap.b * 0.4) * hem * 0.55);
+    pale = mix(pale, vec3(1.0, 0.92, 0.82), clamp(heart * (0.3 + 0.5 * low) + body * smoothstep(0.5, 0.75, billow) * 0.3, 0.0, 0.9));
+    float cloud = smoothstep(0.15, 0.85, billow);
+    float lifted = (hem * 0.21 * (0.4 + cloud) + body * (0.2 + 0.4 * cloud) + heart * (0.1 + 0.3 * cloud)) * (0.74 + 0.26 * low) * (1.0 - 0.62 * rift);
+    lifted *= mix(0.4, 1.0, smoothstep(0.2, 0.36, d.y)); // quieter low down, where the next ring stands against it
+    c = mix(c, pale, clamp(lifted, 0.0, 0.72) * dark);
+    }
+    // Stars at every size, thick as spilt salt along the Way, and out in the dark a few great ones with room round them.
+    vec2 on = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0)));
+    for (int i = 0; i < sizes; i++) {
+        float k = float(i);
+        float size = i == 0 ? 21.0 : i == 1 ? 52.0 : i == 2 ? 104.0 : 190.0;
+        vec2 cell = on * size + k * 7.3; vec2 id = floor(cell);
+        float r = hash1(id + k * 17.0 + 0.7);
+        float rare = i == 0 ? 0.93 + 0.05 * hem : i == 1 ? 0.915 - 0.05 * hem : i == 2 ? 0.9 - 0.16 * hem : 0.93 - 0.36 * body;
+        if (r < rare) continue;
+        float r2 = hash1(id + 3.1), r3 = hash1(id + 7.7);
+        float off = length(fract(cell) - vec2(r2, r3) * 0.4 - 0.3);
+        float big = i == 0 ? 0.055 + 0.035 * r3 : i == 1 ? 0.085 + 0.06 * r2 : i == 2 ? 0.13 + 0.07 * r3 : 0.2;
+        float twinkle = uStill > 0.5 ? 1.0 : 0.82 + 0.18 * sin(uTime * (1.0 + r2 * 2.6) + r3 * 60.0);
+        vec3 ink = r3 < 0.24 ? vec3(1.0, 0.86, 0.66) : r3 < 0.6 ? vec3(1.0, 0.98, 0.93) : vec3(0.82, 0.9, 1.0);
+        float a2 = (1.0 - smoothstep(big * 0.7, big * 1.2, off)) + (i == 0 ? 0.3 * exp(-off * off * 60.0) : 0.0);
+        c = mix(c, ink, clamp(a2 * twinkle * dark * (i < 2 ? 1.0 : 1.0 - 0.45 * uGogh) * (i == 0 ? 1.0 : i == 1 ? 0.95 : i == 2 ? 0.75 : 0.6) * (1.0 - 0.5 * rift), 0.0, 1.0));
+    }
+    return c;
+}
+// The first star out (uFirst: which way, and how bright): a touch of bare paper with its light bled into the wet sky round it.
+vec3 firstStar(vec3 c, vec3 d, float much) {
+    float off = length(d - uFirst.xyz);
+    if (off > 0.3 || uFirst.w < 0.01) return c;
+    float w = uFirst.w * much;
+    float dusk = clamp(uDusk * 0.7 + uNight, 0.0, 1.0);
+    c = mix(c, vec3(1.0, 0.96, 0.84), clamp((exp(-off * off * 2600.0) * 0.5 + exp(-off * 26.0) * 0.3 * dusk) * w, 0.0, 1.0));
+    float edge = 0.0062 + 0.0022 * dusk + (nz(d.xy * 9.0 + 0.3).b - 0.5) * 0.0016;
+    return mix(c, vec3(1.0, 0.99, 0.94), (1.0 - smoothstep(edge * 0.72, edge * 1.2, off)) * min(w * 1.15, 1.0));
+}
 // The stars, laid over what's there.
 vec3 starry(vec3 c, vec3 d, float much) {
+    if (uGalaxy.x > 0.01) return galaxy(c, d, much, 4);
     float dark = uStars * smoothstep(0.02, 0.22, d.y) * much;
     // The Milky Way: a pale wash across the night.
     float across = dot(d, normalize(vec3(0.75, 0.42, 0.35)));
@@ -51,7 +110,17 @@ vec3 starry(vec3 c, vec3 d, float much) {
     }
     return c;
 }
-vec3 skyWash(vec3 d) {
+// A rare moment's own painting (wonders/rare-sky-paint.js), laid in the sky where it belongs: where its alpha is it covers, and where it isn't its color is light.
+uniform sampler2D uPainting; uniform vec4 uPaintAt; uniform vec2 uPaintHow; // its middle (round, up) and half its size; how much of it there is, and how it's turned
+vec3 painted(vec3 c, vec3 d) {
+    if (uPaintHow.x < 0.004) return c;
+    vec2 p = vec2(atan(d.x, -d.z), d.y) - uPaintAt.xy;
+    float s = sin(uPaintHow.y), k = cos(uPaintHow.y);
+    p = vec2(k * p.x + s * p.y, k * p.y - s * p.x) / uPaintAt.zw;
+    vec4 t = textureLod(uPainting, p * 0.5 + 0.5, 0.0) * step(max(abs(p.x), abs(p.y)), 1.0) * uPaintHow.x;
+    return c * (1.0 - t.a) + t.rgb;
+}
+vec3 bareSky(vec3 d) {
     float az = dot(normalize(d.xz + vec2(0.0001)), normalize(uSun.xz));
     float h = d.y + (nz(vec2(d.x * 0.35 + d.z * 0.1, d.y * 0.9 + 0.3)).r - 0.5) * 0.07 * smoothstep(0.0, 0.2, d.y);
     vec3 c = mix(uEdge, uLow, smoothstep(0.0, 0.085, h));
@@ -65,7 +134,9 @@ vec3 skyWash(vec3 d) {
     c = mix(c, uGlow, clamp(pow(s, 14.0) * (0.25 + 0.5 * uDusk) + pow(s, 90.0) * 0.6, 0.0, 1.0) * max(day, uDawn * 0.4));
     c += uFlash * exp(-max(d.y, 0.0) * 5.0);
     return c;
-}`;
+}
+// As the water sees it, whatever hangs in it included.
+vec3 skyWash(vec3 d) { return painted(bareSky(d), d); }`;
 
 function skyMaterial(U) {
     return new THREE.ShaderMaterial({
@@ -76,26 +147,29 @@ function skyMaterial(U) {
         vertexShader: /* glsl */ `varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }`,
         fragmentShader: /* glsl */ `
 varying vec3 vWay;
-uniform float uStreaks, uClouds, uClear, uDisc, uHalo, uMoonDisc, uRain, uRainAt, uBow, uFlicker;
+uniform vec3 uMoonInk; uniform float uStreaks, uClouds, uClear, uDisc, uHalo, uMoonDisc, uRain, uRainAt, uBow, uFlicker;
 ${PAINT}
 ${SKY}
 float cloudAt(vec2 q) { return nz(q * 0.085).r * 0.62 + nz(q * 0.23 + 0.4).g * 0.38; }
 void main() {
     vec3 d = normalize(vWay);
-    vec3 c = skyWash(d);
+    vec3 c = bareSky(d);
     float s = max(dot(d, uSun), 0.0);
     // Pigment settling as it dried: broad blooms, a little more or less water.
     float bloom = nz(vec2(d.x * 0.7 - 0.2, d.y * 1.3)).a;
     c *= 0.975 + 0.05 * bloom;
 
     if (uStars > 0.01 && d.y > 0.0) c = starry(c, d, 1.0);
+    if (uGogh * uStars > 0.01 && d.y > 0.0) c = stroked(c, d, uStars, 1.0);
+    if (uFirst.w > 0.01) c = firstStar(c, d, 1.0);
     if (uAurora * uNight > 0.01 && d.y > 0.0) c += auroraAt(d);
 
     // The sun: a disc of bare paper with its warmth bled round it.
     float ragged = (nz(d.xy * 3.0).r - 0.5) * 0.0002;
     float off = (1.0 - s) / (uDisc * uDisc);
-    c = mix(c, mix(vec3(1.0, 0.985, 0.92), uSunColor, 0.3 * smoothstep(1.4, 2.2, uDisc)), smoothstep(0.00115, 0.0006, off - ragged) * uSunUp);
-    c = mix(c, uSunColor, (smoothstep(0.0035, 0.0012, off) - smoothstep(0.0012, 0.0005, off)) * 0.5 * uSunUp);
+    if (uMonet > 0.01 && d.y > 0.0) c = broken(c, texture2D(uTouches, vec2(atan(d.x, -d.z) * 2.1 + d.y * 0.5, d.y * 4.6 - d.x * 0.7)).rgb, 0.3 * smoothstep(0.0, 0.1, d.y));
+    c = mix(c, mix(vec3(1.0, 0.985, 0.92), uSunColor, max(step(0.001, uMonet), 0.3 * smoothstep(1.4, 2.2, uDisc))), smoothstep(0.00115, 0.0006, off - ragged) * uSunUp);
+    c = mix(c, uSunColor, (smoothstep(0.0035, 0.0012, off) - smoothstep(0.0012, 0.0005, off)) * (uMonet > 0.001 ? 0.22 : 0.5) * uSunUp);
     if (uHalo > 0.01) {
         // Ice in the air: a ring of light round the sun, warm inside and blue out, and a false sun either side of it.
         float wide = acos(clamp(s, -1.0, 1.0));
@@ -109,9 +183,10 @@ void main() {
         c = mix(c, tint, clamp(ring * 0.72 + dogs * 1.25 + pillar, 0.0, 0.95) * uHalo * uSunUp);
     }
     // The moon, its seas a little darker, in a halo.
-    float m = 1.0 - (1.0 - max(dot(d, uMoon), 0.0)) / (uMoonDisc * uMoonDisc);
-    c = mix(c, vec3(0.72, 0.78, 0.92), (pow(m, 420.0) * 0.34 + pow(m, 40.0) * 0.13) * uNight);
-    c = mix(c, vec3(0.98, 0.96, 0.88) * (0.84 + 0.18 * nz(d.xy * 2.6).r), smoothstep(0.99955, 0.99972, m) * uNight);
+    float m = max(0.0, 1.0 - (1.0 - max(dot(d, uMoon), 0.0)) / (uMoonDisc * uMoonDisc));
+    c = mix(c, mix(vec3(0.72, 0.78, 0.92), uMoonInk, 0.4), (pow(m, 420.0) * 0.34 + pow(m, 40.0) * 0.13) * uNight * uMoonlit);
+    c = mix(c, uMoonInk * (0.84 + 0.18 * nz(d.xy * 2.6).r), smoothstep(0.99955, 0.99972, m) * uNight * uMoonlit);
+    c = painted(c, d); // over the stars, the sun and the moon, behind the clouds
 
     // Clouds, painted on a high ceiling so they gather toward the horizon; each is lit on the side the sun is.
     if (d.y > 0.005) {
@@ -172,6 +247,9 @@ void main() {
 
 /** The sky's sphere, kept round the camera. */
 export function skyDome(scene, U, keep) {
+    U.uPainting ??= { value: null }; // the water reads them too, so they're here before it's made
+    U.uPaintAt ??= { value: new THREE.Vector4(0, 0, 1, 1) };
+    U.uPaintHow ??= { value: new THREE.Vector2(0, 0) };
     const sphere = new THREE.Mesh(keep(new THREE.SphereGeometry(600, 24, 12)), keep(skyMaterial(U)));
     sphere.renderOrder = -10;
     sphere.frustumCulled = false;
