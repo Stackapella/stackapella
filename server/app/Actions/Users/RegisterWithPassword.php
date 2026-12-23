@@ -46,8 +46,9 @@ final class RegisterWithPassword
     /**
      * @param  array{month: int, year: int}  $birth  when they were born (Age)
      * @param  list<string>  $doneLessons  the free course's lessons the device finished signed out (the mail's next lesson)
+     * @param  bool  $withCode  whether the email carries a code: the web, whose sign-up page takes it (SignUpCode)
      */
-    public function handle(string $name, string $email, string $password, ?string $ref, string $locale, ?string $ip, array $birth, ?string $invite = null, ?string $early = null, ?string $country = null, ?string $browserHash = null, array $doneLessons = [], ?bool $aiFeatures = null, ?string $aiFeaturesSource = null, ?string $intended = null, ?string $timezone = null): void
+    public function handle(string $name, string $email, string $password, ?string $ref, string $locale, ?string $ip, array $birth, ?string $invite = null, ?string $early = null, ?string $country = null, ?string $browserHash = null, array $doneLessons = [], ?bool $aiFeatures = null, ?string $aiFeaturesSource = null, ?string $intended = null, ?string $timezone = null, bool $withCode = false): void
     {
         $email = strtolower(trim($email));
         $existing = User::query()->where('email', $email)->first();
@@ -104,7 +105,7 @@ final class RegisterWithPassword
 
         if ($this->limits->allows('verification-email', $email) && ! EmailSuppression::isSuppressed($email)) {
             // Bound to the browser or app that signed up (SignUpBrowser).
-            Mail::to($email)->locale($user->preferredLocale())->send(new VerifyEmailAddress($this->tokens->issue($user, EmailToken::VERIFY, $email, 24, browserHash: $browserHash, intended: $intended), $user->name, $doneLessons));
+            Mail::to($email)->locale($user->preferredLocale())->send((new VerifyEmailAddress($this->tokens->issue($user, EmailToken::VERIFY, $email, 24, browserHash: $browserHash, intended: $intended), $user->name, $doneLessons))->withCode($withCode && $browserHash !== null));
             AuthEmails::sent();
         }
     }

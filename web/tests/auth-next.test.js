@@ -1,6 +1,6 @@
 // Where sign-up goes after the email's link (js/auth-next.js): a path in this app only, the tab's own next first, else
 // the one the server kept with the link (the email opened in a new tab), and never another site.
-import { afterVerify, intendedField, safeNext } from '/js/auth-next.js';
+import { afterVerify, codeDigits, intendedField, safeNext } from '/js/auth-next.js';
 import { assert, test } from './harness.js';
 
 const HOSTILE = ['//evil.example/learn', 'https://evil.example', 'http:/evil.example', 'javascript:alert(1)', '/\\evil.example', '\\\\evil.example',
@@ -27,4 +27,10 @@ test('afterVerify: the tab\'s own next first, else the path kept with the link, 
     assert(afterVerify('/', '/') === '/', 'nothing given at sign-up: Home');
     for (const value of HOSTILE) assert(afterVerify('/', value) === '/', `a kept value that isn't an app path goes Home: ${String(value).slice(0, 40)}`);
     assert(afterVerify('//evil.example', '/learn/1-match') === '/learn/1-match', 'a bad tab next never wins');
+});
+
+test('codeDigits: the six digits of what was typed or pasted, and nothing else', () => {
+    for (const [text, digits] of [['123456', '123456'], ['123 456', '123456'], [' 123-456\n', '123456'], ['012345 is your Stackapella code', '012345'], ['12a3', '123'], ['12345678', '123456'], ['', ''], [null, ''], [undefined, '']]) {
+        assert(codeDigits(text) === digits, `${text}: ${codeDigits(text)}`);
+    }
 });

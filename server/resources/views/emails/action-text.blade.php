@@ -13,6 +13,12 @@
 {!! \App\Support\Mail\Bold::plain($line) !!}
 
 @endforeach
+@if (! empty($code))
+{!! $code['digits'] !!}
+
+{!! $code['after'] !!}
+
+@endif
 {!! $button !!}: {!! $url !!}
 @if (! empty($soon))
 {!! $soon !!}

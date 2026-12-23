@@ -310,6 +310,7 @@ export const OPERATIONS = {
     'auth.config': ['GET', '/api/auth/config'],
     'auth.register': ['POST', '/api/auth/register'],
     'auth.verify': ['POST', '/api/auth/verify'],
+    'auth.verifyCode': ['POST', '/api/auth/verify-code'],
     'auth.verification.resend': ['POST', '/api/auth/verification'],
     'auth.signin': ['POST', '/api/auth/sign-in'],
     'auth.signout': ['POST', '/api/auth/sign-out'],
@@ -1060,6 +1061,7 @@ export const api = {
         config: () => call('auth.config'),
         register: (fields) => call('auth.register', { body: fields }),
         verify: (token, extra = {}) => call('auth.verify', { body: { token, ...extra } }),
+        verifyCode: (code) => call('auth.verifyCode', { body: { code } }), // the sign-up is found by this browser's own cookie
         // Sign in by a link sent by email: always 202 (it never says whether an address has an account).
         link: {
             send: ({ email, intended = null, invite = null, early = null, turnstileToken = null }) => call('auth.link.send', { body: { email, intended, invite, early, turnstileToken } }),

@@ -23,6 +23,10 @@
             "type": "integer",
             "description": "A 429 only: seconds to wait, as the Retry-After header."
         },
+        "triesLeft": {
+            "type": "integer",
+            "description": "A 422 code_wrong only (auth.verifyCode): how many tries the code has left, 4 to 1."
+        },
         "current": {
             "type": "object",
             "description": "A 409 version_conflict only: the server's copy, to keep or to save over (with its version)."

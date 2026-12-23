@@ -13,6 +13,7 @@ use App\Actions\Users\ResendVerification;
 use App\Actions\Users\ResetPassword;
 use App\Actions\Users\SignInWithPassword;
 use App\Actions\Users\StartPasswordReset;
+use App\Actions\Users\VerifyByCode;
 use App\Actions\Users\VerifyEmail;
 use App\Enums\SecurityEventType;
 use App\Exceptions\Refusal;
@@ -22,6 +23,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\SignInRequest;
 use App\Http\Requests\Auth\TokenRequest;
+use App\Http\Requests\Auth\VerifyCodeRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\User;
 use App\Rules\StrongPassword;
@@ -226,10 +228,11 @@ final class AuthController extends Controller
         if ($request->validated('nickname') === null && ! $tooQuick) {
             $invite = $request->validated('invite');
             $early = $request->validated('early');
-            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null, self::intended($request->validated('intended')), is_string($zone = $request->validated('timezone')) ? $zone : null);
+            $register->handle((string) $request->validated('name'), (string) $request->validated('email'), (string) $request->validated('password'), $request->validated('ref'), app()->getLocale(), $request->ip(), $birth, is_string($invite) && $invite !== '' ? $invite : null, is_string($early) && $early !== '' ? $early : null, Country::of($request), $browserHash, self::doneLessons($request->validated('doneLessons')), $request->validated('aiFeatures') !== null ? $request->boolean('aiFeatures') : null, is_string($source = $request->validated('aiFeaturesSource')) ? $source : null, self::intended($request->validated('intended')), is_string($zone = $request->validated('timezone')) ? $zone : null, $cookie !== null);
         }
 
-        $answer = $this->checkEmail();
+        // Whether the page can take the email's code goes by the browser alone, never by the address.
+        $answer = $this->checkEmail($cookie !== null);
 
         return $cookie !== null ? $answer->withCookie($cookie) : $answer;
     }
@@ -266,11 +269,22 @@ final class AuthController extends Controller
         return (new AccountResource($verified->user))->additional(['intended' => $verified->intended])->response();
     }
 
+    /** The code from the same email, typed where the sign-up was made: what its link does there. */
+    public function verifyCode(VerifyCodeRequest $request, VerifyByCode $verify, AcceptInvite $acceptInvite): JsonResponse
+    {
+        $verified = $verify->handle((string) $request->validated('code'), SignUpBrowser::cookieHash($request));
+        $this->signInSession->start($request, $verified->user, 'verify');
+        $acceptInvite->pending($verified->user);
+
+        return (new AccountResource($verified->user))->additional(['intended' => $verified->intended])->response();
+    }
+
     public function resend(EmailRequest $request, ResendVerification $resend): JsonResponse
     {
-        $resend->handle((string) $request->validated('email'), $request->ip(), SignUpBrowser::hash($request), self::doneLessons($request->validated('doneLessons')), self::intended($request->validated('intended')));
+        $withCode = $request->validated('signupKey') === null && SignUpBrowser::cookieHash($request) !== null;
+        $resend->handle((string) $request->validated('email'), $request->ip(), SignUpBrowser::hash($request), self::doneLessons($request->validated('doneLessons')), self::intended($request->validated('intended')), $withCode);
 
-        return $this->checkEmail();
+        return $this->checkEmail($withCode);
     }
 
     public function signIn(SignInRequest $request, SignInWithPassword $signIn, Blocklist $blocklist, SecurityLog $securityLog): AccountResource
@@ -327,8 +341,8 @@ final class AuthController extends Controller
         return new AccountResource($user);
     }
 
-    private function checkEmail(): JsonResponse
+    private function checkEmail(?bool $code = null): JsonResponse
     {
-        return response()->json(['data' => ['status' => 'check_email']], 202);
+        return response()->json(['data' => ['status' => 'check_email', ...($code !== null ? ['code' => $code] : [])]], 202);
     }
 }

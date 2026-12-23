@@ -1,5 +1,6 @@
 {
     "data": {
-        "status": "check_email"
+        "status": "check_email",
+        "code": true
     }
 }

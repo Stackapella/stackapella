@@ -1,6 +1,6 @@
 """A guest's flight, and the way back to it (docs/fly-replay-plan.md, step 2), against the mock with the game and shared flights open to everyone.
-The end card invites them to keep what they sang; Not now there puts it away for a week. Share asks a guest for an account. Not now is the same flight again, its recording there. After signing up, whether the email's link opens in the same
-tab or a new one, they come back to that flight, said to be in their account, with Share open, once: opened again later it's only the flight. That the
+The end card invites them to keep what they sang; Not now there puts it away for a week. Share asks a guest for an account. Not now is the same flight again, its recording there. After signing up, by the email's code
+typed where they are (docs/sign-up-code-plan.md) or its link, opened in the same tab or a new one, they come back to that flight, said to be in their account, with Share open, once: opened again later it's only the flight. That the
 recording itself goes up as the same part is tests/sync.test.js's (the mock saves nothing).
 """
 import json
@@ -116,22 +116,39 @@ def journey(f):
     f.wait(END, timeout=20, what="its end card")
     assert not f.js(f"!!{GUEST} || !!{SHEET}"), "Share opened again after Not now"
 
-    # Signed up, the email's link in the sign-up's own tab, then in a new one, which has only what the server kept with the link.
-    for new_tab in (False, True):
+    # Signed up, by the email's code on the same page, then by its link in the sign-up's own tab, then in a new one, which has only what
+    # the server kept with the link.
+    for way in ("the code", "the same tab", "a new tab"):
+        new_tab = way == "a new tab"
         to_sign_up(f)
         sign_up(f)
-        if not new_tab:
+        if way == "the code":
+            f.wait("document.querySelector('[data-auth-code] input')", what="the code's box")
+            assert t(f, "auth.sent.orLinkFlight") in f.js("document.body.innerText"), "the link isn't said as the other way"
+            f.no_sideways("Check your email")
+            f.shot("code")
+            # The page loaded again while they were in their mail: the box is still there.
+            f.js("window.pageBefore = true")
+            f.chrome.send("Page.reload")
+            f.wait("!window.pageBefore && document.querySelector('[data-auth-code] input')", timeout=30, what="the box after the page loaded again")
+            # What the screen shows on the way back: nothing but the flight.
+            f.run("window.titles = []; new MutationObserver(() => { const h = document.querySelector('h1')?.textContent; if (h && h !== window.titles.at(-1)) window.titles.push(h); }).observe(document.body, { childList: true, subtree: true, characterData: true });")
+            f.run("const box = document.querySelector('[data-auth-code] input'); box.value = '123 456'; box.dispatchEvent(new Event('input', { bubbles: true }));")
+        elif not new_tab:
             assert f.js("globalThis.mockIntendedSent") == f"/fly-the-song?flown={had[0][0]}&share=1", f.js("globalThis.mockIntendedSent")
         else:
             f.run("sessionStorage.clear();" + OPEN)
-        where = "a new tab" if new_tab else "the same tab"
-        f.go("/verify?token=demo-verify-token&api=mock&scenario=", "document.querySelector('h1')")
-        f.wait_text(t(f, "auth.verified.title"))
-        f.click_t("auth.continue")
+        where = way
+        if way != "the code":
+            f.go("/verify?token=demo-verify-token&api=mock&scenario=", "document.querySelector('h1')")
+            f.wait_text(t(f, "auth.verified.title"))
+            f.click_t("auth.continue")
         same_flight(f, had, f"back from {where}")
+        if way == "the code":
+            assert t(f, "auth.verified.title") not in f.js("window.titles"), f"a page in between: {f.js('window.titles')}"
         f.wait(SHEET, timeout=20, what=f"Share open, from {where}")
         f.no_sideways("Share, back from signing up")
-        f.shot("back-new-tab" if new_tab else "back")
+        f.shot({"the code": "back-code", "the same tab": "back", "a new tab": "back-new-tab"}[way])
         f.press("Escape")
         f.wait(f"!{SHEET} && {END}", timeout=20, what="the end card under it")
         assert f.js(SAVED) == t(f, "kite.saved.account"), f.js(SAVED)

@@ -2059,12 +2059,22 @@
             "send": "Enviar el enlace",
             "again": "Enviar otro enlace"
         },
+        "code": {
+            "label": "Código del correo",
+            "wrong": "Ese no es el código. Mira el correo más reciente y vuelve a intentarlo.",
+            "wrongFew": "Ese no es el código. {count, plural, one {Te queda un intento.} other {Te quedan # intentos.}}",
+            "ended": "Ese código ya no funciona. Envíalo de nuevo para recibir otro o abre el enlace del correo."
+        },
         "sent": {
             "title": "Revisa tu correo",
             "verify": "Te enviamos un enlace a {email}. Ábrelo para terminar de crear tu cuenta.",
+            "code": "Enviamos un correo a {email}. Escribe aquí el código que trae para terminar de crear tu cuenta.",
+            "orLink": "O abre el enlace del correo.",
+            "orLinkFlight": "O abre el enlace del correo. Si se abre en otro navegador, tu vuelo no estará allí: con el código lo conservas.",
             "reset": "Si hay una cuenta con {email}, te enviamos un enlace para elegir una contraseña nueva.",
             "sameBrowser": "Ábrelo aquí, en este navegador: tu vuelo se guarda en él.",
             "spam": "¿No te llega en unos minutos? Mira en la carpeta de spam o envíalo de nuevo.",
+            "spamCode": "¿No te llega en unos minutos? Mira en la carpeta de spam o envíalo de nuevo. Si el correo no trae un código, te dice qué hacer.",
             "resend": "Enviarlo de nuevo",
             "resendIn": "Enviar de nuevo en {wait}",
             "again": "Enviado de nuevo.",
@@ -2103,7 +2113,8 @@
             "waitFor": "Demasiados intentos. Vuelve a intentarlo en {wait}.",
             "turnstileLoad": "No se cargó la comprobación contra bots. Desactiva cualquier bloqueador en esta página o vuelve a intentarlo en un momento.",
             "emailShape": "Escribe una dirección de correo, como tu@example.com.",
-            "tooYoung": "Stackapella es para personas de 13 años o más. Gracias por querer cantar con nosotros."
+            "tooYoung": "Stackapella es para personas de 13 años o más. Gracias por querer cantar con nosotros.",
+            "codeUsed": "Ese código ya se usó, así que tu correo está confirmado."
         },
         "back": {
             "signedIn": "Sesión iniciada como {name}.",

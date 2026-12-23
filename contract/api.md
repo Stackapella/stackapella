@@ -267,6 +267,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `auth.link.send` | `POST /api/auth/link` | Anyone (signed out) | M3 |
 | `auth.link.open` | `POST /api/auth/link/open` | Anyone | M3 |
 | `auth.verify` | `POST /api/auth/verify` | Anyone with the link | M3 |
+| `auth.verifyCode` | `POST /api/auth/verify-code` | The browser that signed up, with the email's code | M3 |
 | `auth.verification.resend` | `POST /api/auth/verification` | Anyone | M3 |
 | `auth.signin` | `POST /api/auth/sign-in` | Anyone (signed out) | M3 |
 | `auth.signout` | `POST /api/auth/sign-out` | Anyone signed in | M3 |
@@ -2018,6 +2019,9 @@ that. **`signupKey`** (optional, 20 to 128 characters): an app's own secret for 
   sign-up came from), checked as `auth.link.send`'s is (another site, or anything that isn't one of our paths, becomes
   `/`) and kept with the verification link, so the email's link stays `/verify?token=...` and where it goes can't
   change after it's sent; `auth.verify` answers it;
+- since 2026-12-23 the web's answer says `code: true`: the email carries six digits this browser can type
+  (`auth.verifyCode`), and the page asks for them. It goes by the browser, never by the address: one that has an
+  account answers the same (its email has no code, and says what to do). An app's sign-up answers `false`;
 - limited (`sign-up`, per IP).
 
 | Status | Code | Schema | Example |
@@ -2110,12 +2114,42 @@ prefers the tab's own `next` when it has one (the link opened in the tab that si
 | 410 | `link_expired` | `error.json` | `auth.verify.link_expired.json` |
 | 409 | `confirm_sign_in` | `error.json` | `auth.verify.confirm_sign_in.json` |
 
+#### `auth.verifyCode`
+
+The six digits in the sign-up email, typed in the browser that signed up (docs/sign-up-code-plan.md): what the link does
+there, without leaving the page. For a singer whose email opens in another browser, as from Instagram or Facebook.
+**Request:** `{ "code": "123456" }` (spaces and hyphens allowed), and nothing else: the sign-up is found by the `sa_signup`
+cookie alone, never by an address, so a code without its browser is no use. The web only: an app's sign-up (`signupKey`)
+gets the link without a code.
+
+- The code is the link's: it lasts the same 24 hours, works once, and either one ends the other. "Send it again" ends both.
+- Five wrong tries end the code for good, counted before each is looked at; the link still works. `422 code_wrong` says how
+  many tries are left (`triesLeft`, 4 to 1), and the fifth answers `410 code_ended`.
+- **It never says whether the address has an account.** One that does gets no code, and its browser is answered exactly as a
+  wrong code is, the fifth try included. Only the right code is told more: `410 code_used` (used already, by the link or
+  itself, or the address was proven another way since) and `410 code_ended` (over a day old).
+- `410 code_ended` too for a browser without the cookie.
+- Limited (`sign-up-code`, per IP), over each code's own five tries.
+- A suspended account answers `403 suspended`, as every way in.
+
+Answers what `auth.verify` does: the account, signed in, and `intended`. Someone else signed in in this browser gives way,
+with no `confirm_sign_in`: typing the code is the yes.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `auth.verify.json` | `auth.verifyCode.200.json` |
+| 422 | `code_wrong` | `error.json` | `auth.verifyCode.code_wrong.json` |
+| 422 | `validation_failed` | `error.json` | `auth.verifyCode.validation_failed.json` |
+| 410 | `code_ended` | `error.json` | `auth.verifyCode.code_ended.json` |
+| 410 | `code_used` | `error.json` | `auth.verifyCode.code_used.json` |
+| 429 | `rate_limited` | `error.json` | `auth.verifyCode.rate_limited.json` |
+
 #### `auth.verification.resend`
 
 Send the verification email again ("Resend" waits 60 seconds in the app). **Request:**
 `{ "email": "..." }`, plus `turnstileToken` in shield mode, and `doneLessons` (optional) as `auth.register`'s, for
 the email's next lesson, and `intended` (optional, since 2026-11-26) as `auth.register`'s, kept with
-the new link.
+the new link. Answers `code` as `auth.register` does: true in the browser that signed up.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|

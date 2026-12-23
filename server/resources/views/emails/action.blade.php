@@ -24,6 +24,11 @@
             @foreach ($lines as $line)
                 <p class="sa-text" style="margin:0 0 {{ $loop->last ? '28px' : '14px' }};font-size:17px;line-height:27px;color:{{ $p['text'] }};mso-line-height-rule:exactly;">@include('emails._words', ['line' => $line])</p>
             @endforeach
+            @if (! empty($code))
+                {{-- The digits as one word, so a phone offers to copy them and a tap picks them all. --}}
+                <p class="sa-text" style="margin:0 0 20px;font-family:{{ $game ? 'ui-monospace,Menlo,Consolas,monospace' : $p['headingFont'] }};font-size:44px;line-height:52px;font-weight:800;letter-spacing:6px;color:{{ $p['heading'] }};mso-line-height-rule:exactly;">{{ $code['digits'] }}</p>
+                <p class="sa-text" style="margin:0 0 20px;font-size:17px;line-height:27px;color:{{ $p['text'] }};mso-line-height-rule:exactly;">{{ $code['after'] }}</p>
+            @endif
             {{-- The one button: a rounded table cell, the card's width on a phone (the layout's .sa-btn); Outlook on Windows
                  draws its own (VML) at the same size, since it ignores the link's padding and the rounding. --}}
             <!--[if mso]>

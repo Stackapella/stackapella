@@ -2059,12 +2059,22 @@
             "send": "Send the link",
             "again": "Send a new link"
         },
+        "code": {
+            "label": "Code from the email",
+            "wrong": "That's not the code. Check the newest email and try again.",
+            "wrongFew": "That's not the code. {count, plural, one {One try left.} other {# tries left.}}",
+            "ended": "That code no longer works. Send it again for a new one, or open the link in the email."
+        },
         "sent": {
             "title": "Check your email",
             "verify": "We sent a link to {email}. Open it to finish making your account.",
+            "code": "We sent an email to {email}. Type the code in it here to finish making your account.",
+            "orLink": "Or open the link in the email.",
+            "orLinkFlight": "Or open the link in the email. If it opens in another browser, your flight won't be there: the code keeps it.",
             "reset": "If {email} has an account, we sent it a link to choose a new password.",
             "sameBrowser": "Open it here, in this browser: your flight is kept in it.",
             "spam": "Not there in a few minutes? Look in spam, or send it again.",
+            "spamCode": "Not there in a few minutes? Look in spam, or send it again. If the email has no code, it says what to do instead.",
             "resend": "Send it again",
             "resendIn": "Send again in {wait}",
             "again": "Sent again.",
@@ -2103,7 +2113,8 @@
             "waitFor": "That's a few tries. Try again in {wait}.",
             "turnstileLoad": "The check that keeps out bots didn't load. Turn off any blocker for this page, or try again in a moment.",
             "emailShape": "Enter an email address, like you@example.com.",
-            "tooYoung": "Stackapella is for people 13 and over. Thank you for wanting to sing with us."
+            "tooYoung": "Stackapella is for people 13 and over. Thank you for wanting to sing with us.",
+            "codeUsed": "That code has been used, so your email is confirmed."
         },
         "back": {
             "signedIn": "Signed in as {name}.",

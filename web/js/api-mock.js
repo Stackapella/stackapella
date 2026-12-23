@@ -521,14 +521,24 @@ async function stateful(operation, params, body, cases, query = {}) {
     if (operation === 'auth.register' || operation === 'auth.verification.resend') {
         local.set(MOCK_INTENDED, mockIntended(body?.intended));
         globalThis.mockIntendedSent = body?.intended ?? null; // what the app sent, for the flows
+        tabStorage.set('stackapella.mockCodeTries', '0');
     }
-    if (['auth.signin', 'auth.verify', 'auth.password.reset'].includes(operation)) {
+    // The sign-up email's code: 123456, or 222222 used already; five tries between them, as the server counts.
+    if (operation === 'auth.verifyCode') {
+        const tries = Number(tabStorage.get('stackapella.mockCodeTries') || 0) + 1;
+        tabStorage.set('stackapella.mockCodeTries', String(tries));
+        if (tries > 5 || (tries === 5 && !['123456', '222222'].includes(body.code))) return respond(410, { message: 'code_ended', code: 'code_ended' });
+        if (body.code === '222222') return respond(410, { message: 'code_used', code: 'code_used' });
+        if (body.code !== '123456') return respond(422, { message: 'code_wrong', code: 'code_wrong', triesLeft: 5 - tries });
+    }
+    if (['auth.signin', 'auth.verify', 'auth.verifyCode', 'auth.password.reset'].includes(operation)) {
         // A sign-up that carried an invite is a singer once verified (the server accepts it then).
-        const invited = operation === 'auth.verify' && tabStorage.get('stackapella.mockInvite');
+        const verified = operation === 'auth.verify' || operation === 'auth.verifyCode';
+        const invited = verified && tabStorage.get('stackapella.mockInvite');
         tabStorage.set('stackapella.mockInvite', '');
         if (invited) tabStorage.set('stackapella.mockFresh', '1');
         const signedInAs = await accountAs(invited || as === 'singer' ? 'singer' : 'member');
-        if (operation !== 'auth.verify') return respond(200, signedInAs);
+        if (!verified) return respond(200, signedInAs);
         const intended = local.get(MOCK_INTENDED) ?? '/';
         local.remove(MOCK_INTENDED);
         return respond(200, { ...signedInAs, intended });

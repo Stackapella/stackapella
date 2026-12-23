@@ -10,6 +10,7 @@ use App\Models\EmailToken;
 use App\Models\User;
 use App\Support\Accounts\AddressLimits;
 use App\Support\Accounts\EmailTokens;
+use App\Support\Accounts\SignUpCode;
 use App\Support\Trust\AuthEmails;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -25,9 +26,15 @@ final class ResendVerification
     /**
      * @param  list<string>  $doneLessons  the free course's lessons the device finished signed out (the mail's next lesson)
      * @param  string|null  $intended  the path in the app to open once verified, kept with the new link
+     * @param  bool  $withCode  whether the browser asking can use the email's code (it holds the sign-up's cookie)
      */
-    public function handle(string $email, ?string $ip = null, ?string $browserHash = null, array $doneLessons = [], ?string $intended = null): void
+    public function handle(string $email, ?string $ip = null, ?string $browserHash = null, array $doneLessons = [], ?string $intended = null, bool $withCode = false): void
     {
+        // The browser's tries start over whatever the address, so the answers say nothing of it (SignUpCode).
+        if ($browserHash !== null) {
+            SignUpCode::startOver($browserHash);
+        }
+
         $email = strtolower(trim($email));
         $user = User::query()->where('email', $email)->whereNull('email_verified_at')->whereNotNull('password')->first();
 
@@ -39,7 +46,7 @@ final class ResendVerification
         // Bound like the sign-up's (SignUpBrowser): to the secret the asker holds, else to one nobody
         // holds, so a link asked for without it starts the account fresh. Never unbound.
         $bound = $browserHash ?? hash('sha256', Str::random(48));
-        Mail::to((string) $user->email)->locale($user->preferredLocale())->send(new VerifyEmailAddress($this->tokens->issue($user, EmailToken::VERIFY, (string) $user->email, 24, browserHash: $bound, intended: $intended), $user->name, $doneLessons));
+        Mail::to((string) $user->email)->locale($user->preferredLocale())->send((new VerifyEmailAddress($this->tokens->issue($user, EmailToken::VERIFY, (string) $user->email, 24, browserHash: $bound, intended: $intended), $user->name, $doneLessons))->withCode($withCode && $browserHash !== null));
         AuthEmails::sent();
     }
 }

@@ -32,6 +32,13 @@ return [
             'body' => 'Hi :name, tap below to confirm *:email* is yours. Then you can start singing.',
             'body_plain' => 'Tap below to confirm *:email* is yours. Then you can start singing.',
             'button' => 'Confirm my email',
+            // With the six digits (docs/sign-up-code-plan.md): typed where they signed up, or the button.
+            'subject_code' => ':code is your Stackapella code',
+            'body_code' => 'Hi :name, type this code on the page where you signed up, to confirm *:email* is yours.',
+            'body_code_plain' => 'Type this code on the page where you signed up, to confirm *:email* is yours.',
+            'or_link' => 'Or use the button. It may open in another browser, without what you\'ve sung so far. The code keeps you where you are.',
+            'soon_code' => 'The code and the button work for 24 hours.',
+            'note_code' => 'You can ignore this email. Without the code or the button, the address is never confirmed. Never give the code to anyone.',
             // The game skin's words (App\Support\Mail\EmailSkin); the lines stay plain in both.
             'game' => ['title' => 'Ready to sing?', 'button' => 'Press start'],
             // Hillel, 2026-11-11 (docs/retention-plan.md, row 7): the free course's next lesson, one line and a button.

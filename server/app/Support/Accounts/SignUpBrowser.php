@@ -26,6 +26,14 @@ final class SignUpBrowser
         return is_string($secret) && $secret !== '' ? hash('sha256', $secret) : null;
     }
 
+    /** The web's cookie alone, as its hash: what the sign-up email's code goes by (SignUpCode). An app has no place to type one. */
+    public static function cookieHash(Request $request): ?string
+    {
+        $secret = $request->cookie(self::COOKIE);
+
+        return is_string($secret) && $secret !== '' ? hash('sha256', $secret) : null;
+    }
+
     /**
      * A sign-up's secret: the app's key when it sent one, else a new one for the cookie.
      *

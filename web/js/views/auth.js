@@ -6,7 +6,7 @@
 
 import { ContactLink } from '../components/contact-link.js';
 import { appBrowser } from '../mic-help.js';
-import { afterVerify, intendedField, safeNext } from '../auth-next.js';
+import { afterVerify, codeDigits, intendedField, safeNext } from '../auth-next.js';
 import { count } from '../usage.js';
 import { registerAi } from '../ai-choice.js';
 import { CreditLine } from '../components/credit.js';
@@ -43,9 +43,25 @@ const REFUSED = {
     link_expired: tk('auth.error.linkExpired'),
     email_taken: tk('auth.error.emailTaken'),
     too_young: tk('auth.error.tooYoung'),
+    code_used: tk('auth.error.codeUsed'),
     offline: tk('common.offline'),
 };
 const RESEND_SECONDS = 60;
+/**
+ * The sign-up whose email's code is waited for, kept in this tab: a phone often reloads the page while the person is in their
+ * mail, and the box must still be there. The address and when, never the code; gone once used, given up, or a day old.
+ */
+const WAITING = 'stackapella.signUpSent';
+const CODE_HOURS = 24;
+
+function waitingSignUp() {
+    try {
+        const kept = JSON.parse(tabStorage.get(WAITING) || 'null');
+        return kept?.email && Date.now() - kept.at < CODE_HOURS * 3600_000 ? kept : null;
+    } catch {
+        return null; // unreadable: as if none
+    }
+}
 
 // A path inside the app, else Home (never somewhere else): js/auth-next.js, kept exported here for its callers.
 export { safeNext };
@@ -93,6 +109,10 @@ export const AuthView = {
             turnstileKey: 0, // a new check after every submit: a token works once
             sentTo: null, // the address a link went to (check your email)
             sentKind: null, // verify | reset
+            canCode: false, // whether this browser can type the email's code (the server's `code`)
+            code: '',
+            codeError: null,
+            codeTried: null, // the last one refused: sent again it would only cost a try
             wait: 0,
             done: null, // a link's outcome: verified | reset | confirmed | reverted
             profile: false, // sign in by email made a new account: a bit about you first
@@ -117,14 +137,21 @@ export const AuthView = {
                 <template v-if="sentTo">
                     <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ t('auth.sent.title') }}</h1>
                     <p class="text-cream">{{ t(sentText, { email: sentTo }) }}</p>
-                    <p v-if="fromFlight && sentKind === 'verify'" class="text-cream" data-auth-same-browser>{{ t('auth.sent.sameBrowser') }}</p>
-                    <p class="text-sm text-muted">{{ t('auth.sent.spam') }}</p>
+                    <form v-if="canCode" class="flex flex-col gap-4" novalidate data-auth-code @submit.prevent="checkCode">
+                        <Field :label="t('auth.code.label')" :error="codeError" required v-slot="f">
+                            <input :id="f.id" ref="code" :value="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" enterkeyhint="done" required class="input text-center text-2xl font-semibold tabular-nums tracking-widest" :aria-describedby="f.describedby" :aria-invalid="f.invalid" @input="typeCode" />
+                        </Field>
+                        <button type="submit" class="btn-primary btn-lg w-full" :disabled="busy || code.length !== 6" :aria-busy="busy ? 'true' : 'false'">{{ busy ? t('auth.working') : t('auth.continue') }}</button>
+                    </form>
+                    <p v-if="canCode" class="text-cream" data-auth-or-link>{{ fromFlight ? t('auth.sent.orLinkFlight') : t('auth.sent.orLink') }}</p>
+                    <p v-else-if="fromFlight && sentKind === 'verify'" class="text-cream" data-auth-same-browser>{{ t('auth.sent.sameBrowser') }}</p>
+                    <p class="text-sm text-muted">{{ canCode ? t('auth.sent.spamCode') : t('auth.sent.spam') }}</p>
                     <TurnstileBox v-if="config?.turnstileSiteKey" :key="turnstileKey" :site-key="config.turnstileSiteKey" @token="turnstile = $event" @failed="turnstileFailed" />
-                    <Notice v-if="refusal" tone="bad">{{ refusal }}</Notice>
+                    <Notice v-if="refusal" tone="bad">{{ refusal }} <button v-if="refusalCode === 'code_used'" type="button" class="link" data-auth-code-signin @click="signInInstead">{{ t('auth.signIn') }}</button></Notice>
                     <ContactLink v-if="writeToUs" :code="refusalCode" topic="account" :label="'contact.title'" />
                     <div class="flex flex-wrap gap-3">
-                        <button type="button" class="btn-secondary" :disabled="wait > 0 || busy" @click="resend">{{ wait > 0 ? t('auth.sent.resendIn', { wait: formatWait(wait) }) : t('auth.sent.resend') }}</button>
-                        <button type="button" class="btn-ghost btn-sm" @click="sentTo = null">{{ t('auth.sent.wrongAddress') }}</button>
+                        <button type="button" class="btn-secondary" :disabled="wait > 0 || busy" @click="resend()">{{ wait > 0 ? t('auth.sent.resendIn', { wait: formatWait(wait) }) : t('auth.sent.resend') }}</button>
+                        <button type="button" class="btn-ghost btn-sm" @click="stopWaiting">{{ t('auth.sent.wrongAddress') }}</button>
                     </div>
                 </template>
 
@@ -299,7 +326,7 @@ export const AuthView = {
         hasPassword() {
             return (this.config?.methods ?? ['password']).includes('password');
         },
-        sentText: (vm) => (vm.sentKind === 'reset' ? tk('auth.sent.reset') : tk('auth.sent.verify')),
+        sentText: (vm) => (vm.sentKind === 'reset' ? tk('auth.sent.reset') : vm.canCode ? tk('auth.sent.code') : tk('auth.sent.verify')),
         refusalCode() {
             return this.refusalError?.code ?? null;
         },
@@ -317,6 +344,10 @@ export const AuthView = {
             (config) => (this.config = config),
             (error) => console.warn('The sign-in settings did not load', error),
         );
+        const waiting = this.page === 'signin' && !account.me ? waitingSignUp() : null;
+        if (waiting && waiting.mode === this.mode) {
+            this.sent(waiting.email, 'verify', true, Math.max(0, RESEND_SECONDS - Math.floor((Date.now() - waiting.at) / 1000)));
+        }
         if (this.page === 'signin/link') await this.openLink();
         else if (this.page === 'verify') await this.useLink((extra) => api.auth.verify(this.token, extra), 'verified');
         else if (this.page === 'email/confirm') await this.useLink(() => api.account.email.confirm(this.token), 'confirmed');
@@ -421,7 +452,7 @@ export const AuthView = {
             this.errors = null;
             this.refusal = null;
             try {
-                await api.auth.register({
+                const { data } = await api.auth.register({
                     name: this.form.name.trim(),
                     email: this.form.email.trim(),
                     password: this.form.password,
@@ -443,7 +474,8 @@ export const AuthView = {
                 tabStorage.set('stackapella.next', this.next);
                 // An account made from an ask, by its reason (no one's details; the AI choir's is its own oc_step:signed_in); a library song's ask counts as songs, as it always has.
                 if (this.reason && this.reason !== 'choir') count(`su_${this.reason === 'library' || this.reason === 'phrase' ? 'songs' : this.reason === 'layer' ? 'flight' : this.reason}`);
-                this.sent(this.form.email.trim(), 'verify');
+                this.sent(this.form.email.trim(), 'verify', data?.code === true);
+                this.keepWaiting();
             } catch (error) {
                 this.refuse(error);
             } finally {
@@ -471,9 +503,13 @@ export const AuthView = {
         async resend(kind = this.sentKind, email = this.sentTo) {
             this.busy = true;
             try {
-                if (kind === 'reset') await api.auth.password.forgot({ email, turnstileToken: this.turnstile });
-                else await api.auth.verification.resend({ email, turnstileToken: this.turnstile, doneLessons: await doneLessons(), ...intendedField(this.next) });
-                this.sent(email, kind);
+                const { data } = kind === 'reset'
+                    ? await api.auth.password.forgot({ email, turnstileToken: this.turnstile })
+                    : await api.auth.verification.resend({ email, turnstileToken: this.turnstile, doneLessons: await doneLessons(), ...intendedField(this.next) });
+                this.refusal = null;
+                this.refusalError = null;
+                this.sent(email, kind, kind === 'verify' && data?.code === true);
+                this.keepWaiting();
                 toast(t('auth.sent.again'));
             } catch (error) {
                 this.refuse(error);
@@ -482,10 +518,78 @@ export const AuthView = {
                 this.newCheck();
             }
         },
-        sent(email, kind) {
+        /** The sign-up's code, to be asked for again if the page is loaded again. */
+        keepWaiting() {
+            tabStorage.set('stackapella.next', this.next);
+            tabStorage.set(WAITING, this.canCode ? JSON.stringify({ email: this.sentTo, at: Date.now(), mode: this.mode }) : '');
+        },
+        stopWaiting() {
+            tabStorage.set(WAITING, '');
+            this.sentTo = null;
+            this.refusal = null;
+            this.refusalError = null;
+        },
+        /** The code was used already (its link, opened somewhere): the account is there to sign in to. */
+        signInInstead() {
+            const email = this.sentTo;
+            this.stopWaiting();
+            this.form.email = email;
+            this.form.password = '';
+            this.setMode('signin');
+        },
+        /** Only digits stay in the box, "123 456" pasted too; the sixth checks it. */
+        typeCode(event) {
+            const digits = this.busy ? this.code : codeDigits(event.target.value); // one check at a time
+            event.target.value = digits;
+            if (digits === this.code) return;
+            this.code = digits;
+            if (digits.length < 6) this.codeError = null;
+            else this.checkCode();
+        },
+        /** The email's code: signed in here, and straight back to where the sign-up was for, with no page between. */
+        async checkCode() {
+            if (this.busy || this.code.length !== 6 || this.code === this.codeTried) return;
+            this.busy = true;
+            this.codeError = null;
+            this.refusal = null;
+            this.refusalError = null;
+            try {
+                const answer = await api.auth.verifyCode(this.code);
+                signedIn(answer.data);
+                this.next = afterVerify(this.next, answer.intended);
+                if (!this.fromFlight) toast(t('auth.verified.body')); // a flight says itself that it's in their account
+                this.go();
+            } catch (error) {
+                if (error instanceof ApiError && error.code === 'code_used' && (await this.signedInAlready())) return;
+                const left = error instanceof ApiError && error.code === 'code_wrong' ? error.body?.triesLeft ?? 0 : null;
+                if (left !== null) this.codeError = left <= 2 ? t('auth.code.wrongFew', { count: left }) : t('auth.code.wrong');
+                else if (error instanceof ApiError && error.code === 'code_ended') this.codeError = t('auth.code.ended');
+                else this.refuse(error);
+                if (error instanceof ApiError && ['code_wrong', 'code_ended', 'code_used'].includes(error.code)) this.codeTried = this.code;
+                if (this.codeError) this.$nextTick(() => {
+                    this.$refs.code?.focus();
+                    this.$refs.code?.select();
+                });
+            } finally {
+                this.busy = false;
+            }
+        },
+        /** The email's link, opened in this same browser first, signed them in: on they go. */
+        async signedInAlready() {
+            const me = await api.account.show().then((answer) => answer.data, () => null); // signed out here: the usual case, said on the page
+            if (!me || me.email?.toLowerCase() !== this.sentTo.toLowerCase()) return false;
+            signedIn(me);
+            this.go();
+            return true;
+        },
+        sent(email, kind, canCode = false, wait = RESEND_SECONDS) {
             this.sentTo = email;
             this.sentKind = kind;
-            this.wait = RESEND_SECONDS;
+            this.canCode = canCode;
+            this.code = '';
+            this.codeError = null;
+            this.codeTried = null;
+            this.wait = wait;
             clearInterval(this.waitTimer);
             this.waitTimer = setInterval(() => {
                 this.wait = Math.max(0, this.wait - 1);
@@ -611,6 +715,7 @@ export const AuthView = {
             const next = this.next;
             tabStorage.set('stackapella.next', '');
             tabStorage.set('stackapella.early', ''); // used: the account is made
+            tabStorage.set(WAITING, '');
             // A beta invite stays in the tab until the beta page has accepted it.
             if (this.invite && !account.me?.betaSinger) {
                 navigate('/record');

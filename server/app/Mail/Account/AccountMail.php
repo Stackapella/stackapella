@@ -122,6 +122,16 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
     }
 
     /**
+     * Digits to type, large over the button, and the line between them and it (the sign-up's code), or none.
+     *
+     * @return array{digits: string, after: string}|null
+     */
+    protected function code(): ?array
+    {
+        return null;
+    }
+
+    /**
      * A few things in rows under the button, each a bold title and a short line (the Plus welcome's "Also yours now"), or none.
      *
      * @return list<array{title: string, line?: string|null, url?: string|null}>
@@ -222,6 +232,7 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
             'title' => $this->word('title', $skin),
             'hello' => ! $this->greeting() ? null : ($name !== null && $name !== '' ? __('account.mail.hello', ['name' => $name]) : __('account.mail.hello_plain')),
             'lines' => $this->lines(),
+            'code' => $this->code(),
             'button' => $this->word('button', $skin),
             'url' => $this->url(),
             'soon' => $this->soon(),

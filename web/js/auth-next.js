@@ -8,6 +8,11 @@ export function safeNext(next) {
     return typeof next === 'string' && next.length <= 2000 && /^\/(?!\/)(?!(?:api|auth|dev)(?:[/?]|$))[\w\-/?=&%.]*$/.test(next) ? next : '/';
 }
 
+/** The six digits in what was typed or pasted ("123 456", or a whole line of the email's), and nothing else. */
+export function codeDigits(text) {
+    return String(text ?? '').replace(/[^0-9]/g, '').slice(0, 6);
+}
+
 /** The body's `intended` for a sign-up or a verification resend: the tab's next, left out when it's only Home. */
 export function intendedField(next) {
     const path = safeNext(next);

@@ -81,6 +81,12 @@ return [
         'resend_ip_day' => ['max' => 30, 'per' => 'day', 'by' => 'ip'],
     ],
 
+    // The sign-up email's six digits (auth.verifyCode): over the five tries each code has of its own (SignUpCode).
+    'sign-up-code' => [
+        'ip_minute' => ['max' => 20, 'per' => 'minute', 'by' => 'ip'],
+        'ip_day' => ['max' => 300, 'per' => 'day', 'by' => 'ip'],
+    ],
+
     'sign-in' => [
         'ip_and_email' => ['max' => 10, 'per' => 'minute', 'by' => 'ip_and_email'],
         'ip' => ['max' => 30, 'per' => 'minute', 'by' => 'ip'],

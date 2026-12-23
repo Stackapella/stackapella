@@ -155,6 +155,7 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
     Route::get('/config', [AuthController::class, 'config'])->name('config');
     Route::post('/register', [AuthController::class, 'register'])->middleware(['throttle:sign-up', 'shield'])->name('register');
     Route::post('/verify', [AuthController::class, 'verify'])->name('verify');
+    Route::post('/verify-code', [AuthController::class, 'verifyCode'])->middleware('throttle:sign-up-code')->name('verifyCode');
     Route::post('/link', [SignInLinkController::class, 'send'])->middleware(['throttle:sign-up', 'shield'])->name('link.send');
     Route::post('/link/open', [SignInLinkController::class, 'open'])->middleware('throttle:sign-in')->name('link.open');
     Route::post('/verification', [AuthController::class, 'resend'])->middleware('shield')->name('verification.resend');

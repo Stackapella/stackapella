@@ -18,6 +18,10 @@
                     "enum": [
                         "check_email"
                     ]
+                },
+                "code": {
+                    "type": "boolean",
+                    "description": "auth.register and auth.verification.resend: whether this browser can take the email's code (auth.verifyCode). It goes by the browser's own cookie, never by the address."
                 }
             }
         }

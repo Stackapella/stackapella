@@ -8,6 +8,7 @@ use App\Exceptions\Refusal;
 use App\Models\EmailToken;
 use App\Models\User;
 use App\Support\Admin\IntendedUrl;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,9 +37,6 @@ final class EmailTokens
         return $token;
     }
 
-    /**
-     * Use a token up, or refuse it.
-     */
     /** A token that would still redeem, without using it: for the confirm step. */
     public function peek(string $token, string $purpose): ?EmailToken
     {
@@ -47,13 +45,31 @@ final class EmailTokens
         return $row !== null && $row->used_at === null && $row->expires_at->isFuture() ? $row : null;
     }
 
+    /**
+     * Use a token up, or refuse it.
+     */
     public function redeem(string $token, string $purpose): EmailToken
     {
-        return DB::transaction(function () use ($token, $purpose): EmailToken {
-            $row = EmailToken::query()->with('user')->where('token_hash', hash('sha256', $token))->where('purpose', $purpose)->lockForUpdate()->first();
+        return $this->useOnce(EmailToken::query()->where('token_hash', hash('sha256', $token))->where('purpose', $purpose)) ?? throw new Refusal(410, 'link_expired');
+    }
+
+    /**
+     * The same for a token already found (the sign-up code's), or null when it's used, expired or gone by now: the link and
+     * its code are one row, so either one ends the other.
+     */
+    public function redeemRow(EmailToken $found): ?EmailToken
+    {
+        return $this->useOnce(EmailToken::query()->whereKey($found->id));
+    }
+
+    /** @param Builder<EmailToken> $query */
+    private function useOnce(Builder $query): ?EmailToken
+    {
+        return DB::transaction(function () use ($query): ?EmailToken {
+            $row = $query->with('user')->lockForUpdate()->first();
 
             if ($row === null || $row->used_at !== null || $row->expires_at->isPast()) {
-                throw new Refusal(410, 'link_expired');
+                return null;
             }
 
             $row->forceFill(['used_at' => now()])->save();

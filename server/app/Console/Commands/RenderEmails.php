@@ -201,8 +201,9 @@ final class RenderEmails extends Command
                 config(['outreach.from' => config('outreach.from') ?: 'hello@example.com']);
                 $this->mail(new OutreachEmail('A free harmony tool for your singers', "Hi,\n\nI made a free tool for practicing harmony parts.\n\nHillel", 'example'), 'choir@example.org');
             }],
-            ['verify', 'After signing up with a password (and when asked again)', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', 'Ana'))],
-            ['verify-no-name', 'The same, when no name was given', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', ''))],
+            ['verify', 'After signing up with a password (and when asked again)', 'The person signing up', fn () => $this->mail((new VerifyEmailAddress('token', 'Ana'))->withCode())],
+            ['verify-no-name', 'The same, when no name was given', 'The person signing up', fn () => $this->mail((new VerifyEmailAddress('token', ''))->withCode())],
+            ['verify-app', 'The same from an app, or asked for again in another browser: no code, as there is nowhere to type it', 'The person signing up', fn () => $this->mail(new VerifyEmailAddress('token', 'Ana'))],
             ['sign-in-link', 'Signing in by email', 'Whoever asks to sign in by email', fn () => $this->mail(new SignInLinkMail('token'))],
             ['already-have-account', 'Someone signs up with an address that already has an account', 'The address', fn () => $this->mail(new AlreadyHaveAnAccount('token', 'ana@example.com'))],
             ['reset-password', 'Forgot password', 'Whoever asks', fn () => $this->mail(new ResetPassword('token', 'ana@example.com'))],

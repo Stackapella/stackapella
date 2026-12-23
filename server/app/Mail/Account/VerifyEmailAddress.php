@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Mail\Account;
 
 use App\Models\User;
+use App\Support\Accounts\SignUpCode;
 use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Mail\Bold;
 use App\Support\Mail\CalendarLinks;
 use App\Support\Mail\NextLesson;
+use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * The verification link, sent when someone makes an account with a password (or asks again).
@@ -19,9 +21,47 @@ final class VerifyEmailAddress extends AccountMail
     /** @param  list<string>  $doneLessons  the free course's lessons the device finished before it had an account */
     public function __construct(public readonly string $token, public readonly string $personName, public readonly array $doneLessons = []) {}
 
+    /**
+     * Whether it carries the six digits too (SignUpCode): a web sign-up, whose own page takes them. Not a constructor argument,
+     * so an email queued before this was here still opens, without one.
+     */
+    private bool $withCode = false;
+
+    public function withCode(bool $withCode = true): static
+    {
+        $this->withCode = $withCode;
+
+        return $this;
+    }
+
     protected function key(): string
     {
         return 'verify';
+    }
+
+    /**
+     * The code first, so a phone's notification shows it.
+     */
+    public function envelope(): Envelope
+    {
+        $code = $this->code();
+
+        return $code === null ? parent::envelope() : new Envelope(subject: (string) __('account.mail.verify.subject_code', ['code' => $code['digits']]));
+    }
+
+    protected function code(): ?array
+    {
+        return $this->withCode ? ['digits' => SignUpCode::of(hash('sha256', $this->token)), 'after' => (string) __('account.mail.verify.or_link')] : null;
+    }
+
+    protected function soon(): ?string
+    {
+        return $this->withCode ? (string) __('account.mail.verify.soon_code') : parent::soon();
+    }
+
+    protected function note(): ?array
+    {
+        return $this->withCode ? ['lead' => (string) __('account.mail.verify.note_lead'), 'text' => (string) __('account.mail.verify.note_code')] : parent::note();
     }
 
     protected function url(): string
@@ -107,6 +147,8 @@ final class VerifyEmailAddress extends AccountMail
     {
         $words = ['name' => $this->personName, 'email' => (string) $this->recipient()];
 
-        return [Bold::words($this->personName !== '' ? 'account.mail.verify.body' : 'account.mail.verify.body_plain', $words)];
+        $body = $this->withCode ? 'body_code' : 'body';
+
+        return [Bold::words('account.mail.verify.'.($this->personName !== '' ? $body : $body.'_plain'), $words)];
     }
 }

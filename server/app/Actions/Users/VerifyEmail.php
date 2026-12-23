@@ -46,7 +46,23 @@ final class VerifyEmail
      */
     public function handle(string $token, ?string $browserHash = null): VerifiedEmail
     {
-        $row = $this->tokens->redeem($token, EmailToken::VERIFY);
+        return $this->confirm($this->tokens->redeem($token, EmailToken::VERIFY), $browserHash);
+    }
+
+    /**
+     * The same from the email's code (VerifyByCode, which found this row by the browser's own secret), or null when it's used
+     * already. Six digits only ever finish a sign-up: an account whose address was proven another way since (a new password
+     * from the inbox, an admin) isn't opened by them, as its link would.
+     */
+    public function byCode(EmailToken $found, string $browserHash): ?VerifiedEmail
+    {
+        $row = $this->tokens->redeemRow($found);
+
+        return $row === null || $row->user->email !== $row->email || $row->user->email_verified_at !== null ? null : $this->confirm($row, $browserHash);
+    }
+
+    private function confirm(EmailToken $row, ?string $browserHash): VerifiedEmail
+    {
         $user = $row->user;
         $verified = new VerifiedEmail($user, $row->intended ?? '/');
 
@@ -62,7 +78,8 @@ final class VerifyEmail
             return $verified;
         }
 
-        EmailToken::query()->where('user_id', $user->id)->where('purpose', EmailToken::VERIFY)->delete();
+        // The used one stays (pruned in a day), so its code, typed after, is told it's used.
+        EmailToken::query()->where('user_id', $user->id)->where('purpose', EmailToken::VERIFY)->whereKeyNot($row->id)->delete();
         $user->forceFill([
             'email_verified_at' => now(),
             'password' => null,
